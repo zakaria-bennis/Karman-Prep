@@ -67,10 +67,20 @@ export const FINDER = {
       didnt_move: "Yes, but my score didn't improve.",
     },
   },
+  /** The last screen gives something back before anything is sold (founder, 2026-11-28: ending on a
+   *  price was "way too harsh"): the Free plan's own full-length test, taken in the portal, which
+   *  tracks everything and gives advice. The plan that fits is one quiet line under it, with no price. */
   plan: {
-    say: "We've landed. Here's your plan.",
-    also: "Or",
-    save: "Save my plan",
+    say: "Thanks. Here's something for your time.",
+    title: "A free full-length practice test",
+    text: "It's on us, with no card. You take it inside the Karman portal, the same one our students use, so you see how we work before you spend anything.",
+    gets: [
+      "Your score, section by section",
+      "Every answer tracked, and how long each one took",
+      "Your weakest skills, and what to do about them",
+    ],
+    start: "Start my free test",
+    fits: "From your answers, the plan that fits is",
     all: "See every plan",
     parentFirst: "Add my student first",
     busy: "One moment",
@@ -115,7 +125,15 @@ export const FINDER_PARENT = {
       didnt_move: "Yes, but their score didn't improve.",
     },
   },
-  plan: { ...FINDER.plan, say: "We've landed. Here's your student's plan." },
+  plan: {
+    ...FINDER.plan,
+    text: "It's on us, with no card. Your student takes it inside the Karman portal, the same one our students use, so you both see how we work before you spend anything.",
+    gets: [
+      "Their score, section by section",
+      "Every answer tracked, and how long each one took",
+      "Their weakest skills, and what to do about them",
+    ],
+  },
 } as const;
 
 /** Karman's answer to the scores: the distance, said plainly. */

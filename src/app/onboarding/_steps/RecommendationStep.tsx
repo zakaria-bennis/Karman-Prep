@@ -1,63 +1,54 @@
 "use client";
 
 import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
-import { FINDER } from "./shared";
+import { FINDER, FINDER_PARENT } from "./shared";
 
-const W = FINDER.plan;
+/** Where the free full-length test is started: the portal's list of exams. */
+export const FREE_TEST = "/learn/tests";
 
-/** The plan, said briefly: its name and price, one or two sentences of why, the points to gain with the
- *  weeks left as one plain line, and the site's own button to its real next step. */
+/** The plan-finder's last screen (founder, 2026-11-28): a free full-length test in the portal, given
+ *  for the time the questions took. The plan that fits is named in one quiet line, without its price;
+ *  the test's own result is where it is pitched. */
 export function RecommendationStep({
   recommendation,
   onContinue,
   submitting,
-  signedIn,
   parent = false,
 }: {
-  /** Signed out, the plan is shown first and the account is asked for here, to save it. */
-  signedIn: boolean;
   recommendation: Recommendation;
-  /** Goes to the plan's real next step: checkout, the reservation or the call booking. */
+  /** Goes to the test, or to the plan's own next step. Signed out, the account comes first. */
   onContinue: (href: string) => void | Promise<void>;
   submitting: boolean;
-  /** A parent is answering for their student: a renewing plan belongs to the student's account, so
-   *  the parent adds the student first. */
+  /** A parent is answering for their student: the test is the student's, so the student is added
+   *  first. */
   parent?: boolean;
 }) {
+  const W = (parent ? FINDER_PARENT : FINDER).plan;
   const plan = planSummary(recommendation.planId);
-  const other = recommendation.alsoConsidered;
   return (
     <div className="ob-plan">
-      <h1>{recommendation.headline}</h1>
-      <p className="ob-price num">{plan.price}</p>
-      <p>{recommendation.why}</p>
-      {recommendation.signals.length > 0 && (
-        <p className="ob-facts">{recommendation.signals.join(" with ")}.</p>
-      )}
+      <h1>{W.title}</h1>
+      <p>{W.text}</p>
+      <ul className="ob-gets">
+        {W.gets.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
       <button
         type="button"
         className="btn"
-        onClick={() => void onContinue(plan.href)}
+        onClick={() => void onContinue(FREE_TEST)}
         data-busy={submitting || undefined}
         suppressHydrationWarning
       >
-        <span className="lb">
-          {submitting
-            ? W.busy
-            : !signedIn
-              ? W.save
-              : parent && plan.href.startsWith("/checkout")
-                ? W.parentFirst
-                : plan.action}
-        </span>
+        <span className="lb">{submitting ? W.busy : parent ? W.parentFirst : W.start}</span>
       </button>
-      {other ? (
-        <p className="ob-also">
-          {W.also} <b>{planSummary(other.planId).name}</b>: {other.reason}
-        </p>
-      ) : null}
-      {/* the plan-finder ends on its plan: every plan is one link away, and nothing else is offered here
-          (founder, 2026-11-26: no free plan at the end of the pipeline) */}
+      <p className="ob-also">
+        {W.fits} <b>{plan.name}</b>.{" "}
+        <button type="button" className="ob-quiet" onClick={() => void onContinue(plan.href)}>
+          {plan.action}
+        </button>
+      </p>
       <p className="ob-ways">
         <a className="ob-quiet" href="/pricing">
           {W.all}

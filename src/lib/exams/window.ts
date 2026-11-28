@@ -92,6 +92,13 @@ export function examWindow(now: Date, zone: string): ExamWindow {
   return { open: now >= opensAt && now < closesAt, opensAt, closesAt, zone: safe };
 }
 
+/** A student's first full-length exam may be started on any day (founder, 2026-11-28: the free test
+ *  is offered the moment the plan-finder ends, and is how a new student is placed). Every exam after
+ *  it keeps to Saturday. */
+export function firstExamWindow(window: ExamWindow, sittings: number): ExamWindow {
+  return sittings === 0 ? { ...window, open: true } : window;
+}
+
 /** How a new exam would be opened right now, or null when it cannot be. */
 export function howToOpen(input: {
   window: ExamWindow;

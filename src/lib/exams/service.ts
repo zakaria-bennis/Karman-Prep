@@ -49,6 +49,7 @@ import {
 import {
   FALLBACK_TIME_ZONE,
   examWindow,
+  firstExamWindow,
   howToOpen,
   validTimeZone,
   type ExamWindow,
@@ -396,7 +397,10 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
   ]);
   const byForm = new Map(sittings.map((s) => [s.form, s]));
   const next = forms.find((form) => !byForm.has(form)) ?? null;
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+  const window = firstExamWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    sittings.length
+  );
   const running = sittings.find((s) => !s.completedAt && stageOf(s.plan, now).stage !== "done");
   return {
     exams: forms.map((form) => {
@@ -443,7 +447,10 @@ async function checkStart(studentId: string, form: number, access: Access, now: 
     throw new ExamError(`Exams go in order. Your next one is Exam ${next}.`, "order");
   if (access.limit !== null && access.used >= access.limit)
     throw new ExamError("Your plan includes one full-length exam. Upgrade for all 20.", "limit");
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+  const window = firstExamWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    sittings.length
+  );
   const opensWith = howToOpen({ window, testSwitch: access.testSwitch, passes: facts.examPasses });
   if (!opensWith)
     throw new ExamError("Full-length exams open on Saturday from 6 am to midnight.", "closed");

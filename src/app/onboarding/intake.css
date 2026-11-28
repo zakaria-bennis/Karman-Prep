@@ -491,14 +491,14 @@
   font-weight: 600;
   line-height: 1.45;
 }
-.ks.lit .ob-plan .ob-price {
-  font-size: 22px;
-  font-weight: 800;
-  color: rgb(var(--k-info));
-}
-.ks .ob-plan .ob-facts {
-  font-size: 18px;
-  font-weight: 800;
+.ks .ob-plan .ob-gets {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 .ks .ob-plan .btn {
   margin-top: 6px;
