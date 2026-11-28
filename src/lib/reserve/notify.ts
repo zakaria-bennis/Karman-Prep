@@ -66,7 +66,7 @@ export async function welcomeFamily(r: Reservation) {
     `4. Before the first class, email ${r.student_first_name}'s official SAT score report (the PDF from the College Board account) to ${GUARANTEE.claimEmail}. No SAT yet? ${r.student_first_name} takes a first full-length test with us instead. Either one sets the starting score for the guarantee.`,
     "",
     r.payment_option === "installments"
-      ? `You paid the ${formatPrice(MP.depositAmount)} deposit today. The ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)} follow monthly from the first class.`
+      ? `You paid the ${formatPrice(MP.depositAmount)} deposit today. The ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)} follow every two weeks, starting on the first class day.`
       : `You paid ${formatPrice(MP.price)} in full.`,
     "",
     "Reply to this email with any question. A person answers.",

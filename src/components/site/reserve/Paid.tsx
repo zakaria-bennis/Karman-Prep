@@ -64,15 +64,7 @@ export default function Paid({
               </span>
             ))}
           </h1>
-          <p className="pw-paid">
-            {paid ? (
-              <>
-                {W.amount} <b className="num">{amount}</b>
-              </>
-            ) : (
-              welcome.clearing
-            )}
-          </p>
+          {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
           <a className="btn pw-go" href={next} suppressHydrationWarning>
             <span className="lb">{W.button}</span>
           </a>

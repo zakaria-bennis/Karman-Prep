@@ -132,7 +132,7 @@ export interface PayStageProps {
   price: string;
   /** A renewing plan: how often the amount is paid ("a month"). */
   per?: string;
-  /** After a deposit: "Then 3 monthly payments" and "$300 each". Null when paid in full. */
+  /** After a deposit: "Then 3 payments, every two weeks" and "$300 each". Null when paid in full. */
   later: { label: string; each: string } | null;
   /** What it includes, as short lines. */
   includes: readonly string[];

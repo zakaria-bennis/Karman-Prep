@@ -1,6 +1,6 @@
 "use client";
 
-// Cohort seats by how they pay: $995 at once, or the $95 deposit and three monthly payments.
+// Cohort seats by how they pay: $995 at once, or the $95 deposit and three payments two weeks apart.
 // The bar splits the money booked into what is in and what is still to come; the timeline
 // below shows the deposit and each payment date, filled once it has passed.
 

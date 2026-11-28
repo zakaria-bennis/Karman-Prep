@@ -48,7 +48,7 @@ export const RESERVE = {
     fullNote: "One payment. Financing available.",
     parts: "Deposit, then three payments",
     partsPrice: `${formatPrice(MP.depositAmount)} today`,
-    partsNote: `Then ${MP.installments.count} monthly payments of ${formatPrice(MP.installments.amount)}, starting with the first class. The total is the same: ${formatPrice(MP.price)}.`,
+    partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. The total is the same: ${formatPrice(MP.price)}.`,
     sending: "Opening payment",
     /** Which cohort is being paid for, above the two ways to pay. */
     chosen: "The {month} cohort.",
@@ -63,7 +63,7 @@ export const RESERVE = {
     whatOpen: `The ${MP.weeks}-week SAT cohort`,
     /** The breakdown. No tax line: none is charged. */
     deposit: "Deposit",
-    later: "Then {count} monthly payments",
+    later: "Then {count} payments, every two weeks",
     each: "{each} each",
     total: "Total today",
     subtotal: "Subtotal",
@@ -105,8 +105,8 @@ export const RESERVE = {
        *  plan's own line (founder, 2026-11-26 and 2026-11-28). */
       planCheer: "Congratulations. That's a real step toward conquering the SAT.",
       planLine: {
-        pro: "You're on the way to becoming an SAT Pro.",
-        practice: "Let's show them why practice makes perfect.",
+        pro: "You're on the way to becoming an SAT Pro!",
+        practice: "Let's show them why practice makes perfect!",
       },
       /** The plan paid from a bank: on from today, while the bank sends the payment. */
       planClearingText: "Your bank is sending the payment. It takes a few business days to arrive.",

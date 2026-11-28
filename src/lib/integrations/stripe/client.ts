@@ -50,7 +50,7 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 export function getCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> {
   // Speed (2026-11-23): one Stripe round trip saved per checkout. A checked price is kept for a
   // few minutes in this server instance; a failed lookup is not kept.
-  const key = `${spec.lookupKey}|${spec.amount}|${spec.intervalMonths}`;
+  const key = `${spec.lookupKey}|${spec.amount}|${spec.intervalMonths}|${spec.intervalWeeks}`;
   const hit = priceCache.get(key);
   if (hit && Date.now() - hit.at < PRICE_CACHE_MS) return hit.price;
   const price = fetchCheckoutPrice(spec);
@@ -75,8 +75,9 @@ async function fetchCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> 
     );
   }
   const months = price.recurring ? price.recurring.interval_count : null;
-  const sameInterval =
-    spec.intervalMonths === null
+  const sameInterval = spec.intervalWeeks
+    ? price.recurring?.interval === "week" && months === spec.intervalWeeks
+    : spec.intervalMonths === null
       ? price.type === "one_time"
       : price.recurring?.interval === "month" && months === spec.intervalMonths;
   if (price.unit_amount !== spec.amount * 100 || price.currency !== "usd" || !sameInterval) {
@@ -107,7 +108,7 @@ export async function createCheckoutSession({
   userId: string;
   /** The cohort a Cohort seat is for, when the family picked one. */
   cohortId?: string;
-  /** Cohort only: "installments" for the $95 deposit and three monthly payments. */
+  /** Cohort only: "installments" for the $95 deposit and three payments two weeks apart. */
   payment?: CohortPayment;
   successUrl: string;
   cancelUrl: string;
@@ -116,7 +117,7 @@ export async function createCheckoutSession({
     spec.planId === "cohort" && cohortId ? { cohort_id: cohortId } : {};
 
   // The cohort's instalment plan: the $95 deposit now, with the card saved for the three
-  // monthly $300 payments that the webhook schedules from the cohort's start.
+  // $300 payments, two weeks apart, that the webhook schedules from the cohort's start.
   if (spec.planId === "cohort" && payment === "installments") {
     const deposit = await getCheckoutPrice(cohortInstallmentSpecs().deposit);
     const metadata = { userId, planId: spec.planId, term: "installments", ...cohort };
