@@ -101,10 +101,14 @@ export const RESERVE = {
     /** The moment the payment is made (Paid.tsx). {name} is the student's first name. */
     paid: {
       title: "Paid. {name}'s seat is reserved.",
-      /** A renewing plan paid on the same screen (/checkout/pay). {plan} is its name. */
-      planTitle: "Paid. You're on {plan}.",
+      /** A renewing plan paid on the same screen (/checkout/pay): first the congratulation, then the
+       *  plan's own line (founder, 2026-11-26 and 2026-11-28). */
+      planCheer: "Congratulations. That's a real step toward conquering the SAT.",
+      planLine: {
+        pro: "You're on the way to becoming an SAT Pro.",
+        practice: "Let's show them why practice makes perfect.",
+      },
       /** The plan paid from a bank: on from today, while the bank sends the payment. */
-      planClearingTitle: "You're on {plan}.",
       planClearingText: "Your bank is sending the payment. It takes a few business days to arrive.",
       amount: "Paid today",
       reference: "Reference",

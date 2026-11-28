@@ -512,3 +512,137 @@
     transition: none;
   }
 }
+
+/* a plan is paid: no card, the welcome stands on the landscape under the fireworks (Paid.tsx) */
+.pw-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ks .pw {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  text-align: center;
+  color: #fff8ea;
+  text-shadow: 0 2px 22px rgb(6 10 34 / 0.8);
+}
+.ks .pw-fox {
+  animation:
+    pw-jump 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both,
+    pw-bob 2.4s ease-in-out 1s infinite alternate;
+}
+.ks .pw-badge {
+  margin: 0;
+  padding: 6px 22px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #f3c94b, #ffe9a8 45%, #e2a23b);
+  box-shadow: 0 0 40px rgb(243 201 75 / 0.55);
+  color: #2a1a05;
+  text-shadow: none;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  animation: pw-stamp 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) 0.35s both;
+}
+.ks .pw-cheer,
+.ks .pw-paid {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.ks.lit .pw .pw-title {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(34px, 5.4vw, 62px);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.ks .pw-title span {
+  display: inline-block;
+  animation: pw-word 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.ks .pw-paid b {
+  margin-left: 8px;
+  color: #ffd76a;
+}
+.ks .pw .pw-go {
+  min-width: 220px;
+  height: 58px;
+  margin-top: 10px;
+  text-shadow: none;
+}
+.ks .pw-cheer {
+  animation: pw-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 0.55s both;
+}
+.ks .pw-paid {
+  animation: pw-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 1.7s both;
+}
+.ks .pw .pw-go {
+  animation: pw-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 2s both;
+}
+@keyframes pw-jump {
+  0% {
+    opacity: 0;
+    transform: translateY(120px) scale(0.5) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-26px) scale(1.08) rotate(5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pw-bob {
+  to {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+@keyframes pw-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pw-word {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.92);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes pw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .pw *,
+  .ks .pw-title span {
+    animation: none;
+  }
+}

@@ -2,9 +2,12 @@
 // Shown by the payment page the moment Stripe confirms, and again whenever that page is opened for a
 // seat already paid. "Get started" opens the seat's own page (/reserve/welcome). A bank payment is the
 // one case that cannot be "paid" yet: it says the seat is held and when the family hears from us.
-// A renewing plan uses the same screen (/checkout/pay), with its own title and the portal as the way on.
+// A renewing plan (/checkout/pay) gets a welcome instead of a receipt card (founder, 2026-11-28):
+// fireworks over the landscape, the fox, a word of congratulation and the plan's own line.
 // Words: reserve-copy.ts (payPage.paid). Styles: styles/pay.css. The fox and the confetti: private.css.
+import { Fox } from "@/components/portal/Fox";
 import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
+import Fireworks from "./Fireworks";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 const W = RESERVE.payPage.paid;
@@ -13,10 +16,9 @@ export interface PaidProps {
   state: "paid" | "clearing";
   /** The student's first name. */
   name: string;
-  /** The whole title, when it is not a seat: "Paid. You're on Pro." */
-  title?: string;
-  /** The same for a plan paid from a bank, which takes a few days to arrive: its title and its line. */
-  clearing?: { title: string; text: string };
+  /** A plan, not a seat: its name, the congratulation, its own line, and what is said when it was
+   *  paid from a bank (the plan is on at once; the payment takes a few days to arrive). */
+  welcome?: { plan: string; cheer: string; line: string; clearing: string };
   /** "The 9-week SAT cohort, March" */
   what: string;
   /** What was paid today: "$995". */
@@ -32,8 +34,7 @@ export interface PaidProps {
 export default function Paid({
   state,
   name,
-  title,
-  clearing,
+  welcome,
   what,
   amount,
   reference,
@@ -42,11 +43,47 @@ export default function Paid({
 }: PaidProps) {
   const say = (t: string) => t.replace("{name}", name).replace("{email}", email ?? "");
   const paid = state === "paid";
+  if (welcome)
+    return (
+      <>
+        <Fireworks />
+        <div className="pw" role="status">
+          <div className="pw-fox" aria-hidden="true">
+            <Fox size={128} />
+          </div>
+          <p className="pw-badge">
+            <b>{welcome.plan}</b>
+          </p>
+          <p className="pw-cheer">{welcome.cheer}</p>
+          <h1 className="pw-title">
+            {welcome.line.split(" ").map((w, i) => (
+              <span key={i} style={{ animationDelay: `${0.7 + i * 0.09}s` }}>
+                {w}
+                {/* a real space, so the title is read aloud as words */}
+                {"\u00a0"}
+              </span>
+            ))}
+          </h1>
+          <p className="pw-paid">
+            {paid ? (
+              <>
+                {W.amount} <b className="num">{amount}</b>
+              </>
+            ) : (
+              welcome.clearing
+            )}
+          </p>
+          <a className="btn pw-go" href={next} suppressHydrationWarning>
+            <span className="lb">{W.button}</span>
+          </a>
+        </div>
+      </>
+    );
   return (
     <div className="gq-card pp-paid" role="status">
       {paid ? <Confetti /> : null}
       <FoxCheer />
-      <h1>{paid && title ? title : (clearing?.title ?? say(paid ? W.title : W.clearingTitle))}</h1>
+      <h1>{say(paid ? W.title : W.clearingTitle)}</h1>
       <dl className="pp-bill">
         <div>
           <dt>{what}</dt>
@@ -65,12 +102,8 @@ export default function Paid({
           </div>
         ) : null}
       </dl>
-      {!paid && clearing ? (
-        <p className="pp-sent">{clearing.text}</p>
-      ) : email ? (
-        <p className="pp-sent">{say(paid ? W.sent : W.clearingText)}</p>
-      ) : null}
-      {paid || clearing ? (
+      {email ? <p className="pp-sent">{say(paid ? W.sent : W.clearingText)}</p> : null}
+      {paid ? (
         <a className="btn pp-go" href={next} suppressHydrationWarning>
           <span className="lb">{W.button}</span>
         </a>

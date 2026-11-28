@@ -43,10 +43,11 @@ export default async function PlanPayPage({
   const amount = formatPrice(spec.amount);
   const paid = {
     name: "",
-    title: W.planTitle.replace("{plan}", plan.name),
-    clearing: {
-      title: W.planClearingTitle.replace("{plan}", plan.name),
-      text: W.planClearingText,
+    welcome: {
+      plan: plan.name,
+      cheer: W.planCheer,
+      line: W.planLine[plan.id],
+      clearing: W.planClearingText,
     },
     what: plan.name,
     amount,
