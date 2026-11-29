@@ -28,6 +28,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { assembleSection, type SectionPanel } from "@/lib/sat-engine/assemble";
+import { PLACEMENT_LOWEST, assemblePlacementSection } from "@/lib/exams/placement-assemble";
 import {
   MODULE_SHAPE,
   difficultyCounts,
@@ -51,9 +52,6 @@ const placementOnly = args.includes("--placement");
 /** The placement exam's number: the table allows 1 to 99, and the twenty exams are 1 to 20. Kept in
  *  step with PLACEMENT_FORM in src/lib/exams/placement.ts. */
 const PLACEMENT_FORM = 99;
-/** The placement exam is made of the hard end of the bank (founder, 2026-11-26 and 2026-11-28: "a mix
- *  of questions from 5, 6, and 7 difficulty", "a little bit harder to challenge students"). */
-const PLACEMENT_FROM = 5;
 
 /**
  * Deals the pool into `count` equal shares. Inside each stratum (section, skill, difficulty, format) the
@@ -367,9 +365,11 @@ async function all<T>(table: string, columns: string): Promise<T[]> {
 
 /**
  * The placement exam (founder, 2026-11-28): one more exam, built like the others (the same modules,
- * sizes, domains and trial questions) but from questions rated 5, 6 and 7 only, and from none that the
- * twenty exams hold. It is the Free plan's one exam and the cohort's placement exam. The twenty exams
- * are not touched.
+ * sizes, domains and trial questions) but from the hard end of the bank ("a mix of questions from 5,
+ * 6, and 7 difficulty", "a little bit harder to challenge students"), and from none that the twenty
+ * exams hold. Its harder Module 2 sits one level above its easier one; the targets and the rule for
+ * level 4 are in src/lib/exams/placement-assemble.ts. It is the Free plan's one exam and the cohort's
+ * placement exam. The twenty exams are not touched.
  */
 async function placement(eligible: readonly PoolItem[]) {
   const held = await all<{ form: number; question_id: string }>(
@@ -379,20 +379,15 @@ async function placement(eligible: readonly PoolItem[]) {
   const others = new Set(held.filter((r) => r.form !== PLACEMENT_FORM).map((r) => r.question_id));
   const used = new Set(eligible.filter((item) => others.has(item.id)).map((item) => item.family));
   const free = eligible.filter((item) => !others.has(item.id) && !used.has(item.family));
-  const hard = free.filter((item) => item.difficulty >= PLACEMENT_FROM);
+  const usable = free.filter((item) => item.difficulty >= PLACEMENT_LOWEST);
+  const atLevel = (n: number) => usable.filter((item) => item.difficulty === n).length;
   console.log(
-    `placement: ${others.size} questions are in the twenty exams; ${free.length} are free, ${hard.length} of them rated ${PLACEMENT_FROM} to 7`
+    `placement: ${others.size} questions are in the twenty exams; ${free.length} are free; rated 4 to 7: ${[4, 5, 6, 7].map(atLevel).join(" ")}`
   );
   const seed = `${SEED}:placement`;
   const sections = (["reading", "math"] as const).map((section) => {
-    const panel = assembleSection(hard, {
-      section,
-      level: "hard",
-      seed,
-      used,
-      pretestPool: hard,
-    });
-    balanceFormats(panel, hard, used);
+    const panel = assemblePlacementSection(usable, section, seed, used);
+    balanceFormats(panel, usable, used);
     return panel;
   });
   const report: BuiltForm["report"] = {};
@@ -404,7 +399,7 @@ async function placement(eligible: readonly PoolItem[]) {
   const form: BuiltForm = { form: PLACEMENT_FORM, level: "hard", sections, report };
   const verdict = check([form]);
   const items = rows([form]);
-  const byId = new Map(hard.map((item) => [item.id, item]));
+  const byId = new Map(usable.map((item) => [item.id, item]));
   const ratings = [0, 0, 0, 0, 0, 0, 0];
   for (const row of items) ratings[(byId.get(row.question_id)?.difficulty ?? 1) - 1]++;
   for (const panel of sections)
@@ -418,13 +413,26 @@ async function placement(eligible: readonly PoolItem[]) {
           .join(", ")}`
       );
     }
+  const oldIds = new Set(held.filter((r) => r.form === PLACEMENT_FORM).map((r) => r.question_id));
+  const newIdSet = new Set(items.map((row) => row.question_id));
+  const leaving = [...oldIds].filter((id) => !newIdSet.has(id));
+  const joining = [...newIdSet].filter((id) => !oldIds.has(id));
   console.log(
-    `placement: ${items.length} questions; by rating 1 to 7: ${ratings.join(" ")}; left free at ${PLACEMENT_FROM} to 7 after it: ${hard.length - items.length}`
+    `placement: ${items.length} questions; by rating 1 to 7: ${ratings.join(" ")} (${ratings[3]} rated 4)`
+  );
+  console.log(
+    `against the stored exam ${PLACEMENT_FORM} (${oldIds.size} questions): ${joining.length} join, ${leaving.length} leave and return to practice, ${items.length - joining.length} stay`
   );
   writeFileSync(
     path.join(OUT, "placement-report.json"),
     JSON.stringify(
-      { builtAt: new Date().toISOString(), seed, problems: verdict.problems, report },
+      {
+        builtAt: new Date().toISOString(),
+        seed,
+        problems: verdict.problems,
+        changes: { join: joining, leave: leaving },
+        report,
+      },
       null,
       1
     )
