@@ -1,0 +1,12 @@
+// The parent portal's class names, from its three stylesheets as one map. A name two sheets share
+// (a page laid out in one, dressed in another) gets both classes.
+import base from "./parent.module.css";
+import pages from "./pages.module.css";
+import forms from "./forms.module.css";
+
+const styles: Record<string, string> = {};
+for (const sheet of [base, pages, forms] as Record<string, string>[])
+  for (const [name, cls] of Object.entries(sheet))
+    styles[name] = styles[name] ? `${styles[name]} ${cls}` : cls;
+
+export default styles;
