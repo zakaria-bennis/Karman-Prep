@@ -1,0 +1,20 @@
+{"id":"215799d4-67a8-4aee-9f1c-ab4c64ac6b9a","skill":"m-percentages","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Deciding step is finding a quantity from percent-of relationships (48% of tap, 24% of mineral)."}
+{"id":"79b11fd6-60d5-414c-98ed-78e6193a3a18","skill":"m-percentages","confidence":"medium","runner_up":"m-equations-from-words","reason":"Choices differ in which percent-increase multiplier (1.59, 1.48, 1.53) attaches to which quantity, so the deciding step is the percent change."}
+{"id":"757af9c7-b64b-41a5-979c-945272a11752","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Converting centimeters to millimeters with a given factor."}
+{"id":"44e1ae98-6cd9-4c4b-9023-83a88b7a6e0c","skill":"m-percentages","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Deciding step is expressing one weight as a percent of another (Saturn as percent of 252.8% of Earth weight)."}
+{"id":"174e62c4-807c-44d3-b658-e1a6773a6b8a","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Simple probability of one face out of 12."}
+{"id":"665bfe61-527a-41e3-aea5-27e4bdca5ec5","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Range of a listed data set."}
+{"id":"bee744e0-0e5d-4440-a457-c2a704bf85be","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Deciding step is evaluating the given linear model at x = 35 for a predicted value."}
+{"id":"dc423c79-1d54-46ee-a82e-90142e25fef0","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Interpreting 0.33x as a 67% decrease."}
+{"id":"e5dc6f45-a248-4b42-afdb-de26686d96b2","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Finding 20% of 310."}
+{"id":"6a81a801-430c-47e1-9ee6-27d0bed2a2ef","skill":"m-units-and-conversions","confidence":"medium","runner_up":"outside","reason":"Density with a cube volume to get mass; card lists density under units, though the cube volume formula is a geometry step."}
+{"id":"ee663190-27a8-4439-aa32-29a7c5927fca","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Probability of not ham from a table by adding the other categories over the total."}
+{"id":"2e4b195d-16bd-4bef-87b8-38e756841cd1","skill":"m-scatterplots","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Slope of a line of best fit on a scatterplot."}
+{"id":"e84fe84a-d29d-4cfc-b58f-02c41f3ef19f","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Deciding step is converting cubic inches to cubic centimeters (cubing the factor)."}
+{"id":"1991eb3f-c68a-4df9-8944-b735e663853d","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Finding 0.001% of 240 grams."}
+{"id":"6e98d848-1fd0-5111-aeed-d1a22d822737","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"A 149% increase gives a multiplier of 2.49."}
+{"id":"0d8fd16a-98dd-44fe-a2ba-3a38138fd299","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Finding what percent 72 is of 180."}
+{"id":"cdf3d40e-1d17-461c-aa32-4305b5f5baf8","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chaining percent-of relationships among h, j and k."}
+{"id":"1d7590f7-ca75-4227-95c7-36081a839a4e","skill":"outside","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Area ratio of similar figures is the square of the side ratio (geometry similarity), best guess is the SAT similarity skill."}
+{"id":"3091190d-a49c-44d0-87c9-5a0dd89f1964","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Range of a listed data set."}
+{"id":"3dde2c2e-ffc5-4788-a612-d8991c486ba0","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Mean of a listed data set."}

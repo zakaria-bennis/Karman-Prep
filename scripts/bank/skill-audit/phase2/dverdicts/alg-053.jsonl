@@ -1,0 +1,20 @@
+{"id":"9fa53058-6eda-46c2-b9b6-5a59441d3d5c","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Deciding step is evaluating a linear f(x) at x = 8."}
+{"id":"e57093b8-f11a-4397-aa41-78796fb3e4ef","skill":"m-systems-in-context","confidence":"medium","runner_up":"m-equations-from-words","reason":"The story gives two facts (total cost and 2 fewer gallons) about two unknowns, needing two equations."}
+{"id":"bb693658-370b-480a-969d-eafd0226f660","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is reading the y-intercept off the graph of the line."}
+{"id":"7ad5965a-1577-4a21-b4ed-555cd83e1a39","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Asks how many solutions one linear equation has."}
+{"id":"1f32ca52-a7c4-47ba-9269-dc1a5690036a","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare two-equation system with no story, asking for the constant that gives no solution."}
+{"id":"01572b23-deba-4eb6-b93a-6ce7b9fe50e5","skill":"m-linear-functions","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Find a linear function from two given values, in function notation."}
+{"id":"f336cacc-626d-436e-99ab-74d997c6103f","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-equations-from-words","reason":"Deciding step is matching (1/2)m = 34 and solving for m."}
+{"id":"42aed9a7-8e2a-41af-813b-4c0d056899ba","skill":"m-equations-from-words","confidence":"high","runner_up":"m-linear-functions","reason":"Write one linear equation modeling a first-day plus per-day cost."}
+{"id":"969b58cb-6ebd-4e19-9ebb-52ffe69cdd35","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Write one two-variable equation, after turning ounces per microgram into micrograms per ounce."}
+{"id":"c44854f7-92a3-4a18-9d77-30f3198aa4d9","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Translate a verbal statement into one linear equation."}
+{"id":"82dfa65a-123b-484a-bef5-66b157b57482","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test regions of the plane against a linear inequality."}
+{"id":"28b025f3-527a-4a43-b917-6f221af68a25","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Parallel lines share a slope."}
+{"id":"ccc9437f-d47e-494c-b26d-3a68857723f5","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Choose the table of points that lie on the line 5x - 4y = -60."}
+{"id":"894745b5-425d-444c-8cc4-fab912a8580c","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a linear equation in one variable with decimals and parentheses."}
+{"id":"2859f706-6efd-45e6-82af-653ce6157b5d","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is writing the line from the table and finding the x-intercept of the shifted function."}
+{"id":"3f0350eb-da57-4bbc-a7dc-8a1aea9dddff","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Use the x-intercept (r, 0) on the line's equation to find k."}
+{"id":"042889e3-5f01-4b6c-b6b8-52c006ddce6a","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Equal slopes give r, then the y-intercept b of the parallel line."}
+{"id":"3b29bfd6-d44b-439c-a93a-2a292228bb1a","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Write a line's equation from a point and slope."}
+{"id":"aa2a5448-6c25-4190-933f-1bc2ed833470","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Combine like terms and solve a one-variable linear equation."}
+{"id":"50e2faf6-6c08-45f6-9901-793eb11c7845","skill":"m-graphs-of-lines","confidence":"high","runner_up":null,"reason":"Find the x-intercept of a line from its equation."}

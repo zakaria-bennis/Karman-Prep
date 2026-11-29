@@ -1,0 +1,20 @@
+{"id":"85369f89-8875-4cc2-8bab-c7fd47cd0f9d","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Blank filled with everyday word 'apparent' by meaning in context."}
+{"id":"fbff44b5-231c-5d5c-a756-1d367582e84a","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure: examples, then general phenomenon, then frequency claim."}
+{"id":"7623b9ee-65e0-4160-aea0-96dbb38489f4","skill":"rw-precise-word-choice","confidence":"high","runner_up":"rw-advanced-vocabulary","reason":"Right answer 'utility' is an everyday word chosen to fit 'goes beyond visual display'."}
+{"id":"77ea862b-cdc4-4f9e-b09a-774d638afd21","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined portion in the whole text."}
+{"id":"b3233b9f-2875-47db-b1f2-83d50e602fce","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Blank needs 'disparity' (differences in wealth), a fairly common word, chosen by logic."}
+{"id":"478440ee-5d49-43ff-8b27-1f9790e52300","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks what the underlined portion does in the text as a whole."}
+{"id":"459e1423-5e22-4f93-8459-2f06b08e2f82","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure; choices describe the order of parts."}
+{"id":"fdf961c3-5a0a-4854-b505-34011c2e8fd6","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-text-structure","reason":"Asks main purpose: present and account for a misleading characteristic."}
+{"id":"81935f19-77bd-455a-b024-aa6784284141","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks main purpose; choices are verb plus target."}
+{"id":"3284580c-7839-4f69-a02b-549a2b68290c","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Choice phrases differ in meaning and the logical fit with 'unpredictable shifts' is 'fluctuations in'."}
+{"id":"196a9c27-3198-43bf-a853-9168abbb3894","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Blank for the gap between two speeds; 'disparity' is a reasonably common word."}
+{"id":"d4c39fac-cc59-4b6c-a1a7-c6ba24aa0335","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of three underlined portions taken together."}
+{"id":"417d85f5-404b-4a0e-848c-f1d6347e94bd","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-text-structure","reason":"Asks the main purpose of the text: present evidence of the model's efficacy."}
+{"id":"57912b8f-059b-4c0c-b8ea-aec0efe747cd","skill":"rw-meaning-in-context","confidence":"high","runner_up":null,"reason":"Asks what the word 'featured' already in the text most nearly means."}
+{"id":"fa0dc2e8-8988-46af-9cf8-3824d8167c04","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'regulate' fits the maintain-salt-levels context."}
+{"id":"f0ced81d-a4be-51d4-b0db-36b2281ce477","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'featured' contrasts museum display with outdoor display."}
+{"id":"54f15878-e34c-5c3e-ab7f-b9ae25154365","skill":"rw-advanced-vocabulary","confidence":"high","runner_up":"rw-precise-word-choice","reason":"Right answer 'tenuous' is a less common word fitting an overshadowed memory."}
+{"id":"691e0001-3e74-48bf-a8a9-fe9e794c5417","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'magnify' matches 'make more beautiful or heroic'."}
+{"id":"8cf83aaa-ebd3-4012-9df8-66788d859ae4","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'suppress' fits the contrast with secret circulation."}
+{"id":"2bc22a22-8873-452a-ae55-9a3f5010bf54","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure: poses a question then explains many answers."}

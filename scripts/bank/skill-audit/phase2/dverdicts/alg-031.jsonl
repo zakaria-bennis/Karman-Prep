@@ -1,0 +1,20 @@
+{"id":"b5d623d2-c61d-4dfc-b019-dc1848156a38","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation for the value of 7x."}
+{"id":"be7ab97a-d8b1-4ad4-a2c5-ff5cce2a9823","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Deciding step is writing one two-variable linear equation from the cost story (sundae price 64.60/19)."}
+{"id":"e7202c3f-1ee4-49c6-94c7-d07849c48387","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Model a start value plus weekly deposits and evaluate at week 6."}
+{"id":"de952b87-6d9f-4e49-a0a7-dd000379cd8e","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system with no story; find r for infinitely many solutions by proportional equations."}
+{"id":"00cb91e7-7e91-4093-815f-dae024284fe3","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write the linear cost equation from first-day and additional-day prices."}
+{"id":"90bb6e34-a75d-4964-8a93-eb1b429b8b7d","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation system; deciding step is seeing the second equation is a multiple of the first."}
+{"id":"48de6f86-7a86-4644-9c2b-a4accc2b38e1","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Use the given linear model in a savings story and evaluate at w=10."}
+{"id":"582afe63-5d8d-4128-bf9a-1aa62a9887c1","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Choose the linear function f(x) from the starting value and rate of decrease."}
+{"id":"00856e56-fd98-4eae-b5ba-942aee040c65","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Write the line from a table of values (intercept 3, slope 2), even though it is written as f(x)."}
+{"id":"f848d8e7-289b-4bc5-97a8-c28101ea9af4","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system solved for x + y after clearing fractions."}
+{"id":"d93aa011-d19d-4b56-8e45-c91a1b7c36ec","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Write the inequality for a maximum weight, subtracting the equipment weight."}
+{"id":"17108fe0-ca74-4f42-b337-47fc2fb6fd68","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Identify the constant a in f(x) = a + bx from the initial value."}
+{"id":"4e6ab8bc-f281-472c-9430-086fb4a6f830","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Model a start value plus weekly deposits and evaluate at week 4."}
+{"id":"0c10b89f-70e9-4f60-ac14-1b83551b4cef","skill":"m-solving-linear-equations","confidence":"high","runner_up":"m-number-of-solutions","reason":"Solve a one-variable linear equation for y."}
+{"id":"ccb58b72-4ab8-4b0f-baa1-75db774e0764","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system solved by substitution, then x - y."}
+{"id":"baf6d14b-c4f1-44a3-8529-a75423e74637","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Evaluate a given linear model in a gas-tank story at x = 230."}
+{"id":"d0b8075f-5418-4de0-8dbd-8db9156c350a","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation with a fractional coefficient."}
+{"id":"afdd4ac4-0779-400d-b8c1-59118ec457c6","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Write the line's equation from a table of values by finding the slope 1/31."}
+{"id":"4ef146cc-b872-4758-97ea-82e6e05251ae","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Model start value plus rate and evaluate at 10 years."}
+{"id":"f679d326-6e99-4f98-8451-a3e52917c783","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one two-variable equation for a total of rain and snow."}

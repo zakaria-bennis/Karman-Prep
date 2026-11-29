@@ -1,0 +1,20 @@
+{"id":"900da22e-8655-426e-89d3-1d8c83f46634","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"The deciding step is writing one piecewise-built linear equation from the situation."}
+{"id":"397ddfb3-58d9-4919-9d55-bc6ad4029236","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-equations-from-words","reason":"The equation is given; substitute x = 50 and solve the one-variable linear equation for y."}
+{"id":"682ab520-2587-4c97-a961-12db1b4aff7a","skill":"m-graphs-of-lines","confidence":"high","runner_up":null,"reason":"Finding the y-intercept of a line from its standard-form equation."}
+{"id":"663da0ec-17a4-44d1-801c-31c65f42f3b2","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Take the slope of line k and use the negative reciprocal for the perpendicular line."}
+{"id":"a77eb658-6144-48d8-97ae-fa563717b4bb","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Find the input for a given output of a linear function g."}
+{"id":"de3a6a00-916d-4808-a18a-06a97532063c","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Use the given equation to find the value of an expression without solving for x."}
+{"id":"10e41e24-45b8-433a-beb9-f3fdca511baa","skill":"m-graphs-of-lines","confidence":"high","runner_up":null,"reason":"Write the equation of a vertical line from two points."}
+{"id":"61588e45-bfd2-4c8c-8eac-52fd6022564e","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Build the linear model from the story, with a slope from two data points and a start fee that applies to the first 3 lessons."}
+{"id":"11add36e-2e0f-4bfb-983e-0d88794813dc","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Build the linear f from two values, then find the input where f(x) = 0."}
+{"id":"5be613bd-e269-4d9d-9425-eb485be645fa","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solving a linear equation for the expression x + 4 by collecting like terms."}
+{"id":"94b02603-f9a7-48d1-acbe-f9192287b25a","skill":"m-linear-functions","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Find the input of a linear function T for a given output, with a context."}
+{"id":"2e1a3228-2b78-4989-8541-6d78241c68e5","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Scale a given linear equation to get the value of 12x."}
+{"id":"d83291e1-62c5-4773-a8a2-8e7ad63cee8e","skill":"m-linear-functions","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Find the linear function h from two values, then read the constant b."}
+{"id":"815e2227-fae7-4499-b121-acd3c2314f04","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test the points against a linear inequality in two variables."}
+{"id":"1542d0fa-af0e-460a-9df2-820bef2b1694","skill":"m-solving-systems","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Find the point where two linear equations meet, with no story."}
+{"id":"c96d6ec4-4a80-4534-9adb-6be6109eb527","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a literal equation for y."}
+{"id":"0a3c3ae5-f5ac-436d-b104-efed2153a725","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-step linear equation for w."}
+{"id":"36bb7e4e-9cc4-40a8-a52f-2e14cd8570c8","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Find the input of a linear function g for a given output."}
+{"id":"30908347-ec31-4d22-bb80-d791dd898047","skill":"m-equations-from-words","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Write and solve one linear equation for the shirt price from the story."}
+{"id":"0d6f92eb-b8a6-40db-8c86-ae01921d8f6a","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a linear equation and find the value of x + 8."}

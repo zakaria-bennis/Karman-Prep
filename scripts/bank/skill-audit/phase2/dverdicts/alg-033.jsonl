@@ -1,0 +1,20 @@
+{"id":"c59b5ceb-6f4b-4520-886d-1c4d544569dd","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a plain linear equation with variables on both sides."}
+{"id":"8999292c-77be-42c1-884a-280e38641612","skill":"m-slope-and-rate-of-change","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Only the slope's value is asked, read from y = mx."}
+{"id":"eff8ff57-e8c7-461a-b98b-329e4184efbd","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system with no story; add the equations to find x."}
+{"id":"d752f9ab-11a4-4a8f-8f0c-9b251a16092b","skill":"m-linear-functions","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Deciding step is finding a linear function from two input-output values."}
+{"id":"24ca1b83-547b-4ac6-a420-8e65d78c4b6e","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Choose the equation modeling the profit situation; profit per bottle is the key idea."}
+{"id":"4f68b015-38e9-4f3b-adf3-ae6cb02f1713","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Use a given one-equation model of a situation by substituting copper mass and solving for zinc."}
+{"id":"8e3f9652-0c51-4902-8704-37114d30a521","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system of two linear equations; set the expressions equal to find x."}
+{"id":"ce8bc084-4257-402e-a2ae-a8e241815bc9","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Translate 'at most' into an inequality and evaluate the bound."}
+{"id":"a10456f3-2e55-472d-99a0-addcae7d38dc","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear g(x) at a given input."}
+{"id":"5441052d-765e-4e45-acac-fe73fe1569e2","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Simple one-equation model of a total split into two groups; subtract to find the walkers."}
+{"id":"9efd47c4-d625-442a-856e-4ecd4e16e882","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare system with infinitely many solutions; ruling sends it to systems."}
+{"id":"6ac7e140-53e9-4588-99f3-f296e8f4b46b","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is writing the line's equation from table values (rate t/d = 50)."}
+{"id":"6302dc61-895d-5b49-ad77-6449f8234d83","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-expanding-and-factoring","reason":"Write the expression for area from a described rectangle; the work is translating words."}
+{"id":"726e1cae-a0c0-44f0-8700-f77edaad1ca8","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation."}
+{"id":"d6878e9e-ef92-4705-967f-ae12dc9f6f39","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-linear-functions","reason":"Find the constant rate from two data points, then extrapolate to 2016."}
+{"id":"a2437e66-c8bc-55d7-b244-c778fa1a0a01","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-equations-from-words","reason":"Match 1/2 m = 98 and solve for m."}
+{"id":"5541d9ed-b02a-42c2-ac99-fe3b99c08f73","skill":"m-linear-functions","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Use f(k) = 2k from a point on the graph to find the input; solving 7k - 165 = 2k is routine."}
+{"id":"de48a4c6-3117-4909-8176-3fc6602edcba","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Write the inequality for 'at least 20 points' with weighted rounds."}
+{"id":"58ecaa09-8755-4365-9ca4-67f0c1a3e129","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-linear-functions","reason":"Find the y-intercept of a shifted linear function's graph."}
+{"id":"49024f7d-67b6-4911-af8d-a4f69c151140","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpret f(18) = 0 in context from function notation."}

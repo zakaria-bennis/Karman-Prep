@@ -1,0 +1,20 @@
+{"id":"07d59455-5183-4214-89d2-0a54c2bb029c","skill":"rw-reading-tables","confidence":"high","runner_up":null,"reason":"Deciding step is finding the negative effect values in the table."}
+{"id":"ab0a52e9-31be-4ed4-a1e1-76e63cb043a1","skill":"rw-key-details","confidence":"high","runner_up":null,"reason":"Asks for one stated detail, the year Adrastea was discovered."}
+{"id":"6485580d-8262-4c6d-8c04-49f3632991d5","skill":"rw-completing-an-argument","confidence":"high","runner_up":"rw-inferring-from-findings","reason":"Blank must follow from the conservationists' argument, with no study result reported."}
+{"id":"4a578711-0bd1-4e52-814c-c720f87e02dd","skill":"rw-main-idea","confidence":"high","runner_up":"rw-key-details","reason":"Asks for the main idea of the whole text."}
+{"id":"09745692-c167-4918-bd09-80a8620848dc","skill":"rw-completing-an-argument","confidence":"high","runner_up":null,"reason":"Blank is a reason that must follow from the facts about formation ages."}
+{"id":"b8464e22-954c-4279-a376-ef97c09b861d","skill":"rw-inferring-from-findings","confidence":"high","runner_up":"rw-completing-an-argument","reason":"Text reports a study's results and the blank says what they suggest."}
+{"id":"b10d0c40-671e-4317-9d60-d6bee617a69b","skill":"outside","confidence":"low","runner_up":"rw-evidence-from-research","reason":"Asks which study design would answer the research question (research methods); best guess is rw-evidence-from-research."}
+{"id":"9ca1c6d5-956e-46b4-9a1a-792529b6d634","skill":"rw-key-details","confidence":"high","runner_up":null,"reason":"Asks what the text states directly about the aria."}
+{"id":"23db7642-e079-415b-ac0e-bc5dd6e8ea39","skill":"rw-evidence-from-research","confidence":"medium","runner_up":"rw-evidence-from-a-text","reason":"Choices are hypothetical statements that would illustrate the challenge, not quotations."}
+{"id":"593a05c8-066c-4b15-81cf-5603f93986ca","skill":"rw-evidence-from-a-text","confidence":"medium","runner_up":"rw-evidence-from-research","reason":"Choices are quoted survey responses, so the quotation tie ruling applies."}
+{"id":"06de0e7f-49d6-44a8-a481-7f6b645fac7b","skill":"rw-evidence-from-research","confidence":"high","runner_up":null,"reason":"Choose the finding that would support the second team's hypothesis."}
+{"id":"4ed1c050-4dd9-41cd-bc79-8e893769ce3c","skill":"rw-evidence-from-research","confidence":"medium","runner_up":"rw-evidence-from-a-text","reason":"Choices are described findings that would support the journalist's claim, not quotations."}
+{"id":"45e9b920-684d-4893-9af9-8c39570a6fd4","skill":"rw-reading-tables","confidence":"high","runner_up":null,"reason":"Deciding step is comparing cobalt proportions across HEAs in the table."}
+{"id":"69ff992b-8255-457e-9cfc-f3de44e7755e","skill":"rw-main-idea","confidence":"high","runner_up":null,"reason":"Asks for the main idea of the study summary."}
+{"id":"ca5cb846-3a63-4258-8858-f4a9691e20d9","skill":"rw-inferring-from-findings","confidence":"high","runner_up":"rw-completing-an-argument","reason":"Study results reported and the blank says which idea they undermine."}
+{"id":"904852c0-adbd-5bb1-aa0e-449ccca1fe57","skill":"rw-reading-tables","confidence":"high","runner_up":null,"reason":"Complete the comparison using the table's percent increases."}
+{"id":"467a19ff-c9fe-4661-b9bb-e56be5d004b8","skill":"rw-reading-graphs","confidence":"high","runner_up":null,"reason":"Deciding step is comparing spoiled and unspoiled bar differences across stories."}
+{"id":"8e241879-55ba-434a-98aa-9c4f99001c83","skill":"rw-inferring-from-findings","confidence":"high","runner_up":"rw-completing-an-argument","reason":"Survey study result reported and the blank says what it suggests."}
+{"id":"13ff397a-a343-486b-bad8-02f2bb111d46","skill":"rw-completing-an-argument","confidence":"high","runner_up":null,"reason":"Blank completes reasoning about why curves are common in biophilic design, no study reported."}
+{"id":"a45b4062-36e6-468f-a2b9-303adf4e04ff","skill":"rw-key-details","confidence":"high","runner_up":null,"reason":"Asks what the text states Prud'homme and colleagues focused on."}

@@ -1,0 +1,20 @@
+{"id":"af455b1c-9eb5-463a-b6e8-deeab411537a","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve a factored quadratic equation set to zero by zero-product."}
+{"id":"5812f06b-8fd9-4dcf-aabc-a40c2f987a5f","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expand a polynomial product by distributing."}
+{"id":"da95b329-9201-43d5-a543-01337a9ff6cd","skill":"m-exponents-and-radicals","confidence":"high","runner_up":null,"reason":"Convert the fifth root to a fractional power and match exponents of p."}
+{"id":"fa977a22-e4f0-4b85-9d7d-fc8e9aec03ab","skill":"m-nonlinear-systems","confidence":"high","runner_up":"m-solving-quadratics","reason":"A line and a parabola are set equal to find intersection, then a quadratic is solved in x-1."}
+{"id":"960e9939-fdee-4213-8ab2-8d7a1f40dba5","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Use the discriminant to decide which quadratic has no real solutions."}
+{"id":"16baf878-69db-4a08-8863-1f50e70db2be","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expand the product and match coefficients to find b."}
+{"id":"e737b39b-aeb7-4bc5-badf-62e2e6cf6b56","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expand squared binomials and combine like terms to match the given form."}
+{"id":"b7e6cb92-e27a-4eaf-8842-a08d68511b01","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"The deciding step is knowing an exponential a^0 = 1 gives the y-intercept."}
+{"id":"f2c59cc6-4f2c-43cf-9dfd-7c1b8db1fc7c","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Product of solutions of a quadratic equals c/a."}
+{"id":"d1c2a605-cc47-42dc-a2e0-452b4ab83c04","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"The deciding step is reading the vertical shift k of an exponential graph, which the card keeps here."}
+{"id":"882c567a-0045-435e-965e-280d7f3c45b1","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Exactly one solution means the discriminant is zero, which gives n^2."}
+{"id":"3d0ebecf-ce2e-4cb2-ba05-9d8d1c209fcc","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Choose the decay model: factor 0.77 raised to t over the period."}
+{"id":"7350b522-1837-45b8-b729-746a4ade3889","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Find a quadratic function from table values, which is the quadratic function itself."}
+{"id":"12af9503-6bf5-47e9-829e-30899b4cab4d","skill":"m-polynomials","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"A degree 3 polynomial's zeros and behavior on the interval decide the possible y-values."}
+{"id":"4a811e06-8f45-41e8-b580-2b8cabb53cea","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Find the vertex minimum of the quadratic, then shift it up by 9."}
+{"id":"706c7a57-1dd8-4b2b-90e3-9d11a2a59f8f","skill":"m-nonlinear-systems","confidence":"high","runner_up":"m-solving-quadratics","reason":"A line and a parabola are set equal and solved for the intersection."}
+{"id":"8f5267bc-e4e5-47b3-8c5a-e275e08fb831","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-rational-expressions","reason":"Evaluate a nonlinear rational function in function notation."}
+{"id":"51ef4d00-acfe-4287-aa6f-f8c5493f73a1","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Write a quadratic model in vertex form from its maximum point."}
+{"id":"a99f3656-fe33-4b0f-91a1-a4d4e743068a","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Two distinct real solutions needs a positive discriminant to bound k."}
+{"id":"516bbef7-3dfb-4708-b3a8-81baa357cc54","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Choose the decay model: factor 0.73 raised to t over the period."}

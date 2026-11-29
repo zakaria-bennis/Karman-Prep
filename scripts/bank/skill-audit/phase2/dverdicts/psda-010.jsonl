@@ -1,0 +1,20 @@
+{"id":"b5b2c1c3-2e40-48a7-8012-d877b455f169","skill":"m-scatterplots","confidence":"medium","runner_up":null,"reason":"The deciding step is choosing the model that fits the scatterplot and seeing that scaling every y by 20 scales the leading coefficient (exponential model, not on card)."}
+{"id":"2455f886-deef-47e7-bb4e-d9f917ddfb1f","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Converting inches per second to feet per second is a unit change."}
+{"id":"aea1f131-43c8-493f-8476-a7ed147f7609","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Use an equivalent ratio to find a missing amount."}
+{"id":"cecf344c-e491-4507-b05f-7a0b5c034323","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Converting yards per hour to miles per hour is a unit change."}
+{"id":"90e4f55d-1f2c-432c-88ee-47a9c63cc112","skill":"m-ratios-and-proportions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"The deciding step is setting equivalent ratios 6:3 = 24:3k to find the missing amount."}
+{"id":"b9ba7538-a503-4749-91a4-8f4cba496f03","skill":"m-percentages","confidence":"high","runner_up":"m-equations-from-words","reason":"The deciding step is taking 120% of k so the 20% increase equals 68."}
+{"id":"449ae774-6c29-5a2c-a25a-872492ddac3f","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find a percent of a number."}
+{"id":"be423e4a-438d-423d-b52f-77c330fcb0cd","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 10% of 330."}
+{"id":"b17e0718-4985-4d82-9c06-430d1de7c69a","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Compare means of two lists after adding a value."}
+{"id":"e404eaa8-be89-4f51-88d0-0799879fc10c","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"The deciding step is knowing a larger random sample lowers the margin of error."}
+{"id":"985903be-3cb8-497d-a422-5c74a1ecc4b8","skill":"outside","confidence":"medium","runner_up":"m-percentages","reason":"A constant yearly percent growth over 7 years is exponential growth (m-exponential-functions, not on this card); the deciding step is finding the 10% rate and compounding."}
+{"id":"7e496f7f-1808-41a4-a4bf-d059eb579650","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive percent increases reversed: t = 1/(1.20 x 1.14)."}
+{"id":"ca2284a8-b4ba-4c1e-8615-ff345c84ffad","skill":"m-ratios-and-proportions","confidence":"low","runner_up":"m-units-and-conversions","reason":"The step is computing a rate (21 / 6) with no unit change; the closest card fit is a rate calculation."}
+{"id":"ddc226a1-556c-4173-bc02-776b1a222cf7","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"The deciding step is how a changed value h affects standard deviation."}
+{"id":"9db1b60f-b303-4f7d-b9d1-813d5adb88e3","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the mean of a listed data set."}
+{"id":"d8205e07-2a9a-4236-8bd9-c7a6efaf42ab","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the mean of a listed data set."}
+{"id":"7a689cd9-cf6c-4ddd-b6a7-7106474fb4e4","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the mean of a listed data set."}
+{"id":"62fe41bb-085c-41a9-9ec6-e6c382e80fbf","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chain two percent relations to find c as a percent of b."}
+{"id":"e7cb7f5f-e038-477b-9cda-664df2f9a364","skill":"m-reading-data-displays","confidence":"high","runner_up":null,"reason":"Read a value off a frequency table."}
+{"id":"186717b0-e45f-41bd-b7d4-6d6a14e94fe4","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the range of a listed data set."}

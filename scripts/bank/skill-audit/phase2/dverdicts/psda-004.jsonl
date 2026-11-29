@@ -1,0 +1,20 @@
+{"id":"95bf05ae-04e2-5952-8027-180b88216ebe","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-percentages","reason":"Deciding step is scaling a fractional weekly rate to 9 weeks."}
+{"id":"7e67a5cc-451a-470c-a671-cbe3f29085ae","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive reverse percent-of steps."}
+{"id":"95d0f042-81c2-4ab2-ada8-bec8a30e01cd","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Comparing means across frequency tables by how weight shifts toward higher values."}
+{"id":"9dbbd76f-18ef-4025-98f4-c8d6f60390a5","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Successive percent of a count applied twice."}
+{"id":"68a0a7e3-8aa9-44d8-969b-b37f5219ee56","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent of price then percent discount."}
+{"id":"1ff0571f-3fdb-4878-a545-8d5bb4ee9eb8","skill":"m-scatterplots","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Estimating slope of a line of best fit for a scatterplot."}
+{"id":"bad1de0e-e926-482d-855c-90bd41fcf0ee","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Simple probability from frequency counts."}
+{"id":"56bd5e1f-2b44-46a1-a4b1-d99c845d421e","skill":"m-probability","confidence":"medium","runner_up":"m-percentages","reason":"Uses probabilities as proportions to find the remaining group's count."}
+{"id":"1f289b67-0f5e-4452-9ebe-da1c7b08c47b","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Converting a rate's units, including squared time."}
+{"id":"f616eaac-b4fd-4f51-bf78-9b32140e49b8","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chained percent-of relationships worked backward."}
+{"id":"522a2f00-8a81-465a-8214-1f741513f6cc","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Use a ratio to find a missing amount."}
+{"id":"ffe3af57-2004-4714-9274-1f772f7451b7","skill":"m-percentages","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Combining percents of percents into an overall percent."}
+{"id":"77226b62-650e-4950-94f9-69530b34a5a1","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-percentages","reason":"Deciding step is modeling total price in n with discounts and solving or testing choices."}
+{"id":"d44db33a-94d1-4387-ae09-ff87940ab649","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-percentages","reason":"Read two values off the line graph and compare as a multiple."}
+{"id":"0a6fea5e-3c2f-48e5-9f8c-66b3d3d183b0","skill":"m-scatterplots","confidence":"high","runner_up":null,"reason":"Choose the model type that fits the scatterplot."}
+{"id":"40bcb877-0eb9-46b4-8fb7-5c1218cd58f5","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-units-and-conversions","reason":"Scale a per-acre rate to 3 acres."}
+{"id":"b561619b-fbfd-464f-8f0a-a2f659e82805","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent increase then percent less comparison."}
+{"id":"e85875de-a8b8-5c2c-a577-0ce0f7d59313","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Choosing the equation that models cost from the situation."}
+{"id":"e0572782-799a-417f-8bf7-63dd5455a2cd","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"How removing a value moves the median."}
+{"id":"418dc620-0e74-4de3-8c02-3f4a05dfc423","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent increase from a multiplier."}

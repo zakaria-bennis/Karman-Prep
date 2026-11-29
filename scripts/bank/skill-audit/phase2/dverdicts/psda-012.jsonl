@@ -1,0 +1,20 @@
+{"id":"48a90577-d6a0-4cda-9d08-192d5e93fddd","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Finding a percent change from 17 to 68 is the deciding step."}
+{"id":"73672456-f90a-4e2c-93db-9c35953a1e1d","skill":"m-scatterplots","confidence":"high","runner_up":null,"reason":"Choosing the line of best fit after scaling y values depends on reading the fitted line of a scatterplot."}
+{"id":"4fcab2e7-125c-41ed-a5b2-792ebd65266e","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-mean-median-and-spread","reason":"The student must read the frequency table to compute a weighted mean."}
+{"id":"350caad6-4c58-44e4-8ea6-3e4a8283d3e3","skill":"m-units-and-conversions","confidence":"medium","runner_up":null,"reason":"Converting inches and feet to cubic yards to get a unit cost is the deciding step; the volume formula is routine."}
+{"id":"d9a8b097-76c1-43da-a5a2-4292f4378708","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Finding a percent increase from 21 to 84 decides it."}
+{"id":"22bcd4ca-3afc-4c2a-ad65-6c067f86d259","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Finding 20% of 170 is a percent of a number."}
+{"id":"d794516a-d709-42cb-82d9-325625318f21","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Converting cubic yards to cubic meters by cubing the conversion factor decides it."}
+{"id":"04e88c49-2143-48f0-a44f-bb7cfac9fb51","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Using a constant rate of 16 m/s to scale to 4 seconds is a rate/proportion step with no unit change."}
+{"id":"033cb8dd-05a6-4e0e-a9b0-1704602fc9d4","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Scaling a rate (x feet per y minutes) to 119y minutes is a proportional relationship."}
+{"id":"56a598f3-780b-4ba1-bd13-76c58659b0d0","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Finding 20% of 430 is a percent of a number."}
+{"id":"7bd8e4fb-38a4-4717-b2bc-5444a96d945b","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Combining two means with different set sizes into a weighted mean decides it."}
+{"id":"8b1fd5d4-d428-425c-9748-33648bf45bea","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Working backward through two successive percent relationships (7,050% and 32%) decides it."}
+{"id":"bc38b613-f781-4c0d-987c-48e37239380e","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Comparing means of two lists, where adding a value 39 moves the mean, decides it."}
+{"id":"c0d3e838-6664-4144-ba57-43a4fd669ff3","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Using two ratios with 1 cup butter to find flour amounts is a ratio step."}
+{"id":"da5b0535-d5c0-48fc-b2c7-f8bc868b1376","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Computing the mean of a listed data set decides it."}
+{"id":"fa8c1d4d-8b66-4b61-be85-4416d7481479","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Reversing a 400% increase to find the original quantity decides it."}
+{"id":"e42a6bb7-c0e0-5702-bd9f-3c22e4ec2db9","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Judging how adding an outlier changes mean, median, range and standard deviation decides it."}
+{"id":"16549269-8efd-4142-8df2-22a8ebf80d49","skill":"m-probability","confidence":"medium","runner_up":"m-percentages","reason":"Using selection probabilities to get the subgroup share (1 - 0.68 - 0.24) and its count decides it."}
+{"id":"1f99a709-c4c8-4cfb-8055-82a60146c7f7","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Reversing a 700% increase to find the original quantity decides it."}
+{"id":"eb770711-0738-42d6-8797-cddc4217127e","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Using a 1 to 8 ratio to find the missing height decides it."}

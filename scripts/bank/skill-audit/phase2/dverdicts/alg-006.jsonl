@@ -1,0 +1,20 @@
+{"id":"0273aa98-3b61-44a5-b8fb-ba83a5f859f7","skill":"m-linear-functions","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Deciding step is building the linear f from table values of g and reading f(0)."}
+{"id":"79600fac-a237-5f22-b9c4-33d392ccd58a","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solving a literal equation for n."}
+{"id":"ba37a813-cca8-4e0d-bff7-3bf680cd0e2d","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpreting the constant in a model written in function notation."}
+{"id":"3b27b880-3a10-4897-a767-2778e1813121","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-equations-from-words","reason":"Equation is given; substitute x = 90 and solve for y."}
+{"id":"17df729b-b3f1-54f6-a0e8-7fa918b90de3","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is building the linear model from the story (rate from two totals, then start value)."}
+{"id":"d92b6ada-06f2-4c17-9c4a-12266d02d120","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system with no story; solve for y."}
+{"id":"3317c183-9078-439d-9b7c-7238822e8d09","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one equation in two variables from the mixture situation."}
+{"id":"03a2f693-a64d-41d8-83de-87b03cc97fe7","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-equations-from-words","reason":"Given linear equation is set equal to a value and solved for t."}
+{"id":"3451664a-2b58-48c6-b03b-be90004946a6","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Write the inequality for a range of distances in context."}
+{"id":"de3efdfe-4f61-4e4c-b8d4-0a724f1c8c24","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve for the expression 3 - 7x by treating it as one unit."}
+{"id":"99e35fc0-1641-4a23-83dd-539c16b5291b","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find an expression's value from a linear equation."}
+{"id":"0280e3bf-8d4f-40a5-9c62-280b421fb9ee","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Choose the system of inequalities, with absolute difference, for the situation."}
+{"id":"f3976bc5-b0ff-446a-9a80-e5b9f6430005","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find an expression's value from a one-step linear equation."}
+{"id":"04803343-3c1d-4ab4-89ce-94f752c10e02","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Interpret a function value T(5) = 21 in context."}
+{"id":"199cf47a-4faf-4e45-9dce-dd8a834c0a02","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system; find x + y."}
+{"id":"8439e29c-59eb-4a28-8f53-8f47dafabff5","skill":"m-solving-linear-equations","confidence":"high","runner_up":"m-radical-and-rational-equations","reason":"Literal equation solved for a, which is not in the denominator."}
+{"id":"e8eee1b9-e862-4e39-8212-b39846d62285","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is interpreting the intercept of a model written as P2 = 10d + 261, not in function notation."}
+{"id":"68c3bc8e-682d-437c-b470-9a88cc0dcf1b","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpret the constant in d(t) written in function notation."}
+{"id":"3f8d06e7-0baa-47c5-a36c-6829e492e310","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear f(x) at a given input."}
+{"id":"200f8447-beba-4078-8331-5998add3ae1a","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation system; solve for x."}

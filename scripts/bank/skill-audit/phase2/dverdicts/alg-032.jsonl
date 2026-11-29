@@ -1,0 +1,20 @@
+{"id":"367f4e2b-6fc2-4c96-b87d-0517d7329893","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Deciding step is that a parallel line has equal slope, after rewriting 4x - 6y = 24 to find its slope."}
+{"id":"f6c5805b-b629-4cb9-994c-acd04847d854","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear h(x) at x = 4."}
+{"id":"cd5a6c2d-f39b-43c3-ba43-2ec340b2cf6d","skill":"m-linear-functions","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Find the input a for a given output condition on linear f, though the last step is a plain linear equation."}
+{"id":"d364fe45-9abd-407a-b79b-d72d0585cbcd","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find an expression's value (6x + 8) from a linear equation."}
+{"id":"9cc0dd85-5bf1-4728-95b6-a66bc23e80e5","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-graphs-of-quadratics","reason":"Deciding step is interpreting what the expression 70w represents in the rectangle situation."}
+{"id":"6bbca12f-68b6-4602-ad8a-1860ede6aff2","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate two linear functions in function notation and combine the values."}
+{"id":"26fb8cd2-b2a5-490b-b7e0-8e4b1374e030","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Read what the number 89 in the linear function h means in context (the height)."}
+{"id":"c09cd35d-4b80-4b26-884a-cc66d7285757","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system of two linear equations with no story, find 9x; adding the equations decides it."}
+{"id":"bea7a424-66dc-4964-b6ac-44d21c5227a4","skill":"m-equations-from-words","confidence":"high","runner_up":"m-linear-functions","reason":"Write 34 + 16m = 178 from the story and solve it."}
+{"id":"77e59d4e-e361-45b1-8c88-840a0f027bf0","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Evaluate the linear cost function f(x) at 100 in function notation."}
+{"id":"82280186-6436-4c9d-8925-c6d6ce7260ae","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a linear equation in one variable with parentheses."}
+{"id":"9c235fe3-7234-49ce-815b-8276b1ad78c3","skill":"m-parallel-and-perpendicular-lines","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Slope of line k equals slope of j, which is read off the graph, so parallel-slope idea decides."}
+{"id":"2c494d6a-c2a1-4d72-a6a6-16bfff21c71d","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Find the constant p that makes one linear equation have no solution."}
+{"id":"0b460d19-60f2-446f-adef-6b00f2b1bdf5","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation linear system, solve for x by substitution."}
+{"id":"06c805aa-c23b-435f-a465-137db62e7d06","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test table points in the inequality y > 5x - 4."}
+{"id":"a0fce278-13ed-4b06-af95-c686b4a72c52","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Choose the equation modeling a product of x and a number 99 less than x."}
+{"id":"cdcd2995-467c-43cb-9555-aca7023a4f6d","skill":"m-parallel-and-perpendicular-lines","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Tangent is perpendicular to the radius, so the negative reciprocal of the radius slope (1/3) decides."}
+{"id":"8be064bf-d659-44ac-8a8c-fd7ab9972dbf","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write the linear model from a starting weight and a daily rate."}
+{"id":"46b1bcbe-de5e-415b-9e31-eee89fcae566","skill":"m-linear-functions","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Find the linear function from two given input-output values."}
+{"id":"346fe574-80eb-4848-a31b-fcd4dfec4f1d","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate linear f(x) at x = 2."}

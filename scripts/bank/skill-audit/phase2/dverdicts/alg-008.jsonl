@@ -1,0 +1,20 @@
+{"id":"c80d4023-29e0-404c-949b-fccfb6a25350","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation with x on both sides."}
+{"id":"a6b1b220-762a-48fc-a3dd-76ac7a435d08","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test table points against a system of two linear inequalities."}
+{"id":"fce676d5-c6f9-4685-929a-15cfaa67699f","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Deciding step is writing the line's equation from a slope and a point."}
+{"id":"966d5e43-273e-49e1-b3b4-7e735c1b94c0","skill":"m-number-of-solutions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Asks how many solutions one linear equation has; both sides simplify identically."}
+{"id":"3abfc3a4-402a-4f4f-a7e1-d2d1e2dec9b9","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Write the total-mass equation from the situation, then solve for x."}
+{"id":"7240bbcd-25db-4765-b2f1-edec726d1dce","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Treat 4-6x as one unit and solve for its value; linear equation."}
+{"id":"d76d48e5-58df-42c9-96b8-7d8cb2a268ca","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find the value of an expression (8-2x) from a linear equation."}
+{"id":"401075af-80a4-473f-8016-641448cab09f","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpret p(6)=108 in context of a linear function in function notation."}
+{"id":"94b11dca-bfba-45bc-8b83-f4b6cc1eefb2","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Use the negative reciprocal of slope 6 for the perpendicular line."}
+{"id":"1d26326b-82c7-40e6-8f49-73f66b95d794","skill":"m-slope-and-rate-of-change","confidence":"high","runner_up":null,"reason":"Compute slope from two points with a constant m that cancels."}
+{"id":"92333b51-5ebd-4566-ac59-e42738a2e927","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve for the value of the expression 9x-6 in a linear equation."}
+{"id":"2795c17f-103b-402a-b528-746f64ccabe6","skill":"m-systems-in-context","confidence":"high","runner_up":"m-percentages","reason":"Write the system of two equations from a story about two items."}
+{"id":"da7bdde1-3a77-42df-87b9-5a774724e10b","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Choose the one equation in two variables; deciding step is converting ounces per microgram into a rate coefficient."}
+{"id":"bd8f80f7-ce00-4bfd-8a9e-710b3b6f56bc","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find an expression's value (21x = 7*3x) from a linear equation."}
+{"id":"5f50396a-b41a-4f30-b705-74642551e672","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system with no story; adding the equations gives 2y."}
+{"id":"c92c9f18-9fbf-4219-b53c-3d96dbcd6c87","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Literal equation solved for y, which is not in a denominator."}
+{"id":"2db565b0-fcaa-4ed4-9f92-55d41e440f55","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test table points against a system of linear inequalities."}
+{"id":"1974f31c-6d14-4ca3-996e-7c31751929dc","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation with x on both sides."}
+{"id":"c1f071e1-a9de-460a-b194-a32557103656","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Write the compound inequality from a minimum and maximum."}
+{"id":"2b6d26cc-955c-49e9-994f-83d9424e2137","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Write the equation of a horizontal line from slope 0 and a point."}

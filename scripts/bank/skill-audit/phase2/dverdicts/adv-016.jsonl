@@ -1,0 +1,20 @@
+{"id":"33d28e79-b993-4f89-a020-a3f62787d00a","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Deciding step is counting the real solutions of a quadratic equation."}
+{"id":"581cfb51-9598-4f6a-b115-9ba82865c58f","skill":"m-exponential-functions","confidence":"high","runner_up":"m-percentages","reason":"Repeated 60% growth per 2-day period must be written as 238(1.60)^(x/2)."}
+{"id":"200d1e8d-b368-4fcc-96af-596d4125319c","skill":"m-nonlinear-systems","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Solution of a line and exponential curve system is their intersection point read from the graph."}
+{"id":"4aaf27f2-3325-440f-b302-6130782c0924","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Distribute 15 across (x + 10)."}
+{"id":"ace850d5-7648-48eb-a214-9d596e6244dd","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Discriminant condition for two distinct real solutions decides the bound on r/s."}
+{"id":"41a0d58a-5ac4-47d8-b28c-2142cebec168","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":null,"reason":"Solving an absolute value equation by splitting into cases."}
+{"id":"260e75c2-3074-4e38-8cc9-ed9446eb125a","skill":"m-nonlinear-systems","confidence":"high","runner_up":"m-solving-quadratics","reason":"System of a parabola and a line; substitute to get x^2+16x+64=0."}
+{"id":"22c98cdb-3cb2-4d70-aa7b-4dd3977b7dac","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-expanding-and-factoring","reason":"Square-root step gives (x-5)^2=64, then x^2-10x is found by expanding."}
+{"id":"9f7a01ed-c6e5-4646-be83-c7cb5ac0fdb6","skill":"m-exponential-functions","confidence":"high","runner_up":"m-functions-and-transformations","reason":"Evaluate y=2^x+12 at x=0,1,2 to match a table."}
+{"id":"b37adf72-3a40-4073-a58b-32c6cbd069ed","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-polynomials","reason":"Deciding step is function notation: point (5,2) means f(5)=2."}
+{"id":"aed47874-dfba-4478-92f4-df9fd47f4c0b","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Deciding step is counting the real solutions of a quadratic equation."}
+{"id":"7262ad1a-1ca2-4275-b3a2-85460deaa78e","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"No real solutions means negative discriminant of r^2+(q-2)r+87=0."}
+{"id":"6bd5bdfd-7ace-4c44-a7b7-79faec537ae7","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out the common factor 2xy."}
+{"id":"3f226a82-062e-4671-998e-bb47e5a42a08","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out the common factor 76."}
+{"id":"4d18cdb9-7122-4819-93c1-5b6cab41e469","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-equations-from-words","reason":"Story gives x(x+9)=90, and solving that quadratic is the deciding step."}
+{"id":"f652077e-3578-4127-aa2c-519a86a5102e","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Combine like terms 70y+40y."}
+{"id":"a0036a3c-7776-404c-a188-3694b60e7fd4","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Quadratic model in context with vertex (7000, 0.2) and zero at 0 gives the value at 700."}
+{"id":"65b02471-953e-429e-8aa9-7866a557fd20","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Use the x-intercept (23,0) of a factored quadratic to find t, then g(0)."}
+{"id":"49f86b86-c8a2-4841-83ab-b73b6a3132be","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-nonlinear-systems","reason":"Horizontal line y=18 is above the parabola's vertex maximum of 15, so zero intersections."}
+{"id":"9fa7156d-5ff4-4bb1-95d1-7792513fba7e","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Use f(-1)=3 in f(x)=k(4)^x to find k."}

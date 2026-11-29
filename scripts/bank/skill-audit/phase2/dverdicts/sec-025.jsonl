@@ -1,0 +1,20 @@
+{"id":"a667c7d1-9dda-4568-b8a5-f9b21025234b","skill":"rw-sentence-boundaries","confidence":"high","runner_up":null,"reason":"Two independent clauses must be joined by comma plus and."}
+{"id":"a76bb97e-c4a6-5b84-899f-3a0267db668f","skill":"rw-subject-verb-agreement","confidence":"high","runner_up":"rw-verb-tense","reason":"Plural subject toxins needs a plural verb; three wrong choices fail on number."}
+{"id":"320aa5df-79ba-4e6a-9780-466ddc36ceff","skill":"rw-essential-and-extra-details","confidence":"high","runner_up":null,"reason":"Participial phrase is extra information needing a matching pair of commas."}
+{"id":"4de65a66-3f34-405d-8261-de8c70e02dbb","skill":"rw-linking-clauses","confidence":"high","runner_up":"rw-sentence-boundaries","reason":"Opening Though-clause attaches to the main clause with a comma."}
+{"id":"abaddae2-bfd7-4b27-9525-ef5d609426eb","skill":"rw-essential-and-extra-details","confidence":"medium","runner_up":"rw-unneeded-punctuation","reason":"Name after a descriptor is essential, so no commas around it."}
+{"id":"350af1a0-43d0-4b35-8e8f-2c053f051c9a","skill":"rw-unneeded-punctuation","confidence":"high","runner_up":null,"reason":"No mark belongs between subject and verb."}
+{"id":"9af8b665-a19b-4b7d-8242-e505d0921b84","skill":"rw-colons-and-dashes","confidence":"high","runner_up":null,"reason":"Colon after a complete sentence introduces the explanation of the goal."}
+{"id":"ec11cb7a-6d49-47c6-8f78-1c131f5686c2","skill":"rw-sentence-boundaries","confidence":"high","runner_up":null,"reason":"Semicolon joins two independent clauses."}
+{"id":"e6fac098-cba1-4139-b434-185969b36629","skill":"rw-sentence-boundaries","confidence":"medium","runner_up":"rw-linking-clauses","reason":"Period separates the complete first sentence from the next sentence that opens with a participial phrase."}
+{"id":"ed66f8ab-2331-4668-bac0-1811490dfbcb","skill":"rw-verb-forms","confidence":"high","runner_up":"rw-verb-tense","reason":"Sentence already has its main verb, so a nonfinite -ing form is needed."}
+{"id":"955d5ed8-eb9b-4427-86ec-d85dcd3a4016","skill":"rw-unneeded-punctuation","confidence":"high","runner_up":null,"reason":"No mark between the compound subject and its verb."}
+{"id":"634e9d71-64fc-41fd-9acb-84dd0ee021f3","skill":"rw-pronoun-agreement","confidence":"medium","runner_up":"rw-plurals-and-possessives","reason":"Plural antecedent ungulates needs plural these animals; two wrong choices fail on number."}
+{"id":"d2b32a5e-9a56-4264-9987-8ceae57ce5d6","skill":"rw-verb-forms","confidence":"high","runner_up":"rw-verb-tense","reason":"Clause already has a main verb, so the participle pledging is needed over finite verbs."}
+{"id":"8979680a-5757-49bd-874a-d057dde87ef7","skill":"rw-plurals-and-possessives","confidence":"high","runner_up":"rw-essential-and-extra-details","reason":"Choices differ in plural versus possessive forms; plural chemists is right."}
+{"id":"de851574-96ca-4817-91eb-2144a2a1a0cc","skill":"rw-essential-and-extra-details","confidence":"high","runner_up":"rw-unneeded-punctuation","reason":"Interrupting ever-since clause needs an opening comma to match the closing one."}
+{"id":"b6b44d4c-156e-480e-b651-cbd69d5f13d2","skill":"rw-subject-verb-agreement","confidence":"high","runner_up":null,"reason":"Subject Each one is singular, ignoring the dash interruption."}
+{"id":"1fa2f04f-a99c-486c-bb8c-166be5f0932d","skill":"rw-sentence-boundaries","confidence":"high","runner_up":"rw-linking-clauses","reason":"Period separates two complete sentences; others create splices or stray commas."}
+{"id":"f933043e-4e8b-44c7-a437-997c7c408b79","skill":"rw-subject-verb-agreement","confidence":"high","runner_up":null,"reason":"Singular subject Laura Grieneisen needs works."}
+{"id":"683c9db5-9832-4291-a811-a92f5c086e3b","skill":"rw-unneeded-punctuation","confidence":"medium","runner_up":"rw-linking-clauses","reason":"Restrictive that-clause takes no comma before it."}
+{"id":"bca99af5-1909-41c7-a162-67ff79cc0580","skill":"rw-essential-and-extra-details","confidence":"high","runner_up":null,"reason":"Nonessential which-clause needs a matching pair of commas."}

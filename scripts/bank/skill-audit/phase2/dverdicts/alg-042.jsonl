@@ -1,0 +1,20 @@
+{"id":"0ec73a12-de68-4636-a9b6-d029894198ae","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-equations-from-words","reason":"The equation is given; the deciding step is substituting x = 75 and solving a one-variable linear equation."}
+{"id":"8da66785-876a-45e7-8dca-ba2cf1c6ae7a","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"The deciding step is writing the cost model (first day plus additional days) from the situation."}
+{"id":"97e73467-9adb-4005-b97c-77a61ff31f48","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Finding the average rate of change (change in propellant over 17 seconds) from a story."}
+{"id":"2ca22157-3198-42b9-9038-3143ece4763c","skill":"m-linear-inequalities","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Writing a compound inequality for 'at least and no more than' scaled by 3 acres."}
+{"id":"0a0f637d-0bff-49a1-975c-73e4068fde83","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Writing x + 2x = 4,500 from the situation and solving it."}
+{"id":"62be5955-da0b-444a-ac2a-23ae572acbeb","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-linear-functions","reason":"Finding the x-intercept of a line, set g(x) = 0."}
+{"id":"7a157e84-5a5b-42a4-9b09-8aca36d0669d","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluating a linear function h(4)."}
+{"id":"3c1583ad-aa3b-4b2a-aadc-2a96df97aa86","skill":"m-linear-functions","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Reading a linear function t(x) in context: slope per unit and values at given inputs read from the graph."}
+{"id":"d6134ee8-299c-48ee-ad8d-c5d22d62aaef","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Using a given linear equation d = 60t from a situation to find d at t = 2."}
+{"id":"d074980a-864f-4859-95b8-8b3b9ae9d716","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Writing an inequality for 'no more than $12' with a coupon."}
+{"id":"35c3d854-cdd5-4f0e-ab60-76d4ab9d689a","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpreting the y-intercept of a model in function notation."}
+{"id":"d4c6b237-9b28-4734-80c7-99aa5a919481","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluating a linear function f(20)."}
+{"id":"271616dc-2ae7-4536-962c-bda1e3880ad6","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Converting standard form to slope-intercept form to read the slope."}
+{"id":"3704acf3-4dbb-4c96-b390-1da4ae661500","skill":"m-linear-inequalities","confidence":"medium","runner_up":"m-solving-systems","reason":"Testing ordered pairs against an inequality and an equation together."}
+{"id":"01b317c6-1311-4274-a043-85e76f4599b5","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-linear-functions","reason":"Finding the x-intercept of a line."}
+{"id":"4d6e8f98-3f40-46df-bd36-d3d2704b16cd","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solving a literal equation for x (multiply both sides by y)."}
+{"id":"f0626ded-9633-4cc2-bd45-651722cc222d","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Simplifying to 10x + 12 = 10x + 12 shows infinitely many solutions."}
+{"id":"b2a93843-509a-43fd-ad41-dbb33f7d73c6","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Same slope, different constants means no solution for one linear equation."}
+{"id":"785fbb9a-2099-4c44-8d0f-c30311b2ef1a","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-linear-functions","reason":"Finding the x-intercept of a line."}
+{"id":"f1d70445-c986-4b59-a2a6-7c5a5f60c9a1","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Finding integer points that satisfy a system of inequalities at x = -12."}

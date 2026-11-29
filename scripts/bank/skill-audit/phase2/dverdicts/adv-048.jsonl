@@ -1,0 +1,20 @@
+{"id":"5e16339e-8065-405a-ae8e-b86e8863a5e6","skill":"m-functions-and-transformations","confidence":"high","runner_up":"m-polynomials","reason":"Evaluating a nonlinear (cubic) f(2) in function notation is the only step."}
+{"id":"f05589e8-8820-4858-aaeb-f5333a81f7dd","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-polynomials","reason":"Deciding step is reading function notation: a graph through (3, 5) means f(3) = 5."}
+{"id":"b99d9024-1eda-461d-b38f-5c34010172ad","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":null,"reason":"Solve an equation with x under a square root and check the solution."}
+{"id":"b91da439-1492-4320-b79f-635f23fade1f","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-polynomials","reason":"Deciding step is the upward shift g(x) = f(x) + 6, then evaluating at 5."}
+{"id":"59275216-fe20-4f1d-a514-adc6aa4e0ab0","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"A vertical shift of y = 3^x gives 3^x - 6, which is still exponential per the card's tie rule."}
+{"id":"b87c83fa-3afa-4f6b-a50f-49fa2a3cd8e1","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-exponents-and-radicals","reason":"Deciding step is seeing |639-9| = |-621-9| so h = k, then evaluating with exponent 0."}
+{"id":"4f8b45c9-1e3e-4340-a5ac-7de89d4fc1ce","skill":"m-solving-quadratics","confidence":"high","runner_up":"m-expanding-and-factoring","reason":"Quadratic in u = 2x - 7 solved by factoring."}
+{"id":"f2bdf12f-4dbe-42e4-a3ba-dc1953c67c14","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Choose the vertex-form quadratic model whose maximum is at (2, 203)."}
+{"id":"b106e65b-ebc6-40be-8a2a-f4a7543278c0","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Interpret a point on a quadratic model of a ball's height in context."}
+{"id":"9f45507f-5b6d-48af-a359-897e1942f083","skill":"m-exponents-and-radicals","confidence":"high","runner_up":null,"reason":"Rewrite a square root as a fractional exponent."}
+{"id":"2e659404-3bac-48aa-a7a2-eb85f580343c","skill":"m-nonlinear-systems","confidence":"high","runner_up":null,"reason":"Find where a line meets a parabola by substitution."}
+{"id":"b5e046b2-d47d-49ad-a454-df4799a28ec2","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Solve an equation with x inside an absolute value and sum both solutions."}
+{"id":"ebc2ee3b-e04a-4717-8292-022753281aea","skill":"m-exponential-functions","confidence":"high","runner_up":"m-equations-from-words","reason":"Repeated halving gives the model r = 32(1/2)^x."}
+{"id":"e54f546a-00c8-463e-8f2c-0ccde8279901","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Read the constant term of a quadratic model as the initial height."}
+{"id":"fb2845ec-049b-405f-b003-8532f88ca21b","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Find the x-value of the maximum (vertex) of a quadratic model."}
+{"id":"19875c8b-a006-4c9f-9de7-bc0e7df2bb24","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Read the y-intercept of a parabola from its equation."}
+{"id":"212b91b3-6c00-45f4-9b11-6657c805c426","skill":"m-exponents-and-radicals","confidence":"high","runner_up":null,"reason":"Rewrite a 1/2 power as a square root."}
+{"id":"47093151-41d8-42f5-919a-cdeda13c50ea","skill":"m-nonlinear-systems","confidence":"high","runner_up":null,"reason":"Line and parabola system solved by substitution."}
+{"id":"47f9081f-d410-4192-8cdb-f6f6a4356a89","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Sum of the solutions of a quadratic equation."}
+{"id":"1bb0a457-3df2-5bbe-a1b5-a6593b25f93a","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve by the quadratic formula or completing the square and match the form."}

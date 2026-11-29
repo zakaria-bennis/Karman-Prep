@@ -1,0 +1,20 @@
+{"id":"769823ea-a9fc-4a7c-8688-c2976c4df10f","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Deciding step is evaluating two linear functions at -5 and combining."}
+{"id":"5f51ddc8-d33b-47d4-a6ef-154f0607571f","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Interpreting a coefficient in a context inequality (4S + 8L <= 60) belongs with inequalities."}
+{"id":"e8f51c2b-7b1d-48ae-9200-dd0d5af6ab8a","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation system, solve for y."}
+{"id":"a4c8fc5d-7b9f-4329-adc8-ee56c2fa060f","skill":"m-linear-functions","confidence":"high","runner_up":"m-equations-from-words","reason":"Find the input t for a given output of a linear function g(t)."}
+{"id":"c7d1780d-a827-41d3-a16c-c6526351c131","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Negative-reciprocal slope gives line h, then the point on it."}
+{"id":"42f6128f-091c-415f-aa05-6b2a5802f5ed","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Literal equation solved for v, which is not in a denominator."}
+{"id":"974821d0-91ee-45a1-a4c5-5e22c76a25e8","skill":"m-solving-systems","confidence":"high","runner_up":"m-parallel-and-perpendicular-lines","reason":"Bare system with no solution, so equal slopes and different intercepts, ruled to systems."}
+{"id":"8b4d8dce-72c3-4468-92d5-a78a4be26d12","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system, add equations to find y and then 2y."}
+{"id":"c3cb7c38-8c90-47bd-8eca-5528b99b7a3a","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system, adding equations gives the value of 3x + 8y."}
+{"id":"5e00a796-2d55-4b5d-9a5f-04a850ffa27a","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate linear h(x) at -3."}
+{"id":"302e3dd2-a3a6-4644-becf-e4e964c62edc","skill":"m-solving-systems","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Bare system with constants and a known y at the intersection, solved by substitution."}
+{"id":"a99f3e6f-0c92-40c3-a44f-5f4941902ddc","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Perpendicular slope -1/m used to find a point on line l."}
+{"id":"629891f5-575a-44a0-96e1-30e9f782dd1a","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve 7 + x = 4 and evaluate the expression."}
+{"id":"d1bc65ef-309e-4168-a472-84fa703b05bc","skill":"m-solving-systems","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Bare system, substitute 7y = 13 to find x."}
+{"id":"b34dc82f-8dca-454b-ad7e-d19d7ea2a083","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test points against a system of inequalities."}
+{"id":"9cb22ea3-d80a-4ef6-8762-f16419609044","skill":"m-solving-linear-equations","confidence":"high","runner_up":"m-radical-and-rational-equations","reason":"Literal equation solved for x, which is in a numerator, so it stays linear."}
+{"id":"ad1ca805-507c-4d9d-96ae-be5725c19309","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Use f(8) = 56 to find the constant in a linear function."}
+{"id":"bfce1af3-8914-4251-ab0a-ad0be56aa481","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Find the input for a given output of a linear function."}
+{"id":"37be852c-a548-457e-8327-11345c1289c3","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Write an at-least inequality from a story."}
+{"id":"dc4ee118-d65c-4329-b482-e332e032aa78","skill":"m-solving-systems","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Bare system with infinitely many solutions, so choose the point that satisfies the shared line."}

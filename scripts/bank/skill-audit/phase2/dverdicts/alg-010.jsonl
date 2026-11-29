@@ -1,0 +1,20 @@
+{"id":"8de959a7-e5dd-4155-8d93-39967b2c8991","skill":"m-percentages","confidence":"medium","runner_up":"m-equations-from-words","reason":"The deciding step is turning each percent increase into a multiplier (1.53, 1.19, 1.32) and matching them to the right totals."}
+{"id":"877a8b8b-b6a9-45ba-a480-b843f4b397f2","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear g(x) at x = 0."}
+{"id":"cf5a0ecd-4c21-455b-bd9b-a6355935aa41","skill":"m-parallel-and-perpendicular-lines","confidence":"medium","runner_up":"m-solving-systems","reason":"The deciding step is using the negative reciprocal slope to write line k before finding the intersection."}
+{"id":"bfa06f45-e9a1-46a3-8a39-d0ed7e48fa0b","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"The deciding step is writing a line's equation from a slope and a point, even though it is in function notation."}
+{"id":"014f1484-cc8c-4514-9093-ec1b38c3929a","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Parallel lines have equal slopes."}
+{"id":"ab32b86e-a99f-4f36-9fb3-eab2286e5d19","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Decide how many solutions one linear equation has (5x + 3 = 5x has none)."}
+{"id":"b4d7a3ba-bf2a-4bd8-a443-fca467f894a4","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Choose the compound inequality that models a speed range."}
+{"id":"6590814c-be25-4c5e-a96f-5c890c01c2af","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-solving-systems","reason":"The deciding step is writing line j's equation from the table, before a routine intersection."}
+{"id":"572cd80e-e717-4ce1-bb24-eb9247bfe18b","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation and give the value of an expression (x - 6)."}
+{"id":"4715c1c6-9602-4c95-9975-691c49cbcd0d","skill":"m-equations-from-words","confidence":"high","runner_up":"m-units-and-conversions","reason":"Write a linear model with a start value of 21 and a rate of 0.06 per 6 seconds."}
+{"id":"35e95fa1-f0a2-43cd-b95c-febded1dabf0","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a literal equation for j."}
+{"id":"753463a8-89e9-4528-814a-b7b35830a993","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"A bare system of two linear equations, asking for x + y."}
+{"id":"bf19ad92-2374-4c2b-a032-250961402d1e","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Find the x-intercept of a line from two points."}
+{"id":"3df1d90e-a5b6-4310-ad12-ab9bba681099","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Find the constant c that gives one linear equation no solution (equal slopes, different intercepts)."}
+{"id":"498f2df5-ad33-439f-89ae-89974c68a8d3","skill":"m-linear-functions","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"The deciding step is adding two linear functions into h(x), then finding where h(x) = 0."}
+{"id":"31cd58ac-0ae0-40e7-824b-2d6cbffa1204","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one linear equation in two variables from prices and a total."}
+{"id":"cfc199fa-3b1c-4d17-b3aa-b0c7cf061f4b","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate linear f and g at 2 and combine them."}
+{"id":"72b41058-306e-4743-9d17-6971662f5acc","skill":"m-solving-linear-equations","confidence":"medium","runner_up":null,"reason":"Solve for x + 5 (it must be 0), a linear equation with variables on both sides."}
+{"id":"f41879a1-cb70-490a-b04f-e9d9c7ebb0bd","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Write a line's equation from its slope and y-intercept."}
+{"id":"6a86537c-93f5-40bc-ba33-1eeb281ca22a","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Find the x-intercept of a line from its equation."}

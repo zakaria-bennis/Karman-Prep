@@ -1,0 +1,20 @@
+{"id":"4b3505d0-2bca-4b22-8fb9-8df4ba408c1f","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Treat 13 - 5x as one unit and solve the one-variable linear equation for it."}
+{"id":"7248a492-a510-49f5-b479-19e3a0ef8dce","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluating a linear f(x) at x = 4."}
+{"id":"f37b1a15-12cc-4a61-8927-df4e6e834a67","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"A bare system of two linear equations; deciding step is seeing the second is 3 times the first (infinitely many)."}
+{"id":"29b300b1-2a31-4dc4-a4e3-649a81cb29b1","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Solve a bare two-equation linear system for x; equating the two gives x = 0."}
+{"id":"ddbe9651-f741-4b43-8a21-fa848defdae2","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Use the given perimeter equation for the garden with y = 12 and solve for x."}
+{"id":"1739a801-fd8b-41c0-a0cb-75c01190a933","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Deciding step is writing 16n - 144 = 400 from the profit situation."}
+{"id":"464d25f4-93f1-40a0-bded-b8cefaf431a4","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare system with infinitely many solutions: scale the first equation by 5 to find k."}
+{"id":"cedaccd5-5c51-403b-b931-0bd582445753","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-equations-from-words","reason":"Writing a nonlinear (quadratic) function x(x + 38) from words; no linear skill fits."}
+{"id":"225a3f00-94fb-41bb-a12d-30eca77fd2d5","skill":"m-solving-systems","confidence":"medium","runner_up":null,"reason":"Bare linear system with a parameter c; deciding step is the intersection point's ratio of y to x via elimination."}
+{"id":"8f4b7550-e37d-4409-880f-6db1cdf54ec1","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Add the two equations to get 18(8y)... then find 6x + 8y from the system with no story."}
+{"id":"8b1948bb-184a-4c5c-8340-ff1657061d2e","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a literal equation for y."}
+{"id":"68a92803-ffdf-460d-9750-f7243d5ba52f","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Model balance as 700 + 35w from the story and evaluate at w = 8."}
+{"id":"e50f8502-fc77-47a8-bb73-15fbb04e65e3","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Add the two equations to get 2(x - 6) with no story."}
+{"id":"3cd23587-de93-4550-b6f2-74f73a77b164","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one two-variable equation, 8x + 4y = 21, from the oil mix situation."}
+{"id":"7ab4e38c-c5d8-43e6-940b-8cc5903d92b4","skill":"m-equations-from-words","confidence":"high","runner_up":"m-linear-functions","reason":"Write C = 18 + 9(t - 1) from the pricing story."}
+{"id":"ea36fbac-fd1b-4f9c-b451-046f2a63b7b7","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Read the slope from a linear f(x) given in function notation."}
+{"id":"263e84e2-59fb-469c-ba56-7120db1370ad","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Write a line's equation from its slope and y-intercept point."}
+{"id":"239e4e7e-2a7e-4016-9764-6d7869328a99","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Use the given mass equation with c = 110 and solve for z."}
+{"id":"801aaf75-12b9-4449-8c3b-044a3aad5173","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Match the shaded region y > -5 to the inequality -19y < c to find c."}
+{"id":"93115b37-5487-4f0d-a3f0-525f24443485","skill":"m-number-of-solutions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"One linear equation has no solution when the x coefficient 15r - 5 is zero."}

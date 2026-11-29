@@ -1,0 +1,20 @@
+{"id":"50122457-3798-4808-bec6-841a456ddd22","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Deciding step is turning 'at least' into a >= inequality."}
+{"id":"7f09b85d-9d19-4e62-b518-bd6b1d1e3d76","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation with decimals and parentheses."}
+{"id":"4b07fa09-15f8-46f7-911b-4d5683212035","skill":"m-solving-linear-equations","confidence":"high","runner_up":"m-radical-and-rational-equations","reason":"Literal equation solved for w, which sits in a numerator, so it stays linear."}
+{"id":"8b88cd1d-b1fc-42e6-830a-862c0e805c58","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Build a linear model from two values then evaluate at a new input."}
+{"id":"0f21d821-a739-457c-8c97-4134a014c7f1","skill":"m-slope-and-rate-of-change","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Slope from two points."}
+{"id":"8caa5fca-f2f0-4151-9458-4e95ad427ee2","skill":"m-graphs-of-lines","confidence":"high","runner_up":null,"reason":"Write the line's equation from two points and read a coefficient."}
+{"id":"97ece90e-aa99-47d0-ae67-9f0f5133bc92","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Only the slope value is asked, found by moving standard form to slope-intercept."}
+{"id":"cb66318e-11aa-4f35-b78c-2236a94b4a61","skill":"m-equations-from-words","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Model 8900 - 120d = 1700 from the story then solve."}
+{"id":"d0713abf-2fe9-518c-b085-5ba57076205f","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-equations-from-words","reason":"Write a line from a slope and a point on it."}
+{"id":"5e0b18f4-a819-4c15-beda-9275d7d16a2e","skill":"m-linear-inequalities","confidence":"medium","runner_up":"m-equations-from-words","reason":"Deciding step is bounding x with an inequality from the sum constraints."}
+{"id":"4f9d5f54-9bae-4fcb-bdd9-42d96a9b271f","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare two-equation system, find constant for no solution."}
+{"id":"b4a8bd60-e40a-44a0-a110-93c32de222c4","skill":"m-systems-in-context","confidence":"high","runner_up":"m-equations-from-words","reason":"Story gives two facts about two unknowns needing two equations."}
+{"id":"40210df6-d579-4816-b9a0-2c3936d3b604","skill":"m-slope-and-rate-of-change","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Slope from two points."}
+{"id":"0ed9780a-f54f-4f72-8412-e1d1cca599a0","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-equations-from-words","reason":"Write the line from a rate of change and the y-intercept."}
+{"id":"7145dbd7-8f21-4d21-bb61-30b51e5e332b","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare system with no solution requires parallel lines, same slope and different intercept."}
+{"id":"766c3a08-f509-4dcb-9fca-bcc5aee428a9","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Use a given model equation in context by substituting p and solving."}
+{"id":"91bb8042-3e8d-46ec-9c82-8caee425c2e0","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-equations-from-words","reason":"Read the x-intercept off the graph then divide the total mass by it."}
+{"id":"ca24c119-43b6-57a8-901e-66189adb5194","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Find the intersection point of two linear equations with no story."}
+{"id":"e39846b3-0b27-4645-a5c6-ea5c4c7d8606","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Choose the compound inequality bounded by lowest and highest values."}
+{"id":"0941c78c-92f4-4dde-8d47-257267c86826","skill":"m-equations-from-words","confidence":"high","runner_up":"m-linear-functions","reason":"Write the linear model from a start value and a rate."}

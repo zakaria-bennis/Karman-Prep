@@ -1,0 +1,20 @@
+{"id":"2dd47dd7-51c0-4418-b0e9-d41fbe704ecc","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Model is in function notation f(t)=11t+6 and the question asks what the constant means."}
+{"id":"d4289110-eaa6-4188-a1d8-c3ede7715d75","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear g(x) at x = 2."}
+{"id":"8e752cee-7a08-58a0-aecb-c32a81c36481","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Model w(t) is in function notation and the step is reading the coefficient -3 as a per-second rate."}
+{"id":"86f3a5fb-618a-4b92-a789-d66c787de020","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Use f(9)=54 in a linear f to find the constant b."}
+{"id":"fb5d3f82-d885-4535-9d2a-e379355a72fa","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation linear system, asks for the value of 6y (subtract the equations)."}
+{"id":"5998b709-30ae-4a6c-87b3-7879c5ef1087","skill":"m-equations-from-words","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Deciding step is writing one equation with the extra +1 for the first nail."}
+{"id":"752a91c9-dc62-4512-9ec7-2365279dddff","skill":"m-equations-from-words","confidence":"high","runner_up":"m-linear-functions","reason":"Write the linear model from a start value of 158 and a rate of 4.9 per month."}
+{"id":"e3375ac8-aa5a-4c46-a4dd-c62ae5eaca28","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is writing the line from two table points, then finding y at x = 1/6."}
+{"id":"db854034-17bd-4431-9c01-1e67521a19a2","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test a point against systems of inequalities."}
+{"id":"abe1a644-1089-4d64-825a-8c740c42abe5","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Parallel lines have equal slopes, so the slope of s is 6."}
+{"id":"9e633d91-1b43-47ea-9f20-d62392e61b56","skill":"m-equations-from-words","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Model 293 - 0.9d = 230 from the story, then solve."}
+{"id":"e149e40a-f356-407b-aef5-a1ceb4eb634b","skill":"m-equations-from-words","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Choose the equation 800x = 5,600 that models the situation."}
+{"id":"cfd29300-3bcf-4828-b4ee-b8e63570f053","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Combine like terms and rearrange a one-variable linear equation to an equivalent form."}
+{"id":"171b2013-15cc-4f92-ada8-3376ca220068","skill":"m-slope-and-rate-of-change","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Find the slope from table values (change in y over change in x)."}
+{"id":"3be2ed21-7191-4fb8-a9a8-85098d99b698","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare linear system, add the equations to eliminate y and find 36x."}
+{"id":"7186fdb1-0229-435a-9326-d9c1c268c880","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test choices against a system of two inequalities."}
+{"id":"cec89136-f97f-453f-8470-7f7ff61a4503","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Find the input a for output 16 of a linear f."}
+{"id":"866d9c2f-12b1-4f4f-af4f-895eb031cebe","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Writing an inequality from 'minimum value' wording, deciding step is the direction of the sign."}
+{"id":"f3c7013c-ff7a-4a7c-a341-622cb93be588","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a literal equation for b, which is linear in b."}
+{"id":"8e51b90c-a89c-4be4-9f81-f31f5f1874ff","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test table points against a system of two inequalities."}

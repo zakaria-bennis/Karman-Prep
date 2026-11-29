@@ -1,0 +1,20 @@
+{"id":"f942af75-4fbf-42c2-bc43-5f7d0a487c69","skill":"m-solving-linear-equations","confidence":"high","runner_up":"m-units-and-conversions","reason":"Substitute h and solve the one-variable linear equation for v."}
+{"id":"f05c9714-3584-4776-8a45-08b761323928","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation system solved, then an expression of x and y evaluated."}
+{"id":"c98cf630-d8c1-4579-972f-21b6896b2613","skill":"m-linear-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Deciding step is getting linear f from g(x)(x+2) values and reading f(0) as the intercept."}
+{"id":"60904162-c78b-4c04-a270-d89b941680cf","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Negative-reciprocal slope gives line h, then find t at x=18."}
+{"id":"7bf2b76b-359e-4561-aa77-ff487530b4c0","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-expanding-and-factoring","reason":"Equation set to zero; deciding step is dividing by 4 to see x^2-6x equals 9 without solving for x."}
+{"id":"05877285-8edb-44b1-8b8d-4d5f252c795d","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test which point lies in the shaded region of a graphed inequality."}
+{"id":"f285e23b-75e0-4853-95ae-739b58213e07","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpret the constant in a linear model written in function notation f(x)."}
+{"id":"ec4bf8bc-b7a1-435e-a009-f9e60c7f6097","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system; the expression -18x+30y is a combination of the two equations."}
+{"id":"87839590-af3e-473b-912f-51f84328695c","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one linear equation from first-item and additional-item pricing."}
+{"id":"9c3af772-28c6-46ab-8468-c78755f337f9","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one linear equation with a different first-day cost."}
+{"id":"61318d0e-8303-4af1-bff0-71f7224b893b","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Combine like terms and solve a one-variable linear equation."}
+{"id":"f0532570-f5f5-4cd4-9952-f26918c2240c","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Set the two expressions equal to solve a bare system for y."}
+{"id":"3f4a0737-bb43-4045-978b-cd494acc6a01","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare two-equation system with infinitely many solutions requires an equivalent equation (ruling)."}
+{"id":"1e2d731e-ea25-4a1d-b383-892fbbc535fa","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate two linear functions at -4 and combine."}
+{"id":"7d022698-907e-44d1-958a-da5a30fe3c3c","skill":"m-linear-functions","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpret the constant of a linear function in function notation."}
+{"id":"847f30c8-1796-4c90-be18-3fa9c32b989f","skill":"m-systems-in-context","confidence":"high","runner_up":null,"reason":"Two facts (count and clay weight) about two unknowns need two equations."}
+{"id":"9ea75842-770e-41dd-8d3e-beb11391a6ad","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Combine like terms (x+8) and solve a linear equation."}
+{"id":"a1e0109e-d405-4658-ac30-08356cfe009f","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare system with no solution needs same slope and different intercept (ruling)."}
+{"id":"e21d38ed-09e6-4ba9-a292-5dba67616311","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear function at -6."}
+{"id":"72708a6d-64be-4fb0-9777-47743dd34940","skill":"m-parallel-and-perpendicular-lines","confidence":"medium","runner_up":null,"reason":"Tangent is perpendicular to the radius, so take the negative reciprocal of the radius slope (circle-tangent geometry, near outside)."}

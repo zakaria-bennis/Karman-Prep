@@ -1,0 +1,20 @@
+{"id":"35506a75-3357-414e-a5d3-0c74d1021687","skill":"m-units-and-conversions","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Population density (muskrat per acre) is named under unit conversion; the step is dividing count by area."}
+{"id":"d77f02e1-bcc3-4a42-b14a-40d8b25d2ad2","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 900% of 63."}
+{"id":"49606989-c634-41b6-8d8d-b07aec1b5de3","skill":"m-units-and-conversions","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Convert leugas to pedes with the given unit equivalence."}
+{"id":"2c44540a-8489-4fdb-ad50-9e42a9a93951","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Deciding step is how margin of error changes with a larger random sample."}
+{"id":"4cce8638-3cdd-4cc6-98da-89dd92041de1","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chained percent relationships between a, b and c, then percent of b."}
+{"id":"dd31f5fe-3c75-4774-a613-b905e8412a13","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Estimate a population count from a random sample proportion."}
+{"id":"af9e55eb-aa21-4ad6-9364-c8eeecd20b8c","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a rate's units (meters per hour per second to feet per second squared)."}
+{"id":"f7037281-39c2-42f2-b14a-1c5aeaa993ca","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Work backward from a 700% increase to the original quantity."}
+{"id":"c623219c-5a8d-40b6-b6c2-668b4fcbe5cd","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert an area rate from square feet per hour to square meters per minute."}
+{"id":"fe35a739-705e-455a-83fe-3c77cca8dbc8","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"The table simply lists five values and the step is computing their mean."}
+{"id":"8b141a52-821e-4977-8fa9-26d7c1b3b5ae","skill":"m-probability","confidence":"medium","runner_up":"m-percentages","reason":"Use selection probabilities of two rooms to get the third room's count."}
+{"id":"8271eec8-55d9-4e3f-8d22-ddfd77efff0c","skill":"m-scatterplots","confidence":"high","runner_up":null,"reason":"Compare each point to the line of best fit (residual sign)."}
+{"id":"260bca1e-5575-4f8a-9d68-c00b0563a8f3","skill":"outside","confidence":"medium","runner_up":"m-units-and-conversions","reason":"Deciding step is the sphere volume formula times density; best guess is m-volume-and-surface-area."}
+{"id":"b5627f01-f35b-4b88-95f3-bbd9cdaa6acd","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert square yards to square miles by squaring the length conversion."}
+{"id":"4373126e-acfc-4bd8-aaf1-f49bf58560f2","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Scale the sample proportions up to the population to estimate the difference in counts."}
+{"id":"e86ef30b-8414-4318-8c8a-d4dcba45172f","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Judge how changing the largest value moves the mean but not the median."}
+{"id":"ca3738ab-d594-4e9e-8521-271a59c9f822","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent increase from t to 4.27t."}
+{"id":"b58ad6cd-f829-4e05-941a-eceea263cf5e","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert inches per second to feet per second."}
+{"id":"f8e158b9-dbc7-45cd-afb8-519b5671ad6b","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Deciding step is using the mean of each set to find the missing value."}
+{"id":"76dc575d-ff2d-40d0-8c07-a52d224f2543","skill":"m-units-and-conversions","confidence":"medium","runner_up":null,"reason":"Prism volume is routine; the deciding step is converting cubic centimeters to fluid ounces."}

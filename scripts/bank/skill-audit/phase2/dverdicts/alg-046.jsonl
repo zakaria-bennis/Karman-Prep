@@ -1,0 +1,20 @@
+{"id":"dcc4f56f-e721-420e-9545-cca219bf4b7e","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Given F(x) in function notation, the deciding step is seeing that a change in input scales by the slope 9/5."}
+{"id":"08194b30-41b5-4f2c-8b06-90700f4eab54","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Use f(1)=18 in function notation to find the constant b."}
+{"id":"bb570c07-6587-4091-8977-5e5f6602ad35","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation system with no story; subtract to find y."}
+{"id":"c57104d8-8e01-4fbd-aa63-5797e485c6a8","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Deciding step is writing one equation from the situation (9n+... total 100)."}
+{"id":"3cb4f0bd-acb5-426d-975b-d14754893daf","skill":"m-linear-functions","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Find the input for a given output of a linear g(x)."}
+{"id":"35c735cd-deba-43d9-801a-9d919164d0c5","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Use a given linear model s = 20 + 2t from a situation by substituting t = 4."}
+{"id":"20a522ed-0a60-419c-8af9-17ba380ee31a","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Literal equation solved for m, which is not in a denominator."}
+{"id":"ba5b4354-7840-4f25-9dc1-6210086655d2","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find an expression's value from a linear equation."}
+{"id":"a7dc6aea-712c-4ed5-93db-957435d3c780","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system solved for the point (x, y)."}
+{"id":"d10a59fa-de03-4a23-a80f-a127db9821c5","skill":"m-solving-systems","confidence":"medium","runner_up":"m-number-of-solutions","reason":"Two linear equations with no story and no solution, which the ruling puts under systems; the deciding step is matching the slope but not the intercept."}
+{"id":"26adf435-fe37-4ec0-b5a1-af9c8252e193","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Substitute x/y = 52 into the second equation and solve for c, a linear step."}
+{"id":"58f0233a-b886-4037-8685-413eebf77b11","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Use the given linear model of a situation by substituting y = 2 to find x."}
+{"id":"0a464276-0947-4d5f-ba29-183c74dee085","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test which regions contain solutions of a two-variable inequality."}
+{"id":"e7301625-cdf4-4240-9cb2-bb0fce637199","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Choose the equation that models the situation; the total is already given as y = 22."}
+{"id":"425c2c39-7bc4-487a-b13b-dfb51c88bfbe","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Find the line from two points and then its x-intercept."}
+{"id":"12077038-888e-5471-a675-6c6f45c3dfbf","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve for x + 7 by treating it as a unit in a linear equation."}
+{"id":"f234529a-1fff-4178-b012-94dbd19c0638","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve for 2x + 9 by treating it as a unit in a linear equation."}
+{"id":"fd9b9faa-346d-44c3-9632-ab2f993428c2","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear f(x) at x = 5."}
+{"id":"c443b7c1-777a-46a5-962c-8ff10490fe31","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system solved for y by elimination."}
+{"id":"bbab0323-0c97-4bf0-b674-15dc09bd890d","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Choose the equation that models the situation; the total is already given as y = 25.8."}

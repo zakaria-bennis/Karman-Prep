@@ -50,8 +50,9 @@ $W/p2/done-ids.txt`. Each domain has a compact card `card-<dom>.json` (its skill
   the readers ONE AT A TIME in the foreground (`$W/p2/dispatch.md`, reader template
   `$W/p2/dbatches/reader-task.txt`). Dispatchers never read questions. Two dispatchers at once while
   load is high (it was 17 at 01:15), up to four if load stays under 8.
-- Dispatched so far: all of ii and cs (done), ei-001..ei-071 (running). Next: sec-002..sec-057,
-  alg-003..alg-075, adv-001..adv-066, psda-001..psda-027, geo-002..geo-032. Check with
+- 2026-11-29 05:20: 414 of 475 batches done. Still to read (61): alg-071..075, adv-023..033,
+  adv-057..066, psda-024..027, geo-002..032. Readers stopped when machine load hit 110 and the host's
+  tool hook began timing out; resume once load is back under about 12. Check with
   `node $W/p2/validate.mjs $W/p2` (complete, bad, still to do).
 - Checks: `node $W/p2/agree.mjs $W/p2` compares card verdicts with the earlier full-definition
   readings (`$W/p2/verdicts-90`) where they overlap.

@@ -1,0 +1,20 @@
+{"id":"3269070f-f785-48f6-aec4-65a3da8d0b1a","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Combine like terms and isolate to get an equivalent one-variable linear equation."}
+{"id":"fe60476b-802c-42be-9efa-6c47adb98ca2","skill":"m-solving-linear-equations","confidence":"high","runner_up":"m-equations-from-words","reason":"Deciding step is solving the literal equation for y, which is not in a denominator."}
+{"id":"00cbc356-62ac-4452-837b-51c5c7f384c3","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Deciding step is finding the x-intercept of a shifted linear function by setting y=0 and expanding with a constant d."}
+{"id":"5cef05b5-139d-43df-ac2f-b10a6cb59afe","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Only the slope value is asked, found by rewriting the standard-form equation."}
+{"id":"71a9df60-940b-424f-b16c-f592d90ab6ca","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a constant linear f(x) at three inputs to pick the table."}
+{"id":"a448fa57-2786-419f-94ae-fd65c9afa1e5","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Multiply both sides by y to solve the literal equation for x."}
+{"id":"1028ef98-9b29-4713-8d70-207e3de8da61","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Deciding step is building the cost model from a story, but the answer is presented as a function C(x)."}
+{"id":"816ba56d-f0fd-4b87-a4a1-d574e569a88f","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate linear f(x) at x=6."}
+{"id":"f54ddb40-4c49-49eb-af58-806fc81bfb31","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Find the input for a given output of a linear function."}
+{"id":"d7adc66d-3b73-4aa1-8b8e-5e7628d38fa8","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Negative reciprocal slope of line r determines line s, then use the point to find c."}
+{"id":"a240d55e-30c1-41fb-b515-5c6d124f18fa","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Write the line from two points and find its x-intercept."}
+{"id":"eaf2bf57-2aa2-53e2-90d6-a3d3a5bde250","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test which regions contain solutions to a two-variable linear inequality."}
+{"id":"ee7ab24c-de4b-436b-bc7e-b5734c2f563a","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Write an at-least inequality from the situation."}
+{"id":"aeb20202-1b7c-47e1-9f83-2b743b65f338","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write an expression modeling the area from the story."}
+{"id":"966c997b-103d-4172-8627-835bff64c2cd","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Deciding step is finding the y-intercept (x=0) of the equation and saying what it means in context."}
+{"id":"aba64751-626a-4850-9375-091a3e8ebdcd","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"No-solution condition on one linear equation means equal x-coefficients, giving k."}
+{"id":"881c6718-795f-4089-a44d-9ee701cc37d8","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Subtract 50 from both sides to get an equivalent equation."}
+{"id":"1df73982-1975-43e9-b447-c4bb6dfd422c","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system, add the equations to get x then 2x."}
+{"id":"3db5d709-cccf-4aae-bd46-5c4e8870ab18","skill":"m-solving-linear-equations","confidence":"medium","runner_up":"m-equations-from-words","reason":"Equation is given; substitute y=14 and solve for x."}
+{"id":"13607159-46a8-44d8-8912-50f28518ce34","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system with no solution requires same slope, different intercept."}

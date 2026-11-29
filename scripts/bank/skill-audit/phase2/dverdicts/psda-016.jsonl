@@ -1,0 +1,20 @@
+{"id":"e19c6fe1-27c3-4f24-b797-55ffa2fe1181","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"The deciding step is turning 62% plus or minus 3.47% into a plausible range for the population."}
+{"id":"db488db1-faf2-4304-8439-d696c107724d","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Set up equivalent ratios 6:2 = 36:2k and solve the proportion for k."}
+{"id":"ddc2c892-5b41-43ae-aff2-c97f18e7b584","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"The task is choosing the equation P = 2w/370 that models painting twice from a coverage rate."}
+{"id":"867e6456-5fe3-4e44-8921-054cc7318046","skill":"m-probability","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Simple probability from counts: 4 green of 7 shirts."}
+{"id":"e687dd8b-1877-4838-9d46-140140488669","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chaining percent-of relationships (12% of h = 95% of j, j = 24% of k) to find h as a percent of k."}
+{"id":"dd5cceab-2b06-4a8b-b286-db8f9d250a70","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find the total from 67.2%, then take 47.4% of the remaining percent to get the bone mass."}
+{"id":"1dd788f3-5f5f-42c4-991a-fed9c81e5d00","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":"m-percentages","reason":"Apply the 1.6% margin of error to the 70% estimate and scale to the population of 30,000 to find a plausible count."}
+{"id":"fae7cfb0-e685-4d97-9b72-a0da64ea316c","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Use the 1 to 2 width-to-length ratio to scale 91 cm to the length."}
+{"id":"23b06890-4f1c-4ba1-aceb-2146fda6c8dc","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Compute a percent increase from $6 to $24."}
+{"id":"b449ad6a-d88e-4342-8dab-22a943fcc1bf","skill":"m-scatterplots","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"The slope of a line of best fit for scatterplot data is asked."}
+{"id":"804c7ab3-2fa3-47ee-a098-f62a38cf49e2","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-mean-median-and-spread","reason":"The deciding step is using the grouped frequency table's counts to locate which interval holds the 7th of 13 values."}
+{"id":"19b7f41c-d647-5544-b600-426453cc4b5d","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chain percent-of relationships between h, j and k to find h as a percent of k."}
+{"id":"2c9b0ec7-3989-4eda-bd15-03dbdbb3c889","skill":"m-percentages","confidence":"high","runner_up":"m-probability","reason":"Successive percents of subgroups (35% of 2,000 then 31%) give the count who skipped the second webinar but attended the third."}
+{"id":"4039923f-1d12-48cc-9f39-f4a7925bcdfb","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent increase from t to 3.74t."}
+{"id":"9d53aa36-1cdc-48f4-917a-cf80113cb73f","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive percent increases, then the reciprocal ratio of 2012 to 2014 earnings."}
+{"id":"dffaeb18-d2ae-58da-9761-e8821a895f46","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chain percent-of relationships (a of b plus c, b of c) to find a as a percent of b."}
+{"id":"11e3f1b2-f6bb-498b-8736-6627ddcbd31a","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 5% of 220."}
+{"id":"19fb2432-da09-4870-b066-a81bfbb81fd7","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find Jupiter weight as 252.8% of Earth weight, then Neptune weight as a percent of that."}
+{"id":"ecccc8c1-541d-430c-b082-f6bd21094b68","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-mean-median-and-spread","reason":"The minimum value is read directly off the frequency table."}
+{"id":"857fd2e9-4cda-4e1d-a215-da7cf925f000","skill":"m-reading-data-displays","confidence":"high","runner_up":null,"reason":"Read the frequency of the 78 category off the bar graph."}

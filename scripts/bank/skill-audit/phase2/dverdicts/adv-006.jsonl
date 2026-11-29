@@ -1,0 +1,20 @@
+{"id":"3205166c-d692-489c-992f-24ead79a756f","skill":"m-nonlinear-systems","confidence":"high","runner_up":"m-graphs-of-quadratics","reason":"Find where a line meets a parabola by setting 54 = 6x^2."}
+{"id":"97552961-1a47-490a-980b-1aea131bd11a","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Combine like terms in a sum of polynomials."}
+{"id":"ff6f57d8-e02c-45f8-b7a3-4367dfb05ed6","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":"m-functions-and-transformations","reason":"Deciding step is finding the vertex minimum of a quadratic function (shifted up 9)."}
+{"id":"d0f8bce1-3662-4944-9f7d-0e4373015c4b","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":null,"reason":"Solve an equation with x inside an absolute value."}
+{"id":"3e797bd8-4796-4473-b810-c7cfe6b32a28","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Read the vertex of a parabola from its graph."}
+{"id":"d43b9f9b-fc15-4b55-8e9b-5da4f0b1e826","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expand a product of binomials."}
+{"id":"cf0a8968-9cac-49e5-a668-b44100acdba7","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":null,"reason":"Solve an equation with the variable under a square root."}
+{"id":"5fe6c72f-ca49-438c-9de3-044597a35ea9","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":"m-expanding-and-factoring","reason":"Find the x of the maximum of a quadratic function, using the axis of symmetry from its roots."}
+{"id":"c9dc5755-3667-405d-9c5b-df21ef1e7b24","skill":"m-nonlinear-systems","confidence":"medium","runner_up":"m-solving-systems","reason":"One equation is a parabola; the deciding step is finding the intersection with the curve."}
+{"id":"5644ed01-8f47-4bdf-b5c9-ee92aeef934e","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out a common factor to match the form."}
+{"id":"8be92736-6f1c-44ca-8e41-1b8c71b24307","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Use the discriminant to decide when the quadratic has no real solution."}
+{"id":"bd12c2a5-e2bf-4fba-9994-c4c1550c376c","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Interpret a value of an exponential growth model in context."}
+{"id":"b6952ed3-c78c-458f-b1f7-0fdd1aca0d02","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expand and combine terms to find a coefficient."}
+{"id":"166431e4-f722-4f5f-9c90-f4213f80bbc3","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor the greatest common factor from a polynomial."}
+{"id":"2dc66715-256d-41fb-9bea-cde9d72a31eb","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Read what the constant and base of exponential growth or decay functions mean for the maximum."}
+{"id":"cd65d35a-180d-5f46-8d98-c8ce7823ac5a","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Count real solutions of a quadratic equation."}
+{"id":"c2e650a1-c04b-4584-9bf7-0817c8155b5b","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Read the y-intercept off the graph of a nonlinear (rational) function that no other skill covers."}
+{"id":"4634d611-00ff-44fa-a130-c181b291a298","skill":"m-exponential-functions","confidence":"high","runner_up":"m-functions-and-transformations","reason":"Evaluate an exponential function a*b^x at x values, including a negative exponent."}
+{"id":"dd6a7234-f1ef-4e8b-ba66-2d4448d9d7c0","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-radical-and-rational-equations","reason":"After clearing denominators, the deciding step is setting the discriminant to zero for exactly one solution."}
+{"id":"dc78e889-ff1a-4420-af27-fdac478929cc","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Use the exponential form a^x - b with a^(2c) = (a^c)^2 to relate the two points."}

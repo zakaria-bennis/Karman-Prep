@@ -1,0 +1,20 @@
+{"id":"5a47c72b-1f15-4f91-9c03-78149cc03045","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive percent increases, then inverting the combined multiplier."}
+{"id":"c9a8a294-b50a-422a-b99e-59dc383eb7e6","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Deciding step is squaring the inch-to-foot factor for an area conversion."}
+{"id":"02c11bd2-ed7c-4e80-81b4-0d12005cf957","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Direct meters to decimeters conversion."}
+{"id":"600110ef-879c-4a35-af81-bea30fbef7de","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chained percents of remaining groups, worked backward from the male count."}
+{"id":"8864600a-93cf-4527-b9ec-d27c34bda95c","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent of a percent relating a, b and c."}
+{"id":"87502601-0a3c-422e-bc50-505c5e786312","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Increase by 600% means multiply by 7, then work backward."}
+{"id":"a1bbb755-9651-4bf4-808c-195ad3140f9b","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chained percent relationships to find c as a percent of b."}
+{"id":"f5ecdf4d-23a0-4bea-8993-503ebe0fa267","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Deciding step is how adding a value of 11 moves the median and mean, after reading the dot plot."}
+{"id":"d7683d7b-2c4e-476f-b24a-21e6b15c47cf","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Cubic meters to cubic centimeters to quarts needs the cubed conversion factor."}
+{"id":"eb7b7b6f-bfc3-43c8-9c2e-3c1f5d38ac20","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Conditional probability from a two-way table, restricted to grades 10 and 11."}
+{"id":"e1a010fb-9eb9-457a-a0a1-00d075b38d07","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Net effect of a 179% increase followed by a 27% decrease."}
+{"id":"031f4356-062a-44d1-910a-16791369a856","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Yards per hour to miles per hour rate conversion."}
+{"id":"60c7ade5-92ac-4767-ac62-57d71ca56394","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Miles per hour to yards per hour rate conversion."}
+{"id":"cb166799-4c44-4e54-b9b1-ca759c33cf41","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Miles per hour to yards per hour rate conversion."}
+{"id":"f82d3060-1f75-43c0-b83e-1c318c93946a","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Square nautical miles to square kilometers needs the squared factor."}
+{"id":"221300c5-fcc1-4f7f-a38f-33923fc5b7a9","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Square feet per hour to square meters per minute, converting area and time units."}
+{"id":"43b9e3dd-a2b9-4765-9bd5-bcf000072f08","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive percent increases, then inverting the combined multiplier."}
+{"id":"5f2843a5-699c-4fd1-91b8-b53a773cb55b","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 4% of 850."}
+{"id":"f664ed09-ee24-4b13-b6c2-7995dd1658f9","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Direct meters to centimeters conversion."}
+{"id":"9fbadcae-1205-4630-b74c-fe79b30f3946","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"The table only lists three values and the deciding step is computing their mean."}

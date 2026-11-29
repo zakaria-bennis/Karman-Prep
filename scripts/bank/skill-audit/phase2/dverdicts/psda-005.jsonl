@@ -1,0 +1,20 @@
+{"id":"d58dbd1f-eb26-48be-baec-35ca85634ff1","skill":"m-units-and-conversions","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Deciding step is converting square nautical miles to square kilometers by squaring the unit factor."}
+{"id":"317a5815-e3ae-4c01-87a5-c8a5d4d0624c","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the mean of a listed data set."}
+{"id":"171a4377-e814-46f5-a31d-b2b2956296d9","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 100% of 36."}
+{"id":"e5b63e4c-f9cc-4bae-b2c6-7a3f98e7f122","skill":"m-units-and-conversions","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Density is mass divided by volume, and the card lists density under unit conversion."}
+{"id":"1656095c-d36d-4817-a7cc-5917bf858177","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-percentages","reason":"Deciding step is the scale proportion (miles per inch) after the side length shrinks; the 70% is routine."}
+{"id":"0c921a2d-3560-42df-aa5d-5e089fd65fbc","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Proportional relationship: mass per object is t/r, so 146r objects have mass 146t."}
+{"id":"b4b80ec9-cecb-41ea-a144-5ff99539e257","skill":"m-mean-median-and-spread","confidence":"high","runner_up":"m-reading-data-displays","reason":"Compare medians of two listed data sets."}
+{"id":"eaee88a5-6da2-4f69-9802-2d2d53e486ea","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a speed from yards to feet per second."}
+{"id":"3fc9ceb1-73fd-4961-a9d0-3eec92084250","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Conditional probability from a two-way table."}
+{"id":"d8437f6a-f2a5-422a-9aac-25d616c3d78c","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Compare medians of two lists, one with a value removed."}
+{"id":"a638ca8f-d46f-4d8c-8b0e-10bc72de3573","skill":"m-reading-data-displays","confidence":"high","runner_up":null,"reason":"Read the maximum bar off a bar graph."}
+{"id":"0ff94ed8-8810-4d41-b301-0ed55a39b295","skill":"m-units-and-conversions","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Convert square inches to square feet using the squared unit factor."}
+{"id":"4e2434fd-c40e-4d7e-96ea-ee445f0e8852","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Compare medians when a value is added to a listed data set."}
+{"id":"43570854-8038-5201-893a-f15ae4dd60c4","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-units-and-conversions","reason":"Use a rate (16 m per second) to find distance in 4 seconds, same units."}
+{"id":"a67cb49b-bff7-46aa-a3eb-3bfaca86b3d0","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 60% of 300."}
+{"id":"76fe34b9-9dda-4a89-bf43-15d4b0e45123","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Deciding step is comparing median and standard deviation of the two distributions, not reading counts."}
+{"id":"23737551-7f8b-443b-8557-46f6e518926b","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent increase from t to 3.61t."}
+{"id":"d1d08720-7f21-464f-a6d7-bc3a3806a672","skill":"m-scatterplots","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Read each point off the scatterplot and sum the volumes."}
+{"id":"abe60691-b2c9-497b-a8a7-53db2ca40f30","skill":"m-scatterplots","confidence":"high","runner_up":null,"reason":"Choose the equation of the line of best fit from intercept and slope."}
+{"id":"774d179e-f80c-4b9e-85ed-2371cfcc84b9","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the range of a listed data set."}

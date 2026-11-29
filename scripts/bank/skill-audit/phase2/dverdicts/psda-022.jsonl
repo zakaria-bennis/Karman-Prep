@@ -1,0 +1,20 @@
+{"id":"1fc56d9b-11d2-4bb5-ad20-416f271ce515","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Deciding step is reasoning how a new value h changes standard deviation relative to a data set."}
+{"id":"fb2cb2ce-981e-48df-80a4-1f566c21c7f2","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Conditional probability from a two-way table, restricting to the 10+ columns."}
+{"id":"290baa21-9c76-40ad-acbd-04c65bd4bb37","skill":"m-probability","confidence":"high","runner_up":"m-reading-data-displays","reason":"Simple probability 14/70 from counts in a table."}
+{"id":"0d6cff6b-48f0-4f09-be5a-a91fc0a050c4","skill":"outside","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Deciding step is knowing a scale factor above 1 enlarges a figure (similarity/scale factor, geometry); best guess SAT skill is similarity and scale factors."}
+{"id":"0b7a655c-0bf0-45ff-98a8-52509d18b519","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-percentages","reason":"Find a fraction of a weekly amount and scale it over 3 weeks, a rate/proportion step."}
+{"id":"e5478f5c-c68f-4acc-a8ac-b1121ada09d8","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Proportional relationship used to find a missing value."}
+{"id":"3bf3ee90-7eb5-4a7a-8594-06f39077037f","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find the whole from a percent (350% of n is 35)."}
+{"id":"6f16cde3-36af-44ba-a986-d8ab19d0420a","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive percent changes (120% greater, then 90% less) compared to the start."}
+{"id":"98eb3280-e097-4022-9031-b1f0997a3487","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Proportional relationship used to find a missing value."}
+{"id":"f2a4919b-1ad7-4ad9-8c72-99157f92f877","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Backward percent increase of 400% to find the original quantity."}
+{"id":"77e2be6c-b776-43d4-be9b-43c78893fef0","skill":"m-units-and-conversions","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Population density (people per square mile) is used to get area, a density/unit-rate step."}
+{"id":"c48c49b9-979d-4e8a-8be8-94ca2af20cab","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Deciding step is judging which frequency distribution has the smallest standard deviation, a spread concept."}
+{"id":"3ebea598-6aa9-44fb-b446-5cfd439e3e92","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 50% of a number."}
+{"id":"53b99682-d9a7-4e5f-a13b-96bcbbd831f7","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert square inches to square feet by squaring the conversion factor."}
+{"id":"48122737-df2c-4c42-953b-94281484650c","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-mean-median-and-spread","reason":"Deciding step is computing weighted means from frequency tables and comparing them."}
+{"id":"095ed54a-03e9-47de-8c76-6ace01aba03d","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"How a larger random sample changes the margin of error."}
+{"id":"167e7cd8-8a6e-4454-bdbb-48dd69bb1eca","skill":"m-scatterplots","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Read the y-intercept of the line of best fit on a scatterplot."}
+{"id":"7ec32bfd-8361-4579-9a16-f0cba33d4251","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 20% of 310."}
+{"id":"94372c27-3e1a-4371-b48f-90a62e299d35","skill":"m-mean-median-and-spread","confidence":"high","runner_up":"m-reading-data-displays","reason":"Compare medians of two listed data sets."}
+{"id":"4b8f9642-107d-45c5-b580-f85afa996e4a","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a rate's units (m/s^2 to miles/min^2)."}

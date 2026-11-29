@@ -1,0 +1,20 @@
+{"id":"481a7f00-cd7d-41df-87b1-392629515181","skill":"m-radical-and-rational-equations","confidence":"medium","runner_up":"m-number-of-solutions","reason":"The deciding step is solving an absolute value equation and seeing that one solution needs |x-5|=0."}
+{"id":"95173920-eacb-402b-b176-6df6188392d3","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve a factored quadratic equation by zero product."}
+{"id":"1358e4cf-2dc3-4a0f-be34-73cc7457a205","skill":"m-polynomials","confidence":"high","runner_up":"m-functions-and-transformations","reason":"Cubic graph where f(7) is read as an x-intercept (zero) of the polynomial."}
+{"id":"1dba249a-cdba-433d-8e58-eb61d254ec27","skill":"m-exponential-functions","confidence":"high","runner_up":"m-percentages","reason":"Choose the exponential model with a repeated 0.3% growth every 2 months and a shifted exponent."}
+{"id":"00f9020d-faf4-46ad-b8d5-7631740b761c","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve a quadratic by square roots and sum the solutions."}
+{"id":"8259447e-ac72-474c-9299-29ca8f3e7eab","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":null,"reason":"Solve an absolute value equation for both solutions and sum them."}
+{"id":"a12e5736-463a-4f40-a110-61d8f68bcd5b","skill":"m-exponential-functions","confidence":"high","runner_up":"m-percentages","reason":"Choose the decay model with factor 0.74 per 25.2 minutes."}
+{"id":"c02a736e-1032-4698-8a32-96598fc6a34a","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Sign conditions on f place the zeros a and b around 21, which is a parabola-feature argument, then a+b is bounded."}
+{"id":"373b169b-132c-47b9-98d2-99d1097b97af","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Find the constant factor b from f(s+1)/f(s) in an exponential function."}
+{"id":"1d2b7dcf-facf-460a-8ec3-959a906e6339","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Combine like terms in a polynomial sum."}
+{"id":"7557c125-1b51-460b-9dc9-c23d583a8545","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Tell exponential from linear from a table with a constant ratio of 0.6."}
+{"id":"50a2b1d2-86b2-4973-bb5e-286b207d5829","skill":"m-polynomials","confidence":"high","runner_up":null,"reason":"Link x-intercepts to factors of a polynomial."}
+{"id":"cecdd02f-d37d-4ff9-b915-c94bdf071a16","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Sum of solutions of a quadratic equation (-b/a)."}
+{"id":"fe7aabac-7706-4d17-84a6-369a80a06a87","skill":"m-nonlinear-systems","confidence":"high","runner_up":"m-solving-quadratics","reason":"A line and a parabola share exactly one point, so the discriminant of the combined equation is zero."}
+{"id":"f1be4c21-2fa9-4f6c-b9cd-75ba29bba8ef","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Use sums and products of solutions of two quadratics to find p."}
+{"id":"36f7591d-fef0-42cb-ac51-eb5869c490e1","skill":"m-functions-and-transformations","confidence":"high","runner_up":null,"reason":"Evaluate a nonlinear absolute value function in function notation."}
+{"id":"4cddb6b4-7ac8-4fa6-8a2f-d00556f86f0e","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-radical-and-rational-equations","reason":"Read f(0) from the graph of a nonlinear rational function, which no other skill covers."}
+{"id":"63c0dd8d-9c40-4edd-bd08-9b0c07a366a8","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expand a product and check equivalence of forms."}
+{"id":"47f9a75c-f272-4c34-be30-240fc5814365","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Evaluate a half-life exponential model over 7 periods."}
+{"id":"d33dcf66-0106-41f3-972e-351e7caf227f","skill":"m-rational-expressions","confidence":"high","runner_up":null,"reason":"Add fractions with variable denominators using a common denominator."}

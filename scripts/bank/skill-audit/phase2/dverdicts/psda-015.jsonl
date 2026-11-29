@@ -1,0 +1,20 @@
+{"id":"b04ad172-c1b9-41eb-98c0-e01714af864f","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"The deciding step is how adding a very large value moves the mean and median; the histogram only supplies counts."}
+{"id":"7ebf568b-afaa-4ec3-a93f-a27b18f08c51","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Plausible range for the population percent comes from estimate plus or minus the margin of error."}
+{"id":"c1ec69da-90a3-46cc-988b-b2e517100974","skill":"m-scatterplots","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Asks for the slope of a line of best fit on a scatterplot."}
+{"id":"db7676ae-c4c8-45b1-b92f-dc0c2cac8490","skill":"m-probability","confidence":"medium","runner_up":"m-percentages","reason":"Probabilities of selecting a visitor are turned into counts; the remaining proportion for room C times 325 decides."}
+{"id":"12dda01a-44eb-4072-b38f-abd0853cce75","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Deciding step is comparing standard deviations (spread) of two distributions shown as histograms."}
+{"id":"cb2d9355-a0ec-478e-89b4-71beff519932","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Interpreting a sample mean with a margin of error as a plausible range for the population mean."}
+{"id":"ad34f407-ac63-4d3b-bf34-4b14b39bd83a","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Converting a rate from square feet per hour to square meters per minute is the deciding step."}
+{"id":"c61e9fe2-fc37-47f2-86d3-1a42eed3faa4","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Deciding step is how adding a low value changes the median and mean."}
+{"id":"75f419e9-38ee-4703-9308-552cdef5e385","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find a and b from percent-of relationships, then express b as a percent of a."}
+{"id":"e89ebf3a-f92a-474b-9a3b-251a07c67f85","skill":"m-percentages","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"57 is 30% gives the total, then the remaining 20% are minivans."}
+{"id":"77aee3aa-6146-480d-b41b-438e4cb2a5e0","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-percentages","reason":"Deciding step is modeling total price as n times the discounted unit price in one equation in n."}
+{"id":"9bc1ee87-6521-44de-b127-52d8bfe8ec0e","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Plausible range of the population percent from estimate and margin of error."}
+{"id":"799f9e3b-73c3-47a1-a70a-65b6cea304a1","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two percent increases give 25x and 3.8x the starting mass; compare them."}
+{"id":"d2ee0865-18d2-52c2-a97f-bac810366ad7","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Use a rate of 16 meters per second to find distance in 6 seconds."}
+{"id":"25b6e4c5-0e00-42ae-bf70-2bd30e6a6e27","skill":"m-reading-data-displays","confidence":"high","runner_up":null,"reason":"Count the dots at 3 on the dot plot."}
+{"id":"d239c621-908f-4fb5-9d99-ed43025463b2","skill":"m-reading-data-displays","confidence":"low","runner_up":null,"reason":"Only a lookup of a value in a two-way table of temperatures; closest to reading a data display."}
+{"id":"bdbc0b8a-336a-4385-9ef7-10168b1f7120","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chained percent-of relationships worked backward from the graduate count."}
+{"id":"c08241bd-258f-417c-a614-892c68b332a9","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find the whole when a value is a given percent of it."}
+{"id":"d89ed328-8c0e-4228-8e0f-1102fe1d4719","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 650% of 26."}
+{"id":"d992c6e8-e872-56d8-ab19-02990eedd084","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 10% of 490."}

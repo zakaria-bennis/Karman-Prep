@@ -1,0 +1,20 @@
+{"id":"9f0cb14e-f69b-4ea1-aa7b-f2065a11d6f7","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":"m-solving-quadratics","reason":"Choosing the vertex-form equation from a maximum point in a projectile model."}
+{"id":"293ae290-ac1e-4d88-b693-51a14b5298a9","skill":"m-functions-and-transformations","confidence":"high","runner_up":null,"reason":"Evaluating a nonlinear (cubic) function in function notation."}
+{"id":"45754ee3-b731-41ec-89ce-89807585ecba","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Applying the quadratic formula to find the discriminant value k."}
+{"id":"79ecfec7-d13b-412c-b177-8092f04b8e84","skill":"m-exponents-and-radicals","confidence":"medium","runner_up":"m-exponential-functions","reason":"Deciding step is rewriting the power with exponent rules to expose the coefficient 11^-2."}
+{"id":"bd7ff317-3ab9-581d-896b-8617565994f6","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-exponents-and-radicals","reason":"Evaluating an exponential function at x = 0 to find the y-intercept."}
+{"id":"b9d423fc-e593-4a84-8f84-455cd03c7c10","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Finding the decay factor b from f(s+1)/f(s) in a·b^x."}
+{"id":"2d7c3de0-11b2-4fc3-bc64-a12287adc17b","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Counting real solutions of x^2 = positive constant."}
+{"id":"cb1e2fb0-8302-4bb2-821f-e9b65b64c5e3","skill":"m-exponents-and-radicals","confidence":"high","runner_up":null,"reason":"Converting a 12th root to a rational exponent."}
+{"id":"82d42ebd-c9d7-431b-8cb5-fb23c32f8f78","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Subtracting polynomials and combining like terms."}
+{"id":"d3f417d8-52d2-4528-b84b-642e46da0371","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-linear-functions","reason":"Reading slope and intercept off the graph then shifting by 11 to write the line."}
+{"id":"ef551992-210c-4577-b01a-38c3886db298","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Counting real solutions of x^2 = positive constant."}
+{"id":"ac3d56f1-0a33-458f-ac89-5e0aa7c85bec","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Using discriminant > 0 to bound k for two real solutions."}
+{"id":"9da0de97-664b-4878-a334-90ed9cad7b3d","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solving a quadratic with the quadratic formula."}
+{"id":"8b0cf93e-d3dc-4313-92f4-1a4e7afd9b1a","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Deciding step is using a^c as a unit in an exponential model, giving a quadratic in a^c."}
+{"id":"c02a382b-a24d-494b-bc45-1b70a712f959","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Counting real solutions of x^2 = positive constant."}
+{"id":"457da33a-1027-45ce-a85f-06b06efa53c0","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Interpreting the initial value a in a decay model."}
+{"id":"340f7b97-89a8-471d-aa87-7fb680e0c330","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expanding a product of binomials with a coefficient."}
+{"id":"bbd9c094-3bdd-46a6-a1b5-a962d9aefc8c","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Interpreting a function value in an exponential growth model."}
+{"id":"c65d21d6-e518-4062-b5e1-e0995936a75d","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Writing a repeated-percent growth model with a 2-hour period."}
+{"id":"8bbabaad-5030-4993-8995-a29bb0a1921b","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-equations-from-words","reason":"Deciding step is solving n(n+8)=209 as a quadratic after an easy setup."}

@@ -1,0 +1,20 @@
+{"id":"3d44920a-7b2f-4769-8ca0-d0d7ac959bbe","skill":"m-polynomials","confidence":"high","runner_up":"m-functions-and-transformations","reason":"Deciding step is using the factored cubic's zeros and sign changes to place where f(x) is positive."}
+{"id":"340d7626-c201-47c1-96fb-4e8d196048e9","skill":"m-nonlinear-systems","confidence":"high","runner_up":null,"reason":"A circle and a line are solved together by substitution."}
+{"id":"ec8fa4d7-906f-5a49-9d24-762e35a98092","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Subtract polynomials and combine like terms to match coefficients."}
+{"id":"bec5b1c0-69d9-4fc0-8f32-7b214360741f","skill":"m-exponential-functions","confidence":"high","runner_up":"m-percentages","reason":"Decay factor 0.19 of a·b^x converts to a percent decrease per period."}
+{"id":"0a7e1f65-6eb3-44e7-ae0b-032d1d45a747","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve a quadratic equation with the quadratic formula."}
+{"id":"cf2e0d6a-613b-4a50-862c-b30dc3a1f53d","skill":"m-solving-quadratics","confidence":"high","runner_up":"m-exponents-and-radicals","reason":"Solve the quadratic by formula and match the radical form to find k."}
+{"id":"43d3e3e0-e454-433b-9077-23bd51dd39f7","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Interpret the initial value in an exponential model."}
+{"id":"45891bf2-9188-4ca3-8072-7555f7aa316e","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Choose the exponential equation from a table using the constant ratio."}
+{"id":"dde5415c-d0e6-4504-be67-10af0901cffc","skill":"m-exponential-functions","confidence":"high","runner_up":"m-functions-and-transformations","reason":"Interpret a value of a compound-growth model in context."}
+{"id":"04b7a775-6e86-4b93-a724-a5b06b9d3136","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Subtract polynomials and combine like terms."}
+{"id":"c7d7971d-d26f-4a79-9579-fab172908539","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Combine like terms in a polynomial expression."}
+{"id":"0709a778-ef17-474e-a9dc-6c9b2020e77e","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Distribute to expand the expression."}
+{"id":"ee64d6fd-8f21-4e99-8761-7ed59d3c9765","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":"m-functions-and-transformations","reason":"Use the vertex form of a parabola from its vertex and a point to evaluate f."}
+{"id":"407861df-9e85-4dc0-a54f-a510a7285bc2","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Distribute a monomial over a binomial."}
+{"id":"04e57792-f1e2-4803-afdb-1dcd8b2065ea","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Exactly one real solution means discriminant is zero."}
+{"id":"8897ea04-551e-4ed6-954a-7ec13db69164","skill":"m-exponential-functions","confidence":"high","runner_up":"m-percentages","reason":"Pick the exponential model a(1+r)^t from table values."}
+{"id":"869b4538-b663-49b2-9b68-9ed7215fcca2","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-equations-from-words","reason":"Deciding step is solving x(x+5)=104 as a quadratic after writing it."}
+{"id":"d4235bef-eaca-46ac-97fc-668e7039dc33","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-polynomials","reason":"Deciding step is applying a vertical shift of a cubic and evaluating g(0)."}
+{"id":"ff25ad50-1c55-5882-a94b-7185efac95fe","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Solve an equation with x under a square root by squaring."}
+{"id":"8cfef573-ed5b-42ea-9d67-794165a3d3bc","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Read the doubling time from the exponent in an exponential model."}

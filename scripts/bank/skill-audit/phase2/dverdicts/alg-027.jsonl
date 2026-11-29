@@ -1,0 +1,20 @@
+{"id":"1a9bee03-5ede-4ce3-8238-4e904bfdd9d5","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear f(x) at 8."}
+{"id":"b91e8d27-c2a4-4997-9c63-a2f2b42b0770","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation system; adding the equations gives 15x = 8, so 30x = 16."}
+{"id":"4d19c445-4b34-4b21-81b5-ba189f81acda","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system; adding the equations isolates 6y, then subtracting isolates 8x, to get 8x + 6y."}
+{"id":"08507072-975b-5913-ac81-2c0ddf5ea537","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation with fractions, treating 1-x as the unknown."}
+{"id":"fd7134de-01f2-4a36-9787-74b1272935f0","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is writing 322 - 0.7d = 280 from the story and solving it."}
+{"id":"26eb268b-965b-47a7-83dc-81c0df99fbfc","skill":"m-equations-from-words","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Deciding step is writing an equation from consecutive integers described in words."}
+{"id":"08747769-f0f9-42a7-9fe0-7ec0e0112118","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Given linear p(x) in function notation, find the input for an output of 600."}
+{"id":"366ed23e-53aa-435a-b95f-1003c70868aa","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a linear equation by treating 9 - 2x as one unit."}
+{"id":"438fda47-3f8c-4744-8b30-b52461764698","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Use f(1) = 17 in a linear function to find the constant b."}
+{"id":"82301915-b0d3-4659-91bd-850929154777","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"One equation with infinitely many solutions means matching coefficients to find m."}
+{"id":"d056fe55-871a-4205-9ae1-767f998d7e8f","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate linear g(x) at x = -3."}
+{"id":"2168d8a4-c3bb-5974-a1f8-881dd9307a42","skill":"m-linear-functions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Model given in function notation; the step is evaluating f(300) in context."}
+{"id":"22750045-e233-440c-9fe8-b5933ca5f0f4","skill":"m-graphs-of-lines","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Find the x-intercept of a line from a slope and a point."}
+{"id":"8b0c7d9b-cede-4ffe-806f-dc8c0332fa3c","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Interpret F(4) = 28 for a function written in function notation."}
+{"id":"5faa9299-a49e-4a90-be5f-70e44e25c918","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system; adding the equations isolates 15y, then subtracting isolates 7x, to get 7x + 5y."}
+{"id":"e63f5713-ca9a-4206-a91a-51a3f5e2937a","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-equations-from-words","reason":"Interpret the coefficient 2 (a rate of change) in a linear equation given in words."}
+{"id":"43970cb4-982e-45f4-b1d9-c09e9e8fb29d","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Interpret the constant 39 in a model written as f(x), which the tie rule sends to function notation."}
+{"id":"20b62072-3625-42a6-98fe-61b730c57d77","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a linear equation by treating 4 - 7x as one unit."}
+{"id":"0d2e6227-b5eb-4c73-8755-72502bd76b59","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Solve a bare two-equation linear system for y."}
+{"id":"b6c1785f-99f3-43b2-be33-f70d26ed6c16","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Divide both sides by 2 to get x - 10 from a linear equation."}

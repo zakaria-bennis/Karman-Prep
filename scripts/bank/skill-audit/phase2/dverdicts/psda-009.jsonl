@@ -1,0 +1,20 @@
+{"id":"9b934af3-862c-4161-b3f5-43c61c997032","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Deciding step is converting miles per hour to kilometers per hour."}
+{"id":"309d31ef-8c36-41ed-a43c-4028664fa8d4","skill":"m-ratios-and-proportions","confidence":"high","runner_up":"m-equations-from-words","reason":"Scale the distance by 12 at a constant rate to get the time, a proportional relationship."}
+{"id":"c75bc5b2-9e81-40e9-b42b-accce41a7faa","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Rate times time with same units is a simple proportional-rate computation."}
+{"id":"b76ee575-a0d7-4515-a033-173f343dc04e","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Find the missing value using a proportional relationship."}
+{"id":"a561bc0c-c1af-4aef-b15e-efbffed3f361","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 20% of 370."}
+{"id":"cfe90f91-e836-4104-badd-c9b6b3f21fc4","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a rate's units, meters per second squared to miles per minute squared."}
+{"id":"38985ee5-5254-48ac-a5e4-67632ee8b6e7","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Compute percent increase from t to 3.84t."}
+{"id":"bdca5af7-e3be-45e1-978a-20481a174f69","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the range of a listed data set."}
+{"id":"f5305107-42cc-4f6b-8cea-32845c75ef5e","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Use estimate plus or minus margin of error to give a plausible range for the population."}
+{"id":"08fd9f62-2133-4e2c-a280-dc637ffe1c8b","skill":"m-scatterplots","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Slope of a line of best fit for data."}
+{"id":"b846f886-7a3a-4d73-8f61-15220392b201","skill":"m-scatterplots","confidence":"high","runner_up":null,"reason":"Judge how adding a point changes a line of best fit's slope."}
+{"id":"c23ac2ad-cf8d-4094-927e-8e22e7b18bb5","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"A 438% increase means multiply by 1 + 4.38 = 5.38."}
+{"id":"0c119eb8-79e0-4b00-a6bc-edac02d3e1fb","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Interpret an estimate with margin of error as a plausible range for the population mean."}
+{"id":"bcff00a7-e1ac-4a56-a1a2-be8b356fb613","skill":"m-mean-median-and-spread","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Deciding step is how adding a very large value moves the mean versus the median."}
+{"id":"8a483beb-d68d-4860-9ac2-084f1d0befd4","skill":"m-units-and-conversions","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Density is listed under unit conversion; computing grams per cubic centimeter from mass and volume."}
+{"id":"bd6abd19-2062-4145-b148-6190ef294001","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Compare medians of two listed data sets."}
+{"id":"81bd0e26-4d89-430d-a6fc-bcde86fef0d4","skill":"m-scatterplots","confidence":"high","runner_up":null,"reason":"Predict a value from the line of best fit."}
+{"id":"24f46823-f29c-4ad4-abf8-0bf2d5ae8139","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Solve for the missing term of equivalent ratios."}
+{"id":"70dffad3-9c9a-41af-b7b8-d8697b91a382","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 20% of 130."}
+{"id":"8057948e-56fd-4d63-bcf5-74d3bc133ab5","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find the whole given a percent of it."}

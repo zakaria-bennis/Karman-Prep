@@ -1,0 +1,20 @@
+{"id":"a7346188-1148-4e17-b95b-4ce615cc7d51","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factoring out the common v^3 is the deciding step."}
+{"id":"20a9531a-2fdf-41d3-9585-c5c21d0cf2bf","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-equations-from-words","reason":"Writing x(x+5)=150 is easy; solving the resulting quadratic decides."}
+{"id":"a23edf1d-0b0d-4bdf-88b4-b893478e9c7a","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Finding the x-value of the maximum (vertex) of a quadratic model."}
+{"id":"e0c8232d-c2fb-4ddc-9f38-855d5bc5947c","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out the greatest common factor 7x."}
+{"id":"7c643ba6-8925-455a-bf45-913ea9452265","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":"m-slope-and-rate-of-change","reason":"Interpreting the y-intercept of a quadratic model in context."}
+{"id":"721ab6fd-5815-4cd0-92d8-6fa81b1f9951","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve a factored quadratic by zero product."}
+{"id":"59596602-b98a-479a-ac21-57355d1f74b0","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Discriminant greater than 0 for two distinct real solutions."}
+{"id":"4364018a-cff6-4a41-b586-ddbc370c09e6","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Discriminant equal to 0 for exactly one real solution."}
+{"id":"4d05da27-0056-480a-ad2e-071ce49f5d7c","skill":"m-nonlinear-systems","confidence":"high","runner_up":null,"reason":"Intersection of a line and a parabola by substitution."}
+{"id":"c8912ae0-5514-4509-a081-f90966795cbf","skill":"m-solving-quadratics","confidence":"high","runner_up":"m-radical-and-rational-equations","reason":"Solve k^2 = 144 by square roots."}
+{"id":"22632afe-00ea-4fc9-b6ad-6125d7bf5fb1","skill":"m-functions-and-transformations","confidence":"high","runner_up":null,"reason":"Evaluating a nonlinear (cubic) function."}
+{"id":"3eee04da-21dd-4b97-a712-5001608be6f0","skill":"m-functions-and-transformations","confidence":"high","runner_up":null,"reason":"Evaluating a nonlinear absolute-value function."}
+{"id":"8ac628d3-3630-4d34-a3b0-ea379ed47f2e","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Exponential decay model solved for time at 15% of the initial value."}
+{"id":"975c56e1-bf78-42f0-9d2b-7226d413706c","skill":"m-expanding-and-factoring","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Multiplying two linear polynomials (expanding) is the deciding step."}
+{"id":"992f10ab-63d3-449a-ba2f-8d23282e4db1","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Using the x-intercepts to write the quadratic in factored form and find b in terms of a."}
+{"id":"680a4337-96ca-4f5e-bf8b-e7d962cdd920","skill":"m-radical-and-rational-equations","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"x is in a denominator; clearing it gives 7x^2 = 42."}
+{"id":"1d1b85cd-65aa-4fd4-aaab-9ac53a764cfd","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Interpreting the initial value of an exponential decay model."}
+{"id":"7c784f9a-cdab-48eb-9761-aeaf1199e2aa","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Convert (0.819)^(2w) to a per-unit decay factor and a percent decrease."}
+{"id":"f54b3375-5904-4666-8690-db5170cf3963","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Interpreting f(8) in an exponential growth model."}
+{"id":"e0389506-eac0-4112-a4a3-44a9e116ddce","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"The horizontal shift rule h(x)=f(x+26) decides; the line is read off the graph."}

@@ -1,0 +1,20 @@
+{"id":"8b47010f-e4fb-4af1-812d-b4ee39818333","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve p - 22 = 1 for p."}
+{"id":"648aaa40-6a4b-4891-884d-0d114963d7d4","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"The work is writing one equation from a verbal statement."}
+{"id":"8512f111-83e8-4d62-921a-d1b4b3668245","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Deciding step is interpreting the given model's terms (a = 1/7, b = 1/5) in the resistor situation."}
+{"id":"47d402a4-d89a-4881-b77e-238081dfcfee","skill":"m-slope-and-rate-of-change","confidence":"high","runner_up":"m-linear-functions","reason":"Find slope from two points."}
+{"id":"dc72dde7-4d19-4a09-803b-cec828e22f85","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Parallel line shares the slope 3, then use the point to get the equation."}
+{"id":"881681cf-a52c-42b8-a6f6-301d9fe3b197","skill":"m-linear-inequalities","confidence":"medium","runner_up":"m-percentages","reason":"'No more than' sets up an inequality 170(1.07)n <= 53400; the tax is routine."}
+{"id":"a6da8f8e-d5c1-42d8-abeb-ad2c330324f8","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"One equation with infinitely many solutions; find the constant."}
+{"id":"87bedfec-0932-4aed-b91d-c1791d3cf357","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"One equation with infinitely many solutions; find the constant."}
+{"id":"4e6147f0-0ee2-4a0d-a5aa-9e0466b608e0","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system, find x + y."}
+{"id":"00cf0842-daab-47e7-86b8-cdfa92f3b362","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Choose the compound inequality that bounds all wind speeds."}
+{"id":"4657aac4-645b-4f43-808e-5880b45e004f","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Interpreting an intercept of a model written as y = ... in context."}
+{"id":"81970dac-4bb4-474a-bf10-78576bdced64","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Literal equation solved for x by multiplying both sides by y."}
+{"id":"437f5228-31c4-4131-bb8a-f3712dde2446","skill":"m-linear-functions","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Evaluate the linear function C at x = 44 from its graph."}
+{"id":"e4e95c44-93d7-470a-be1d-767e270387b8","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Perpendicular slope is the negative reciprocal, then fit the point to find b."}
+{"id":"b1f4e077-f5eb-4bba-8039-304613bc9d93","skill":"m-solving-systems","confidence":"medium","runner_up":"m-parallel-and-perpendicular-lines","reason":"No-solution bare system means the other line has the same slope."}
+{"id":"394e9501-5e66-482a-a6b3-2ed3fb3885a1","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Interpret p(3) = 110 in function notation."}
+{"id":"d09d8b51-78c9-4016-91a5-1e1fbe1d5557","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Build the linear model from two values and evaluate it at 2016."}
+{"id":"892ffc6b-2e90-4aa8-9ce5-0cded5e5b1e6","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare system, find x + y."}
+{"id":"0db4c836-7b3a-4a3a-9d9a-90fa661dd112","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a linear equation in one variable, then compute 650x."}
+{"id":"a0f0917b-e4bd-485d-994d-3600f8379294","skill":"m-solving-systems","confidence":"high","runner_up":"m-parallel-and-perpendicular-lines","reason":"Bare system with equal slopes and different intercepts has no solution."}

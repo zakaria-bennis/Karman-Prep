@@ -1,0 +1,20 @@
+{"id":"4ff66270-8822-4126-a00c-69a94ec5c916","skill":"m-mean-median-and-spread","confidence":"high","runner_up":"m-reading-data-displays","reason":"Deciding step is how removing the value 13 moves the median, a property of the median (table just lists values with counts)."}
+{"id":"7c71c4b0-bce5-480c-a7fc-4f189b5fbc06","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Scale an equivalent ratio to find the missing amount a."}
+{"id":"ec6c4e16-8288-4e89-803c-9c42ff9a405f","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Proportional relationship between p and t gives the missing value by proportion."}
+{"id":"3691df0a-f55e-487b-8fba-e1dd0366dbbf","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Work backward from a 600% increase to the original quantity."}
+{"id":"39429876-6a84-4432-b234-093216da27df","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Work backward from a 500% increase to the original quantity."}
+{"id":"479fd93d-d9e8-5092-98a8-e7375cf933a8","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a rate's units (meters per hour per second to feet per second squared)."}
+{"id":"ad1284ff-be04-41ca-b7ed-ceec5622f5b9","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chain two percent-of relationships to find one object's mass as a percent of another."}
+{"id":"015c4085-e3f4-428a-a919-5e1afc09725c","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Deciding step is writing the equation for cost covering the deck twice from the coverage and price rate."}
+{"id":"5c8d751d-ed0a-49b0-a6c9-8e3fe58fc2d4","skill":"m-scatterplots","confidence":"medium","runner_up":"m-reading-data-displays","reason":"Two-variable scatter of points; the step is reading the plotted value at x = 5."}
+{"id":"1db9bcde-2b6c-4619-b23f-cf81bd04419c","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Successive percent changes: 280% of wholesale, then 80% off."}
+{"id":"794d6626-24cb-4e4b-ac3f-9609e4bfa8e2","skill":"m-units-and-conversions","confidence":"medium","runner_up":null,"reason":"Density times cube volume (edge cubed) gives mass; density is listed under unit work, volume formula is routine."}
+{"id":"75a63090-3b14-47a4-babd-963a59ad2051","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 0.001% of 290 grams."}
+{"id":"9e8729c1-c015-4f7b-9565-4af2ce7ee0bf","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Apply the margin of error to the sample percent to give a plausible range of population count."}
+{"id":"fd199746-d566-419b-a26f-4fb670a34dd4","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert miles per hour to kilometers per hour."}
+{"id":"743d1f96-78ed-4337-a34a-110517a73464","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Deciding step is writing the equation for cost covering the deck twice from the coverage and price rate."}
+{"id":"21bdf224-ef09-41f7-8495-89072c342af4","skill":"m-units-and-conversions","confidence":"medium","runner_up":null,"reason":"Density times cube volume (edge cubed) gives mass; density is listed under unit work, volume formula is routine."}
+{"id":"96e51c25-2528-5ec5-97ab-b2c3789ca17e","skill":"m-percentages","confidence":"high","runner_up":"m-reading-data-displays","reason":"Find group C as a percent of group A; table reading is routine."}
+{"id":"bb596266-5489-41af-95b0-aa565cee3e83","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Take 180% of 20, then 75% of that result."}
+{"id":"991f03e6-2a89-4331-98e4-eab5403db504","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a rate from meters per second squared to miles per minute squared."}
+{"id":"335bb399-cdf6-5d72-ac79-c17ea9c9658a","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find the whole from a given 5 percent of it."}
