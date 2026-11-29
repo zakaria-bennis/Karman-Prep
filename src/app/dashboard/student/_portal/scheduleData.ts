@@ -449,10 +449,10 @@ const HISTORY: Session[] = [
     {
       notes:
         "We worked through linear equations from word problems. You set them up well once you name the unknown first. Slow down on the last step: two answers were lost to sign slips, not to method.",
-      covered: ["Equations from words", "Solving linear equations"],
+      covered: ["Linear equation word problems", "Linear equations in one variable"],
       homework: ["Skill set: Equations from words", "Time trial: Solving linear equations"],
     },
-    ["Equations from words"]
+    ["Linear equation word problems"]
   ),
   past(
     -11,
@@ -461,7 +461,11 @@ const HISTORY: Session[] = [
     {
       notes:
         "Went over full-length exam 2 together. Reading held steady. Most of the missed Math questions were in the second module, where pacing slipped after question 14. We practiced skipping and coming back.",
-      covered: ["Slope and rate of change", "Number of solutions", "Transitions: contrast"],
+      covered: [
+        "Slope and rate of change",
+        "Number of solutions to a linear equation",
+        "Transitions: contrast",
+      ],
       homework: ["Strategy quiz: Pacing the second module", "Skill set: Number of solutions"],
     },
     ["Slope and rate of change"]
@@ -473,7 +477,7 @@ const HISTORY: Session[] = [
     {
       notes:
         "Punctuation day. Colons and dashes are now solid. Commas around extra details still need the read-it-without-it test every time.",
-      covered: ["Colons and dashes", "Essential and extra details"],
+      covered: ["Colons and dashes", "Nonessential elements"],
       homework: ["Skill set: Essential and extra details"],
     },
     ["Colons and dashes"]
@@ -485,7 +489,7 @@ const HISTORY: Session[] = [
     {
       notes:
         "First session. We set a plan from your diagnostic: Algebra first, then punctuation, with one full-length exam every Saturday.",
-      covered: ["Solving linear equations"],
+      covered: ["Linear equations in one variable"],
       homework: ["Skill set: Solving linear equations", "Flashcards: Transition words"],
     },
     []
@@ -497,7 +501,7 @@ const HISTORY: Session[] = [
     60,
     {
       notes: "A trial session before the package began: a look at the test and how it adapts.",
-      covered: ["Main idea"],
+      covered: ["Central ideas"],
       homework: [],
     },
     []

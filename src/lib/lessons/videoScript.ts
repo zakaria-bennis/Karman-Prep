@@ -17,6 +17,9 @@ export interface VideoTiming {
   /** A fingerprint of the words recorded (narrationKey), so a test can tell when the lesson has
    *  changed since and the video needs recording again. */
   narration: string;
+  /** The skill's name when the video was recorded, if it has been renamed since. The voice says it,
+   *  so the captions do too, until the video is recorded again (which drops this). */
+  spokenName?: string;
 }
 
 /** A short fingerprint of what the narrator says across the scenes (FNV-1a, 32 bits, in hex). */
@@ -112,7 +115,8 @@ export function videoOf(
   name: string,
   timing: VideoTiming
 ): LessonVideo | null {
-  const drafts = draftScenes(lesson, name);
+  // the voice was recorded with the skill's name at the time: the captions say what the voice says
+  const drafts = draftScenes(lesson, timing.spokenName ?? name);
   if (drafts.length !== timing.durations.length) return null;
   let t = 0;
   const scenes: VideoScene[] = drafts.map((d, i) => {

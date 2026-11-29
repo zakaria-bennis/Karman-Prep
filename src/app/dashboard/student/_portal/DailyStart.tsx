@@ -44,7 +44,7 @@ const MIX: { section: string; key: "rw" | "math"; picks: Pick[] }[] = [
     key: "math",
     picks: [
       { skill: "Linear equations", n: 1, level: 2 },
-      { skill: "Circles", n: 1, level: 2 },
+      { skill: "Circle theorems", n: 1, level: 2 },
       { skill: "Percentages", n: 1, level: 0 },
       { skill: "Nonlinear functions", n: 1, level: 1 },
       { skill: "Right triangles", n: 1, level: 3 },
