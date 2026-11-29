@@ -15,9 +15,15 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
   useEffect(() => setReady(true), []);
   // Shells and the marketing pages provide an in-flow control, clear of content.
   const portalHasThemeControl =
-    ["/dashboard/student", "/dashboard/parent", "/tutor", "/admin", "/learn", "/dev/shell"].some(
-      (prefix) => pathname === prefix || pathname?.startsWith(prefix + "/")
-    ) ||
+    [
+      "/dashboard/student",
+      "/dashboard/parent",
+      "/tutor",
+      "/admin",
+      "/school",
+      "/learn",
+      "/dev/shell",
+    ].some((prefix) => pathname === prefix || pathname?.startsWith(prefix + "/")) ||
     // the marketing pages draw their own light and dark switch in their header
     [...SITE_PAGES, "/onboarding"].includes((pathname ?? "") as (typeof SITE_PAGES)[number]);
   // signing up, joining and paying show no light and dark button at all (founder, 2026-11-25)

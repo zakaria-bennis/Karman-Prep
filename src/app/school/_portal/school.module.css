@@ -769,3 +769,53 @@ button.row:active {
     animation: none;
   }
 }
+
+/* The brand is the whole word "Karman", never a lone K (the tutor portal's treatment, so every
+   portal matches): small and centered on the closed rail, as the student portal sets it when open. */
+@media (min-width: 960px) and (hover: hover) {
+  .frame nav:not([data-open]) [aria-label="Karman"] {
+    justify-content: center;
+    padding-left: 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .frame nav [aria-label="Karman"] i {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* buttons beside the page's name sit on the sky: they get the title's own glass, so they read on the
+   brightest sky */
+.head .actions .ghost {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+}
+
+/* on a phone the last piece of a page always clears the bar: the bar is 72 tall, 12 from the
+   bottom, above the home line */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .main {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px + 12px + 32px) !important;
+  }
+}
+
+/* a long title wraps rather than being cut off */
+.rowText b,
+.whereText h1 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.whereText h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
