@@ -1,0 +1,425 @@
+/*
+ * Word Line (Wordline.tsx), on the Library's glass (library.module.css). The tile colors are the ones the
+ * More practice icon already uses (practice.tsx): green, yellow and grey, each with ink that reads on it.
+ * Tiles size themselves to the word, 5 to 15 letters, so a long word still fits a phone.
+ */
+.page {
+  --right: #3f8f47;
+  --on-right: #fffdf8;
+  --near: #e6c34a;
+  --on-near: #1d1a22;
+  --miss: #7d7886;
+  --on-miss: #fffdf8;
+  align-content: start;
+}
+
+.play {
+  display: grid;
+  gap: 12px;
+  padding: calc(var(--pad) * 2);
+  container-type: inline-size;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 500;
+}
+
+.top p {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.top b {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the board ---- */
+.board {
+  display: grid;
+  gap: 6px;
+  justify-content: center;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 54px));
+  gap: clamp(3px, 1cqw, 6px);
+  width: min(100cqw - 4px, calc(var(--n) * 60px));
+  justify-content: center;
+}
+
+.row[data-shake] {
+  animation: shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: clamp(5px, 1.4cqw, 10px);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: clamp(13px, calc(62cqw / var(--n)), 30px);
+  font-weight: 750;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.tile[data-filled] {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%), var(--lens);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px var(--lens-edge),
+    0 3px 8px -4px rgb(0 0 0 / 0.35);
+  animation: pop 0.16s var(--out);
+}
+
+/* a hint's letters, filled in lightly until the player types over them */
+.tile[data-given] {
+  opacity: 0.5;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.88);
+  }
+}
+
+.tile[data-r] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 3px 8px -4px rgb(0 0 0 / 0.35);
+  animation: turn 0.5s var(--out) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+.tile[data-r="correct"],
+.swatch[data-r="correct"],
+.keys button[data-r="correct"] {
+  background: var(--right);
+  color: var(--on-right);
+}
+
+.tile[data-r="present"],
+.swatch[data-r="present"],
+.keys button[data-r="present"] {
+  background: var(--near);
+  color: var(--on-near);
+}
+
+.tile[data-r="absent"],
+.swatch[data-r="absent"],
+.keys button[data-r="absent"] {
+  background: var(--miss);
+  color: var(--on-miss);
+}
+
+@keyframes turn {
+  from {
+    transform: rotateX(90deg);
+  }
+}
+
+.note {
+  min-height: 1.3em;
+  margin: 0;
+  text-align: center;
+  font-weight: 650;
+}
+
+/* ---- the hint ---- */
+.hint {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.ask {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 120px));
+  gap: 8px;
+}
+
+.picks button {
+  min-height: 44px;
+  border-radius: 22px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 60%), var(--hover) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px var(--lens-edge),
+    0 3px 8px -4px rgb(0 0 0 / 0.35);
+  font-weight: 700;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.picks button:active {
+  transform: scale(0.96);
+}
+
+.picks button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.said {
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: var(--hover);
+  font-size: 17px;
+  font-weight: 500;
+  text-align: center;
+  animation: settle-in 0.4s var(--out);
+}
+
+.said b {
+  margin-right: 4px;
+  font-weight: 800;
+}
+
+.said small {
+  opacity: 0.65;
+}
+
+.said[data-luck] {
+  font-weight: 650;
+}
+
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---- the keyboard ---- */
+.keys {
+  display: grid;
+  gap: 6px;
+  user-select: none;
+}
+
+.keyRow {
+  display: flex;
+  justify-content: center;
+  gap: clamp(3px, 0.9cqw, 6px);
+}
+
+.keys button {
+  flex: 1 1 0;
+  max-width: 48px;
+  min-width: 0;
+  height: 54px;
+  padding: 0;
+  border-radius: 10px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 60%), var(--lens);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px var(--lens-edge),
+    0 3px 6px -4px rgb(0 0 0 / 0.35);
+  font-size: 17px;
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.keys button:active {
+  transform: scale(0.94);
+}
+
+.keys .wide {
+  flex-grow: 1.6;
+  max-width: 76px;
+  font-size: 13px;
+  text-transform: none;
+}
+
+.wide svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- the side: rules, then the answer ---- */
+.side {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: calc(var(--pad) * 2);
+}
+
+.rules {
+  display: grid;
+  gap: 8px;
+}
+
+.rules li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.rules b {
+  font-weight: 650;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 20px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.small {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.answer {
+  font-size: clamp(32px, 4vw, 44px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  font-weight: 650;
+  opacity: 0.75;
+}
+
+.meaning {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.parts {
+  display: grid;
+  gap: 6px;
+}
+
+.parts li {
+  display: grid;
+  grid-template-columns: 56px auto 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--hover);
+}
+
+.parts small {
+  font-size: 12px;
+  font-weight: 650;
+  opacity: 0.7;
+}
+
+.parts b {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.parts span {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.parts li[data-none] span {
+  grid-column: 2 / -1;
+  opacity: 0.55;
+}
+
+/* the portal clears every button's fill (shell.module.css); the one green button takes it back */
+.page .next {
+  margin-top: 6px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%), var(--go);
+  color: var(--on-go);
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .page {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+    align-items: start;
+  }
+}
+
+/* a short laptop screen: smaller tiles and keys, so the keyboard stays on screen */
+@media (min-width: 960px) and (hover: hover) and (max-height: 860px) {
+  .play {
+    gap: 8px;
+  }
+
+  .board {
+    gap: 4px;
+  }
+
+  .row {
+    grid-template-columns: repeat(var(--n), minmax(0, 44px));
+    width: min(100cqw - 4px, calc(var(--n) * 49px));
+  }
+
+  .keys button {
+    height: 46px;
+  }
+}
+
+@media (max-width: 520px) {
+  .play,
+  .side {
+    padding: var(--pad);
+  }
+
+  .keys button {
+    height: 50px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-shake],
+  .tile[data-filled],
+  .tile[data-r],
+  .said {
+    animation: none;
+  }
+
+  .picks button,
+  .keys button {
+    transition: none;
+  }
+}
