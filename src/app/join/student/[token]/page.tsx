@@ -11,10 +11,10 @@ import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { ActionMessage } from "@/components/school/SchoolShell";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
 import {
   STUDENT_INVITE_LIMITS,
   STUDENT_INVITE_NEXT,
-  STUDENT_INVITE_TOKEN_PATTERN,
   studentInvitePath,
 } from "@/lib/parent/student-invite-model";
 import { viewStudentInvite } from "@/lib/parent/student-invites";
@@ -47,7 +47,7 @@ export default async function JoinStudentPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const [{ token }, { error }] = await Promise.all([params, searchParams]);
-  const valid = STUDENT_INVITE_TOKEN_PATTERN.test(token);
+  const valid = INVITE_TOKEN_PATTERN.test(token);
   const { userId: realUserId } = await safeAuth();
   // Account first. Sign-up comes back to this same link, built here from the checked token; a
   // malformed link still leads to the free test, just without the invite.

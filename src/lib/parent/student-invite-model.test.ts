@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   decideAccept,
   decideCreate,
-  hashStudentInviteToken,
   inviteStatus,
-  newStudentInviteToken,
   STUDENT_INVITE_LIMITS,
   STUDENT_INVITE_NEXT,
-  STUDENT_INVITE_TOKEN_PATTERN,
   studentInvitePath,
   type AcceptFacts,
   type InviteRow,
@@ -30,45 +27,6 @@ function row(over: Partial<InviteRow> = {}): InviteRow {
     ...over,
   };
 }
-
-describe("the token", () => {
-  it("is 32 random bytes in base64url, 43 characters", () => {
-    const token = newStudentInviteToken();
-    expect(token).toHaveLength(43);
-    expect(STUDENT_INVITE_TOKEN_PATTERN.test(token)).toBe(true);
-  });
-
-  it("never repeats across many draws", () => {
-    const seen = new Set(Array.from({ length: 2000 }, () => newStudentInviteToken()));
-    expect(seen.size).toBe(2000);
-  });
-
-  it("refuses a short random source rather than make a weak link", () => {
-    expect(() => newStudentInviteToken(() => new Uint8Array(8))).toThrow();
-  });
-
-  it("turns away short, long and odd tokens", () => {
-    const good = newStudentInviteToken();
-    for (const bad of [good.slice(1), `${good}A`, `${good.slice(1)}=`, `${good.slice(1)}/`, ""])
-      expect(STUDENT_INVITE_TOKEN_PATTERN.test(bad)).toBe(false);
-  });
-
-  it("is stored as a SHA-256 hash that cannot be used as a link", async () => {
-    const token = newStudentInviteToken();
-    const hash = await hashStudentInviteToken(token);
-    expect(hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(await hashStudentInviteToken(token)).toBe(hash);
-    expect(hash).not.toContain(token);
-    expect(STUDENT_INVITE_TOKEN_PATTERN.test(hash)).toBe(false);
-    expect(await hashStudentInviteToken(newStudentInviteToken())).not.toBe(hash);
-  });
-
-  it("matches the known SHA-256 of a fixed string", async () => {
-    expect(await hashStudentInviteToken("abc")).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    );
-  });
-});
 
 describe("where the link goes", () => {
   it("opens the join page and ends at a fixed address", () => {

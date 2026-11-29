@@ -9,15 +9,12 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { acceptStudentInvite, declineStudentInvite } from "@/lib/parent/student-invites";
-import {
-  STUDENT_INVITE_NEXT,
-  STUDENT_INVITE_TOKEN_PATTERN,
-  studentInvitePath,
-} from "@/lib/parent/student-invite-model";
+import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
+import { STUDENT_INVITE_NEXT, studentInvitePath } from "@/lib/parent/student-invite-model";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 
-const tokenSchema = z.string().regex(STUDENT_INVITE_TOKEN_PATTERN);
+const tokenSchema = z.string().regex(INVITE_TOKEN_PATTERN);
 
 /** The signed-in account answering, or a redirect to sign-up that comes back to the same link. */
 async function answering(token: string) {

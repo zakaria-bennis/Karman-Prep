@@ -8,7 +8,8 @@ vi.mock("@/lib/school/db", () => ({
 }));
 
 import type { UntypedAdmin } from "@/lib/school/db";
-import { hashStudentInviteToken, STUDENT_INVITE_LIMITS } from "./student-invite-model";
+import { hashInviteToken } from "./invite-core";
+import { STUDENT_INVITE_LIMITS } from "./student-invite-model";
 import {
   acceptStudentInvite,
   cancelStudentInvite,
@@ -191,7 +192,7 @@ describe("making a link", () => {
   it("stores only the hash of the token, with the parent and a 7-day expiry", async () => {
     const token = await invite();
     const [stored] = tables.student_invites;
-    expect(stored.token_hash).toBe(await hashStudentInviteToken(token));
+    expect(stored.token_hash).toBe(await hashInviteToken(token));
     expect(JSON.stringify(tables)).not.toContain(token);
     expect(stored.parent_user_id).toBe("mom");
     expect(new Date(String(stored.expires_at)).getTime() - now.getTime()).toBe(7 * 86_400_000);

@@ -55,14 +55,12 @@ import "server-only";
  * them; that is the account's own security (Clerk), not the link's.
  */
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { DAY_MS, hashInviteToken, newInviteToken, INVITE_TOKEN_PATTERN } from "./invite-core";
 import {
   decideAccept,
   decideCreate,
-  hashStudentInviteToken,
   inviteStatus,
-  newStudentInviteToken,
   STUDENT_INVITE_LIMITS,
-  STUDENT_INVITE_TOKEN_PATTERN,
   type AcceptOutcome,
   type InviteRow,
   type InviteStatus,
@@ -114,7 +112,7 @@ export async function createStudentInvite(
     .maybeSingle();
   if (meError) throw meError;
   if (me?.role !== "parent") return { ok: false, reason: "role" };
-  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  const dayAgo = new Date(now.getTime() - DAY_MS).toISOString();
   const { data: recent, error } = await db
     .from("student_invites")
     .select(COLUMNS)
@@ -135,10 +133,10 @@ export async function createStudentInvite(
       .is("declined_at", null);
     if (cancelError) throw cancelError;
   }
-  const token = newStudentInviteToken();
+  const token = newInviteToken();
   const { error: insertError } = await db.from("student_invites").insert({
     parent_user_id: parentUserId,
-    token_hash: await hashStudentInviteToken(token),
+    token_hash: await hashInviteToken(token),
     created_at: now.toISOString(),
     expires_at: decision.expiresAt,
   });
@@ -216,11 +214,11 @@ export type InviteView =
   | { state: "used" | "expired" | "missing" };
 
 async function findByToken(token: string, db: Db): Promise<InviteRow | null> {
-  if (!STUDENT_INVITE_TOKEN_PATTERN.test(token)) return null;
+  if (!INVITE_TOKEN_PATTERN.test(token)) return null;
   const { data, error } = await db
     .from("student_invites")
     .select(COLUMNS)
-    .eq("token_hash", await hashStudentInviteToken(token))
+    .eq("token_hash", await hashInviteToken(token))
     .maybeSingle();
   if (error) throw error;
   return data ? toRow(data as RawRow) : null;
@@ -281,7 +279,7 @@ export async function acceptStudentInvite(
   const first = decideAccept({ invite, student, parentRole, otherParents }, now);
   if (first !== "linked") return { outcome: first };
   const { data, error } = await db.rpc("accept_student_invite", {
-    p_token_hash: await hashStudentInviteToken(token),
+    p_token_hash: await hashInviteToken(token),
     p_student_user_id: student.id,
     p_max_parents: STUDENT_INVITE_LIMITS.maxParents,
   });
