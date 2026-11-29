@@ -4,6 +4,7 @@ import {
   PLAN_IDS,
   PRACTICE_PLAN,
   PRO_PLAN,
+  QUESTION_BANK,
   TUTOR_AFFILIATE_PLAN,
   type PlanId,
 } from "@/lib/marketing/offer";
@@ -12,11 +13,11 @@ import {
   canSeeQuestion,
   challengeSubjectsOpen,
   difficultyRangeFor,
-  difficultyRangeForSkill,
-  isCoreFallback,
   explanationTypes,
   poolFor,
   questionsLeft,
+  servedMaxDifficulty,
+  usesPracticeSet,
   type PlanUsage,
 } from "./access";
 import {
@@ -28,23 +29,21 @@ import {
 } from "./catalog";
 
 const plan = (id: PlanId) => ({ entitlements: PLAN_ENTITLEMENTS[id] });
-const usage = (questionsAnswered: number, fullLengthTestsCompleted = 0): PlanUsage => ({
-  questionsAnswered,
-  fullLengthTestsCompleted,
-});
+const usage = (questionsAnswered: number): PlanUsage => ({ questionsAnswered });
 
 const PRO_LEVEL = {
   pool: "mastery",
   explanations: ["written", "video"],
   questionLimit: null,
-  fullLengthTestLimit: null,
+  fullLengthTestLimit: 20,
   tutorAdmin: false,
 } satisfies PlanEntitlements;
+const TAUGHT = { ...PRO_LEVEL, fullLengthTestLimit: null } satisfies PlanEntitlements;
 const PRACTICE_LEVEL = {
   pool: "core",
   explanations: ["written"],
   questionLimit: null,
-  fullLengthTestLimit: null,
+  fullLengthTestLimit: 5,
   tutorAdmin: false,
 } satisfies PlanEntitlements;
 
@@ -56,15 +55,16 @@ describe("plan catalog", () => {
         pool: "core",
         explanations: ["written"],
         questionLimit: 100,
-        fullLengthTestLimit: 1,
+        // its one exam is the placement exam, outside the count
+        fullLengthTestLimit: 0,
         tutorAdmin: false,
       },
     ],
     ["practice", PRACTICE_LEVEL],
     ["pro", PRO_LEVEL],
-    ["cohort", PRO_LEVEL],
-    ["private-10", PRO_LEVEL],
-    ["private-20", PRO_LEVEL],
+    ["cohort", TAUGHT],
+    ["private-10", TAUGHT],
+    ["private-20", TAUGHT],
     ["school", PRACTICE_LEVEL],
     ["tutor-affiliate", { ...PRO_LEVEL, tutorAdmin: true, maxSponsoredStudents: 40 }],
   ])("%s opens the right pool, explanations and limits", (id, expected) => {
@@ -77,7 +77,11 @@ describe("plan catalog", () => {
 
   it("reads its numbers from offer.ts", () => {
     expect(PLAN_ENTITLEMENTS.free.questionLimit).toBe(FREE_PLAN.questionLimit);
-    expect(PLAN_ENTITLEMENTS.free.fullLengthTestLimit).toBe(FREE_PLAN.fullLengthTests);
+    // Free's one full-length exam is the placement exam, which is outside every plan's count
+    expect(PLAN_ENTITLEMENTS.free.fullLengthTestLimit).toBe(FREE_PLAN.fullLengthTests - 1);
+    expect(PLAN_ENTITLEMENTS.practice.fullLengthTestLimit).toBe(QUESTION_BANK.practiceTests);
+    expect(PLAN_ENTITLEMENTS.school.fullLengthTestLimit).toBe(QUESTION_BANK.practiceTests);
+    expect(PLAN_ENTITLEMENTS.pro.fullLengthTestLimit).toBe(QUESTION_BANK.proTests);
     expect(PLAN_ENTITLEMENTS.practice.pool).toBe(PRACTICE_PLAN.pool);
     expect(PLAN_ENTITLEMENTS.pro.pool).toBe(PRO_PLAN.pool);
     expect(PLAN_ENTITLEMENTS["tutor-affiliate"].maxSponsoredStudents).toBe(
@@ -107,6 +111,9 @@ describe("plan catalog", () => {
     expect(mergeEntitlements(["practice", "tutor-affiliate"])).toEqual(
       PLAN_ENTITLEMENTS["tutor-affiliate"]
     );
+    // the higher exam limit wins, and no limit beats any number
+    expect(mergeEntitlements(["practice", "pro"]).fullLengthTestLimit).toBe(20);
+    expect(mergeEntitlements(["pro", "cohort"]).fullLengthTestLimit).toBeNull();
   });
 });
 
@@ -142,20 +149,13 @@ describe("canAccess", () => {
     expect(canAccess(plan("free"), "question:new", usage(100))).toBe(false);
   });
 
-  it("gives a free user one full-length test", () => {
-    expect(canAccess(plan("free"), "full-length-test:new", usage(0, 0))).toBe(true);
-    expect(canAccess(plan("free"), "full-length-test:new", usage(0, 1))).toBe(false);
-  });
-
-  it("refuses limited features when usage is missing", () => {
+  it("refuses new questions on Free when usage is missing", () => {
     expect(canAccess(plan("free"), "question:new")).toBe(false);
-    expect(canAccess(plan("free"), "full-length-test:new")).toBe(false);
   });
 
-  it("has no limits on paid plans, even without usage", () => {
+  it("has no question limit on paid plans, even without usage", () => {
     for (const id of PLAN_IDS.filter((planId) => planId !== "free")) {
       expect(canAccess(plan(id), "question:new")).toBe(true);
-      expect(canAccess(plan(id), "full-length-test:new", usage(5000, 40))).toBe(true);
     }
   });
 
@@ -198,34 +198,28 @@ describe("canSeeQuestion", () => {
   });
 });
 
-describe("core covers every skill", () => {
-  it("serves a skill's easiest rows to core plans when the skill has no core questions", () => {
-    // A skill whose easiest question is difficulty 7: core plans get its easiest rows.
-    expect(canSeeQuestion(plan("practice"), 7, undefined, { skillMinDifficulty: 7 })).toBe(true);
-    expect(canSeeQuestion(plan("free"), 7, usage(10), { skillMinDifficulty: 7 })).toBe(true);
-    expect(canSeeQuestion(plan("free"), 7, usage(100), { skillMinDifficulty: 7 })).toBe(false);
+describe("level 7 is Pro's (founder, 2026-11-29)", () => {
+  it("reads only the Practice set, levels 1 to 6, on Free, Practice and a school seat", () => {
+    for (const id of ["free", "practice", "school"] as const) {
+      expect(usesPracticeSet(plan(id))).toBe(true);
+      expect(difficultyRangeFor(plan(id)).maximumDifficulty).toBe(6);
+    }
+    for (const id of ["pro", "cohort", "private-10", "private-20", "tutor-affiliate"] as const) {
+      expect(usesPracticeSet(plan(id))).toBe(false);
+      expect(difficultyRangeFor(plan(id)).maximumDifficulty).toBe(7);
+    }
   });
 
-  it("keeps mastery closed when the skill has core questions", () => {
-    expect(canSeeQuestion(plan("practice"), 7, undefined, { skillMinDifficulty: 2 })).toBe(false);
-    expect(isCoreFallback(7, 6)).toBe(false);
-    expect(isCoreFallback(7, null)).toBe(false);
-    expect(isCoreFallback(7, 7)).toBe(true);
+  it("caps a core plan's read at level 6 whatever a caller asks for", () => {
+    expect(servedMaxDifficulty(7, true)).toBe(6);
+    expect(servedMaxDifficulty(4, true)).toBe(4);
+    expect(servedMaxDifficulty(7, false)).toBe(7);
   });
 
-  it("narrows the query range to the skill's lowest difficulty only when needed", () => {
-    expect(difficultyRangeForSkill(plan("practice"), 2)).toEqual({
-      minimumDifficulty: 1,
-      maximumDifficulty: 6,
-    });
-    expect(difficultyRangeForSkill(plan("practice"), 7)).toEqual({
-      minimumDifficulty: 7,
-      maximumDifficulty: 7,
-    });
-    expect(difficultyRangeForSkill(plan("pro"), 6)).toEqual({
-      minimumDifficulty: 1,
-      maximumDifficulty: 7,
-    });
+  it("never opens level 7 to a core plan, even a skill with nothing easier", () => {
+    expect(canSeeQuestion(plan("practice"), 7)).toBe(false);
+    expect(canSeeQuestion(plan("school"), "7")).toBe(false);
+    expect(canSeeQuestion(plan("free"), 7, usage(10))).toBe(false);
   });
 });
 

@@ -275,17 +275,13 @@ export async function setTesterPlan(
   return testerResolvedPlan(id, planId);
 }
 
-/** Free-plan usage. Only needed when the plan has a limit (`questionLimit` or `fullLengthTestLimit`). */
+/** Free-plan usage. Only needed when the plan has a `questionLimit`. */
 export async function getUsage(
   userId: string,
   source: PlanDataSource = supabasePlanDataSource()
 ): Promise<PlanUsage> {
   const id = clerkIdSchema.parse(userId);
-  const [questionsAnswered, fullLengthTestsCompleted] = await Promise.all([
-    source.answeredQuestionCount(id),
-    source.completedFullLengthTests(id),
-  ]);
-  return { questionsAnswered, fullLengthTestsCompleted };
+  return { questionsAnswered: await source.answeredQuestionCount(id) };
 }
 
 async function roster(tutorUserId: string, source: PlanDataSource, now: Date) {

@@ -11,8 +11,9 @@ import { difficultyRangeFor, getPlan, usesPracticeSet } from "@/lib/plans";
 
 /** Read-only pool preview. Starting/saving a canonical attempt is a separate scoped lane.
  *  The student's plan decides the pool on the server (src/lib/plans): core plans (Free,
- *  Practice, school and tutor-code students) see difficulty 1 to 5, and a skill with no
- *  core questions serves its easiest rows instead; Pro and up see every question. */
+ *  Practice, school and tutor-code students) see the Practice plan's set, levels 1 to 6, and
+ *  never level 7, even for a skill with nothing below it (founder, 2026-11-29); Pro and up see
+ *  every question. */
 export async function actionCatalogPracticePool(input: unknown) {
   const { userId } = await safeAuth();
   const role = userId ? await fetchUserRole(userId) : null;
@@ -25,25 +26,13 @@ export async function actionCatalogPracticePool(input: unknown) {
   const plan = await getPlan(userId);
   const cap = difficultyRangeFor(plan).maximumDifficulty;
   const practiceSet = usesPracticeSet(plan);
-  const rows =
-    scope.minimumDifficulty <= cap
-      ? await fetchCatalogQuestionPool(
-          { ...scope, maximumDifficulty: Math.min(scope.maximumDifficulty, cap) },
-          "practice",
-          { practiceSet }
-        )
-      : [];
-  if (rows.length > 0 || plan.entitlements.pool === "mastery") {
-    return rows.map(toStudentQuizQuestion);
-  }
-  // Core must cover every skill: no core rows here, so serve the skill's easiest ones.
-  const all = await fetchCatalogQuestionPool({
-    ...scope,
-    minimumDifficulty: 1,
-    maximumDifficulty: 7,
-  });
-  const easiest = Math.min(...all.map((q) => q.difficulty_level));
-  return all.filter((q) => q.difficulty_level === easiest).map(toStudentQuizQuestion);
+  if (scope.minimumDifficulty > cap) return [];
+  const rows = await fetchCatalogQuestionPool(
+    { ...scope, maximumDifficulty: Math.min(scope.maximumDifficulty, cap) },
+    "practice",
+    { practiceSet }
+  );
+  return rows.map(toStudentQuizQuestion);
 }
 
 /** Preview only; creates no assignment, email or learner record. */

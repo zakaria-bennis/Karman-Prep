@@ -1,4 +1,4 @@
-/* Free's paywall inside a quiz (FreeLimitPrompt.tsx): no box of its own, it lies on the quiz's
+/* The upgrade prompt inside a quiz or the exam list (UpgradePrompt.tsx): no box of its own, it lies on the quiz's
    glass. The page's green carries the buttons; Pro leads with a filled one. */
 .wall {
   display: grid;
