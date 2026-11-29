@@ -7,6 +7,7 @@
 // Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28).
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { climb, landed } from "@/app/dashboard/student/_portal/sound";
 import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
@@ -16,6 +17,8 @@ import e from "./ending.module.css";
 
 // the number climbs for this long, and lands hard; the cards come in under it meanwhile
 const REVEAL_MS = 2600;
+/** When the landed number is back down to size: the end of the 0.95s `slam` in ending.module.css. */
+const SLAM_DOWN_S = 0.9;
 
 /** The score flicks upward from 400, faster as it goes, and stops dead on the real number
  *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. */
@@ -27,6 +30,7 @@ function useRise(target: number) {
       return;
     }
     let frame = 0;
+    let ticked = 0;
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / REVEAL_MS);
@@ -34,8 +38,17 @@ function useRise(target: number) {
       const eased = t * (0.55 + 0.45 * t);
       if (t < 1) {
         setState({ value: Math.round((400 + (target - 400) * eased) / 10) * 10, landed: false });
+        // a tick about twelve times a second, rising with the number
+        if (now - ticked > 80) {
+          ticked = now;
+          climb(eased);
+        }
         frame = requestAnimationFrame(step);
-      } else setState({ value: target, landed: true });
+      } else {
+        setState({ value: target, landed: true });
+        // the thump falls where the number comes down to size (SLAM_DOWN_S into the landing)
+        landed(SLAM_DOWN_S);
+      }
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
