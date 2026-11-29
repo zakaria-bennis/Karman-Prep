@@ -1,0 +1,20 @@
+{"id":"b69c8d84-5201-4f0a-9e47-697e65088ced","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks what the underlined portion does in the text as a whole."}
+{"id":"14d7f2e8-3cd2-478b-8278-205989891365","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks for the main purpose, a verb plus a target."}
+{"id":"70d46b7a-d9d3-46a4-bdbe-c2753f4ee6f9","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Right answer 'imperative for' is a fairly common phrase fitting the dependence logic of the blank."}
+{"id":"780cdef5-0d45-4733-a392-03b0ab93a8cd","skill":"rw-precise-word-choice","confidence":"high","runner_up":"rw-advanced-vocabulary","reason":"Blank filled by everyday word 'salvage' that fits making obsolete data available."}
+{"id":"d741bef5-1693-406c-b863-89cf4446da99","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks for the overall structure: introduces figures, then one figure's role in the revival."}
+{"id":"0644f80a-d3fa-4816-8296-7ae87a2b77b4","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'feasible' contrasts with 'nearly impossible' later."}
+{"id":"2b9554f4-062a-44fd-97e6-149136a53efe","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of one underlined sentence."}
+{"id":"23a022cd-44db-45cf-8bbe-d863e9f1042c","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined portion, which names a limitation."}
+{"id":"dd93d3e2-223b-53f7-a00f-ce75b852da02","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined sentence, which gives the reason for researching there."}
+{"id":"caabfc41-add0-479c-9cf5-ac81c5044cfd","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'apparent' fits 'is clear' parallel in the text."}
+{"id":"404b448a-3dab-454e-93d6-9c4fc46b35c0","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined sentence in the whole text."}
+{"id":"e045f309-a9d2-4138-80ee-7ea2ed3d87ff","skill":"rw-comparing-two-texts","confidence":"high","runner_up":null,"reason":"Asks what topic both authors discuss, a shared-topic question."}
+{"id":"2313bec0-be42-4e4c-9575-674c4da7a730","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'dynamic' matches the constantly evolving description after the colon."}
+{"id":"c03a92d9-111c-4f5b-9d36-9ee0c61aa659","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'developing' fits artists creating a new genre."}
+{"id":"e0fe7383-9eef-4747-8302-bc1724f0de72","skill":"rw-advanced-vocabulary","confidence":"high","runner_up":"rw-precise-word-choice","reason":"Right answer 'attrition' is a less common word defined by the clause after the colon."}
+{"id":"e38247e4-07ca-40aa-abbc-b592e552676f","skill":"rw-advanced-vocabulary","confidence":"medium","runner_up":"rw-precise-word-choice","reason":"Right answer 'a beneficiary' is a less common word, with antithesis and archetype as distractors."}
+{"id":"0e5d66b2-6b5a-43f0-9f6b-65ba09258c46","skill":"rw-advanced-vocabulary","confidence":"high","runner_up":null,"reason":"Right answer 'efface' is an uncommon word contrasting with microhistories' focus on particularity."}
+{"id":"db7f10a6-6576-4d4b-b50a-f60cd213c7d6","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'successful' is shown by the population increase."}
+{"id":"26803e2b-6138-4010-bb3c-fb2dbf4c6352","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks for the main purpose of the whole text."}
+{"id":"596a4141-8103-4005-8cd1-e4abe5488f65","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday phrase 'prompted by' fits the earlier observation leading to the study."}

@@ -1,0 +1,20 @@
+{"id":"699be9ac-f1ea-480d-951b-fdf2e76533a1","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks for the overall structure of the whole text, with choices describing the order of parts."}
+{"id":"7852d1eb-916a-451e-aebf-97636101f021","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks what the underlined portion does in the text as a whole."}
+{"id":"fb0f16b2-9047-471f-90b4-66118e1a98ce","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks for the main purpose, with choices as verb plus target."}
+{"id":"bf55cf70-b84b-49eb-8403-74b6875f91be","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the job of the underlined clause relative to the earlier claim."}
+{"id":"56e0ff14-12c1-4e86-8edd-507f803862e6","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined sentence in the text."}
+{"id":"f962408b-869c-4ea4-ba47-0047e1d7241f","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure; choices give the ordered jobs of the parts."}
+{"id":"d9c44dd4-2d27-4908-a3cf-504cc79912bd","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Blank filled by everyday word enrich, chosen by meaning."}
+{"id":"dd523d73-2846-4a01-abf1-368c9947ff71","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday phrase a consequence fits the cause-effect relation in the blank."}
+{"id":"7349a7ed-70aa-5350-8e35-e06f509c1cf7","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined sentence."}
+{"id":"d52e45fc-5318-45ac-95c2-29162e0107ec","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure of the whole text."}
+{"id":"2c459a7f-0fa4-41ca-8d1e-a51368865a62","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Blank filled by everyday word enrich."}
+{"id":"a2834b62-7ce8-4f71-999f-63231589a1a2","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Right answer salvage is a fairly common word chosen by context meaning."}
+{"id":"a564c8a7-b644-420b-b73a-60c4e25af793","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined phrase in the whole text."}
+{"id":"167d11c3-1f8d-4a70-aa76-260b762be74b","skill":"rw-advanced-vocabulary","confidence":"medium","runner_up":"rw-precise-word-choice","reason":"Right answer indices of is a less common term chosen by meaning and charge."}
+{"id":"1826a2e3-047f-4372-89c3-9d2e5ec93167","skill":"rw-comparing-two-texts","confidence":"high","runner_up":null,"reason":"Asks for a notable difference in how both texts use palm tree references."}
+{"id":"2d9c3f97-334e-4974-b472-29d3a9a1879a","skill":"rw-advanced-vocabulary","confidence":"high","runner_up":"rw-precise-word-choice","reason":"Right answer satiate is an uncommon word with the other choices also advanced."}
+{"id":"8fc33862-a5f7-472a-984f-3c30fb71bcb9","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word apparent fits the blank by meaning."}
+{"id":"27164c5e-8d42-40e1-9a63-d1cf0a5b939a","skill":"rw-comparing-two-texts","confidence":"medium","runner_up":"rw-responding-across-texts","reason":"Asks what both authors would agree with on the shared topic, not a response to one claim."}
+{"id":"2ff71673-40fc-4c5e-a610-0986544125ac","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Right answer attest to is a fairly familiar phrase chosen by meaning."}
+{"id":"dc7c8eec-922b-4018-828d-39ecdf8ce2cf","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure of the whole text."}

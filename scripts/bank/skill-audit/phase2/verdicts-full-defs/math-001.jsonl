@@ -1,0 +1,20 @@
+{"id":"6f69346b-8126-4eb8-adc4-012672438a22","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Expand (x+4)^2+(y-4)^2=36 into general form to find c."}
+{"id":"76619e65-1c7a-4bf7-84a1-3d2a76931c04","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Area of a whole circle from its radius."}
+{"id":"791f18ad-d4f6-4604-9632-74455831692e","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Deciding step is evaluating f(0)=a+2.7^b and seeing which exponential form shows that value as a constant or coefficient."}
+{"id":"7e413aa9-8772-40a2-ab2a-25a73ef30e2b","skill":"m-exponential-functions","confidence":"high","runner_up":"m-percentages","reason":"A repeated 26% decay per step gives f(x)=5000(0.74)^x, evaluated at 2."}
+{"id":"f29ddfbf-0059-44b2-99d7-be81df2876f0","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 80% of 700."}
+{"id":"39c9be0d-60bd-4d55-a1e1-70119ace8620","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Deciding step is seeing the exponential term approaches 0 so g's lower bound (asymptote) is 7/11."}
+{"id":"ada291ce-064f-49e7-9d21-69c04ae9697f","skill":"m-graphs-of-lines","confidence":"high","runner_up":null,"reason":"Find the x-intercept of a line given in slope-intercept form."}
+{"id":"c6f23d1f-001e-5eda-a6dd-82665d24a1c8","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Choose the vertex-form quadratic with the given maximum point."}
+{"id":"f6318e87-a132-4638-aeb2-fca3a46d3065","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-rational-expressions","reason":"Find the x-intercept of a rational function by setting the numerator to zero with the denominator nonzero."}
+{"id":"5da71c9f-232c-494c-9eae-70fcf3ab0c76","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Choose the extra fact that proves congruence (SAS)."}
+{"id":"73259aca-23ea-4f43-af49-86274ae3e08e","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-triangles","reason":"Deciding step is relating cos A to sin F using the sin x = cos(90-x) fact in similar right triangles."}
+{"id":"1ab7f054-ae94-4b60-a29a-e037baf0a363","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Combine like terms and solve a one-variable linear equation."}
+{"id":"18492dca-8ec6-40f4-91b1-40c4c8bd9789","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Parallel line shares slope 36, then evaluate at x=9."}
+{"id":"1473da2a-e99a-40f2-96a9-5af8e9f1f174","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Use tan C=3/4 to set the legs ratio and find AB from the hypotenuse 90."}
+{"id":"1b0cee21-d24a-4c8e-a9d9-4722aecd38b3","skill":"m-nonlinear-systems","confidence":"high","runner_up":null,"reason":"Solve a system of a parabola and a line by substitution."}
+{"id":"3700b753-3a7d-4440-8da1-125fc86ea7b4","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-equations-from-words","reason":"Area equation for a rectangle stays in area per the tie-break; deciding step is area = length times width."}
+{"id":"10103900-bce5-4f29-acc8-2cbe8986329d","skill":"m-polynomials","confidence":"high","runner_up":null,"reason":"Link a cubic's zeros to its coefficients via the factored form."}
+{"id":"d5d7b87b-28ab-4d74-936e-205d07c996f1","skill":"m-expanding-and-factoring","confidence":"high","runner_up":"m-polynomials","reason":"Factor the expression by grouping to find a factor."}
+{"id":"d79325a0-d927-4899-90df-e5cb38278c96","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Exactly one solution means discriminant is zero, giving c."}
+{"id":"2c5ff2da-6b1b-4dcb-8361-6b7e9d6a4a32","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Test which quadrant region has no points satisfying the inequality."}

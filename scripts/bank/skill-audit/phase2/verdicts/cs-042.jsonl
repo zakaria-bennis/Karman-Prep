@@ -1,0 +1,20 @@
+{"id":"4a75a588-3ea8-4e0c-9a25-31edbe1c2f1a","skill":"rw-precise-word-choice","confidence":"high","runner_up":"rw-advanced-vocabulary","reason":"Blank filled by everyday word 'supports' that fits maintaining a database."}
+{"id":"9060df34-704a-48a3-a925-4f6586abbcff","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the job of an underlined portion in the whole text (a concession about pace)."}
+{"id":"a4ecf976-78e0-4299-8287-107070fa0e9c","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Right word 'subside' is fairly common, fits enthusiasm fading quickly."}
+{"id":"15af34d7-4e63-4eae-9698-a1da0092c976","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'superior' fits the 'more accurately' clue."}
+{"id":"d2272819-7cab-4749-9cc5-646484b94453","skill":"rw-text-structure","confidence":"high","runner_up":"rw-main-purpose","reason":"Asks for overall structure of the text."}
+{"id":"96db0fa1-3519-4e9d-9617-1da4c1a00743","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure: examples, general phenomenon, frequency."}
+{"id":"f9c2222a-e6ff-41e8-9386-520c9ce6b770","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure: category then narrowing to one defense and one study."}
+{"id":"93eb1113-770b-4efc-b322-ac60f450eb53","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure: belief, reason, conflicting study."}
+{"id":"e7e8f116-a9c4-4d26-af48-afed5ca607a1","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks function of one underlined sentence."}
+{"id":"fc837e2b-b7cb-48c6-be12-103274a0f88a","skill":"rw-advanced-vocabulary","confidence":"high","runner_up":"rw-precise-word-choice","reason":"Right answer 'assuage' is a less common word chosen by meaning and charge."}
+{"id":"6e3d1b10-b428-43b0-98dd-146b68f75565","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Right word 'illuminating' is known to most tenth graders; blank by meaning."}
+{"id":"ebb6924e-6e41-4ad6-a923-c13ddc26b25d","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday phrase 'collaboration with' contrasts lone geniuses."}
+{"id":"ecd7858e-f829-4863-ac7c-9a416702b755","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"'Interplay' is everyday enough, matches factors affecting each other."}
+{"id":"0bf71d41-c72a-49f6-9b29-5f16d3064ca1","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure: interpretation, then counterexample."}
+{"id":"73b07b54-282c-4ccb-8541-12f004452384","skill":"rw-advanced-vocabulary","confidence":"high","runner_up":"rw-precise-word-choice","reason":"Right answer 'paradigmatic of' is an uncommon word and phrase."}
+{"id":"8fdb60e3-9d5e-4791-9414-ab9b8c41e580","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks main purpose with verb plus target."}
+{"id":"76f8fe1b-6caa-543d-b3de-203714c29d8a","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks overall structure: words, phenomenon, frequency."}
+{"id":"b3825cf1-97de-40db-992f-0a9885d17e97","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"'Continuity' is everyday enough, contrasts 'heterogeneous' with linked works."}
+{"id":"d6cc2e81-0810-43d6-b82d-a683ad7518b1","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks function of the underlined definition sentence."}
+{"id":"63a0c776-d7d9-40c3-b7ee-dc412efcb9fb","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday phrase 'breadth of' fits the range of art described."}

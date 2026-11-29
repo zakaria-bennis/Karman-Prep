@@ -1,0 +1,20 @@
+{"id":"72ecb8d5-8d72-49d6-b914-f2019ae09cd6","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is writing the line's equation from a slope and a point."}
+{"id":"b0d20ea9-c520-4d8e-9a05-ad6ab1479c2a","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-ratios-and-proportions","reason":"Writing one two-variable equation from per-serving rates in a situation."}
+{"id":"7a61af8c-a04b-4cfa-892e-552a87c68079","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one cost equation in two variables from a situation."}
+{"id":"ba1536d3-2585-4e76-900e-35420e34b36a","skill":"m-equations-from-words","confidence":"high","runner_up":"m-linear-inequalities","reason":"Model remaining gift card balance with a linear equation and solve for rentals."}
+{"id":"3cd1f4c9-6920-4a30-8de1-fb014d88e0fc","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"One linear equation with no solution requires matching coefficients to find k."}
+{"id":"62cb3d40-1b4f-5f0c-bd77-f90555f5c2ed","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Write the line's equation from slope and y-intercept point."}
+{"id":"9465eab2-3940-4f35-afb4-ab7530e42c22","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Literal equation solved for k, which is linear."}
+{"id":"5759b237-beaa-41d8-9bee-f0a177087de6","skill":"m-slope-and-rate-of-change","confidence":"high","runner_up":null,"reason":"Interpret the slope of a linear model written as H = mL + b."}
+{"id":"cf4e71f1-8d04-4817-9390-ab0511dbbf05","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write a linear cost equation with a different first-hour charge."}
+{"id":"51fdb50d-2414-428d-b732-539ff564d3ea","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Use function values p(c), p(3) and slope to find c, then the slope of t."}
+{"id":"d8708e3a-88ec-4e93-9186-7b18f8d1c7a6","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear f(9)."}
+{"id":"e96c917a-5645-4794-a992-f6be84682198","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a literal equation for y."}
+{"id":"28bd189d-a1b3-4c25-adba-fb25a9001dde","skill":"m-functions-and-transformations","confidence":"low","runner_up":"m-reading-data-displays","reason":"Interpreting a piecewise distance-time graph is a general function question no other skill covers."}
+{"id":"091f973c-00d8-49f3-a9e0-4d5fa191635f","skill":"m-linear-functions","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Read the meaning of the coefficient in a linear function T(x) in context."}
+{"id":"16110b25-88e0-4217-bbfe-e894661fca7b","skill":"m-graphs-of-lines","confidence":"low","runner_up":"m-solving-linear-equations","reason":"Find x-y pairs that satisfy a line's equation, matching a table to the line."}
+{"id":"9d22a1c5-0b12-4d53-a20e-a8fcf1179d4f","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Solve a bare system of two linear equations."}
+{"id":"dd8c7fab-7944-4157-ba22-0a701569e66c","skill":"m-solving-systems","confidence":"medium","runner_up":"m-number-of-solutions","reason":"Bare system with at least one solution decided by comparing coefficient ratios of two equations."}
+{"id":"abc17d66-4aa1-4746-a487-0fa7c43f790f","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"At least $1,650 sets up a linear inequality for minimum tickets."}
+{"id":"03c7d34d-d816-4250-bbb0-c874b558c5dc","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Equal slopes of parallel lines give line s and the value of d."}
+{"id":"6138b344-9ae6-44c3-bf21-f325eac73dde","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Decide how many solutions one linear equation has; both sides simplify to the same expression."}

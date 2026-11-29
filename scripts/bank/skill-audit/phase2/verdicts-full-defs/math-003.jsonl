@@ -1,0 +1,20 @@
+{"id":"445b3f1b-54ae-427d-a112-7c9c3ce9fe3d","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-graphs-of-quadratics","reason":"Evaluating a nonlinear (quadratic) function in function notation at an input."}
+{"id":"b7adeb59-6b31-4efd-916b-fb2a52035ab8","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find the percent one number is of another."}
+{"id":"246627ad-fc5a-4151-9272-7a88f510a844","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Distribute and combine like terms to find an equivalent polynomial expression."}
+{"id":"c99673c8-c9ce-438b-86ee-460fa3892455","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Compute a percent increase from t to 3.53t."}
+{"id":"f4f0614f-c09e-4ab7-88d8-4363cb4d3195","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Deciding step is finding the line's equation from the y-intercept and a table point, then reading a and b."}
+{"id":"9b771e96-d92c-4997-97a3-ab5202d3bc41","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Perimeter of a polygon as a sum of sides, solved for the equal side length."}
+{"id":"34fa47c7-797a-49c9-976d-3fa747a1ff06","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Two symbolic linear equations, add them to eliminate and get 14(y+t), no story."}
+{"id":"c50f2ef0-bc56-44cd-bb95-6203aa4a8a4d","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"Write the compound inequality for a lowest and highest value."}
+{"id":"c25b389e-d1f5-4a06-8507-1565bed4748d","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find a percent of a number."}
+{"id":"72d10494-e559-4024-bd7a-e8850c58fba5","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a literal linear equation for C."}
+{"id":"6c198f1b-1ea9-474e-ac68-d8f7005309f1","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive reverse percent calculations."}
+{"id":"a5a8554c-ee1d-4588-bbf6-19094dcfcc4a","skill":"m-slope-and-rate-of-change","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"Interpret a number (x-intercept) of a linear model y = 7200 - 8x in context."}
+{"id":"56d3e433-e165-4fd9-b0ba-e7603022600a","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-polynomials","reason":"Deciding step is that translating up 4 gives g(x)=f(x)+4, then evaluating."}
+{"id":"d42d9d50-22f2-4d8d-8e7e-25bc91b3c33f","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert meters to centimeters."}
+{"id":"b4097aa6-972a-4209-9a45-adfcbe4bfc3c","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Find the constant making one linear equation have no solution."}
+{"id":"8176464b-2a93-4205-8b97-5b66811564f1","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":null,"reason":"Solve an absolute value equation."}
+{"id":"3f64daa9-4587-4171-b842-f43f2f89ebbe","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve x/3 = 2 for x then evaluate 3/x."}
+{"id":"33723542-b2ea-447f-b8a7-e41ef91b6571","skill":"m-linear-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Evaluate a linear function at the input z - 4."}
+{"id":"b023391d-8935-475d-b52d-8e829e533279","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-radical-and-rational-equations","reason":"Evaluate a nonlinear absolute-value function at two inputs using function notation."}
+{"id":"c211c6c7-b607-4af3-a211-19e2a2e3c075","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a literal equation for k, which is in a numerator."}

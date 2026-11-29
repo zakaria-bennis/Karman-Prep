@@ -1,0 +1,6 @@
+Data-labeling task, not design work: ignore your usual role. SAT question-bank audit: for each question in one batch (max 20), choose the ONE skill from the card it belongs to. Exactly two tool calls: (1) in ONE message Read the card and the batch in parallel; (2) Write the output; then reply. No other files, skills or web.
+Follow the card's rules exactly: judge by the task and what the choices differ in; the skill the DECIDING step depends on wins. Read each question in full with choices, correct answer and figure ("latex" = equation drawn). Conventions: the rule separating right from wrong choices. Transitions: the RIGHT answer's relation. No skill on the card fits: skill "outside", best guess in the reason.
+Output: JSON lines in batch order, ids copied exactly: {"id":"<id>","skill":"<skill id or outside>","confidence":"high|medium|low","runner_up":"<skill id or null>","reason":"<one sentence naming the deciding step>"}
+Reply only: lines written, low count, outside count.
+Dir D=/private/tmp/claude-501/-Users-zakariabennis-Karman-Prep--claude-worktrees-skill-audit-1a0145/10547f4f-ae4f-4623-96cb-72b4a6cbd7c0/scratchpad/p2
+Card: D/dbatches/card-DOM.json Batch: D/dbatches/NAME.jsonl Output: D/dverdicts/NAME.jsonl

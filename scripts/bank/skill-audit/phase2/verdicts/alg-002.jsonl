@@ -1,0 +1,20 @@
+{"id":"a0818d98-f31c-4d0f-ba06-f1a7d44409ae","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Bare two-equation system with no story; adding the equations gives x, which decides."}
+{"id":"daa65a59-0679-4166-850f-67c2bec51e00","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear f(x) at a given input."}
+{"id":"093c664d-3941-4ace-aeda-631510552c6f","skill":"m-number-of-solutions","confidence":"high","runner_up":null,"reason":"Decide how many solutions one linear equation has; both sides are identical."}
+{"id":"7deac0d8-48e3-4c75-89f0-4588334ade14","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-expanding-and-factoring","reason":"The deciding step is translating the words into x(x+7) and matching its expanded form."}
+{"id":"6684ace6-9741-4dcc-9ebc-143ad47a6e78","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Set up and solve a one-variable linear equation (n times -8/11 = 1)."}
+{"id":"48b9958d-a36a-4fcf-aa86-c97fa6ac2a19","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"Write the line from a table point and the y-intercept, then use it to find a and b."}
+{"id":"0ea68e1e-b4a9-4b30-b655-8fc0fd3a6628","skill":"m-equations-from-words","confidence":"high","runner_up":null,"reason":"Write one linear equation in two variables from a deposit situation."}
+{"id":"ce11767a-5168-4679-b237-ad925c49e5a6","skill":"m-linear-functions","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Use f(7)=6 in function notation to find the constant in a linear function."}
+{"id":"81230f77-74d9-411c-914b-9d4d5edc333b","skill":"m-linear-functions","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Evaluate a linear f at an expression, f(z-4), and simplify."}
+{"id":"1582d0a7-fc07-45d0-8789-21ecae4b51ff","skill":"m-graphs-of-lines","confidence":"high","runner_up":null,"reason":"Write a line's equation from two points, one being the y-intercept."}
+{"id":"7d9ddde0-382f-44f4-9e9d-afe30262852d","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find an expression's value from a linear equation by subtracting 6."}
+{"id":"6bff4bab-2ccf-4909-aa96-e983939c0001","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare two-equation system with no solution: same slope, different constant."}
+{"id":"54396a89-4065-4dbf-b1bb-2f94c8c58f2d","skill":"m-solving-systems","confidence":"high","runner_up":null,"reason":"Solve a bare system: x from the first equation, then y."}
+{"id":"cb4a1d7e-fc6e-4f99-a910-586c9b960c28","skill":"m-systems-in-context","confidence":"high","runner_up":null,"reason":"Write a two-equation system for a mixture story (volume and acid amount)."}
+{"id":"1f6ddd74-9dee-4a63-889f-23a8252a47f8","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"Bare two-equation system with no solution: same slope, different constant."}
+{"id":"d6183de0-e2ec-4048-9377-95ddeab3d287","skill":"m-systems-in-context","confidence":"high","runner_up":null,"reason":"Write a two-equation system for a gas mixture story."}
+{"id":"090ea028-acab-4a49-b26a-97978d88462f","skill":"m-systems-in-context","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Choose the system of two equations (ratio fact plus total) for the story."}
+{"id":"2ccb1612-1f3a-44f9-854c-df5c15a292ce","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-slope-and-rate-of-change","reason":"Write the linear model with a start value of 24 and a rate of 0.01 mL per second."}
+{"id":"27d0a276-3867-45c3-befc-5527387154ed","skill":"m-linear-inequalities","confidence":"high","runner_up":null,"reason":"At least $2,300 in profit means writing and solving a linear inequality."}
+{"id":"3566a46f-4842-4970-b8ab-c0c6918f52a5","skill":"m-linear-inequalities","confidence":"high","runner_up":"m-equations-from-words","reason":"Choose the compound linear inequality for a range of daily miles."}

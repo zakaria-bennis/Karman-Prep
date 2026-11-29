@@ -1,0 +1,20 @@
+{"id":"6738e3db-8403-48c5-a584-a2992308f9fc","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"The step is reading a value off a graphed line (y = 0.035x) at x = 200."}
+{"id":"1b0b0a14-818c-469d-9ca8-457fe3702309","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole-circle areas from a radius and from a given area are added."}
+{"id":"eb6bd9ab-46d5-4c98-8150-7bfd1eefe15f","skill":"m-graphs-of-lines","confidence":"medium","runner_up":"m-linear-functions","reason":"The deciding step is writing the line's equation from a table of points (slope 23/18, intercept at x = 0)."}
+{"id":"e5af0541-b282-4018-a8c0-fbd55ebb26c8","skill":"m-parallel-and-perpendicular-lines","confidence":"high","runner_up":null,"reason":"Use the negative reciprocal slope of a perpendicular line."}
+{"id":"62ad3989-a926-4252-b1f8-31a2568ddd8a","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert yards per second to feet per second."}
+{"id":"8ced80a6-9086-4bf8-8eda-9b5d8a97a077","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Find an expression's value from a one-variable linear equation."}
+{"id":"6bdac19a-f604-472b-b020-f091ffccca42","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Apply the triangle area formula to a given base and height."}
+{"id":"74d03bfd-7cc2-4c19-a2b4-f9a3d64c4a98","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Get a whole circle's diameter from its circumference."}
+{"id":"b2ace3b0-a99d-49c1-9ccc-a14ce32c8f75","skill":"m-equations-from-words","confidence":"high","runner_up":"m-linear-functions","reason":"Model a start amount minus a daily rate as one linear equation and solve for days."}
+{"id":"e0d24cae-7c22-4553-a7c5-76baa6ec3570","skill":"m-solving-linear-equations","confidence":"high","runner_up":null,"reason":"Solve a one-variable linear equation with decimals and then scale the value."}
+{"id":"7ec9ccbb-a963-4d6f-9ad1-2e911086a413","skill":"m-nonlinear-systems","confidence":"medium","runner_up":"m-circle-equations","reason":"Substituting the line w = 19 into an ellipse equation to find where they meet."}
+{"id":"5a768dbf-0f1f-4c95-8aee-ba84d1316392","skill":"m-linear-functions","confidence":"high","runner_up":null,"reason":"Evaluate a linear f(x) at a given input."}
+{"id":"0c17ee32-e585-410c-b76a-7cbde351063c","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Decide how a larger random sample changes the margin of error."}
+{"id":"8850c465-9606-441f-890e-a28def8ea8a0","skill":"m-equations-from-words","confidence":"medium","runner_up":"m-graphs-of-lines","reason":"The deciding step is interpreting a point on the graph of a perimeter model in context."}
+{"id":"287c8567-1708-4cc9-9487-f7ec4d012bc8","skill":"m-solving-systems","confidence":"high","runner_up":"m-number-of-solutions","reason":"A story-free pair of linear equations with infinitely many solutions, needing the constant r."}
+{"id":"bcdce643-4014-4365-bd2d-86b6468fdf3b","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Interpret the vertex of a quadratic model in context."}
+{"id":"e344219a-b196-4db3-a25b-711cd328f593","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write a circle's equation from its center and a doubled radius (r^2 = 64)."}
+{"id":"52959641-d7cb-4935-b664-f4de391fe132","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Use sums and products of the solutions of two quadratics shifted by 5."}
+{"id":"d91888f0-dd16-4226-bea8-089cb8f64ecc","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert meters per second squared to miles per minute squared."}
+{"id":"53ff4e67-705a-4e45-844c-43199dff1ace","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Setting the triangle area formula equal to x^2 is the area equation; solving the resulting quadratic is routine."}

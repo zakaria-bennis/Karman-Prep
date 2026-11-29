@@ -1,0 +1,20 @@
+{"id":"f656278a-4daf-40b1-b313-49ad16513973","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-right-triangles","reason":"Deciding step is finding the area of a triangle from plotted vertices."}
+{"id":"d16e00a6-d44e-4129-82e3-d7ad44febd28","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Cosine of an acute angle in a right triangle gives the side over the hypotenuse."}
+{"id":"945d9fd5-5a90-4dc6-bac3-17d2c8adaf44","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Uses tan B as opposite over adjacent to find the missing leg."}
+{"id":"2ec7e6ba-5160-4cd4-b206-ec57b8428ce3","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Congruent base angles make triangles BED and CFD similar, and the ratio BD:CD gives CF."}
+{"id":"a8a3d281-db04-5753-a255-210758e80ba5","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-right-triangles","reason":"Asks for the surface area of pyramids; slant heights come from Pythagoras but the surface area formula decides."}
+{"id":"a54e453d-9d39-4b6d-b2da-decaabadeac7","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Uses the triangle angle sum of 180 degrees."}
+{"id":"e9b64156-f0f2-4cff-ae3e-51349bb8afaf","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"Asks for sin A in a 45-45-90 triangle, so the ratio decides."}
+{"id":"f5e6e1f1-cbb0-405f-99ed-d99716bbb78a","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Works back from the triangle area formula to the height."}
+{"id":"9b139f22-845e-4cfb-bc80-039824e97809","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles: the perimeter ratio is the scale factor for corresponding sides."}
+{"id":"dbd6fb32-979c-4da2-a141-85a993b19ff9","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Uses tan B as opposite over adjacent to find the missing leg."}
+{"id":"7e335505-6de1-40f0-9f47-6b5ae5499ff6","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Surface area ratio gives the scale factor, which gives the volume of the similar solid."}
+{"id":"d496c472-56ef-434b-99c7-3ca53041014e","skill":"m-right-triangles","confidence":"medium","runner_up":"m-triangles","reason":"Perpendicular diagonals of the kite give right triangles, so Pythagoras finds LG and GN."}
+{"id":"d85d7d66-3684-4e07-b2df-d6ac17440b02","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Adds the area of a square (side squared) to a given rectangle area."}
+{"id":"298ec6c8-b854-405d-b10f-6e55bb98409a","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-right-triangles","reason":"Cone volume formula decides; Pythagoras finds the radius from the slant height."}
+{"id":"827d0d00-4525-4315-92f7-b146b86da470","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Tangent of 39 degrees gives the other leg, which the area expression needs."}
+{"id":"fcbb6a17-eab2-45d0-8741-533112f82005","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-triangles","reason":"Asks tan W, which equals tan T in the similar triangle (opposite over adjacent)."}
+{"id":"cc2de37f-fc06-4d19-b086-c362c2e56786","skill":"m-right-triangles","confidence":"medium","runner_up":"m-trigonometric-ratios","reason":"A 30-60-90 triangle pattern finds the leg opposite the 30 degree angle."}
+{"id":"ece45bba-3450-4627-9db6-af35760545f5","skill":"m-triangles","confidence":"medium","runner_up":"m-lines-and-angles","reason":"Parallel-line angles feed triangle angle sums and exterior angles to compare x and w."}
+{"id":"6e2147e0-afc5-4361-ba03-bf5a816a1f3e","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole circle areas from a radius and from an area."}
+{"id":"233efd0f-5cf4-4680-8976-39c50ec9ee13","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Reads the radius from a circle's equation in the xy-plane."}

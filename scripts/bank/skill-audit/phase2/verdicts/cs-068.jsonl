@@ -1,0 +1,20 @@
+{"id":"16a861e0-92f3-4d07-b0ab-46df44a3dcb1","skill":"rw-precise-word-choice","confidence":"high","runner_up":"rw-advanced-vocabulary","reason":"Blank filled by everyday word 'employed' contrasting with Kawai's methods."}
+{"id":"091cc10a-bddf-4615-973a-d53f94e670bf","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks for the main purpose of the whole text, answered with a verb plus target."}
+{"id":"7dc4f48e-3816-4a08-93cd-8c0fcb338308","skill":"rw-advanced-vocabulary","confidence":"medium","runner_up":"rw-precise-word-choice","reason":"Right answer 'ubiquitous' is a less common word, fitting 'widespread, familiar practice'."}
+{"id":"9c3574d7-0098-47b1-9ccd-cf6a3f82961e","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined portion in the whole text."}
+{"id":"15d31bbd-14c6-43ab-8816-05e3d86d4116","skill":"rw-meaning-in-context","confidence":"high","runner_up":null,"reason":"Asks what 'gather' most nearly means as used in the text."}
+{"id":"af143997-aa1f-47d9-804f-cad627b70ee8","skill":"rw-responding-across-texts","confidence":"high","runner_up":"rw-comparing-two-texts","reason":"Asks what Text 1's author would agree with about a specific claim in Text 2."}
+{"id":"81f1ba7c-3b21-4300-91c3-c624f4d25503","skill":"rw-responding-across-texts","confidence":"high","runner_up":"rw-comparing-two-texts","reason":"Asks what Text 2's author would agree with about King's Cross as depicted in Text 1."}
+{"id":"33860260-0e1b-4208-8c62-169a1d3be098","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the function of the underlined definition within the whole text."}
+{"id":"2891303f-d7e9-4032-8e65-aaa3d17159ac","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday phrase 'isolation from' fits the contrast with cooperation."}
+{"id":"6146f550-c2b0-43e6-a2ae-473c35e5fecb","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'resisted' fits the 'initially... However' contrast."}
+{"id":"25ee0646-abb5-445f-873b-b51d20e74bfb","skill":"rw-advanced-vocabulary","confidence":"medium","runner_up":"rw-precise-word-choice","reason":"Right answer 'mutable' is less common, matching 'constantly evolving'."}
+{"id":"79f5878a-2bce-4250-8ac0-e4eabc8e2534","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday phrase 'derives from' fits the wild ancestor relationship."}
+{"id":"50987c80-70d7-4b83-a1a4-71cf6e21eafb","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks main purpose of the text, presenting information about two institutions."}
+{"id":"60202437-fbc2-4b96-b0ec-146f78400646","skill":"rw-advanced-vocabulary","confidence":"medium","runner_up":"rw-precise-word-choice","reason":"Right answer 'proxies for' is a less common word among emissaries, harbingers."}
+{"id":"b6d984eb-d874-451b-b15f-060c42690e85","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday phrase 'perception of' fits critics influencing the public's view."}
+{"id":"b0362336-bddd-43ad-b061-b7674a444bba","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks for the overall structure of the text."}
+{"id":"972813b9-7bc1-4db4-ae8b-80f17cf8da19","skill":"rw-meaning-in-context","confidence":"high","runner_up":null,"reason":"Asks what 'finding' most nearly means as used."}
+{"id":"bbadeb4d-1cf2-422c-93f2-319ed6203b83","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Right answer 'inconsistencies' is an everyday word matching 'variations'."}
+{"id":"e8d81bfa-8d56-4766-b89a-b7dd0c522184","skill":"rw-comparing-two-texts","confidence":"high","runner_up":"rw-responding-across-texts","reason":"Asks what both authors would agree on about sloths, a shared topic."}
+{"id":"d620c292-86f4-47aa-9f77-0f86d117a698","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Right answer 'inconsistencies' is an everyday word matching 'variations'."}

@@ -1,0 +1,20 @@
+{"id":"0861ebcb-c948-4601-a71c-065431ae0149","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Blank filled by the logical word 'synthesis' (combining elements); borderline everyday vs less common."}
+{"id":"73287b2f-ae9f-429c-aa8e-faf51134ea9a","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the job of the underlined clause in the whole text."}
+{"id":"26fdb7d2-723b-4c29-afdf-0c4f96c14777","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks what the underlined example phrase does in the text."}
+{"id":"f98a7023-b983-4628-b47b-b5810e0757b7","skill":"rw-main-purpose","confidence":"high","runner_up":"rw-main-idea","reason":"Asks the main purpose, answered by a verb plus target (to argue that...)."}
+{"id":"afb59fb9-a7cf-46cf-9bb0-eabb3530e6c2","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks the role of the underlined sentence in the whole text."}
+{"id":"e5b28584-4436-5cb2-b77d-2b9a104d89ad","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'scale' fits the seven-standard-deviations magnitude clue."}
+{"id":"823f1fb4-65ec-4e7c-9ef8-63d53ab0e139","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"'attributed to' is the logical phrase for crediting a cause; fairly everyday."}
+{"id":"5206b682-4a65-48be-b7a3-3d5e176bc3b4","skill":"rw-advanced-vocabulary","confidence":"medium","runner_up":"rw-precise-word-choice","reason":"Right word 'eliciting' (drawing out demand) is less common than a tenth-grade word."}
+{"id":"16863e6e-e8cb-4dba-85d2-e9335559ecf2","skill":"rw-responding-across-texts","confidence":"high","runner_up":"rw-comparing-two-texts","reason":"Asks how Text 2's authors would respond to a specific finding in Text 1."}
+{"id":"bd631be2-5585-536b-8025-1698dbccdbd8","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"Phrase 'attest to' is chosen by meaning of serving as evidence; everyday phrasing."}
+{"id":"80c866cb-004b-419c-896e-619ad63cca9b","skill":"rw-function-of-a-sentence","confidence":"high","runner_up":null,"reason":"Asks what the underlined portion does within the whole text."}
+{"id":"33a88555-a96e-4ff3-801f-811c632d5b15","skill":"rw-advanced-vocabulary","confidence":"high","runner_up":"rw-precise-word-choice","reason":"Right word 'substantiated' is a less common word chosen by meaning and charge."}
+{"id":"a9edc7b9-5a2e-4754-ac64-686eb72018e9","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday adverb 'reliably' fits the strong-performance context."}
+{"id":"eee2eb2c-de94-4287-81b1-eaf8372fa78b","skill":"rw-text-structure","confidence":"high","runner_up":null,"reason":"Asks the overall organization: question, then explanation of many answers."}
+{"id":"dbbce154-8bae-407f-8c7d-34cda86d14dd","skill":"rw-precise-word-choice","confidence":"medium","runner_up":"rw-advanced-vocabulary","reason":"'Complementing' is the logical verb for adding live-plant studies; borderline commonness."}
+{"id":"afd39d06-5838-5ddd-a3c3-eed8f1341a35","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'recognize' fits honoring artists."}
+{"id":"071f31a0-467c-4ee8-b6da-01ceb0654f28","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"'consequences for' fits the following sentence on effects on other species."}
+{"id":"483753d3-c9de-4071-9b06-d1efef23c3c9","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"'differentiated from' fits dark versus light blue contrast."}
+{"id":"c3b6e666-ed60-43b1-bd4f-8cf8e8a73ab8","skill":"rw-responding-across-texts","confidence":"high","runner_up":"rw-comparing-two-texts","reason":"Asks how Text 2's author would respond to the specific underlined claim in Text 1."}
+{"id":"781dccb4-9ee7-4a59-aae8-57833c109a7a","skill":"rw-precise-word-choice","confidence":"high","runner_up":null,"reason":"Everyday word 'relevant' fits the applicability clue."}

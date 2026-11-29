@@ -1,5 +1,5 @@
 {
-  "about": "Skill audit, phase 1 (2026-11-29). One tight definition for each of the 72 skills, written from its entry in src/lib/skills/ids72.ts (names as renamed on 2026-11-29) and its lesson in src/lib/lessons/skills/. Used to decide which skill a real question belongs to, and reusable by the explanation work. Ids never change.",
+  "about": "Skill audit, phase 1 (2026-11-29). One tight definition for each of the 72 skills, written from its entry in src/lib/skills/ids72.ts (names as renamed on 2026-11-29) and its lesson in src/lib/lessons/skills/. Used to decide which skill a real question belongs to, and reusable by the explanation work. Ids never change. Phase 2 (2026-11-29) applies the orchestrator's rulings on the four phase-1 flags; no skill is renamed, split or merged.",
   "rules": [
     "Judge by the task, never by the topic: what the question asks the student to do, and what the choices differ in.",
     "Choose only among the 72 ids below.",
@@ -57,7 +57,7 @@
         "rw-evidence-from-research: the choices are findings or results (if true, would support or weaken a hypothesis), not quotations.",
         "rw-reading-tables / rw-reading-graphs: the support comes from a table or graph."
       ],
-      "tieBreak": "If the choices are quotations, this skill wins whatever the source (literary work, historian, survey respondent, textbook)."
+      "tieBreak": "If the choices are quotations, this skill wins whatever the source (literary work, historian, scientist, survey respondent, textbook) and whatever the task (illustrate, support or weaken). (Orchestrator ruling, 2026-11-29.)"
     },
     {
       "id": "rw-evidence-from-research",
@@ -70,7 +70,7 @@
         "choices are hypothetical results, observations or data in words"
       ],
       "notThis": [
-        "rw-evidence-from-a-text: choices are quotations.",
+        "rw-evidence-from-a-text: the choices are quotations, even when they would support or weaken a hypothesis. (Orchestrator ruling, 2026-11-29.)",
         "rw-reading-tables / rw-reading-graphs: the answer needs data from a table or graph.",
         "rw-inferring-from-findings: the text gives the result and ends in a blank asking what it implies."
       ]
@@ -533,7 +533,7 @@
         "a single equation, often with a constant a or k"
       ],
       "notThis": [
-        "m-systems-in-context: TWO linear equations with no or infinitely many solutions.",
+        "m-solving-systems: TWO linear equations (with no story) with no or infinitely many solutions; m-systems-in-context if there is a story. (Orchestrator ruling, 2026-11-29.)",
         "m-solving-quadratics: how many solutions a quadratic has (discriminant).",
         "m-nonlinear-systems: how many points a line and a curve share."
       ]
@@ -601,7 +601,7 @@
       "asks": "Use equal or negative-reciprocal slopes to find a slope, equation or intercept of a second line.",
       "tells": ["parallel, perpendicular"],
       "notThis": [
-        "m-systems-in-context: parallel lines used only to say a system has no solution.",
+        "m-solving-systems: parallel lines used only to say a bare system has no solution.",
         "m-lines-and-angles: parallel lines cut by a transversal in a geometry figure."
       ]
     },
@@ -627,29 +627,32 @@
       "section": "Math",
       "domain": "Algebra",
       "name": "Systems of linear equations",
-      "asks": "Solve two linear equations with no context for x, y, an expression such as x + y, or the point (x, y), by substitution or elimination.",
+      "asks": "Solve or analyze two linear equations with no story: find x, y, an expression such as x + y, or the point (x, y); or decide when the system has no or infinitely many solutions, or the constant that makes it so.",
       "tells": [
         "two linear equations given as symbols",
-        "If (x, y) is the solution to the system..."
+        "If (x, y) is the solution to the system...",
+        "For what value of k does the system have no solution?",
+        "one equation of a system with infinitely many solutions is given"
       ],
       "notThis": [
-        "m-systems-in-context: a word problem, or a question about no or infinitely many solutions.",
+        "m-systems-in-context: the system comes from a story.",
+        "m-number-of-solutions: a single equation.",
         "m-nonlinear-systems: one equation has a squared term."
-      ]
+      ],
+      "tieBreak": "No story means this skill, whatever the question asks about the system. (Orchestrator ruling, 2026-11-29.)"
     },
     {
       "id": "m-systems-in-context",
       "section": "Math",
       "domain": "Algebra",
       "name": "Systems of linear equations word problems",
-      "asks": "Write, interpret or solve a system of two linear equations for a situation; or decide when a system has no or infinitely many solutions (with or without context).",
+      "asks": "Write, interpret or solve a system of two linear equations for a situation (a story), including a story whose system has no or infinitely many solutions.",
       "tells": [
         "two unknowns and two facts (a count and a value)",
-        "Which system of equations represents...",
-        "no solution / infinitely many solutions for a system"
+        "Which system of equations represents..."
       ],
       "notThis": [
-        "m-solving-systems: a bare system to solve once, with exactly one solution.",
+        "m-solving-systems: a bare system with no story, including one asking about no or infinitely many solutions. (Orchestrator ruling, 2026-11-29.)",
         "m-number-of-solutions: one equation, not a system.",
         "m-equations-from-words: one equation in two variables, not a system.",
         "m-linear-inequalities: a system of inequalities."
@@ -960,14 +963,17 @@
       "section": "Math",
       "domain": "Geometry and Trigonometry",
       "name": "Area and perimeter",
-      "asks": "Find the area or perimeter of flat polygons and composite shapes, or work back to a missing side, including how area changes when sides scale.",
-      "tells": ["area, perimeter, square, rectangle, parallelogram, trapezoid, regular polygon"],
-      "notThis": [
-        "m-circles: a whole circle's area or circumference, or a part of a circle.",
-        "m-right-triangles: the deciding step is the Pythagorean theorem or a special triangle.",
-        "m-volume-and-surface-area: a solid."
+      "asks": "Find the area or perimeter of flat shapes: polygons, composite shapes, and whole circles (area, circumference, radius or diameter from either), or work back to a missing side, including how area changes when sides scale.",
+      "tells": [
+        "area, perimeter, square, rectangle, parallelogram, trapezoid, regular polygon",
+        "circle with a radius, diameter, area or circumference and no arc, sector, angle, tangent or chord"
       ],
-      "tieBreak": "A composite shape with a half circle is this skill; a circle alone is m-circles. A perimeter or area equation for a shape stays here, not in m-equations-from-words."
+      "notThis": [
+        "m-right-triangles: the deciding step is the Pythagorean theorem or a special triangle.",
+        "m-volume-and-surface-area: a solid.",
+        "m-circles: an arc, sector, central or inscribed angle, tangent or chord. (Orchestrator ruling, 2026-11-29.)"
+      ],
+      "tieBreak": "A whole circle's area or circumference is this skill (Orchestrator ruling, 2026-11-29.) A composite shape with a half circle is this skill too. A perimeter or area equation for a shape stays here, not in m-equations-from-words."
     },
     {
       "id": "m-volume-and-surface-area",
@@ -1049,15 +1055,12 @@
       "section": "Math",
       "domain": "Geometry and Trigonometry",
       "name": "Circle theorems",
-      "asks": "Find a circle's area, circumference, radius or diameter; an arc length or sector area from a central angle in degrees; inscribed and central angles; tangent lines and chords.",
-      "tells": [
-        "circle, radius, diameter, circumference",
-        "arc, sector, central angle, inscribed angle, tangent"
-      ],
+      "asks": "Find an arc length or sector area from a central angle in degrees; use central and inscribed angles; use tangent lines and chords (tangent perpendicular to radius, equal tangent segments).",
+      "tells": ["arc, sector, central angle, inscribed angle, tangent, chord"],
       "notThis": [
+        "m-area-and-perimeter: a whole circle's area, circumference, radius or diameter, with no arc, sector, angle, tangent or chord. (Orchestrator ruling, 2026-11-29.)",
         "m-circle-equations: a circle given by its equation in the xy-plane.",
-        "m-radians: the angle is in radians.",
-        "m-area-and-perimeter: a composite shape where the circle is only one piece."
+        "m-radians: the angle is in radians."
       ],
       "tieBreak": "A tangent line or tangent segment problem whose deciding step is 'a tangent is perpendicular to the radius' belongs here, even in the xy-plane or with a right triangle."
     },
@@ -1093,23 +1096,21 @@
   "flags": [
     {
       "skill": "m-circles",
-      "issue": "Name 'Circle theorems' and the lesson cover arcs, sectors and inscribed angles, but about 21 of its 34 real questions are plain whole-circle area, circumference or radius questions.",
-      "proposal": "Rename to 'Circles' (College Board's name) or add a whole-circle part to the lesson. Founder's call."
+      "ruling": "Whole-circle area, circumference, radius and diameter questions move to m-area-and-perimeter; Circle theorems keeps arcs, sectors, central and inscribed angles, tangents and chords.",
+      "lessonGap": "m-area-and-perimeter's lesson covers circles only as half circles inside composite shapes; it has no whole-circle area or circumference example."
     },
     {
       "skill": "m-nonlinear-systems",
-      "issue": "Name 'Linear and quadratic systems' fits about 81 of 96; 5 pair a line with a circle (the lesson teaches it) and a few pair a line with a cubic, absolute value or exponential.",
-      "proposal": "Keep the name, or call it 'Nonlinear systems' as the lesson does. No moves needed."
+      "ruling": "Keep the name and the questions; no moves."
     },
     {
       "skill": "rw-evidence-from-a-text",
-      "issue": "All 121 ask for a quotation, but about half quote historians, textbooks, studies or survey respondents; the lesson teaches only literary quotations. 10 quotation questions sit in rw-evidence-from-research.",
-      "proposal": "Confirm the rule 'quotation choices mean this skill' (then the 10 move here) and add a non-literary example to the lesson."
+      "ruling": "Quotation choices mean this skill, whatever the source or task.",
+      "lessonGap": "The lesson teaches only literary quotations; it needs a non-literary example (a historian, scientist or survey respondent)."
     },
     {
       "skill": "m-systems-in-context",
-      "issue": "Name says word problems, but 48 of 121 ask about no or infinitely many solutions, about 34 with no story.",
-      "proposal": "Rename (for example 'Systems: word problems and number of solutions') or move bare no/many-solution systems to m-number-of-solutions and widen it to systems."
+      "ruling": "A bare system with no story goes to m-solving-systems, including no-solution and infinitely-many-solutions questions; m-number-of-solutions stays for single equations."
     }
   ]
 }
