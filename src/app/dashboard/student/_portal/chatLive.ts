@@ -121,7 +121,7 @@ export async function connectLive(): Promise<(() => void) | null> {
   const first = await json<Me>("/api/chat/me").catch(() => null);
   if (!first?.ok || !first.body.selfUuid) return null;
   let me = first.body;
-  if (!me.classes?.length && !me.tutor) return null;
+  if (!me.classes?.length && !me.tutor && !me.staff) return null;
   const selfUuid = first.body.selfUuid;
   const classes = me.classes ?? [];
   const staff = !!me.staff;
