@@ -74,3 +74,11 @@ $W/pilot/merged/verdicts.jsonl $W/p2/verdicts <second-read-dir> <decisions.jsonl
 
 - Readers: started 2026-11-29 01:10 with batches of 20. Earlier 90-question readings (12 batches)
   are set aside in `$W/p2/verdicts-90` and are not used.
+
+## Done (2026-11-29 07:00)
+
+- All 475 first-read batches and 44 second-read batches are complete; copies are in `phase2/dverdicts/`
+  and `phase2/sverdicts/`. The proposal is `phase2/proposal.json` (602 apply, 237 hold); the report is
+  `PHASE2-REPORT.md`. Rebuild with `build-proposal.mjs` pointed at a folder holding both
+  `phase2/verdicts/` and `phase2/dverdicts/`, second reads `phase2/sverdicts/`, and an empty decisions file.
+- Nothing has been applied. `apply-moves.mjs` dry run: 602 ready.
