@@ -5,7 +5,13 @@
 import "server-only";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { countsByName, skillNamesByQuestion, type Skill72Count, type Skill72Tag } from "./skills72";
+import {
+  reachableCounts,
+  skillNamesByQuestion,
+  type ReachRule,
+  type Skill72Reach,
+  type Skill72Tag,
+} from "./skills72";
 
 /* The count below reads the whole question table. When the database has not run it for a minute or so
    it takes five to twelve seconds (measured 2026-11-26), and it was holding up the portal's first page.
@@ -14,24 +20,29 @@ import { countsByName, skillNamesByQuestion, type Skill72Count, type Skill72Tag 
    behind the page and is kept for the next one. */
 const KEEP_MS = 10 * 60_000;
 const WAIT_MS = 1500;
-let kept: { at: number; counts: Map<string, number> } | null = null;
+let kept: { at: number; rows: Skill72Reach[] } | null = null;
 
-async function readSkill72Counts(db: SupabaseClient): Promise<Map<string, number> | null> {
+async function readReachRows(db: SupabaseClient): Promise<Skill72Reach[] | null> {
   try {
-    const { data, error } = await db.from("skill72_live_counts").select("skill_id, questions");
+    const { data, error } = await db
+      .from("skill72_reachable_counts")
+      .select("skill_id, level, generated, practice_plan, questions");
     if (error || !data) return null;
-    const counts = countsByName(data as Skill72Count[]);
-    kept = { at: Date.now(), counts };
-    return counts;
+    kept = { at: Date.now(), rows: data as Skill72Reach[] };
+    return kept.rows;
   } catch {
     return null;
   }
 }
 
-/** Live questions behind each of the 72, by skill name (the skill72_live_counts view). */
-export async function loadSkill72Counts(db: SupabaseClient): Promise<Map<string, number>> {
-  if (kept && Date.now() - kept.at < KEEP_MS) return kept.counts;
-  const reading = readSkill72Counts(db);
+/** The questions this student can reach behind each of the 72, by skill name (the
+ *  skill72_reachable_counts view, filtered by `rule`). */
+export async function loadSkill72Counts(
+  db: SupabaseClient,
+  rule: ReachRule
+): Promise<Map<string, number>> {
+  if (kept && Date.now() - kept.at < KEEP_MS) return reachableCounts(kept.rows, rule);
+  const reading = readReachRows(db);
   try {
     // keeps the request open until the read is in, without the page waiting for it
     after(() => reading.then(() => undefined));
@@ -39,7 +50,8 @@ export async function loadSkill72Counts(db: SupabaseClient): Promise<Map<string,
     // not inside a request (a script or a test): the read simply runs on
   }
   const late = new Promise<null>((done) => setTimeout(() => done(null), WAIT_MS));
-  return (await Promise.race([reading, late])) ?? kept?.counts ?? new Map();
+  const rows = (await Promise.race([reading, late])) ?? kept?.rows;
+  return rows ? reachableCounts(rows, rule) : new Map();
 }
 
 /** The skill name of each of these questions that has a tag (read 200 at a time). */

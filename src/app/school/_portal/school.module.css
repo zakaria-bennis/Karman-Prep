@@ -1,0 +1,914 @@
+/*
+ * The school portal's pages, on the student portal's materials. The frame's tokens (--glass, --frost,
+ * --lift, --ink, --lens, --hover) come from the student shell (shell.module.css, .shell). Here: the
+ * pieces of glass the pages are made of, with the Library's measures (16 outside, 10 inside, one
+ * inset of 12, rows 48 tall, text 13, 16 and 20) and its one green in three steps for the levels.
+ * The accent is the 10 of the 60/30/10: cobalt by day, soft gold at night (founder, 2026-11-25), on
+ * the one main action of a screen and nowhere else. No colored edges on any card: flat tinted glass.
+ */
+.frame {
+  --pad: 12px;
+  --r-piece: 16px;
+  --r-lens: 10px;
+  --p0: transparent;
+  --p1: #86d0ac;
+  --p2: #38a47b;
+  --p3: #0a5a43;
+  --sq-edge: rgb(10 70 52 / 0.55);
+  --go: #2449b8;
+  --on-go: #fffdf8;
+  --late: #b4322a;
+  --warm: #9a5b00;
+  --soft: color-mix(in srgb, var(--ink) 68%, transparent);
+}
+
+.frame[data-mode="dark"] {
+  --p1: #9be0c0;
+  --p2: #45b48a;
+  --p3: #0e6f53;
+  --sq-edge: rgb(255 255 255 / 0.55);
+  --go: #e7cf9a;
+  --on-go: #1d1a22;
+  --late: #ff9c8a;
+  --warm: #ffd35e;
+  --soft: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+
+.frame h1,
+.frame h2,
+.frame h3,
+.frame p,
+.frame ul,
+.frame ol {
+  margin: 0;
+}
+
+.frame ul,
+.frame ol {
+  padding: 0;
+  list-style: none;
+}
+
+.frame a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.frame ::selection {
+  background: var(--go);
+  color: var(--on-go);
+}
+
+.frame input,
+.frame select,
+.frame textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---- the frame's bar on a phone: the student's bar places each picture itself; here they share
+   the width evenly ---- */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .items {
+    display: flex;
+  }
+
+  .items .slot {
+    position: relative !important;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .items .slot > div,
+  .items .slot a,
+  .items .slot button {
+    width: 100%;
+  }
+}
+
+.initial,
+.initialFace {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  font: 600 13px/1 var(--font-sans);
+}
+
+.initialFace {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+
+.accountWho {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 6px;
+}
+
+.accountWho small {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* on a phone the account menu rises from the bar's right end */
+.accountPhone {
+  left: auto !important;
+  right: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px) + 72px + 12px) !important;
+  transform-origin: 90% 100% !important;
+}
+
+/* ---- the page ---- */
+.main {
+  width: 100%;
+}
+
+.page {
+  display: grid;
+  gap: var(--pad);
+  width: 100%;
+  max-width: 1240px;
+  min-width: 0;
+  justify-self: center;
+  font-size: 16px;
+  animation: page 0.42s var(--out) both;
+}
+
+@keyframes page {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+}
+
+/* the page's name on the sky, and its actions at the far end of the same line */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 20px;
+}
+
+.head .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .head {
+    padding-top: 16px;
+  }
+}
+
+/* a page inside another: a round way back, and the page it came from in small words */
+.where {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 20px 6px 6px;
+  border-radius: 28px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  animation: page 0.3s var(--out) both;
+}
+
+.whereBack {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1);
+}
+
+.whereBack:active {
+  transform: scale(0.92);
+}
+
+.whereBack svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.whereText {
+  display: grid;
+  min-width: 0;
+}
+
+.whereText small {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.whereText h1 {
+  overflow: hidden;
+  font: 700 18px/1.2 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- glass ---- */
+.glass {
+  min-width: 0;
+  padding: var(--pad);
+  border-radius: var(--r-piece);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 1px var(--glass-shine);
+  animation: settle 0.36s var(--out) both;
+}
+
+.glass:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.glass:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.glass:nth-child(n + 4) {
+  animation-delay: 0.12s;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+.roomy {
+  padding: calc(var(--pad) * 2);
+}
+
+.glass > h2,
+.section > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.glass > h2 + *,
+.section > h2 + * {
+  margin-top: var(--pad);
+}
+
+.count {
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  display: grid;
+  gap: var(--pad);
+  min-width: 0;
+}
+
+/* ---- numbers at a glance: one row of them, each a value and a few words ---- */
+.glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--pad);
+}
+
+.stat {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stat b {
+  font: 400 44px/1 var(--font-serif);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.stat b small {
+  margin-left: 4px;
+  font: 500 16px/1 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--soft);
+}
+
+.stat span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- rows ---- */
+.rows {
+  display: grid;
+  gap: 2px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 10px;
+  margin: 0 -10px;
+  border-radius: var(--r-lens);
+  text-align: left;
+  transition: background 0.2s var(--out);
+}
+
+.row.plain {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+a.row:hover,
+button.row:hover {
+  background: var(--hover);
+}
+
+a.row:active,
+button.row:active {
+  background: var(--lens);
+}
+
+.frame button.row {
+  width: calc(100% + 20px);
+}
+
+.rowText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rowText b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowText small {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowEnd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rowEnd svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.late {
+  color: var(--late);
+}
+
+/* a person: their initial in a small round piece of glass */
+.who {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.who[data-need="stuck"] {
+  background: color-mix(in srgb, var(--late) 22%, transparent);
+}
+
+.who[data-need="idle"] {
+  background: color-mix(in srgb, var(--warm) 22%, transparent);
+}
+
+.who[data-need="steady"] {
+  background: color-mix(in srgb, var(--p2) 30%, transparent);
+}
+
+/* ---- buttons: one main action (the accent), the rest glass on glass ---- */
+.go,
+.ghost,
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: 600 15px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1),
+    background 0.2s var(--out),
+    opacity 0.2s var(--out);
+}
+
+.frame .go {
+  background: var(--go);
+  color: var(--on-go);
+  box-shadow: 0 6px 16px -8px rgb(20 30 80 / 0.6);
+}
+
+.frame .ghost {
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.frame .quiet {
+  min-height: 36px;
+  padding: 0 12px;
+  background: none;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.frame .quiet[data-tone="danger"] {
+  color: var(--late);
+}
+
+.go:active,
+.ghost:active,
+.quiet:active {
+  transform: scale(0.95);
+}
+
+.go:disabled,
+.ghost:disabled,
+.quiet:disabled {
+  cursor: default;
+  opacity: 0.55;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .frame .ghost:hover {
+    background: color-mix(in srgb, var(--lens) 70%, var(--hover));
+  }
+
+  .frame .go:hover {
+    background: color-mix(in srgb, var(--go) 90%, var(--ink));
+  }
+
+  .frame .quiet:hover {
+    color: var(--ink);
+  }
+}
+
+.go svg,
+.ghost svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- a smooth bar: how much of something is done. Fills on arrival, never in segments ---- */
+.bar {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--v, 0) * 100%);
+  border-radius: inherit;
+  background: var(--p2);
+  transform-origin: 0 50%;
+  animation: fill 0.9s 0.1s var(--out) both;
+}
+
+.bar[data-tone="late"] i {
+  background: var(--late);
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---- chips: small choices ---- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background 0.2s var(--out),
+    transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1);
+}
+
+.chip:active {
+  transform: scale(0.95);
+}
+
+.frame .chip[aria-pressed="true"],
+.frame .chip[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: none;
+}
+
+/* ---- the join code, set large ---- */
+.code {
+  font: 400 40px/1 var(--font-serif);
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- an empty state: a small drawing and what will appear ---- */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 12px;
+  text-align: center;
+}
+
+.empty svg {
+  width: 96px;
+  height: 72px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.empty b {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.empty p {
+  max-width: 34ch;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ---- toasts ---- */
+.toasts {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(92vw, 440px);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .toasts {
+    bottom: 24px;
+  }
+}
+
+.toast {
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  backdrop-filter: blur(26px) saturate(1.6);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  --glass: rgb(255 251 244 / 0.82);
+}
+
+.frame[data-mode="dark"] .toast {
+  --glass: rgb(20 22 42 / 0.86);
+}
+
+.toast[data-tone="error"] {
+  color: var(--late);
+}
+
+/* ---- fields ---- */
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+  font-weight: 500;
+  outline: none;
+  transition: box-shadow 0.2s var(--out);
+}
+
+.input:focus {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.input::placeholder {
+  color: var(--soft);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inline .input {
+  flex: 1 1 220px;
+}
+
+.note {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--sq-edge);
+}
+
+.frame [data-level="0"] {
+  background: var(--p0);
+}
+
+.frame [data-level="1"] {
+  background: var(--p1);
+}
+
+.frame [data-level="2"] {
+  background: var(--p2);
+}
+
+.frame [data-level="3"] {
+  background: var(--p3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .glass,
+  .where,
+  .bar i {
+    animation: none;
+  }
+}
+
+/* The brand is the whole word "Karman", never a lone K (the tutor portal's treatment, so every
+   portal matches): small and centered on the closed rail, as the student portal sets it when open. */
+@media (min-width: 960px) and (hover: hover) {
+  .frame nav:not([data-open]) [aria-label="Karman"] {
+    justify-content: center;
+    padding-left: 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .frame nav [aria-label="Karman"] i {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* buttons beside the page's name sit on the sky: they get the title's own glass, so they read on the
+   brightest sky */
+.head .actions .ghost {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+}
+
+/* on a phone the last piece of a page always clears the bar: the bar is 72 tall, 12 from the
+   bottom, above the home line */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .main {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px + 12px + 32px) !important;
+  }
+}
+
+/* a long title wraps rather than being cut off */
+.rowText b,
+.whereText h1 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.whereText h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- the simple layout (founder, 2026-11-30): a few equal modules, aligned top and bottom ---- */
+.trio,
+.duo {
+  display: grid;
+  gap: var(--pad);
+  align-items: stretch;
+}
+
+@media (min-width: 900px) {
+  .trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .duo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+  padding: calc(var(--pad) * 1.75);
+}
+
+/* side by side on a desktop, the modules share one height */
+@media (min-width: 900px) {
+  .module {
+    min-height: 300px;
+  }
+}
+
+.module > h2 + * {
+  margin-top: 0;
+}
+
+.moduleFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.suggest {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  flex: 1;
+  text-align: center;
+}
+
+.suggest b {
+  font: 400 30px/1.15 var(--font-serif);
+}
+
+.suggest span {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.codeSmall {
+  color: var(--ink);
+  font: 400 18px/1 var(--font-serif);
+  letter-spacing: 0.12em;
+}
+
+/* status: a colored dot and one word */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  --c: #2f9e6f;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+}
+
+.status i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.status[data-need="idle"],
+.status[data-need="new"] {
+  --c: #e3a21a;
+}
+
+.status[data-need="stuck"] {
+  --c: #e5484d;
+}
+
+.sheetHead {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.module.short {
+  min-height: 0;
+}

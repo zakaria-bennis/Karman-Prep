@@ -1,0 +1,94 @@
+.groups {
+  display: grid;
+  gap: 18px;
+}
+
+.group {
+  display: grid;
+  gap: 6px;
+}
+
+.group h3,
+.part h3 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheet {
+  display: grid;
+  gap: 20px;
+}
+
+.part {
+  display: grid;
+  gap: 10px;
+}
+
+.stuck {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--late) 14%, transparent);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.domains {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 18px;
+}
+
+.domain {
+  display: grid;
+  gap: 4px;
+}
+
+.domain small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.squares i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--sq-edge);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.part [data-done] {
+  color: var(--p3);
+}
+
+:global([data-kp-mode="dark"]) .part [data-done] {
+  color: var(--p1);
+}

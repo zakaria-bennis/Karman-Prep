@@ -109,7 +109,7 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
   }
 
   revalidatePath("/admin/schools");
-  revalidatePath("/admin/crm");
+  revalidatePath("/admin/leads");
   return {
     ok: true,
     message: `${name} is set up, free until ${freeUntil}. ${adminEmail} is its school admin.`,

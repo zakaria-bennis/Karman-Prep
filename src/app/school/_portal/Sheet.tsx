@@ -1,0 +1,100 @@
+"use client";
+// A sheet: rises from the bottom of a phone, settles in the middle of a desktop. Escape, the way out
+// and a press outside close it; focus moves in when it opens and goes back when it closes.
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { useCalm } from "./useCalm";
+import c from "./sheet.module.css";
+
+export default function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+  wide,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  const still = useCalm();
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !box.current) return;
+      const f = box.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select, [tabindex]:not([tabindex="-1"])'
+      );
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", key);
+    const t = window.setTimeout(
+      () => box.current?.querySelector<HTMLElement>("[data-first], button")?.focus(),
+      60
+    );
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.clearTimeout(t);
+      document.documentElement.style.overflow = "";
+      before?.focus?.();
+    };
+  }, [open, onClose]);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div className={c.layer}>
+          <motion.div
+            className={c.veil}
+            onClick={onClose}
+            initial={still ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={still ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          />
+          <motion.div
+            ref={box}
+            className={c.sheet}
+            data-wide={wide || undefined}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={id}
+            initial={still ? false : { opacity: 0, y: 40, scale: 0.98, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={still ? undefined : { opacity: 0, y: 30, filter: "blur(6px)" }}
+            transition={still ? STILL : OPEN}
+          >
+            <header className={c.top}>
+              <h2 id={id}>{title}</h2>
+              <button type="button" className={c.close} onClick={onClose} aria-label="Close">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </header>
+            <div className={c.body}>{children}</div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.querySelector("[data-school-frame]") ?? document.body
+  );
+}

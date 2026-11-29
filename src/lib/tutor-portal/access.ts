@@ -1,0 +1,114 @@
+// Who is using the tutor portal, and whom they may see. Every read and every action goes through
+// here: a Karman tutor reaches the students in their classes and their Private students (cohort
+// members and tutor_assignments, fetchTutorScope); an affiliate tutor reaches the students on their
+// own code; an admin reaches anyone. A submitted id is never trusted on its own.
+import "server-only";
+import { safeAuth } from "@/lib/auth/dev-auth";
+import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
+import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { createAdminClient } from "@/lib/supabase/server";
+import { affiliateDeps } from "@/lib/tutor-affiliate/server";
+import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
+import type { TutorKind } from "./types";
+
+export interface TutorCaller {
+  clerkId: string;
+  /** users.id */
+  userId: string;
+  role: "tutor" | "affiliate_tutor" | "admin";
+  kind: TutorKind;
+  first: string;
+  name: string;
+  email: string | null;
+  /** An admin viewing as someone else: reads only. */
+  readOnly: boolean;
+  zone: string;
+}
+
+type Row = {
+  id: string;
+  role: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  time_zone: string | null;
+};
+
+/** The signed-in tutor (or the one an admin is viewing as), or null for anyone else. */
+export async function tutorCaller(): Promise<TutorCaller | null> {
+  const { userId: real } = await safeAuth();
+  if (!real) return null;
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(real);
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("id, role, first_name, last_name, email, time_zone")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  const row = data as Row | null;
+  if (!row) return null;
+  const role = row.role;
+  if (role !== "tutor" && role !== "affiliate_tutor" && role !== "admin") return null;
+  const first = row.first_name?.trim() || row.email?.split("@")[0] || "Tutor";
+  return {
+    clerkId,
+    userId: row.id,
+    role,
+    kind: role === "affiliate_tutor" ? "affiliate" : "staff",
+    first,
+    name: [row.first_name, row.last_name].filter(Boolean).join(" ") || first,
+    email: row.email,
+    readOnly: isImpersonating,
+    zone: row.time_zone || "America/Chicago",
+  };
+}
+
+/** Whether this tutor may see and act for this student (by Clerk id). */
+export async function mayTeach(caller: TutorCaller, studentClerkId: string): Promise<boolean> {
+  if (caller.role === "admin") return true;
+  if (caller.role === "tutor")
+    return (await fetchTutorScope(caller.clerkId)).studentClerkIds.includes(studentClerkId);
+  const rights = await resolveAffiliateManagement(affiliateDeps, {
+    actorClerkId: caller.clerkId,
+    studentClerkId,
+  });
+  return rights.allowed;
+}
+
+/** Whether this tutor leads this class (admins lead every class). */
+export async function leadsClass(caller: TutorCaller, cohortId: string): Promise<boolean> {
+  if (caller.role === "admin") return true;
+  if (caller.role !== "tutor") return false;
+  const { data } = await createAdminClient()
+    .from("cohorts")
+    .select("tutor_user_id")
+    .eq("id", cohortId)
+    .maybeSingle();
+  return (data as { tutor_user_id: string | null } | null)?.tutor_user_id === caller.userId;
+}
+
+/** Whether this Private session is this tutor's (admins: every session). */
+export async function ownsBooking(
+  caller: TutorCaller,
+  bookingId: string
+): Promise<{ studentId: string; start: string; end: string; minutes: number } | null> {
+  const { data } = await createAdminClient()
+    .from("bookings")
+    .select("tutor_id, student_id, scheduled_start, scheduled_end, duration_minutes")
+    .eq("id", bookingId)
+    .maybeSingle();
+  const b = data as {
+    tutor_id: string;
+    student_id: string;
+    scheduled_start: string;
+    scheduled_end: string;
+    duration_minutes: number | null;
+  } | null;
+  if (!b) return null;
+  if (caller.role !== "admin" && b.tutor_id !== caller.userId) return null;
+  return {
+    studentId: b.student_id,
+    start: b.scheduled_start,
+    end: b.scheduled_end,
+    minutes: b.duration_minutes ?? 60,
+  };
+}

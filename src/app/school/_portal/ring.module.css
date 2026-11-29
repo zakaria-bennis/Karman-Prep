@@ -1,0 +1,103 @@
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 148px;
+  flex: none;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+
+.track,
+.fill {
+  fill: none;
+  stroke-width: 12;
+}
+
+.track {
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.fill {
+  stroke: var(--p2);
+  stroke-linecap: round;
+  stroke-dashoffset: var(--to);
+  animation: draw 1.2s 0.15s var(--out) both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--from);
+  }
+}
+
+.ring span {
+  display: grid;
+  justify-items: center;
+}
+
+.ring b {
+  font: 400 40px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.ring small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    animation: none;
+  }
+}
+
+.big {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.big .ring {
+  width: 180px;
+  height: 180px;
+}
+
+.big .ring b {
+  font-size: 56px;
+}
+
+.big p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ring[data-tone="good"] .fill {
+  stroke: #2f9e6f;
+}
+
+.ring[data-tone="warn"] .fill {
+  stroke: #e3a21a;
+}
+
+.ring[data-tone="bad"] .fill {
+  stroke: #e5484d;
+}
+
+.ring span {
+  gap: 6px;
+}
+
+.big .ring small {
+  font-size: 14px;
+}

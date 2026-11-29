@@ -1,0 +1,534 @@
+/*
+ * The parent portal's screens. The material (glass, frost, lift, ink, the lens) and the frame come
+ * from the student portal (shell.module.css on the wrapper, library.module.css for the glass pieces,
+ * the level colours and the sliding pills); this file lays out the parent's pages on them.
+ * One inset (--pad, 12), corners 16 outside and 10 inside, text 13, 16 and 20, the serif for the one
+ * large number on a piece. Meaning is a soft tint across a whole piece, never a coloured edge.
+ */
+.portal {
+  --pad: 12px;
+  --r-piece: 16px;
+  --go: #0a5a43;
+  --on-go: #fffdf8;
+  --good: rgb(47 158 111 / 0.16);
+  --warn: rgb(227 162 26 / 0.18);
+  --bad: rgb(200 60 70 / 0.16);
+  --up: #0a7a52;
+  --down: #b3261e;
+  --ruby: #b3261e;
+  --soft: rgb(29 26 34 / 0.7);
+  --track: rgb(29 26 34 / 0.12);
+  --amber: #8a5f00;
+  --near: #2449b8;
+  --sheet: rgb(255 251 244 / 0.84);
+}
+
+.portal[data-mode="dark"] {
+  --go: #8fe6c3;
+  --on-go: #0d241c;
+  --good: rgb(120 230 190 / 0.13);
+  --warn: rgb(231 207 154 / 0.16);
+  --bad: rgb(255 120 120 / 0.14);
+  --up: #8fe6c3;
+  --down: #ff9d92;
+  --ruby: #ff9d92;
+  --soft: rgb(246 241 231 / 0.74);
+  --track: rgb(255 255 255 / 0.14);
+  --amber: #e7cf9a;
+  --near: #e7cf9a;
+  --sheet: rgb(20 22 42 / 0.86);
+}
+
+.portal h2,
+.portal p,
+.portal ul,
+.portal ol,
+.portal figure,
+.portal blockquote {
+  margin: 0;
+}
+
+.portal ul,
+.portal ol {
+  padding: 0;
+  list-style: none;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- the frame: the phone's bar holds its items in a row of equal shares ---- */
+.items li[data-item] {
+  position: relative;
+}
+
+@media not ((min-width: 960px) and (hover: hover)) {
+  .items {
+    display: flex;
+  }
+
+  .items li[data-item] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.face,
+.faceLetter {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1.5px var(--glass-edge);
+  font: 600 14px/1 var(--font-sans);
+}
+
+.faceLetter {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+
+.main {
+  font-size: 16px;
+}
+
+.main[data-pending] .page {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.whose {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  font-size: 13px;
+}
+
+.page {
+  display: grid;
+  gap: var(--pad);
+  width: 100%;
+  max-width: 1120px;
+}
+
+/* ---- the child switch: Home's title, one tray with a sliding lens ---- */
+.switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.portal .switchItem {
+  position: relative;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font: 700 18px/1 var(--font-sans);
+  white-space: nowrap;
+  opacity: 0.7;
+  transition: opacity 0.2s var(--out);
+}
+
+.portal .switchItem[aria-selected="true"] {
+  opacity: 1;
+}
+
+.switchItem span {
+  position: relative;
+}
+
+.switchLens {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+}
+
+/* ---- pieces of glass ---- */
+.piece {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: calc(var(--pad) + 4px);
+  min-width: 0;
+}
+
+.piece[data-tint="good"] {
+  background: linear-gradient(var(--good), var(--good)), var(--glass);
+}
+
+.piece[data-tint="warn"] {
+  background: linear-gradient(var(--warn), var(--warn)), var(--glass);
+}
+
+.piece[data-tint="bad"] {
+  background: linear-gradient(var(--bad), var(--bad)), var(--glass);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.head h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--soft);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.small a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.small[data-bad] {
+  color: var(--ruby);
+}
+
+.lead {
+  font-weight: 500;
+  line-height: 1.5;
+  max-width: 46ch;
+}
+
+.big {
+  font: 400 40px/1 var(--font-serif);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.big small {
+  font: 500 15px/1 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--soft);
+}
+
+.portal .more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s var(--out);
+}
+
+.more svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s var(--out);
+}
+
+@media (hover: hover) {
+  .portal .more:hover {
+    background: var(--hover);
+  }
+
+  .more:hover svg {
+    transform: translateX(2px);
+  }
+}
+
+/* the one green button of a piece (the student portal's --go), and the quiet one beside it */
+.portal .go {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--go);
+  color: var(--on-go);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 0.15s var(--out),
+    opacity 0.2s;
+}
+
+.portal .go:active {
+  transform: scale(0.96);
+}
+
+.portal .go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.portal .goBig {
+  min-height: 52px;
+  padding: 0 26px;
+  font-size: 17px;
+}
+
+.portal .quiet {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.portal .quiet[data-tone="ruby"] {
+  color: var(--ruby);
+}
+
+.portal .glassBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.15s var(--out);
+}
+
+.portal .glassBtn:active {
+  transform: scale(0.95);
+}
+
+.portal .glassBtn[data-tone="ruby"] {
+  color: var(--ruby);
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font: 600 17px/1 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+
+.input::placeholder {
+  color: var(--soft);
+  opacity: 0.7;
+}
+
+/* a smooth bar out of a whole */
+.bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--go);
+  transform-origin: left;
+  transition: transform 0.9s var(--out);
+}
+
+/* ---- Home ---- */
+.home {
+  display: grid;
+  gap: var(--pad);
+}
+
+.answer {
+  gap: 18px;
+}
+
+.verdict {
+  font: 400 44px/1.02 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+.story {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.story li {
+  max-width: 52ch;
+}
+
+.portal .flag {
+  justify-self: start;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-weight: 600;
+  text-align: left;
+}
+
+.answerText {
+  display: grid;
+  align-content: start;
+}
+
+.answerSide {
+  display: grid;
+  gap: 8px;
+  align-content: end;
+}
+
+.seven {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  height: 108px;
+}
+
+.sevenDay {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sevenDay b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.sevenTrack {
+  position: relative;
+  width: 100%;
+  max-width: 26px;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.sevenTrack i {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--go);
+  transform-origin: bottom;
+}
+
+.sevenTrack i[data-zero] {
+  opacity: 0;
+}
+
+.score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 400 52px/1 var(--font-serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.score small {
+  font: 700 15px/1 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--down);
+}
+
+.score small[data-up] {
+  color: var(--up);
+}
+
+.quote {
+  display: grid;
+  gap: 8px;
+}
+
+.quote p {
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.quote footer {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.portal .dayLink {
+  justify-self: start;
+  margin-top: 10px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
