@@ -224,7 +224,7 @@ describe("a bank payment that failed", () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue({
       ...paid(),
       payment_status: "unpaid",
-      subscription: { ...paid().subscription, status: "canceled" },
+      subscription: { ...(paid().subscription as unknown as object), status: "canceled" },
     });
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "failed" });
   });
