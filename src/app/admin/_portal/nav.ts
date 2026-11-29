@@ -48,6 +48,9 @@ const PLACE_OF: Array<[string, AdminPlace]> = [
   ["/admin/curriculum", "questions"],
   ["/admin/pdf-pipeline", "questions"],
   ["/admin/claims", "claims"],
+  ["/admin/scholarship", "claims"],
+  ["/admin/crm", "leads"],
+  ["/admin/messages", "leads"],
   ["/admin/leads", "leads"],
   ["/admin/settings", "settings"],
   ["/admin/jobs", "settings"],
@@ -69,6 +72,9 @@ const TITLES: Array<[string, string]> = [
   ["/admin/curriculum", "Curriculum"],
   ["/admin/pdf-pipeline", "Imports"],
   ["/admin/jobs", "Jobs"],
+  ["/admin/scholarship", "Claim"],
+  ["/admin/crm", "Contact"],
+  ["/admin/messages", "Conversation"],
   ["/admin/moderation", "Moderation"],
 ];
 
@@ -89,6 +95,9 @@ const WORKSHOP = [
   "/admin/pdf-pipeline",
   "/admin/jobs",
   "/admin/moderation",
+  "/admin/scholarship",
+  "/admin/crm",
+  "/admin/messages",
 ];
 
 export function isWorkshop(pathname: string): boolean {

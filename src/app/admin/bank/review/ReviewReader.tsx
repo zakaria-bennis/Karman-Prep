@@ -1,0 +1,444 @@
+"use client";
+
+// The review queue's reader: generated questions one after another in the student's own quiz screen
+// (QuizShell, as /dev/eval-question uses it), with a small piece of glass beside it for his decision.
+// Answer a question as a student would to see its explanation, or press Show answer.
+//   1 approve   2 needs fixing   3 reject   N note   U undo   arrows: previous and next question
+// On a phone the card can be swiped: right approves, left rejects.
+import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { modeFor } from "@/lib/quiz/mode";
+import { useStill } from "@/lib/painting/useStill";
+import { buzz, ping, rustle, tick } from "@/app/dashboard/student/_portal/sound";
+import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import ui from "../../_portal/admin.module.css";
+import rv from "./review.module.css";
+import { decideGenerated, undoDecision } from "./actions";
+
+type Verdict = "approved" | "rejected" | "needs_fixing";
+type Item = { question: StudentQuizQuestion; review: StudentQuizReview; level: number | null };
+
+const WORD: Record<Verdict, string> = {
+  approved: "Approved",
+  needs_fixing: "Needs fixing",
+  rejected: "Rejected",
+};
+
+const same = (a: string, b: string) =>
+  a.trim().toLowerCase().replace(/\s+/g, "") === b.trim().toLowerCase().replace(/\s+/g, "");
+
+export default function ReviewReader({
+  skill,
+  level,
+  byLevel,
+  items,
+  progress,
+  batch,
+}: {
+  skill: { id: string; name: string; section: string };
+  level: number | null;
+  byLevel: number[];
+  items: Item[];
+  progress: { reviewed: number; total: number };
+  batch: number;
+}) {
+  const router = useRouter();
+  const still = useStill();
+  const [index, setIndex] = useState(0);
+  const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
+  const [decided, setDecided] = useState<Record<string, Verdict>>({});
+  const [last, setLast] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [noting, setNoting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const mode = useMemo(() => modeFor("skill", { hasTutor: false }), []);
+  const questions = useMemo(() => items.map((i) => i.question), [items]);
+  const q = items[index];
+  const doneCount = Object.keys(decided).length;
+  const allDone = items.length > 0 && doneCount >= items.length;
+
+  /* the quiz has the whole screen: the admin menu steps away, as it does for a student */
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-quiz-up", "");
+    return () => root.removeAttribute("data-quiz-up");
+  }, []);
+
+  useEffect(() => {
+    setNote("");
+    setNoting(false);
+    setError(null);
+  }, [index]);
+
+  const nextOpen = useCallback(
+    (from: number, done: Record<string, Verdict>) => {
+      for (let k = 1; k <= items.length; k++) {
+        const i = (from + k) % items.length;
+        if (!done[items[i].question.id]) return i;
+      }
+      return from;
+    },
+    [items]
+  );
+
+  const decide = useCallback(
+    (verdict: Verdict) => {
+      if (!q || pending) return;
+      if (verdict === "needs_fixing" && !note.trim()) {
+        setNoting(true);
+        setError("Say what needs fixing, then press it again.");
+        window.setTimeout(() => noteRef.current?.focus(), 30);
+        return;
+      }
+      const id = q.question.id;
+      start(async () => {
+        const r = await decideGenerated({
+          questionId: id,
+          verdict,
+          note: note.trim() || undefined,
+          skillId: skill.id,
+        });
+        if (!r.ok) {
+          setError(r.error);
+          buzz(20);
+          return;
+        }
+        if (verdict === "approved") ping();
+        else rustle();
+        const done = { ...decided, [id]: verdict };
+        setDecided(done);
+        setLast(id);
+        setIndex((i) => nextOpen(i, done));
+      });
+    },
+    [q, pending, note, skill.id, decided, nextOpen]
+  );
+
+  const undo = useCallback(() => {
+    if (!last || pending) return;
+    const id = last;
+    start(async () => {
+      const r = await undoDecision({ questionId: id });
+      if (!r.ok) return setError(r.error);
+      tick();
+      setDecided((d) => {
+        const n = { ...d };
+        delete n[id];
+        return n;
+      });
+      setIndex(items.findIndex((i) => i.question.id === id));
+      setLast(null);
+    });
+  }, [last, pending, items]);
+
+  const reveal = useCallback(() => {
+    if (!q) return;
+    setReviews((r) => ({
+      ...r,
+      [q.question.id]: { ...q.review, isCorrect: true, studentAnswer: q.review.correct_answer },
+    }));
+  }, [q]);
+
+  /* keys: digits decide; they run before the quiz's own keys (capture), and never while typing */
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) {
+        if (e.key === "Escape") (t as HTMLElement).blur();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const act = {
+        "1": () => decide("approved"),
+        "2": () => decide("needs_fixing"),
+        "3": () => decide("rejected"),
+      }[e.key];
+      if (act) {
+        e.preventDefault();
+        e.stopPropagation();
+        return act();
+      }
+      if (e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        e.stopPropagation();
+        setNoting(true);
+        window.setTimeout(() => noteRef.current?.focus(), 30);
+      }
+      if (e.key.toLowerCase() === "u") {
+        e.preventDefault();
+        e.stopPropagation();
+        undo();
+      }
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [decide, undo]);
+
+  /* the card follows a finger sideways; let go far enough and it decides */
+  const x = useMotionValue(0);
+  const tilt = useTransform(x, [-160, 0, 160], [-6, 0, 6]);
+  const green = useTransform(x, [0, 140], [0, 1]);
+  const red = useTransform(x, [-140, 0], [1, 0]);
+
+  const levelHref = (l: number | null) =>
+    `/admin/bank/review?skill=${skill.id}${l ? `&level=${l}` : ""}`;
+
+  if (items.length === 0) {
+    return (
+      <div className={ui.stack}>
+        <section className={ui.glass}>
+          <div className={ui.head}>
+            <h2>{skill.name}</h2>
+            <Link href="/admin/bank/review">All skills</Link>
+          </div>
+          <LevelChoice level={level} byLevel={byLevel} href={levelHref} />
+          <div className={ui.empty}>
+            <b>Nothing left to read here</b>
+            <span>
+              Every generated question {level ? `at level ${level} ` : ""}in this skill has your
+              decision.
+            </span>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <QuizShell
+        mode={mode}
+        questions={questions}
+        total={questions.length}
+        attemptKey={`admin-review-${skill.id}-${level ?? "all"}-${items[0].question.id}`}
+        index={index}
+        section={skill.section === "Math" ? "Math" : "Reading and Writing"}
+        topic={skill.name}
+        reviews={reviews}
+        hasCalculator={skill.section === "Math"}
+        generated={Object.fromEntries(questions.map((qq) => [qq.id, true as const]))}
+        onNavigate={(i) => setIndex(Math.max(0, Math.min(items.length - 1, i)))}
+        onSubmit={(id, answer) => {
+          const it = items.find((i) => i.question.id === id);
+          if (!it) return;
+          setReviews((r) => ({
+            ...r,
+            [id]: {
+              ...it.review,
+              studentAnswer: answer,
+              isCorrect: same(answer, it.review.correct_answer ?? ""),
+            },
+          }));
+        }}
+        onExit={() => router.push("/admin/bank/review")}
+        onFinish={() => {}}
+      />
+      <AnimatePresence mode="wait">
+        <motion.aside
+          key={allDone ? "done" : q?.question.id}
+          className={rv.card}
+          aria-label="Your decision"
+          style={allDone ? undefined : { x, rotate: tilt }}
+          drag={allDone || still ? false : "x"}
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.6}
+          dragSnapToOrigin
+          onDragEnd={(_, info) => {
+            if (info.offset.x > 120) decide("approved");
+            else if (info.offset.x < -120) decide("rejected");
+          }}
+          initial={still ? false : { opacity: 0, y: 18, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -10, transition: { duration: 0.12 } }}
+          transition={still ? STILL : POP}
+        >
+          {!allDone && (
+            <>
+              <motion.span
+                className={rv.wash}
+                data-tone="good"
+                style={{ opacity: green }}
+                aria-hidden="true"
+              />
+              <motion.span
+                className={rv.wash}
+                data-tone="bad"
+                style={{ opacity: red }}
+                aria-hidden="true"
+              />
+            </>
+          )}
+          <div className={rv.top}>
+            <div className={rv.where}>
+              <b>{skill.name}</b>
+              <small>
+                {allDone
+                  ? `${doneCount} decided`
+                  : `${Math.min(doneCount + 1, items.length)} of ${items.length} here`}
+                {q?.level ? `, level ${q.level}` : ""}
+              </small>
+            </div>
+            <LevelChoice level={level} byLevel={byLevel} href={levelHref} compact />
+          </div>
+          <div
+            className={rv.track}
+            role="img"
+            aria-label={`${progress.reviewed + doneCount} of ${progress.total} read in this skill`}
+          >
+            <i
+              style={{
+                width: `${progress.total ? Math.min(1, (progress.reviewed + doneCount) / progress.total) * 100 : 0}%`,
+              }}
+            />
+          </div>
+          {allDone ? (
+            <div className={rv.done}>
+              <b>Set done</b>
+              <span>
+                {Object.values(decided).filter((v) => v === "approved").length} approved,{" "}
+                {Object.values(decided).filter((v) => v === "needs_fixing").length} to fix,{" "}
+                {Object.values(decided).filter((v) => v === "rejected").length} rejected.
+              </span>
+              <div className={ui.actions}>
+                <button
+                  type="button"
+                  className={ui.btn}
+                  data-kind="main"
+                  onClick={() => router.refresh()}
+                >
+                  Next {batch}
+                </button>
+                <Link className={ui.btn} href="/admin/bank/review">
+                  All skills
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <>
+              {q && decided[q.question.id] && (
+                <p className={rv.was}>{WORD[decided[q.question.id]]}. Pick again to change it.</p>
+              )}
+              {(noting || note) && (
+                <textarea
+                  ref={noteRef}
+                  className={ui.textarea}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="What is wrong, or what to fix"
+                  aria-label="Note"
+                  rows={2}
+                  maxLength={2000}
+                />
+              )}
+              {error && (
+                <p className={ui.error} role="alert">
+                  {error}
+                </p>
+              )}
+              <div className={rv.choices}>
+                <button
+                  type="button"
+                  className={rv.choice}
+                  data-tone="bad"
+                  disabled={pending}
+                  onClick={() => decide("rejected")}
+                >
+                  Reject <kbd>3</kbd>
+                </button>
+                <button
+                  type="button"
+                  className={rv.choice}
+                  data-tone="warn"
+                  disabled={pending}
+                  onClick={() => decide("needs_fixing")}
+                >
+                  Fix <kbd>2</kbd>
+                </button>
+                <button
+                  type="button"
+                  className={rv.choice}
+                  data-tone="good"
+                  disabled={pending}
+                  onClick={() => decide("approved")}
+                >
+                  Approve <kbd>1</kbd>
+                </button>
+              </div>
+              <div className={rv.small}>
+                {!reviews[q?.question.id ?? ""] && (
+                  <button type="button" onClick={reveal}>
+                    Show answer
+                  </button>
+                )}
+                {!noting && !note && (
+                  <button
+                    type="button"
+                    onClick={() => (
+                      setNoting(true),
+                      window.setTimeout(() => noteRef.current?.focus(), 30)
+                    )}
+                  >
+                    Add a note
+                  </button>
+                )}
+                {last && (
+                  <button type="button" onClick={undo} disabled={pending}>
+                    Undo
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </motion.aside>
+      </AnimatePresence>
+    </>
+  );
+}
+
+function LevelChoice({
+  level,
+  byLevel,
+  href,
+  compact,
+}: {
+  level: number | null;
+  byLevel: number[];
+  href: (l: number | null) => string;
+  compact?: boolean;
+}) {
+  const router = useRouter();
+  if (compact)
+    return (
+      <select
+        className={rv.level}
+        value={level ?? ""}
+        onChange={(e) => router.push(href(e.target.value ? Number(e.target.value) : null))}
+        aria-label="Level"
+      >
+        <option value="">All levels</option>
+        {byLevel.map((n, i) => (
+          <option key={i} value={i + 1} disabled={n === 0}>
+            Level {i + 1} ({n.toLocaleString("en-US")})
+          </option>
+        ))}
+      </select>
+    );
+  return (
+    <nav className={ui.seg} aria-label="Level">
+      <Link href={href(null)} aria-current={level === null ? "page" : undefined}>
+        All
+      </Link>
+      {byLevel.map((n, i) => (
+        <Link key={i} href={href(i + 1)} aria-current={level === i + 1 ? "page" : undefined}>
+          Level {i + 1} <small>{n}</small>
+        </Link>
+      ))}
+    </nav>
+  );
+}

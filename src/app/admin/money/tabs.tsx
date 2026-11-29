@@ -1,0 +1,401 @@
+// Money's other tabs: the ledger (every payment, newest first), what is due, and growth over time.
+import { installmentDates, ledger } from "@/lib/admin/money/ledger";
+import { loadRevenueInput } from "@/lib/admin/money/load";
+import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
+import { loadAnalytics } from "@/lib/analytics/load";
+import { PLAN_LABEL } from "@/lib/admin/plans";
+import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { adb, DAY, fullName, rows } from "@/lib/admin/portal/db";
+import { alertKind } from "@/lib/admin/portal/today";
+import {
+  BarChart,
+  Chip,
+  Empty,
+  Figure,
+  Figures,
+  LineChart,
+  Pane,
+  Row,
+  Rows,
+  day,
+  money,
+  show,
+  ui,
+  when,
+  type Tone,
+} from "../_portal/ui";
+
+type U = {
+  id: string;
+  clerk_id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+};
+
+async function namesByClerk(clerkIds: string[]): Promise<Map<string, U>> {
+  const ids = [...new Set(clerkIds)].filter(Boolean);
+  const out = new Map<string, U>();
+  for (let i = 0; i < ids.length; i += 200)
+    for (const u of await rows<U>(
+      adb()
+        .from("users")
+        .select("id, clerk_id, first_name, last_name, email")
+        .in("clerk_id", ids.slice(i, i + 200))
+    ))
+      out.set(u.clerk_id, u);
+  return out;
+}
+
+const planWord = (id: string) => PLAN_LABEL[id as keyof typeof PLAN_LABEL] ?? id;
+const KIND: Record<string, string> = {
+  renewal: "Renewal",
+  one_time: "Purchase",
+  deposit: "Deposit",
+  installment: "Installment",
+  booked: "Purchase",
+};
+const ALERT: Record<string, [string, Tone]> = {
+  sale: ["Sale", "good"],
+  installment: ["Paid", "good"],
+  refund: ["Refund", "warn"],
+  failed: ["Failed", "bad"],
+};
+
+export async function Ledger({ now }: { now: number }) {
+  const input = await loadRevenueInput(now);
+  const charges = ledger(input.subs, input.purchases, now)
+    .filter((c) => c.at > now - 180 * DAY)
+    .reverse()
+    .slice(0, 150);
+  const [names, alerts] = await Promise.all([
+    namesByClerk(charges.map((c) => c.userId)),
+    rows<{ event_type: string; received_at: string; raw_payload: { subject?: string } | null }>(
+      adb()
+        .from("webhook_events")
+        .select("event_type, received_at, raw_payload")
+        .eq("source", "billing-alert")
+        .order("received_at", { ascending: false })
+        .limit(40)
+    ),
+  ]);
+  const refunds = input.refunds.filter((r) => Date.parse(r.issuedAt) > now - 180 * DAY);
+  return (
+    <>
+      <Pane title="Alerts">
+        {alerts.length === 0 ? (
+          <Empty title="No alerts yet">
+            Each sale, refund and failed payment Stripe tells us about shows here, as in the emails.
+          </Empty>
+        ) : (
+          <Rows label="Payment alerts">
+            {alerts.map((a, i) => {
+              const subject = a.raw_payload?.subject ?? a.event_type;
+              const [word, tone] = ALERT[alertKind(a.event_type, subject)] ?? [
+                "Payment",
+                undefined,
+              ];
+              return (
+                <Row
+                  key={i}
+                  lead={<Chip tone={tone}>{word}</Chip>}
+                  title={subject.replace(/^[A-Z ]+:\s*/, "")}
+                  end={<span className={ui.note}>{when(a.received_at, now)}</span>}
+                />
+              );
+            })}
+          </Rows>
+        )}
+      </Pane>
+      <Pane title="Payments">
+        {charges.length === 0 ? (
+          <Empty title="No payments in six months">
+            Purchases and renewals are listed here, newest first.
+          </Empty>
+        ) : (
+          <Rows label="Payments, newest first">
+            {charges.map((c, i) => {
+              const u = names.get(c.userId);
+              return (
+                <Row
+                  key={i}
+                  href={u ? `/admin/people/${u.id}` : undefined}
+                  title={u ? fullName(u) : "Someone"}
+                  detail={`${planWord(c.planId)}, ${KIND[c.kind] ?? c.kind}, ${day(new Date(c.at).toISOString())}`}
+                  end={money(c.amount)}
+                />
+              );
+            })}
+          </Rows>
+        )}
+      </Pane>
+      {refunds.length > 0 && (
+        <Pane title="Refunds">
+          <Rows label="Refunds">
+            {refunds.map((r, i) => (
+              <Row
+                key={i}
+                tone="warn"
+                title={r.reason ?? "Refund"}
+                detail={day(r.issuedAt)}
+                end={`−${money(r.amountCents / 100)}`}
+              />
+            ))}
+          </Rows>
+        </Pane>
+      )}
+    </>
+  );
+}
+
+export async function Due({ now }: { now: number }) {
+  const input = await loadRevenueInput(now);
+  const subs = await rows<{
+    user_id: string;
+    plan_id: string | null;
+    billing_term: string | null;
+    current_period_end: string | null;
+    status: string;
+  }>(
+    adb()
+      .from("subscriptions")
+      .select("user_id, plan_id, billing_term, current_period_end, status")
+      .in("status", ["active", "past_due", "trialing"])
+      .gte("current_period_end", new Date(now).toISOString())
+      .lte("current_period_end", new Date(now + 30 * DAY).toISOString())
+      .order("current_period_end")
+  );
+  const installments: Array<{ userId: string; at: number }> = [];
+  for (const p of input.purchases)
+    if (p.planId === "cohort" && p.payment === "installments")
+      for (const d of installmentDates(Date.parse(p.createdAt)))
+        if (d >= now && d <= now + 60 * DAY) installments.push({ userId: p.userId, at: d });
+  installments.sort((a, b) => a.at - b.at);
+  const late = input.subs.filter((s) => s.status === "past_due");
+  const names = await namesByClerk([
+    ...subs.map((s) => s.user_id),
+    ...installments.map((i) => i.userId),
+    ...late.map((s) => s.userId),
+  ]);
+  const subTotal = subs.reduce(
+    (t, s) =>
+      t +
+      (s.plan_id && isRenewingPlan(s.plan_id)
+        ? paymentFor(s.plan_id, s.billing_term ?? "month")
+        : 0),
+    0
+  );
+  const instTotal = installments.length * MARCH_PROGRAM.installments.amount;
+  const person = (clerk: string) => names.get(clerk);
+  return (
+    <>
+      <Pane label="Due">
+        <Figures n={3}>
+          <Figure label="Renewals, 30 days" value={show(subs.length)} note={money(subTotal)} />
+          <Figure
+            label="Installments, 60 days"
+            value={show(installments.length)}
+            note={money(instTotal)}
+          />
+          <Figure
+            label="Behind on payment"
+            value={show(late.length)}
+            tone={late.length ? "bad" : undefined}
+          />
+        </Figures>
+      </Pane>
+      {late.length > 0 && (
+        <Pane title="Behind" tone="bad">
+          <Rows label="Behind on payment">
+            {late.map((s, i) => {
+              const u = person(s.userId);
+              return (
+                <Row
+                  key={i}
+                  href={u ? `/admin/people/${u.id}` : undefined}
+                  title={s.name ?? (u ? fullName(u) : "Someone")}
+                  detail={`${planWord(s.planId)}, card failed`}
+                  end={<Chip tone="bad">Past due</Chip>}
+                />
+              );
+            })}
+          </Rows>
+        </Pane>
+      )}
+      <Pane title="Renewals">
+        {subs.length === 0 ? (
+          <Empty title="None in the next 30 days">
+            Practice, Pro and affiliate renewals show here before they charge.
+          </Empty>
+        ) : (
+          <Rows label="Renewals">
+            {subs.map((s, i) => {
+              const u = person(s.user_id);
+              return (
+                <Row
+                  key={i}
+                  href={u ? `/admin/people/${u.id}` : undefined}
+                  title={u ? fullName(u) : "Someone"}
+                  detail={`${planWord(s.plan_id ?? "")}, ${s.billing_term === "quarter" ? "every 3 months" : "monthly"}`}
+                  end={
+                    <>
+                      <span className={ui.note}>{day(s.current_period_end)}</span>
+                      {s.plan_id && isRenewingPlan(s.plan_id)
+                        ? money(paymentFor(s.plan_id, s.billing_term ?? "month"))
+                        : ""}
+                    </>
+                  }
+                />
+              );
+            })}
+          </Rows>
+        )}
+      </Pane>
+      <Pane title="Installments">
+        {installments.length === 0 ? (
+          <Empty title="None coming">
+            Cohort seats paid in installments list each payment here.
+          </Empty>
+        ) : (
+          <Rows label="Installments">
+            {installments.map((it, i) => {
+              const u = person(it.userId);
+              return (
+                <Row
+                  key={i}
+                  href={u ? `/admin/people/${u.id}` : undefined}
+                  title={u ? fullName(u) : "Someone"}
+                  detail={day(new Date(it.at).toISOString())}
+                  end={money(MARCH_PROGRAM.installments.amount)}
+                />
+              );
+            })}
+          </Rows>
+        )}
+      </Pane>
+    </>
+  );
+}
+
+export async function Growth({ now }: { now: number }) {
+  const since = new Date(now - 84 * DAY).toISOString();
+  const [users, answers, analytics] = await Promise.all([
+    rows<{ created_at: string; role: string }>(
+      adb().from("users").select("created_at, role").gte("created_at", since).limit(20_000)
+    ),
+    rows<{ answered_at: string }>(
+      adb()
+        .from("question_responses")
+        .select("answered_at")
+        .gte("answered_at", new Date(now - 30 * DAY).toISOString())
+        .limit(50_000)
+    ),
+    loadAnalytics(30, false, new Date(now)).catch(() => null),
+  ]);
+  const weeks = Array.from({ length: 12 }, (_, i) => {
+    const end = now - (11 - i) * 7 * DAY;
+    const start = end - 7 * DAY;
+    const label = new Date(start).toLocaleDateString("en-US", {
+      timeZone: "America/Chicago",
+      month: "short",
+      day: "numeric",
+    });
+    return {
+      label,
+      value: users.filter((u) => {
+        const t = Date.parse(u.created_at);
+        return t > start && t <= end && u.role === "student";
+      }).length,
+    };
+  });
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const t = now - (29 - i) * DAY;
+    const key = new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+    return {
+      label: new Date(t).toLocaleDateString("en-US", {
+        timeZone: "America/Chicago",
+        month: "short",
+        day: "numeric",
+      }),
+      value: answers.filter(
+        (a) =>
+          new Date(a.answered_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }) ===
+          key
+      ).length,
+    };
+  });
+  const active = analytics?.daily ?? [];
+  return (
+    <>
+      <Pane label="Growth">
+        <Figures n={4}>
+          <Figure
+            label="New students"
+            value={show(weeks.reduce((t, w) => t + w.value, 0))}
+            note="Last 12 weeks"
+          />
+          <Figure label="Answers" value={show(answers.length)} note="Last 30 days" />
+          <Figure
+            label="Active students"
+            value={show(analytics?.totals.students ?? null)}
+            note="Last 30 days"
+          />
+          <Figure
+            label="Site visitors"
+            value={show(analytics?.totals.visitors ?? null)}
+            note="Last 30 days"
+          />
+        </Figures>
+      </Pane>
+      <div className={ui.cols} data-even="">
+        <Pane title="Sign-ups">
+          <BarChart bars={weeks} label="New students each week" />
+        </Pane>
+        <Pane title="Practice">
+          <BarChart bars={days} label="Questions answered each day" />
+        </Pane>
+      </div>
+      <div className={ui.cols} data-even="">
+        <Pane title="Active">
+          {active.length === 0 ? (
+            <Empty title="No visits counted yet">
+              Students active each day show here once the portal records visits.
+            </Empty>
+          ) : (
+            <LineChart
+              points={active.map((d) => ({ label: day(d.day), value: d.students }))}
+              label="Students active each day"
+            />
+          )}
+        </Pane>
+        <Pane title="Funnel">
+          {!analytics || analytics.funnel.length === 0 ? (
+            <Empty title="No visitors counted yet">
+              From the first visit to a paid plan, step by step.
+            </Empty>
+          ) : (
+            <Rows label="Sign-up funnel">
+              {analytics.funnel.map((f) => (
+                <Row key={f.key} title={f.label} end={show(f.reached)} />
+              ))}
+            </Rows>
+          )}
+        </Pane>
+      </div>
+      {analytics && analytics.features.length > 0 && (
+        <Pane title="Time spent">
+          <Rows label="Minutes by feature">
+            {analytics.features.slice(0, 8).map((f) => (
+              <Row
+                key={f.feature}
+                title={f.feature}
+                detail={`${f.people} people`}
+                end={`${Math.round(f.minutes)} min`}
+              />
+            ))}
+          </Rows>
+        </Pane>
+      )}
+    </>
+  );
+}

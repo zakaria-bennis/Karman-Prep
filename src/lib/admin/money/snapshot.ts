@@ -1,5 +1,5 @@
 // One revenue_snapshots row: MRR (renewing plans at monthly value), active subscribers and each
-// plan's line. Taken by the "Snapshot now" button on /admin/revenue and every night by the daily
+// plan's line. Taken by the "Save today" button on /admin/money and every night by the daily
 // cron (api/cron/sync-sat-dates, the Worker's "0 6 * * *" trigger), so the MRR history fills in.
 import type { createAdminClient } from "@/lib/supabase/server";
 import { isOneTimePlan, planBreakdown, renewingMrr } from "./economics";

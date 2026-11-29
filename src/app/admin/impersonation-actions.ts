@@ -97,5 +97,5 @@ export async function actionClearImpersonation() {
   const store = await cookies();
   store.delete(IMPERSONATE_COOKIE);
   store.delete(IMPERSONATE_USER_COOKIE);
-  redirect("/admin/users");
+  redirect("/admin/people");
 }
