@@ -213,3 +213,18 @@ Every alert ends with the buyer's name, email, phone and whether the account is 
 - "Every plan" (heading) / "Fits you best" / "Close"
 - "Back to my plan" (after a call is booked in the pop-up)
 - The call pop-up's heading is the call page's "Schedule a free call."
+
+## 8. Email to the family when a bank payment fails
+
+- Subject and heading: "Your bank payment didn't go through"
+- Preview line: "Nothing was charged. You can pay another way."
+- "Hi {first name},"
+- "The bank payment of {amount} for {what} didn't go through, so nothing was charged."
+- Practice or Pro only: "Your {plan} plan was open while your bank sent the money. It's paused until the
+  payment is made."
+- "You can choose another way to pay here. It takes a minute."
+- Button: "Choose another way to pay"
+- "Questions? Reply to this email. A person answers."
+- On the payment page afterward: "Your bank payment didn't go through, so nothing was charged. Choose a way
+  to pay again."
+- The footer of every Karman email now reads "Karman Prep" (it was "Karman", a dot, "SAT Tutoring").
