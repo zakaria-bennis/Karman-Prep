@@ -71,9 +71,9 @@ export function cardsFor(view: ClassView, now: Date): StudentCard[] {
       firstName: st.firstName,
       need: st.need,
       line: st.stuck
-        ? `Stuck on ${st.stuck.name}`
+        ? st.stuck.name
         : st.need === "new"
-          ? "Joined, not started yet"
+          ? "Not started"
           : `Practiced ${agoIn(st.lastPracticedAt, now)}`,
       week: st.week,
       percent: st.percent,

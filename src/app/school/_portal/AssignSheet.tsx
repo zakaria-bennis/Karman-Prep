@@ -7,6 +7,7 @@
 import { useMemo, useState } from "react";
 import { assignWork } from "../actions";
 import Sheet from "./Sheet";
+import { celebrate } from "./Celebrate";
 import { useAct } from "./useAct";
 import s from "./school.module.css";
 import a from "./assign.module.css";
@@ -110,7 +111,11 @@ export default function AssignSheet({
           targetId: target,
           dueOn,
         }),
-      (r) => r.ok && onClose()
+      (r) => {
+        if (!r.ok) return;
+        celebrate();
+        onClose();
+      }
     );
 
   return (

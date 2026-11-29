@@ -25,7 +25,7 @@ export default async function TeachersPage() {
   return (
     <div className={s.page}>
       <Head title="Teachers" back={{ href: "/school/overview", label: "School" }} />
-      <div className={s.cols}>
+      <div className={s.duo}>
         <div className={s.stack}>
           <section className={s.glass}>
             <h2>

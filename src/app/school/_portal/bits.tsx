@@ -37,18 +37,6 @@ export function Head({
   );
 }
 
-export function Stat({ value, unit, label }: { value: ReactNode; unit?: string; label: string }) {
-  return (
-    <div className={s.stat}>
-      <b>
-        {value}
-        {unit && <small>{unit}</small>}
-      </b>
-      <span>{label}</span>
-    </div>
-  );
-}
-
 export function Who({ name, need }: { name: string; need?: Need }) {
   return (
     <span className={s.who} data-need={need} aria-hidden="true">
@@ -146,5 +134,22 @@ export function Empty({
       {children && <p>{children}</p>}
       {action}
     </div>
+  );
+}
+
+const STATUS = {
+  stuck: "Stuck",
+  idle: "Quiet",
+  new: "New",
+  steady: "On track",
+} as const;
+
+/** One colored status: green on track, amber quiet or new, red stuck. */
+export function Status({ need }: { need: Need }) {
+  return (
+    <span className={s.status} data-need={need}>
+      <i aria-hidden="true" />
+      {STATUS[need]}
+    </span>
   );
 }

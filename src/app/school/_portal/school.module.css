@@ -135,6 +135,7 @@
   width: 100%;
   max-width: 1240px;
   min-width: 0;
+  justify-self: center;
   font-size: 16px;
   animation: page 0.42s var(--out) both;
 }
@@ -287,23 +288,6 @@
   font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-}
-
-.cols {
-  display: grid;
-  gap: var(--pad);
-  min-width: 0;
-}
-
-@media (min-width: 900px) {
-  .cols {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .cols.even {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
 }
 
 .stack {
@@ -768,4 +752,163 @@ button.row:active {
   .bar i {
     animation: none;
   }
+}
+
+/* The brand is the whole word "Karman", never a lone K (the tutor portal's treatment, so every
+   portal matches): small and centered on the closed rail, as the student portal sets it when open. */
+@media (min-width: 960px) and (hover: hover) {
+  .frame nav:not([data-open]) [aria-label="Karman"] {
+    justify-content: center;
+    padding-left: 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .frame nav [aria-label="Karman"] i {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* buttons beside the page's name sit on the sky: they get the title's own glass, so they read on the
+   brightest sky */
+.head .actions .ghost {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+}
+
+/* on a phone the last piece of a page always clears the bar: the bar is 72 tall, 12 from the
+   bottom, above the home line */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .main {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px + 12px + 32px) !important;
+  }
+}
+
+/* a long title wraps rather than being cut off */
+.rowText b,
+.whereText h1 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.whereText h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- the simple layout (founder, 2026-11-30): a few equal modules, aligned top and bottom ---- */
+.trio,
+.duo {
+  display: grid;
+  gap: var(--pad);
+  align-items: stretch;
+}
+
+@media (min-width: 900px) {
+  .trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .duo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+  padding: calc(var(--pad) * 1.75);
+}
+
+/* side by side on a desktop, the modules share one height */
+@media (min-width: 900px) {
+  .module {
+    min-height: 300px;
+  }
+}
+
+.module > h2 + * {
+  margin-top: 0;
+}
+
+.moduleFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.suggest {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  flex: 1;
+  text-align: center;
+}
+
+.suggest b {
+  font: 400 30px/1.15 var(--font-serif);
+}
+
+.suggest span {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.codeSmall {
+  color: var(--ink);
+  font: 400 18px/1 var(--font-serif);
+  letter-spacing: 0.12em;
+}
+
+/* status: a colored dot and one word */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  --c: #2f9e6f;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+}
+
+.status i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.status[data-need="idle"],
+.status[data-need="new"] {
+  --c: #e3a21a;
+}
+
+.status[data-need="stuck"] {
+  --c: #e5484d;
+}
+
+.sheetHead {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.module.short {
+  min-height: 0;
 }

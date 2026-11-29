@@ -57,3 +57,47 @@
     animation: none;
   }
 }
+
+.big {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.big .ring {
+  width: 180px;
+  height: 180px;
+}
+
+.big .ring b {
+  font-size: 56px;
+}
+
+.big p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ring[data-tone="good"] .fill {
+  stroke: #2f9e6f;
+}
+
+.ring[data-tone="warn"] .fill {
+  stroke: #e3a21a;
+}
+
+.ring[data-tone="bad"] .fill {
+  stroke: #e5484d;
+}
+
+.ring span {
+  gap: 6px;
+}
+
+.big .ring small {
+  font-size: 14px;
+}

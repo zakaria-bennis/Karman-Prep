@@ -12,8 +12,9 @@ import { NudgeButton } from "../../../_portal/Buttons";
 import LiveBoard from "../../../_portal/LiveBoard";
 import { testBoard } from "../../../_portal/board";
 import { TakeOff } from "../../../_portal/TakeOff";
-import { Bar, Head, Stat, Who } from "../../../_portal/bits";
-import { agoIn, due, today } from "../../../_portal/dates";
+import { BigRing } from "../../../_portal/BigRing";
+import { Head, Who } from "../../../_portal/bits";
+import { agoIn, due } from "../../../_portal/dates";
 import s from "../../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "Homework" };
@@ -48,7 +49,6 @@ export default async function AssignmentPage({
   const waiting = view.students.filter((p) => !p.done[a.id]);
   const gap = now.getTime() - 20 * 3600_000;
   const nudgeable = waiting.filter((p) => !p.nudgedAt || Date.parse(p.nudgedAt) < gap);
-  const late = a.due_on < today(now);
   const test = a.kind === "full_length_test";
 
   return (
@@ -65,26 +65,12 @@ export default async function AssignmentPage({
         }
       />
       <section className={`${s.glass} ${s.roomy}`}>
-        <div className={s.glance}>
-          <Stat value={finished.length} unit={`of ${n}`} label="Finished" />
-          <Stat
-            value={due(a.due_on, now).replace(/^(Was due|Due) /, "")}
-            label={late ? "Was due" : "Due"}
-          />
-          <Stat value={cls.name} label="Class" />
-        </div>
-        <div style={{ marginTop: 16 }}>
-          <Bar
-            value={n ? finished.length / n : 0}
-            label={`${finished.length} of ${n} finished`}
-            late={late && waiting.length > 0}
-          />
-        </div>
+        <BigRing value={finished.length} of={n} label={`finished. ${due(a.due_on, now)}`} />
       </section>
 
       {test && n > 0 && <LiveBoard rows={testBoard(view.students, a.created_at)} />}
 
-      <div className={`${s.cols} ${s.even}`}>
+      <div className={s.duo}>
         <section className={s.glass}>
           <h2>
             Not yet <span className={s.count}>{waiting.length}</span>

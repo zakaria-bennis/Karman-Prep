@@ -28,7 +28,6 @@ export default async function ClassesPage() {
               const sub = [
                 admin ? (cls.teacherName ?? "No teacher") : null,
                 n ? `${n} ${n === 1 ? "student" : "students"}` : "No students yet",
-                `Code ${cls.joinCode}`,
               ]
                 .filter(Boolean)
                 .join(". ");
@@ -45,7 +44,7 @@ export default async function ClassesPage() {
                       )}
                     </span>
                     <span className={s.rowEnd}>
-                      {n > 0 && `${went} of ${n} this week`}
+                      {n > 0 && `${went} of ${n} practiced`}
                       <Chevron />
                     </span>
                   </Link>

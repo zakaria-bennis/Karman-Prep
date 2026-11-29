@@ -28,6 +28,7 @@ import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMo
 import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useCalm } from "./useCalm";
+import { Celebration } from "./Celebrate";
 import { SchoolIcon, type SchoolIconName } from "./icons";
 import s from "./school.module.css";
 
@@ -45,11 +46,9 @@ const TEACHER: NavItem[] = [
 const ADMIN: NavItem[] = [
   ...TEACHER,
   { href: "/school/overview", label: "School", icon: "school" },
-  { href: "/school/teachers", label: "Teachers", icon: "teachers" },
-  { href: "/school/billing", label: "Billing", icon: "billing" },
 ];
-/** A phone has room for five: the admin's Teachers and Billing open from School. */
-const ON_BAR: Record<string, boolean> = { "/school/teachers": false, "/school/billing": false };
+/** Teachers and Billing open from School, and light it. */
+const UNDER_SCHOOL = ["/school/teachers", "/school/billing"];
 
 /** Which item a path belongs to: the longest href that starts it. */
 export function navFor(path: string, items: readonly NavItem[]): NavItem | undefined {
@@ -93,12 +92,11 @@ export default function Frame({
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const items = rail ? all : all.filter((i) => ON_BAR[i.href] !== false);
-  const lit = navFor(path, all);
-  // on a phone, Teachers and Billing light School, where they open from
-  const litBar =
-    lit && items.includes(lit) ? lit : items.find((i) => i.href === "/school/overview");
-  const at = litBar ? items.indexOf(litBar) : -1;
+  const items = all;
+  const lit = UNDER_SCHOOL.some((p) => path.startsWith(p))
+    ? all.find((i) => i.href === "/school/overview")
+    : navFor(path, all);
+  const at = lit ? items.indexOf(lit) : -1;
 
   useEffect(() => setDark(readDark()), []);
   useEffect(() => {
@@ -284,6 +282,7 @@ export default function Frame({
 
           <main className={`${shell.main} ${s.main}`}>{children}</main>
 
+          <Celebration />
           <div className={s.toasts} aria-live="polite">
             <AnimatePresence initial={false}>
               {toasts.map((t) => (

@@ -9,7 +9,7 @@ export default function Loading() {
         <span className={l.title} />
       </div>
       <div className={`${s.glass} ${l.block}`} style={{ height: 120 }} />
-      <div className={s.cols}>
+      <div className={s.duo}>
         <div className={`${s.glass} ${l.block}`} style={{ height: 320 }} />
         <div className={`${s.glass} ${l.block}`} style={{ height: 220 }} />
       </div>

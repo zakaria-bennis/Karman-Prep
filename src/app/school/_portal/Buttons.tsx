@@ -7,6 +7,7 @@ import { assignWork, createClass, nudgeStudents } from "../actions";
 import AssignSheet, { type AssignClass, type DomainList } from "./AssignSheet";
 import { useToast } from "./Frame";
 import Sheet from "./Sheet";
+import { celebrate } from "./Celebrate";
 import { useAct } from "./useAct";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import s from "./school.module.css";
@@ -67,11 +68,14 @@ export function QuickAssign({
   skillId,
   name,
   dueOn,
+  label,
 }: {
   classId: string;
   skillId: string;
   name: string;
   dueOn: string;
+  /** The button's word; "Assign <skill>" when left out. */
+  label?: string;
 }) {
   const { run, pending } = useAct();
   const [done, setDone] = useState(false);
@@ -84,12 +88,15 @@ export function QuickAssign({
         run(
           () =>
             assignWork({ classIds: [classId], kind: "skill_practice", targetId: skillId, dueOn }),
-          (r) => setDone(r.ok)
+          (r) => {
+            setDone(r.ok);
+            if (r.ok) celebrate();
+          }
         )
       }
       aria-label={`Assign ${name}, due in a week`}
     >
-      {done ? "Assigned" : pending ? "Assigning" : `Assign ${name}`}
+      {done ? "Assigned" : pending ? "Assigning" : (label ?? `Assign ${name}`)}
     </button>
   );
 }

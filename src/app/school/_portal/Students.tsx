@@ -10,6 +10,7 @@ import { tick } from "@/app/dashboard/student/_portal/sound";
 import type { Need } from "@/lib/school/insights";
 import { removeStudent } from "../actions";
 import { NudgeButton } from "./Buttons";
+import { Status } from "./bits";
 import Sheet from "./Sheet";
 import { useAct } from "./useAct";
 import s from "./school.module.css";
@@ -32,12 +33,6 @@ export interface StudentCard {
   canNudge: boolean;
 }
 
-const GROUPS: { need: Need[]; title: string }[] = [
-  { need: ["stuck"], title: "Stuck" },
-  { need: ["idle", "new"], title: "Quiet this week" },
-  { need: ["steady"], title: "On track" },
-];
-
 export default function Students({
   classId,
   className,
@@ -53,48 +48,28 @@ export default function Students({
     students.some((x) => x.seatId === openFirst) ? openFirst : null
   );
   const one = students.find((x) => x.seatId === open);
+  const order = { stuck: 0, idle: 1, new: 2, steady: 3 } as const;
+  const sorted = [...students].sort((a, b) => order[a.need] - order[b.need]);
   return (
     <>
-      <div className={t.groups}>
-        {GROUPS.map((g) => {
-          const list = students.filter((x) => g.need.includes(x.need));
-          if (!list.length) return null;
-          return (
-            <div key={g.title} className={t.group}>
-              <h3>
-                {g.title} <span className={s.count}>{list.length}</span>
-              </h3>
-              <ul className={s.rows}>
-                {list.map((x) => (
-                  <li key={x.seatId}>
-                    <button
-                      type="button"
-                      className={s.row}
-                      onClick={() => (tick(), setOpen(x.seatId))}
-                      aria-haspopup="dialog"
-                    >
-                      <span className={s.who} data-need={x.need} aria-hidden="true">
-                        {x.name.slice(0, 1).toUpperCase()}
-                      </span>
-                      <span className={s.rowText}>
-                        <b>{x.name}</b>
-                        <small>{x.line}</small>
-                      </span>
-                      <span className={s.rowEnd}>
-                        {x.week.answered > 0
-                          ? `${x.week.answered} this week`
-                          : x.need === "new"
-                            ? "New"
-                            : "None this week"}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
+      <ul className={s.rows}>
+        {sorted.map((x) => (
+          <li key={x.seatId}>
+            <button
+              type="button"
+              className={`${s.row} ${s.plain}`}
+              onClick={() => (tick(), setOpen(x.seatId))}
+              aria-haspopup="dialog"
+            >
+              <span className={s.rowText}>
+                <b>{x.name}</b>
+                <small>{x.line}</small>
+              </span>
+              <Status need={x.need} />
+            </button>
+          </li>
+        ))}
+      </ul>
       <Sheet open={!!one} onClose={() => setOpen(null)} title={one?.name ?? ""} wide>
         {one && (
           <StudentSheet
