@@ -6,13 +6,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { LEVELS } from "@/components/portal-kit/levels";
 import { Seg, Sheet } from "./Bits";
 import type { Done } from "./actions";
 import { dayWord } from "./tutorData";
 import t from "./tutor.module.css";
 
 const MAX = 3;
-const LEVEL = ["Not started", "Learning", "Understanding", "Proficient"] as const;
 type When = "next" | "three" | "week";
 
 const isoDay = (d: Date) =>
@@ -101,7 +101,7 @@ export function AssignSheet({
         </span>
         <span className={t.rowText}>
           <b>{name}</b>
-          <span>{level === undefined ? domain : `${domain}, ${LEVEL[level]}`}</span>
+          <span>{level === undefined ? domain : `${domain}, ${LEVELS[level]}`}</span>
         </span>
       </button>
     );

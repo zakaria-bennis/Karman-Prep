@@ -16,6 +16,8 @@ import {
   type MissedSkill,
   type PlanItem,
 } from "@/lib/tutor-portal/brief";
+import { Marks, Meter, Pill, Stat } from "@/components/portal-kit/kit";
+import { signed } from "@/components/portal-kit/format";
 import { Empty } from "./Bits";
 import { actionSavePlan } from "./plan-actions";
 import { dateLong, dayIn } from "./tutorData";
@@ -25,11 +27,7 @@ const DOMAINS = [...new Set(SKILLS72.map((s) => s.domain))];
 
 function Change({ by }: { by: number | null }) {
   if (by === null || by === 0) return null;
-  return (
-    <span className={t.change} data-tone={by > 0 ? "good" : "warn"}>
-      {by > 0 ? `+${by}` : by}
-    </span>
-  );
+  return <Pill tone={by > 0 ? "good" : "bad"}>{signed(by)}</Pill>;
 }
 
 export function ExamTile({ exam, predicted }: { exam: ExamGlance | null; predicted: number }) {
@@ -51,22 +49,23 @@ export function ExamTile({ exam, predicted }: { exam: ExamGlance | null; predict
       ) : (
         <>
           <div className={t.total}>
-            <b>{exam.total}</b>
+            <Stat
+              hero
+              value={exam.total}
+              label={predicted > 0 ? `Predicted now ${predicted}` : ""}
+            />
             <Change by={exam.change} />
-            {predicted > 0 && <span className={t.mute}>Predicted now {predicted}</span>}
           </div>
           <div className={t.gauges}>
             {(
               [
-                ["Reading and Writing", exam.reading, "rw"],
-                ["Math", exam.math, "math"],
+                ["Reading and Writing", exam.reading],
+                ["Math", exam.math],
               ] as const
-            ).map(([name, s, tone]) => (
+            ).map(([name, s]) => (
               <div key={name} className={t.gauge}>
                 <span>{name}</span>
-                <i data-tone={tone}>
-                  <i style={{ width: `${((s.score - 200) / 600) * 100}%` }} />
-                </i>
+                <Meter value={(s.score - 200) / 600} label={`${name}: ${s.score} of 800`} />
                 <b>
                   {s.score}
                   <Change by={s.change} />
@@ -81,9 +80,11 @@ export function ExamTile({ exam, predicted }: { exam: ExamGlance | null; predict
                 {exam.costly.map((c) => (
                   <div key={c.name} className={t.gauge}>
                     <span>{c.name}</span>
-                    <i data-tone="warn">
-                      <i style={{ width: `${(c.points / exam.costly[0].points) * 100}%` }} />
-                    </i>
+                    <Meter
+                      value={c.points / exam.costly[0].points}
+                      label={`${c.name}: ${c.points} points`}
+                      tone="late"
+                    />
                     <b>{c.points} pts</b>
                   </div>
                 ))}
@@ -143,11 +144,9 @@ export function MissedTile({
                     {m.flagged > 0 ? `, ${m.flagged} flagged` : ""}
                   </span>
                 </span>
-                <i className={t.dots} aria-hidden>
-                  {Array.from({ length: Math.min(m.all, 8) }, (_, i) => (
-                    <i key={i} data-miss={i < Math.min(m.missed, 8) ? "" : undefined} />
-                  ))}
-                </i>
+                <span className={t.missedMarks}>
+                  <Marks right={m.all - m.missed} of={m.all} />
+                </span>
                 {onAdd && (
                   <button
                     type="button"

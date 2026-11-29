@@ -6,6 +6,7 @@
 // at the end of the bar, so Pay is reached from here too.
 import { useEffect, useState } from "react";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
+import { Pill } from "@/components/portal-kit/kit";
 import { Chev, Head, Seg } from "./Bits";
 import { actionAccount, type AccountState } from "./actions";
 import { AccountLinks } from "./AccountLinks";
@@ -146,9 +147,7 @@ export default function Account({
                     <b>Connected</b>
                     <span>{acct.cal.title ?? "Cal.com"}</span>
                   </span>
-                  <span className={t.tag} data-tone="good">
-                    Open for booking
-                  </span>
+                  <Pill tone="good">Open for booking</Pill>
                 </div>
               )}
             </section>

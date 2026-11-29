@@ -5,6 +5,7 @@
 // for the class, and the class's posts.
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { ClassView } from "@/lib/tutor-portal/class";
+import { Meter, Stat, Stats } from "@/components/portal-kit/kit";
 import { Empty } from "./Bits";
 import { PlanTile, usePlan } from "./BriefTiles";
 import { dayIn, useTutor } from "./tutorData";
@@ -43,9 +44,11 @@ export function ClassPlanView({
             {view.missed.map((m) => (
               <div key={m.skill} className={t.gauge}>
                 <span>{m.skill}</span>
-                <i data-tone="warn">
-                  <i style={{ width: `${(m.students / Math.max(1, size)) * 100}%` }} />
-                </i>
+                <Meter
+                  value={m.students / Math.max(1, size)}
+                  label={`${m.skill}: missed by ${m.students} of ${size}`}
+                  tone="late"
+                />
                 <b>
                   {m.students} of {size}
                 </b>
@@ -81,20 +84,11 @@ export function ClassPlanView({
               <span>1000</span>
               <span>1600</span>
             </div>
-            <div className={t.facts}>
-              <div className={t.fact} data-tone="warn">
-                <b>{view.spread.low}</b>
-                <span>lowest</span>
-              </div>
-              <div className={t.fact} data-tone="accent">
-                <b>{view.spread.mid}</b>
-                <span>middle</span>
-              </div>
-              <div className={t.fact} data-tone="good">
-                <b>{view.spread.high}</b>
-                <span>highest</span>
-              </div>
-            </div>
+            <Stats n={3}>
+              <Stat value={view.spread.low} label="lowest" tone="warn" />
+              <Stat value={view.spread.mid} label="middle" />
+              <Stat value={view.spread.high} label="highest" tone="good" />
+            </Stats>
             <ul className={t.scores}>
               {view.spread.each.map((e, i) => (
                 <li key={`${e.name}${i}`}>

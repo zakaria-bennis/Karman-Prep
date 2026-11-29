@@ -4,6 +4,7 @@
 // skill set ticks itself off once the student finishes it). Open work this tutor set can be taken
 // back.
 import { useState } from "react";
+import { Meter, Pill } from "@/components/portal-kit/kit";
 import type { HomeworkRow } from "@/lib/tutor-portal/types";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { actionCancelHomework } from "./actions";
@@ -11,7 +12,7 @@ import { dayIn } from "./tutorData";
 import t from "./tutor.module.css";
 
 const STATE = { open: "Open", late: "Late", done: "Done" } as const;
-const TONE = { open: undefined, late: "warn", done: "good" } as const;
+const TONE = { open: "calm", late: "bad", done: "good" } as const;
 
 export function HomeworkList({
   rows,
@@ -27,9 +28,7 @@ export function HomeworkList({
   const done = rows.filter((r) => r.state === "done").length;
   return (
     <>
-      <div className={t.meter} role="img" aria-label={`${done} of ${rows.length} done`}>
-        <i style={{ width: `${(done / rows.length) * 100}%` }} />
-      </div>
+      <Meter value={done / rows.length} label={`${done} of ${rows.length} done`} />
       <ul className={t.rows}>
         {rows.map((r) => (
           <li key={r.id} className={t.row} style={{ minHeight: 48 }}>
@@ -44,9 +43,7 @@ export function HomeworkList({
               </span>
             </span>
             <span className={t.rowEnd}>
-              <span className={t.tag} data-tone={TONE[r.state]}>
-                {STATE[r.state]}
-              </span>
+              <Pill tone={TONE[r.state]}>{STATE[r.state]}</Pill>
               {r.mine && r.state !== "done" && !readOnly && (
                 <button
                   type="button"

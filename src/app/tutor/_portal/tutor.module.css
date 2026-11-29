@@ -2,7 +2,8 @@
  * The tutor portal's pages, on the student portal's glass (shell.module.css sets --glass, --frost,
  * --lift, --glass-edge, --glass-shine, --lens, --hover; portal-lit.css sets --accent, --late, --good,
  * --mute). Same corners and insets as the Library: 16 outside, 10 inside, one inset of 12.
- * Meaning is a soft tint across a whole piece or the color of its words, never a colored edge.
+ * Every figure (bar, pill, big number, level square, empty state) is the shared kit's
+ * (src/components/portal-kit); the level greens and tones come from kitRoot, set in Shell.tsx.
  */
 .tutor {
   --pad: 12px;
@@ -10,23 +11,6 @@
   --r-row: 10px;
   --rw: #ff3d9a;
   --math: #2f8bff;
-  --go: #0a5a43;
-  --on-go: #fffdf8;
-  --warn: #b0451f;
-  --p1: #86d0ac;
-  --p2: #38a47b;
-  --p3: #0a5a43;
-  --sq-edge: rgb(10 70 52 / 0.55);
-}
-
-.tutor[data-mode="dark"] {
-  --go: #8fe6c3;
-  --on-go: #0d241c;
-  --warn: #ffb09f;
-  --p1: #9be0c0;
-  --p2: #45b48a;
-  --p3: #0e6f53;
-  --sq-edge: rgb(255 255 255 / 0.6);
 }
 
 .tutor h1,
@@ -139,8 +123,8 @@
   }
 }
 
-.glass h2 {
-  font: 600 17px/1.25 var(--font-sans);
+.tutor .glass h2 {
+  font: 600 20px/1.2 var(--font-sans);
   padding: 2px 4px 0;
   display: flex;
   align-items: center;
@@ -238,33 +222,6 @@ a.row:active {
   opacity: 0.5;
 }
 
-/* ---- small tags: tinted whole, no edges ---- */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 12px;
-  background: var(--lens);
-  font: 600 12px/1 var(--font-sans);
-  white-space: nowrap;
-}
-
-.tag[data-tone="warn"] {
-  background: color-mix(in srgb, var(--warn) 18%, transparent);
-  color: var(--warn);
-}
-
-.tag[data-tone="good"] {
-  background: color-mix(in srgb, var(--go) 18%, transparent);
-  color: var(--go);
-}
-
-.tag[data-tone="accent"] {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-}
-
 /* ---- buttons ---- */
 .go,
 .soft,
@@ -286,9 +243,10 @@ a.row:active {
 }
 
 .tutor .go {
+  padding: 0 20px;
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 8px 18px -10px rgb(10 14 40 / 0.6);
+  font-size: 16px;
 }
 
 .tutor .go:hover {
@@ -344,9 +302,7 @@ a.row:active {
   isolation: isolate;
   color: #fffdf8;
   background: #2b3260;
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  box-shadow: var(--lift);
   animation: settle 0.4s var(--out) both;
 }
 
@@ -389,7 +345,7 @@ a.row:active {
   pointer-events: none;
 }
 
-.over h2 {
+.tutor .over h2 {
   font: 400 30px/1.05 var(--font-serif);
   letter-spacing: -0.015em;
   text-wrap: balance;
@@ -420,29 +376,6 @@ a.row:active {
 }
 
 /* ---- the brief ---- */
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.fact {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: var(--r-row);
-  background: var(--lens);
-}
-
-.fact b {
-  font: 700 22px/1.1 var(--font-sans);
-}
-
-.fact span {
-  color: var(--mute);
-  font-size: 12px;
-  font-weight: 600;
-}
 
 .focus {
   display: grid;
@@ -498,29 +431,6 @@ a.row:active {
   font-size: 12px;
   font-weight: 700;
   margin-bottom: 2px;
-}
-
-/* ---- an empty state: what will appear here, and a first step ---- */
-.empty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 22px 12px;
-  text-align: center;
-}
-
-.empty svg {
-  opacity: 0.85;
-}
-
-.empty p {
-  max-width: 34ch;
-  color: var(--mute);
-  font-weight: 500;
-}
-
-.empty b {
-  font-size: 16px;
 }
 
 /* ---- one sliding choice ---- */
@@ -608,7 +518,7 @@ a.row:active {
   --glass: rgb(20 22 44 / 0.92);
 }
 
-.sheet h2 {
+.tutor .sheet h2 {
   font: 700 20px/1.2 var(--font-sans);
 }
 
@@ -708,7 +618,7 @@ a.row:active {
 }
 
 .error {
-  color: var(--warn);
+  color: var(--down);
   font-size: 14px;
   font-weight: 600;
 }
@@ -725,7 +635,7 @@ a.row:active {
   font-size: 18px;
 }
 
-/* ---- skills: one square for each of the 72, in its domain ---- */
+/* ---- skills: the 72 by domain (the squares are the kit's) ---- */
 .domains {
   display: grid;
   gap: 10px;
@@ -745,71 +655,6 @@ a.row:active {
 .domain b {
   font-size: 13px;
   font-weight: 600;
-}
-
-.squares {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.squares i {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
-}
-
-.squares i[data-level="0"] {
-  background: transparent;
-}
-
-.squares i[data-level="1"] {
-  background: var(--p1);
-}
-
-.squares i[data-level="2"] {
-  background: var(--p2);
-}
-
-.squares i[data-level="3"] {
-  background: var(--p3);
-}
-
-/* ---- smooth bars, never segmented ---- */
-.bars {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  align-items: end;
-  gap: 6px;
-  height: 120px;
-}
-
-.bars > div {
-  display: grid;
-  align-content: end;
-  gap: 4px;
-  height: 100%;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--mute);
-}
-
-.bars i {
-  display: block;
-  min-height: 3px;
-  border-radius: 6px 6px 3px 3px;
-  background: var(--accent);
-  transform-origin: bottom;
-  animation: grow 0.6s var(--out) both;
-}
-
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
 }
 
 /* ---- the week ---- */
@@ -927,29 +772,6 @@ a.row:active {
   letter-spacing: 0.08em;
 }
 
-.meter {
-  height: 12px;
-  border-radius: 6px;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  overflow: hidden;
-}
-
-.meter i {
-  display: block;
-  height: 100%;
-  border-radius: 6px;
-  background: var(--accent);
-  transform-origin: left;
-  animation: fill 0.8s var(--out) both;
-}
-
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
 /* ---- a class's attendance: one press per student per class ---- */
 .attend {
   display: flex;
@@ -972,8 +794,8 @@ a.row:active {
 }
 
 .attend button[aria-pressed="true"][data-v="out"] {
-  background: color-mix(in srgb, var(--warn) 24%, transparent);
-  color: var(--warn);
+  background: color-mix(in srgb, var(--down) 24%, transparent);
+  color: var(--down);
 }
 
 .skeleton {
@@ -992,17 +814,13 @@ a.row:active {
 @media (prefers-reduced-motion: reduce) {
   .glass,
   .next,
-  .bars i,
-  .meter i,
   .skeleton {
     animation: none;
   }
 }
 
 :global([data-kp-still]) .glass,
-:global([data-kp-still]) .next,
-:global([data-kp-still]) .bars i,
-:global([data-kp-still]) .meter i {
+:global([data-kp-still]) .next {
   animation: none;
 }
 
@@ -1110,36 +928,6 @@ a.row:active {
   color: var(--ink);
 }
 
-/* color carries meaning (founder, 2026-11-30: "more vibrant colors"): green is fine, coral needs
-   you, blue is plain information. Flat tinted glass, never an edge stripe. */
-.fact[data-tone="good"] {
-  background: color-mix(in srgb, var(--go) 18%, transparent);
-}
-
-.fact[data-tone="good"] b {
-  color: var(--go);
-}
-
-.fact[data-tone="warn"] {
-  background: color-mix(in srgb, var(--warn) 18%, transparent);
-}
-
-.fact[data-tone="warn"] b {
-  color: var(--warn);
-}
-
-.fact[data-tone="accent"] {
-  background: color-mix(in srgb, var(--math) 16%, transparent);
-}
-
-.fact[data-tone="accent"] b {
-  color: var(--math);
-}
-
-.fact b {
-  font-size: 28px;
-}
-
 /* on a phone Today reads in order of urgency: the next session, what needs you, the week */
 @media (max-width: 959px) {
   .split[data-today] > :nth-child(3) {
@@ -1152,41 +940,14 @@ a.row:active {
 }
 
 /* ---- the brief's tiles ---- */
-.change {
-  margin-left: 6px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font: 700 12px/1.4 var(--font-sans);
-  vertical-align: middle;
-}
 
-.change[data-tone="good"] {
-  background: color-mix(in srgb, var(--go) 20%, transparent);
-  color: var(--go);
-}
-
-.change[data-tone="warn"] {
-  background: color-mix(in srgb, var(--warn) 20%, transparent);
-  color: var(--warn);
-}
-
+/* the exam's total (the kit's big number) with its change beside it */
 .total {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 4px 12px;
   padding: 0 4px;
-}
-
-.total > b {
-  font: 700 40px/1 var(--font-sans);
-  letter-spacing: -0.02em;
-}
-
-.total > .mute {
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .small {
@@ -1196,6 +957,7 @@ a.row:active {
   letter-spacing: 0.02em;
 }
 
+/* a row per bar: its name, the kit's bar, its value */
 .gauges {
   display: grid;
   gap: 8px;
@@ -1217,36 +979,12 @@ a.row:active {
   white-space: nowrap;
 }
 
-.gauge > i {
-  display: block;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--lens);
-  overflow: hidden;
-}
-
-.gauge > i > i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-}
-
-.gauge > i[data-tone="rw"] > i {
-  background: var(--rw);
-}
-
-.gauge > i[data-tone="math"] > i {
-  background: var(--math);
-}
-
-.gauge > i[data-tone="warn"] > i {
-  background: color-mix(in srgb, var(--warn) 80%, #ff6b4a);
-}
-
 .gauge > b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   min-width: 52px;
-  text-align: right;
   white-space: nowrap;
 }
 
@@ -1291,21 +1029,9 @@ a.row:active {
   font-weight: 500;
 }
 
-/* one square per answer: coral for a miss */
-.dots {
-  display: flex;
-  gap: 3px;
-}
-
-.dots i {
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--go) 55%, transparent);
-}
-
-.dots i[data-miss] {
-  background: color-mix(in srgb, var(--warn) 80%, #ff6b4a);
+/* right on missed, as the kit's one band */
+.missedMarks {
+  width: 72px;
 }
 
 .add {
@@ -1377,7 +1103,7 @@ a.row:active {
 
 .err {
   align-self: center;
-  color: var(--warn);
+  color: var(--down);
   font-size: 13px;
   font-weight: 600;
 }

@@ -5,6 +5,7 @@
 // 24 hours the Private page promises, questions students flagged, students slipping), then the
 // rest of the week.
 import { useEffect, useMemo, useState } from "react";
+import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
 import { SLIP_WORDS, noteDue } from "@/lib/tutor-portal/rules";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
@@ -235,12 +236,9 @@ export default function Today({ onGo }: { onGo: Go }) {
                       <span>Session {dayIn(s.start, now)}</span>
                     </span>
                     <span className={t.rowEnd}>
-                      <span
-                        className={t.tag}
-                        data-tone={left < 0 ? "warn" : left < 6 * 3_600_000 ? "accent" : undefined}
-                      >
-                        {left < 0 ? "Late" : `${Math.max(1, Math.round(left / 3_600_000))} h left`}
-                      </span>
+                      <Pill tone={left < 0 ? "bad" : left < 6 * 3_600_000 ? "warn" : "calm"}>
+                        {left < 0 ? "Late" : `${Math.max(1, Math.round(left / 3_600_000))}h left`}
+                      </Pill>
                       <Chev />
                     </span>
                   </button>
@@ -278,9 +276,7 @@ export default function Today({ onGo }: { onGo: Go }) {
                       <span>{st.track === "cohort" ? "Class" : "Private"}</span>
                     </span>
                     <span className={t.rowEnd}>
-                      <span className={t.tag} data-tone="warn">
-                        {SLIP_WORDS[st.slip!]}
-                      </span>
+                      <Pill tone="warn">{SLIP_WORDS[st.slip!]}</Pill>
                       <Chev />
                     </span>
                   </button>
@@ -294,20 +290,15 @@ export default function Today({ onGo }: { onGo: Go }) {
             Students
             <small>{data.students.length}</small>
           </h2>
-          <div className={t.facts}>
-            <div className={t.fact} data-tone="good">
-              <b>{onTrack}</b>
-              <span>on track</span>
-            </div>
-            <div className={t.fact} data-tone={slipping.length ? "warn" : undefined}>
-              <b>{slipping.length}</b>
-              <span>slipping</span>
-            </div>
-            <div className={t.fact} data-tone={late ? "warn" : "accent"}>
-              <b>{late}</b>
-              <span>homework late</span>
-            </div>
-          </div>
+          <Stats n={3}>
+            <Stat value={onTrack} label="on track" tone="good" />
+            <Stat
+              value={slipping.length}
+              label="slipping"
+              tone={slipping.length ? "warn" : undefined}
+            />
+            <Stat value={late} label="homework late" tone={late ? "bad" : undefined} />
+          </Stats>
           <ul className={t.rows}>
             {[...data.students]
               .sort((a, b) => b.week - a.week || (b.predicted ?? 0) - (a.predicted ?? 0))
@@ -328,9 +319,9 @@ export default function Today({ onGo }: { onGo: Go }) {
                       </span>
                     </span>
                     <span className={t.rowEnd}>
-                      <span className={t.tag} data-tone={st.slip ? "warn" : "good"}>
+                      <Pill tone={st.slip ? "warn" : "good"}>
                         {st.slip ? SLIP_WORDS[st.slip] : "On track"}
-                      </span>
+                      </Pill>
                       <Chev />
                     </span>
                   </button>

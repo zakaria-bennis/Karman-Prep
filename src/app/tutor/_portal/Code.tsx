@@ -13,6 +13,7 @@ import {
   regenerateCodeAction,
   removeStudentAction,
 } from "../affiliate-actions";
+import { Meter } from "@/components/portal-kit/kit";
 import { Empty, Head, Sheet } from "./Bits";
 import { Mark } from "./marks";
 import { Face, dayIn, useTutor } from "./tutorData";
@@ -108,13 +109,10 @@ export default function Code() {
               {seats.used} of {seats.limit}
             </small>
           </h2>
-          <div
-            className={t.meter}
-            role="img"
-            aria-label={`${seats.used} of ${seats.limit} seats used`}
-          >
-            <i style={{ width: `${seats.limit ? (seats.used / seats.limit) * 100 : 0}%` }} />
-          </div>
+          <Meter
+            value={seats.limit ? seats.used / seats.limit : 0}
+            label={`${seats.used} of ${seats.limit} seats used`}
+          />
           <p className={t.mute} style={{ padding: "0 4px" }}>
             {left} {left === 1 ? "seat" : "seats"} left
           </p>
