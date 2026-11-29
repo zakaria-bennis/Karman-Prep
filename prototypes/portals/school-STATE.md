@@ -34,3 +34,14 @@ Branch `claude/school-portal-ccbd81`. Plan: `school-PLAN.md`. Screenshots: `prot
 2. `docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < supabase/seeds/overnight/school-portal.sql`
 3. `npx next dev --webpack -p 3110`, open `/school`.
 4. Screens: `node scripts/dev/school-portal-shots.mjs prototypes/shots/school-2026-11-30 http://localhost:3110 /school ...`
+
+## Simplicity pass (2026-11-29 morning, after the founder's verdict)
+
+- Today answers three questions only: Practiced (one ring), Needs you (at most five names with a
+  colored status, one Nudge), Assign next (one skill, one button, a small celebration).
+- Class opens on Students (name, one status: green on track, amber quiet, red stuck, and the stuck
+  skill), Skills as the eight Domains in bars (tap opens the skills), Homework as one short list.
+  Code, board, report, name and teacher are in Settings.
+- Menu: Today, Classes, Homework, and School for admins (Teachers and Billing open from School).
+- KARMAN on the rail, no floating light switch on /school, room for the phone bar.
+- Before shots: prototypes/shots/school-2026-11-30/before/. After: the same names one folder up.

@@ -93,3 +93,11 @@
 .ring[data-tone="bad"] .fill {
   stroke: #e5484d;
 }
+
+.ring span {
+  gap: 6px;
+}
+
+.big .ring small {
+  font-size: 14px;
+}

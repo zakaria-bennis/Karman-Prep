@@ -1,3 +1,4 @@
+"use client";
 // The school portal's menu pictures, in the family of the student portal's stickers
 // (src/app/dashboard/student/_portal/stickers.tsx): a 24 grid, one 1.6 line with round ends, a faint
 // wash of the text color inside each main shape, and one color of its own. Homework is the student's

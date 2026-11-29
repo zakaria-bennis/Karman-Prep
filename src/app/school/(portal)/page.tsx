@@ -78,6 +78,14 @@ export default async function TodayPage() {
     .sort((a, b) => order[a.need] - order[b.need]);
   const gap = now.getTime() - 20 * 3600_000;
   const many = views.length > 1;
+  const nudges = views
+    .map((v) => ({
+      v,
+      ids: needs
+        .filter((p) => p.classId === v.cls.id && (!p.nudgedAt || Date.parse(p.nudgedAt) < gap))
+        .map((p) => p.seatId),
+    }))
+    .filter((x) => x.ids.length);
   // one suggestion: the class with the clearest weak spot
   const picks = views
     .map((v) => ({ v, sg: suggestionFor(v, read, now) }))
@@ -124,27 +132,20 @@ export default async function TodayPage() {
               </ul>
               {needs.length > 5 && <p className={s.note}>And {needs.length - 5} more in Classes</p>}
               <div className={s.moduleFoot}>
-                {views.map((v) => {
-                  const ids = needs
-                    .filter(
-                      (p) => p.classId === v.cls.id && (!p.nudgedAt || Date.parse(p.nudgedAt) < gap)
-                    )
-                    .map((p) => p.seatId);
-                  return ids.length ? (
-                    <NudgeButton
-                      key={v.cls.id}
-                      classId={v.cls.id}
-                      seatIds={ids}
-                      label={
-                        many
-                          ? `Nudge ${v.cls.name}`
-                          : ids.length === 1
-                            ? "Nudge"
-                            : `Nudge all ${ids.length}`
-                      }
-                    />
-                  ) : null;
-                })}
+                {nudges.map(({ v, ids }) => (
+                  <NudgeButton
+                    key={v.cls.id}
+                    classId={v.cls.id}
+                    seatIds={ids}
+                    label={
+                      nudges.length > 1
+                        ? `Nudge ${v.cls.name}`
+                        : ids.length === 1
+                          ? "Nudge"
+                          : `Nudge all ${ids.length}`
+                    }
+                  />
+                ))}
               </div>
             </>
           ) : (

@@ -92,7 +92,7 @@ export default async function OverviewPage() {
         </section>
       </div>
 
-      <section className={s.glass}>
+      <section className={`${s.glass} ${s.module} ${s.short}`}>
         <h2>
           Classes <span className={s.count}>{classes.length}</span>
         </h2>

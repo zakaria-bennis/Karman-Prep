@@ -135,6 +135,7 @@
   width: 100%;
   max-width: 1240px;
   min-width: 0;
+  justify-self: center;
   font-size: 16px;
   animation: page 0.42s var(--out) both;
 }
@@ -825,8 +826,14 @@ button.row:active {
   display: flex;
   flex-direction: column;
   gap: var(--pad);
-  min-height: 300px;
   padding: calc(var(--pad) * 1.75);
+}
+
+/* side by side on a desktop, the modules share one height */
+@media (min-width: 900px) {
+  .module {
+    min-height: 300px;
+  }
 }
 
 .module > h2 + * {
@@ -900,4 +907,8 @@ button.row:active {
   font-size: 13px;
   font-weight: 600;
   color: var(--soft);
+}
+
+.module.short {
+  min-height: 0;
 }

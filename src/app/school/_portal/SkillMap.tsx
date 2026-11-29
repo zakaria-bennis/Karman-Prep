@@ -18,15 +18,10 @@ import s from "./school.module.css";
 
 const stepOf = (mean: number) => Math.round(mean * 2);
 
-/** Share of a Domain's skill levels, across the class, at Understanding or above. */
+/** How far the class is toward Proficient across a Domain's skills, 0 to 1 (Learning counts a
+ *  third, Understanding two thirds), the same reading as the student's own ring. */
 function strong(d: DomainRow): number {
-  let yes = 0;
-  let all = 0;
-  for (const k of d.skills) {
-    yes += k.counts[2] + k.counts[3];
-    all += k.counts.reduce((a, b) => a + b, 0);
-  }
-  return all ? yes / all : 0;
+  return d.skills.length ? d.skills.reduce((a, k) => a + k.mean, 0) / (d.skills.length * 3) : 0;
 }
 
 export default function SkillMap({

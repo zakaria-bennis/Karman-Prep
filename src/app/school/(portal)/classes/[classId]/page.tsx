@@ -115,7 +115,7 @@ export default async function ClassPage({
             </section>
           </div>
 
-          <section className={s.glass}>
+          <section className={`${s.glass} ${s.module} ${s.short}`}>
             <h2>Homework</h2>
             {homework.length ? (
               <ul className={s.rows}>
