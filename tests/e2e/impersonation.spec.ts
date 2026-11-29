@@ -81,6 +81,9 @@ test.describe("admin impersonation", () => {
     // The stuck student bought the cohort but has no cohort or tutor yet (scripts/seed-dev.mjs), so
     // their portal opens on Homework, which says so (src/app/dashboard/student/_portal/Homework.tsx,
     // data.placementPending). Audit issue #10.
+    // A Cohort student's way in comes first (Entry.tsx: the score report or the placement exam);
+    // "Later" puts it away, and Homework is under it.
+    await page.getByRole("button", { name: "Later" }).click();
     await expect(page.getByText("Matching you with a tutor").first()).toBeVisible();
   });
 });
