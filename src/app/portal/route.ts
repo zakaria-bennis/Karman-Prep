@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { portalFor } from "@/lib/auth/portal-home";
+import { INVITE_COOKIE, rememberedInvitePath } from "@/lib/parent/invite-resume";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -13,6 +14,14 @@ export async function GET(request: NextRequest) {
   const to = (path: string) => NextResponse.redirect(new URL(path, request.url), 307);
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) return to("/auth/sign-in?redirect_url=/portal");
+  // a parent's invite this browser opened before signing up or in: back to it, once
+  // (src/lib/parent/invite-resume.ts)
+  const remembered = request.cookies.get(INVITE_COOKIE)?.value;
+  if (remembered !== undefined) {
+    const res = to(rememberedInvitePath(remembered) ?? "/portal");
+    res.cookies.delete(INVITE_COOKIE);
+    return res;
+  }
   const { clerkId } = await resolveEffectiveClerkId(realUserId);
   const db = createAdminClient() as unknown as SupabaseClient;
   const { data: user } = await db

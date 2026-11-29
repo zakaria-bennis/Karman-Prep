@@ -12,6 +12,7 @@ import { ActionMessage } from "@/components/school/SchoolShell";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
+import { signUpForInvite } from "@/lib/parent/invite-resume";
 import {
   STUDENT_INVITE_LIMITS,
   STUDENT_INVITE_NEXT,
@@ -49,11 +50,12 @@ export default async function JoinStudentPage({
   const [{ token }, { error }] = await Promise.all([params, searchParams]);
   const valid = INVITE_TOKEN_PATTERN.test(token);
   const { userId: realUserId } = await safeAuth();
-  // Account first. Sign-up comes back to this same link, built here from the checked token; a
-  // malformed link still leads to the free test, just without the invite.
+  // Account first. ./start keeps the invite in this browser for a day and goes on to sign-up, which
+  // comes back to this same link (src/lib/parent/invite-resume.ts); a malformed link still leads to
+  // the free test, just without the invite.
   if (!realUserId)
     redirect(
-      `/auth/sign-up?redirect_url=${encodeURIComponent(valid ? studentInvitePath(token) : STUDENT_INVITE_NEXT)}`
+      valid ? `${studentInvitePath(token)}/start` : signUpForInvite(token, STUDENT_INVITE_NEXT)
     );
   const { clerkId } = await resolveEffectiveClerkId(realUserId);
   await ensureUserRow(clerkId);
