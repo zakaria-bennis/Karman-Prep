@@ -1,0 +1,20 @@
+{"id":"9a5dcc7d-7b61-4c1c-ab74-29a73be31753","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-equations-from-words","reason":"Length from the width is routine; the deciding step is finding the rectangle's area."}
+{"id":"4f51d608-ef10-401f-a7f7-d8ce4445a175","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Work back from a prism's volume to a base edge."}
+{"id":"f2f8da0a-6d43-45f7-898f-2f4c148ff174","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Isosceles triangle with the 180 degree angle sum decides it."}
+{"id":"0341e96f-57f2-4ce8-8a47-93ca055d5598","skill":"m-circles","confidence":"high","runner_up":null,"reason":"Arc length from a 60 degree central angle gives the circumference."}
+{"id":"461f7dba-c44b-457b-a196-05458c6eca84","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-trigonometric-ratios","reason":"Deciding step is the triangle area formula (1/2)ab sin C, not a right-triangle ratio."}
+{"id":"a4070414-5bd2-4234-b445-5b2a56608ea0","skill":"m-right-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Deciding step is turning the square's diagonal into its side with the 45-45-90 pattern; the circle area then follows."}
+{"id":"4da76e07-a1d0-4777-b6f2-d1ab1e82450b","skill":"m-radians","confidence":"high","runner_up":null,"reason":"Convert radians to degrees."}
+{"id":"f1240efc-2db4-4366-9f92-e5b3da0549d5","skill":"m-area-and-perimeter","confidence":"high","runner_up":"m-triangles","reason":"Area scales by the square of the side scale factor."}
+{"id":"f1c03213-91e2-4838-9554-9c15ee5045f2","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Volume of a hemisphere from the sphere formula."}
+{"id":"e816e089-9c24-4922-8f29-ece950976c80","skill":"m-lines-and-angles","confidence":"high","runner_up":"m-linear-equations-placeholder-none","reason":"Transversal cutting parallel lines gives the supplementary angle relation; the equation is routine."}
+{"id":"d281ba74-ec53-4223-8dc6-69d7b1272e3e","skill":"m-lines-and-angles","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Parallel lines and a transversal relate a and b; the equation is routine."}
+{"id":"75e2604c-7122-497f-9619-ed8399e06f1a","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the radius from the equation and write the new equation."}
+{"id":"447835af-78c4-442e-afad-009776d6111c","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write a concentric circle's equation with a doubled radius."}
+{"id":"e4a234ce-85e5-4bb3-ba97-e47ced16d011","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Choose the condition that proves similarity (AA)."}
+{"id":"e4dc778a-baf8-4d94-84cd-ce76a257a8fb","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Triangle area from base and height."}
+{"id":"23fa259d-9b59-4030-8eac-48238b0ac1f3","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Cube edge from volume, then surface area."}
+{"id":"5fe046c2-df93-43f4-a708-5b1b2ca5b668","skill":"m-right-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Deciding step is turning the square's diagonal into its side with the 45-45-90 pattern; the circle area then follows."}
+{"id":"a9bfab20-1133-43aa-8f73-9d9f30e5d4b8","skill":"m-right-triangles","confidence":"medium","runner_up":"m-triangles","reason":"Circumradius of an equilateral triangle needs a 30-60-90 pattern."}
+{"id":"801f553e-8c11-4811-99b9-3eca9a3bc789","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Rectangle area from length and width."}
+{"id":"c5fe1f33-e3c4-4226-bf2a-7285c5c63fbc","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Square's side from its perimeter expression."}

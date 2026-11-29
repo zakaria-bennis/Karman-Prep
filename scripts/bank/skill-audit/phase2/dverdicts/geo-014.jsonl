@@ -1,0 +1,20 @@
+{"id":"11f4678c-c02e-4b6e-b616-a8f745161d21","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Add a given triangle area to a square's area (4^2)."}
+{"id":"e03bcb13-d2b7-47dd-9565-ffb69ca5f632","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Deciding step is the triangle angle sum 180 - 51 - 51."}
+{"id":"81532bad-4585-48af-b81d-9c022decdb01","skill":"m-circles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"A diameter's arc is a 180-degree central angle, so the arc is half the circumference."}
+{"id":"48c4897c-ca2d-4f84-ba20-cfcb8b516093","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"Complementary acute angles give sin r = cos s, so the sine and cosine ratios decide which value is greatest."}
+{"id":"cbc77845-33b1-48a2-bf0f-c368270db2ac","skill":"m-circles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Arc proportions with two diameters: arc BC equals arc DA by vertical central angles, and arcs DA and AB make a semicircle."}
+{"id":"6297aab0-e475-4698-8f61-0f44e0490c88","skill":"m-right-triangles","confidence":"high","runner_up":null,"reason":"The rectangle's diagonal with the Pythagorean theorem decides it."}
+{"id":"a66ec667-efe0-46c9-ad33-c8826fc3401d","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Shifting a circle's equation means reading and rewriting the center in standard form."}
+{"id":"60e5fde7-ba0d-4db1-b280-c18221a6ce14","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles: use the scale factor 8/6 to find the matching side."}
+{"id":"6964d49b-f80d-45c6-9fef-39a4a2bb1ee9","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"Writing AC as 22 cos x in the right triangle is the deciding step, then the area is 1/2 * 4 * AC."}
+{"id":"6e838d7d-8850-44ad-bbc2-605c2a697aeb","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum gives 180 - 18 - 36."}
+{"id":"20808110-c1bf-46f0-8767-80ad061d4de0","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write the circle's equation from its center and a point on it (radius from the distance)."}
+{"id":"c6af5c1f-5af7-4543-ab05-11a5fa67cce1","skill":"m-radians","confidence":"high","runner_up":null,"reason":"Converting a radian angle to degrees by multiplying by 180/pi."}
+{"id":"ea680f67-ee0c-41f1-aa98-9df445cbecd5","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the center from the standard form equation."}
+{"id":"6e3a5bb7-338c-483b-9977-a9a8aa70b06f","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Congruent triangles: JL matches FH, so the deciding step is matching corresponding sides."}
+{"id":"ab19ce4f-ccc4-477b-8fd5-7eea50634b7d","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Cube surface area scales with the square of the edge scale factor."}
+{"id":"0bdf4f87-d9e2-5391-a913-5b6cf8ca035d","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Rectangle area from width 8 and length 58."}
+{"id":"3f311d5d-3aa6-4e98-8b26-18cef6056fb5","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"A transversal across parallel lines gives x + y = 180 (or equal angles), which yields w."}
+{"id":"811ca177-e632-42e0-92c2-0118c624634c","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-circles","reason":"Radius is half the diameter of a whole circle, with no arc, angle or tangent."}
+{"id":"be6ca80e-ad56-4e57-92b9-84ae25879f16","skill":"m-solving-systems","confidence":"low","runner_up":"m-triangles","reason":"The angle sum gives x + y = 163, and the deciding step is whether each extra equation is independent of it, which is system analysis; option D is a multiple of x + y."}
+{"id":"2179b017-4e6f-4e7f-be0f-50d6628d6c81","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole-circle areas scale with the square of the radius ratio (45^2)."}

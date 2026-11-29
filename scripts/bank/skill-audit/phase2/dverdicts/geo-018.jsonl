@@ -1,0 +1,20 @@
+{"id":"ba47829f-406f-4d3c-bd21-55570f2563cc","skill":"m-triangles","confidence":"high","runner_up":"m-lines-and-angles","reason":"Deciding step is matching congruent triangles' angles and using the triangle angle sum."}
+{"id":"be2e5428-5a3d-4123-970d-ef9602d30e56","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Subtract one rectangle's area from another."}
+{"id":"02521230-dca6-41cc-97c3-6977422279f8","skill":"m-area-and-perimeter","confidence":"high","runner_up":"m-equations-from-words","reason":"A rectangle's perimeter equation stays in area and perimeter per the tie rule."}
+{"id":"39f88cca-74ae-4304-a022-43ff7c4eccca","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write a circle equation after doubling the radius (r squared becomes 64)."}
+{"id":"8d95b9fa-3ec0-5cf1-b37a-9ab06582500e","skill":"m-circles","confidence":"medium","runner_up":"m-right-triangles","reason":"Deciding step is equal tangent segments with tangent perpendicular to radius, then the Pythagorean theorem for GH."}
+{"id":"466f4277-7cc7-5452-bb87-cc1c52cfd215","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Angle sum means S must be less than 117 degrees."}
+{"id":"7aa0ab14-8f02-4213-9a20-efaeda746303","skill":"m-triangles","confidence":"high","runner_up":"m-lines-and-angles","reason":"Deciding step is congruent triangles' corresponding angles and the triangle angle sum."}
+{"id":"b4325c9a-bf84-40b4-8e49-e293c55797b3","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square to read the radius from the circle equation."}
+{"id":"f7e0f478-c2f3-4de3-a25a-d0d3c44725dc","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Find a square's area and add a rectangle's area."}
+{"id":"7306ebf2-d211-4506-b1d6-d8411bacafd4","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write the circle equation from center and radius (r squared is 25)."}
+{"id":"b2db8fc9-0ad4-4d3c-be13-8c410cfd678b","skill":"m-triangles","confidence":"high","runner_up":"m-area-and-perimeter","reason":"Similar triangles by parallel lines, with area scaling by the square of the ratio 14/8."}
+{"id":"7b25bb9b-cb67-4e85-a948-adc23f915644","skill":"m-circles","confidence":"high","runner_up":"m-radians","reason":"Arc length from a central angle in degrees, solved for the radius."}
+{"id":"574bd893-4b65-4a7e-98a7-a0f58f5a7748","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-right-triangles","reason":"Identify the two legs and compute the triangle's area as half their product."}
+{"id":"8e7b0d49-df44-4170-a046-6b49ac0ad823","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole-circle areas from a radius and from a given area, then added."}
+{"id":"601cc1a2-64d6-4ffc-b917-28f16b87842a","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Use the prism volume formula with lateral face area to find the height."}
+{"id":"88274baa-c3c0-45f8-b49d-903bc3dd55ab","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"sin X equals cos Y by the complementary-angle relation in a right triangle."}
+{"id":"bd85697e-99d4-4d6c-9fec-d74d7c83796f","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum gives angle C = 37, so k = 74."}
+{"id":"0d1bf61b-8584-4eef-b54d-45ea6c88ddc9","skill":"m-triangles","confidence":"high","runner_up":"m-lines-and-angles","reason":"Exterior angle of a triangle (angle at R is 14, then angle sum)."}
+{"id":"3518c090-fe85-462b-9d4a-09ddf4a72102","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Set up prism surface areas before and after gluing and solve for the side."}
+{"id":"2251cc11-b473-4b58-aa0c-248a23f68a91","skill":"m-triangles","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Similar triangles: perimeter ratio equals the scale factor for corresponding sides."}

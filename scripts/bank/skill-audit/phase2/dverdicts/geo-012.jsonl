@@ -1,0 +1,20 @@
+{"id":"3c20d709-9469-4c34-956d-a1cbd0ff67e9","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-equations-from-words","reason":"Length is a routine substitution; the deciding step is the rectangle's area."}
+{"id":"5cc81420-514d-4a34-82d9-c98b10494517","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"sin X = cos Y means X = 90 - Y, the complementary-angle identity."}
+{"id":"96d67523-7af1-4e1a-86c0-82865b63e0f7","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the radius from the circle's equation."}
+{"id":"d88eb739-8b45-5ff6-ba9b-332c6f9c92a5","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Deciding step is using tan 38 = XY/28 to express the leg, then half-base-times-height."}
+{"id":"4b58f78d-bd4f-4d43-9a11-a8f17339cbfc","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Direct triangle area from base and height."}
+{"id":"1d7ebba7-be54-481b-a602-c2fd87991a70","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Two equal angle pairs give AA similarity, so no more information is needed."}
+{"id":"a45b8cb0-d4b0-4f7e-b2bb-9bac0a726bfd","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Height is found with sin 53 from the right triangle, then the area formula."}
+{"id":"d8d829b2-4ba9-48f9-9ba5-7e78cc5dc69a","skill":"m-right-triangles","confidence":"medium","runner_up":"m-circles","reason":"Circumradius of an equilateral triangle comes from the 30-60-90 pattern."}
+{"id":"4a97606b-d39a-419a-b66e-f51a2713f0b5","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"cos Q = sin R means the angles sum to 90, then a routine linear equation."}
+{"id":"dc0c9a25-f21c-4e31-be51-231ee447509d","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the radius squared from the circle equation and double the radius."}
+{"id":"68769d76-2e6f-4fcc-b81f-88a20403ab49","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Corresponding angles of similar triangles are equal."}
+{"id":"326113ad-6e63-4b20-9eaf-e18fd4e3bef8","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Transversal angle relations (acute + obtuse = 180) decide it."}
+{"id":"840d5f0f-fdac-4c56-a7fa-1d503b0bd586","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"Altitude to the hypotenuse makes similar triangles, so CD^2 = AD*DB."}
+{"id":"05c13f0e-a571-4a06-b24f-9e28d38d7a83","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum gives the third angle."}
+{"id":"26507913-9343-4af0-b078-cb7a044d2149","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole-circle circumference to diameter."}
+{"id":"0f23eabf-2a4b-4ddf-b22e-b132afd2129c","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Rectangle area from width and length."}
+{"id":"597dbee2-9639-41c9-905f-2115c28d66b8","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-triangles","reason":"Surface-area ratio gives the scale factor, then the volume scales by its cube."}
+{"id":"5174741b-99a0-4f76-b0cf-27025c083ee4","skill":"m-triangles","confidence":"medium","runner_up":null,"reason":"Dilated triangle with scale factor 3 is similarity, so matching sides scale by 3."}
+{"id":"723a62fa-a101-49a8-9207-918a9c1b1b44","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-triangles","reason":"Surface-area ratio gives the scale factor, then the volume scales by its cube."}
+{"id":"76928fad-a57f-4527-88e9-80007156c280","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"cos y = adjacent/hypotenuse in the right triangle gives KL."}
