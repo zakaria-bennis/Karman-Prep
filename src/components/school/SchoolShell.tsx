@@ -1,38 +1,8 @@
-/* The school portal in the painted shell: two tabs, Classes and Billing. */
-import type { ReactNode } from "react";
-import { PortalShell, type PortalNavItem } from "@/components/portal";
-import type { SchoolContext } from "@/lib/school/access";
-import "@/components/portal-extras/forms.css";
-
-export const SCHOOL_NAV: PortalNavItem[] = [
-  { href: "/school", label: "Classes", icon: "students" },
-  { href: "/school/billing", label: "Billing", icon: "money" },
-];
-
-export function SchoolShell({
-  ctx,
-  title,
-  children,
-}: {
-  ctx: SchoolContext;
-  title?: string;
-  children: ReactNode;
-}) {
-  return (
-    <PortalShell
-      portal="School"
-      nav={SCHOOL_NAV}
-      title={title}
-      name={ctx.viewer.firstName}
-      accountDetail={ctx.viewer.email ?? ctx.school.name}
-      home="/school"
-    >
-      {children}
-    </PortalShell>
-  );
-}
-
-/** The result line from an action (?done= or ?error=), read out when it appears. */
+/*
+ * The result line from an action (?done= or ?error=), read out when it appears. Used by the parent,
+ * tutor and admin pages. (The school portal itself moved to src/app/school/_portal on 2026-11-30 and no
+ * longer uses this file; the line stays here so those pages keep their import.)
+ */
 export function ActionMessage({ done, error }: { done?: string; error?: string }) {
   if (error)
     return (

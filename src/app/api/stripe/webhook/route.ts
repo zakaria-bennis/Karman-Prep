@@ -31,6 +31,7 @@ import {
   onSchoolSubscription,
 } from "@/lib/billing/stripe-events";
 import Stripe from "stripe";
+import { syncSchoolForInvoice } from "@/lib/school/seat-sync";
 
 /** Verifies the Stripe signature and returns the parsed event */
 async function parseWebhookEvent(req: Request): Promise<Stripe.Event> {
@@ -206,6 +207,12 @@ export const POST = withWebhookInstrumentation(
             event.data.object as Stripe.Invoice,
             event.type === "invoice.paid"
           );
+          break;
+        }
+
+        // ---- A renewal is coming: a school's seat count is brought up to date first ----
+        case "invoice.upcoming": {
+          await syncSchoolForInvoice(event.data.object as Stripe.Invoice);
           break;
         }
 

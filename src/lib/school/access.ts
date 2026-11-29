@@ -36,6 +36,8 @@ export interface ClassRecord {
   name: string;
   joinCode: string;
   teacherUserId: string | null;
+  /** The teacher's first and last name, or null for a class with no teacher. */
+  teacherName: string | null;
   createdAt: string;
 }
 
@@ -60,7 +62,12 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
-  if (!membership) return null;
+  if (!membership) {
+    // an open invite to this email becomes a membership the first time they open the portal
+    if (await acceptInvite(user.id as string, (user.email as string | null) ?? null))
+      return loadSchoolContext();
+    return null;
+  }
   type SchoolRow = {
     id: string;
     name: string;
@@ -91,9 +98,50 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
   };
 }
 
+/**
+ * Takes up the oldest open invite for this email: adds the member and marks the invite taken. Returns
+ * whether a membership was added. A missing invites table (migration not applied) reads as none.
+ */
+async function acceptInvite(userId: string, email: string | null): Promise<boolean> {
+  if (!email) return false;
+  const supabase = untypedAdmin();
+  const { data: invite, error } = await supabase
+    .from("school_invites")
+    .select("id, school_id, role")
+    .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (error || !invite) return false;
+  const { error: memberError } = await supabase
+    .from("school_members")
+    .upsert(
+      { school_id: invite.school_id, user_id: userId, role: invite.role },
+      { onConflict: "school_id,user_id", ignoreDuplicates: true }
+    );
+  if (memberError) {
+    console.error("[school] invite could not be taken up", memberError.message);
+    return false;
+  }
+  await supabase
+    .from("school_invites")
+    .update({ accepted_at: new Date().toISOString(), accepted_user_id: userId })
+    .eq("id", invite.id);
+  return true;
+}
+
 export async function requireSchoolContext(): Promise<SchoolContext> {
   const ctx = await loadSchoolContext();
   if (!ctx) redirect("/dashboard/student");
+  return ctx;
+}
+
+/** A school admin's context; anyone else is sent to Today. */
+export async function requireSchoolAdmin(): Promise<SchoolContext> {
+  const ctx = await requireSchoolContext();
+  if (ctx.role !== "admin") redirect("/school");
   return ctx;
 }
 
@@ -102,13 +150,16 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
   const supabase = untypedAdmin();
   let query = supabase
     .from("school_classes")
-    .select("id, name, join_code, teacher_user_id, created_at")
+    .select(
+      "id, name, join_code, teacher_user_id, created_at, teacher:users!school_classes_teacher_user_id_fkey (first_name, last_name)"
+    )
     .eq("school_id", ctx.school.id)
     .is("archived_at", null)
     .order("created_at", { ascending: true });
   if (ctx.role === "teacher") query = query.eq("teacher_user_id", ctx.viewer.userId);
   const { data, error } = await query;
   if (error) throw error;
+  type Teacher = { first_name: string | null; last_name: string | null };
   return (
     (data ?? []) as {
       id: string;
@@ -116,14 +167,20 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       join_code: string;
       teacher_user_id: string | null;
       created_at: string;
+      teacher: Teacher | Teacher[] | null;
     }[]
-  ).map((c) => ({
-    id: c.id,
-    name: c.name,
-    joinCode: c.join_code,
-    teacherUserId: c.teacher_user_id,
-    createdAt: c.created_at,
-  }));
+  ).map((c) => {
+    const t = Array.isArray(c.teacher) ? c.teacher[0] : c.teacher;
+    const teacherName = t ? [t.first_name, t.last_name].filter(Boolean).join(" ") || null : null;
+    return {
+      id: c.id,
+      name: c.name,
+      joinCode: c.join_code,
+      teacherUserId: c.teacher_user_id,
+      teacherName: c.teacher_user_id ? (teacherName ?? "A teacher") : null,
+      createdAt: c.created_at,
+    };
+  });
 }
 
 /** The class if this member may manage it, else null. */
