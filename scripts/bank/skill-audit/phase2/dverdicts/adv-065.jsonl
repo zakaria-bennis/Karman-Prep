@@ -1,0 +1,20 @@
+{"id":"858e1bb0-faf9-447a-b10c-6568cf5de5d5","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Deciding step is interpreting the vertex of a quadratic model in context as a minimum height."}
+{"id":"b801a990-f282-4628-8546-3b336bbedb3c","skill":"m-exponents-and-radicals","confidence":"high","runner_up":null,"reason":"Product of powers rule with no model."}
+{"id":"61022659-57e1-4314-b529-21bde5a487a3","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor a quartic quadratic in x^2 into (2x^2+3)(4x^2+7) and read ab."}
+{"id":"bcdb21e4-1345-4e62-aa09-ffb14772b819","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-graphs-of-quadratics","reason":"Deciding step is using a table of inputs and outputs to determine a nonlinear function's equation."}
+{"id":"8161243e-5280-4ad9-b733-7af5d4db3d47","skill":"m-expanding-and-factoring","confidence":"medium","runner_up":"m-polynomials","reason":"Deciding step is matching coefficients in a polynomial identity true for all x after factoring x^4-81."}
+{"id":"aa8d91db-09ad-4144-b770-10c3f6a4079c","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Reading the doubling time from a growth model a*b^(t/k)."}
+{"id":"7accafcf-373a-428a-9833-7ba5ddb70923","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Subtract polynomials and combine like terms."}
+{"id":"9c94ca35-1029-4b7b-84cb-bb2992f32c3b","skill":"m-radical-and-rational-equations","confidence":"high","runner_up":null,"reason":"Solving an equation with x inside an absolute value."}
+{"id":"1ff55524-1ee6-4a32-bca8-fc6c32d4b015","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out the common factor 41."}
+{"id":"dba6e23f-8db5-407a-a3a2-b1d3c613628e","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Discriminant condition for no real solutions."}
+{"id":"867637da-c46c-44e3-b115-9c92f9bed51e","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-functions-and-transformations","reason":"Deciding step is using a known x-intercept of the factored-form parabola to find t, then evaluating g(0)."}
+{"id":"b113c8cf-c5fd-49e9-bf69-6dc029170ddc","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Read the vertex x-coordinate from the graph of vertex-form parabola."}
+{"id":"69d31f96-34ab-43fe-a2cd-83d2469fadc2","skill":"m-functions-and-transformations","confidence":"high","runner_up":null,"reason":"Evaluate a nonlinear function in function notation."}
+{"id":"b450293c-8a2f-43b5-a386-48b96354afee","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Evaluate the exponential model y=4(2)^x+7 at x=3."}
+{"id":"91d9a812-c096-41b4-a784-dd321d9dab4a","skill":"m-exponents-and-radicals","confidence":"medium","runner_up":"m-exponential-functions","reason":"Deciding step is dividing powers (c^7/c^5=c^2) to solve for the base using exponent rules."}
+{"id":"583ce226-dfb3-47d4-87a5-f13eefd21cbe","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve a quadratic equation by factoring."}
+{"id":"f2bff194-26f2-4c55-92ca-bfbdf3c74034","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Subtract polynomials and combine like terms."}
+{"id":"9aca28a6-187f-4276-b4dd-f6059fe21b3f","skill":"m-graphs-of-quadratics","confidence":"high","runner_up":null,"reason":"Find the minimum of a quadratic function from its factored form via the vertex."}
+{"id":"90ec1917-e3c4-4ce5-b2c4-4b465640dde9","skill":"m-functions-and-transformations","confidence":"high","runner_up":null,"reason":"Deciding step is the reflection f(-x) and vertical shift of a cubic, then intercept signs."}
+{"id":"f77b55dc-499a-4d94-859a-ca35f10e98c0","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Expand by distributing 7."}

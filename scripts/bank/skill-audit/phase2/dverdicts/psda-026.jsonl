@@ -1,0 +1,20 @@
+{"id":"1174e9ae-f241-413a-891f-89922352b097","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Simple probability from counts (53 of 59)."}
+{"id":"73608bfd-55ca-49aa-9ed1-2a7ce11d9eee","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Compare standard deviations of listed data sets by spread from the mean."}
+{"id":"1f12f9fa-d90d-4f13-9a61-025850b575e5","skill":"m-scatterplots","confidence":"high","runner_up":"m-graphs-of-lines","reason":"Deciding step is how shifting every y-value shifts the line of best fit's intercept."}
+{"id":"a1d9f7f1-2f98-472e-887b-ffd28390bc11","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a rate from square feet per hour to square meters per minute."}
+{"id":"9f4133fa-6037-4d99-a94b-6aeb9fff5687","skill":"m-probability","confidence":"medium","runner_up":"m-percentages","reason":"Use probabilities of room A and B to find room C's share, then count of visitors."}
+{"id":"bbb0444b-3e71-4d7f-ad44-26e022685dc7","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Conditional probability read from a two-way table (21 of 42)."}
+{"id":"926bc9e4-f0da-4829-961a-d75b39ef1fe6","skill":"m-scatterplots","confidence":"high","runner_up":null,"reason":"Choose the model type for scatterplot data after scaling y by 40."}
+{"id":"c7c96dce-7859-4164-8de6-ebc467546260","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find a and b from percents then what percent b is of a."}
+{"id":"ecd70ac4-dda3-48e7-a88c-31cefc01b076","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert meters to centimeters."}
+{"id":"326b92f4-5ab1-4699-bc2c-008c211bb47e","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Percent increase from 16 to 80."}
+{"id":"bf9ad5d1-111a-425c-948b-3f0d2834a8f5","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert per square centimeter to per square millimeter."}
+{"id":"ea2fc1ef-7535-4438-8e2c-ec7b3878535a","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Chain of percent-of relationships worked backward from 24% of undergraduates."}
+{"id":"7329d12c-c5fe-4f4c-bbc5-0ab4ee1d737c","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Express 1% of a quantity as 0.01 times it."}
+{"id":"57c72704-1b77-4cfa-a3e4-9c7c1d1061ae","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Successive percent increases then percent less comparison."}
+{"id":"623bedb8-05b2-4900-aa02-6065bd3ccc38","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-percentages","reason":"Deciding step is reading the frequency table to find the maximum count above 35.0 (21 days), then converting to percent."}
+{"id":"eda5b429-14d2-41cb-a003-0661598ba2a6","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-units-and-conversions","reason":"Scale-model proportion deciding which way to scale 15/7 feet per inch."}
+{"id":"6a8d7b88-59f7-42c4-bfd0-e2af7733fcdd","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert m/s^2 to miles/min^2."}
+{"id":"80b23056-f893-4ba1-8f86-123a194d27e7","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Take 160% of 60 then 75% of that."}
+{"id":"3bab2c9b-f9f7-4ebd-ba25-45e572b795b5","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Simple probability 12 of 48."}
+{"id":"b7f02418-7a9b-4ce8-a40e-ff1231428ea8","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert yards per second to feet per second."}

@@ -1,0 +1,20 @@
+{"id":"016e5055-94f2-4e0e-9f86-9da691b87133","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Range of a listed data set."}
+{"id":"91e0bbba-02fd-45af-9a63-6aae73b515e5","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Mean of a listed data set."}
+{"id":"0cd7419f-4998-45e7-920b-3f72315c1333","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Deciding step is percent increases then a percent-less comparison."}
+{"id":"e67821a3-b6bb-4bb4-a5cd-97c0a9063f6b","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":"m-studies-and-experiments","reason":"Deciding step is how a larger random sample changes the margin of error."}
+{"id":"101ff8fc-ae01-5f44-aeac-60554a474f17","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-equations-from-words","reason":"Scaling a length by a factor of two is a simple proportional relationship."}
+{"id":"4045a01c-6de5-57c3-bb19-5fc36a4d909d","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert centimeters to meters."}
+{"id":"8b4ee428-e948-498d-b7bb-c8bf77bf331c","skill":"m-percentages","confidence":"high","runner_up":"m-solving-linear-equations","reason":"Chained percent relationships (2,800% and 25%) decide the value of w."}
+{"id":"5820015c-9878-47f3-bb49-c86d84053db7","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 250% of a number."}
+{"id":"f27caac3-d644-49f8-b201-c0c83de2c686","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 80% of 500."}
+{"id":"89061c91-90e5-4010-80a3-d8b6e52eeff3","skill":"m-percentages","confidence":"high","runner_up":"m-exponential-functions","reason":"Two successive percent changes combined into a net change."}
+{"id":"88e8c68f-3d71-4a76-a0d8-86edb9e5ab9e","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Turn a 676% increase into the multiplier 7.76."}
+{"id":"e380a284-113a-493f-8a98-1276b73c6473","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a rate with squared time units from m/s^2 to mi/min^2."}
+{"id":"14e385b7-c57b-49e7-a909-fc468c0dd13e","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-units-and-conversions","reason":"Deciding step is that area scales by the square of the 1/20 side ratio."}
+{"id":"7004484f-0f13-42f9-be90-713f184cd789","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Deciding step is that a smaller margin of error comes from a larger sample."}
+{"id":"cb32be86-e098-4119-8628-8f2d29ee2d39","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Markers are 70% of the total, so find the total and take 30%."}
+{"id":"ec7d7a1d-0b2a-44af-a9ff-aed4fdfb165f","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Drones are 15% of non-queen bees, so find that total and take 85% of it."}
+{"id":"0d84cb98-ef78-41d1-9733-ec2d2bd7084a","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert cubic millimeters to cubic centimeters."}
+{"id":"8ecb9607-dbcd-4adb-9391-a585719718b8","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find 5% of 880."}
+{"id":"ea09fff5-41f5-496d-9951-8193de81c8af","skill":"m-probability","confidence":"high","runner_up":"m-reading-data-displays","reason":"Deciding step is turning a frequency into a probability of 10/50."}
+{"id":"841f7e3d-9965-4c7c-99f4-96f09097d076","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-mean-median-and-spread","reason":"The student must read four frequency tables and compute weighted means to compare them."}

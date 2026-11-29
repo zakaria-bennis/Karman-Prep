@@ -1,0 +1,20 @@
+{"id":"be144d11-75cb-49c1-99bc-8cff08e81b3c","skill":"m-ratios-and-proportions","confidence":"high","runner_up":"m-equations-from-words","reason":"Deciding step is scaling a rate of 110 trees per acre to 2 acres."}
+{"id":"c15b44db-dbb1-4f8d-922f-4647f11e957d","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-percentages","reason":"After a routine 70% decrease, the deciding step is rescaling the map ratio (inches to miles) to the smaller map."}
+{"id":"39727d9c-76e2-481f-b822-f783f1739319","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Find the median of a listed data set."}
+{"id":"10836543-079c-48d4-bc9b-3fdf41f963e6","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert yards to miles using the given factor."}
+{"id":"5d3ab845-d1b2-4fd3-a82b-86e8ddfb5afb","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert fathoms to feet."}
+{"id":"03fba0de-d5c7-4933-83d4-5cbf4585817b","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-mean-median-and-spread","reason":"Must read histogram bin counts and reason about minimum possible means from the intervals."}
+{"id":"4d0e7159-dbc8-49a5-b9e4-9ae3f784ae3c","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Find a percent of a number."}
+{"id":"368cec6c-7481-4044-8b13-2631235b6ba9","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Simple probability from a two-way table total (20/80)."}
+{"id":"c340555f-1deb-4336-88cc-e977f92b28e8","skill":"m-ratios-and-proportions","confidence":"high","runner_up":null,"reason":"Maintain a length-to-width ratio to find the missing change."}
+{"id":"6d6a9674-2627-4efe-9a15-78ebc22c9e70","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert a speed from feet per second to yards per second."}
+{"id":"6353926b-b5db-42ce-9ecc-a06c05b0fb36","skill":"m-reading-data-displays","confidence":"low","runner_up":"m-scatterplots","reason":"Deciding step is reading eight plotted values and summing them; no trend line or model is used."}
+{"id":"a4fbdf39-a60c-4d71-bc47-01de3469099d","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Compare medians of listed data sets."}
+{"id":"41fdd418-24c0-4a69-a2aa-d450c25b14d9","skill":"m-ratios-and-proportions","confidence":"medium","runner_up":"m-percentages","reason":"After a routine 65% decrease, the deciding step is rescaling the map ratio (inches to miles) to the smaller map."}
+{"id":"aa6b1c89-6e20-45c0-ada8-a9593496fc2a","skill":"m-units-and-conversions","confidence":"high","runner_up":null,"reason":"Convert inches per second to feet per second."}
+{"id":"b4b3b519-787a-4c9a-bf3e-926277df9e89","skill":"m-samples-and-margin-of-error","confidence":"high","runner_up":null,"reason":"Use a margin of error to give a plausible range for the population mean."}
+{"id":"5cd021e1-6564-4564-abc3-d3e161820d8d","skill":"m-ratios-and-proportions","confidence":"low","runner_up":"m-equations-from-words","reason":"Only step is doubling a side length, a simple scaling that fits no skill well."}
+{"id":"e861240c-8201-4d6d-ba9c-b8af2a56b3ca","skill":"m-reading-data-displays","confidence":"medium","runner_up":"m-mean-median-and-spread","reason":"Must read histogram bin counts and reason about minimum possible means from the intervals."}
+{"id":"ad068b06-fb80-46d5-9b50-cab22991daf8","skill":"m-probability","confidence":"high","runner_up":null,"reason":"Probability of a subgroup (perennials not in direct sunlight) from counts."}
+{"id":"48215420-794c-4663-b3d6-8362f28fe3dd","skill":"m-percentages","confidence":"high","runner_up":null,"reason":"Two successive percent increases applied backward to get the ratio."}
+{"id":"ba180664-5bde-457a-9ddf-4d0ff68c7b43","skill":"m-mean-median-and-spread","confidence":"high","runner_up":null,"reason":"Decide how adding an outlier moves mean, median, range and standard deviation."}
