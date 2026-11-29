@@ -1,0 +1,495 @@
+// Everything the tutor portal shows on its first screen, read on the server for the signed-in tutor:
+// their students with a glance at each, their sessions and classes around today, open flags, pay
+// (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/server";
+import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
+import { computePayout } from "@/lib/payouts/compute-amount";
+import { affiliateDeps } from "@/lib/tutor-affiliate/server";
+import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
+import type { TutorCaller } from "./access";
+import { finishedAt } from "./homework-done";
+import { predictedFromRange } from "@/lib/student/progress";
+import { slipOf } from "./rules";
+import type {
+  FlaggedQuestion,
+  PayMonth,
+  RosterStudent,
+  TutorClass,
+  TutorData,
+  TutorSession,
+  Track,
+} from "./types";
+
+const DAY = 86_400_000;
+type Db = SupabaseClient;
+const db = () => createAdminClient() as unknown as Db;
+
+/** A read that may fail (a table not there yet) and then counts as empty. */
+async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  try {
+    const { data, error } = await q;
+    return error || !data ? [] : (data as T[]);
+  } catch {
+    return [];
+  }
+}
+
+export type Person = {
+  id: string;
+  clerk_id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  sat_test_date: string | null;
+};
+
+const nameOf = (p: Pick<Person, "first_name" | "last_name" | "email">) =>
+  [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student";
+
+/** The glance at each student: practice this week, last seen, predicted score, homework, flags. */
+export async function glance(
+  people: Person[],
+  trackOf: (p: Person) => { track: Track; cohortId: string | null },
+  nowMs: number,
+  absences: Map<string, number>,
+  nextAt: Map<string, string>
+): Promise<RosterStudent[]> {
+  if (people.length === 0) return [];
+  const d = db();
+  const clerkIds = people.map((p) => p.clerk_id);
+  const userIds = people.map((p) => p.id);
+  const since60 = new Date(nowMs - 60 * DAY).toISOString();
+  const since7 = new Date(nowMs - 7 * DAY).toISOString();
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const [runs, sittings, homework, flags] = await Promise.all([
+    rows<{
+      id: string;
+      student_id: string;
+      kind: string;
+      scope: string | null;
+      completed_at: string | null;
+      result: { predicted?: { total: number } } | null;
+    }>(
+      d
+        .from("quiz_runs")
+        .select("id, student_id, kind, scope, completed_at, result")
+        .in("student_id", clerkIds)
+        .gte("started_at", since60)
+        .limit(5000)
+    ),
+    rows<{ student_id: string; completed_at: string; result: { total: number } | null }>(
+      d
+        .from("exam_sittings")
+        .select("student_id, completed_at, result")
+        .in("student_id", clerkIds)
+        .not("completed_at", "is", null)
+        .order("completed_at", { ascending: true })
+        .limit(2000)
+    ),
+    rows<{
+      student_user_id: string;
+      status: string;
+      due_on: string | null;
+      kind: string;
+      target_id: string | null;
+      created_at: string;
+    }>(
+      d
+        .from("tutor_homework")
+        .select("student_user_id, status, due_on, kind, target_id, created_at")
+        .in("student_user_id", userIds)
+        .neq("status", "cancelled")
+        .limit(5000)
+    ),
+    rows<{ student_id: string }>(
+      d
+        .from("flagged_questions")
+        .select("student_id")
+        .in("student_id", clerkIds)
+        .eq("resolved", false)
+        .neq("node_id", "problem-report")
+        .limit(5000)
+    ),
+  ]);
+  const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
+  const answers = runs.length
+    ? await rows<{ run_id: string; answered_at: string }>(
+        d
+          .from("quiz_run_responses")
+          .select("run_id, answered_at")
+          .in("run_id", [...runOwner.keys()])
+          .gte("answered_at", since60)
+          .limit(20000)
+      )
+    : [];
+  const week = new Map<string, number>();
+  const last = new Map<string, string>();
+  for (const a of answers) {
+    const who = runOwner.get(a.run_id);
+    if (!who) continue;
+    if (a.answered_at >= since7) week.set(who, (week.get(who) ?? 0) + 1);
+    if (a.answered_at > (last.get(who) ?? "")) last.set(who, a.answered_at);
+  }
+  // the latest prediction: a finished exam or a scored test run, whichever came last
+  const predicted = new Map<string, { at: string; total: number }>();
+  const keep = (who: string, at: string, total: number) => {
+    const seen = predicted.get(who);
+    if (!seen || at > seen.at) predicted.set(who, { at, total });
+  };
+  for (const r of runs)
+    if (r.completed_at && r.result?.predicted?.total)
+      keep(r.student_id, r.completed_at, r.result.predicted.total);
+  // a diagnostic's score range counts too, as on the student's own Progress page
+  const diagnostics = await rows<{
+    user_id: string;
+    taken_at: string;
+    score_range_low: number;
+    score_range_high: number;
+  }>(
+    d
+      .from("diagnostic_results")
+      .select("user_id, taken_at, score_range_low, score_range_high")
+      .in("user_id", userIds)
+      .limit(2000)
+  );
+  const clerkById = new Map(people.map((p) => [p.id, p.clerk_id]));
+  for (const g of diagnostics) {
+    const who = clerkById.get(g.user_id);
+    if (who) keep(who, g.taken_at, predictedFromRange(g.score_range_low, g.score_range_high));
+  }
+  for (const s of sittings) {
+    if (s.result?.total) keep(s.student_id, s.completed_at, s.result.total);
+    if (s.completed_at > (last.get(s.student_id) ?? "")) last.set(s.student_id, s.completed_at);
+  }
+  const hw = new Map<string, { open: number; late: number; done: number; due: number }>();
+  const clerkOf = new Map(people.map((p) => [p.id, p.clerk_id]));
+  for (const h of homework) {
+    const t = hw.get(h.student_user_id) ?? { open: 0, late: 0, done: 0, due: 0 };
+    const isDue = h.due_on !== null && h.due_on < today;
+    const mine = runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
+    if (h.status === "completed" || finishedAt(h, mine)) {
+      t.done++;
+      t.due++;
+    } else {
+      t.open++;
+      if (isDue) {
+        t.late++;
+        t.due++;
+      }
+    }
+    hw.set(h.student_user_id, t);
+  }
+  const flagCount = new Map<string, number>();
+  for (const f of flags) flagCount.set(f.student_id, (flagCount.get(f.student_id) ?? 0) + 1);
+
+  return people
+    .map((p): RosterStudent => {
+      const { track, cohortId } = trackOf(p);
+      const h = hw.get(p.id) ?? { open: 0, late: 0, done: 0, due: 0 };
+      const lastActive = last.get(p.clerk_id) ?? null;
+      return {
+        id: p.id,
+        clerkId: p.clerk_id,
+        name: nameOf(p),
+        first: p.first_name?.trim() || nameOf(p).split(" ")[0],
+        track,
+        cohortId,
+        predicted: predicted.get(p.clerk_id)?.total ?? null,
+        week: week.get(p.clerk_id) ?? 0,
+        lastActive,
+        flags: flagCount.get(p.clerk_id) ?? 0,
+        homeworkOpen: h.open,
+        homeworkLate: h.late,
+        slip: slipOf(
+          {
+            track,
+            lastActive,
+            homeworkDone: h.done,
+            homeworkDue: h.due,
+            absences: absences.get(p.id) ?? 0,
+          },
+          nowMs
+        ),
+        nextAt: nextAt.get(p.id) ?? null,
+        testDate: p.sat_test_date,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export const people = (ids: string[], by: "id" | "clerk_id") =>
+  ids.length === 0
+    ? Promise.resolve([] as Person[])
+    : rows<Person>(
+        db()
+          .from("users")
+          .select("id, clerk_id, first_name, last_name, email, sat_test_date")
+          .in(by, ids)
+      );
+
+const monthOf = (iso: string) => iso.slice(0, 7);
+
+/** A Karman tutor: their classes, Private students, sessions, flags and pay. */
+async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData> {
+  const d = db();
+  const scope = await fetchTutorScope(caller.clerkId);
+  const cohortIds = scope.cohorts.map((c) => c.id);
+  const from = new Date(nowMs - 95 * DAY).toISOString();
+  const to = new Date(nowMs + 35 * DAY).toISOString();
+  const [students, members, bookings, classSessions, rate, payable] = await Promise.all([
+    people(scope.studentClerkIds, "clerk_id"),
+    cohortIds.length
+      ? rows<{ cohort_id: string; user_id: string }>(
+          d
+            .from("cohort_members")
+            .select("cohort_id, user_id")
+            .in("cohort_id", cohortIds)
+            .is("left_at", null)
+        )
+      : Promise.resolve([]),
+    rows<{
+      id: string;
+      student_id: string;
+      scheduled_start: string;
+      scheduled_end: string;
+      duration_minutes: number | null;
+      zoom_join_url: string | null;
+      zoom_start_url: string | null;
+      status: string;
+      recap_email_sent: boolean | null;
+      payout_amount: number | null;
+    }>(
+      d
+        .from("bookings")
+        .select(
+          "id, student_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, zoom_start_url, status, recap_email_sent, payout_amount"
+        )
+        .eq("tutor_id", caller.userId)
+        .is("cohort_id", null)
+        .gte("scheduled_start", from)
+        .lte("scheduled_start", to)
+        .order("scheduled_start")
+    ),
+    cohortIds.length
+      ? rows<{
+          id: string;
+          cohort_id: string;
+          scheduled_start: string;
+          scheduled_end: string;
+          duration_minutes: number | null;
+          zoom_join_url: string | null;
+          status: string;
+          recap_email_sent: boolean | null;
+          payout_amount: number | null;
+        }>(
+          d
+            .from("sessions")
+            .select(
+              "id, cohort_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent, payout_amount"
+            )
+            .in("cohort_id", cohortIds)
+            .gte("scheduled_start", from)
+            .lte("scheduled_start", to)
+            .order("scheduled_start")
+        )
+      : Promise.resolve([]),
+    d
+      .from("users")
+      .select("hourly_rate")
+      .eq("id", caller.userId)
+      .maybeSingle()
+      .then((r) => (r.data as { hourly_rate: number | null } | null)?.hourly_rate ?? null),
+    // sessions whose note went out and are not yet paid: what Pay out sends (payout-actions.ts)
+    rows<{ payout_amount: number | null }>(
+      d
+        .from("sessions")
+        .select("payout_amount")
+        .eq("tutor_id", caller.userId)
+        .eq("recap_email_sent", true)
+        .eq("payout_status", "pending")
+    ),
+  ]);
+
+  const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
+  const classSessionIds = classSessions.map((s) => s.id);
+  const marks = classSessionIds.length
+    ? await rows<{ student_user_id: string; present: boolean }>(
+        d
+          .from("class_attendance")
+          .select("student_user_id, present")
+          .in("session_id", classSessionIds)
+      )
+    : [];
+  const absences = new Map<string, number>();
+  for (const m of marks)
+    if (!m.present) absences.set(m.student_user_id, (absences.get(m.student_user_id) ?? 0) + 1);
+
+  const byId = new Map(students.map((s) => [s.id, s]));
+  const nextAt = new Map<string, string>();
+  for (const b of bookings)
+    if (
+      b.status === "scheduled" &&
+      Date.parse(b.scheduled_end) > nowMs &&
+      !nextAt.has(b.student_id)
+    )
+      nextAt.set(b.student_id, b.scheduled_start);
+
+  const className = new Map(scope.cohorts.map((c) => [c.id, c.name]));
+  const sessions: TutorSession[] = [
+    ...bookings
+      .filter((b) => b.status !== "cancelled")
+      .map((b) => ({
+        id: b.id,
+        kind: "private" as const,
+        start: b.scheduled_start,
+        end: b.scheduled_end,
+        minutes: b.duration_minutes ?? 60,
+        who: byId.get(b.student_id) ? nameOf(byId.get(b.student_id)!) : "Student",
+        studentId: b.student_id,
+        cohortId: null,
+        // the tutor's own link starts the meeting; the student's joins it
+        joinUrl: b.zoom_start_url ?? b.zoom_join_url,
+        status: b.status,
+        noteSent: !!b.recap_email_sent,
+      })),
+    ...classSessions
+      .filter((s) => s.status !== "cancelled")
+      .map((s) => ({
+        id: s.id,
+        kind: "class" as const,
+        start: s.scheduled_start,
+        end: s.scheduled_end,
+        minutes: s.duration_minutes ?? 60,
+        who: className.get(s.cohort_id) ?? "Class",
+        studentId: null,
+        cohortId: s.cohort_id,
+        joinUrl: s.zoom_join_url,
+        status: s.status,
+        noteSent: !!s.recap_email_sent,
+      })),
+  ].sort((a, b) => a.start.localeCompare(b.start));
+
+  // pay: sessions held, by month, the last three months
+  const months = new Map<string, PayMonth>();
+  for (let i = 0; i < 3; i++) {
+    const m = new Date(nowMs);
+    m.setUTCDate(1);
+    m.setUTCMonth(m.getUTCMonth() - i);
+    const key = monthOf(m.toISOString());
+    months.set(key, { month: key, hours: 0, sessions: 0, amount: rate === null ? null : 0 });
+  }
+  for (const s of sessions) {
+    if (s.status !== "completed" || Date.parse(s.end) > nowMs) continue;
+    const pm = months.get(monthOf(s.start));
+    if (!pm) continue;
+    const pay = computePayout(s.minutes, rate);
+    pm.hours = Math.round((pm.hours + pay.paidHours) * 100) / 100;
+    pm.sessions++;
+    if (pm.amount !== null) pm.amount = Math.round((pm.amount + pay.payoutAmount) * 100) / 100;
+  }
+
+  const roster = await glance(
+    students,
+    (p) => {
+      const cohortId = cohortOf.get(p.id) ?? null;
+      return { track: cohortId ? "cohort" : "private", cohortId };
+    },
+    nowMs,
+    absences,
+    nextAt
+  );
+  const classes: TutorClass[] = scope.cohorts.map((c) => ({
+    id: c.id,
+    name: c.name,
+    status: c.status,
+    memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
+  }));
+  return {
+    kind: "staff",
+    name: caller.name,
+    first: caller.first,
+    isAdmin: caller.role === "admin",
+    readOnly: caller.readOnly,
+    students: roster,
+    sessions,
+    classes,
+    flags: await openFlags(roster),
+    pay: {
+      rate,
+      months: [...months.values()],
+      ready: Math.round(payable.reduce((n, p) => n + Number(p.payout_amount ?? 0), 0) * 100) / 100,
+    },
+    seats: null,
+    now: new Date(nowMs).toISOString(),
+  };
+}
+
+async function openFlags(roster: RosterStudent[]): Promise<FlaggedQuestion[]> {
+  if (roster.length === 0) return [];
+  const byClerk = new Map(roster.map((s) => [s.clerkId, s.id]));
+  const flags = await rows<{
+    id: string;
+    question_id: string;
+    student_id: string;
+    flag_note: string | null;
+    created_at: string;
+  }>(
+    db()
+      .from("flagged_questions")
+      .select("id, question_id, student_id, flag_note, created_at")
+      .in("student_id", [...byClerk.keys()])
+      .eq("resolved", false)
+      .neq("node_id", "problem-report")
+      .order("created_at", { ascending: false })
+      .limit(100)
+  );
+  return flags.map((f) => ({
+    id: f.id,
+    questionId: f.question_id,
+    studentId: byClerk.get(f.student_id) ?? "",
+    note: f.flag_note,
+    at: f.created_at,
+  }));
+}
+
+/** An affiliate tutor: the students on their code, the code and its seats. */
+async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
+  const overview = await getAffiliateOverview(affiliateDeps, caller.clerkId).catch(() => null);
+  const ids = overview?.students.map((s) => s.student.id) ?? [];
+  const roster = await glance(
+    await people(ids, "id"),
+    () => ({ track: "code", cohortId: null }),
+    nowMs,
+    new Map(),
+    new Map()
+  );
+  return {
+    kind: "affiliate",
+    name: caller.name,
+    first: caller.first,
+    isAdmin: false,
+    readOnly: caller.readOnly,
+    students: roster,
+    sessions: [],
+    classes: [],
+    flags: await openFlags(roster),
+    pay: null,
+    seats: overview
+      ? {
+          code: overview.code,
+          used: overview.seats.used,
+          limit: overview.seats.limit,
+          active: overview.access === "active",
+          status: overview.subscription?.status ?? null,
+          renews: overview.subscription?.currentPeriodEnd ?? null,
+        }
+      : { code: null, used: 0, limit: 0, active: false, status: null, renews: null },
+    now: new Date(nowMs).toISOString(),
+  };
+}
+
+export function loadTutorData(caller: TutorCaller, nowMs = Date.now()): Promise<TutorData> {
+  return caller.kind === "affiliate" ? loadAffiliate(caller, nowMs) : loadStaff(caller, nowMs);
+}

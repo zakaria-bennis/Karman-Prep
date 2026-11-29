@@ -39,7 +39,18 @@ export async function GET() {
   const { data: taught } = membership?.cohort_id
     ? { data: null }
     : await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid);
-  const staff = (taught ?? []).length > 0;
+  // a tutor: one who teaches a class, or one with Private students of their own (tutor portal,
+  // 2026-11-30: a tutor with only Private students has their students' chats too)
+  const privateStudents = membership?.cohort_id
+    ? 0
+    : ((
+        await supa
+          .from("tutor_assignments")
+          .select("id", { count: "exact", head: true })
+          .eq("tutor_user_id", selfUuid)
+          .is("ended_at", null)
+      ).count ?? 0);
+  const staff = (taught ?? []).length > 0 || privateStudents > 0;
   const cohortIds = membership?.cohort_id
     ? [membership.cohort_id]
     : (taught ?? []).map((c) => c.id);

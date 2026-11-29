@@ -1,0 +1,192 @@
+"use client";
+
+// Small pieces every tutor page uses: the page's name on the sky, an empty state, one sliding
+// choice, and a sheet that rises over the page.
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useStill } from "@/lib/painting/useStill";
+import { Where } from "@/app/dashboard/student/_portal/Where";
+import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { tick } from "@/app/dashboard/student/_portal/sound";
+import shell from "@/app/dashboard/student/_portal/shell.module.css";
+import t from "./tutor.module.css";
+
+/** The page's name, and what sits at the end of its line. With `back`, a way back above it. */
+export function Head({
+  title,
+  back,
+  children,
+}: {
+  title: string;
+  back?: { label: string; go: () => void };
+  children?: ReactNode;
+}) {
+  return (
+    <div className={t.head}>
+      {back ? (
+        <Where from={back.label} onBack={back.go}>
+          <h1 className={shell.title} key={title}>
+            {title}
+          </h1>
+        </Where>
+      ) : (
+        <h1 className={shell.title} key={title}>
+          {title}
+        </h1>
+      )}
+      {children && <div className={t.headEnd}>{children}</div>}
+    </div>
+  );
+}
+
+export const Chev = () => (
+  <svg className={t.chev} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path
+      d="M9.5 6.5l5.5 5.5-5.5 5.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/** A designed empty state: a small drawing, what will appear here, and a first step if any. */
+export function Empty({
+  art,
+  title,
+  line,
+  children,
+}: {
+  art?: ReactNode;
+  title: string;
+  line: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={t.empty}>
+      {art}
+      <b>{title}</b>
+      <p>{line}</p>
+      {children}
+    </div>
+  );
+}
+
+/** One sliding choice: the chosen one sits on a lens that glides between them. */
+export function Seg<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { id: T; name: string }[];
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  const still = useStill();
+  const group = useId();
+  return (
+    <div className={t.seg} role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          aria-checked={o.id === value}
+          onClick={() => {
+            if (o.id !== value) tick();
+            onChange(o.id);
+          }}
+        >
+          {o.id === value && (
+            <motion.span
+              layoutId={group}
+              className={t.segLens}
+              transition={still ? STILL : SLIDE}
+            />
+          )}
+          <span style={{ position: "relative" }}>{o.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A sheet over the page. Escape or a press outside closes it; focus goes into it and comes back. */
+export function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const still = useStill();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const back = document.activeElement as HTMLElement | null;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    requestAnimationFrame(() =>
+      (
+        box.current?.querySelector<HTMLElement>("textarea, input") ??
+        box.current?.querySelector<HTMLElement>("button:not([aria-label='Close'])")
+      )?.focus()
+    );
+    return () => {
+      window.removeEventListener("keydown", key);
+      back?.focus?.();
+    };
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            key="veil"
+            className={t.veil}
+            initial={still ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={still ? undefined : { opacity: 0 }}
+            onClick={onClose}
+          />
+          <motion.div key="wrap" className={t.sheetWrap} exit={{ opacity: 1 }}>
+            <motion.div
+              ref={box}
+              className={t.sheet}
+              role="dialog"
+              aria-modal="true"
+              aria-label={title}
+              initial={still ? false : { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+              exit={still ? undefined : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" }}
+              transition={still ? STILL : OPEN}
+            >
+              <div className={t.sheetHead}>
+                <h2>{title}</h2>
+                <button type="button" className={t.x} aria-label="Close" onClick={onClose}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path
+                      d="M6 6l12 12M18 6L6 18"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+              {children}
+            </motion.div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
