@@ -138,6 +138,9 @@ export default function RegistrationFlight({
   }, [fromSeat]);
   // the last step asks for the score report when there is an SAT score, else the placement exam
   const hasScore = registered ? Boolean(fromSeat?.score) : !noScore && okScore(score, 400);
+  // the family may swap between the two on the last step: Karman's line follows
+  const [swapped, setSwapped] = useState<boolean | null>(null);
+  const uploading = swapped ?? hasScore;
   // the questions actually asked: the count Karman names, and the segments of the progress
   const asked = QUESTIONS.filter((q) => !(known && (q === "score" || q === "goal")));
   const back = () => {
@@ -187,7 +190,7 @@ export default function RegistrationFlight({
     times: W.times.say,
     note: W.note.say,
     entry: fillFor(filledBy === "student" ? null : name)(
-      hasScore ? SCORE_REPORT.entry.sayReport : SCORE_REPORT.entry.sayPlacement
+      uploading ? SCORE_REPORT.entry.sayReport : SCORE_REPORT.entry.sayPlacement
     ),
   };
   const moment = at === "hello" || at === "gap" || at === "entry";
@@ -329,6 +332,7 @@ export default function RegistrationFlight({
           due={due}
           name={filledBy === "student" ? null : name}
           seat={token}
+          onSwap={setSwapped}
         />
       </section>
       <section className="ob-card ob-link">

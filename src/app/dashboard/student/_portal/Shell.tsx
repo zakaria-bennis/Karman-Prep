@@ -53,6 +53,7 @@ import { LEVELS as LEVEL_NAMES } from "./skills72";
 import SkillPage, { type OpenSkill } from "./SkillPage";
 import { LABEL, ON_BAR, PLANS, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
+import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Me, Unread, useChatPlan } from "./shellBits";
@@ -91,6 +92,8 @@ function Shell() {
     setDark(next),
     setSetting("theme", next ? "dark" : "light")
   );
+  /* a taught plan's way in (Entry.tsx) follows the welcome; nothing else opens over either */
+  const [entering, entered] = useEntryAsk(real?.entry ?? null);
   /* a new student's first visit (or the first after paying): the welcome, once */
   const [welcome, setWelcome] = useState(
     () => real !== null && (!real.welcomed || q.get("welcome") === "1")
@@ -534,11 +537,13 @@ function Shell() {
             </button>
           )}
         </div>
-        {!welcome && <StreakSaverAsk />}
+        {!welcome && !entering && <StreakSaverAsk />}
         {page === "library" && !section && <LibraryHero onPick={setSection} />}
-        {PLANS[plan].home === "library" && page === "library" && !section && !welcome && (
-          <LibraryChallenge intro={intro} />
-        )}
+        {PLANS[plan].home === "library" &&
+          page === "library" &&
+          !section &&
+          !welcome &&
+          !entering && <LibraryChallenge intro={intro} />}
         {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
         {page === "library" && section && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
@@ -619,7 +624,7 @@ function Shell() {
         {page === "chat" && plan !== "practice" && mounted && (
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
-        {page === "homework" && !welcome && mounted && (
+        {page === "homework" && !welcome && !entering && mounted && (
           <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
         )}
         {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
@@ -651,6 +656,8 @@ function Shell() {
         welcome={welcome}
         paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
         offer={offer}
+        entering={entering}
+        onEntered={entered}
         onWelcomed={() => {
           setWelcome(false);
           const url = new URL(window.location.href);

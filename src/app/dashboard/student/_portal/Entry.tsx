@@ -24,6 +24,14 @@ export function entryPutAway(): boolean {
   }
 }
 
+/** Whether the way in is asked now: a taught plan with neither a report nor the placement exam in,
+ *  and not put away this visit. Read once the page is in the browser (the tab keeps "Later"). */
+export function useEntryAsk(entry: EntryState | null): [boolean, () => void] {
+  const [asking, setAsking] = useState(false);
+  useEffect(() => setAsking(!!entry && !entry.done && !entryPutAway()), [entry]);
+  return [asking, () => setAsking(false)];
+}
+
 export default function Entry({ entry, onDone }: { entry: EntryState; onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [received, setReceived] = useState(false);

@@ -22,10 +22,10 @@
   font-weight: 600;
   line-height: 1.45;
 }
-/* the upload's button takes the site's ink, like every other button on the page */
+/* the upload's button takes the page's blue, like every other button here */
 .ks .ob-entry {
   --ink: rgb(var(--k-ivory));
-  --go: rgb(var(--k-ivory));
+  --go: rgb(var(--k-info));
   --on-go: rgb(var(--k-surface));
 }
 .ks .ob-entry h2 {

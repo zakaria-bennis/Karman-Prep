@@ -25,6 +25,7 @@ export default function EntryStep({
   report = null,
   headingLevel = 2,
   onReceived,
+  onSwap,
 }: {
   /** An SAT score was given, so the report comes first. */
   hasScore: boolean;
@@ -38,9 +39,15 @@ export default function EntryStep({
   report?: ReportForStudent | null;
   headingLevel?: 1 | 2;
   onReceived?: (report: ReportForStudent) => void;
+  /** Told when the student swaps between the report and the exam (true: the report). */
+  onSwap?: (upload: boolean) => void;
 }) {
   const fill = fillFor(name);
-  const [upload, setUpload] = useState(hasScore || report !== null);
+  const [upload, setPath] = useState(hasScore || report !== null);
+  const setUpload = (next: boolean) => {
+    setPath(next);
+    onSwap?.(next);
+  };
   const H = headingLevel === 1 ? "h1" : "h2";
   return (
     <div className={styles.entry}>

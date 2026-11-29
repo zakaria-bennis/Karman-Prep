@@ -198,7 +198,8 @@
 }
 
 :global([data-kp-mode="dark"]) .problem,
-:global([data-theme="dark"]) .problem {
+:global([data-theme="dark"]) .problem,
+:global(.ks.lit[data-mode="dark"]) .problem {
   color: #ff9aa9;
 }
 
@@ -243,7 +244,6 @@
   font-size: 22px;
 }
 
-
 .fix .problem,
 .fix .pick {
   grid-column: 1 / -1;
@@ -261,5 +261,12 @@
   .received svg {
     animation: none;
     stroke-dashoffset: 0;
+  }
+}
+
+/* a touch screen has nothing to drop: only the button is offered */
+@media (hover: none) {
+  .big {
+    display: none;
   }
 }
