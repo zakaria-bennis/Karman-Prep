@@ -1,25 +1,24 @@
 // A school page that isn't there, or a class that isn't yours: one way back.
 import Link from "next/link";
+import { Empty, Panel } from "@/components/portal-kit/kit";
+import { Art } from "../_portal/bits";
+import { GO } from "../_portal/btn";
 import s from "../_portal/school.module.css";
-import { Empty } from "../_portal/bits";
 
 export default function SchoolNotFound() {
   return (
     <div className={s.page}>
       <div className={s.head} />
-      <section className={`${s.glass} ${s.roomy}`}>
-        <Empty
-          art="calm"
-          title="Nothing here"
-          action={
-            <Link className={s.go} href="/school">
-              Back to Today
-            </Link>
-          }
-        >
+      <Panel label="Not found">
+        <Empty art={<Art name="calm" />} title="Nothing here">
           This class or page isn&apos;t one of yours, or it was closed.
         </Empty>
-      </section>
+        <div className={s.center}>
+          <Link className={GO} href="/school">
+            Back to Today
+          </Link>
+        </div>
+      </Panel>
     </div>
   );
 }

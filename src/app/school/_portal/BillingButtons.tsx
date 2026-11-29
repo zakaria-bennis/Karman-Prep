@@ -2,14 +2,14 @@
 // Billing's one action: set up the renewal in Stripe, or open Stripe's billing page once it is set.
 import { openBilling, startRenewal } from "../admin-actions";
 import { useAct } from "./useAct";
-import s from "./school.module.css";
+import { GO, QUIET } from "./btn";
 
 export function BillingButton({ set }: { set: boolean }) {
   const { run, pending } = useAct();
   return (
     <button
       type="button"
-      className={set ? s.ghost : s.go}
+      className={set ? QUIET : GO}
       disabled={pending}
       onClick={() => run(() => (set ? openBilling() : startRenewal()))}
     >

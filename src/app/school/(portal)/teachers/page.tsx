@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSchoolAdmin, visibleClasses } from "@/lib/school/access";
 import { loadInvites, loadMembers } from "@/lib/school/teachers";
+import { Panel } from "@/components/portal-kit/kit";
 import { InviteForm, MemberActions, RevokeInvite } from "../../_portal/TeacherTools";
 import { Chevron, Head, Who } from "../../_portal/bits";
 import { agoIn } from "../../_portal/dates";
@@ -27,10 +28,7 @@ export default async function TeachersPage() {
       <Head title="Teachers" back={{ href: "/school/overview", label: "School" }} />
       <div className={s.duo}>
         <div className={s.stack}>
-          <section className={s.glass}>
-            <h2>
-              People <span className={s.count}>{members.length}</span>
-            </h2>
+          <Panel title="People" action={<span className={s.count}>{members.length}</span>}>
             <ul className={s.rows}>
               {members.map((m) => (
                 <li key={m.userId} className={s.row}>
@@ -54,12 +52,12 @@ export default async function TeachersPage() {
                 </li>
               ))}
             </ul>
-          </section>
+          </Panel>
           {orphans.length > 0 && (
-            <section className={s.glass}>
-              <h2>
-                Need a teacher <span className={s.count}>{orphans.length}</span>
-              </h2>
+            <Panel
+              title="Need a teacher"
+              action={<span className={s.count}>{orphans.length}</span>}
+            >
               <ul className={s.rows}>
                 {orphans.map((c) => (
                   <li key={c.id}>
@@ -75,19 +73,15 @@ export default async function TeachersPage() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           )}
         </div>
         <div className={s.stack}>
-          <section className={s.glass}>
-            <h2>Invite</h2>
+          <Panel title="Invite">
             <InviteForm />
-          </section>
+          </Panel>
           {invites.length > 0 && (
-            <section className={s.glass}>
-              <h2>
-                Invited <span className={s.count}>{invites.length}</span>
-              </h2>
+            <Panel title="Invited" action={<span className={s.count}>{invites.length}</span>}>
               <ul className={s.rows}>
                 {invites.map((i) => (
                   <li key={i.id} className={`${s.row} ${s.plain}`}>
@@ -104,7 +98,7 @@ export default async function TeachersPage() {
                 ))}
               </ul>
               <p className={s.note}>They sign in at karmanprep.com/school with that email.</p>
-            </section>
+            </Panel>
           )}
         </div>
       </div>

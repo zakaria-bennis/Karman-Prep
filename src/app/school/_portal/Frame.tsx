@@ -27,6 +27,7 @@ import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
+import { kit, kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import { Celebration } from "./Celebrate";
 import { SchoolIcon, type SchoolIconName } from "./icons";
@@ -280,10 +281,11 @@ export default function Frame({
             name={name}
           />
 
-          <main className={`${shell.main} ${s.main}`}>{children}</main>
+          {/* the kit's root: its greens, tones and marks reach every page (sheets carry it too) */}
+          <main className={`${shell.main} ${kitRoot} ${s.main}`}>{children}</main>
 
           <Celebration />
-          <div className={s.toasts} aria-live="polite">
+          <div className={`${s.toasts} ${kit.kit}`} aria-live="polite">
             <AnimatePresence initial={false}>
               {toasts.map((t) => (
                 <motion.p

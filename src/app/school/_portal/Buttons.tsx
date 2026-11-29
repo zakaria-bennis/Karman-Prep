@@ -10,10 +10,11 @@ import Sheet from "./Sheet";
 import { celebrate } from "./Celebrate";
 import { useAct } from "./useAct";
 import { tick } from "@/app/dashboard/student/_portal/sound";
+import { BTN, GO, QUIET } from "./btn";
 import s from "./school.module.css";
 
 const Plus = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+  <svg className={s.ico} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
     <path d="M12 5v14M5 12h14" />
   </svg>
 );
@@ -41,7 +42,7 @@ export function AssignButton({
     <>
       <button
         type="button"
-        className={s[tone]}
+        className={BTN[tone]}
         disabled={!classes.length}
         onClick={() => (tick(), setRound(round + 1), setOpen(true))}
       >
@@ -82,7 +83,7 @@ export function QuickAssign({
   return (
     <button
       type="button"
-      className={s.go}
+      className={GO}
       disabled={pending || done}
       onClick={() =>
         run(
@@ -119,7 +120,7 @@ export function NudgeButton({
   return (
     <button
       type="button"
-      className={s[tone]}
+      className={BTN[tone]}
       disabled={pending || sent || !seatIds.length}
       onClick={() =>
         run(
@@ -146,7 +147,7 @@ export function NewClass({
   const router = useRouter();
   return (
     <>
-      <button type="button" className={s[tone]} onClick={() => (tick(), setOpen(true))}>
+      <button type="button" className={BTN[tone]} onClick={() => (tick(), setOpen(true))}>
         <Plus />
         {label}
       </button>
@@ -182,7 +183,7 @@ export function NewClass({
           </label>
           <p className={s.note}>It gets a join code at once. Students sign in with it.</p>
           <div>
-            <button type="submit" className={s.go} disabled={pending || !name.trim()}>
+            <button type="submit" className={GO} disabled={pending || !name.trim()}>
               {pending ? "Making it" : "Make class"}
             </button>
           </div>
@@ -206,7 +207,7 @@ export function CopyButton({
   return (
     <button
       type="button"
-      className={s.ghost}
+      className={QUIET}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);

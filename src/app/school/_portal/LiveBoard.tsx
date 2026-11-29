@@ -1,27 +1,28 @@
 "use client";
 /*
- * A full-length test, live: three columns (not started, in progress, finished) and each student's
- * piece of glass moves across as they go, on a spring. It reads again every 20 seconds while the page
+ * A full-length test, live: three columns of plain glass (not started, in progress, finished), each
+ * under its name and a pill of its count, and each student's piece moves across as they go, on a spring. It reads again every 20 seconds while the page
  * is in view, so it can stay up on the classroom screen.
  */
 import { LayoutGroup, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { chosen } from "@/app/dashboard/student/_portal/sound";
+import { span } from "@/components/portal-kit/format";
+import { Panel, Pill, type Tone } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import type { BoardRow } from "./board";
 import b from "./board.module.css";
 
-const COLUMNS: { state: BoardRow["state"]; title: string }[] = [
-  { state: "waiting", title: "Not started" },
-  { state: "going", title: "In progress" },
-  { state: "done", title: "Finished" },
+const COLUMNS: { state: BoardRow["state"]; title: string; tone: Tone }[] = [
+  { state: "waiting", title: "Not started", tone: "calm" },
+  { state: "going", title: "In progress", tone: "warn" },
+  { state: "done", title: "Finished", tone: "good" },
 ];
 
 function minutes(iso: string | null, now: number): string {
   if (!iso) return "";
-  const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return span(Math.max(0, Math.round((now - Date.parse(iso)) / 60000)));
 }
 
 export default function LiveBoard({ rows, big }: { rows: BoardRow[]; big?: boolean }) {
@@ -44,22 +45,19 @@ export default function LiveBoard({ rows, big }: { rows: BoardRow[]; big?: boole
     setSeen(done);
   }, [done, seen]);
   return (
-    <section className={b.board} data-big={big || undefined} aria-label="Test day">
-      <header className={b.top}>
-        <h2>Test day</h2>
-        <span className={b.live}>
-          <i aria-hidden="true" />
-          Live
-        </span>
-      </header>
+    <Panel
+      title="Test day"
+      action={<Pill tone="bad">Live</Pill>}
+      className={`${b.board} ${big ? b.big : ""}`}
+    >
       <LayoutGroup>
         <div className={b.columns}>
           {COLUMNS.map((c) => {
             const list = rows.filter((r) => r.state === c.state);
             return (
-              <div key={c.state} className={b.column} data-state={c.state}>
+              <div key={c.state} className={b.column}>
                 <h3>
-                  {c.title} <b>{list.length}</b>
+                  {c.title} <Pill tone={c.tone}>{list.length}</Pill>
                 </h3>
                 <ul>
                   {list.map((r) => (
@@ -89,6 +87,6 @@ export default function LiveBoard({ rows, big }: { rows: BoardRow[]; big?: boole
           })}
         </div>
       </LayoutGroup>
-    </section>
+    </Panel>
   );
 }

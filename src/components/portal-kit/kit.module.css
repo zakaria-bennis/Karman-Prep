@@ -301,9 +301,16 @@
   background: var(--p3);
 }
 
+/* a bar with no name under it (every other week on a phone) still keeps its line, so every bar
+   stands on the same floor */
 .bars span {
+  min-height: 1.3em;
   opacity: 0.78;
   white-space: nowrap;
+}
+
+.bars b {
+  min-height: 1.3em;
 }
 
 .bars[data-tall] {
@@ -370,13 +377,18 @@
   flex: none;
   padding: 5px 11px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--kind, var(--ink)) 22%, transparent);
+  background: color-mix(in srgb, var(--kind, var(--ink)) var(--pill-tint, 22%), transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind, var(--ink)) 60%, transparent);
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+/* on the night glass a 22% tint goes muddy: a toned pill is mixed stronger there */
+:global([data-kp-mode="dark"]) .pill:not([data-tone="calm"]) {
+  --pill-tint: 38%;
 }
 
 .pill[data-tone="good"] {

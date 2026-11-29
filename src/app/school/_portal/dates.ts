@@ -4,9 +4,9 @@ import { formatLongDate } from "@/lib/school/terms";
 const DAY = 86_400_000;
 const dayOf = (t: number) => Math.floor(t / DAY);
 
-/** "Today", "Yesterday", "3 days ago", or "Oct 4". */
+/** "Today", "Yesterday", "3 days ago", or "Oct 4"; "Not yet" when there is no date. */
 export function ago(iso: string | null, now: Date = new Date()): string {
-  if (!iso) return "Never";
+  if (!iso) return "Not yet";
   const d = dayOf(now.getTime()) - dayOf(Date.parse(iso));
   if (d <= 0) return "Today";
   if (d === 1) return "Yesterday";
@@ -35,8 +35,8 @@ export const today = (now: Date = new Date()) => now.toISOString().slice(0, 10);
 export const inDays = (n: number, now: Date = new Date()) =>
   new Date(now.getTime() + n * DAY).toISOString().slice(0, 10);
 
-/** As `ago`, inside a sentence: "today", "yesterday", "3 days ago", "Oct 4". */
+/** As `ago`, inside a sentence: "today", "yesterday", "3 days ago", "Oct 4", "not yet". */
 export function agoIn(iso: string | null, now: Date = new Date()): string {
   const said = ago(iso, now);
-  return /^(Today|Yesterday|Never)$/.test(said) ? said.toLowerCase() : said;
+  return /^(Today|Yesterday|Not yet)$/.test(said) ? said.toLowerCase() : said;
 }

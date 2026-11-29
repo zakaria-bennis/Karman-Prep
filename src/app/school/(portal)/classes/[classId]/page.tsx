@@ -1,8 +1,8 @@
 /*
  * One class, simply (founder, 2026-11-30): its students first, each with one colored status and what
- * they are stuck on; the class by the SAT's eight Domains, opening to skills on a tap; and its homework
- * as one short list. The code, the classroom screen, the report, the name and the teacher are in
- * Settings.
+ * they are stuck on; the class by the SAT's eight Domains as eight bars, opening to skills on a tap;
+ * and its homework as four rows at most, the rest under All. The code, the classroom screen, the
+ * report, the name and the teacher are in Settings.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,11 +11,14 @@ import { classForMember, requireSchoolContext } from "@/lib/school/access";
 import { classMap } from "@/lib/school/insights";
 import { loadClasses } from "@/lib/school/roster";
 import { loadMembers } from "@/lib/school/teachers";
+import { outOf } from "@/components/portal-kit/format";
+import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
 import { AssignButton } from "../../../_portal/Buttons";
 import { ClassSheet, JoinCard } from "../../../_portal/ClassTools";
 import SkillMap from "../../../_portal/SkillMap";
 import Students from "../../../_portal/Students";
-import { Bar, Chevron, Empty, Head } from "../../../_portal/bits";
+import { Art, Chevron, Head } from "../../../_portal/bits";
+import { QUIET } from "../../../_portal/btn";
 import { due, today } from "../../../_portal/dates";
 import {
   DOMAIN_LIST,
@@ -67,7 +70,8 @@ export default async function ClassPage({
   const day = today(now);
   const open = view.assignments.filter((a) => a.due_on >= day);
   const past = view.assignments.filter((a) => a.due_on < day).reverse();
-  const homework = [...open, ...past].slice(0, 5);
+  const every = [...open, ...past];
+  const homework = every.slice(0, 4);
 
   return (
     <div className={s.page}>
@@ -91,32 +95,39 @@ export default async function ClassPage({
       />
 
       {n === 0 ? (
-        <section className={`${s.glass} ${s.roomy}`}>
-          <h2>Join code</h2>
+        <Panel title="Join code">
           <JoinCard classId={cls.id} code={cls.joinCode} link={link} />
-        </section>
+        </Panel>
       ) : (
         <>
           <div className={s.duo}>
-            <section className={`${s.glass} ${s.module}`}>
-              <h2>
-                Students <span className={s.count}>{n}</span>
-              </h2>
+            <Panel
+              title="Students"
+              action={<span className={s.count}>{n}</span>}
+              className={s.module}
+            >
               <Students
                 classId={cls.id}
                 className={cls.name}
                 students={cardsFor(view, now)}
                 openFirst={student ?? null}
               />
-            </section>
-            <section className={`${s.glass} ${s.module}`}>
-              <h2>Skills</h2>
+            </Panel>
+            <Panel title="Skills" className={s.module}>
               <SkillMap rows={classMap(view.students)} students={n} assign={assign} />
-            </section>
+            </Panel>
           </div>
 
-          <section className={`${s.glass} ${s.module} ${s.short}`}>
-            <h2>Homework</h2>
+          <Panel
+            title="Homework"
+            action={
+              every.length > homework.length ? (
+                <Link href="/school/homework" className={QUIET}>
+                  All
+                </Link>
+              ) : undefined
+            }
+          >
             {homework.length ? (
               <ul className={s.rows}>
                 {homework.map((a) => {
@@ -127,14 +138,14 @@ export default async function ClassPage({
                         <span className={s.rowText}>
                           <b>{a.title}</b>
                           <small className={late ? s.late : undefined}>{due(a.due_on, now)}</small>
-                          <Bar
-                            value={n ? a.done / n : 0}
-                            label={`${a.done} of ${n} finished`}
-                            late={late}
+                          <Meter
+                            value={a.done / n}
+                            label={`${outOf(a.done, n)} finished`}
+                            tone={late ? "late" : undefined}
                           />
                         </span>
                         <span className={s.rowEnd}>
-                          {a.done} of {n}
+                          {outOf(a.done, n)}
                           <Chevron />
                         </span>
                       </Link>
@@ -143,11 +154,11 @@ export default async function ClassPage({
                 })}
               </ul>
             ) : (
-              <Empty art="homework" title="No homework yet">
+              <Empty art={<Art name="homework" />} title="No homework yet">
                 Assign something. It reports back by itself.
               </Empty>
             )}
-          </section>
+          </Panel>
         </>
       )}
     </div>

@@ -1,5 +1,5 @@
 /* The class report: a sheet of paper, on screen and printed. Ink on cream; the levels in the
-   portal's green. */
+   portals' three greens (the kit's light values, set here because paper sits outside the portal). */
 .paper {
   --ink: #1d1a22;
   --soft: #5d5866;
@@ -72,7 +72,7 @@
 .glance b {
   display: block;
   font:
-    400 32px/1 var(--font-young-serif),
+    400 30px/1.1 var(--font-young-serif),
     Georgia,
     serif;
   font-variant-numeric: tabular-nums;
@@ -113,33 +113,33 @@
   width: 14px;
   height: 14px;
   border-radius: 3px;
-  box-shadow: 0 0 0 1px rgb(10 70 52 / 0.5);
+  box-shadow: 0 0 0 1px rgb(10 70 52 / 0.6);
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
 
-.cells i[data-step="1"] {
-  background: color-mix(in srgb, var(--p1) 55%, transparent);
-}
-
-.cells i[data-step="2"] {
+/* the four levels: Not started is the paper inside an edge, then the three greens */
+.cells i[data-level="1"] {
   background: var(--p1);
 }
 
-.cells i[data-step="3"] {
-  background: color-mix(in srgb, var(--p1) 50%, var(--p2));
-}
-
-.cells i[data-step="4"] {
+.cells i[data-level="2"] {
   background: var(--p2);
 }
 
-.cells i[data-step="5"] {
-  background: color-mix(in srgb, var(--p2) 50%, var(--p3));
+.cells i[data-level="3"] {
+  background: var(--p3);
 }
 
-.cells i[data-step="6"] {
-  background: var(--p3);
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.key .cells {
+  align-items: center;
+  gap: 6px;
 }
 
 .scroll {
@@ -196,8 +196,8 @@
 }
 
 .main {
-  background: #2449b8;
-  color: #fff;
+  background: var(--p3);
+  color: #fffdf8;
   box-shadow: none;
 }
 

@@ -5,8 +5,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSchoolContext } from "@/lib/school/access";
+import { outOf } from "@/components/portal-kit/format";
+import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
 import { AssignButton } from "../../_portal/Buttons";
-import { Bar, Chevron, Empty, Head } from "../../_portal/bits";
+import { Art, Chevron, Head } from "../../_portal/bits";
 import { due, today } from "../../_portal/dates";
 import { DOMAIN_LIST, EXAM_NOTE, assignClasses, loadMine } from "../../_portal/load";
 import s from "../../_portal/school.module.css";
@@ -41,10 +43,14 @@ export default async function HomeworkPage() {
                   {due(a.due_on, now)}
                   {many ? `. ${v.cls.name}` : ""}
                 </small>
-                <Bar value={n ? a.done / n : 0} label={`${a.done} of ${n} finished`} late={late} />
+                <Meter
+                  value={n ? a.done / n : 0}
+                  label={`${outOf(a.done, n)} finished`}
+                  tone={late ? "late" : undefined}
+                />
               </span>
               <span className={s.rowEnd}>
-                {a.done} of {n}
+                {outOf(a.done, n)}
                 <Chevron />
               </span>
             </Link>
@@ -66,27 +72,24 @@ export default async function HomeworkPage() {
           />
         }
       />
-      <section className={s.glass}>
-        <h2>
-          Open <span className={s.count}>{open.length}</span>
-        </h2>
+      <Panel title="Open" action={<span className={s.count}>{open.length}</span>}>
         {open.length ? (
           list(open)
         ) : (
-          <Empty art="homework" title={read.classes.length ? "Nothing open" : "No classes yet"}>
+          <Empty
+            art={<Art name="homework" />}
+            title={read.classes.length ? "Nothing open" : "No classes yet"}
+          >
             {read.classes.length
               ? "Assign a skill, a Domain quiz or a full-length test. It lands on each student's Homework."
               : "Make a class first. Then assign work to it here."}
           </Empty>
         )}
-      </section>
+      </Panel>
       {past.length > 0 && (
-        <section className={s.glass}>
-          <h2>
-            Past <span className={s.count}>{past.length}</span>
-          </h2>
+        <Panel title="Past" action={<span className={s.count}>{past.length}</span>}>
           {list(past)}
-        </section>
+        </Panel>
       )}
     </div>
   );

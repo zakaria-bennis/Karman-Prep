@@ -7,6 +7,7 @@ import { handClass } from "../admin-actions";
 import { CopyButton } from "./Buttons";
 import Sheet from "./Sheet";
 import { useAct } from "./useAct";
+import { ON_SKY, QUIET } from "./btn";
 import s from "./school.module.css";
 
 export function JoinCard({ classId, code, link }: { classId: string; code: string; link: string }) {
@@ -23,14 +24,14 @@ export function JoinCard({ classId, code, link }: { classId: string; code: strin
       <div className={s.inline}>
         <CopyButton text={link} label="Copy link" done="Link copied" />
         <CopyButton text={code} label="Copy code" done="Code copied" />
-        <a className={s.ghost} href={`/school/board/${classId}`}>
+        <a className={QUIET} href={`/school/board/${classId}`}>
           Show on the board
         </a>
       </div>
       <div>
         <button
           type="button"
-          className={s.quiet}
+          className={s.minor}
           disabled={pending}
           onClick={() => run(() => newJoinCode({ classId }))}
         >
@@ -79,7 +80,7 @@ export function ClassSettings({
           />
           <button
             type="submit"
-            className={s.ghost}
+            className={QUIET}
             disabled={pending || value.trim() === name || !value.trim()}
           >
             Rename
@@ -109,7 +110,7 @@ export function ClassSettings({
       <div>
         <button
           type="button"
-          className={s.quiet}
+          className={s.minor}
           data-tone="danger"
           disabled={pending || !empty}
           onClick={() =>
@@ -148,7 +149,7 @@ export function ClassSheet({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={s.ghost} onClick={() => setOpen(true)}>
+      <button type="button" className={ON_SKY} onClick={() => setOpen(true)}>
         Settings
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Class settings" wide>
@@ -157,7 +158,7 @@ export function ClassSheet({
           <JoinCard classId={classId} code={code} link={link} />
         </section>
         <section className={s.inline}>
-          <a className={s.ghost} href={`/school/report/${classId}`}>
+          <a className={QUIET} href={`/school/report/${classId}`}>
             Print a report
           </a>
         </section>

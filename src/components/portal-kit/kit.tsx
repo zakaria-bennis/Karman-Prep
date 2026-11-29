@@ -166,7 +166,8 @@ export function Stat({
 }: {
   value: ReactNode;
   unit?: string;
-  label: ReactNode;
+  /** What the number counts. Left out only when the panel's heading already says it. */
+  label?: ReactNode;
   tone?: Exclude<Tone, "calm">;
   hero?: boolean;
 }) {
@@ -176,7 +177,7 @@ export function Stat({
         {value}
         {unit ? <small>{unit}</small> : null}
       </b>
-      <span>{label}</span>
+      {label ? <span>{label}</span> : null}
     </div>
   );
 }

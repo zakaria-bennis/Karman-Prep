@@ -1,0 +1,71 @@
+/* The class by Domain: a name, the kit's bar and a percent on each row; a row opens to its skills. */
+.domains {
+  display: grid;
+  gap: 2px;
+}
+
+.domain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 44px;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 20px);
+  min-height: 48px;
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 0.2s var(--out);
+}
+
+.domain:hover,
+.domain[aria-expanded="true"] {
+  background: var(--hover) !important;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pct {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.open {
+  display: grid;
+  gap: 12px;
+  overflow: hidden;
+  padding: 6px 2px 12px;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.detail > div {
+  flex: 1 1 200px;
+}
+
+.open .detail small {
+  white-space: normal;
+}
+
+/* on a phone the bar takes its own line under the name */
+@media (max-width: 520px) {
+  .domain {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .domain > [role="img"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

@@ -1,22 +1,23 @@
 "use client";
 /*
- * The class on the SAT, by its eight Domains: one smooth bar each, how much of the class is at
- * Understanding or Proficient across that Domain's skills. Choosing a Domain opens its skills as
- * squares in the student portal's level colors; choosing a skill says where the class stands on it
- * and offers to assign it.
+ * The class on the SAT, by its eight Domains: one bar each (the kit's), how far the class is toward
+ * Proficient across that Domain's skills. Choosing a Domain opens its skills as the kit's level
+ * squares, each at the level most of the class is at (classLevel.ts), with the Domain's lowest skill
+ * ready to assign. Any other skill is assigned from the page's Assign button.
  */
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { tick } from "@/app/dashboard/student/_portal/sound";
+import { pct } from "@/components/portal-kit/format";
+import { Meter } from "@/components/portal-kit/kit";
+import { LEVELS, LevelSquares } from "@/components/portal-kit/levels";
 import type { DomainRow } from "@/lib/school/insights";
 import { AssignButton } from "./Buttons";
 import type { AssignClass, DomainList } from "./AssignSheet";
+import { classLevel } from "./classLevel";
 import { useCalm } from "./useCalm";
-import m from "./map.module.css";
+import m from "./skillMap.module.css";
 import s from "./school.module.css";
-
-const stepOf = (mean: number) => Math.round(mean * 2);
 
 /** How far the class is toward Proficient across a Domain's skills, 0 to 1 (Learning counts a
  *  third, Understanding two thirds), the same reading as the student's own ring. */
@@ -40,31 +41,23 @@ export default function SkillMap({
 }) {
   const still = useCalm();
   const [domain, setDomain] = useState<string | null>(null);
-  const [skill, setSkill] = useState<string | null>(null);
   return (
-    <ul className={m.bars}>
-      {rows.map((d, i) => {
+    <ul className={m.domains}>
+      {rows.map((d) => {
         const v = strong(d);
         const open = domain === d.id;
-        const cell = open ? d.skills.find((k) => k.id === skill) : undefined;
+        const low = open ? [...d.skills].sort((a, b) => a.mean - b.mean)[0] : undefined;
         return (
-          <li key={d.id} className={m.domainRow} data-section={i < 4 ? "rw" : "math"}>
+          <li key={d.id}>
             <button
               type="button"
-              className={m.domainBtn}
+              className={m.domain}
               aria-expanded={open}
-              onClick={() => (tick(), setDomain(open ? null : d.id), setSkill(null))}
+              onClick={() => (tick(), setDomain(open ? null : d.id))}
             >
-              <span className={m.domainName}>{d.label}</span>
-              <span className={m.track} aria-hidden="true">
-                <i
-                  style={{
-                    width: `${Math.max(v ? 3 : 0, v * 100)}%`,
-                    animationDelay: `${i * 50}ms`,
-                  }}
-                />
-              </span>
-              <span className={m.pct}>{Math.round(v * 100)}%</span>
+              <span className={m.name}>{d.label}</span>
+              <Meter value={v} label={`${d.label}: ${pct(v)} of the way to Proficient`} />
+              <span className={m.pct}>{pct(v)}</span>
             </button>
             <AnimatePresence initial={false}>
               {open && (
@@ -75,49 +68,30 @@ export default function SkillMap({
                   exit={still ? undefined : { height: 0, opacity: 0 }}
                   transition={{ type: "spring", stiffness: 420, damping: 38 }}
                 >
-                  <div className={m.cells}>
-                    {d.skills.map((k) => (
-                      <button
-                        key={k.id}
-                        type="button"
-                        className={m.cell}
-                        data-step={stepOf(k.mean)}
-                        aria-pressed={skill === k.id}
-                        aria-label={`${k.name}: ${k.counts[3]} Proficient, ${k.counts[2]} Understanding, ${k.counts[1]} Learning, ${k.counts[0]} not started`}
-                        title={k.name}
-                        onClick={() => (tick(), setSkill(skill === k.id ? null : k.id))}
-                      />
-                    ))}
-                  </div>
-                  {cell ? (
+                  <LevelSquares
+                    skills={d.skills.map((k) => ({ name: k.name, level: classLevel(k.counts) }))}
+                  />
+                  {low && (
                     <div className={m.detail}>
                       <div className={s.rowText}>
-                        <b>{cell.name}</b>
+                        <b>{low.name}</b>
                         <small>
+                          Lowest here:{" "}
                           {([3, 2, 1, 0] as const)
-                            .filter((l) => cell.counts[l] > 0)
-                            .map((l) => `${cell.counts[l]} ${LEVELS[l]}`)
+                            .filter((l) => low.counts[l] > 0)
+                            .map((l) => `${low.counts[l]} ${LEVELS[l]}`)
                             .join(", ")}
                         </small>
                       </div>
                       {assign && students > 0 && (
                         <AssignButton
                           {...assign}
-                          preset={{ skillId: cell.id, name: cell.name }}
+                          preset={{ skillId: low.id, name: low.name }}
                           label="Assign it"
                           tone="ghost"
                         />
                       )}
                     </div>
-                  ) : (
-                    <p className={s.legend}>
-                      {LEVELS.map((l, n) => (
-                        <span key={l}>
-                          <i data-level={n} />
-                          {l}
-                        </span>
-                      ))}
-                    </p>
                   )}
                 </motion.div>
               )}

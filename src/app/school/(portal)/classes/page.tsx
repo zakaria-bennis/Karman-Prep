@@ -5,8 +5,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSchoolContext } from "@/lib/school/access";
+import { outOf } from "@/components/portal-kit/format";
+import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
 import { NewClass } from "../../_portal/Buttons";
-import { Bar, Chevron, Empty, Head } from "../../_portal/bits";
+import { Art, Chevron, Head } from "../../_portal/bits";
 import { loadMine } from "../../_portal/load";
 import s from "../../_portal/school.module.css";
 
@@ -19,7 +21,7 @@ export default async function ClassesPage() {
   return (
     <div className={s.page}>
       <Head title="Classes" actions={<NewClass />} />
-      <section className={s.glass}>
+      <Panel label="Classes">
         {read.classes.length ? (
           <ul className={s.rows}>
             {read.classes.map(({ cls, students }) => {
@@ -40,11 +42,11 @@ export default async function ClassesPage() {
                         {sub}
                       </small>
                       {n > 0 && (
-                        <Bar value={went / n} label={`${went} of ${n} practiced this week`} />
+                        <Meter value={went / n} label={`${outOf(went, n)} practiced this week`} />
                       )}
                     </span>
                     <span className={s.rowEnd}>
-                      {n > 0 && `${went} of ${n} practiced`}
+                      {n > 0 && `${outOf(went, n)} practiced`}
                       <Chevron />
                     </span>
                   </Link>
@@ -53,15 +55,16 @@ export default async function ClassesPage() {
             })}
           </ul>
         ) : (
-          <Empty
-            art="classes"
-            title="No classes yet"
-            action={<NewClass tone="ghost" label="Make a class" />}
-          >
-            Make one for each period. Each gets its own join code.
-          </Empty>
+          <>
+            <Empty art={<Art name="classes" />} title="No classes yet">
+              Make one for each period. Each gets its own join code.
+            </Empty>
+            <div className={s.center}>
+              <NewClass tone="ghost" label="Make a class" />
+            </div>
+          </>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

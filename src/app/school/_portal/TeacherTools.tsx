@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { changeRole, inviteMember, removeMember, revokeInvite } from "../admin-actions";
 import { useAct } from "./useAct";
+import { GO } from "./btn";
 import s from "./school.module.css";
 
 export function InviteForm() {
@@ -54,7 +55,7 @@ export function InviteForm() {
           : "Admins see every class, the teachers and billing."}
       </p>
       <div>
-        <button type="submit" className={s.go} disabled={pending || !email.trim()}>
+        <button type="submit" className={GO} disabled={pending || !email.trim()}>
           {pending ? "Inviting" : "Invite"}
         </button>
       </div>
@@ -78,14 +79,14 @@ export function MemberActions({
       <span className={s.inline}>
         <button
           type="button"
-          className={s.quiet}
+          className={s.minor}
           data-tone="danger"
           disabled={pending}
           onClick={() => run(() => removeMember({ userId }))}
         >
           Remove {name.split(" ")[0]}
         </button>
-        <button type="button" className={s.quiet} onClick={() => setSure(false)}>
+        <button type="button" className={s.minor} onClick={() => setSure(false)}>
           Keep
         </button>
       </span>
@@ -94,7 +95,7 @@ export function MemberActions({
     <span className={s.inline}>
       <button
         type="button"
-        className={s.quiet}
+        className={s.minor}
         disabled={pending}
         onClick={() =>
           run(() => changeRole({ userId, role: role === "admin" ? "teacher" : "admin" }))
@@ -102,7 +103,7 @@ export function MemberActions({
       >
         {role === "admin" ? "Make teacher" : "Make admin"}
       </button>
-      <button type="button" className={s.quiet} data-tone="danger" onClick={() => setSure(true)}>
+      <button type="button" className={s.minor} data-tone="danger" onClick={() => setSure(true)}>
         Remove
       </button>
     </span>
@@ -114,7 +115,7 @@ export function RevokeInvite({ inviteId }: { inviteId: string }) {
   return (
     <button
       type="button"
-      className={s.quiet}
+      className={s.minor}
       disabled={pending}
       onClick={() => run(() => revokeInvite({ inviteId }))}
     >

@@ -9,6 +9,7 @@ import { assignWork } from "../actions";
 import Sheet from "./Sheet";
 import { celebrate } from "./Celebrate";
 import { useAct } from "./useAct";
+import { GO } from "./btn";
 import s from "./school.module.css";
 import a from "./assign.module.css";
 
@@ -275,7 +276,7 @@ export default function AssignSheet({
       </fieldset>
 
       <div className={a.foot}>
-        <button type="button" className={s.go} disabled={!ready || pending} onClick={submit}>
+        <button type="button" className={GO} disabled={!ready || pending} onClick={submit}>
           {pending ? "Assigning" : to.length ? "Assign" : "Pick a class"}
         </button>
       </div>
