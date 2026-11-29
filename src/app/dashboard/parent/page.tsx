@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Card, MoreLink, Panel, PortalShell, Row } from "@/components/portal";
 import { CalendarSubscribe } from "@/components/dashboard/CalendarSubscribe";
+import { InviteStudentButton } from "@/components/parent/InviteStudentButton";
 import { LinkStudentForm } from "@/components/parent/LinkStudentForm";
 import { PARENT_SETTINGS } from "@/components/parent/ParentShell";
 import { SendStudentLink } from "@/components/parent/SendStudentLink";
@@ -88,10 +89,15 @@ export default async function ParentHomePage() {
               Link your student
             </h2>
             <p className="kp-meta">
-              Ask your student to send you an invite from their Settings, under Invite a parent.
+              Send your student a link. They make their account, connect it to yours and take the
+              free test.
+            </p>
+            {ctx.isAdmin ? null : <InviteStudentButton />}
+            <p className="kp-meta">
+              Or ask your student to send you an invite from their Settings, under Invite a parent.
               Open the link in that email, or type its code here.
             </p>
-            <LinkStudentForm />
+            <LinkStudentForm quiet={!ctx.isAdmin} />
           </section>
         )}
       </Panel>

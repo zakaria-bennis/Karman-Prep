@@ -501,6 +501,7 @@ export default function OnboardingClient({
                   onContinue={continueTo}
                   submitting={submitting}
                   parent={role === "parent"}
+                  signedIn={signedIn}
                 />
               ) : null}
               {bad ? (
