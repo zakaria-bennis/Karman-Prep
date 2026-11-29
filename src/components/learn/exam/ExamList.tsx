@@ -1,7 +1,9 @@
 "use client";
 // The twenty full-length exams (founder, 2026-11-22: "Full-length exam 1" to "20", "Exam 1" on phones),
 // whether one can be started now (Saturday, 6 am to midnight, in the student's own time zone), an Exam
-// pass when the window is closed, and for an admin or development a test switch.
+// pass when the window is closed, and for an admin or development a test switch. An exam beyond the
+// student's plan (Practice has 5, Pro 20; src/lib/exams/plan-exams.ts) is locked, and tapping it opens
+// the upgrade prompt.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Go } from "@/components/quiz-flows/FlowStage";
@@ -9,8 +11,9 @@ import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/lea
 import type { ExamList as ExamListData } from "@/lib/exams/service";
 import { browserZone, dayTime, until, zoneName } from "./format";
 import s from "./exam.module.css";
-import { QUESTION_BANK } from "@/lib/marketing/offer";
 import { examName, isPlacement } from "@/lib/exams/placement";
+import { upgradesFor } from "@/lib/portal/locks";
+import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 
 export function ExamList({
   canTest,
@@ -23,6 +26,8 @@ export function ExamList({
   const [data, setData] = useState<ExamListData | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  /** A locked exam was tapped: show the upgrade prompt. */
+  const [asked, setAsked] = useState(false);
 
   const load = useCallback(async () => {
     const res = await actionExamList({ timeZone: browserZone() });
@@ -54,7 +59,10 @@ export function ExamList({
   const opens = new Date(data.window.opensAt).getTime();
   const closes = new Date(data.window.closesAt).getTime();
   const open = data.window.anyDay || (data.window.open && now < closes);
-  const limitReached = data.access.limit !== null && data.access.used >= data.access.limit;
+  // the next exam is beyond the plan
+  const limitReached =
+    data.next !== null && data.exams.some((e) => e.form === data.next && e.status === "upgrade");
+  const offers = upgradesFor(data.access.planId, "exam");
 
   return (
     <section className={s.pane}>
@@ -62,8 +70,9 @@ export function ExamList({
         <h1 className={s.title}>Full-length exams</h1>
       </div>
 
-      {/* a first exam opens on any day, so nothing is said about Saturday */}
-      {data.window.anyDay ? null : (
+      {/* a first exam opens on any day, so nothing is said about Saturday; nor when the next exam is
+          beyond the plan */}
+      {data.window.anyDay || limitReached ? null : (
         <div className={`${s.window} ${open ? s.windowOpen : ""}`} role="status">
           <span className={s.dot} aria-hidden="true" />
           {open ? (
@@ -103,11 +112,8 @@ export function ExamList({
           )}
         </div>
       )}
-      {limitReached && data.running === null && (
-        <p className={s.lead}>
-          Free includes the placement exam. Practice has {QUESTION_BANK.practiceTests} full-length
-          exams, Pro has {QUESTION_BANK.proTests}.
-        </p>
+      {(asked || (limitReached && data.running === null)) && offers.length > 0 && (
+        <UpgradePrompt why="exam" offers={offers} />
       )}
 
       <ol className={s.list} aria-label="Exams">
@@ -143,6 +149,15 @@ export function ExamList({
                 >
                   {body}
                 </Link>
+              ) : exam.status === "upgrade" && offers.length > 0 ? (
+                <button
+                  type="button"
+                  className={s.exam}
+                  data-status="later"
+                  onClick={() => setAsked(true)}
+                >
+                  {body}
+                </button>
               ) : (
                 <div className={s.exam} data-status={exam.status}>
                   {body}

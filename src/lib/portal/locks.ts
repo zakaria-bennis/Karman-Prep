@@ -18,8 +18,10 @@ import type { PlanId } from "@/lib/plans/catalog";
 export type Locked =
   /** Free's 100 questions are used. */
   | "questions"
-  /** Free's one full-length exam is used. */
+  /** A full-length exam beyond the plan: Free has the placement exam, Practice 5, Pro 20. */
   | "exam"
+  /** Level 7 questions (the hardest) are Pro's: a core plan's practice set has none here. */
+  | "hardest"
   /** Free has no predicted score. */
   | "score"
   /** Workshops are for Pro, Cohort and Private. */
@@ -31,14 +33,15 @@ export type UpgradeTo = "practice" | "pro";
 
 export interface Access {
   questionsLeft: number | null;
-  canStartFullTest: boolean;
 }
 
 /** The plans a student on `planId` can move up to from the portal: Free to Practice or Pro, a
  *  Practice plan (bought or from a school) to Pro, nothing beyond Pro. Only plans that open what was
- *  tapped are offered: Workshops come with Pro, so Practice is never offered for them. */
+ *  tapped are offered: Workshops and the hardest questions come with Pro, so Practice is never
+ *  offered for them. */
 export function upgradesFor(planId: PlanId, why?: Locked | null): UpgradeTo[] {
-  if (planId === "free") return why === "workshops" ? ["pro"] : ["practice", "pro"];
+  if (planId === "free")
+    return why === "workshops" || why === "hardest" ? ["pro"] : ["practice", "pro"];
   if (planId === "practice" || planId === "school") return ["pro"];
   return [];
 }
@@ -49,7 +52,9 @@ export function isLocked(what: Locked, planId: PlanId, access: Access): boolean 
     case "questions":
       return access.questionsLeft === 0;
     case "exam":
-      return !access.canStartFullTest;
+    case "hardest":
+      // shown where it happens: the exam list and the practice set read the server's answer
+      return false;
     case "score":
       return planId === "free";
     case "workshops":
@@ -73,9 +78,11 @@ export function upgradeWords(
         say: `Keep your streak going with ${with_}.`,
       };
     case "exam":
+      return both ? examLimitWords("free") : examLimitWords("practice");
+    case "hardest":
       return {
-        title: "Your free full-length exam is done",
-        say: `Practice has ${QUESTION_BANK.practiceTests}. Pro has ${QUESTION_BANK.proTests}.`,
+        title: "The hardest questions come with Pro",
+        say: `Pro adds ${QUESTION_BANK.proExtraCount.toLocaleString("en-US")}+ more questions, level 7 included.`,
       };
     case "score":
       return {
@@ -90,6 +97,20 @@ export function upgradeWords(
     case "plan":
       return { title: "Upgrade", say: "" };
   }
+}
+
+/** What the exam list and the server say when an exam is beyond the student's plan. */
+export function examLimitWords(planId: PlanId): { title: string; say: string } {
+  const { practiceTests, proTests } = QUESTION_BANK;
+  if (planId === "free")
+    return {
+      title: "Full-length exams come with Practice or Pro",
+      say: `Free includes the placement exam. Practice has ${practiceTests} full-length exams, Pro has ${proTests}.`,
+    };
+  return {
+    title: `Exams ${practiceTests + 1} to ${proTests} come with Pro`,
+    say: `Practice includes ${practiceTests} full-length exams. Pro has ${proTests}.`,
+  };
 }
 
 export type Term = "month" | "quarter";

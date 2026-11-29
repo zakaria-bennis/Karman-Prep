@@ -202,9 +202,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       () => [] as string[]
     );
   const run = streaks([...new Set([...challenges.map((c) => c.day), ...saved])].sort(), today);
-  const limited =
-    ctx.plan.entitlements.questionLimit !== null ||
-    ctx.plan.entitlements.fullLengthTestLimit !== null;
+  const limited = ctx.plan.entitlements.questionLimit !== null;
   const [calendar, challengeToday, names, usage, satDates, settings] = await Promise.all([
     ctx.showCalendar ? loadCalendar(ctx, nowMs).catch(() => null) : null,
     challengeAnsweredCount(ctx.clerkId, utcDayKey(new Date(nowMs))).catch(() => 0),
@@ -239,10 +237,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       ),
   ]);
   // a Free student whose usage could not be read is shown nothing locked; the server still counts
-  const access = quizAccessFor(
-    ctx.plan,
-    limited ? (usage ?? { questionsAnswered: 0, fullLengthTestsCompleted: 0 }) : undefined
-  );
+  const access = quizAccessFor(ctx.plan, limited ? (usage ?? { questionsAnswered: 0 }) : undefined);
   // both challenge questions, on every plan
   const done = {
     dailyDone: doneToday(daily, nowMs),

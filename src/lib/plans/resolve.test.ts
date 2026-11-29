@@ -79,7 +79,6 @@ function fakeSource(
     subscriptions?: SubscriptionRecord[];
     grants?: PlanGrant[];
     answered?: number;
-    fullLength?: number;
     satTestDate?: string | null;
     testerPlan?: TesterPlanId | null;
   } = {}
@@ -123,7 +122,6 @@ function fakeSource(
       return hits.length;
     },
     answeredQuestionCount: async () => init.answered ?? 0,
-    completedFullLengthTests: async () => init.fullLength ?? 0,
     satTestDate: async () => user.satTestDate,
     testerPlan: async () => user.testerPlan,
     async saveTesterPlan(_userId, planId) {
@@ -258,12 +256,11 @@ describe("getPlan", () => {
 
 describe("getUsage", () => {
   it("feeds the free limits", async () => {
-    const { source } = fakeSource({ answered: 100, fullLength: 1 });
+    const { source } = fakeSource({ answered: 100 });
     const usage = await getUsage(STUDENT, source);
-    expect(usage).toEqual({ questionsAnswered: 100, fullLengthTestsCompleted: 1 });
+    expect(usage).toEqual({ questionsAnswered: 100 });
     const plan = await getPlan(STUDENT, source, NOW);
     expect(canAccess(plan, "question:new", usage)).toBe(false);
-    expect(canAccess(plan, "full-length-test:new", usage)).toBe(false);
     expect(canAccess(plan, "question:new", { ...usage, questionsAnswered: 99 })).toBe(true);
   });
 });

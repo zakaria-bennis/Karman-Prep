@@ -33,7 +33,7 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
   const student = {
     goal: (me?.goal_sat_score as number | null) ?? null,
     weeks: days !== null && days > 0 ? Math.ceil(days / 7) : null,
-    free: access.limit !== null,
+    free: access.planId === "free",
   };
   const state = await sittingState(userId, form, await userIdOf(userId), now);
   if (state) return <ExamFlow form={form} start={null} initial={state.view} student={student} />;

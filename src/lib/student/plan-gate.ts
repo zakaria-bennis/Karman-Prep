@@ -36,17 +36,15 @@ export function studentPlan(
   return { id, name: PLAN_NAMES[id], entitlements };
 }
 
-/** What the student has used, for the Free plan's limits. */
+/** What the student has used, for the Free plan's question limit. */
 export interface PlanUsage {
   questionsAnswered: number;
-  fullLengthTestsCompleted: number;
 }
 
 export type PortalFeature =
   | "pool:mastery"
   | "explanations:video"
   | "question:new"
-  | "full-length-test:new"
   /** Booked 1:1 sessions with a tutor. */
   | "live:private"
   /** The cohort's group sessions. */
@@ -60,7 +58,6 @@ export function canUse(plan: StudentPlan, feature: PortalFeature, usage?: PlanUs
     case "pool:mastery":
     case "explanations:video":
     case "question:new":
-    case "full-length-test:new":
       return canAccess(plan, feature, usage);
     case "live:private":
       return plan.id === "private-10" || plan.id === "private-20";
@@ -83,7 +80,6 @@ export function upgradeFor(feature: PortalFeature): { plan: string; href: string
     case "explanations:video":
       return { plan: "Pro", href: "/pricing" };
     case "question:new":
-    case "full-length-test:new":
     case "live:workshops":
       return { plan: "Practice", href: "/pricing" };
     case "live:private":

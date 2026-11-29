@@ -24,8 +24,8 @@ export interface PortalData {
    *  do not. */
   planId: PlanId;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
-   *  with no limit), whether a new full-length exam may start, and the hardest level open. */
-  access: { questionsLeft: number | null; canStartFullTest: boolean; maxDifficulty: number };
+   *  with no limit) and the hardest level open. */
+  access: { questionsLeft: number | null; maxDifficulty: number };
   firstName: string | null;
   email: string | null;
   /** First and last name, as the menu shows it. */

@@ -226,17 +226,6 @@ export function supabasePlanDataSource(
       for (const answer of challenge) questionIds.add(answer.question_id);
       return questionIds.size;
     },
-    // A full-length test counts once it is finished (quiz_runs.completed_at).
-    async completedFullLengthTests(userId) {
-      const { count, error } = await db
-        .from("quiz_runs")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", userId)
-        .eq("kind", "full-test")
-        .not("completed_at", "is", null);
-      if (error) throw new Error("Full-length tests could not be counted");
-      return count ?? 0;
-    },
     async satTestDate(userId) {
       const { data, error } = await db
         .from("users")

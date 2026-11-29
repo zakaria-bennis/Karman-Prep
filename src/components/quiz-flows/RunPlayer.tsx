@@ -23,7 +23,7 @@ import {
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import type { LevelChange } from "./LevelBanner";
 import { FlowFrame, Message } from "./FlowFrame";
-import { FreeLimitPrompt } from "./FreeLimitPrompt";
+import { UpgradePrompt } from "./UpgradePrompt";
 import { RunEnd } from "./RunEnd";
 import type { ShellUser } from "./types";
 
@@ -108,7 +108,7 @@ export function RunPlayer({
   if (error?.limit)
     return (
       <FlowFrame user={user} title={title}>
-        <FreeLimitPrompt text={error.text} back={{ href: exitHref, label: "Back" }} />
+        <UpgradePrompt text={error.text} back={{ href: exitHref, label: "Back" }} />
       </FlowFrame>
     );
   if (!run)
