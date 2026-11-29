@@ -6,6 +6,7 @@
  */
 import "server-only";
 import { grantSchoolPractice } from "./plan-bridge";
+import { syncSeatsQuietly } from "./seat-sync";
 import { untypedAdmin } from "./db";
 
 export type JoinClassResult = { ok: true; joined: string } | { ok: false; error: string };
@@ -40,6 +41,8 @@ export async function joinSchoolClass(
       console.error("[school] seat insert failed:", error.message);
       return { ok: false, error: "We couldn't add you just now. Try again in a moment." };
     }
+    // the yearly renewal follows the real number of seats (seat-sync.ts)
+    await syncSeatsQuietly(cls.school_id as string);
   }
   await grantSchoolPractice({ studentClerkId: student.clerkId, schoolId: cls.school_id as string });
   const school = (Array.isArray(cls.school) ? cls.school[0] : cls.school) as {

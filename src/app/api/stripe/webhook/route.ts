@@ -209,6 +209,14 @@ export const POST = withWebhookInstrumentation(
           break;
         }
 
+        // ---- A renewal is coming: a school's seat count is brought up to date first ----
+        case "invoice.upcoming": {
+          // loaded only here, like the school tables in stripe-events.ts
+          const { syncSchoolForInvoice } = await import("@/lib/school/seat-sync");
+          await syncSchoolForInvoice(event.data.object as Stripe.Invoice);
+          break;
+        }
+
         // ---- A reservation's payment page ran out unpaid ----
         case "checkout.session.expired": {
           await reservationExpired(event.data.object as Stripe.Checkout.Session);

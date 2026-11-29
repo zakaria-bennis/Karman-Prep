@@ -1,0 +1,28 @@
+.title {
+  display: block;
+  width: 160px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.block {
+  animation: breathe 1.6s ease-in-out infinite !important;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .block {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,125 @@
+/* The skill map: two halves (Reading and Writing, Math), a row of squares for each Domain. */
+.map {
+  display: grid;
+  gap: 18px;
+}
+
+.half {
+  display: grid;
+  gap: 10px;
+}
+
+.half h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.domain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+@media (min-width: 640px) {
+  .domain {
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cell {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--sq-edge);
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1),
+    box-shadow 0.2s var(--out);
+}
+
+/* the class's mean level in half steps, from the glass itself to the darkest green */
+.cell[data-step="0"] {
+  background: transparent;
+}
+
+.cell[data-step="1"] {
+  background: color-mix(in srgb, var(--p1) 55%, transparent);
+}
+
+.cell[data-step="2"] {
+  background: var(--p1);
+}
+
+.cell[data-step="3"] {
+  background: color-mix(in srgb, var(--p1) 50%, var(--p2));
+}
+
+.cell[data-step="4"] {
+  background: var(--p2);
+}
+
+.cell[data-step="5"] {
+  background: color-mix(in srgb, var(--p2) 50%, var(--p3));
+}
+
+.cell[data-step="6"] {
+  background: var(--p3);
+}
+
+/* a finger needs a bigger square */
+@media (pointer: coarse) {
+  .cell {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.cell[aria-pressed="true"] {
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 6px 14px -6px rgb(0 0 0 / 0.4);
+}
+
+@media (hover: hover) {
+  .cell:hover {
+    transform: scale(1.12);
+  }
+}
+
+.foot {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.detail > div {
+  flex: 1 1 220px;
+}
+
+.detail small {
+  white-space: normal !important;
+}
