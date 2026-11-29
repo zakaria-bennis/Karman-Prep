@@ -11,6 +11,7 @@ import {
   PRACTICE_PLAN,
   PRIVATE_PACKAGES,
   PRO_PLAN,
+  QUESTION_BANK,
   SCHOOL_PLAN,
   TUTOR_AFFILIATE_PLAN,
   type PlanId,
@@ -18,7 +19,7 @@ import {
 
 export { PLAN_IDS, type PlanId };
 
-/** `core` = difficulty 1 to 5. `mastery` = every question, difficulty 6 and 7 included. */
+/** `core` = the Practice plan's set, difficulty 1 to 6. `mastery` = every question, difficulty 7 included. */
 export type QuestionPool = "core" | "mastery";
 export type ExplanationType = "written" | "video";
 
@@ -29,7 +30,9 @@ export interface PlanEntitlements {
   explanations: readonly ExplanationType[];
   /** Distinct questions the user may ever answer; null = no limit. */
   questionLimit: number | null;
-  /** Full-length tests the user may complete; null = no limit. */
+  /** Numbered full-length exams the plan opens: the first this many in exam order (exams 1 to 20 are
+   *  taken in order; src/lib/exams/plan-exams.ts). The placement exam is outside the count and open on
+   *  every plan. null = every exam. */
   fullLengthTestLimit: number | null;
   /** Admin rights over the students who redeemed the user's affiliate code. */
   tutorAdmin: boolean;
@@ -62,7 +65,7 @@ const practice: PlanEntitlements = {
   pool: PRACTICE_PLAN.pool,
   explanations: [PRACTICE_PLAN.explanations],
   questionLimit: null,
-  fullLengthTestLimit: null,
+  fullLengthTestLimit: QUESTION_BANK.practiceTests,
   tutorAdmin: false,
 };
 
@@ -71,9 +74,13 @@ const pro: PlanEntitlements = {
   pool: PRO_PLAN.pool,
   explanations: ["written", PRO_PLAN.explanations],
   questionLimit: null,
-  fullLengthTestLimit: null,
+  fullLengthTestLimit: QUESTION_BANK.proTests,
   tutorAdmin: false,
 };
+
+/** The cohort and the private packages: Pro, with every exam (as before the Practice and Pro exam
+ *  limits, founder 2026-11-29). */
+const proAllExams: PlanEntitlements = { ...pro, fullLengthTestLimit: null };
 
 /** The plan a school or a tutor-affiliate code gives each student. */
 const STUDENT_PLAN = { practice, pro } as const;
@@ -84,15 +91,17 @@ export const PLAN_ENTITLEMENTS: Readonly<Record<PlanId, PlanEntitlements>> = {
     pool: "core",
     explanations: ["written"],
     questionLimit: FREE_PLAN.questionLimit,
-    fullLengthTestLimit: FREE_PLAN.fullLengthTests,
+    // Free's one full-length exam (FREE_PLAN.fullLengthTests) is the placement exam, which every plan
+    // has outside the count, so Free opens none of the numbered exams.
+    fullLengthTestLimit: FREE_PLAN.fullLengthTests - 1,
     tutorAdmin: false,
   },
   practice,
   pro,
   // Decision (2026-11-08): the cohort and both private packages include Pro.
-  cohort: pro,
-  "private-10": pro,
-  "private-20": pro,
+  cohort: proAllExams,
+  "private-10": proAllExams,
+  "private-20": proAllExams,
   // A school buys each student a Practice plan of their own.
   school: STUDENT_PLAN[SCHOOL_PLAN.studentPlan],
   // Decision (2026-11-08): the tutor gets Pro for themselves, plus admin rights

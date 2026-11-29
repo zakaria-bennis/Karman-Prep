@@ -27,7 +27,7 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { QuizShell } from "../quiz-shell/QuizShell";
-import { FreeLimitPrompt } from "@/components/quiz-flows/FreeLimitPrompt";
+import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { isPlanLimit } from "@/lib/assembler/plan-limit";
 import CatalogPoolPreview from "./CatalogPoolPreview";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -156,7 +156,7 @@ export default function CatalogPractice({
   const position = session ? Math.min(session.answered, session.total - 1) : 0;
   const currentIndex = session?.question ? session.answered : position;
   const errorBox = limit ? (
-    <FreeLimitPrompt
+    <UpgradePrompt
       text={limit}
       back={{ href: `/learn/${skill.subject}`, label: "Back to skills" }}
     />

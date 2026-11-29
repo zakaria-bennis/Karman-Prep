@@ -5,21 +5,24 @@ Server-side rules for what each plan opens. Prices and plan facts come from
 
 ## What each plan sees
 
-| Plan                                  | Questions                         | Explanations    | Limits                       | Tutor admin      |
-| ------------------------------------- | --------------------------------- | --------------- | ---------------------------- | ---------------- |
-| free                                  | core (difficulty 1 to 5)          | written         | 100 questions, 1 full-length | no               |
-| practice, school seat, affiliate seat | core                              | written         | none                         | no               |
-| pro, cohort, private-10, private-20   | every question (mastery included) | written + video | none                         | no               |
-| tutor-affiliate (the tutor)           | every question                    | written + video | none                         | yes, 50 students |
+| Plan                                  | Questions                    | Explanations    | Limits                               | Tutor admin    |
+| ------------------------------------- | ---------------------------- | --------------- | ------------------------------------ | -------------- |
+| free                                  | core                         | written         | 100 questions, the placement exam    | no             |
+| practice, school seat, affiliate seat | core                         | written         | the placement exam and exams 1 to 5  | no             |
+| pro, tutor-affiliate (the tutor)      | every question (level 7 too) | written + video | the placement exam and exams 1 to 20 | tutor: yes, 50 |
+| cohort, private-10, private-20        | every question (level 7 too) | written + video | every exam                           | no             |
 
-Mastery pool = `quiz_questions.difficulty_level` 6 or 7. Core = 1 to 5. The
-legacy label "mastery" maps to 6. An unreadable difficulty counts as mastery.
+Core = the Practice plan's fixed set of 5,000 (`quiz_questions.practice_plan`,
+levels 1 to 6, never an exam question): `usesPracticeSet`, and the read caps the
+difficulty at 6 too (`fetchCatalogQuestionPool`). Level 7 is only on mastery
+plans (founder, 2026-11-13 and 2026-11-29). The legacy label "mastery" maps to 6. An unreadable difficulty counts as mastery. When a core plan's set has no
+question for a skill, the practice set says the hardest questions come with Pro
+(the "hardest" lock in `src/lib/portal/locks.ts`) instead of an empty set.
 
-Core must cover every skill (founder, 2026-11-08): when a skill has no core
-questions at all, core plans get that skill's easiest rows (its lowest
-difficulty). Pass the skill's lowest difficulty to
-`canSeeQuestion(plan, difficulty, usage, { skillMinDifficulty })`, or query with
-`difficultyRangeForSkill(plan, skillMinDifficulty)`.
+Exams: `fullLengthTestLimit` is how many of the numbered exams (taken in order)
+the plan opens; the placement exam is outside it. The check is
+`examsOnPlan` in `src/lib/exams/plan-exams.ts`, run where a sitting starts. An
+exam already started can always be finished and reviewed.
 
 Videos: none are recorded yet. Pro's video explanations appear as they're
 recorded; the site says so ("video explanations, added as they're recorded").
@@ -41,9 +44,8 @@ explanationTypes(plan); // ["written"] or ["written", "video"]
 ```
 
 Features: `pool:core`, `pool:mastery`, `explanations:written`,
-`explanations:video`, `question:new`, `full-length-test:new`, `tutor-admin`.
-`question:new` and `full-length-test:new` answer false on a limited plan when no
-usage is passed.
+`explanations:video`, `question:new`, `tutor-admin`. `question:new` answers
+false on a limited plan when no usage is passed.
 
 `@/lib/plans` reaches the database: import it from server code only. The pure
 rules (`./access`, `./catalog`) are safe anywhere.
@@ -109,10 +111,7 @@ quizzes (`quiz_attempts` / `question_responses`) and the quiz runs
 Daily 10, practice sets and Domain quizzes count (`COUNTED_RUN_KINDS`): the
 free full-length test and the diagnostic do not use up the 100 questions.
 
-`completedFullLengthTests` counts finished full-length tests (`quiz_runs` with
-kind `full-test` and a `completed_at`). The quiz flows read all of this through
-`src/lib/assembler/plan-gate.ts`, which also stops a Free student from opening
-a second form while the first is unfinished.
+The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
 
 ## Decisions (2026-11-08)
 

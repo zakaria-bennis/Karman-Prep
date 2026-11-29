@@ -38,7 +38,7 @@ import {
   routeHarder,
   type Section,
 } from "./forms";
-import { assertQuestionsLeft } from "./plan-gate";
+import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
 import { finishTimeTrial } from "./time-trial-run";
@@ -237,11 +237,17 @@ export async function startPracticeSet(clerkId: string, setId: string): Promise<
     answeredInRuns(clerkId),
     loadAdmittedBank([skill.id], access.maxDifficulty, access.practiceSet),
   ]);
-  const items =
-    sub && split
-      ? bank.items.filter((i) => subSkillOfQuestion(i.id, skill.id) === sub.id)
-      : bank.items;
-  if (!items.length) throw new Error("No distinct approved questions are available");
+  const inScope = (all: typeof bank.items) =>
+    sub && split ? all.filter((i) => subSkillOfQuestion(i.id, skill.id) === sub.id) : all;
+  const items = inScope(bank.items);
+  if (!items.length) {
+    // a core plan's set may hold nothing here while level 7 does: say so, with the Pro lock
+    await assertNotProOnly(
+      access,
+      async () => inScope((await loadAdmittedBank([skill.id], 7, false)).items).length > 0
+    );
+    throw new Error("No distinct approved questions are available");
+  }
   // Freeze a pool spread across difficulty, never-answered questions first.
   const pool = practiceSetPool(items, history);
   const state = effective(
@@ -329,7 +335,7 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
   const access = await assertQuestionsLeft(clerkId);
   const [history, bank] = await Promise.all([
     answeredInRuns(clerkId),
-    loadAdmittedBank(skillsInDomain(domain.id), access.maxDifficulty),
+    loadAdmittedBank(skillsInDomain(domain.id), access.maxDifficulty, access.practiceSet),
   ]);
   const picked = assembleDomainQuiz(bank.items, {
     domainId: domain.id,

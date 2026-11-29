@@ -55,6 +55,9 @@ import {
   type ExamWindow,
 } from "./window";
 import { examName, examOrder, isPlacement } from "./placement";
+import { examsOnPlan } from "./plan-exams";
+import { examLimitWords } from "@/lib/portal/locks";
+import type { PlanId } from "@/lib/plans/catalog";
 
 export class ExamError extends Error {
   constructor(
@@ -96,10 +99,11 @@ export type SittingView =
 export type Access = {
   /** The test switch is on and this caller may use it (an admin, or development). */
   testSwitch: boolean;
-  /** Plan limit on full-length exams (Free: 1); null when none. */
+  /** The student's plan, for the upgrade words when an exam is beyond it. */
+  planId: PlanId;
+  /** Numbered exams the plan opens (Free 0, Practice 5, Pro 20; the placement exam is outside it);
+   *  null when every one. See plan-exams.ts. */
   limit: number | null;
-  /** Full-length exams already used against that limit. */
-  used: number;
 };
 
 // ---------------------------------------------------------------------------------------------------
@@ -364,7 +368,8 @@ export async function viewOf(sitting: SittingRecord, now: Date): Promise<Sitting
 
 export type ExamListItem = {
   form: number;
-  status: "done" | "in-progress" | "next" | "later";
+  /** "upgrade": not started, and beyond the student's plan. */
+  status: "done" | "in-progress" | "next" | "later" | "upgrade";
   total: number | null;
   completedAt: string | null;
 };
@@ -404,12 +409,21 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
     next !== null && isPlacement(next)
   );
   const running = sittings.find((s) => !s.completedAt && stageOf(s.plan, now).stage !== "done");
+  const onPlan = examsOnPlan(forms, access.limit);
   return {
     exams: forms.map((form) => {
       const s = byForm.get(form);
       return {
         form,
-        status: s ? (s.completedAt ? "done" : "in-progress") : form === next ? "next" : "later",
+        status: s
+          ? s.completedAt
+            ? "done"
+            : "in-progress"
+          : !onPlan.has(form)
+            ? "upgrade"
+            : form === next
+              ? "next"
+              : "later",
         total: s?.result?.total ?? null,
         completedAt: s?.completedAt ?? null,
       };
@@ -450,8 +464,9 @@ async function checkStart(studentId: string, form: number, access: Access, now: 
       `Exams go in order. Your next one is ${next === undefined ? "none" : examName(next, true)}.`,
       "order"
     );
-  if (access.limit !== null && access.used >= access.limit)
-    throw new ExamError("Your plan includes one full-length exam. Upgrade for all 20.", "limit");
+  // the plan limit: Practice opens exams 1 to 5, Pro 1 to 20, Free only the placement exam
+  if (!examsOnPlan(forms, access.limit).has(form))
+    throw new ExamError(examLimitWords(access.planId).say, "limit");
   const window = anyDayWindow(
     examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
     isPlacement(form)

@@ -119,19 +119,10 @@ describe("Free plan usage from the database", () => {
     expect(await onlyTests.answeredQuestionCount(ME)).toBe(0);
   });
 
-  it("counts finished full-length tests only", async () => {
-    expect(await source.completedFullLengthTests(ME)).toBe(1);
-    expect(await source.completedFullLengthTests(OTHER)).toBe(0);
-  });
-
-  it("closes Free's full-length test once one is finished, not when one is only started", async () => {
+  it("feeds Free's question count", async () => {
     const free = { entitlements: PLAN_ENTITLEMENTS.free };
     const usage = await getUsage(ME, source);
-    expect(usage).toEqual({ questionsAnswered: 6, fullLengthTestsCompleted: 1 });
-    expect(canAccess(free, "full-length-test:new", usage)).toBe(false);
-    const startedOnly = supabasePlanDataSource(
-      fakeClient({ ...TABLES, quiz_runs: TABLES.quiz_runs.filter((r) => r.id !== "r4") })
-    );
-    expect(canAccess(free, "full-length-test:new", await getUsage(ME, startedOnly))).toBe(true);
+    expect(usage).toEqual({ questionsAnswered: 6 });
+    expect(canAccess(free, "question:new", usage)).toBe(true);
   });
 });

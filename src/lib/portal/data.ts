@@ -24,8 +24,8 @@ export interface PortalData {
    *  do not. */
   planId: PlanId;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
-   *  with no limit), whether a new full-length exam may start, and the hardest level open. */
-  access: { questionsLeft: number | null; canStartFullTest: boolean; maxDifficulty: number };
+   *  with no limit) and the hardest level open. */
+  access: { questionsLeft: number | null; maxDifficulty: number };
   firstName: string | null;
   email: string | null;
   /** First and last name, as the menu shows it. */
@@ -49,8 +49,11 @@ export interface PortalData {
   skills: SkillFacts;
   /** Progress and the Mistake Log: exams, the test date and a log of every day. */
   student: Student;
-  /** Homework, for Cohort and Private students. */
+  /** Homework, for Cohort and Private students, and a Practice student a teacher or tutor can set
+   *  work for. */
   homework: RealHomework | null;
+  /** Seated in a school class: the Practice menu then has a Homework tab (plans.ts, menuOf). */
+  school: boolean;
   /** Days in a row with the challenge question answered. */
   streak: number;
   bestStreak: number;

@@ -55,8 +55,6 @@ export interface PlanDataSource {
   revokeGrants(match: GrantMatch, revokedAt: string): Promise<number>;
   /** Distinct questions the user has answered. */
   answeredQuestionCount(userId: string): Promise<number>;
-  /** Full-length tests the user has completed. */
-  completedFullLengthTests(userId: string): Promise<number>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
   /** The plan the user picked with the testing switch (`tester_plans`), or null. */
