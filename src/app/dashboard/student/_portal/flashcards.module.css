@@ -153,6 +153,13 @@
   text-wrap: pretty;
 }
 
+/* the card's front, small, above its meaning on the back */
+.cue {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--go);
+}
+
 .meaning {
   font-size: clamp(22px, 3.2vw, 30px);
   font-weight: 650;
@@ -261,6 +268,13 @@
   background:
     linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%), var(--go);
   color: var(--on-go);
+}
+
+/* still learning carries a soft red, as know it carries green */
+.page .learning {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 60%),
+    color-mix(in srgb, #e0645a 38%, var(--hover)) !important;
 }
 
 .done {

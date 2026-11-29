@@ -378,6 +378,26 @@
   }
 }
 
+/* a short laptop screen: smaller tiles and keys, so the keyboard stays on screen */
+@media (min-width: 960px) and (hover: hover) and (max-height: 860px) {
+  .play {
+    gap: 8px;
+  }
+
+  .board {
+    gap: 4px;
+  }
+
+  .row {
+    grid-template-columns: repeat(var(--n), minmax(0, 44px));
+    width: min(100cqw - 4px, calc(var(--n) * 49px));
+  }
+
+  .keys button {
+    height: 46px;
+  }
+}
+
 @media (max-width: 520px) {
   .play,
   .side {

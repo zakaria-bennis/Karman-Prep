@@ -72,6 +72,7 @@ function Back({ card }: { card: Flashcard }) {
   if (card.deck === "grammar")
     return (
       <div className={styles.say}>
+        {card.kind === "rule" && <p className={styles.cue}>{card.front}</p>}
         <p className={styles.meaning}>{card.rule}</p>
         <p className={styles.example}>{card.example}</p>
       </div>
@@ -79,6 +80,7 @@ function Back({ card }: { card: Flashcard }) {
   if (card.deck === "word")
     return (
       <div className={styles.say}>
+        <p className={styles.cue}>{card.front}</p>
         <p className={styles.meaning}>{card.meaning}</p>
         <ul className={styles.parts}>
           {card.breakdown.map((line) => (
@@ -99,6 +101,7 @@ function Back({ card }: { card: Flashcard }) {
     );
   return (
     <div className={styles.say}>
+      <p className={styles.cue}>{card.front}</p>
       <p className={styles.meaning}>{card.meaning}</p>
       <p className={styles.examples}>
         {card.examples.map((e) => (
@@ -236,7 +239,11 @@ export function FlashcardsPage() {
               </span>
             </button>
             <div className={styles.marks}>
-              <button type="button" className={styles.mark} onClick={() => decide("learning")}>
+              <button
+                type="button"
+                className={`${styles.mark} ${styles.learning}`}
+                onClick={() => decide("learning")}
+              >
                 Still learning
               </button>
               <button type="button" className={styles.mark} onClick={() => decide("later")}>
