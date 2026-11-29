@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { examWindow, howToOpen, localParts, validTimeZone, zonedInstant } from "./window";
+import {
+  examWindow,
+  howToOpen,
+  localParts,
+  validTimeZone,
+  zonedInstant,
+  anyDayWindow,
+} from "./window";
 
 const CHICAGO = "America/Chicago";
 
@@ -69,5 +76,19 @@ describe("the Saturday exam window", () => {
     expect(howToOpen({ window: closed, testSwitch: true, passes: 2 })).toBe("test-switch");
     expect(howToOpen({ window: closed, testSwitch: false, passes: 1 })).toBe("pass");
     expect(howToOpen({ window: closed, testSwitch: false, passes: 0 })).toBeNull();
+  });
+});
+
+describe("anyDayWindow", () => {
+  // a Wednesday: the Saturday window is shut
+  const shut = examWindow(new Date("2026-12-02T18:00:00Z"), "America/Chicago");
+
+  it("opens the placement exam on any day", () => {
+    expect(shut.open).toBe(false);
+    expect(anyDayWindow(shut, true).open).toBe(true);
+  });
+
+  it("keeps the twenty exams to Saturday", () => {
+    expect(anyDayWindow(shut, false).open).toBe(false);
   });
 });

@@ -10,7 +10,8 @@ describe("the cohort instalment plan", () => {
       MARCH_PROGRAM.price
     );
     expect(deposit.intervalMonths).toBeNull();
-    expect(installment.intervalMonths).toBe(1);
+    expect(installment.intervalMonths).toBeNull();
+    expect(installment.intervalWeeks).toBe(2);
   });
 
   it("starts the monthly payments on the cohort's start date, if it is still ahead", () => {

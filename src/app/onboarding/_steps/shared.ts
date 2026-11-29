@@ -12,7 +12,7 @@ export const FINDER = {
     headline: "Who is this for?",
     student: ["I'm the student", "I'm taking the SAT."],
     parent: ["I'm a parent", "My child is taking the SAT."],
-    parentBusy: "Opening your parent portal",
+    parentBusy: "Setting up your parent account",
   },
   month: {
     say: "Where are we headed?",
@@ -67,16 +67,77 @@ export const FINDER = {
       didnt_move: "Yes, but my score didn't improve.",
     },
   },
-  building: "I can see it from here.",
+  /** The last screen gives something back before anything is sold (founder, 2026-11-28: ending on a
+   *  price was "way too harsh"): the Free plan's own full-length test, taken in the portal, which
+   *  tracks everything and gives advice. The plan that fits is one quiet line under it, with no price. */
   plan: {
-    say: "We've landed. Here's your plan.",
-    because: "From your answers",
-    also: "Or",
-    save: "Save my plan",
+    say: "Thanks. Here's something for your time.",
+    title: "A free full-length practice test",
+    text: "It's on us, with no card. You take it inside the Karman portal, the same one our students use, so you see how we work before you spend anything.",
+    gets: [
+      "Your score breakdown",
+      "Pacing and accuracy for each section, domain and skill",
+      "Your weakest skills and how to improve them",
+    ],
+    start: "Start my free test",
+    fits: "Based on your answers, the plan that fits you the best is",
     all: "See every plan",
+    /** A parent cannot take the test: they send their student a link, which first makes the
+     *  student's account and then opens the test (founder, 2026-11-28). */
+    send: "Send the link to my student",
+    sent: "Link copied. Paste it in a message to your student.",
+    message: "Here is your free Karman placement exam. Make your account, then start it:",
     busy: "One moment",
   },
-  errors: { score: "Enter a score from 400 to 1600 that ends in 0." },
+} as const;
+
+/** The same questions, asked of a parent about their student (founder, 2026-11-25: a parent answers
+ *  for their student, then sees the plan). Only the words that say "you" change. */
+export const FINDER_PARENT = {
+  ...FINDER,
+  month: { ...FINDER.month, headline: "Which SAT is your student taking?" },
+  score: { ...FINDER.score, headline: "Your student's latest SAT score" },
+  goal: {
+    ...FINDER.goal,
+    say: "And where should they land?",
+    headline: "Your student's goal score",
+  },
+  time: {
+    ...FINDER.time,
+    headline: "How much time can your student give the SAT each week?",
+  },
+  study: {
+    ...FINDER.study,
+    headline: "How does your student study best?",
+    options: {
+      on_my_own: "On their own. They stick to a plan.",
+      with_checkins: "With a teacher and a set class time.",
+      needs_structure: "They put it off unless someone is expecting them.",
+    },
+  },
+  miss: {
+    ...FINDER.miss,
+    say: "This tells me how to teach them.",
+    headline: "When your student misses an SAT question, what helps?",
+  },
+  prior: {
+    ...FINDER.prior,
+    headline: "Has your student prepped for the SAT before?",
+    options: {
+      first_time: "No, this is their first time.",
+      worked: "Yes, and their score improved.",
+      didnt_move: "Yes, but their score didn't improve.",
+    },
+  },
+  plan: {
+    ...FINDER.plan,
+    text: "It's on us, with no card. Your student takes it inside the Karman portal, the same one our students use, so you both see how we work before you spend anything.",
+    gets: [
+      "Their score breakdown",
+      "Pacing and accuracy for each section, domain and skill",
+      "Their weakest skills and how to improve them",
+    ],
+  },
 } as const;
 
 /** Karman's answer to the scores: the distance, said plainly. */

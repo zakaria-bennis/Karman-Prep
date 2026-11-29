@@ -418,7 +418,7 @@ export default function RevenueClient({ data, snapshotAction }: Props) {
             <PanelHead
               title="Cohort payments"
               sample={s}
-              sub="Paid in full, or the deposit and three monthly payments. All seats, all time."
+              sub="Paid in full, or the deposit and three payments two weeks apart. All seats, all time."
             />
             <CohortPayments data={data.cohortPayments} />
           </Card>

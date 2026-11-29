@@ -65,6 +65,14 @@ const stripe = new Stripe(secretKey, { apiVersion: "2026-03-25.dahlia" });
 /** True when an existing Stripe price bills exactly what offer.ts says. */
 function matches(price, spec) {
   const months = price.recurring?.interval === "month" ? price.recurring.interval_count : null;
+  const weeks = price.recurring?.interval === "week" ? price.recurring.interval_count : null;
+  if (spec.intervalWeeks)
+    return (
+      price.active &&
+      price.unit_amount === spec.amount * 100 &&
+      price.currency === "usd" &&
+      weeks === spec.intervalWeeks
+    );
   return (
     price.active &&
     price.unit_amount === spec.amount * 100 &&
@@ -121,9 +129,11 @@ async function main() {
       product: productByPlan.get(spec.planId),
       currency: "usd",
       unit_amount: spec.amount * 100,
-      ...(spec.intervalMonths
-        ? { recurring: { interval: "month", interval_count: spec.intervalMonths } }
-        : {}),
+      ...(spec.intervalWeeks
+        ? { recurring: { interval: "week", interval_count: spec.intervalWeeks } }
+        : spec.intervalMonths
+          ? { recurring: { interval: "month", interval_count: spec.intervalMonths } }
+          : {}),
       lookup_key: spec.lookupKey,
       transfer_lookup_key: true,
       nickname: `${spec.productName}, ${priceLabel(spec)}`,

@@ -1,8 +1,8 @@
 // ============================================================
 // The cohort's instalment plan (founder, 2026-11-08): a $95 deposit at
-// checkout (the card is saved), then three monthly payments of $300
+// checkout (the card is saved), then three payments of $300, two weeks apart
 // ($95 + 3 x $300 = $995). The webhook creates a Stripe subscription
-// schedule for the payments: three months from the cohort's start date,
+// schedule for the payments: six weeks from the cohort's first class day,
 // ending by itself (installment-schedule.ts). Test mode tonight.
 // ============================================================
 

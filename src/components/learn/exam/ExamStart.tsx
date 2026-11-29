@@ -7,24 +7,27 @@ import { useRef, useState } from "react";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { ReferenceSheet } from "@/components/learn/quiz-shell/ReferenceSheet";
 import type { StartInfo } from "@/lib/exams/service";
-import { BREAK_SECONDS } from "@/lib/exams/plan";
 import { dayTime, zoneName } from "./format";
+import { examName } from "@/lib/exams/placement";
 import s from "./exam.module.css";
 
+// (founder, 2026-11-28: the checklist comes already ticked; his words for both lists)
 const CHECKLIST = [
   "A quiet place for about 2½ hours",
-  "Device charged, steady connection",
+  "Device charged with a steady connection",
   "Scratch paper and a pencil",
-  "Phone away. Calculator and reference sheet are built in",
+  "Put your phone away",
+  "Calculator and reference sheet are built into the exam",
 ];
 
 const RULES = [
-  "Each module has its own timer. When it ends, your answers are kept.",
-  "Module 2 gets easier or harder based on Module 1.",
-  "Move between questions and mark any for review. A submitted module is closed.",
-  "A 10-minute break follows Reading and Writing. The clock runs if you leave the page.",
-  "A few questions are tryouts and don't count. You won't know which, so answer every one.",
-  "No outside help.",
+  "Each module has its own timer. When it ends, your answers are unable to be changed.",
+  "Module 2 dynamically alters its difficulty based on your performance in Module 1.",
+  "You are able to move between questions and mark any for review.",
+  "Once a module is submitted or time runs out, answers are finalized.",
+  "A 10-minute break follows Reading and Writing.",
+  "The clock continues running if you leave the page.",
+  "Do not switch tabs or applications while your exam is running.",
 ];
 
 export function ExamStart({
@@ -40,8 +43,6 @@ export function ExamStart({
 }) {
   const [ready, setReady] = useState(false);
   const sheet = useRef<HTMLDialogElement>(null);
-  const totalMinutes = info.modules.reduce((sum, m) => sum + m.minutes, 0) + BREAK_SECONDS / 60;
-  const hours = Math.floor(totalMinutes / 60);
   const extra = info.accommodation > 1;
 
   if (ready)
@@ -73,16 +74,18 @@ export function ExamStart({
     <section className={`${s.pane} ${s.rise}`} aria-labelledby="start">
       <div className={s.head}>
         <h1 id="start" className={s.title}>
-          Full-length exam {info.form}
+          {examName(info.form)}
         </h1>
-        <p className={s.lead}>
-          {info.opensWith === "pass"
-            ? "Opened with an Exam pass. "
-            : info.opensWith === "test-switch"
-              ? "Open today by the test switch. "
-              : `Open until ${dayTime(info.window.closesAt, info.window.zone)} (${zoneName(info.window.zone)}). `}
-          Once started, it runs its full time, even past midnight.
-        </p>
+        {info.window.anyDay ? null : (
+          <p className={s.lead}>
+            {info.opensWith === "pass"
+              ? "Opened with an Exam pass. "
+              : info.opensWith === "test-switch"
+                ? "Open today by the test switch. "
+                : `Open until ${dayTime(info.window.closesAt, info.window.zone)} (${zoneName(info.window.zone)}). `}
+            Once started, it runs its full time, even past midnight.
+          </p>
+        )}
       </div>
 
       <div className={s.split}>
@@ -106,13 +109,7 @@ export function ExamStart({
               </div>
             ))}
           </div>
-          <p className={s.total}>
-            <span>In all</span>
-            <span>
-              {hours} h {Math.round(totalMinutes - hours * 60)} min
-              {extra ? ", with your extra time" : ""}
-            </span>
-          </p>
+          {extra ? <p className={s.total}>With your extra time</p> : null}
           <button type="button" className={s.quiet} onClick={() => sheet.current?.showModal()}>
             Reference sheet
           </button>
@@ -124,7 +121,7 @@ export function ExamStart({
             {CHECKLIST.map((line) => (
               <li key={line}>
                 <label className={s.check}>
-                  <input type="checkbox" />
+                  <input type="checkbox" defaultChecked />
                   <span>{line}</span>
                 </label>
               </li>

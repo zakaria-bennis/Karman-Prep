@@ -46,6 +46,14 @@ const OUT = path.join(process.cwd(), "scripts/exams/out");
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const poolFile = args.includes("--pool") ? args[args.indexOf("--pool") + 1] : null;
+/** --placement builds one more exam beside the twenty and leaves them as they are (see placement()). */
+const placementOnly = args.includes("--placement");
+/** The placement exam's number: the table allows 1 to 99, and the twenty exams are 1 to 20. Kept in
+ *  step with PLACEMENT_FORM in src/lib/exams/placement.ts. */
+const PLACEMENT_FORM = 99;
+/** The placement exam is made of the hard end of the bank (founder, 2026-11-26 and 2026-11-28: "a mix
+ *  of questions from 5, 6, and 7 difficulty", "a little bit harder to challenge students"). */
+const PLACEMENT_FROM = 5;
 
 /**
  * Deals the pool into `count` equal shares. Inside each stratum (section, skill, difficulty, format) the
@@ -298,7 +306,7 @@ async function store(forms: readonly BuiltForm[]) {
   const del = await db
     .from("exam_forms" as never)
     .delete()
-    .gte("form" as never, 0 as never);
+    .lt("form" as never, PLACEMENT_FORM as never);
   if (del.error) throw new Error(`old forms could not be cleared: ${del.error.message}`);
   const formRows = forms.map((form) => ({
     form: form.form,
@@ -343,6 +351,140 @@ async function store(forms: readonly BuiltForm[]) {
   );
 }
 
+/** Every row of a table, read a thousand at a time (the API returns no more in one go). */
+async function all<T>(table: string, columns: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db
+      .from(table as never)
+      .select(columns)
+      .range(from, from + 999);
+    if (error) throw new Error(`${table} could not be read: ${error.message}`);
+    out.push(...((data ?? []) as unknown as T[]));
+    if (!data || data.length < 1000) return out;
+  }
+}
+
+/**
+ * The placement exam (founder, 2026-11-28): one more exam, built like the others (the same modules,
+ * sizes, domains and trial questions) but from questions rated 5, 6 and 7 only, and from none that the
+ * twenty exams hold. It is the Free plan's one exam and the cohort's placement exam. The twenty exams
+ * are not touched.
+ */
+async function placement(eligible: readonly PoolItem[]) {
+  const held = await all<{ form: number; question_id: string }>(
+    "exam_form_items",
+    "form, question_id"
+  );
+  const others = new Set(held.filter((r) => r.form !== PLACEMENT_FORM).map((r) => r.question_id));
+  const used = new Set(eligible.filter((item) => others.has(item.id)).map((item) => item.family));
+  const free = eligible.filter((item) => !others.has(item.id) && !used.has(item.family));
+  const hard = free.filter((item) => item.difficulty >= PLACEMENT_FROM);
+  console.log(
+    `placement: ${others.size} questions are in the twenty exams; ${free.length} are free, ${hard.length} of them rated ${PLACEMENT_FROM} to 7`
+  );
+  const seed = `${SEED}:placement`;
+  const sections = (["reading", "math"] as const).map((section) => {
+    const panel = assembleSection(hard, {
+      section,
+      level: "hard",
+      seed,
+      used,
+      pretestPool: hard,
+    });
+    balanceFormats(panel, hard, used);
+    return panel;
+  });
+  const report: BuiltForm["report"] = {};
+  for (const panel of sections) {
+    report[panel.section] = {};
+    for (const kind of ["module1", "easier", "harder"] as const)
+      report[panel.section][kind] = moduleReport(panel.section, kind, "hard", panel);
+  }
+  const form: BuiltForm = { form: PLACEMENT_FORM, level: "hard", sections, report };
+  const verdict = check([form]);
+  const items = rows([form]);
+  const byId = new Map(hard.map((item) => [item.id, item]));
+  const ratings = [0, 0, 0, 0, 0, 0, 0];
+  for (const row of items) ratings[(byId.get(row.question_id)?.difficulty ?? 1) - 1]++;
+  for (const panel of sections)
+    for (const kind of ["module1", "easier", "harder"] as const) {
+      const r = report[panel.section][kind];
+      console.log(
+        `  ${panel.section} ${kind}: ${r.size} questions (${r.trial} trial), short ${r.shortfall}, mean ${r.meanDifficulty}, by rating ${r.difficulty.got.join(" ")}, typed ${r.studentProduced}, domains ${Object.entries(
+          r.domains
+        )
+          .map(([d, v]) => `${d} ${v.got}/${v.target}`)
+          .join(", ")}`
+      );
+    }
+  console.log(
+    `placement: ${items.length} questions; by rating 1 to 7: ${ratings.join(" ")}; left free at ${PLACEMENT_FROM} to 7 after it: ${hard.length - items.length}`
+  );
+  writeFileSync(
+    path.join(OUT, "placement-report.json"),
+    JSON.stringify(
+      { builtAt: new Date().toISOString(), seed, problems: verdict.problems, report },
+      null,
+      1
+    )
+  );
+  if (verdict.problems.length) {
+    console.log(`problems (${verdict.problems.length}):\n  ${verdict.problems.join("\n  ")}`);
+    if (write) throw new Error("refused: the placement exam has problems");
+  }
+  if (!write) return;
+
+  const { count: sittings, error: sittingError } = await db
+    .from("exam_sittings" as never)
+    .select("id", { count: "exact", head: true })
+    .eq("form" as never, PLACEMENT_FORM as never);
+  if (sittingError) throw new Error(`sittings could not be counted: ${sittingError.message}`);
+  if ((sittings ?? 0) > 0)
+    throw new Error(`refused: ${sittings} sitting(s) of the placement exam exist`);
+  const old = held.filter((r) => r.form === PLACEMENT_FORM).map((r) => r.question_id);
+  const newIds = new Set(items.map((row) => row.question_id));
+  const before = await readMeta([...new Set([...old, ...newIds])]);
+  const at = new Date().toISOString();
+  const backupFile = path.join(OUT, `backup-placement-${at.replace(/[:.]/g, "-")}.json`);
+  writeFileSync(
+    backupFile,
+    JSON.stringify({
+      at,
+      note: "quiz_questions.pool before build-forms.ts --placement --write. Restore by id.",
+      rows: [...before.values()].map((row) => ({ id: row.id, pool: row.pool ?? "practice" })),
+    })
+  );
+  console.log(`backup: ${backupFile} (${before.size} rows)`);
+  const del = await db
+    .from("exam_forms" as never)
+    .delete()
+    .eq("form" as never, PLACEMENT_FORM as never);
+  if (del.error)
+    throw new Error(`the old placement exam could not be cleared: ${del.error.message}`);
+  const head = await db
+    .from("exam_forms" as never)
+    .insert({ form: PLACEMENT_FORM, level: "hard", seed, report } as never);
+  if (head.error) throw new Error(`placement insert failed: ${head.error.message}`);
+  const body = await db.from("exam_form_items" as never).insert(items as never);
+  if (body.error) throw new Error(`placement items insert failed: ${body.error.message}`);
+  await patchPool(
+    old.filter((id) => !newIds.has(id)),
+    "practice"
+  );
+  await patchPool(
+    items.filter((row) => !row.trial).map((row) => row.question_id),
+    "test"
+  );
+  await patchPool(
+    items.filter((row) => row.trial).map((row) => row.question_id),
+    "tryout"
+  );
+  console.log(
+    `stored: exam ${PLACEMENT_FORM} with ${items.length} questions, held back from practice`
+  );
+}
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   if (write && poolFile) throw new Error("--write always reads the bank fresh; drop --pool");
@@ -360,6 +502,8 @@ async function main() {
   console.log(
     `pool: ${raw.length} pass the checks, ${hidden.size} hidden by hand, ${eligible.length} original with a confirmed key`
   );
+
+  if (placementOnly) return placement(eligible);
 
   const forms = buildForms(eligible);
   const verdict = check(forms);

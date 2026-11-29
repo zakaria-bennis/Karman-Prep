@@ -9,10 +9,18 @@ import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/lea
 import type { ExamList as ExamListData } from "@/lib/exams/service";
 import { browserZone, dayTime, until, zoneName } from "./format";
 import s from "./exam.module.css";
-import { FREE_PLAN, QUESTION_BANK } from "@/lib/marketing/offer";
+import { QUESTION_BANK } from "@/lib/marketing/offer";
+import { examName, isPlacement } from "@/lib/exams/placement";
 
-export function ExamList({ canTest }: { canTest: boolean }) {
-  const [data, setData] = useState<ExamListData | null>(null);
+export function ExamList({
+  canTest,
+  initial,
+}: {
+  canTest: boolean;
+  /** The list as the server read it, so the page never says it is loading. */
+  initial: ExamListData | null;
+}) {
+  const [data, setData] = useState<ExamListData | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -39,14 +47,13 @@ export function ExamList({ canTest }: { canTest: boolean }) {
     return (
       <section className={`${s.pane} ${s.narrow}`} aria-busy="true">
         <h1 className={s.title}>Full-length exams</h1>
-        <p className={s.lead}>Loading your exams…</p>
       </section>
     );
 
   const zone = data.window.zone;
   const opens = new Date(data.window.opensAt).getTime();
   const closes = new Date(data.window.closesAt).getTime();
-  const open = data.window.open && now < closes;
+  const open = data.window.anyDay || (data.window.open && now < closes);
   const limitReached = data.access.limit !== null && data.access.used >= data.access.limit;
 
   return (
@@ -55,31 +62,36 @@ export function ExamList({ canTest }: { canTest: boolean }) {
         <h1 className={s.title}>Full-length exams</h1>
       </div>
 
-      <div className={`${s.window} ${open ? s.windowOpen : ""}`} role="status">
-        <span className={s.dot} aria-hidden="true" />
-        {open ? (
-          <span>Open until midnight, {until(closes - now)} left to start</span>
-        ) : (
-          <span>
-            Opens {dayTime(data.window.opensAt, zone)}, in {until(opens - now)}
-          </span>
-        )}
-        <span className={s.windowNote}>{zoneName(zone)}</span>
-      </div>
+      {/* a first exam opens on any day, so nothing is said about Saturday */}
+      {data.window.anyDay ? null : (
+        <div className={`${s.window} ${open ? s.windowOpen : ""}`} role="status">
+          <span className={s.dot} aria-hidden="true" />
+          {open ? (
+            <span>Open until midnight, {until(closes - now)} left to start</span>
+          ) : (
+            <span>
+              Opens {dayTime(data.window.opensAt, zone)}, in {until(opens - now)}
+            </span>
+          )}
+          <span className={s.windowNote}>{zoneName(zone)}</span>
+        </div>
+      )}
 
       {data.running !== null && (
-        <div className={s.actions}>
-          <Go href={`/learn/exam/${data.running}`}>Back to Exam {data.running}</Go>
+        <div className={`${s.actions} ${s.dock}`}>
+          <Go href={`/learn/exam/${data.running}`}>Back to {examName(data.running, true)}</Go>
           <span className={s.windowNote}>Its clock is still running.</span>
         </div>
       )}
 
       {data.running === null && data.next !== null && !limitReached && data.opensWith && (
-        <div className={s.actions}>
+        <div className={`${s.actions} ${s.dock}`}>
           <Go href={`/learn/exam/${data.next}`}>
             {data.opensWith === "pass"
-              ? `Use an Exam pass for Exam ${data.next}`
-              : `Start Exam ${data.next}`}
+              ? `Use an Exam pass for ${examName(data.next, true)}`
+              : isPlacement(data.next)
+                ? "Start the placement exam"
+                : `Start ${examName(data.next, true)}`}
           </Go>
           {data.opensWith === "pass" && (
             <span className={s.windowNote}>
@@ -93,8 +105,8 @@ export function ExamList({ canTest }: { canTest: boolean }) {
       )}
       {limitReached && data.running === null && (
         <p className={s.lead}>
-          Free includes {FREE_PLAN.fullLengthTests} exam. Practice has {QUESTION_BANK.practiceTests}
-          , Pro has {QUESTION_BANK.proTests}.
+          Free includes the placement exam. Practice has {QUESTION_BANK.practiceTests} full-length
+          exams, Pro has {QUESTION_BANK.proTests}.
         </p>
       )}
 
@@ -103,8 +115,8 @@ export function ExamList({ canTest }: { canTest: boolean }) {
           const body = (
             <>
               <span className={s.examName}>
-                <span className={s.long}>Full-length exam {exam.form}</span>
-                <span className={s.short}>Exam {exam.form}</span>
+                <span className={s.long}>{examName(exam.form)}</span>
+                <span className={s.short}>{examName(exam.form, true)}</span>
               </span>
               {exam.status === "done" ? (
                 <span className={s.examScore}>{exam.total}</span>
@@ -116,7 +128,7 @@ export function ExamList({ canTest }: { canTest: boolean }) {
                       ? open || data.opensWith
                         ? "Next"
                         : "Next, on Saturday"
-                      : `After Exam ${exam.form - 1}`}
+                      : "Locked"}
                 </span>
               )}
             </>
@@ -165,7 +177,7 @@ export function ExamList({ canTest }: { canTest: boolean }) {
                   await load();
                 }}
               >
-                Reset Exam {e.form}
+                Reset {examName(e.form, true)}
               </button>
             ))}
         </div>

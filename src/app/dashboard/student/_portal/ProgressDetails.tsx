@@ -18,6 +18,7 @@
 //   days        Past 100 days, then Past 200 days, then Past year, as the student goes on: a grid of
 //               squares. Streaks, and the best weekday.
 // Every mark is the Library's one green. Every figure is a stand-in (progressBreakdowns.ts).
+import { examName } from "@/lib/exams/placement";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { Pips, ringOf, tally } from "./Library";
 import lib from "./library.module.css";
@@ -366,7 +367,7 @@ export default function Details({
             {examRows(student).map((row) => (
               // each exam will open its own breakdown once that page exists
               <tr key={row.number} tabIndex={0} role="button">
-                <th scope="row">Full-length exam {row.number}</th>
+                <th scope="row">{examName(row.number)}</th>
                 <td>
                   {dateOf(student, row.day).toLocaleDateString("en-US", {
                     month: "long",

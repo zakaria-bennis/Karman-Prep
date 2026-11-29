@@ -3,7 +3,7 @@
 // metadata term "installments"), schedule the three $300 payments:
 // a Stripe subscription schedule on the saved card, starting on the
 // cohort's start date (or now, once it has started) and ending by
-// itself after three months. Idempotent per checkout session.
+// itself after the last of them (two weeks apart). Idempotent per checkout session.
 // ============================================================
 
 import type Stripe from "stripe";
@@ -40,7 +40,11 @@ export async function scheduleCohortInstallments(
       phases: [
         {
           items: [{ price: price.id, quantity: 1 }],
-          duration: { interval: "month", interval_count: MARCH_PROGRAM.installments.count },
+          duration: {
+            interval: "week",
+            interval_count:
+              MARCH_PROGRAM.installments.count * MARCH_PROGRAM.installments.everyWeeks,
+          },
         },
       ],
       metadata: { ...(session.metadata ?? {}), checkout_session: session.id },

@@ -28,6 +28,8 @@ export const TRACK_RECORD = {
   averageGain: 280,
   reachedTargetPct: 94,
   medianWeeksToGoal: 16,
+  /** How many of his students gain 300 points or more (the founder's figure, 2026-11-28). */
+  gain300: "1 in 3",
   rating: "4.9/5",
   studentsTutored: FOUNDER.studentsTutored,
 } as const;
@@ -93,9 +95,10 @@ export const MARCH_PROGRAM = {
   /** Founder, 2026-11-08: one price for every cohort. */
   price: 995,
   /** The deposit is part of the price, not extra: $95 + 3 x $300 = $995.
-   *  (The old $100 deposit plus 3 x $345 made $1,135.) */
+   *  (The old $100 deposit plus 3 x $345 made $1,135.) The three payments are two weeks apart,
+   *  the first on the first class day (founder, 2026-11-28: every two weeks, not monthly). */
   depositAmount: 95,
-  installments: { count: 3, amount: 300 },
+  installments: { count: 3, amount: 300, everyWeeks: 2 },
   includes: [
     {
       title: "Two live classes a week",

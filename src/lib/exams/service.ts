@@ -49,10 +49,12 @@ import {
 import {
   FALLBACK_TIME_ZONE,
   examWindow,
+  anyDayWindow,
   howToOpen,
   validTimeZone,
   type ExamWindow,
 } from "./window";
+import { examName, examOrder, isPlacement } from "./placement";
 
 export class ExamError extends Error {
   constructor(
@@ -370,7 +372,7 @@ export type ExamListItem = {
 export type ExamList = {
   exams: ExamListItem[];
   next: number | null;
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   zoneKnown: boolean;
   passes: number;
   opensWith: "window" | "test-switch" | "pass" | null;
@@ -385,18 +387,22 @@ function windowView(window: ExamWindow) {
     opensAt: window.opensAt.toISOString(),
     closesAt: window.closesAt.toISOString(),
     zone: window.zone,
+    anyDay: window.anyDay === true,
   };
 }
 
 export async function examList(studentId: string, access: Access, now: Date): Promise<ExamList> {
   const [forms, sittings, facts] = await Promise.all([
-    formNumbers(),
+    formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
   const byForm = new Map(sittings.map((s) => [s.form, s]));
   const next = forms.find((form) => !byForm.has(form)) ?? null;
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+  const window = anyDayWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    next !== null && isPlacement(next)
+  );
   const running = sittings.find((s) => !s.completedAt && stageOf(s.plan, now).stage !== "done");
   return {
     exams: forms.map((form) => {
@@ -422,7 +428,7 @@ export type StartInfo = {
   form: number;
   level: "standard" | "hard";
   opensWith: "window" | "test-switch" | "pass";
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   passes: number;
   accommodation: number;
   modules: { key: ModuleKey; title: string; questions: number; minutes: number }[];
@@ -431,7 +437,7 @@ export type StartInfo = {
 /** Whether a new exam can be started now, and how; throws ExamError when it cannot. */
 async function checkStart(studentId: string, form: number, access: Access, now: Date) {
   const [forms, sittings, facts] = await Promise.all([
-    formNumbers(),
+    formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
@@ -440,10 +446,16 @@ async function checkStart(studentId: string, form: number, access: Access, now: 
     throw new ExamError("This exam was already started", "state");
   const next = forms.find((f) => !sittings.some((s) => s.form === f));
   if (form !== next)
-    throw new ExamError(`Exams go in order. Your next one is Exam ${next}.`, "order");
+    throw new ExamError(
+      `Exams go in order. Your next one is ${next === undefined ? "none" : examName(next, true)}.`,
+      "order"
+    );
   if (access.limit !== null && access.used >= access.limit)
     throw new ExamError("Your plan includes one full-length exam. Upgrade for all 20.", "limit");
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+  const window = anyDayWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    isPlacement(form)
+  );
   const opensWith = howToOpen({ window, testSwitch: access.testSwitch, passes: facts.examPasses });
   if (!opensWith)
     throw new ExamError("Full-length exams open on Saturday from 6 am to midnight.", "closed");
