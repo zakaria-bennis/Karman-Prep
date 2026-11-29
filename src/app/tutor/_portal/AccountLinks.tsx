@@ -79,7 +79,7 @@ export function AccountLinks() {
 
   return (
     <div className={t.split}>
-      <section className={t.glass} aria-labelledby="zoom">
+      <section className={`${t.glass} ${t.tall}`} aria-labelledby="zoom">
         <h2 id="zoom">Zoom</h2>
         <p className={t.mute} style={{ padding: "0 4px" }}>
           Your meeting link. Start opens it for you, and Join opens it for your students and their
@@ -247,8 +247,7 @@ export function AccountLinks() {
           </>
         ) : (
           <p className={t.mute} style={{ padding: "0 4px" }}>
-            Fireflies keys can&apos;t be kept here yet. You type yours in when you fetch a
-            transcript, and it isn&apos;t kept.
+            Fireflies works once keys can be kept safely here.
           </p>
         )}
         {said.ff && (

@@ -1595,6 +1595,12 @@ a.row:active {
     grid-template-rows: auto auto 1fr;
   }
 
+  /* beside a tall tile, an odd last tile stays in its column under the other */
+  .split > .tall ~ :last-child:nth-child(odd):not(.wide) {
+    grid-column: auto;
+    min-height: 300px;
+  }
+
   .tall .field:last-child {
     grid-template-rows: auto 1fr;
   }

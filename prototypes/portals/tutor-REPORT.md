@@ -39,6 +39,29 @@ status; homework is chosen automatically and the tutor only confirms it.
    it says is ignored. "Always assign after each session" skips the Confirm: the picks are set as
    the status goes out.
 
+5. **Zoom set-up guide** (his addition: assume the best for Zoom, and a picture-based guide). In
+   Account, under Zoom, and from a session's notes ("Get transcripts from Zoom on their own").
+   Six steps, one card each, in order: Have Zoom Pro or higher, Turn on Cloud Recording, Turn on
+   Create audio transcript, Record every meeting on its own (Automatic recording, Record in the
+   cloud), Connect Zoom to Karman, Run a one-minute test. Each card has a picture, at most two
+   short lines and one action. A step shows Done by itself when the set-up check sees it (the test
+   is done once a recording from the last two weeks has its transcript). Back and Next sit at the
+   bottom on a phone, in thumb reach; the picture sits beside the words on a desktop. Motion is off
+   with reduced motion.
+   - Pictures are drawn in code (`ZoomPictures.tsx`): a plain sketch of Zoom's web settings with
+     the switch ringed. They are not Zoom's screenshots or artwork. To swap in real screenshots,
+     save them as `public/tutor/zoom-guide/<step>.png` and list them in `ZOOM_SHOTS` in that
+     file; nothing else changes.
+   - Labels verified on Zoom's help centre (2026-11-30): "Settings", the "Recording" tab and its
+     "General" section, "Cloud Recording" (KB0063923; one page writes "Cloud recording");
+     "Advanced cloud recording settings", "Create audio transcript", "Save", and Pro, Business,
+     Education or Enterprise (KB0065911); "Automatic recording", "Record in the cloud", "Record to
+     computer" (KB0067954); side menu "Meetings", "Webinars", "Recordings and Transcripts",
+     "Settings". Not verified: the live web portal itself (help pages can lag), and plan names on
+     the pricing page beyond Basic, Pro and Business.
+   - Built on his assumption that Pro's cloud transcript names each speaker. The help centre
+     implies speaker labels (it lets you rename an "Unknown Speaker") but does not show the file.
+
 ### Zoom: confirmed by the docs, and untested
 
 There are no Zoom credentials here, so nothing has been tried against a real Zoom account.
@@ -86,8 +109,7 @@ Not confirmed (pages truncated or not readable), so check on the first real conn
    people inside your own Zoom account. Tutors on their own accounts can connect only after you
    submit it for review (Zoom also reviews the scopes for security). Allow a few weeks. Until
    then, tutors drop the transcript file on the status page.
-7. Each tutor, once: a paid Zoom plan; in Zoom's web settings, Recording: **Cloud recording** on,
-   and under its advanced settings **Create audio transcript** on. Account shows each as Ready.
+7. Each tutor, once: the set-up guide in Account walks them through it.
 
 ### For you to decide
 
@@ -97,11 +119,29 @@ Not confirmed (pages truncated or not readable), so check on the first real conn
 
 ### Tutor files changed in round three (for the portal consistency session)
 
-FILES_PLACEHOLDER
+- `src/app/api/tutor/zoom/webhook/route.ts`
+- `src/app/tutor/_portal/AccountLinks.tsx`
+- `src/app/tutor/_portal/SetupGuide.tsx`
+- `src/app/tutor/_portal/StatusPage.tsx`
+- `src/app/tutor/_portal/StatusTiles.tsx`
+- `src/app/tutor/_portal/ZoomPictures.tsx`
+- `src/app/tutor/_portal/settings-actions.ts`
+- `src/app/tutor/_portal/status-actions.test.ts`
+- `src/app/tutor/_portal/status-actions.ts`
+- `src/app/tutor/_portal/tutor.module.css`
+
+Server files (no visuals): `src/lib/tutor-portal/` ai, homework-rec, links, status, status-server,
+transcript, zoom, zoom-setup, zoom-webhook (and their tests).
 
 ### Screenshots (round three)
 
-SHOTS_PLACEHOLDER
+In `prototypes/shots/tutor-2026-11-30/`, each looked at full size:
+- The set-up guide, every step on desktop and phone: `r3-guide-1-desktop.jpg` to
+  `r3-guide-6-desktop.jpg`, and `r3-guide-1-phone.jpg` to `r3-guide-6-phone.jpg`.
+- Account with the six-line set-up check: `r3-account-desktop.jpg`, `r3-account-phone.jpg`.
+- The status page: `r3-status-desktop.jpg` and `r3-status-phone.jpg`. With a Zoom transcript file
+  dropped in and opened: `r3-status-transcript-desktop.jpg`. Homework after Change:
+  `r3-homework-change-desktop.jpg`.
 
 ## Round two (2026-11-30 morning): his first look
 

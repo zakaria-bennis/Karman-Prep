@@ -104,22 +104,26 @@ function Settings({ section, children }: { section: string; children: ReactNode 
       <rect x={0} y={0} width={360} height={240} rx={14} fill={PAGE} />
       <rect x={0} y={0} width={104} height={240} rx={14} fill={SIDE} />
       <rect x={90} y={0} width={14} height={240} fill={SIDE} />
-      {["Meetings", "Webinars", "Recordings and Transcripts", "Settings"].map((m, i) => (
-        <g key={m}>
-          {m === "Settings" && (
-            <rect x={8} y={26 + i * 28} width={88} height={24} rx={7} fill="#e2ecfb" />
-          )}
-          <T
-            x={16}
-            y={42 + i * 28}
-            s={m.length > 12 ? 8.5 : 11}
-            w={m === "Settings" ? 700 : 400}
-            c={m === "Settings" ? BLUE : INK}
-          >
-            {m}
-          </T>
-        </g>
-      ))}
+      {[["Meetings"], ["Webinars"], ["Recordings and", "Transcripts"], ["Settings"]].map((m, i) => {
+        const on = m[0] === "Settings";
+        return (
+          <g key={m[0]}>
+            {on && <rect x={8} y={26 + i * 30} width={88} height={24} rx={7} fill="#e2ecfb" />}
+            {m.map((part, j) => (
+              <T
+                key={part}
+                x={16}
+                y={(m.length > 1 ? 37 : 42) + i * 30 + j * 11}
+                s={m.length > 1 ? 9.5 : 11}
+                w={on ? 700 : 400}
+                c={on ? BLUE : INK}
+              >
+                {part}
+              </T>
+            ))}
+          </g>
+        );
+      })}
       <T x={120} y={30} s={15} w={700}>
         Settings
       </T>
