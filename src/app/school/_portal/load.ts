@@ -84,6 +84,7 @@ export function cardsFor(view: ClassView, now: Date): StudentCard[] {
         skills: d.skills.map((k) => ({ name: k.name, level: k.level })),
       })),
       homework: view.assignments.map((a) => ({
+        id: a.id,
         title: a.title,
         due: due(a.due_on, now),
         done: Boolean(st.done[a.id]),

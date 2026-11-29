@@ -26,7 +26,7 @@ export interface StudentCard {
   percent: number;
   stuck: { name: string; right: number; total: number } | null;
   domains: { id: string; label: string; skills: { name: string; level: 0 | 1 | 2 | 3 }[] }[];
-  homework: { title: string; due: string; done: boolean }[];
+  homework: { id: string; title: string; due: string; done: boolean }[];
   lastExam: { total: number; when: string } | null;
   nudged: string | null;
   canNudge: boolean;
@@ -190,7 +190,7 @@ function StudentSheet({
           <h3>Homework</h3>
           <ul className={s.rows}>
             {x.homework.map((h) => (
-              <li key={h.title + h.due} className={`${s.row} ${s.plain}`}>
+              <li key={h.id} className={`${s.row} ${s.plain}`}>
                 <span className={s.rowText}>
                   <b>{h.title}</b>
                   <small>{h.due}</small>
