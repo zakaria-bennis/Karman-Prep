@@ -58,7 +58,6 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
       ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where your points are.`
       : null,
     slow.length ? `Watch the clock in ${listed(slow.map((d) => d.name))}.` : null,
-    "Then take your next exam and watch the number move.",
   ].filter((t): t is string => t !== null);
 
   return (
@@ -71,8 +70,8 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
               <div className={e.card}>
                 <h3>
                   {student.free
-                    ? `Spend your ${FREE_PLAN.questionLimit} free questions here`
-                    : "Reinforce these first"}
+                    ? `Here's ${FREE_PLAN.questionLimit} free questions to improve your weakest areas`
+                    : "Improve your weakest areas first"}
                 </h3>
                 <p>Your weakest skills, by the points they cost you.</p>
                 <ul className={s.steps}>
@@ -131,22 +130,11 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
               </>
             )}
           </p>
-          {goal ? (
-            <>
-              <div className={e.road} aria-hidden="true">
-                <i style={{ width: `${((result.total - 400) / (goal - 400)) * 100}%` }} />
-                <span>{result.total}</span>
-                <span>{goal}</span>
-              </div>
-              <p className={e.line}>
-                That&apos;s {goal - result.total} points
-                {student.weeks ? ` in ${student.weeks} weeks` : ""}. Here&apos;s what I want you to
-                do.
-              </p>
-            </>
-          ) : (
-            <p className={e.line}>Here&apos;s what I want you to do.</p>
-          )}
+          <p className={e.line}>
+            {goal
+              ? `That's ${goal - result.total} points${student.weeks ? ` in ${student.weeks} weeks` : ""}. Here's what I want you to do.`
+              : "Here's what I want you to do."}
+          </p>
           <ol className={e.todo}>
             {said.map((text, i) => (
               <li key={text} style={{ animationDelay: `${0.5 + i * 0.35}s` }}>

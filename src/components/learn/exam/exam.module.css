@@ -373,30 +373,6 @@
   gap: 12px;
   font-variant-numeric: tabular-nums;
 }
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (max-width: 720px) {
-  .facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.fact {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  padding: 16px 18px;
-  border-radius: 18px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 70%, transparent);
-}
-.factValue {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
 .up {
   color: var(--right);
 }
@@ -505,71 +481,4 @@
 a.step:focus-visible {
   outline: 3px solid var(--go);
   outline-offset: 3px;
-}
-.paceRows {
-  display: grid;
-  gap: 10px;
-}
-.paceRow {
-  display: grid;
-  grid-template-columns: minmax(0, 15rem) 1fr;
-  gap: 12px;
-  align-items: center;
-}
-@media (max-width: 720px) {
-  .paceRow {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-}
-.paceName {
-  font-size: 14px;
-  color: var(--soft);
-}
-.strip {
-  display: flex;
-  gap: 3px;
-}
-.strip li {
-  flex: 1;
-  height: 18px;
-  border-radius: 4px;
-}
-.strip [data-mark="pace"],
-.legend [data-mark="pace"] {
-  background: var(--go);
-}
-.strip [data-mark="fast"],
-.legend [data-mark="fast"] {
-  background: #d99a2b;
-}
-.strip [data-mark="slow"],
-.legend [data-mark="slow"] {
-  background: var(--miss);
-}
-.strip [data-mark="blank"],
-.legend [data-mark="blank"] {
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  font-size: 13px;
-  color: var(--soft);
-}
-.legend i {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

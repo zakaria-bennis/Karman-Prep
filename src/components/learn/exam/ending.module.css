@@ -7,131 +7,61 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  /* light mode: a pale violet morning, dark words on it */
+  --card: rgb(72 40 150 / 0.08);
+  --gold: #b07a00;
+  --good: 18 140 84;
   background:
-    radial-gradient(120% 60% at 12% 0%, rgb(150 92 255 / 0.5), transparent 60%),
-    radial-gradient(90% 50% at 100% 38%, rgb(214 92 255 / 0.34), transparent 65%),
-    linear-gradient(
-      160deg,
-      rgb(92 58 240 / 0.52),
-      rgb(140 60 232 / 0.46) 50%,
-      rgb(64 36 190 / 0.56)
-    ),
-    var(--pane);
+    radial-gradient(90% 50% at 12% 0%, rgb(170 120 255 / 0.4), transparent 62%),
+    radial-gradient(70% 45% at 100% 30%, rgb(236 110 190 / 0.24), transparent 66%),
+    linear-gradient(170deg, rgb(246 240 255 / 0.9), rgb(232 222 252 / 0.92));
+}
+/* dark mode: deep space. Black and a dark violet, a little fuchsia far off, bright words on it */
+:global(:root[data-kp-mode="dark"]) .special {
+  --card: rgb(255 255 255 / 0.07);
+  --gold: #ffd23f;
+  --good: 95 227 161;
+  background:
+    radial-gradient(90% 46% at 10% 0%, rgb(112 44 214 / 0.5), transparent 62%),
+    radial-gradient(70% 40% at 100% 26%, rgb(214 36 130 / 0.26), transparent 66%),
+    radial-gradient(90% 50% at 50% 100%, rgb(64 22 150 / 0.5), transparent 70%),
+    linear-gradient(170deg, rgb(16 8 38 / 0.94), rgb(6 4 16 / 0.96));
 }
 .special > * {
   position: relative;
   z-index: 1;
 }
+/* gold whispers and swirls: thin lines drawn in the glass that flow slowly along themselves */
 .special > .gold {
   position: absolute;
   inset: 0;
   z-index: 0;
-  filter: blur(16px);
-  opacity: 0.85;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
-/* whispers: long thin streaks of the same gold that cross the glass slowly */
-.gold b {
-  position: absolute;
-  left: -30%;
-  width: 46%;
-  height: 22px;
-  border-radius: 50%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(255 210 63 / 0.75),
-    rgb(255 236 150 / 0.9),
-    transparent
-  );
-  animation: whisper 19s linear infinite;
+.gold path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.5;
+  stroke-dasharray: 160 420;
+  animation: flow 16s linear infinite;
 }
-.gold b:nth-of-type(1) {
-  top: 12%;
-  rotate: -8deg;
-}
-.gold b:nth-of-type(2) {
-  top: 44%;
-  rotate: 6deg;
-  animation-duration: 27s;
-  animation-delay: -9s;
-}
-.gold b:nth-of-type(3) {
-  top: 71%;
-  rotate: -4deg;
+.gold path:nth-child(2n) {
+  opacity: 0.32;
+  stroke-dasharray: 90 520;
   animation-duration: 23s;
-  animation-delay: -15s;
 }
-.gold b:nth-of-type(4) {
-  top: 90%;
-  rotate: 9deg;
-  animation-duration: 31s;
-  animation-delay: -4s;
+.gold path:nth-child(n + 5) {
+  stroke-dasharray: 120 260;
+  animation-duration: 12s;
 }
-@keyframes whisper {
+@keyframes flow {
   to {
-    transform: translateX(330%);
-  }
-}
-.gold i {
-  position: absolute;
-  width: 14%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffe37a 0%, rgb(255 210 63 / 0.7) 40%, transparent 70%);
-  animation: swim 26s ease-in-out infinite alternate;
-}
-.gold i:nth-child(1) {
-  left: 4%;
-  top: 8%;
-}
-.gold i:nth-child(2) {
-  left: 62%;
-  top: 2%;
-  width: 9%;
-  animation-duration: 34s;
-  animation-delay: -8s;
-}
-.gold i:nth-child(3) {
-  left: 78%;
-  top: 34%;
-  width: 18%;
-  animation-duration: 41s;
-  animation-delay: -15s;
-}
-.gold i:nth-child(4) {
-  left: 22%;
-  top: 46%;
-  width: 8%;
-  animation-duration: 29s;
-  animation-delay: -4s;
-}
-.gold i:nth-child(5) {
-  left: 48%;
-  top: 68%;
-  width: 16%;
-  animation-duration: 37s;
-  animation-delay: -20s;
-}
-.gold i:nth-child(6) {
-  left: 8%;
-  top: 84%;
-  width: 11%;
-  animation-duration: 31s;
-  animation-delay: -11s;
-}
-@keyframes swim {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  35% {
-    transform: translate(90%, 40%) scale(1.25);
-  }
-  70% {
-    transform: translate(-50%, 110%) scale(0.8);
-  }
-  100% {
-    transform: translate(60%, -60%) scale(1.1);
+    stroke-dashoffset: -1160;
   }
 }
 
@@ -162,13 +92,10 @@
   margin-top: 10px;
   padding: 12px 16px;
   border-radius: 16px;
-  background: linear-gradient(120deg, rgb(64 214 140 / 0.34), rgb(64 214 140 / 0.14));
-  box-shadow:
-    inset 0 0 0 1.5px rgb(110 236 170 / 0.75),
-    0 0 30px -12px rgb(64 214 140 / 0.7);
+  background: rgb(var(--good) / 0.2);
 }
 .mine .good b {
-  color: var(--right);
+  color: rgb(var(--good));
   font-size: 13px;
 }
 .mine .good span {
@@ -191,7 +118,7 @@
   align-content: start;
   padding: 18px;
   border-radius: 18px;
-  background: var(--tray);
+  background: var(--card);
 }
 .card h3 {
   margin: 0;
@@ -230,46 +157,50 @@
 .meter i {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: 5px;
   background: var(--sev, #ffb23f);
-  box-shadow: 0 0 14px var(--sev, #ffb23f);
 }
 
 /* severity: how badly a skill or a domain went, as a tint on its row (founder, 2026-11-28) */
 .special [data-sev="high"] {
   --sev: #ff6b6b;
+  --sev-ink: #b3261e;
 }
 .special [data-sev="mid"] {
   --sev: #ff9f43;
+  --sev-ink: #a85200;
 }
 .special [data-sev="low"] {
   --sev: #ffd23f;
+  --sev-ink: #7d6200;
 }
 .special [data-sev="good"] {
   --sev: #5fe3a1;
+  --sev-ink: #0f7a4a;
+}
+/* on the dark glass the bright color is the readable one */
+:global(:root[data-kp-mode="dark"]) .special [data-sev] {
+  --sev-ink: var(--sev);
 }
 .special a[data-sev] {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--sev) 30%, transparent),
-    color-mix(in srgb, var(--sev) 8%, transparent)
-  );
-  box-shadow: inset 3px 0 0 var(--sev);
+  background: color-mix(in srgb, var(--sev) 16%, transparent);
 }
 .special span[data-sev] {
-  color: var(--sev);
+  color: var(--sev-ink);
   font-weight: 800;
 }
-/* the bars pop: taller, brighter, with their own glow */
+/* the bars pop: taller, and colored along the whole track from red through yellow to green, so a
+   short bar is red and a full one reaches green */
 .special .pop {
   height: 12px;
   border-radius: 6px;
-  background: rgb(255 255 255 / 0.14);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 .special .pop i {
+  width: calc(var(--w) * 1%);
   border-radius: 6px;
-  background: linear-gradient(90deg, #7cf0c0, #5fe3a1 60%, #ffe37a);
-  box-shadow: 0 0 18px rgb(110 236 170 / 0.8);
+  background: linear-gradient(90deg, #ff6b6b, #ffd23f 55%, #5fe3a1);
+  background-size: calc(10000% / var(--w)) 100%;
 }
 
 /* the goal, said by the fox */
@@ -280,8 +211,7 @@
   align-items: start;
   padding: 22px;
   border-radius: 22px;
-  background: linear-gradient(140deg, rgb(255 215 106 / 0.16), rgb(143 176 255 / 0.12));
-  box-shadow: inset 0 0 0 1px rgb(255 215 106 / 0.32);
+  background: var(--card);
 }
 .fox {
   animation: bob 2.6s ease-in-out infinite alternate;
@@ -307,48 +237,15 @@
   font-size: 1.35em;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #ffd76a;
+  color: var(--gold);
 }
 .line {
   font-size: 18px;
   font-weight: 600;
 }
-.road {
-  position: relative;
-  height: 40px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-  overflow: hidden;
-}
-.road i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 20px;
-  background: linear-gradient(90deg, #9d8bff, #ffd23f);
-  box-shadow: 0 0 24px rgb(255 210 63 / 0.7);
-  animation: grow 1.6s var(--out) both;
-}
-@keyframes grow {
-  from {
-    width: 0;
-  }
-}
-.road span {
-  position: absolute;
-  top: 50%;
-  left: 14px;
-  translate: 0 -50%;
-  color: #10162e;
-  font-weight: 800;
-}
-.road span + span {
-  left: auto;
-  right: 14px;
-  color: var(--ink);
-}
 .todo {
   display: grid;
-  gap: 8px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -357,11 +254,14 @@
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   gap: 12px;
-  align-items: center;
+  align-items: start;
   font-size: 17px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
   animation: say 0.5s var(--out) both;
+}
+.todo li > :not(b) {
+  padding-top: 4px;
 }
 .todo b {
   display: grid;
@@ -389,7 +289,7 @@
   gap: 18px;
   padding: 22px;
   border-radius: 22px;
-  box-shadow: inset 0 0 0 2px var(--go);
+  background: color-mix(in srgb, var(--go) 14%, transparent);
 }
 .offer > div:first-child {
   flex: 1 1 320px;
@@ -432,7 +332,7 @@
   background: var(--tray);
 }
 .plans li[data-best] {
-  box-shadow: inset 0 0 0 2px var(--go);
+  background: color-mix(in srgb, var(--go) 18%, transparent);
 }
 .plans em {
   position: absolute;
@@ -471,10 +371,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gold i,
-  .gold b,
+  .gold path,
   .fox,
-  .road i,
   .todo li {
     animation: none;
   }

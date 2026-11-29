@@ -1,23 +1,22 @@
 "use client";
-// The end of a full-length exam (founder: exams are "very important and special"; round 2, 2026-11-22;
-// laid out again 2026-11-28). At the top left the score, rising to its total, how it moved since the
-// last exam, and first of all what went well; at the top right the Reinforce skills, the three whose
-// misses cost the most points, with See all. Then the two section scores, the pacing of every module,
-// what to do next, the goal and one plan (ExamNext.tsx), the predicted score and the coins. Reinforce
-// opens the skill's lesson, then an 8-question skill set. With reduced motion everything is simply there.
+// The end of a full-length exam (founder: exams are "very important and special"; laid out again
+// 2026-11-28). The pane is dark space glass with thin gold whispers drawn in it. At the top left the
+// score, rising to its total, how it moved since the last exam, and first of all what went well; at the
+// top right the Reinforce skills, the three whose misses cost the most points, with See all. Then the
+// two section scores, and what to do next, the goal, the colleges in reach and one plan (ExamNext.tsx).
+// Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
-import { MODULE_INFO, SECTION_TITLE } from "@/lib/exams/plan";
-import { clock } from "./format";
 import { examName } from "@/lib/exams/placement";
 import { ExamNext, type ExamStudent } from "./ExamNext";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
 
-const REVEAL_MS = 2200;
+// the number climbs for this long; the cards come in under it meanwhile, so the page is never half empty
+const REVEAL_MS = 1500;
 
 function useRise(target: number) {
   const [value, setValue] = useState(400);
@@ -40,68 +39,6 @@ function useRise(target: number) {
   return value;
 }
 
-const MARK_WORD = {
-  fast: "too fast",
-  pace: "on pace",
-  slow: "too slow",
-  blank: "left blank",
-} as const;
-
-/** One strip per module: each question too fast, on pace or too slow; the slowest three named. */
-function Pace({ result }: { result: ExamResult }) {
-  if (!result.pacing?.modules.length) return null;
-  return (
-    <div className={`${s.block} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS + 600}ms` }}>
-      <h2 className={s.label}>Pacing</h2>
-      <div className={s.paceRows}>
-        {result.pacing.modules.map((m) => {
-          const info = MODULE_INFO[m.key];
-          return (
-            <div key={m.key} className={s.paceRow}>
-              <span className={s.paceName}>
-                {SECTION_TITLE[info.section]}, Module {info.number}
-              </span>
-              <ol
-                className={s.strip}
-                aria-label={`${SECTION_TITLE[info.section]}, Module ${info.number}`}
-              >
-                {m.marks.map((mark, i) => (
-                  <li key={i} data-mark={mark} title={`Question ${i + 1}: ${MARK_WORD[mark]}`}>
-                    <span className={s.hidden}>
-                      Question {i + 1}: {MARK_WORD[mark]}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          );
-        })}
-      </div>
-      <p className={s.legend}>
-        <i data-mark="fast" /> Too fast <i data-mark="pace" /> On pace <i data-mark="slow" /> Too
-        slow <i data-mark="blank" /> Blank
-      </p>
-      {result.pacing.slowest.length > 0 && (
-        <ul className={s.steps}>
-          {result.pacing.slowest.map((q) => {
-            const info = MODULE_INFO[q.module];
-            return (
-              <li key={`${q.module}-${q.number}`} className={s.step}>
-                <span className={s.stepName}>
-                  {SECTION_TITLE[info.section]} {info.number}, question {q.number}: {q.skill}
-                </span>
-                <span className={s.windowNote}>
-                  {clock(q.seconds * 1000)} for about {clock(q.expected * 1000)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 function Section({ name, data, delay }: { name: string; data: SectionSummary; delay: number }) {
   return (
     <div className={`${s.section} ${s.rise}`} style={{ animationDelay: `${delay}ms` }}>
@@ -110,7 +47,9 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
         <span className={s.sectionScore}>{data.score}</span>
       </div>
       <div className={`${s.bar} ${e.pop}`} aria-hidden="true">
-        <i style={{ width: `${((data.score - 200) / 600) * 100}%` }} />
+        <i
+          style={{ "--w": Math.max(4, ((data.score - 200) / 600) * 100) } as React.CSSProperties}
+        />
       </div>
       <ul className={s.domains}>
         {data.domains.map((d) => (
@@ -144,18 +83,15 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
   const best = strongest(result);
   return (
     <section className={`${s.pane} ${e.special}`} aria-labelledby="score">
-      <div className={e.gold} aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <b />
-        <b />
-        <b />
-        <b />
-      </div>
+      {/* gold whispers and swirls: thin lines that flow, never blobs */}
+      <svg className={e.gold} viewBox="0 0 1000 1600" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-40 150 C 180 60, 330 250, 560 150 S 900 60, 1060 190" />
+        <path d="M-40 520 C 220 600, 380 420, 610 520 S 880 640, 1060 500" />
+        <path d="M-40 980 C 160 900, 420 1080, 640 960 S 900 880, 1060 1010" />
+        <path d="M-40 1390 C 240 1470, 400 1300, 660 1400 S 920 1480, 1060 1360" />
+        <path d="M800 260 c 60 -70, 170 -20, 140 60 c -24 64, -120 60, -124 0 c -4 -44, 60 -60, 84 -24" />
+        <path d="M130 1180 c 50 -60, 150 -16, 124 54 c -22 56, -106 52, -110 0 c -4 -38, 52 -52, 74 -20" />
+      </svg>
       <div className={e.top}>
         <div className={e.mine}>
           <h1 id="score" className={s.label}>
@@ -189,10 +125,7 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
         </div>
 
         {result.reinforce.length > 0 && (
-          <div
-            className={`${s.block} ${s.rise}`}
-            style={{ animationDelay: `${REVEAL_MS + 150}ms` }}
-          >
+          <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "350ms" }}>
             <h2 className={s.label}>Reinforce</h2>
             <ul className={s.steps}>
               {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill) => (
@@ -221,45 +154,23 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
       </div>
 
       <div className={s.sections}>
-        <Section name="Reading and Writing" data={result.reading} delay={REVEAL_MS + 200} />
-        <Section name="Math" data={result.math} delay={REVEAL_MS + 200} />
+        <Section name="Reading and Writing" data={result.reading} delay={550} />
+        <Section name="Math" data={result.math} delay={550} />
       </div>
-
-      <Pace result={result} />
 
       <ExamNext result={result} student={student} />
 
-      <div className={s.facts}>
-        <div className={`${s.fact} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS + 700}ms` }}>
-          <span className={s.label}>Predicted score</span>
-          {result.predicted.after !== null ? (
-            <>
-              <span className={s.factValue}>{result.predicted.after}</span>
-              {result.predicted.before !== null && (
-                <span className={s.windowNote}>Was {result.predicted.before}</span>
-              )}
-            </>
-          ) : (
-            <span className={s.windowNote}>After your next exam</span>
-          )}
-        </div>
-        <div className={`${s.fact} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS + 1000}ms` }}>
-          <span className={s.label}>Coins</span>
-          <span className={s.factValue}>+{result.coins.toLocaleString("en-US")}</span>
-          {gain !== null && gain > 0 && (
-            <span className={s.windowNote}>More for each point gained</span>
-          )}
-        </div>
-      </div>
-
-      <div className={`${s.actions} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS + 1300}ms` }}>
+      <div className={`${s.actions} ${s.rise}`} style={{ animationDelay: "1100ms" }}>
         <Go href="/dashboard/student?page=library">Practice in the Library</Go>
         <Link className={s.quiet} href="/dashboard/student?page=progress">
           See your progress
         </Link>
-        <Link className={s.quiet} href="/learn/tests">
-          All exams
-        </Link>
+        {/* a Free student has had their one exam: the list of the others is not offered here */}
+        {student.free ? null : (
+          <Link className={s.quiet} href="/learn/tests">
+            All exams
+          </Link>
+        )}
       </div>
     </section>
   );

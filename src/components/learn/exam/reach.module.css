@@ -1,5 +1,6 @@
-/* Where the score can take them (ExamReach.tsx): steps that climb to the right, each with the colleges
-   that come into range there, drifting a little as if they floated in the glass. */
+/* Where the score can take them (ExamReach.tsx): one row per score, each with the colleges that come
+   into range there. A row slides in from the side as it scrolls into view, each a little later than
+   the one above, and they end lined up. Flat glass: no outline or glow on any row. */
 .stairs {
   display: grid;
   gap: 12px;
@@ -9,20 +10,25 @@
 }
 .stairs > li {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 16px;
   align-items: center;
-  margin-left: calc(var(--i) * 4.5%);
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: 20px;
-  background: linear-gradient(100deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.07);
+  opacity: 0;
+  transform: translateX(calc(40px + var(--i) * 28px));
+  transition:
+    opacity 0.7s var(--out),
+    transform 0.9s var(--out);
+  transition-delay: calc(var(--i) * 90ms);
+}
+.stairs > li[data-in] {
+  opacity: 1;
+  transform: none;
 }
 .stairs > li[data-promise] {
-  background: linear-gradient(100deg, rgb(255 210 63 / 0.26), rgb(255 210 63 / 0.05));
-  box-shadow:
-    inset 0 0 0 1.5px rgb(255 210 63 / 0.7),
-    0 0 34px -10px rgb(255 210 63 / 0.6);
+  background: rgb(255 210 63 / 0.16);
 }
 .mark {
   display: grid;
@@ -40,7 +46,7 @@
   color: var(--soft);
 }
 .mark em {
-  color: #ffd23f;
+  color: var(--gold, #ffd23f);
   font-size: 13.5px;
   font-style: normal;
   font-weight: 800;
@@ -59,8 +65,7 @@
   gap: 1px;
   padding: 9px 14px;
   border-radius: 16px;
-  background: rgb(255 255 255 / 0.14);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.1);
   animation: float 5.5s ease-in-out infinite alternate;
 }
 .chips strong {
@@ -73,7 +78,6 @@
 }
 .chips .none {
   background: none;
-  box-shadow: none;
   animation: none;
   color: var(--soft);
   font-weight: 600;
@@ -92,27 +96,26 @@
   line-height: 1.5;
 }
 .promise b {
-  color: #ffd23f;
+  color: var(--gold, #ffd23f);
 }
 .promise a {
   color: inherit;
   font-weight: 700;
   text-underline-offset: 3px;
 }
-.source {
-  margin: 0;
-  color: var(--soft);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
 @media (max-width: 760px) {
   .stairs > li {
     grid-template-columns: minmax(0, 1fr);
-    margin-left: 0;
     gap: 10px;
+    transform: translateX(32px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .stairs > li {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
   .chips li {
     animation: none;
   }

@@ -4,7 +4,8 @@
 // as it rises, set beside what Karman's guarantee promises from that starting score. The college
 // figures are public and named with their source (college-sat.ts); the promise is the guarantee's own
 // (GUARANTEE.bands in offer.ts). A score in range is never called an admission.
-import { COLLEGE_SAT_SOURCE, collegesBetween, type CollegeSat } from "@/lib/marketing/college-sat";
+import { useEffect, useRef, useState } from "react";
+import { collegesBetween, statesNear, type CollegeSat } from "@/lib/marketing/college-sat";
 import { GUARANTEE, MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import s from "./exam.module.css";
 import r from "./reach.module.css";
@@ -21,7 +22,7 @@ interface Step {
 
 const cap = (n: number) => Math.min(GUARANTEE.topScore, n);
 
-export function stepsFor(total: number): Step[] {
+export function stepsFor(total: number, near: readonly string[]): Step[] {
   const band = GUARANTEE.bands.find((b) => total <= b.upTo) ?? null;
   const p20 = PRIVATE_PACKAGES.find((p) => p.id === "private-20");
   const marks: Omit<Step, "colleges">[] = [{ key: "now", score: total, title: "Today" }];
@@ -47,8 +48,8 @@ export function stepsFor(total: number): Step[] {
     // today's colleges are the ones just at or under the score; each later step adds the new ones
     const colleges =
       mark.key === "now"
-        ? collegesBetween(total - 120, total + 20, 3)
-        : collegesBetween(from, mark.score + 20, 3);
+        ? collegesBetween(total - 120, total + 20, near)
+        : collegesBetween(from, mark.score + 20, near);
     from = mark.score + 20;
     steps.push({ ...mark, colleges });
   }
@@ -56,13 +57,37 @@ export function stepsFor(total: number): Step[] {
 }
 
 export function ExamReach({ total }: { total: number }) {
-  const steps = stepsFor(total);
+  // the nearby colleges come first: the browser's time zone is the only thing that says where
+  // the student is, and it is read after the page is drawn so server and browser agree
+  const [near, setNear] = useState<string[]>([]);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    setNear(statesNear(Intl.DateTimeFormat().resolvedOptions().timeZone ?? null));
+  }, []);
+  // each step slides in from the side as it scrolls into view, and they end lined up
+  useEffect(() => {
+    const rows = [...(list.current?.children ?? [])];
+    if (!("IntersectionObserver" in window))
+      return rows.forEach((r) => r.setAttribute("data-in", ""));
+    const seen = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.setAttribute("data-in", "");
+          seen.unobserve(entry.target);
+        }),
+      { threshold: 0.25 }
+    );
+    rows.forEach((row) => seen.observe(row));
+    return () => seen.disconnect();
+  }, [near]);
+  const steps = stepsFor(total, near);
   if (steps.every((x) => x.colleges.length === 0)) return null;
   const promised = steps.some((x) => x.promise);
   return (
     <div className={`${s.block} ${s.rise}`}>
       <h2 className={s.label}>Where this score can take you</h2>
-      <ol className={r.stairs}>
+      <ol className={r.stairs} ref={list}>
         {steps.map((step, i) => (
           <li
             key={step.key}
@@ -98,10 +123,6 @@ export function ExamReach({ total }: { total: number }) {
           </a>
         </p>
       ) : null}
-      <p className={r.source}>
-        {COLLEGE_SAT_SOURCE} A score in a college&apos;s range is one part of an application, not an
-        admission.
-      </p>
     </div>
   );
 }
