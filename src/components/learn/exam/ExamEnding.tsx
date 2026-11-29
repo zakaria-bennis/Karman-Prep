@@ -1,9 +1,10 @@
 "use client";
-// The end of a full-length exam (founder: exams are "very important and special"; round 2, 2026-11-22).
-// First how the score moved since the last exam, with the score rising to its total; then the Reinforce
-// skills, the three whose misses cost the most points, with See all; then the two section scores, the
-// pacing of every module, the predicted score and the coins. Reinforce opens the skill's lesson, then an
-// 8-question skill set. With reduced motion everything is simply there.
+// The end of a full-length exam (founder: exams are "very important and special"; round 2, 2026-11-22;
+// laid out again 2026-11-28). At the top left the score, rising to its total, how it moved since the
+// last exam, and first of all what went well; at the top right the Reinforce skills, the three whose
+// misses cost the most points, with See all. Then the two section scores, the pacing of every module,
+// what to do next, the goal and one plan (ExamNext.tsx), the predicted score and the coins. Reinforce
+// opens the skill's lesson, then an 8-question skill set. With reduced motion everything is simply there.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Go } from "@/components/quiz-flows/FlowStage";
@@ -12,7 +13,9 @@ import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { MODULE_INFO, SECTION_TITLE } from "@/lib/exams/plan";
 import { clock } from "./format";
 import { examName } from "@/lib/exams/placement";
+import { ExamNext, type ExamStudent } from "./ExamNext";
 import s from "./exam.module.css";
+import e from "./ending.module.css";
 
 const REVEAL_MS = 2200;
 
@@ -123,56 +126,91 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
   );
 }
 
-export function ExamEnding({ result }: { result: ExamResult }) {
+/** The domain answered best, to open on what went well. Null when nothing went well enough to say. */
+function strongest(result: ExamResult) {
+  const best = [...result.reading.domains, ...result.math.domains]
+    .filter((d) => d.total > 0)
+    .sort((a, b) => b.right / b.total - a.right / a.total || b.total - a.total)[0];
+  return best && best.right / best.total >= 0.5 ? best : null;
+}
+
+export function ExamEnding({ result, student }: { result: ExamResult; student: ExamStudent }) {
   const shown = useRise(result.total);
   const gain = result.improvement;
   const [all, setAll] = useState(false);
+  const best = strongest(result);
   return (
-    <section className={s.pane} aria-labelledby="score">
-      <div className={s.reveal}>
-        <h1 id="score" className={s.label}>
-          {examName(result.form)}
-        </h1>
-        {gain !== null && (
-          <p className={`${s.change} ${gain > 0 ? s.up : ""}`}>
-            {gain > 0
-              ? `Up ${gain} since your last exam`
-              : gain === 0
-                ? "Same as your last exam"
-                : `Down ${-gain} since your last exam`}
-          </p>
-        )}
-        <p className={s.score} aria-live="polite" aria-label={`Your score: ${result.total}`}>
-          {shown}
-        </p>
+    <section className={`${s.pane} ${e.special}`} aria-labelledby="score">
+      <div className={e.gold} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
       </div>
-
-      {result.reinforce.length > 0 && (
-        <div className={`${s.block} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS + 150}ms` }}>
-          <h2 className={s.label}>Reinforce</h2>
-          <ul className={s.steps}>
-            {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill) => (
-              <li key={skill.skillId}>
-                <Link
-                  className={s.step}
-                  href={`/dashboard/student?page=library&skill=${encodeURIComponent(skill.skillId)}`}
-                >
-                  <span className={s.stepName}>{skill.name}</span>
-                  <span className={s.windowNote}>
-                    {skill.points} points · {skill.missed} missed of {skill.total}
-                  </span>
-                  <span className={s.stepGo}>Reinforce</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {result.reinforce.length > 3 && (
-            <button type="button" className={s.quiet} onClick={() => setAll(!all)}>
-              {all ? "Show 3" : `See all ${result.reinforce.length}`}
-            </button>
+      <div className={e.top}>
+        <div className={e.mine}>
+          <h1 id="score" className={s.label}>
+            {examName(result.form)}
+          </h1>
+          <p className={e.number} aria-live="polite" aria-label={`Your score: ${result.total}`}>
+            {shown}
+          </p>
+          {gain !== null && (
+            <p className={`${s.change} ${gain > 0 ? s.up : ""}`}>
+              {gain > 0
+                ? `Up ${gain} since your last exam`
+                : gain === 0
+                  ? "Same as your last exam"
+                  : `Down ${-gain} since your last exam`}
+            </p>
+          )}
+          {best && (
+            <p className={`${e.good} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS}ms` }}>
+              <b>What went well</b>
+              <span>
+                {best.name}: {best.right} of {best.total}
+              </span>
+              <small>
+                {best.right === best.total
+                  ? "Perfect. Keep it there."
+                  : `${best.total - best.right} more and it is perfect.`}
+              </small>
+            </p>
           )}
         </div>
-      )}
+
+        {result.reinforce.length > 0 && (
+          <div
+            className={`${s.block} ${s.rise}`}
+            style={{ animationDelay: `${REVEAL_MS + 150}ms` }}
+          >
+            <h2 className={s.label}>Reinforce</h2>
+            <ul className={s.steps}>
+              {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill) => (
+                <li key={skill.skillId}>
+                  <Link
+                    className={s.step}
+                    href={`/dashboard/student?page=library&skill=${encodeURIComponent(skill.skillId)}`}
+                  >
+                    <span className={s.stepName}>{skill.name}</span>
+                    <span className={s.windowNote}>
+                      {skill.points} points, {skill.missed} missed of {skill.total}
+                    </span>
+                    <span className={s.stepGo}>Reinforce</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {result.reinforce.length > 3 && (
+              <button type="button" className={s.quiet} onClick={() => setAll(!all)}>
+                {all ? "Show 3" : `See all ${result.reinforce.length}`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className={s.sections}>
         <Section name="Reading and Writing" data={result.reading} delay={REVEAL_MS + 200} />
@@ -180,6 +218,8 @@ export function ExamEnding({ result }: { result: ExamResult }) {
       </div>
 
       <Pace result={result} />
+
+      <ExamNext result={result} student={student} />
 
       <div className={s.facts}>
         <div className={`${s.fact} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS + 700}ms` }}>

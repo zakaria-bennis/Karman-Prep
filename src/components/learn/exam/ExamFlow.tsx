@@ -14,6 +14,7 @@ import {
 import type { SittingView, StartInfo } from "@/lib/exams/service";
 import { ExamBreak } from "./ExamBreak";
 import { ExamEnding } from "./ExamEnding";
+import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
@@ -25,10 +26,13 @@ export function ExamFlow({
   form,
   start,
   initial,
+  student,
 }: {
   form: number;
   start: StartInfo | null;
   initial: SittingView | null;
+  /** What the ending needs to know beside the exam: the goal, the weeks left, the plan. */
+  student: ExamStudent;
 }) {
   const [view, setView] = useState<SittingView | null>(initial);
   const [busy, setBusy] = useState(false);
@@ -93,7 +97,7 @@ export function ExamFlow({
           onOver={refresh}
         />
       )}
-      {view?.stage === "done" && <ExamEnding result={view.result} />}
+      {view?.stage === "done" && <ExamEnding result={view.result} student={student} />}
       {!view && start && (
         <ExamStart
           info={start}
