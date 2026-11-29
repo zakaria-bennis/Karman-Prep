@@ -318,6 +318,13 @@ export default function ReviewReader({
                   All skills
                 </Link>
               </div>
+              {last && (
+                <div className={rv.small}>
+                  <button type="button" onClick={undo} disabled={pending}>
+                    Undo the last one
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <>

@@ -51,7 +51,9 @@
   border: 0;
   background: none;
   outline: none;
-  font: 600 17px var(--font-hanken), system-ui;
+  font:
+    600 17px var(--font-hanken),
+    system-ui;
   color: var(--ink);
 }
 
