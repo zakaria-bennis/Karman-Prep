@@ -1,16 +1,10 @@
 /*
- * The school plan's terms as the school portal shows and bills them. The founder's decision
- * (2026-11-08): the first year is free, then $8 per student a year, and every student gets a
- * Practice plan of their own, never a shared pool.
- *
- * Merge note: the pricing session owns prices in src/lib/marketing/offer.ts (SCHOOL_PLAN:
- * pricePerStudentPerYear 8, studentPlan "practice"). When that lands on the same branch,
- * replace these two values with SCHOOL_PLAN's and delete them here.
+ * The school plan's terms as the school portal shows and bills them. The price and the plan each
+ * student gets are SCHOOL_PLAN's in src/lib/marketing/offer.ts (the founder's decision, 2026-11-08:
+ * the first year is free, then a price per student a year, and every student gets a Practice plan
+ * of their own, never a shared pool).
  */
-export const SCHOOL_TERMS = {
-  pricePerStudentPerYear: 8,
-  studentPlan: "practice",
-} as const;
+import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 
 export function formatLongDate(isoDate: string): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
@@ -24,12 +18,12 @@ export function formatLongDate(isoDate: string): string {
 
 /** "Free until August 31, 2027, then $8 per student a year". */
 export function planStatusLine(freeUntil: string): string {
-  return `Free until ${formatLongDate(freeUntil)}, then $${SCHOOL_TERMS.pricePerStudentPerYear} per student a year`;
+  return `Free until ${formatLongDate(freeUntil)}, then $${SCHOOL_PLAN.pricePerStudentPerYear} per student a year`;
 }
 
 /** What the first paid year costs for this many students, in dollars. */
 export function yearlyCost(students: number): number {
-  return Math.max(0, students) * SCHOOL_TERMS.pricePerStudentPerYear;
+  return Math.max(0, students) * SCHOOL_PLAN.pricePerStudentPerYear;
 }
 
 /** Join codes: six letters and digits without look-alikes (no I, O, 0 or 1). */

@@ -1,18 +1,22 @@
 import "server-only";
 /*
- * A class roster for the school portal: each seated student with a progress ring (both
- * courses' way to Conquered) and skill squares by Domain, plus how many of the class's
- * assignments they finished. Never question-level detail.
+ * A class roster for the school portal: each seated student with a progress ring (the way to
+ * Proficient across the 72 skills) and a square for each of the 72 by Domain, the levels the
+ * student sees in their own portal, plus how many of the class's assignments they finished.
+ * Never question-level detail.
  */
-import { buildProgressGlance, type ProgressGlance } from "@/lib/progress-glance/levels";
+import type { SkillLevel } from "@/components/portal/skill-levels";
+import { buildProgressGlance } from "@/lib/progress-glance/levels";
 import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { untypedAdmin } from "@/lib/school/db";
 import {
   completionFor,
   finishedExams,
+  finishedRuns,
   type AssignmentRow,
   type FinishedPractice,
 } from "./homework";
+import { levels72, percent72, type Domain72Levels } from "./skills72";
 
 export interface RosterStudent {
   seatId: string;
@@ -20,8 +24,9 @@ export interface RosterStudent {
   clerkId: string;
   name: string;
   joinedAt: string;
-  glance: ProgressGlance;
-  /** 0 to 100 across both courses. */
+  /** The eight Domains, each with the student's level on its skills of the 72. */
+  domains: Domain72Levels[];
+  /** 0 to 100: the way to Proficient across the 72. */
   percent: number;
   assignmentsDone: number;
   lastPracticedAt: string | null;
@@ -77,25 +82,39 @@ export async function loadClassRoster(
     return u ? [{ seatId: s.id, joinedAt: s.joined_at, user: u }] : [];
   });
   const clerkIds = people.map((p) => p.user.clerk_id);
-  const [activity, { data: finished, error: fError }, { data: exams, error: eError }] =
-    await Promise.all([
-      loadPracticeActivity(clerkIds, new Date(now.getTime() - WEEK_MS), supabase),
-      clerkIds.length
-        ? supabase
-            .from("catalog_practice_sessions")
-            .select("student_id, skill_id, completed_at")
-            .in("student_id", clerkIds)
-            .not("completed_at", "is", null)
-        : Promise.resolve({ data: [], error: null }),
-      clerkIds.length
-        ? supabase
-            .from("exam_sittings")
-            .select("student_id, completed_at")
-            .in("student_id", clerkIds)
-            .not("completed_at", "is", null)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
+  const [
+    activity,
+    { data: finished, error: fError },
+    { data: runs, error: rError },
+    { data: exams, error: eError },
+  ] = await Promise.all([
+    loadPracticeActivity(clerkIds, new Date(now.getTime() - WEEK_MS), supabase),
+    clerkIds.length
+      ? supabase
+          .from("catalog_practice_sessions")
+          .select("student_id, skill_id, completed_at")
+          .in("student_id", clerkIds)
+          .not("completed_at", "is", null)
+      : Promise.resolve({ data: [], error: null }),
+    // the portal's skill sets (scope set72:<skill>) and the Domain quizzes
+    clerkIds.length
+      ? supabase
+          .from("quiz_runs")
+          .select("student_id, kind, scope, completed_at")
+          .in("student_id", clerkIds)
+          .in("kind", ["practice-set", "domain-quiz"])
+          .not("completed_at", "is", null)
+      : Promise.resolve({ data: [], error: null }),
+    clerkIds.length
+      ? supabase
+          .from("exam_sittings")
+          .select("student_id, started_at, completed_at")
+          .in("student_id", clerkIds)
+          .not("completed_at", "is", null)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
   if (fError) throw fError;
+  if (rError) throw rError;
   if (eError) throw eError;
   const finishedBy = new Map<string, FinishedPractice[]>();
   for (const f of (finished ?? []) as (FinishedPractice & { student_id: string })[]) {
@@ -103,14 +122,26 @@ export async function loadClassRoster(
     list.push(f);
     finishedBy.set(f.student_id, list);
   }
-  for (const e of (exams ?? []) as { student_id: string; completed_at: string }[]) {
-    finishedBy.set(e.student_id, [...(finishedBy.get(e.student_id) ?? []), ...finishedExams([e])]);
+  type Run = { student_id: string; kind: string; scope: string | null; completed_at: string };
+  for (const r of (runs ?? []) as Run[]) {
+    finishedBy.set(r.student_id, [...(finishedBy.get(r.student_id) ?? []), ...finishedRuns([r])]);
   }
+  // a student's exams together, so only the ones their plan opened count
+  type Exam = { student_id: string; started_at: string; completed_at: string };
+  const examsBy = new Map<string, Exam[]>();
+  for (const e of (exams ?? []) as Exam[])
+    examsBy.set(e.student_id, [...(examsBy.get(e.student_id) ?? []), e]);
+  for (const [id, list] of examsBy)
+    finishedBy.set(id, [...(finishedBy.get(id) ?? []), ...finishedExams(list)]);
   const rows = (assignments ?? []) as AssignmentRow[];
   const doneCounts = new Map<string, number>(rows.map((a) => [a.id, 0]));
   const students: RosterStudent[] = people.map((p) => {
     const act = activity.get(p.user.clerk_id);
     const glance = buildProgressGlance(act?.answers ?? [], now, act?.stored);
+    const subLevels = new Map<string, SkillLevel>(
+      glance.domains.flatMap((d) => d.skills.map((k) => [k.id, k.level] as const))
+    );
+    const domains = levels72(subLevels);
     const mine = finishedBy.get(p.user.clerk_id) ?? [];
     let assignmentsDone = 0;
     for (const a of rows) {
@@ -127,8 +158,8 @@ export async function loadClassRoster(
       clerkId: p.user.clerk_id,
       name,
       joinedAt: p.joinedAt,
-      glance,
-      percent: Math.round((glance.coursePercent.math + glance.coursePercent.reading) / 2),
+      domains,
+      percent: percent72(domains),
       assignmentsDone,
       lastPracticedAt: act?.lastPracticedAt ?? null,
     };

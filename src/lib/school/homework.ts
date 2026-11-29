@@ -9,25 +9,39 @@ import "server-only";
  * open work too. The item shape matches the tutor-affiliate session's HomeworkItem (kind,
  * targetId, title, dueOn, status), so the Homework tab can list both side by side.
  *
- * Completion: a skill practice item is done when the student finished a practice set on that
- * skill after it was assigned (catalog practice or the adaptive set), a Domain quiz item when
- * they finished that Domain's quiz, and a full-length test when they finished any full-length exam
- * (exam_sittings) after it was assigned (founder, 2026-11-29).
+ * Skill practice is one of the 72 skills the student portal uses (2026-11-29; src/lib/school/
+ * skills72.ts): it opens that skill's page in the Library and is done when the student finished a
+ * skill set on it after it was assigned. Older rows hold a sub-skill id and read as the one of the
+ * 72 the bridge files it under, so they keep working before and after their migration.
+ *
+ * A Domain quiz is done when the student finished that Domain's quiz. A full-length test is "the
+ * next full-length exam": exams open in order and each is sat once, so it is done when the student
+ * finished an exam after it was assigned, counting only exams their plan opened (a school seat is
+ * Practice: PLAN_ENTITLEMENTS' full-length limit, none while it is null).
  */
-import { subSkillTitle } from "@/lib/subskills/taxonomy";
-import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
+import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
+import { SCHOOL_PLAN } from "@/lib/marketing/offer";
+import { PLAN_ENTITLEMENTS } from "@/lib/plans/catalog";
+import { skill72 } from "@/lib/skills/ids72";
 import { domainQuiz, practiceSet } from "@/lib/student/quiz-routes";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { skill72Href, skills72Of, target72 } from "./skills72";
 
 export const SCHOOL_HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_length_test"] as const;
 export type SchoolHomeworkKind = (typeof SCHOOL_HOMEWORK_KINDS)[number];
+
+/** Full-length exams a school seat's plan opens; null for no limit. Read from the plan catalog, so
+ *  a new limit on Practice reaches school homework with no change here. */
+export const SCHOOL_EXAM_LIMIT: number | null =
+  PLAN_ENTITLEMENTS[SCHOOL_PLAN.studentPlan].fullLengthTestLimit;
 
 export interface SchoolHomeworkItem {
   id: string;
   classId: string;
   className: string;
   kind: SchoolHomeworkKind;
-  /** Catalog skill id, SAT Domain id, or null for a full-length test. */
+  /** One of the 72 skills (an old sub-skill id on rows not yet migrated), a SAT Domain id, or null
+   *  for a full-length test. */
   targetId: string | null;
   title: string;
   /** YYYY-MM-DD */
@@ -38,22 +52,24 @@ export interface SchoolHomeworkItem {
   href: string;
 }
 
-/** The title for a target, or null when the target does not fit the kind. */
+/** The title for a new assignment's target, or null when the target does not fit the kind. */
 export function homeworkTitle(kind: SchoolHomeworkKind, targetId: string | null): string | null {
   if (kind === "full_length_test") return targetId === null ? "Full-length practice test" : null;
   if (kind === "skill_practice") {
-    // A sub-skill (founder, 2026-11-08), or a whole catalog skill for older assignments.
-    const title = targetId ? subSkillTitle(targetId) : undefined;
-    const skill = CATALOG_SKILLS.find((s) => s.id === targetId);
-    return title ? `Practice: ${title}` : skill ? `Practice: ${skill.label}` : null;
+    const skill = targetId ? skill72(targetId) : undefined;
+    return skill ? `Practice: ${skill.name}` : null;
   }
   const domain = SKILL_DOMAINS.find((d) => d.id === targetId);
   return domain ? `Domain quiz: ${domain.label}` : null;
 }
 
-/** A practice set opens the adaptive set, a Domain quiz its quiz, a full-length test the tests page. */
+/** A practice set opens the skill's page in the Library, a Domain quiz its quiz, a full-length
+ *  test the tests page. */
 export function homeworkHref(kind: SchoolHomeworkKind, targetId: string | null): string {
-  if (kind === "skill_practice" && targetId) return practiceSet(targetId).path;
+  if (kind === "skill_practice" && targetId) {
+    const id = target72(targetId);
+    return id ? skill72Href(id) : practiceSet(targetId).path;
+  }
   if (kind === "domain_quiz" && targetId) return domainQuiz(targetId).path;
   return "/learn/tests";
 }
@@ -69,18 +85,49 @@ export interface AssignmentRow {
 }
 
 export interface FinishedPractice {
-  /** The skill (practice set) or Domain (Domain quiz) that was finished; "" for a full-length exam. */
+  /** The skill (a skill set's scope, one of the 72 or an old sub-skill) or the Domain (Domain quiz)
+   *  that was finished; "" for a full-length exam. */
   skill_id: string;
   completed_at: string | null;
   /** Which homework kind it completes; a practice set when absent. */
   kind?: SchoolHomeworkKind;
 }
 
-/** Finished full-length exams, as finished work that completes a full-length test assignment. */
-export const finishedExams = (
-  rows: readonly { completed_at: string | null }[]
+/**
+ * Finished full-length exams, as finished work that completes a full-length test assignment. Only
+ * the first `limit` exams the student started count (the ones the plan opened); an exam opened past
+ * the limit, by the admin test switch, does not.
+ */
+export function finishedExams(
+  rows: readonly { started_at?: string | null; completed_at: string | null }[],
+  limit: number | null = SCHOOL_EXAM_LIMIT
+): FinishedPractice[] {
+  const inOrder = [...rows].sort((a, b) =>
+    (a.started_at ?? a.completed_at ?? "").localeCompare(b.started_at ?? b.completed_at ?? "")
+  );
+  return inOrder
+    .slice(0, limit ?? inOrder.length)
+    .map((r) => ({ skill_id: "", completed_at: r.completed_at, kind: "full_length_test" }));
+}
+
+/** Finished quiz runs: the portal's skill sets and the Domain quizzes. */
+export const finishedRuns = (
+  rows: readonly { kind: string; scope: string | null; completed_at: string | null }[]
 ): FinishedPractice[] =>
-  rows.map((r) => ({ skill_id: "", completed_at: r.completed_at, kind: "full_length_test" }));
+  rows.map((r) => ({
+    skill_id: r.scope ?? "",
+    completed_at: r.completed_at,
+    kind: r.kind === "domain-quiz" ? ("domain_quiz" as const) : ("skill_practice" as const),
+  }));
+
+/** Whether finished work is the work an assignment asks for (kind and target; not the time). */
+function matches(a: AssignmentRow, p: FinishedPractice): boolean {
+  if ((p.kind ?? "skill_practice") !== a.kind) return false;
+  if (a.kind === "full_length_test") return true;
+  if (a.kind === "domain_quiz") return p.skill_id === a.target_id;
+  const want = a.target_id ? target72(a.target_id) : null;
+  return want !== null && skills72Of(p.skill_id).includes(want);
+}
 
 /** When a student finished the assignment, or null while it is open. Pure. */
 export function completionFor(
@@ -88,13 +135,7 @@ export function completionFor(
   finished: readonly FinishedPractice[]
 ): string | null {
   const done = finished
-    .filter(
-      (p) =>
-        (p.kind ?? "skill_practice") === a.kind &&
-        (a.kind === "full_length_test" || p.skill_id === a.target_id) &&
-        p.completed_at &&
-        p.completed_at >= a.created_at
-    )
+    .filter((p) => matches(a, p) && p.completed_at && p.completed_at >= a.created_at)
     .map((p) => p.completed_at as string)
     .sort();
   return done[0] ?? null;
@@ -147,7 +188,7 @@ export async function listSchoolHomeworkForStudent(
         .not("completed_at", "is", null),
       supabase
         .from("exam_sittings")
-        .select("completed_at")
+        .select("started_at, completed_at")
         .eq("student_id", student.clerkId)
         .not("completed_at", "is", null),
     ]);
@@ -157,14 +198,10 @@ export async function listSchoolHomeworkForStudent(
   if (exams.error) throw exams.error;
   const done: FinishedPractice[] = [
     ...((finished ?? []) as FinishedPractice[]),
-    ...((runs.data ?? []) as { kind: string; scope: string | null; completed_at: string }[]).map(
-      (r) => ({
-        skill_id: r.scope ?? "",
-        completed_at: r.completed_at,
-        kind: r.kind === "domain-quiz" ? ("domain_quiz" as const) : ("skill_practice" as const),
-      })
+    ...finishedRuns(
+      (runs.data ?? []) as { kind: string; scope: string | null; completed_at: string }[]
     ),
-    ...finishedExams((exams.data ?? []) as { completed_at: string }[]),
+    ...finishedExams((exams.data ?? []) as { started_at: string; completed_at: string }[]),
   ];
   return ((rows ?? []) as AssignmentRow[])
     .map((a) => {

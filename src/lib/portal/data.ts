@@ -49,8 +49,11 @@ export interface PortalData {
   skills: SkillFacts;
   /** Progress and the Mistake Log: exams, the test date and a log of every day. */
   student: Student;
-  /** Homework, for Cohort and Private students. */
+  /** Homework, for Cohort and Private students, and a Practice student a teacher or tutor can set
+   *  work for. */
   homework: RealHomework | null;
+  /** Seated in a school class: the Practice menu then has a Homework tab (plans.ts, menuOf). */
+  school: boolean;
   /** Days in a row with the challenge question answered. */
   streak: number;
   bestStreak: number;

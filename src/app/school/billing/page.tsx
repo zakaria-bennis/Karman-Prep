@@ -8,7 +8,8 @@ import { FreeYearRow } from "@/components/school/FreeYear";
 import { ActionMessage, SchoolShell } from "@/components/school/SchoolShell";
 import { requireSchoolContext } from "@/lib/school/access";
 import { schoolStudentCount } from "@/lib/school/roster";
-import { formatLongDate, SCHOOL_TERMS, yearlyCost } from "@/lib/school/terms";
+import { SCHOOL_PLAN } from "@/lib/marketing/offer";
+import { formatLongDate, yearlyCost } from "@/lib/school/terms";
 import { confirmRenewal, openSchoolBillingAction, startRenewalAction } from "../actions";
 
 export const metadata: Metadata = { title: "School billing" };
@@ -46,7 +47,7 @@ export default async function SchoolBillingPage({
             Free until {freeUntil}
           </h2>
           <p className="kp-meta">
-            Then ${SCHOOL_TERMS.pricePerStudentPerYear} per student a year. Every student gets a
+            Then ${SCHOOL_PLAN.pricePerStudentPerYear} per student a year. Every student gets a
             Practice plan of their own.
           </p>
           <FreeYearRow freeUntil={ctx.school.freeUntil} sub={null} />
@@ -63,7 +64,7 @@ export default async function SchoolBillingPage({
           <Row title="Students with a seat today" right={<Num>{students}</Num>} />
           <Row
             title="Price per student"
-            right={<Num>${SCHOOL_TERMS.pricePerStudentPerYear} a year</Num>}
+            right={<Num>${SCHOOL_PLAN.pricePerStudentPerYear} a year</Num>}
           />
           <Row title="At today's size" right={<Num>${yearlyCost(students)} a year</Num>} />
           <p className="kp-meta">

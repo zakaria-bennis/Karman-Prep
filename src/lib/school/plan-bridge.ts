@@ -13,7 +13,7 @@ import "server-only";
  */
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { endOfDayEverywhere } from "@/lib/billing/rules";
-import { SCHOOL_TERMS } from "./terms";
+import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 
 type Admin = UntypedAdmin;
 
@@ -58,7 +58,7 @@ export async function grantSchoolPractice(
 ): Promise<GrantOutcome> {
   const row = {
     user_id: input.studentClerkId,
-    plan_id: SCHOOL_TERMS.studentPlan,
+    plan_id: SCHOOL_PLAN.studentPlan,
     source: "school",
     source_ref: input.schoolId,
     revoked_at: null,

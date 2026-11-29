@@ -294,6 +294,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     skills,
     student: { ...student, sittings },
     homework,
+    school: ctx.inSchool,
     streak: run.current,
     bestStreak: run.longest,
     schedule,

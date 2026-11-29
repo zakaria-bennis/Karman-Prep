@@ -37,6 +37,8 @@ export interface StudentContext {
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
+  /** Seated in a school class (a teacher can set work), so the Practice menu has Homework. */
+  inSchool: boolean;
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
   showCalendar: boolean;
@@ -160,6 +162,7 @@ export async function studentContextFor(
     practiceDays: days,
     homeworkOpen,
     hasTutor: teachers.cohort || teachers.tutor || teachers.school || homeworkOpen > 0,
+    inSchool: teachers.school,
     hasChat: teachers.cohort,
     showCalendar: showsCalendar(plan),
   };
