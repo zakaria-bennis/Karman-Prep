@@ -80,6 +80,14 @@
   background: var(--p3);
 }
 
+/* a finger needs a bigger square */
+@media (pointer: coarse) {
+  .cell {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 .cell[aria-pressed="true"] {
   transform: scale(1.18);
   box-shadow:

@@ -57,13 +57,18 @@
   }
 }
 
+/* on a phone every other date is named, so each can stay readable */
 @media (max-width: 480px) {
   .value {
-    font-size: 11px;
+    font-size: 12px;
   }
 
-  .date {
-    font-size: 10px;
+  .col:nth-child(even):not([data-last]) .date {
+    visibility: hidden;
+  }
+
+  .col:nth-last-child(2) .date {
+    visibility: hidden;
   }
 }
 
