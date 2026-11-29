@@ -77,6 +77,7 @@ export function Sheet({ ask, onClose }: { ask: Ask | null; onClose: () => void }
     <AnimatePresence>
       {ask && (
         <motion.div
+          key="sheet"
           className={styles.scrim}
           initial={still ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}

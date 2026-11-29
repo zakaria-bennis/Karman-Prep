@@ -27,6 +27,7 @@ import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffect
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
 import { Ctx, type Ask, type ParentPortal } from "./context";
 import { Icon, type ParentIcon } from "./icons";
@@ -56,6 +57,9 @@ function savedDark(): boolean {
 export default function Portal({ data, asked }: { data: ParentView; asked: string | null }) {
   const router = useRouter();
   const still = useStill();
+  /* every page shows days and times in the parent's own clock, so the pages wait for the browser
+     (the server's clock is not the parent's), as the student portal's do */
+  const mounted = useMounted();
   const child = data.child;
   const [page, setPage] = useState<Page>(() => pageOf(asked, child));
   const [dark, setDarkState] = useState(true);
@@ -194,7 +198,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
         <PortalFlight world={WORLD} />
 
         <motion.nav
-          className={`${shell.nav} ${styles.nav}`}
+          className={shell.nav}
           aria-label="Parent portal"
           data-open={wide || undefined}
           initial={false}
@@ -222,7 +226,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
                   className={shell.item}
                   aria-current={item === page ? "page" : undefined}
                   aria-label={item === "account" ? `${who}, account` : LABEL[item]}
-                  whileTap={still ? undefined : { scale: 0.9 }}
+                  whileTap={{ scale: still ? 1 : 0.9 }}
                   transition={POP}
                   onClick={() => go(item)}
                 >
@@ -299,7 +303,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
               <span className={styles.whose}>{child.firstName}</span>
             )}
           </div>
-          {!child && page !== "account" ? (
+          {!mounted ? null : !child && page !== "account" ? (
             <LinkFirst />
           ) : (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>

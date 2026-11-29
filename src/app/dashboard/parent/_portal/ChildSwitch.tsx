@@ -30,7 +30,7 @@ export function ChildSwitch({ onPick }: { onPick: (id: string) => void }) {
             role="tab"
             aria-selected={on}
             className={styles.switchItem}
-            whileTap={still ? undefined : { scale: 0.94 }}
+            whileTap={{ scale: still ? 1 : 0.94 }}
             transition={POP}
             onClick={() => !on && onPick(c.id)}
           >
