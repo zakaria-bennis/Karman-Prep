@@ -3,8 +3,9 @@
 // The status page's two lower tiles (founder, 2026-11-30):
 //   Homework       chosen for the tutor from today's session and the student's last 7 days
 //                  (src/lib/tutor-portal/homework-rec.ts), each with its reason; Confirm sets it,
-//                  Change opens the choice. "Always assign after each session" skips the Confirm:
-//                  the picks are set as the status goes out (StatusPage).
+//                  Change opens the choice; the status's homework sentence always names the
+//                  picks. "Always assign after each session" skips the Confirm: the picks are
+//                  set as the status goes out (StatusPage).
 //   Session notes  one box: drop Zoom's transcript file (.vtt) or any notetaker's, or paste notes;
 //                  kept word for word with who said what. Fetched on its own from the tutor's own
 //                  Zoom once connected. Private to the tutor and admins.
@@ -31,20 +32,29 @@ const SOURCE: Record<string, string> = {
 
 const words = (n: number) => ["no", "one", "two", "three"][n] ?? String(n);
 
-export function HomeworkTile({ draft, readOnly }: { draft: StatusDraft; readOnly: boolean }) {
+export function HomeworkTile({
+  draft,
+  readOnly,
+  onPicks,
+}: {
+  draft: StatusDraft;
+  readOnly: boolean;
+  /** The picks changed: the status's homework sentence follows them. */
+  onPicks: (skills: string[]) => void;
+}) {
   const [changing, setChanging] = useState(false);
   const [picked, setPicked] = useState(() => new Set(draft.picks.map((p) => p.skill)));
   const [auto, setAuto] = useState(draft.autoHomework);
   const [set, setSet] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const shown = changing ? [...draft.picks, ...draft.others] : draft.picks;
-  const flip = (skill: string) =>
-    setPicked((p) => {
-      const next = new Set(p);
-      if (next.has(skill)) next.delete(skill);
-      else next.add(skill);
-      return next;
-    });
+  const flip = (skill: string) => {
+    const next = new Set(picked);
+    if (next.has(skill)) next.delete(skill);
+    else next.add(skill);
+    setPicked(next);
+    onPicks(shown.map((p) => p.skill).filter((s) => next.has(s)));
+  };
 
   return (
     <section className={t.glass} aria-labelledby="rec">

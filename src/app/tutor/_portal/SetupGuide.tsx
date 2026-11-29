@@ -13,19 +13,19 @@ import t from "./tutor.module.css";
 
 const COPY: Record<SetupKey, { title: string; lines: [string, string?]; alt: string }> = {
   plan: {
-    title: "Have Zoom Pro or higher",
-    lines: ["Cloud recording and transcripts come with any paid Zoom plan."],
-    alt: "Zoom's plans, with Pro ringed",
+    title: "Check your Zoom plan",
+    lines: ["You need a paid Zoom plan (Pro or higher)."],
+    alt: "Zoom's plans, with Pro picked out",
   },
   cloud: {
     title: "Turn on Cloud Recording",
     lines: ["In Zoom, open Settings, then the Recording tab.", "Turn on Cloud Recording."],
-    alt: "Zoom Settings, Recording tab, with the Cloud Recording switch ringed",
+    alt: "Zoom Settings, Recording tab, with the Cloud Recording switch picked out",
   },
   transcript: {
     title: "Turn on Create audio transcript",
     lines: ["Same page, under Advanced cloud recording settings.", "Tick it, then Save."],
-    alt: "Advanced cloud recording settings, with Create audio transcript ringed",
+    alt: "Advanced cloud recording settings, with Create audio transcript picked out",
   },
   auto: {
     title: "Record every meeting on its own",
@@ -35,7 +35,7 @@ const COPY: Record<SetupKey, { title: string; lines: [string, string?]; alt: str
   connected: {
     title: "Connect Zoom to Karman",
     lines: ["Sign in to Zoom once.", "Karman then gets each session's transcript."],
-    alt: "Karman's Account page, with Connect Zoom ringed",
+    alt: "Karman's Account page, with Connect Zoom picked out",
   },
   test: {
     title: "Run a one-minute test",

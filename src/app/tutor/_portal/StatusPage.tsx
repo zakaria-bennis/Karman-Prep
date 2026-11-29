@@ -9,7 +9,7 @@
 //   Session notes  the session's transcript, word for word; the draft is made again from it
 // The lower two tiles are in StatusTiles.tsx.
 import { useCallback, useEffect, useState } from "react";
-import { mailtoLink } from "@/lib/tutor-portal/status";
+import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { Empty } from "./Bits";
@@ -250,7 +250,8 @@ export default function StatusPage({
       <HomeworkTile
         key={draft.picks.map((p) => p.skill).join()}
         draft={draft}
-        readOnly={readOnly}
+        readOnly={readOnly || !!sent}
+        onPicks={(skills) => setText((now) => withHomework(now, draft.first, skills))}
       />
 
       <NotesTile draft={draft} readOnly={readOnly || !!sent} onSaved={load} />

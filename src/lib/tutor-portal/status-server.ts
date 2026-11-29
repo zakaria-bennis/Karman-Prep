@@ -131,7 +131,18 @@ export async function buildStatusDraft(
         ? skillsNamed(transcript)
         : view.plan.map((p) => p.skill).slice(0, 3);
   const openHomework = view.homework.filter((h) => h.state !== "done");
-  const setSince = openHomework.filter((h) => h.mine);
+  // homework: what was taught, and the last 7 days in the portal
+  const week = (view.student.sittings ?? [])
+    .filter((x) => x.day >= view.student.days - 6)
+    .flatMap((x) => x.asked.map((q) => ({ skill: q.skill, right: q.right, seconds: q.seconds })));
+  const candidates = homeworkCandidates({
+    taught: covered,
+    week,
+    costly: view.exam?.costly ?? [],
+    open: openHomework.map((h) => h.title),
+  });
+  const overdue = openHomework.filter((h) => h.state === "late").length;
+  const picks = choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
   const draft = draftStatus({
     first,
     tutorName: caller.name,
@@ -141,7 +152,7 @@ export async function buildStatusDraft(
     covered,
     reviewed,
     priority: [...view.missed.map((m) => m.skill), ...(view.exam?.costly.map((c) => c.name) ?? [])],
-    homework: setSince.map((h) => `a ${h.title} practice set in the Karman portal`),
+    homework: picks.map((p) => p.skill),
     next: view.next
       ? {
           start: view.next.at,
@@ -157,18 +168,6 @@ export async function buildStatusDraft(
   } | null;
   const provider = mine?.mail_provider ?? null;
 
-  // homework: what was taught, and the last 7 days in the portal
-  const week = (view.student.sittings ?? [])
-    .filter((x) => x.day >= view.student.days - 6)
-    .flatMap((x) => x.asked.map((q) => ({ skill: q.skill, right: q.right, seconds: q.seconds })));
-  const candidates = homeworkCandidates({
-    taught: covered,
-    week,
-    costly: view.exam?.costly ?? [],
-    open: openHomework.map((h) => h.title),
-  });
-  const overdue = openHomework.filter((h) => h.state === "late").length;
-  const picks = choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
   return {
     ...draft,
     text: polished ?? draft.text,

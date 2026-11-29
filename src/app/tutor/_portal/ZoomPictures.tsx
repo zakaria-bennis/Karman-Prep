@@ -1,9 +1,9 @@
 // Pictures for the Zoom set-up guide (SetupGuide.tsx), drawn in code: a simple, bright sketch of
-// the Zoom web settings with the exact switch ringed. Not Zoom's screenshots or artwork; every
+// the Zoom web settings with the exact switch picked out. Not Zoom's screenshots or artwork; every
 // menu and switch name is Zoom's own wording from its help centre (checked 2026-11-30, see
 // src/lib/tutor-portal/zoom-setup.ts). A real screenshot replaces a drawing by adding its file to
 // ZOOM_SHOTS below (public/tutor/zoom-guide/<step>.png), with nothing else to change.
-import type { ReactElement, ReactNode } from "react";
+import { useId, type ReactElement, type ReactNode } from "react";
 import type { SetupKey } from "@/lib/tutor-portal/zoom-setup";
 import t from "./tutor.module.css";
 
@@ -17,19 +17,28 @@ const BLUE = "#2f8bff";
 const PAGE = "#ffffff";
 const SIDE = "#f4f6f9";
 
-function Ring({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+type Box = { x: number; y: number; w: number; h: number };
+
+/** The highlight: the rest of the picture dimmed, the target softly tinted, and a pointer on it.
+ *  No outline: the founder never wants a colored edge around a card or row. */
+function Spot({ x, y, w, h }: Box) {
+  const hole = `M${x + 8} ${y}h${w - 16}a8 8 0 0 1 8 8v${h - 16}a8 8 0 0 1-8 8h-${w - 16}a8 8 0 0 1-8-8v-${h - 16}a8 8 0 0 1 8-8z`;
+  const tipX = x + w - 30;
+  const tipY = y + h - 10;
   return (
-    <rect
-      className={t.zoomRing}
-      x={x}
-      y={y}
-      width={w}
-      height={h}
-      rx={10}
-      fill="none"
-      stroke="var(--accent)"
-      strokeWidth={3}
-    />
+    <g>
+      <path d={`M0 0H360V240H0Z${hole}`} fillRule="evenodd" fill="rgb(16 24 36 / 0.42)" />
+      <path d={hole} fill="var(--accent)" fillOpacity={0.16} />
+      <g className={t.zoomPoint}>
+        <path
+          d={`M${tipX} ${tipY}l0 22 6-5 4 9 4-2-4-9 8-1z`}
+          fill="#ffffff"
+          stroke={INK}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+      </g>
+    </g>
   );
 }
 
@@ -167,7 +176,6 @@ function Plans() {
           ))}
         </g>
       ))}
-      <Ring x={122} y={34} w={116} h={172} />
     </g>
   );
 }
@@ -179,7 +187,6 @@ function Cloud() {
         Cloud Recording
       </T>
       <Toggle x={310} y={106} on />
-      <Ring x={112} y={98} w={240} h={32} />
       <rect x={120} y={146} width={150} height={8} rx={4} fill={LINE} />
       <rect x={120} y={164} width={110} height={8} rx={4} fill={LINE} />
       <T x={120} y={204} s={12} c={MUTE}>
@@ -197,7 +204,6 @@ function Transcript() {
       <T x={144} y={118} s={12} w={600}>
         Create audio transcript
       </T>
-      <Ring x={112} y={98} w={240} h={32} />
       <Check x={120} y={146} on={false} />
       <rect x={144} y={150} width={140} height={8} rx={4} fill={LINE} />
       <Check x={120} y={172} on={false} />
@@ -225,7 +231,6 @@ function Auto() {
       <T x={150} y={173} s={11} c={MUTE}>
         Record to computer
       </T>
-      <Ring x={112} y={98} w={240} h={88} />
       <rect x={120} y={204} width={58} height={24} rx={12} fill={BLUE} />
       <T x={136} y={220} s={11} w={700} c={PAGE}>
         Save
@@ -251,7 +256,6 @@ function Connect() {
       <text x={81} y={175} fontSize={13} fontWeight={700} fill="#fffdf8">
         Connect Zoom
       </text>
-      <Ring x={54} y={146} w={142} h={48} />
     </g>
   );
 }
@@ -287,10 +291,18 @@ function Test() {
           </text>
         </g>
       ))}
-      <Ring x={8} y={146} w={344} h={88} />
     </g>
   );
 }
+
+const SPOT: Record<SetupKey, Box> = {
+  plan: { x: 122, y: 34, w: 116, h: 172 },
+  cloud: { x: 112, y: 98, w: 240, h: 32 },
+  transcript: { x: 112, y: 98, w: 240, h: 32 },
+  auto: { x: 112, y: 98, w: 240, h: 88 },
+  connected: { x: 54, y: 146, w: 142, h: 48 },
+  test: { x: 8, y: 146, w: 344, h: 88 },
+};
 
 const DRAW: Record<SetupKey, () => ReactElement> = {
   plan: Plans,
@@ -302,6 +314,7 @@ const DRAW: Record<SetupKey, () => ReactElement> = {
 };
 
 export function ZoomPicture({ step, alt }: { step: SetupKey; alt: string }) {
+  const clip = `zoom-${useId().replace(/:/g, "")}`;
   const shot = ZOOM_SHOTS[step];
   if (shot)
     // eslint-disable-next-line @next/next/no-img-element
@@ -315,7 +328,15 @@ export function ZoomPicture({ step, alt }: { step: SetupKey; alt: string }) {
       aria-label={alt}
       fontFamily="inherit"
     >
-      <Draw />
+      <defs>
+        <clipPath id={clip}>
+          <rect width={360} height={240} rx={14} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <Draw />
+        <Spot {...SPOT[step]} />
+      </g>
     </svg>
   );
 }

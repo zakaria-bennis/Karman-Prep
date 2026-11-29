@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   draftStatus,
+  homeworkSentence,
+  withHomework,
   lengthWords,
   mailtoLink,
   skillsNamed,
@@ -41,7 +43,7 @@ describe("draftStatus", () => {
     covered: ["Circles", "Boundaries"],
     reviewed: 6,
     priority: ["Circles", "Linear equations in one variable"],
-    homework: ["Circles, 10 questions", "Boundaries, 10 questions"],
+    homework: ["Circles", "Boundaries"],
     next: { start: "2026-12-06T03:00:00Z", end: "2026-12-06T04:00:00Z" },
   });
   const lines = status.text.split("\n");
@@ -57,7 +59,7 @@ describe("draftStatus", () => {
     const paragraphs = summary.split("\n\n");
     expect(paragraphs).toHaveLength(2);
     expect(paragraphs[0]).toMatch(/^In this session, Maya worked on Circles and Boundaries/);
-    expect(paragraphs[0]).toContain("reviewed 6 questions");
+    expect(paragraphs[0]).toContain("went back over six questions missed in practice");
     expect(paragraphs[1]).toBe(
       "Building consistency in Linear equations in one variable remains the priority going forward."
     );
@@ -65,7 +67,7 @@ describe("draftStatus", () => {
   });
   it("names the homework and the next session", () => {
     expect(status.text).toContain(
-      "For homework, Maya was assigned Circles, 10 questions and Boundaries, 10 questions."
+      "For homework, Maya was assigned practice sets on Circles and Boundaries in the Karman portal."
     );
     expect(status.text).toContain(
       "The next session is scheduled for Saturday, December 5, from 7–8 PM Pacific."
@@ -119,5 +121,47 @@ describe("mailtoLink", () => {
   it("fills the subject and body", () => {
     const link = mailtoLink(["a@b.co"], { subject: "Maya Status (11/28)", text: "Hi\nthere" });
     expect(link).toBe("mailto:a%40b.co?subject=Maya%20Status%20(11%2F28)&body=Hi%0Athere");
+  });
+});
+
+describe("the homework sentence follows the homework card", () => {
+  const base = {
+    first: "Maya",
+    tutorName: "Dana Reyes",
+    start,
+    end,
+    zone: LA,
+    covered: ["Circles"],
+    priority: [],
+    next: { start: "2026-12-06T03:00:00Z", end: "2026-12-06T04:00:00Z" },
+  };
+
+  it("names exactly the picks, one or several", () => {
+    expect(homeworkSentence("Maya", ["Circles"])).toBe(
+      "For homework, Maya was assigned a Circles practice set in the Karman portal."
+    );
+    expect(homeworkSentence("Maya", [])).toBe(
+      "For homework, Maya should keep up the Daily 10 in the Karman portal."
+    );
+  });
+
+  it("swaps in new picks when the tutor changes them, keeping the rest", () => {
+    const { text } = draftStatus({ ...base, reviewed: 0, homework: ["Circles", "Boundaries"] });
+    const changed = withHomework(text, "Maya", ["Linear functions"]);
+    expect(changed).toContain(
+      "For homework, Maya was assigned a Linear functions practice set in the Karman portal. The next session is scheduled for"
+    );
+    expect(changed).not.toContain("Boundaries");
+    expect(changed.replace(/For homework[^\n]*?portal\./, "")).toBe(
+      text.replace(/For homework[^\n]*?portal\./, "")
+    );
+    expect(withHomework("Rewritten by hand.", "Maya", ["Circles"])).toBe("Rewritten by hand.");
+  });
+
+  it("reads naturally for one reviewed question", () => {
+    const { text } = draftStatus({ ...base, reviewed: 1, homework: [] });
+    expect(text).toContain(
+      "Maya also went back over one question missed in practice since the last session, working out where the approach went wrong"
+    );
   });
 });

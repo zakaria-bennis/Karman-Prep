@@ -33,7 +33,7 @@ export interface StatusInput {
   reviewed: number;
   /** What is still weak after today, the most important first. */
   priority: readonly string[];
-  /** Homework set for before the next session, by title. */
+  /** The homework card's picks for before the next session: skill names. */
   homework: readonly string[];
   /** The next session (ISO), if booked. */
   next: { start: string; end: string } | null;
@@ -113,6 +113,38 @@ const list = (items: readonly string[]) =>
       ? `${items[0]} and ${items[1]}`
       : `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 
+const NUMBER = [
+  "no",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+];
+const count = (n: number) => NUMBER[n] ?? String(n);
+
+/** The homework sentence of Next Steps: exactly the skills on the homework card. */
+export function homeworkSentence(first: string, skills: readonly string[]): string {
+  if (skills.length === 0)
+    return `For homework, ${first} should keep up the Daily 10 in the Karman portal.`;
+  return skills.length === 1
+    ? `For homework, ${first} was assigned a ${skills[0]} practice set in the Karman portal.`
+    : `For homework, ${first} was assigned practice sets on ${list(skills)} in the Karman portal.`;
+}
+
+const HOMEWORK = /For homework, [^\n]*?\.(?=\s+The next session|\n|$)/;
+
+/** The status with its homework sentence swapped for the card's current picks. Text the tutor has
+ *  rewritten so that no homework sentence is left stays as it is. */
+export function withHomework(text: string, first: string, skills: readonly string[]): string {
+  return text.replace(HOMEWORK, () => homeworkSentence(first, skills));
+}
+
 export function draftStatus(i: StatusInput): Status {
   const covered = i.covered.length > 0 ? i.covered : i.priority.slice(0, 2);
   const one: string[] = [];
@@ -123,7 +155,9 @@ export function draftStatus(i: StatusInput): Status {
   else one.push(`In this session, ${i.first} worked through SAT practice with ${i.tutorName}.`);
   if (i.reviewed > 0)
     one.push(
-      `${i.first} also reviewed ${i.reviewed} ${i.reviewed === 1 ? "question" : "questions"} missed in practice since the last session, working out where each approach went wrong and how to spot the trap next time.`
+      i.reviewed === 1
+        ? `${i.first} also went back over one question missed in practice since the last session, working out where the approach went wrong and how to avoid that trap next time.`
+        : `${i.first} also went back over ${count(i.reviewed)} questions missed in practice since the last session, working out where each approach went wrong and how to avoid those traps next time.`
     );
   const two: string[] = [];
   if (i.remark?.trim()) two.push(i.remark.trim().replace(/\s+/g, " "));
@@ -136,11 +170,7 @@ export function draftStatus(i: StatusInput): Status {
         : "Building steady daily practice remains the priority going forward."
   );
   const next: string[] = [];
-  next.push(
-    i.homework.length > 0
-      ? `For homework, ${i.first} was assigned ${list(i.homework)}.`
-      : `For homework, ${i.first} should keep up the Daily 10 in the Karman portal.`
-  );
+  next.push(homeworkSentence(i.first, i.homework));
   if (i.next)
     next.push(
       `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, from ${timeRange(i.next.start, i.next.end, i.zone)}.`

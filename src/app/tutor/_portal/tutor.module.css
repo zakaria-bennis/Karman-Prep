@@ -1684,8 +1684,8 @@ a.row:active {
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
 }
 
-.zoomRing {
-  animation: ringGlow 2.4s ease-in-out infinite;
+.zoomPoint {
+  animation: pointNudge 1.8s ease-in-out infinite;
 }
 
 .guideText {
@@ -1725,9 +1725,9 @@ a.row:active {
   }
 }
 
-@keyframes ringGlow {
+@keyframes pointNudge {
   50% {
-    stroke-opacity: 0.45;
+    transform: translate(3px, 3px);
   }
 }
 
@@ -1754,7 +1754,7 @@ a.row:active {
 
 @media (prefers-reduced-motion: reduce) {
   .guideStep,
-  .zoomRing {
+  .zoomPoint {
     animation: none;
   }
 

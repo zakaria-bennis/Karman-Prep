@@ -41,7 +41,7 @@ status; homework is chosen automatically and the tutor only confirms it.
 
 5. **Zoom set-up guide** (his addition: assume the best for Zoom, and a picture-based guide). In
    Account, under Zoom, and from a session's notes ("Get transcripts from Zoom on their own").
-   Six steps, one card each, in order: Have Zoom Pro or higher, Turn on Cloud Recording, Turn on
+   Six steps, one card each, in order: Check your Zoom plan, Turn on Cloud Recording, Turn on
    Create audio transcript, Record every meeting on its own (Automatic recording, Record in the
    cloud), Connect Zoom to Karman, Run a one-minute test. Each card has a picture, at most two
    short lines and one action. A step shows Done by itself when the set-up check sees it (the test
@@ -49,7 +49,7 @@ status; homework is chosen automatically and the tutor only confirms it.
    bottom on a phone, in thumb reach; the picture sits beside the words on a desktop. Motion is off
    with reduced motion.
    - Pictures are drawn in code (`ZoomPictures.tsx`): a plain sketch of Zoom's web settings with
-     the switch ringed. They are not Zoom's screenshots or artwork. To swap in real screenshots,
+     the switch picked out by dimming the rest, a soft tint and a pointer (no outline). They are not Zoom's screenshots or artwork. To swap in real screenshots,
      save them as `public/tutor/zoom-guide/<step>.png` and list them in `ZOOM_SHOTS` in that
      file; nothing else changes.
    - Labels verified on Zoom's help centre (2026-11-30): "Settings", the "Recording" tab and its
@@ -61,6 +61,17 @@ status; homework is chosen automatically and the tutor only confirms it.
      the pricing page beyond Basic, Pro and Business.
    - Built on his assumption that Pro's cloud transcript names each speaker. The help centre
      implies speaker labels (it lets you rename an "Unknown Speaker") but does not show the file.
+
+6. **Review fixes.**
+   - The status's homework sentence names exactly the picks on the homework card, and changes as
+     the tutor changes them. The sentence about questions gone over reads naturally for one or
+     several.
+   - The guide's pictures show the target with the rest dimmed, a soft tint and a pointer, with no
+     outline.
+   - Step 1 now says only "You need a paid Zoom plan (Pro or higher)."
+   - The blank cream area under the status page shows only in a full-page screenshot. In a real
+     1440×900 window scrolled to the end, the landscape covers the whole page
+     (`r3-status-end-desktop.jpg`).
 
 ### Zoom: confirmed by the docs, and untested
 
@@ -139,7 +150,8 @@ In `prototypes/shots/tutor-2026-11-30/`, each looked at full size:
 - The set-up guide, every step on desktop and phone: `r3-guide-1-desktop.jpg` to
   `r3-guide-6-desktop.jpg`, and `r3-guide-1-phone.jpg` to `r3-guide-6-phone.jpg`.
 - Account with the six-line set-up check: `r3-account-desktop.jpg`, `r3-account-phone.jpg`.
-- The status page: `r3-status-desktop.jpg` and `r3-status-phone.jpg`. With a Zoom transcript file
+- The status page: `r3-status-desktop.jpg` and `r3-status-phone.jpg`, and scrolled to the end:
+  `r3-status-end-desktop.jpg` and `r3-status-end-phone.jpg`. With a Zoom transcript file
   dropped in and opened: `r3-status-transcript-desktop.jpg`. Homework after Change:
   `r3-homework-change-desktop.jpg`.
 
