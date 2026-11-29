@@ -13,6 +13,7 @@ import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { Chev, Empty, Head } from "./Bits";
 import { AssignSheet } from "./AssignSheet";
+import { actionAssign } from "./actions";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
 import { Mark } from "./marks";
@@ -294,7 +295,13 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
       </div>
       <AssignSheet
         open={assign !== null}
-        student={v}
+        student={{
+          first: v.first,
+          whose: `${v.first}'s`,
+          skills: v.skills,
+          next: v.next,
+          submit: (skillIds, dueOn) => actionAssign({ studentClerkId: v.clerkId, skillIds, dueOn }),
+        }}
         picked={assign ?? []}
         onClose={() => setAssign(null)}
         onDone={again}

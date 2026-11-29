@@ -135,7 +135,10 @@ export function Sheet({
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", key);
     requestAnimationFrame(() =>
-      box.current?.querySelector<HTMLElement>("button, input, textarea")?.focus()
+      (
+        box.current?.querySelector<HTMLElement>("textarea, input") ??
+        box.current?.querySelector<HTMLElement>("button:not([aria-label='Close'])")
+      )?.focus()
     );
     return () => {
       window.removeEventListener("keydown", key);
@@ -154,7 +157,7 @@ export function Sheet({
             exit={still ? undefined : { opacity: 0 }}
             onClick={onClose}
           />
-          <div key="wrap" className={t.sheetWrap}>
+          <motion.div key="wrap" className={t.sheetWrap} exit={{ opacity: 1 }}>
             <motion.div
               ref={box}
               className={t.sheet}
@@ -181,7 +184,7 @@ export function Sheet({
               </div>
               {children}
             </motion.div>
-          </div>
+          </motion.div>
         </>
       )}
     </AnimatePresence>

@@ -144,8 +144,8 @@ test.describe("parent portal", () => {
 test.describe("tutor portal", () => {
   test("the tutor sees their students", async ({ page }) => {
     await impersonate(page, "dev-seed-tutor@karman.local");
-    await page.goto("/tutor");
-    await expect(page).toHaveTitle(/Your students/);
+    await page.goto("/tutor?page=students");
+    await expect(page).toHaveTitle(/Tutor portal/);
     await expect(page.locator("body")).toContainText("Mid Student");
   });
 });

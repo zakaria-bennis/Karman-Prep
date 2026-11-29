@@ -88,7 +88,7 @@ export function NoteSheet({
         <div className={t.done}>
           <b>{first}&apos;s parents have it</b>
           <p className={t.mute}>
-            {sent > 0 ? "By email and in their portal." : "In their portal and tonight's report."}
+            {sent > 0 ? "By email and in their portal." : "In their portal."}
           </p>
           <button type="button" className={t.go} onClick={onSent}>
             Done

@@ -5,10 +5,9 @@
 // the student's Homework as a skill set and ticks itself off when they finish it.
 import { useEffect, useMemo, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import type { StudentView } from "@/lib/tutor-portal/types";
 import { ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { Seg, Sheet } from "./Bits";
-import { actionAssign } from "./actions";
+import type { Done } from "./actions";
 import { dayWord } from "./tutorData";
 import t from "./tutor.module.css";
 
@@ -20,6 +19,16 @@ const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const inDays = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
 
+/** Who the work is for: one student (their levels show beside each skill) or a whole class. */
+export type AssignFor = {
+  first: string;
+  /** Lands in "...'s Homework" or "every student's Homework". */
+  whose: string;
+  skills?: Readonly<Record<string, { level: number }>>;
+  next: { at: string } | null;
+  submit: (skillIds: string[], dueOn: string) => Promise<Done<number>>;
+};
+
 export function AssignSheet({
   open,
   student,
@@ -28,7 +37,7 @@ export function AssignSheet({
   onDone,
 }: {
   open: boolean;
-  student: StudentView;
+  student: AssignFor;
   picked: string[];
   onClose: () => void;
   onDone: () => void;
@@ -72,7 +81,7 @@ export function AssignSheet({
     );
   };
   const Pick = ({ id, name, domain }: { id: string; name: string; domain: string }) => {
-    const level = student.skills[name]?.level ?? 0;
+    const level = student.skills?.[name]?.level;
     const on = picked.includes(id);
     return (
       <button type="button" className={t.pick} aria-pressed={on} onClick={() => flip(id)}>
@@ -92,9 +101,7 @@ export function AssignSheet({
         </span>
         <span className={t.rowText}>
           <b>{name}</b>
-          <span>
-            {domain}, {LEVEL[level]}
-          </span>
+          <span>{level === undefined ? domain : `${domain}, ${LEVEL[level]}`}</span>
         </span>
       </button>
     );
@@ -107,7 +114,7 @@ export function AssignSheet({
     }
     setBusy(true);
     setError(null);
-    const res = await actionAssign({ studentClerkId: student.clerkId, skillIds: picked, dueOn });
+    const res = await student.submit(picked, dueOn);
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
@@ -127,11 +134,9 @@ export function AssignSheet({
       {sent ? (
         <div className={t.done}>
           <b>
-            {sent} {sent === 1 ? "skill set" : "skill sets"} in {student.first}&apos;s Homework
+            {sent} {sent === 1 ? "skill set" : "skill sets"} in {student.whose} Homework
           </b>
-          <p className={t.mute}>
-            Due {dayWord(`${dueOn}T12:00:00`)}. Each ticks itself off when it is done.
-          </p>
+          <p className={t.mute}>Due {dayWord(`${dueOn}T12:00:00`)}. Done ticks itself off.</p>
           <button type="button" className={t.go} onClick={onClose}>
             Done
           </button>

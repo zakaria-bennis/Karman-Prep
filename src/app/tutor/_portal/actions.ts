@@ -3,6 +3,7 @@
 // The tutor portal's server actions. Each one reads the signed-in tutor again (tutorCaller), checks
 // they teach this student or class (src/lib/tutor-portal/access.ts), validates its input with Zod,
 // and refuses while an admin is only viewing as the tutor.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { computePayout } from "@/lib/payouts/compute-amount";
@@ -24,7 +25,8 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 export type Done<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
 const NOT_YOURS = "This student isn't one of yours.";
-const db = () => createAdminClient();
+/** Untyped: the generated types predate tutor_homework, parent_session_notes and class_attendance. */
+const db = () => createAdminClient() as unknown as SupabaseClient;
 
 async function writer(): Promise<TutorCaller | string> {
   const caller = await tutorCaller();
@@ -109,6 +111,51 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
         due_on: dueOn,
         status: "assigned",
       }))
+    );
+  if (error) return { ok: false, error: "The homework wasn't saved. Try again." };
+  return { ok: true, value: skills.length };
+}
+
+const classAssignSchema = assignSchema.omit({ studentClerkId: true }).extend({ cohortId: uuid });
+
+/** The same skill sets for every student in a class, each tracked on its own, so the class page
+ *  shows who did the practice. */
+export async function actionAssignClass(
+  input: z.infer<typeof classAssignSchema>
+): Promise<Done<number>> {
+  const parsed = classAssignSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Pick a skill and a due date." };
+  const caller = await writer();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const { cohortId, skillIds, dueOn } = parsed.data;
+  if (!(await leadsClass(caller, cohortId)))
+    return { ok: false, error: "This class isn't one of yours." };
+  const today = new Date().toISOString().slice(0, 10);
+  if (dueOn < today) return { ok: false, error: "Pick a due date from today on." };
+  const skills = skillIds.map((id) => skill72(id));
+  if (skills.some((s) => !s)) return { ok: false, error: "One of those skills wasn't found." };
+  const { data: members } = await db()
+    .from("cohort_members")
+    .select("user_id")
+    .eq("cohort_id", cohortId)
+    .is("left_at", null);
+  const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id);
+  if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
+  const { error } = await db()
+    .from("tutor_homework")
+    .insert(
+      ids.flatMap((student) =>
+        skills.map((s) => ({
+          student_user_id: student,
+          assigned_by_user_id: caller.userId,
+          kind: "skill_practice",
+          target_id: s!.id,
+          title: s!.name,
+          note: null,
+          due_on: dueOn,
+          status: "assigned",
+        }))
+      )
     );
   if (error) return { ok: false, error: "The homework wasn't saved. Try again." };
   return { ok: true, value: skills.length };
@@ -318,15 +365,13 @@ export async function actionMarkAttendance(input: z.infer<typeof attendSchema>):
     .eq("user_id", parsed.data.studentUserId)
     .maybeSingle();
   if (!member) return { ok: false, error: "That student isn't in this class." };
-  const { error } = await (supa as unknown as import("@supabase/supabase-js").SupabaseClient)
-    .from("class_attendance")
-    .upsert({
-      session_id: parsed.data.sessionId,
-      student_user_id: parsed.data.studentUserId,
-      present: parsed.data.present,
-      marked_by: caller.userId,
-      marked_at: new Date().toISOString(),
-    });
+  const { error } = await supa.from("class_attendance").upsert({
+    session_id: parsed.data.sessionId,
+    student_user_id: parsed.data.studentUserId,
+    present: parsed.data.present,
+    marked_by: caller.userId,
+    marked_at: new Date().toISOString(),
+  });
   return error
     ? { ok: false, error: "That didn't save. Try again." }
     : { ok: true, value: undefined };

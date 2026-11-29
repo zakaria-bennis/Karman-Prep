@@ -104,7 +104,9 @@ export default function Today({ onGo }: { onGo: Go }) {
             <NextCard
               at={Date.parse(next.start)}
               title={next.who}
-              when={`${dayWord(next.start, now)}, ${clock(next.start)} to ${clock(next.end)}. ${until(next.start, now)}`}
+              when={`${dayWord(next.start, now)}, ${clock(next.start)} to ${clock(next.end)}${
+                Date.parse(next.start) - now < 12 * 3_600_000 ? `. ${until(next.start, now)}` : ""
+              }`}
             >
               {next.kind === "private" && nextStudent ? (
                 <>
