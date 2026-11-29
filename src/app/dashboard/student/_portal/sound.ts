@@ -100,7 +100,7 @@ export const constellation = (lit: number) =>
     bell(SCALE[i + 1], 0.25 + i * 0.07, 0.03, 0.9)
   );
 /** A low, soft thump: a deep note that falls and dies away, `wait` seconds from now. */
-function thump(wait: number, loud = 0.5) {
+function thump(wait: number, loud = 0.16) {
   const a = audio();
   if (!a) return;
   const at = a.currentTime + wait;
@@ -117,14 +117,14 @@ function thump(wait: number, loud = 0.5) {
 }
 /** An exam's score climbing: one small tick, a little higher with each step up (0 to 1). */
 export const climb = (share: number) =>
-  kinds.rewards && bell(520 * Math.pow(2, Math.max(0, Math.min(1, share))), 0, 0.03, 0.14);
+  kinds.rewards && bell(520 * Math.pow(2, Math.max(0, Math.min(1, share))), 0, 0.06, 0.14);
 /** An exam's score landing: air as the number swells, then, `after` seconds on, a low thump and a
  *  held chord as it comes down and stops. */
 export const landed = (after: number) => {
   if (!kinds.rewards) return;
-  hiss(260, 2400, after, 0.06);
+  hiss(260, 2400, after, 0.12);
   thump(after);
-  [0, 2, 4, 5].forEach((n) => bell(SCALE[n] / 2, after, 0.06, 2.4));
+  [0, 2, 4, 5].forEach((n) => bell(SCALE[n] / 2, after, 0.045, 2.4));
 };
 export const buzz = (ms = 12) => {
   try {
