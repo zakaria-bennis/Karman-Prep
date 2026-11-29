@@ -80,6 +80,13 @@
   font-weight: 500;
 }
 
+/* with the bar at the bottom, the last thing on a page stops a clear gap above the bar */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .main {
+    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px + 32px);
+  }
+}
+
 @media (min-width: 960px) and (hover: hover) {
   .main {
     max-width: 1320px;
@@ -220,6 +227,7 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--pad);
@@ -276,8 +284,10 @@
 .figure {
   position: relative;
   display: grid;
-  align-content: space-between;
-  gap: 10px;
+  /* label, then the number, then its note: every number on a row sits at the same height */
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 8px;
   min-height: 112px;
   padding: 14px 16px;
   border-radius: var(--r-piece);
@@ -293,6 +303,22 @@
     transform 0.45s var(--spring, cubic-bezier(0.3, 1.5, 0.5, 1)),
     background 0.2s var(--out);
   animation: settle 0.42s var(--out) both;
+}
+
+/* a figure on a pane is not a second box: the numbers sit on the pane's glass, and only a tone
+   (late, good) tints its patch */
+.glass .figure {
+  min-height: 92px;
+  padding: 10px 12px;
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.glass a.figure:hover,
+.glass button.figure:hover {
+  background-color: var(--hover);
 }
 
 a.figure:hover,
@@ -322,6 +348,7 @@ button.figure:active {
 }
 
 .figure strong {
+  margin-top: 6px;
   font:
     650 34px/1 var(--font-hanken),
     system-ui;
@@ -410,12 +437,11 @@ button.row {
   white-space: nowrap;
 }
 
+/* a row's note wraps to a second line rather than losing its end */
 .rowMain small {
   font-size: 13px;
   color: var(--soft);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rowEnd {
@@ -554,14 +580,14 @@ button.row {
 }
 
 /* ---- segmented choice (tabs, filters): glass on glass for the chosen one ---- */
+/* the choices wrap to a second line on a narrow screen rather than hiding past the edge */
 .seg {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
   background: var(--hover);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .seg::-webkit-scrollbar {
@@ -935,7 +961,7 @@ button.row {
   display: block;
   width: 100%;
   height: auto;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .chart text {
@@ -944,6 +970,14 @@ button.row {
     500 11px var(--font-hanken),
     system-ui;
   font-variant-numeric: tabular-nums;
+}
+
+/* the chart is drawn 640 wide and shrinks to the pane: on a phone its words are drawn larger so they
+   still read at about 11px */
+@media (max-width: 699px) {
+  .chart text {
+    font-size: 20px;
+  }
 }
 
 .chart .grid {
@@ -1056,5 +1090,50 @@ button.row {
   .figure,
   .band > i {
     animation: none;
+  }
+}
+
+/* The rail's word. Closed, the rail is 72px wide, so the word sits small over the icons' column; open,
+   it reads as the student portal's does. The two cross-fade so nothing reflows. */
+.brand {
+  position: relative;
+  padding-left: 0 !important;
+  justify-content: center;
+  width: 100%;
+}
+
+.brandSmall,
+.brandBig {
+  transition: opacity 0.2s var(--out, ease);
+}
+
+.brandSmall {
+  position: absolute;
+  left: 0;
+  width: var(--cell);
+  text-align: center;
+  font: 600 12px/1 var(--font-serif);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.brandBig {
+  position: absolute;
+  left: 15px;
+  opacity: 0;
+}
+
+.brand[data-wide] .brandSmall {
+  opacity: 0;
+}
+
+.brand[data-wide] .brandBig {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brandSmall,
+  .brandBig {
+    transition: none;
   }
 }

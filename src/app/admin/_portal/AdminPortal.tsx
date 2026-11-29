@@ -182,8 +182,15 @@ export default function AdminPortal({
         onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
         onBlur={() => setOpen(false)}
       >
-        <Link href="/admin" className={shell.brand} aria-label="Karman admin">
-          K<i>arman</i>
+        {/* the word, never a letter mark (founder, 2026-11-25): small in the closed rail, full when open */}
+        <Link
+          href="/admin"
+          className={`${shell.brand} ${ui.brand}`}
+          data-wide={wide || undefined}
+          aria-label="Karman admin"
+        >
+          <span className={ui.brandSmall}>Karman</span>
+          <span className={ui.brandBig}>Karman</span>
         </Link>
         <ul ref={list} className={shell.items}>
           <motion.li

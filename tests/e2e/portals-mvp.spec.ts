@@ -6,8 +6,9 @@
 // page that throws shows up in CI before anyone opens a preview.
 //
 // The dev server boots as dev_seed_admin (playwright.config.ts).
-// Each role is reached the way admins really do it: the
-// Impersonate button on /admin/users, as in impersonation.spec.ts.
+// Each role is reached the way admins really do it: find the person
+// in the admin portal's People and press "See the app as them", as in
+// impersonation.spec.ts.
 // ============================================================
 
 import { expect, test, type Page } from "@playwright/test";
@@ -38,10 +39,14 @@ function watchErrors(page: Page) {
 
 async function impersonate(page: Page, email: string) {
   page.on("dialog", (dialog) => dialog.accept());
-  await page.goto("/admin/users");
-  const row = page.locator("tr", { hasText: email });
+  await page.goto(`/admin/people?q=${encodeURIComponent(email)}`);
+  const row = page.getByRole("link", { name: new RegExp(email.replace(/[.]/g, "\\.")) });
   await expect(row).toBeVisible();
-  await row.getByRole("button", { name: /Impersonate/i }).click();
+  await row.click();
+  await expect(page).toHaveURL(/\/admin\/people\/[0-9a-f-]{36}$/);
+  await page.getByRole("button", { name: "See the app as them" }).click();
+  // the action and the first build of the page it opens can take most of a minute under next dev
+  await page.waitForURL((url) => !url.pathname.startsWith("/admin"), { timeout: 75_000 });
   await expect(page.getByRole("status").filter({ hasText: "Admin viewing as" })).toBeVisible();
 }
 
@@ -115,33 +120,25 @@ test.describe("student portal", () => {
 });
 
 test.describe("parent portal", () => {
-  test("the week, the daily report, Messages and Progress open", async ({ page }) => {
+  // The parent portal was rebuilt on 2026-11-29: one page, each view opened with ?page=.
+  test("home, progress, guarantee, chat, schedule and account open", async ({ page }) => {
     const errors = watchErrors(page);
     await impersonate(page, "dev-seed-parent@karman.local");
     await page.goto("/dashboard/parent");
-    await expect(page).toHaveURL(/\/dashboard\/parent\/[0-9a-f-]{36}$/);
-    await expect(page.locator("body")).toContainText("Next sessions");
-    const week = page.url();
-
-    await page.goto(`${week}/report`);
-    await expect(page).toHaveTitle(/Daily report/);
-    await expect(page.getByRole("heading", { name: "Predicted score" })).toBeVisible();
-
-    await page.goto(`${week}/messages`);
-    await expect(page).toHaveTitle(/Messages/);
-    await expect(page.getByRole("button", { name: "Send to Karman Prep" })).toBeVisible();
-
-    await page.goto(`${week}/progress`);
-    await expect(page).toHaveTitle(/Progress/);
-    await expect(page.getByRole("button", { name: "Add score" })).toBeVisible();
-
-    // The email pages are gone from the portal.
-    expect((await page.goto(`${week}/report/email`))?.status()).toBe(404);
+    await expect(page).toHaveURL(/\/dashboard\/parent/);
+    await expect(page).toHaveTitle(/Parent portal/);
+    for (const view of ["progress", "guarantee", "chat", "schedule", "account"]) {
+      const response = await page.goto(`/dashboard/parent?page=${view}`);
+      expect(response?.status(), view).toBe(200);
+      await expect(page).toHaveTitle(/Parent portal/);
+    }
     expect(errors).toEqual([]);
   });
 });
 
 test.describe("tutor portal", () => {
+  // The tutor portal's rebuild is not merged yet; this checks the tutor home as it is today and
+  // needs one more touch when the rebuild lands.
   test("the tutor sees their students", async ({ page }) => {
     await impersonate(page, "dev-seed-tutor@karman.local");
     await page.goto("/tutor");

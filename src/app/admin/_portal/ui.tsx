@@ -227,13 +227,14 @@ export function Head({ title, more }: { title: string; more?: [string, string] }
 
 const W = 640;
 
-function ticks(max: number): number[] {
+export function ticks(max: number): number[] {
   if (max <= 0) return [0];
   const raw = max / 3;
   const pow = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? raw;
-  const out: number[] = [];
-  for (let v = 0; v <= max + step * 0.01; v += step) out.push(v);
+  // the top line always sits at or above the largest value, so nothing is drawn past the chart
+  const out: number[] = [0];
+  while (out[out.length - 1] < max - step * 1e-6) out.push(out[out.length - 1] + step);
   return out;
 }
 
@@ -250,23 +251,23 @@ export function LineChart({
   height?: number;
 }) {
   const H = height;
-  const pad = { l: 44, r: 8, t: 10, b: 24 };
+  const pad = { l: 72, r: 8, t: 14, b: 30 };
   const max = Math.max(1, ...points.map((p) => p.value));
   const t = ticks(max);
   const top = t[t.length - 1] || 1;
   const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, points.length - 1);
-  const y = (v: number) => pad.t + (1 - v / top) * (H - pad.t - pad.b);
+  const y = (v: number) => pad.t + (1 - Math.min(1, Math.max(0, v / top))) * (H - pad.t - pad.b);
   const d = points
     .map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`)
     .join(" ");
   const area = points.length ? `${d} L${x(points.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z` : "";
-  const every = Math.max(1, Math.ceil(points.length / 6));
+  const every = Math.max(1, Math.ceil(points.length / 5));
   return (
     <svg className={ui.chart} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {t.map((v) => (
         <g key={v}>
           <line className={ui.grid} x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} />
-          <text x={pad.l - 8} y={y(v) + 4} textAnchor="end">
+          <text x={pad.l - 10} y={y(v)} dominantBaseline="middle" textAnchor="end">
             {format(v)}
           </text>
         </g>
@@ -277,7 +278,7 @@ export function LineChart({
         <circle className={ui.dot} cx={x(points.length - 1)} cy={y(points.at(-1)!.value)} r="4.5" />
       )}
       {points.map((p, i) =>
-        i % every === 0 || i === points.length - 1 ? (
+        (points.length - 1 - i) % every === 0 ? (
           <text
             key={i}
             x={x(i)}
@@ -305,20 +306,20 @@ export function BarChart({
   height?: number;
 }) {
   const H = height;
-  const pad = { l: 44, r: 8, t: 10, b: 24 };
+  const pad = { l: 72, r: 8, t: 14, b: 30 };
   const max = Math.max(1, ...bars.map((b) => b.value));
   const t = ticks(max);
   const top = t[t.length - 1] || 1;
   const slot = (W - pad.l - pad.r) / Math.max(1, bars.length);
   const bw = Math.max(3, Math.min(28, slot * 0.62));
-  const y = (v: number) => pad.t + (1 - v / top) * (H - pad.t - pad.b);
-  const every = Math.max(1, Math.ceil(bars.length / 7));
+  const y = (v: number) => pad.t + (1 - Math.min(1, Math.max(0, v / top))) * (H - pad.t - pad.b);
+  const every = Math.max(1, Math.ceil(bars.length / 5));
   return (
     <svg className={ui.chart} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {t.map((v) => (
         <g key={v}>
           <line className={ui.grid} x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} />
-          <text x={pad.l - 8} y={y(v) + 4} textAnchor="end">
+          <text x={pad.l - 10} y={y(v)} dominantBaseline="middle" textAnchor="end">
             {format(v)}
           </text>
         </g>
@@ -340,7 +341,7 @@ export function BarChart({
                 <title>{`${b.label}: ${format(b.value)}`}</title>
               </rect>
             )}
-            {(i % every === 0 || i === bars.length - 1) && (
+            {(bars.length - 1 - i) % every === 0 && (
               <text x={cx} y={H - 6} textAnchor="middle">
                 {b.label}
               </text>

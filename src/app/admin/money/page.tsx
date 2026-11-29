@@ -167,7 +167,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
               <Row
                 key={pl.id}
                 title={pl.label}
-                detail={`${pl.customers} ${pl.unit}${pl.customers === 1 ? "" : "s"}, ${pl.price}${pl.note ? `. ${pl.note}` : ""}`}
+                detail={`${pl.customers} ${pl.customers === 1 ? pl.unit.replace(/s$/, "") : pl.unit}, ${pl.price}${pl.note ? `. ${pl.note}` : ""}`}
                 end={money(pl.revenue)}
               />
             ))}

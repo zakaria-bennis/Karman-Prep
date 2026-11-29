@@ -37,6 +37,8 @@ test.describe("admin impersonation", () => {
 
     // ── 2. See the app as them ─────────────────────────────
     await page.getByRole("button", { name: "See the app as them" }).click();
+    // the action and the first build of the page it opens can take most of a minute under next dev
+    await page.waitForURL((url) => !url.pathname.startsWith("/admin"), { timeout: 75_000 });
 
     // ── 3. Banner appears with target's name ───────────────
     // Other parts of the app also use role="status", so match the
@@ -73,6 +75,8 @@ test.describe("admin impersonation", () => {
     await page.goto("/admin/people?q=dev-seed-stuck");
     await page.getByRole("link", { name: /dev-seed-stuck@karman\.local/ }).click();
     await page.getByRole("button", { name: "See the app as them" }).click();
+    // the action and the first build of the page it opens can take most of a minute under next dev
+    await page.waitForURL((url) => !url.pathname.startsWith("/admin"), { timeout: 75_000 });
 
     await expect(page).toHaveURL(/\/dashboard\/student/);
     // The stuck student bought the cohort but has no cohort or tutor yet (scripts/seed-dev.mjs), so

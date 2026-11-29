@@ -29,7 +29,20 @@ for (const p of paths) {
     .catch((e) => ({ status: () => "ERR " + e.message.slice(0, 80) }));
   await page.waitForTimeout(1500);
   const name = (p.replace(/[/?=&#]+/g, "_").replace(/^_/, "") || "root") + `-${size}-${mode}.png`;
-  await page.screenshot({ path: `${out}/${name}`, fullPage: true });
+  // the landscape is fixed to the screen, so a full-page picture would show bare paper past the first
+  // screen: stretch the window to the page's height for the picture instead, then put it back
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: vp.width, height: Math.min(tall, 4000) });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${out}/${name}` });
+  await page.setViewportSize(vp);
+  // a full-page picture draws the fixed bar where the first screen ends; this one is what a phone
+  // really shows at the end of a scroll, bar and all
+  if (size === "phone") {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${out}/${name.replace(".png", "-end.png")}` });
+  }
   const sideways = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1
   );
