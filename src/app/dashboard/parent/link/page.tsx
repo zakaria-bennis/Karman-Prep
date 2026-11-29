@@ -129,7 +129,7 @@ export default async function ParentLinkPage({
             The code is in your student&rsquo;s invite email. They send it from their Settings,
             under Invite a parent.
           </p>
-          <LinkStudentForm />
+          {ctx.isAdmin ? <LinkStudentForm /> : <LinkStudentForm quiet />}
         </section>
       </Panel>
     </PortalShell>
