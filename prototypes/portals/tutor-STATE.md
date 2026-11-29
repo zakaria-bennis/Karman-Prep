@@ -20,7 +20,7 @@ Branch `claude/tutor-portal-fd844b`. Plan: `tutor-PLAN.md`.
 
 ## Done
 
-See the final report in this folder (`tutor-REPORT.md`) once written.
+Everything in `tutor-REPORT.md`, "Built and working". Merged with `origin/claude/overnight-1129` on 2026-11-30; tsc, lint, format, sizes and tests (385) pass. Pushed to `claude/tutor-portal-fd844b`; no pull request.
 
 ## Left
 

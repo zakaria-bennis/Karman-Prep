@@ -65,6 +65,6 @@ submitted one or an admin's impersonation target.
 - Rules (pure, tested): `rules.ts`, `service.ts`, `homework.ts` (skill levels come from `src/lib/levels/rules.ts`)
 - Database: `store.ts`, `homework-store.ts`, `plan-bridge.ts`, `progress.ts`
 - Server actions: `src/app/tutor/affiliate-actions.ts`, `src/app/join/actions.ts`
-- Screens: `src/components/tutor-affiliate/`, routes `/tutor`, `/tutor/[studentId]`,
-  `/tutor/billing`, `/join`, `/join/[code]`, `/tutors/welcome`
+- Screens: the tutor portal (`src/app/tutor/_portal/`: Students and Code), `/join`, `/join/[code]`,
+  `/tutors/welcome`. Seats: 40 since 2026-11-30 (`TUTOR_AFFILIATE_PLAN.maxStudents`).
 - Local test data: `supabase/seeds/overnight/tutor-affiliate.sql`

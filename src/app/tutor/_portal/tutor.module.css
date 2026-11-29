@@ -1023,7 +1023,10 @@ a.row:active {
   .rosterHead,
   .rosterRow {
     display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(
+        0,
+        1.4fr
+      );
     align-items: center;
     gap: 12px;
   }
@@ -1064,4 +1067,33 @@ a.row:active {
   white-space: pre-line;
   font-weight: 500;
   line-height: 1.45;
+}
+
+/* The brand is the whole word "Karman", never a lone K: on the closed rail it is set small and
+   centered; the open rail sets it as the student portal does. */
+@media (min-width: 960px) and (hover: hover) {
+  .tutor nav:not([data-open]) [aria-label="Karman"] {
+    justify-content: center;
+    padding-left: 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .tutor nav [aria-label="Karman"] i {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* buttons that sit on the sky beside the page's name are the title's own glass, so they read on
+   the brightest sky */
+.tutor .headEnd .soft {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  color: var(--ink);
 }

@@ -10,6 +10,7 @@ import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
+import { predictedFromRange } from "@/lib/student/progress";
 import { slipOf } from "./rules";
 import type {
   FlaggedQuestion,
@@ -140,6 +141,24 @@ export async function glance(
   for (const r of runs)
     if (r.completed_at && r.result?.predicted?.total)
       keep(r.student_id, r.completed_at, r.result.predicted.total);
+  // a diagnostic's score range counts too, as on the student's own Progress page
+  const diagnostics = await rows<{
+    user_id: string;
+    taken_at: string;
+    score_range_low: number;
+    score_range_high: number;
+  }>(
+    d
+      .from("diagnostic_results")
+      .select("user_id, taken_at, score_range_low, score_range_high")
+      .in("user_id", userIds)
+      .limit(2000)
+  );
+  const clerkById = new Map(people.map((p) => [p.id, p.clerk_id]));
+  for (const g of diagnostics) {
+    const who = clerkById.get(g.user_id);
+    if (who) keep(who, g.taken_at, predictedFromRange(g.score_range_low, g.score_range_high));
+  }
   for (const s of sittings) {
     if (s.result?.total) keep(s.student_id, s.completed_at, s.result.total);
     if (s.completed_at > (last.get(s.student_id) ?? "")) last.set(s.student_id, s.completed_at);
