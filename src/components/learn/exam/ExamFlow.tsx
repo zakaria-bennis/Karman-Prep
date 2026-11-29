@@ -39,9 +39,9 @@ export function ExamFlow({
   const [view, setView] = useState<SittingView | null>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The last module is submitted: its screen breaks into shards of glass that close up where the
-  // result opens (founder, 2026-11-28; the same transition the practice quizzes end on). Until the
-  // shards land, the module stays on screen and the result waits here.
+  // The last module is submitted: its screen is pulled into a point that bursts open into the
+  // result, with its own sound (founder, 2026-11-28: the "jump to hyperspace" the Daily 10 ends
+  // on, not the shards). Until it lands, the module stays on screen and the result waits here.
   const [leaving, setLeaving] = useState<{ card: HTMLElement; view: SittingView } | null>(null);
   const [shards, setShards] = useState<HTMLElement | null>(null);
   const noRing = useRef<SVGSVGElement>(null);
@@ -65,7 +65,7 @@ export function ExamFlow({
 
   const intro = shards ? (
     <Intro
-      kind="shatter"
+      kind="singularity"
       card={shards}
       target={noRing}
       onTaken={() => takeCard(shards)}
