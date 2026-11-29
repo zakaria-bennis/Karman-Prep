@@ -1,0 +1,135 @@
+/* The pop-up (Sheet.tsx) and every plan in it (EveryPlan.tsx): flat frosted glass over the live
+   landscape, with no edge, stripe or glow. Its own colors, so it reads the same over the plan-finder
+   (the site's `.ks[data-mode]`) and over the exam (`data-kp-mode` on the root). */
+.sheet {
+  --sh-ink: #1d1a22;
+  --sh-soft: #4b4552;
+  --sh-pane: rgb(255 251 244 / 0.74);
+  --sh-tray: rgb(29 26 34 / 0.08);
+  --sh-go: #0a5a43;
+  --sh-frost: blur(22px) saturate(1.6) brightness(1.06);
+  width: min(760px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sh-ink);
+  overflow: visible;
+}
+.sheet[data-wide] {
+  width: min(980px, calc(100vw - 24px));
+}
+:global(:root[data-kp-mode="dark"]) .sheet,
+:global(.ks[data-mode="dark"]) .sheet {
+  --sh-ink: #f6f1e7;
+  --sh-soft: #cfc9d8;
+  --sh-pane: rgb(14 16 34 / 0.72);
+  --sh-tray: rgb(255 255 255 / 0.08);
+  --sh-go: #8fe6c3;
+  --sh-frost: blur(22px) saturate(1.5) brightness(0.8);
+}
+.sheet::backdrop {
+  background: rgb(10 12 30 / 0.35);
+}
+.glass {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 24px;
+  background: var(--sh-pane);
+  -webkit-backdrop-filter: var(--sh-frost);
+  backdrop-filter: var(--sh-frost);
+  animation: rise 0.24s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.sheet .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.sheet .top .title {
+  margin: 0;
+  letter-spacing: normal;
+  font-size: clamp(20px, 2.6vw, 24px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: inherit;
+}
+.sheet .close,
+.sheet .go {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--sh-tray);
+  color: var(--sh-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sheet .close:focus-visible,
+.sheet .go:focus-visible {
+  outline: 3px solid var(--sh-go);
+  outline-offset: 3px;
+}
+
+/* every plan */
+.sheet .plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet .plans li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 28px 16px 16px;
+  border-radius: 16px;
+  background: var(--sh-tray);
+}
+.sheet .plans li[data-best] {
+  background: color-mix(in srgb, var(--sh-go) 18%, transparent);
+}
+.sheet .plans em {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  color: var(--sh-go);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 800;
+}
+.sheet .plans strong {
+  font-size: 19px;
+}
+.sheet .plans li > span {
+  color: var(--sh-soft);
+  font-weight: 600;
+}
+.sheet .plans .go {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass {
+    animation: none;
+  }
+}

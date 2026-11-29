@@ -100,7 +100,11 @@ export default function CallForm({
   today,
   me,
   plan: chosen = "",
+  after,
 }: {
+  /** In a pop-up (the plan-finder): the one way on after a booked call closes it, instead of going
+   *  back to the home page. */
+  after?: { label: string; onClick: () => void };
   w: CallWords;
   today: string;
   /** Signed in: the name and email are already there (never asked twice). */
@@ -214,12 +218,18 @@ export default function CallForm({
         </h3>
         {/* a call is booked, nothing is bought: the way on is back to the site, never into a portal
             (founder, 2026-11-26) */}
-        <a className="btn" href="/">
-          <span className="lb">{w.home}</span>
-          <span className="go">
-            <Arrow />
-          </span>
-        </a>
+        {after ? (
+          <button type="button" className="btn" onClick={after.onClick}>
+            <span className="lb">{after.label}</span>
+          </button>
+        ) : (
+          <a className="btn" href="/">
+            <span className="lb">{w.home}</span>
+            <span className="go">
+              <Arrow />
+            </span>
+          </a>
+        )}
       </div>
     );
 

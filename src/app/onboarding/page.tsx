@@ -13,6 +13,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import OnboardingClient from "./OnboardingClient";
+import { callWords } from "@/components/site/private/PrivateSections";
+import { section } from "@/lib/marketing/site-copy";
+import { reserveProfile } from "@/lib/reserve/buyer";
 
 export const dynamic = "force-dynamic";
 
@@ -66,12 +69,27 @@ export default async function OnboardingPage({
         : as === "parent" || as === "student"
           ? as
           : null;
+  // "Book a free placement call" opens the free-call form over this page (as on /call): a signed-in
+  // visitor is not asked their name and email again
+  const account = signedIn ? await reserveProfile().catch(() => null) : null;
+  const call = {
+    title: section(36).headline,
+    w: callWords(),
+    today,
+    me: account
+      ? {
+          first: account.firstName,
+          last: account.fullName.slice(account.firstName.length).trim(),
+          email: account.email,
+        }
+      : null,
+  };
   // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
   // the portals' endless world, so the exam it leads to carries on in the same landscape.
   return (
     <SitePage kind="lit" bare noTheme drive="steps" world className={litFonts}>
       <Suspense fallback={null}>
-        <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} />
+        <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} call={call} />
       </Suspense>
     </SitePage>
   );
