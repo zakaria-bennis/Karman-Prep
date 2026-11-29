@@ -75,6 +75,7 @@ const isPublicRoute = createRouteMatcher([
   "/join(.*)",
   "/reserve(.*)", // reserve a cohort seat: the form, the welcome page and the account link
   "/call", // book a free call, by itself: where the plan-finder sends a private-tutoring plan
+  "/private-tutoring/start", // pick a private package: a free call, or buy it (sign-up comes first)
   // the marketing site (src/components/site/routes.ts)
   "/",
   "/program",
@@ -124,6 +125,7 @@ const isMarketingPage = createRouteMatcher([
   ...SITE_PAGES,
   "/reserve/welcome", // the page a family lands on after paying; it needs no session
   "/call",
+  "/private-tutoring/start",
   "/robots.txt",
   "/sitemap.xml",
 ]);
