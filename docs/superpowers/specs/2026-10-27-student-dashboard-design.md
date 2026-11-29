@@ -210,7 +210,7 @@ What exists today:
 | -------------------------------------------------------------- | ---------------------------------------- | ----------------------------------- |
 | Challenge question (one Math, one Reading and Writing per day) | `/learn/daily`                           | Live                                |
 | Wordline (daily word lab)                                      | `/learn/daily` (`DailyWordLab`)          | Live                                |
-| Word parts flashcards                                          | `/learn/daily` (`WordPartFlashcards`)    | Live                                |
+| Flashcards (word parts, words, grammar)                        | `/learn/daily` (`Flashcards`)            | Live                                |
 | Skill practice                                                 | `/learn/practice/[skillId]`              | Live, published bank only           |
 | 35-question diagnostic                                         | `/diagnostic`                            | Live, one attempt per student       |
 | Full-length practice test                                      | none                                     | Built here on the shell (see below) |
