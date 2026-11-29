@@ -13,7 +13,11 @@ import { motionPaused } from "./live/motion";
 export default function SiteFlight({
   route = [0, 1],
   drive = "scroll",
+  world = false,
 }: {
+  /** The portals' endless world in place of the site's route (founder, 2026-11-28): the plan-finder
+   *  leads into the exam, and the exam's world carries on from where this one left it. */
+  world?: boolean;
   route?: [number, number];
   /** "steps": the page flies the camera itself, by sending `karman:fly` events with a number from 0 to 1
    *  (the guided intake moves forward with each answer). */
@@ -52,6 +56,7 @@ export default function SiteFlight({
           ...(drive === "steps" ? { progress: () => flown } : {}),
           night: () => ks.dataset.mode === "dark",
           route: [from, to],
+          world,
           onReady: () => stage.setAttribute("data-painted", ""),
           onLight: (light) => {
             ks.dataset.light = light;
@@ -98,7 +103,7 @@ export default function SiteFlight({
       disposed = true;
       dispose?.();
     };
-  }, [from, to, drive]);
+  }, [from, to, drive, world]);
 
   return (
     <div ref={host} className="stage flight" aria-hidden="true">

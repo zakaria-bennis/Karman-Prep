@@ -1313,3 +1313,24 @@
   padding-top: 14px;
   padding-bottom: 14px;
 }
+
+/* One continuous world (lib/flight/carry.ts): a page opened from another page of the world shows
+   that page's last picture until its own landscape has drawn, then fades it in over the top. */
+.world,
+.world :global(.kp-backdrop) {
+  background:
+    var(--kp-still, linear-gradient(transparent, transparent)) center / cover no-repeat,
+    var(--bg, transparent);
+}
+.world :global(.kp-backdrop canvas) {
+  opacity: 0;
+  transition: opacity 0.5s linear;
+}
+.world :global(.kp-backdrop[data-painted] canvas) {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .world :global(.kp-backdrop canvas) {
+    transition: none;
+  }
+}

@@ -8,18 +8,34 @@
  * Reduce motion, the device's or the one in Settings, holds it still. The engine loads in its own
  * chunk after the page is up; a browser that cannot draw it keeps the plain sky behind.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { FlightOptions, FlightSky } from "@/lib/flight/engine";
 import { MOTION_EVENT, prefersStill } from "@/lib/painting/motion";
 
 /** The stretch every portal flies: late morning over the valleys, calm behind dense pages. */
 export const PORTAL_ROUTE: [number, number] = [0.3, 0.5];
 
+/** A carried landscape between two screens of one page (see `carry`): its canvas, still drawing, and
+ *  how to put it away if no screen takes it. */
+let parked: {
+  canvas: HTMLCanvasElement;
+  key: string;
+  wake: () => void;
+  release: () => void;
+  timer: ReturnType<typeof setTimeout>;
+} | null = null;
+/** How long a carried landscape waits for the next screen before it is put away. */
+const PARK_MS = 1500;
+
 export default function PortalFlight({
   route = PORTAL_ROUTE,
   sky,
   world,
+  carry = false,
 }: {
+  /** Hand the live landscape to the next screen that also carries it (the quiz screens: the exam's
+   *  start, its questions and its result are one unbroken world), instead of starting it again. */
+  carry?: boolean;
   /** The endless world instead of the fixed route (see FlightOptions.world). */
   world?: FlightOptions["world"];
   route?: [number, number];
@@ -37,13 +53,51 @@ export default function PortalFlight({
   }, [sky, world]);
   const worldKey = JSON.stringify(world ?? null);
 
-  useEffect(() => {
+  // a layout effect, so a carried canvas is moved across before the next screen is painted
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const stage = host.current;
     const el = canvas.current;
     if (!stage || !el) return;
+    const key = `${from},${to},${worldKey}`;
     let disposed = false;
     let dispose: (() => void) | null = null;
+    let live: HTMLCanvasElement = el;
+    let wake = () => {};
+    const leave = () => {
+      disposed = true;
+      if (!carry || !dispose) return dispose?.();
+      if (parked) {
+        clearTimeout(parked.timer);
+        parked.release();
+      }
+      const release = dispose;
+      const mine = live;
+      parked = {
+        canvas: mine,
+        key,
+        wake,
+        release,
+        timer: setTimeout(() => {
+          if (parked?.canvas !== mine) return;
+          parked = null;
+          release();
+        }, PARK_MS),
+      };
+    };
+    const kept = carry && parked?.key === key ? parked : null;
+    if (kept) {
+      parked = null;
+      clearTimeout(kept.timer);
+      const painted = kept.canvas.parentElement?.hasAttribute("data-painted");
+      el.replaceWith(kept.canvas);
+      live = kept.canvas;
+      dispose = kept.release;
+      wake = kept.wake;
+      if (painted) stage.setAttribute("data-painted", "");
+      kept.wake();
+      return leave;
+    }
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
     const w = window as Window & {
@@ -64,12 +118,16 @@ export default function PortalFlight({
           route: [from, to],
           sky: () => skyNow.current?.() ?? null,
           world: worldNow.current,
-          onReady: () => stage.setAttribute("data-painted", ""),
+          // the canvas may have been carried to another screen's backdrop by then
+          onReady: () => (el.parentElement ?? stage).setAttribute("data-painted", ""),
         });
         if (!flight.start()) return;
-        const wake = () => flight.wake();
+        wake = () => flight.wake();
         const mode = new MutationObserver(wake);
-        mode.observe(root, { attributes: true, attributeFilter: ["data-kp-mode"] });
+        mode.observe(root, {
+          attributes: true,
+          attributeFilter: ["data-kp-mode", "data-kp-settled"],
+        });
         window.addEventListener(MOTION_EVENT, wake);
         reduce.addEventListener("change", wake);
         dispose = () => {
@@ -82,11 +140,8 @@ export default function PortalFlight({
         console.error("[portal-flight] the landscape could not load", error);
       }
     });
-    return () => {
-      disposed = true;
-      dispose?.();
-    };
-  }, [from, to, worldKey]);
+    return leave;
+  }, [from, to, worldKey, carry]);
 
   return (
     <div ref={host} className="kp-backdrop kp-flight" aria-hidden="true">

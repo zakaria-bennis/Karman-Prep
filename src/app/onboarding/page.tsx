@@ -66,9 +66,10 @@ export default async function OnboardingPage({
         : as === "parent" || as === "student"
           ? as
           : null;
-  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps.
+  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
+  // the portals' endless world, so the exam it leads to carries on in the same landscape.
   return (
-    <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
+    <SitePage kind="lit" bare noTheme drive="steps" world className={litFonts}>
       <Suspense fallback={null}>
         <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} />
       </Suspense>
