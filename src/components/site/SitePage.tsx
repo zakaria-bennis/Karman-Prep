@@ -181,8 +181,12 @@ export default function SitePage({
   bare = false,
   noTheme = false,
   drive = "scroll",
+  world = false,
   className = "",
 }: {
+  /** Fly the portals' endless world instead of the site's route (SiteFlight): the plan-finder, which
+   *  leads into the exam, so the two are one landscape. */
+  world?: boolean;
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
@@ -261,7 +265,7 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.signUp} />
         </div>
       )}
-      {lit && flight ? <SiteFlight route={route} drive={drive} /> : null}
+      {lit && flight ? <SiteFlight route={route} drive={drive} world={world} /> : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>
       {noTheme ? null : <ThemeButton />}

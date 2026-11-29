@@ -18,7 +18,6 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
-  planSummary,
   recommendPlan,
   type Recommendation,
   type Independence,
@@ -27,7 +26,7 @@ import {
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { track } from "@/lib/analytics/client";
-import { FINDER, FINDER_PARENT, LANDING, flownAt, gapLine, type Role } from "./_steps/shared";
+import { FINDER, FINDER_PARENT, flownAt, gapLine, type Role } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
@@ -326,13 +325,8 @@ export default function OnboardingClient({
   const moment = MOMENTS.includes(at);
   const isLast = at === "plan";
 
-  // The landscape flies forward with each answer; at the plan it reaches the country of the page the plan
-  // leads to, so the same landscape is there when the visitor arrives.
-  const landing =
-    isLast && recommendation
-      ? (LANDING[planSummary(recommendation.planId).href] ?? LANDING["/pricing"])
-      : null;
-  const flown = flownAt(step, STEPS.length, landing);
+  // The landscape flies on with each answer, through the same endless world the exam carries on in.
+  const flown = flownAt(step, STEPS.length);
   useEffect(() => {
     const ks = document.getElementById("ks");
     if (ks) ks.dataset.flown = String(flown);
