@@ -9,15 +9,15 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { firefliesNear } from "@/lib/tutor-portal/fireflies";
-import { zoomMeeting, zoomTranscript } from "@/lib/tutor-portal/links";
 import { unseal } from "@/lib/tutor-portal/secrets";
-import { vttToText } from "@/lib/tutor-portal/status";
 import {
   buildStatusDraft,
   sendStatus,
   type Channel,
   type StatusDraft,
 } from "@/lib/tutor-portal/status-server";
+import { parseTranscript, transcriptText } from "@/lib/tutor-portal/transcript";
+import { pullZoomTranscript, zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -93,7 +93,7 @@ export async function actionSaveTranscript(input: z.infer<typeof transcriptSchem
     parsed.data.bookingId,
     booking.studentId,
     parsed.data.source,
-    vttToText(parsed.data.body)
+    transcriptText(parseTranscript(parsed.data.body))
   );
 }
 
@@ -118,46 +118,30 @@ async function keep(
     : { ok: true, value: undefined };
 }
 
-const fetchSchema = z.object({
-  bookingId,
-  from: z.enum(["fireflies", "zoom"]),
-  /** A Fireflies key typed in for this one fetch, when none is stored. */
-  key: z.string().trim().min(10).max(200).optional(),
-});
+const fetchSchema = z.object({ bookingId, from: z.enum(["fireflies", "zoom"]) });
 
 export async function actionFetchTranscript(input: z.infer<typeof fetchSchema>): Promise<Done> {
   const parsed = fetchSchema.safeParse(input);
-  if (!parsed.success)
-    return { ok: false, error: "That didn't work. Check the key and try again." };
+  if (!parsed.success) return { ok: false, error: "That didn't work. Try again." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
   const booking = await ownsBooking(caller, parsed.data.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
-  const d = db();
-  const { data: s } = await d
+  const none = "No transcript was found for this session yet.";
+  if (parsed.data.from === "zoom")
+    return (await pullZoomTranscript(caller.userId, parsed.data.bookingId, booking))
+      ? { ok: true, value: undefined }
+      : { ok: false, error: none };
+  const { data: s } = await db()
     .from("tutor_settings")
     .select("fireflies_key_enc")
     .eq("tutor_user_id", caller.userId)
     .maybeSingle();
-  let text: string | null = null;
-  if (parsed.data.from === "fireflies") {
-    const key =
-      parsed.data.key ??
-      unseal((s as { fireflies_key_enc: string | null } | null)?.fireflies_key_enc);
-    if (!key) return { ok: false, error: "Add your Fireflies key in Account first." };
-    text = await firefliesNear(key, booking.start).catch(() => null);
-  } else {
-    const { data: b } = await d
-      .from("bookings")
-      .select("zoom_meeting_id")
-      .eq("id", parsed.data.bookingId)
-      .maybeSingle();
-    const meeting = (b as { zoom_meeting_id: string | null } | null)?.zoom_meeting_id;
-    if (!meeting) return { ok: false, error: "This session has no Zoom meeting of its own." };
-    text = await zoomTranscript(caller.userId, meeting).catch(() => null);
-  }
-  if (!text) return { ok: false, error: "No transcript was found for this session yet." };
-  return keep(caller.userId, parsed.data.bookingId, booking.studentId, parsed.data.from, text);
+  const key = unseal((s as { fireflies_key_enc: string | null } | null)?.fireflies_key_enc);
+  if (!key) return { ok: false, error: "Add your Fireflies key in Account first." };
+  const text = await firefliesNear(key, booking.start).catch(() => null);
+  if (!text) return { ok: false, error: none };
+  return keep(caller.userId, parsed.data.bookingId, booking.studentId, "fireflies", text);
 }
 
 // ---------------------------------------------------------------------------------------------

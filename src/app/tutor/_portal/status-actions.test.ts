@@ -27,10 +27,11 @@ vi.mock("@/lib/tutor-portal/status-server", () => ({
   buildStatusDraft: vi.fn(),
   sendStatus: vi.fn(),
 }));
-vi.mock("@/lib/tutor-portal/links", () => ({
-  linkReady: () => false,
+vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false }));
+vi.mock("@/lib/tutor-portal/zoom", () => ({
   zoomMeeting: vi.fn(),
-  zoomTranscript: vi.fn(),
+  pullZoomTranscript: vi.fn(),
+  zoomSetup: vi.fn(),
 }));
 vi.mock("@/lib/tutor-portal/fireflies", () => ({ firefliesNear: vi.fn() }));
 vi.mock("@/lib/tutor-portal/secrets", () => ({
@@ -48,7 +49,7 @@ import {
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
 import { buildStatusDraft, sendStatus } from "@/lib/tutor-portal/status-server";
-import { zoomMeeting } from "@/lib/tutor-portal/links";
+import { pullZoomTranscript, zoomMeeting, zoomSetup } from "@/lib/tutor-portal/zoom";
 import { actionAutoHomework, actionSavePlan } from "./plan-actions";
 import {
   actionSaveFirefliesKey,
@@ -90,6 +91,8 @@ const nothingWritten = () => {
   expect(writes.upsert).not.toHaveBeenCalled();
   expect(sendStatus).not.toHaveBeenCalled();
   expect(zoomMeeting).not.toHaveBeenCalled();
+  expect(pullZoomTranscript).not.toHaveBeenCalled();
+  expect(zoomSetup).not.toHaveBeenCalled();
 };
 
 beforeEach(() => {
@@ -130,7 +133,7 @@ describe("refusals", () => {
     const results = await Promise.all([
       actionSendStatus(status),
       actionSaveTranscript({ bookingId: ID, body: "a".repeat(40), source: "paste" }),
-      actionFetchTranscript({ bookingId: ID, from: "fireflies", key: "ff-0123456789" }),
+      actionFetchTranscript({ bookingId: ID, from: "fireflies" }),
       actionSavePlan(plan),
       actionAutoHomework({ studentClerkId: "s1", on: true }),
       actionSaveZoomLink({ link: "https://zoom.us/j/123" }),
@@ -216,6 +219,58 @@ describe("refusals", () => {
     const r = await actionSaveFirefliesKey({ key: "ff-0123456789" });
     expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/can't be kept safely/) });
     nothingWritten();
+  });
+});
+
+describe("transcripts", () => {
+  const mine = {
+    studentId: ID,
+    start: "2026-11-01T00:00:00Z",
+    end: "2026-11-01T01:00:00Z",
+    minutes: 60,
+  };
+
+  it("keeps a dropped Zoom file word for word, with who said what and when", async () => {
+    vi.mocked(ownsBooking).mockResolvedValue(mine);
+    const vtt =
+      "WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.000\nDana Reyes: Let's do probability.\n\n2\n00:00:04.000 --> 00:00:06.000\nMaya Chen: OK, ready.";
+    expect(await actionSaveTranscript({ bookingId: ID, body: vtt, source: "upload" })).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(writes.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tutor_user_id: ID,
+        booking_id: ID,
+        source: "upload",
+        body: "[0:00:01] Dana Reyes: Let's do probability.\n[0:00:04] Maya Chen: OK, ready.",
+      })
+    );
+  });
+
+  it("fetches from the tutor's own Zoom only for the tutor's own session", async () => {
+    vi.mocked(ownsBooking).mockResolvedValue(mine);
+    vi.mocked(pullZoomTranscript).mockResolvedValue(false);
+    expect(await actionFetchTranscript({ bookingId: ID, from: "zoom" })).toEqual({
+      ok: false,
+      error: "No transcript was found for this session yet.",
+    });
+    expect(pullZoomTranscript).toHaveBeenCalledWith(ID, ID, mine);
+  });
+
+  it("asks for a Fireflies key when none is saved, and fetches nothing", async () => {
+    vi.mocked(ownsBooking).mockResolvedValue(mine);
+    expect(await actionFetchTranscript({ bookingId: ID, from: "fireflies" })).toEqual({
+      ok: false,
+      error: "Add your Fireflies key in Account first.",
+    });
+    expect(writes.insert).not.toHaveBeenCalled();
+  });
+
+  it("checks no Zoom settings while Karman's Zoom app isn't registered", async () => {
+    const r = await actionTutorLinks();
+    expect(r.ok && r.value.zoom.setup.map((l) => l.state)).toEqual(Array(6).fill("unknown"));
+    expect(zoomSetup).not.toHaveBeenCalled();
   });
 });
 

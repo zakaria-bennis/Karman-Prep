@@ -4,6 +4,105 @@ Built from scratch on the student portal's own world and parts: the live landsca
 on a desktop and the bar of five on a phone, the lens that glides, the springs, the sounds, the
 Mistake Log's question view and the Schedule's painted places. The old tutor screens are deleted.
 
+## Round three (2026-11-30 afternoon): Zoom transcripts and homework to confirm
+
+His words: each tutor keeps their own Zoom plan (no seats on a Karman account); Karman reads each
+session's full transcript, word for word with who said what, through Zoom's API to write the
+status; homework is chosen automatically and the tutor only confirms it.
+
+### What changed
+
+1. **Zoom transcript pull.** A tutor connects their own Zoom once (user-level OAuth). Tokens are
+   kept on the server, encrypted, and never reach a browser. After a session the transcript
+   arrives two ways: Zoom calls `/api/tutor/zoom/webhook` when it is ready
+   (`recording.transcript_completed`), and opening the status page fetches it if it is not kept
+   yet. Either way it is kept as the session's transcript (tutor and admins only) and the status
+   is drafted from it. Sessions on a personal meeting link are matched by start time (the
+   recording closest to the session's start, within an hour).
+2. **Set-up check** in Account, under Zoom: four lines, each "Ready" or one action: Zoom connected
+   (Connect), Paid Zoom plan (Upgrade), Cloud recording on (Turn this on), Audio transcript on
+   (Turn this on). Read from Zoom's user API once connected. Until Karman's Zoom app is
+   registered the first line says "Coming soon" and the rest "After connecting".
+3. **Works today with no Zoom app:** the one notes box on the status page now takes a dropped or
+   uploaded Zoom transcript file (.vtt) or any notetaker's, or pasted notes. It is kept word for
+   word, one turn a line: `[0:12:05] Maya Chen: I picked B because...`. A line above the box says
+   where it came from, how long it is and who spoke, and opens the full text. The one-off
+   Fireflies key field is gone; "Get it from Zoom" and "Get it from Fireflies" show only when that
+   account is connected.
+4. **Homework to confirm.** One card: up to three picks, each with a one-line reason, "Confirm" as
+   the main action and a quiet "Change". The rules, in order, over real data:
+   taught today and still missed this week ("Taught today; 3 of 8 right this week"), this week's
+   weakest (at least 3 answered, under 70% right), taught today, slow this week against the SAT's
+   own pace ("Slow this week: 2 min 30 s a question"), and what cost the most on the last exam.
+   Each overdue set leaves room for one fewer new set. With `ANTHROPIC_API_KEY` set, the model may
+   reorder or narrow the picks, choosing only by number among those real candidates; anything else
+   it says is ignored. "Always assign after each session" skips the Confirm: the picks are set as
+   the status goes out.
+
+### Zoom: confirmed by the docs, and untested
+
+There are no Zoom credentials here, so nothing has been tried against a real Zoom account.
+Confirmed in Zoom's developer docs (read 2026-11-30):
+- OAuth: authorize `https://zoom.us/oauth/authorize`, token `https://zoom.us/oauth/token` with a
+  Basic header, refresh with `grant_type=refresh_token`; access tokens last an hour, refresh
+  tokens 90 days, always use the newest refresh token (docs: integrations/oauth).
+- Beta (unpublished) apps can be used only by members of the developer's own Zoom account
+  (docs: integrations/create).
+- Webhook URL validation (`endpoint.url_validation`, HMAC SHA-256 of `plainToken`) and the
+  `x-zm-signature` check (`v0:{timestamp}:{body}`) (docs: api/webhooks). Both are unit-tested.
+- Granular scope names `cloud_recording:read:list_user_recordings`,
+  `cloud_recording:read:list_recording_files` (docs: integrations/oauth-scopes-granular).
+- `GET /users/{userId}/recordings` takes `from` and `to` (one month at most);
+  `recording_files` carry `file_type`, `download_url`, `status`; a `TRANSCRIPT` file exists.
+- Zoom's help centre: audio transcripts are saved as VTT files.
+
+Not confirmed (pages truncated or not readable), so check on the first real connection:
+- The user settings field names `recording.cloud_recording` and
+  `recording.recording_audio_transcript`, and `type` 1 = Basic on `GET /users/me`.
+- That the VTT names each speaker as `Name: words` (the parser also reads WebVTT voice tags).
+- The `recording.transcript_completed` payload (the code reads only `object.host_id` and
+  `object.start_time`, then fetches with the tutor's own token, not the payload's download token).
+- The scope names `user:read:user`, `user:read:settings` and `meeting:write:meeting`.
+
+### What you register with Zoom (plain steps)
+
+1. At marketplace.zoom.us: Develop, Build App, **General App**. In Basic Info choose
+   **User-managed** (each tutor connects their own account).
+2. OAuth redirect URL, and the same in the OAuth allow list:
+   `https://karmanprep.com/api/tutor/link/zoom/callback`.
+3. Scopes (search each by what it does):
+   - `cloud_recording:read:list_user_recordings` (list the tutor's recordings)
+   - `cloud_recording:read:list_recording_files` (a meeting's recording files)
+   - "View a user" (`user:read:user`) and "View a user's settings" (`user:read:settings`), for the
+     set-up check
+   - "Create a meeting" (`meeting:write:meeting`), so Start can make a meeting per session
+4. Features, Event Subscriptions: add one. Event: Recording, **"Recording transcript files have
+   completed"**. Endpoint URL: `https://karmanprep.com/api/tutor/zoom/webhook`. Copy its Secret
+   Token. Zoom checks the address when you save; the site answers it.
+5. Add four secrets with `npx wrangler secret put`: `ZOOM_OAUTH_CLIENT_ID`,
+   `ZOOM_OAUTH_CLIENT_SECRET`, `ZOOM_OAUTH_WEBHOOK_SECRET` (the Secret Token) and
+   `TUTOR_SECRETS_KEY` (item 1 below, if not done).
+6. **Zoom review is needed.** Until the app is published on the Zoom Marketplace it works only for
+   people inside your own Zoom account. Tutors on their own accounts can connect only after you
+   submit it for review (Zoom also reviews the scopes for security). Allow a few weeks. Until
+   then, tutors drop the transcript file on the status page.
+7. Each tutor, once: a paid Zoom plan; in Zoom's web settings, Recording: **Cloud recording** on,
+   and under its advanced settings **Create audio transcript** on. Account shows each as Ready.
+
+### For you to decide
+
+- Picks are set due in a week, like before. Say if you want a different default.
+- Transcripts are visible to the tutor and admins. A screen for you to read any tutor's
+  transcripts is not built; they are in the `session_transcripts` table.
+
+### Tutor files changed in round three (for the portal consistency session)
+
+FILES_PLACEHOLDER
+
+### Screenshots (round three)
+
+SHOTS_PLACEHOLDER
+
 ## Round two (2026-11-30 morning): his first look
 
 His words: balance the desktop, keep it simple, a brief built from the student's data, statuses
@@ -74,12 +173,7 @@ page, a short status box, thin right-hand tiles on Today.
 1. **Merge, then add one secret** (only you can): `TUTOR_SECRETS_KEY`, 32 random bytes in base64
    (`openssl rand -base64 32`), with `npx wrangler secret put TUTOR_SECRETS_KEY`. Without it, no
    key or account link can be kept.
-2. **Zoom app (Connect Zoom):** at marketplace.zoom.us, Develop, Build App, "General App",
-   user-managed. Redirect URL and allow list: `https://karmanprep.com/api/tutor/link/zoom/callback`.
-   Scopes: `meeting:write:meeting`, `meeting:read:meeting`, `cloud_recording:read:list_recording_files`
-   (or their classic names `meeting:write`, `recording:read`). Then set `ZOOM_OAUTH_CLIENT_ID` and
-   `ZOOM_OAUTH_CLIENT_SECRET`. Cloud recording and audio transcripts must be on in each tutor's
-   Zoom (a paid Zoom plan).
+2. **Zoom app:** replaced by the steps in Round three, "What you register with Zoom".
 3. **Gmail (From my email):** Google Cloud console, a project, enable the Gmail API, OAuth consent
    screen (External, app name Karman, scope `gmail.send`; Google verifies apps that send mail,
    which takes a few weeks; up to 100 test users work at once), an OAuth client of type Web with

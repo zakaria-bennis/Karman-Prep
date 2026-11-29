@@ -6,7 +6,6 @@ import {
   skillsNamed,
   statusSubject,
   timeRange,
-  vttToText,
 } from "./status";
 
 // 2026-11-29 03:00 UTC is Saturday 7 PM in Los Angeles
@@ -120,15 +119,5 @@ describe("mailtoLink", () => {
   it("fills the subject and body", () => {
     const link = mailtoLink(["a@b.co"], { subject: "Maya Status (11/28)", text: "Hi\nthere" });
     expect(link).toBe("mailto:a%40b.co?subject=Maya%20Status%20(11%2F28)&body=Hi%0Athere");
-  });
-});
-
-describe("vttToText", () => {
-  it("keeps only the speech of a caption file", () => {
-    expect(
-      vttToText(
-        "WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.000\nDana: Let's do probability.\n\n2\n00:00:04.000 --> 00:00:05.000\nMaya: OK"
-      )
-    ).toBe("Dana: Let's do probability.\nMaya: OK");
   });
 });

@@ -1,7 +1,7 @@
 // A tutor's own accounts, linked once in Account (founder, 2026-11-30):
 //   google, microsoft   "Link your email": statuses go out from the tutor's own Gmail or Outlook
-//   zoom                "Connect Zoom": a meeting is made for each session, and its transcript
-//                       comes back for the status
+//   zoom                "Connect Zoom": the tutor's own Zoom account, so each session's
+//                       transcript comes back for the status (./zoom.ts)
 // Each works only when Karman has registered an app with that company (the client id and secret
 // below) AND the server can store tokens encrypted (TUTOR_SECRETS_KEY, ./secrets.ts). Until then
 // the setting shows "Coming soon" and nothing is stored. The steps to register each app are in
@@ -10,7 +10,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { canStoreSecrets, seal, unseal } from "./secrets";
-import { vttToText } from "./status";
 
 export type LinkService = "google" | "microsoft" | "zoom";
 
@@ -138,8 +137,11 @@ export async function finishLink(
       [COLUMN[service]]: sealed,
       updated_at: now,
     };
-    if (service === "zoom") row.zoom_connected_at = now;
-    else {
+    if (service === "zoom") {
+      row.zoom_connected_at = now;
+      // the Zoom user id, so a transcript Zoom announces (its webhook) finds its tutor
+      row.zoom_user_id = await zoomUserId(tokens.access!).catch(() => null);
+    } else {
       row.mail_provider = service;
       row.mail_address = await whoIs(service, tokens.access!).catch(() => null);
     }
@@ -148,6 +150,13 @@ export async function finishLink(
   } catch {
     return false;
   }
+}
+
+async function zoomUserId(access: string): Promise<string | null> {
+  const res = await fetch("https://api.zoom.us/v2/users/me", {
+    headers: { authorization: `Bearer ${access}` },
+  });
+  return res.ok ? (((await res.json()) as { id?: string }).id ?? null) : null;
 }
 
 async function whoIs(service: "google" | "microsoft", access: string): Promise<string | null> {
@@ -231,50 +240,4 @@ export async function sendFromLinkedMail(
     }),
   });
   return res.ok;
-}
-
-/** With Zoom connected: a meeting for one session, so Start and Join open it. */
-export async function zoomMeeting(
-  tutorUserId: string,
-  session: { topic: string; start: string; minutes: number }
-): Promise<{ id: string; join: string; start: string } | null> {
-  const access = await accessFor("zoom", tutorUserId);
-  if (!access) return null;
-  const res = await fetch("https://api.zoom.us/v2/users/me/meetings", {
-    method: "POST",
-    headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      topic: session.topic,
-      type: 2,
-      start_time: session.start,
-      duration: session.minutes,
-      settings: { join_before_host: false, waiting_room: true, auto_recording: "cloud" },
-    }),
-  });
-  if (!res.ok) return null;
-  const m = (await res.json()) as { id: number; join_url: string; start_url: string };
-  return { id: String(m.id), join: m.join_url, start: m.start_url };
-}
-
-/** With Zoom connected: the cloud recording's transcript for a meeting, as plain text. */
-export async function zoomTranscript(
-  tutorUserId: string,
-  meetingId: string
-): Promise<string | null> {
-  const access = await accessFor("zoom", tutorUserId);
-  if (!access) return null;
-  const res = await fetch(
-    `https://api.zoom.us/v2/meetings/${encodeURIComponent(meetingId)}/recordings`,
-    {
-      headers: { authorization: `Bearer ${access}` },
-    }
-  );
-  if (!res.ok) return null;
-  const j = (await res.json()) as {
-    recording_files?: { file_type: string; download_url: string }[];
-  };
-  const file = j.recording_files?.find((f) => f.file_type === "TRANSCRIPT");
-  if (!file) return null;
-  const vtt = await fetch(file.download_url, { headers: { authorization: `Bearer ${access}` } });
-  return vtt.ok ? vttToText(await vtt.text()) : null;
 }

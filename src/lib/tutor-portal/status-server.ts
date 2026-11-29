@@ -3,9 +3,14 @@
 //
 // Drafted from what the portal knows: the plan and what was marked covered, the questions gone
 // through, homework set, the next booking, and the session's transcript or notes when there are
-// any (./status.ts). With an Anthropic key configured (the same path the score report reader
-// uses, src/lib/score-reports/check.ts) the two summary paragraphs are rewritten from the
-// transcript; with none, the draft comes from that structured data alone and costs nothing.
+// any (./status.ts). With an Anthropic key configured (./ai.ts) the two summary paragraphs are
+// rewritten from the transcript; with none, the draft comes from that structured data alone and
+// costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
+// yet, it is fetched first (./zoom.ts).
+//
+// Homework is chosen for the tutor to confirm (./homework-rec.ts): from what was taught and the
+// student's last 7 days in the portal; with a key, the model may choose among those candidates
+// only.
 //
 // Sent, as the tutor chooses:
 //   portal   always: the parent portal's notes and the parent's daily email (parent_session_notes,
@@ -14,21 +19,20 @@
 //   email    from Karman's mail sender, with the tutor's address as reply-to
 //   linked   from the tutor's own linked Gmail or Outlook (./links.ts)
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { TutorCaller } from "./access";
-import { recommendHomework, type Recommended } from "./homework-rec";
+import { askModel } from "./ai";
+import { choosePicks, homeworkCandidates, type Pick } from "./homework-rec";
 import { linkReady, sendFromLinkedMail } from "./links";
 import { draftStatus, skillsNamed, type Status } from "./status";
 import { loadStudentView } from "./student";
+import { transcriptGlance } from "./transcript";
+import { pullZoomTranscript } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
-
-/** The model the score report reader uses; the same key pays for both. */
-const STATUS_MODEL = "claude-opus-5-5";
 
 export type Channel = "portal" | "chat" | "email" | "linked";
 
@@ -42,9 +46,18 @@ export interface StatusDraft extends Status {
   can: { chat: boolean; email: boolean; linked: "google" | "microsoft" | null };
   /** "Link your email" can be offered on this server (the app is registered). */
   linkReady: { google: boolean; microsoft: boolean };
-  /** Homework to set now, preselected. */
-  recommend: Recommended[];
+  /** Homework chosen for the tutor to confirm, each with its one-line reason. */
+  picks: Pick[];
+  /** Other real candidates, for "Change". */
+  others: Pick[];
+  /** Homework already overdue, which leaves room for fewer new sets. */
+  overdue: number;
   autoHomework: boolean;
+  /** The kept transcript or notes, word for word (private to the tutor and admins). */
+  notes: { source: string; body: string; lines: number; speakers: string[] } | null;
+  /** The tutor's own Zoom is connected; a Fireflies key is saved. */
+  zoom: boolean;
+  fireflies: boolean;
   /** A transcript or notes were used. */
   fromTranscript: boolean;
   /** The two summary paragraphs were rewritten by the model from the transcript. */
@@ -73,6 +86,9 @@ export async function buildStatusDraft(
   reviewed: number
 ): Promise<StatusDraft | null> {
   const d = db();
+  // a session that ended on the tutor's connected Zoom: fetch its transcript first
+  if (Date.parse(booking.end) <= Date.now())
+    await pullZoomTranscript(caller.userId, bookingId, booking).catch(() => false);
   const [{ data: student }, parents, transcriptRows, settings, state] = await Promise.all([
     d
       .from("users")
@@ -82,13 +98,13 @@ export async function buildStatusDraft(
     parentsOf(booking.studentId),
     d
       .from("session_transcripts")
-      .select("body")
+      .select("body, source")
       .eq("booking_id", bookingId)
       .order("created_at", { ascending: false })
       .limit(1),
     d
       .from("tutor_settings")
-      .select("mail_provider")
+      .select("mail_provider, zoom_connected_at, fireflies_key_enc")
       .eq("tutor_user_id", caller.userId)
       .maybeSingle(),
     d.from("bookings").select("recap_email_sent").eq("id", bookingId).maybeSingle(),
@@ -103,7 +119,8 @@ export async function buildStatusDraft(
   if (!view) return null;
   const first = s.first_name?.trim() || view.first;
   const zone = parents.find((p) => p.time_zone)?.time_zone || s.time_zone || caller.zone;
-  const transcript = ((transcriptRows.data ?? []) as { body: string }[])[0]?.body ?? null;
+  const kept = ((transcriptRows.data ?? []) as { body: string; source: string }[])[0] ?? null;
+  const transcript = kept?.body ?? null;
 
   // what was taught: marked covered in session mode, else the plan, else what the transcript names
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
@@ -133,9 +150,25 @@ export async function buildStatusDraft(
       : null,
   });
   const polished = transcript ? await polish(draft.text, transcript, first) : null;
-  const provider =
-    (settings.data as { mail_provider: "google" | "microsoft" | null } | null)?.mail_provider ??
-    null;
+  const mine = settings.data as {
+    mail_provider: "google" | "microsoft" | null;
+    zoom_connected_at: string | null;
+    fireflies_key_enc: string | null;
+  } | null;
+  const provider = mine?.mail_provider ?? null;
+
+  // homework: what was taught, and the last 7 days in the portal
+  const week = (view.student.sittings ?? [])
+    .filter((x) => x.day >= view.student.days - 6)
+    .flatMap((x) => x.asked.map((q) => ({ skill: q.skill, right: q.right, seconds: q.seconds })));
+  const candidates = homeworkCandidates({
+    taught: covered,
+    week,
+    costly: view.exam?.costly ?? [],
+    open: openHomework.map((h) => h.title),
+  });
+  const overdue = openHomework.filter((h) => h.state === "late").length;
+  const picks = choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
   return {
     ...draft,
     text: polished ?? draft.text,
@@ -149,13 +182,13 @@ export async function buildStatusDraft(
       linked: provider && linkReady(provider) && parents.some((p) => p.email) ? provider : null,
     },
     linkReady: { google: linkReady("google"), microsoft: linkReady("microsoft") },
-    recommend: recommendHomework({
-      covered,
-      missed: view.missed,
-      costly: view.exam?.costly ?? [],
-      open: openHomework.map((h) => h.title),
-    }),
+    picks,
+    others: candidates.filter((c) => !picks.includes(c)),
+    overdue,
     autoHomework: view.autoHomework,
+    notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
+    zoom: !!mine?.zoom_connected_at,
+    fireflies: !!mine?.fireflies_key_enc,
     fromTranscript: !!transcript,
     polished: !!polished,
     alreadySent: !!(state.data as { recap_email_sent: boolean | null } | null)?.recap_email_sent,
@@ -165,37 +198,52 @@ export async function buildStatusDraft(
 /** Rewrites the Session Summary from the transcript, keeping every other line. Null with no key,
  *  or if the model's answer breaks the format. Never throws. */
 async function polish(text: string, transcript: string, first: string): Promise<string | null> {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
   const [head, rest] = text.split("Session Summary\n\n");
   const tail = rest?.slice(rest.indexOf("\n\nNext Steps"));
   if (!head || !tail) return null;
+  const out = await askModel({
+    maxTokens: 700,
+    system: [
+      "You write the Session Summary of an SAT tutoring status for a parent.",
+      `Exactly two short paragraphs, third person, past tense, about ${first}.`,
+      "Name the topics and the strategies covered and how they were reinforced.",
+      "Never mention question numbers, passages, or specific examples.",
+      "The last sentence says what remains the priority.",
+      "Plain text only, no headings, no bullets. Use only what the transcript supports.",
+    ].join(" "),
+    user: `The draft summary from the portal's records:\n${rest.slice(0, rest.indexOf("\n\nNext Steps"))}\n\nThe session's transcript or notes:\n${transcript.slice(0, 60_000)}`,
+  });
+  if (!out) return null;
+  const paragraphs = out.split(/\n\s*\n/).filter(Boolean);
+  if (paragraphs.length !== 2 || out.length > 2000) return null;
+  return `${head}Session Summary\n\n${paragraphs.join("\n\n")}${tail}`;
+}
+
+/** With a key: the model picks among the real candidates, by number only; anything else is
+ *  ignored (./homework-rec.ts choosePicks). Null with no key or fewer than two candidates. */
+async function modelChoice(
+  candidates: readonly Pick[],
+  first: string,
+  transcript: string | null
+): Promise<number[] | null> {
+  if (candidates.length < 2) return null;
+  const out = await askModel({
+    maxTokens: 60,
+    system: [
+      `Choose up to three homework practice sets for ${first}, an SAT student, after a tutoring session.`,
+      "Choose only from the numbered list. Prefer what was taught and is still being missed.",
+      'Answer with JSON only, like {"picks":[0,2]}.',
+    ].join(" "),
+    user: [
+      candidates.map((c, i) => `${i}. ${c.skill}: ${c.why}`).join("\n"),
+      transcript ? `\nThe session's transcript or notes:\n${transcript.slice(0, 30_000)}` : "",
+    ].join("\n"),
+  });
   try {
-    const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
-    const res = await client.messages.create({
-      model: STATUS_MODEL,
-      max_tokens: 700,
-      system: [
-        "You write the Session Summary of an SAT tutoring status for a parent.",
-        `Exactly two short paragraphs, third person, past tense, about ${first}.`,
-        "Name the topics and the strategies covered and how they were reinforced.",
-        "Never mention question numbers, passages, or specific examples.",
-        "The last sentence says what remains the priority.",
-        "Plain text only, no headings, no bullets. Use only what the transcript supports.",
-      ].join(" "),
-      messages: [
-        {
-          role: "user",
-          content: `The draft summary from the portal's records:\n${rest.slice(0, rest.indexOf("\n\nNext Steps"))}\n\nThe session's transcript or notes:\n${transcript.slice(0, 60_000)}`,
-        },
-      ],
-    });
-    const out = res.content
-      .flatMap((b) => (b.type === "text" ? [b.text] : []))
-      .join("")
-      .trim();
-    const paragraphs = out.split(/\n\s*\n/).filter(Boolean);
-    if (paragraphs.length !== 2 || out.length > 2000) return null;
-    return `${head}Session Summary\n\n${paragraphs.join("\n\n")}${tail}`;
+    const picks = (
+      JSON.parse(out?.match(/\{[\s\S]*\}/)?.[0] ?? "null") as { picks?: unknown } | null
+    )?.picks;
+    return Array.isArray(picks) ? picks.filter((n): n is number => typeof n === "number") : null;
   } catch {
     return null;
   }

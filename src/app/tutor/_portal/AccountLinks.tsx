@@ -2,12 +2,13 @@
 
 // A Karman tutor's own links, set once (founder, 2026-11-30):
 //   Zoom       a personal meeting link pasted once (works today: Start for the tutor, Join for the
-//              student and parent, in all three portals), or Connect Zoom (a meeting per session,
-//              its transcript back) once Karman registers a Zoom app
+//              student and parent, in all three portals), and, for transcripts, the tutor's own
+//              Zoom connected with a line for each thing it needs (src/lib/tutor-portal/zoom-setup.ts)
 //   Email      statuses from the tutor's own Gmail or Outlook, once Karman registers those apps
 //   Notetaker  a Fireflies key; any other notetaker's notes are pasted on the status page
 // Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
 import { useCallback, useEffect, useState } from "react";
+import { allReady } from "@/lib/tutor-portal/zoom-setup";
 import { Empty } from "./Bits";
 import {
   actionSaveFirefliesKey,
@@ -16,6 +17,7 @@ import {
   actionUnlink,
   type TutorLinks,
 } from "./settings-actions";
+import { SetupGuide } from "./SetupGuide";
 import { useTutor } from "./tutorData";
 import t from "./tutor.module.css";
 
@@ -34,6 +36,10 @@ export function AccountLinks() {
   const [zoom, setZoom] = useState("");
   const [key, setKey] = useState("");
   const [said, setSaid] = useState<Record<string, string>>({});
+  const [guide, setGuide] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("guide")) setGuide(true);
+  }, []);
   const load = useCallback(() => {
     actionTutorLinks().then((r) => {
       if (!r.ok) return setError(r.error);
@@ -49,6 +55,19 @@ export function AccountLinks() {
       <section className={t.glass}>
         <Empty title="These didn't open" line={error} />
       </section>
+    );
+  if (guide && links)
+    return (
+      <div className={t.split}>
+        <SetupGuide
+          lines={links.zoom.setup}
+          ready={links.zoom.ready}
+          onClose={() => {
+            setGuide(false);
+            load();
+          }}
+        />
+      </div>
     );
   if (!links)
     return (
@@ -95,30 +114,45 @@ export function AccountLinks() {
             {said.zoom}
           </p>
         )}
-        <div className={t.row} style={{ minHeight: 56 }}>
-          <span className={t.rowText}>
-            <b>Connect Zoom</b>
-            <span>A meeting for each session, and its transcript for the status.</span>
-          </span>
-          <span className={t.rowEnd}>
-            {!links.zoom.ready ? (
-              <Soon />
-            ) : links.zoom.connected ? (
-              <button
-                type="button"
-                className={t.soft}
-                disabled={readOnly}
-                onClick={async () => (await actionUnlink({ service: "zoom" })).ok && load()}
-              >
-                Disconnect
-              </button>
-            ) : (
-              <a className={t.soft} href="/api/tutor/link/zoom/start" aria-disabled={readOnly}>
-                Connect
-              </a>
-            )}
-          </span>
-        </div>
+        <p className={t.mute} style={{ padding: "8px 4px 0" }}>
+          For each session&apos;s transcript:
+        </p>
+        {links.zoom.setup.map((line) => (
+          <div key={line.key} className={t.row}>
+            <span className={t.rowText}>
+              <b>{line.label}</b>
+            </span>
+            <span className={t.rowEnd}>
+              {line.key === "connected" && links.zoom.connected ? (
+                <button
+                  type="button"
+                  className={t.plain}
+                  disabled={readOnly}
+                  onClick={async () => (await actionUnlink({ service: "zoom" })).ok && load()}
+                >
+                  Disconnect
+                </button>
+              ) : line.key === "connected" && !links.zoom.ready ? (
+                <Soon />
+              ) : line.state === "ready" ? (
+                <span className={t.tag} data-tone="good">
+                  Ready
+                </span>
+              ) : line.state === "off" ? (
+                <span className={t.tag} data-tone="warn">
+                  Not yet
+                </span>
+              ) : null}
+            </span>
+          </div>
+        ))}
+        {!allReady(links.zoom.setup) && (
+          <div className={t.actions}>
+            <button type="button" className={t.go} onClick={() => setGuide(true)}>
+              Set-up guide
+            </button>
+          </div>
+        )}
       </section>
 
       <section className={t.glass} aria-labelledby="mail">
@@ -168,8 +202,7 @@ export function AccountLinks() {
       <section className={t.glass} aria-labelledby="notetaker">
         <h2 id="notetaker">Notetaker</h2>
         <p className={t.mute} style={{ padding: "0 4px" }}>
-          Granola, Wispr, Otter or any other: paste or upload the notes on a session&apos;s status
-          page. Fireflies and Zoom can be fetched from there too.
+          Any other notetaker: drop or paste its transcript on a session&apos;s status page.
         </p>
         {links.fireflies.canStore ? (
           <>

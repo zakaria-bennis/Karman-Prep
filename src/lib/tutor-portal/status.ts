@@ -181,12 +181,3 @@ export function skillsNamed(transcript: string, max = 4): string[] {
 export function mailtoLink(to: readonly string[], s: Status): string {
   return `mailto:${to.map(encodeURIComponent).join(",")}?subject=${encodeURIComponent(s.subject)}&body=${encodeURIComponent(s.text)}`;
 }
-
-/** A WebVTT or SRT caption file (Zoom's transcript, many notetakers' export) as plain lines of
- *  speech; anything else comes back as it was. */
-export function vttToText(vtt: string): string {
-  return vtt
-    .split(/\r?\n/)
-    .filter((l) => l.trim() && !/^WEBVTT/.test(l) && !/-->/.test(l) && !/^\d+$/.test(l.trim()))
-    .join("\n");
-}

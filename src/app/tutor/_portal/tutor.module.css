@@ -1614,3 +1614,145 @@ a.row:active {
   max-width: 880px;
   margin: 0 auto;
 }
+
+/* Session notes: the kept transcript, word for word, opened on demand */
+.transcript {
+  padding: 8px 10px;
+  border-radius: var(--r-row);
+  background: var(--lens);
+}
+
+.transcript summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.transcript pre {
+  max-height: 280px;
+  margin: 8px 0 0;
+  overflow: auto;
+  font: 400 13px/1.5 var(--font-sans);
+  white-space: pre-wrap;
+}
+
+.field textarea[data-over] {
+  outline: 2px dashed var(--go);
+  outline-offset: 2px;
+}
+
+/* Zoom set-up guide: one step a card; picture beside the words on a desktop, above them on a
+   phone, with Back and Next at the bottom where a thumb reaches */
+.guide {
+  display: grid;
+  gap: 14px;
+}
+
+.guideBar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--lens);
+  overflow: hidden;
+}
+
+.guideBar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--go);
+  transition: width 0.35s var(--out);
+}
+
+.guideStep {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  animation: guideIn 0.35s var(--out);
+}
+
+.zoomPicture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+}
+
+.zoomRing {
+  animation: ringGlow 2.4s ease-in-out infinite;
+}
+
+.guideText {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+}
+
+.guideText h3 {
+  margin: 0;
+  font: 700 24px/1.2 var(--font-sans);
+}
+
+.guideText p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.guideText .mute {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.guideNav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@keyframes guideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes ringGlow {
+  50% {
+    stroke-opacity: 0.45;
+  }
+}
+
+@media (max-width: 760px) {
+  .guideStep {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .guideText h3 {
+    font-size: 21px;
+  }
+
+  .guideNav {
+    position: sticky;
+    bottom: calc(env(safe-area-inset-bottom) + 76px);
+  }
+
+  .guideNav button {
+    flex: 1;
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guideStep,
+  .zoomRing {
+    animation: none;
+  }
+
+  .guideBar span {
+    transition: none;
+  }
+}
