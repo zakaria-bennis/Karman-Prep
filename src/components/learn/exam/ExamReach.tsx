@@ -6,7 +6,7 @@
 // (GUARANTEE.bands in offer.ts). A score in range is never called an admission.
 import { useEffect, useRef, useState } from "react";
 import { collegesBetween, statesNear, type CollegeSat } from "@/lib/marketing/college-sat";
-import { GUARANTEE, MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { GUARANTEE, MARCH_PROGRAM, PRIVATE_PACKAGES, TRACK_RECORD } from "@/lib/marketing/offer";
 import s from "./exam.module.css";
 import r from "./reach.module.css";
 
@@ -15,6 +15,8 @@ interface Step {
   score: number;
   /** "Today", or the points added. */
   title: string;
+  /** A plain fact about this step, with where it comes from. */
+  fact?: { text: string; source: string };
   /** Which promise reaches this score, when one does. */
   promise?: string;
   colleges: CollegeSat[];
@@ -40,7 +42,15 @@ export function stepsFor(total: number, near: readonly string[]): Step[] {
       promise: `Promised on ${p20?.name ?? "private tutoring"}`,
     });
   } else marks.push({ key: "200", score: cap(total + 200), title: "+200" });
-  marks.push({ key: "300", score: cap(total + 300), title: "+300" });
+  marks.push({
+    key: "300",
+    score: cap(total + 300),
+    title: "+300",
+    fact: {
+      text: `${TRACK_RECORD.gain300} of our students get here`,
+      source: TRACK_RECORD.sourceLabel,
+    },
+  });
   const steps: Step[] = [];
   let from = 0;
   for (const mark of marks) {
@@ -98,6 +108,12 @@ export function ExamReach({ total }: { total: number }) {
               <b>{step.score}</b>
               <span>{step.title}</span>
               {step.promise ? <em>{step.promise}</em> : null}
+              {step.fact ? (
+                <em>
+                  {step.fact.text}
+                  <small>{step.fact.source}</small>
+                </em>
+              ) : null}
             </div>
             <ul className={r.chips}>
               {step.colleges.length === 0 ? (

@@ -28,6 +28,8 @@ export const TRACK_RECORD = {
   averageGain: 280,
   reachedTargetPct: 94,
   medianWeeksToGoal: 16,
+  /** How many of his students gain 300 points or more (the founder's figure, 2026-11-28). */
+  gain300: "1 in 3",
   rating: "4.9/5",
   studentsTutored: FOUNDER.studentsTutored,
 } as const;

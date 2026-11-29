@@ -52,6 +52,12 @@
   font-weight: 800;
   line-height: 1.25;
 }
+.mark small {
+  display: block;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
