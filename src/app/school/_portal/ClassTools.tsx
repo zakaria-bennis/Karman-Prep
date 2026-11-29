@@ -5,6 +5,7 @@ import { useState } from "react";
 import { archiveClass, newJoinCode, renameClass } from "../actions";
 import { handClass } from "../admin-actions";
 import { CopyButton } from "./Buttons";
+import Sheet from "./Sheet";
 import { useAct } from "./useAct";
 import s from "./school.module.css";
 
@@ -123,5 +124,54 @@ export function ClassSettings({
         {!empty && <p className={s.note}>A class closes once it has no students.</p>}
       </div>
     </div>
+  );
+}
+
+/** "Settings": the class's code, its screen and report, its name and teacher, in one sheet. */
+export function ClassSheet({
+  classId,
+  name,
+  code,
+  link,
+  teacherUserId,
+  teachers,
+  empty,
+}: {
+  classId: string;
+  name: string;
+  code: string;
+  link: string;
+  teacherUserId: string | null;
+  teachers: { userId: string; name: string }[] | null;
+  empty: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={s.ghost} onClick={() => setOpen(true)}>
+        Settings
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Class settings" wide>
+        <section className={s.stack}>
+          <h3 className={s.sheetHead}>Join code</h3>
+          <JoinCard classId={classId} code={code} link={link} />
+        </section>
+        <section className={s.inline}>
+          <a className={s.ghost} href={`/school/report/${classId}`}>
+            Print a report
+          </a>
+        </section>
+        <section className={s.stack}>
+          <h3 className={s.sheetHead}>Class</h3>
+          <ClassSettings
+            classId={classId}
+            name={name}
+            teacherUserId={teacherUserId}
+            teachers={teachers}
+            empty={empty}
+          />
+        </section>
+      </Sheet>
+    </>
   );
 }

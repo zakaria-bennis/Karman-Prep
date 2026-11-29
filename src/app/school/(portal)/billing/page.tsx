@@ -74,7 +74,7 @@ export default async function BillingPage({
         </div>
       </section>
 
-      <div className={`${s.cols} ${s.even}`}>
+      <div className={s.duo}>
         <section className={s.glass}>
           <h2>Your yearly bill</h2>
           <ul className={s.rows}>

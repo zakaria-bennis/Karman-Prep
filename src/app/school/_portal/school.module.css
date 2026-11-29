@@ -289,23 +289,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.cols {
-  display: grid;
-  gap: var(--pad);
-  min-width: 0;
-}
-
-@media (min-width: 900px) {
-  .cols {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .cols.even {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
 .stack {
   display: grid;
   gap: var(--pad);
@@ -818,4 +801,103 @@ button.row:active {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* ---- the simple layout (founder, 2026-11-30): a few equal modules, aligned top and bottom ---- */
+.trio,
+.duo {
+  display: grid;
+  gap: var(--pad);
+  align-items: stretch;
+}
+
+@media (min-width: 900px) {
+  .trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .duo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+  min-height: 300px;
+  padding: calc(var(--pad) * 1.75);
+}
+
+.module > h2 + * {
+  margin-top: 0;
+}
+
+.moduleFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.suggest {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  flex: 1;
+  text-align: center;
+}
+
+.suggest b {
+  font: 400 30px/1.15 var(--font-serif);
+}
+
+.suggest span {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.codeSmall {
+  color: var(--ink);
+  font: 400 18px/1 var(--font-serif);
+  letter-spacing: 0.12em;
+}
+
+/* status: a colored dot and one word */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  --c: #2f9e6f;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+}
+
+.status i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.status[data-need="idle"],
+.status[data-need="new"] {
+  --c: #e3a21a;
+}
+
+.status[data-need="stuck"] {
+  --c: #e5484d;
+}
+
+.sheetHead {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
 }

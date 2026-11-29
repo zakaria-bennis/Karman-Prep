@@ -1,22 +1,33 @@
 "use client";
 /*
- * The class's skill map: the 72 skills in their eight Domains, each a square shaded by where the class
- * stands on it, in the student portal's one green (light for Learning, dark for Proficient). Choosing a
- * square says how many students are at each level and offers to assign it.
+ * The class on the SAT, by its eight Domains: one smooth bar each, how much of the class is at
+ * Understanding or Proficient across that Domain's skills. Choosing a Domain opens its skills as
+ * squares in the student portal's level colors; choosing a skill says where the class stands on it
+ * and offers to assign it.
  */
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { tick } from "@/app/dashboard/student/_portal/sound";
-import { useCalm } from "./useCalm";
 import type { DomainRow } from "@/lib/school/insights";
 import { AssignButton } from "./Buttons";
 import type { AssignClass, DomainList } from "./AssignSheet";
+import { useCalm } from "./useCalm";
 import m from "./map.module.css";
 import s from "./school.module.css";
 
-/** A class's mean level, 0 to 3, in half steps: 0 to 6. */
 const stepOf = (mean: number) => Math.round(mean * 2);
+
+/** Share of a Domain's skill levels, across the class, at Understanding or above. */
+function strong(d: DomainRow): number {
+  let yes = 0;
+  let all = 0;
+  for (const k of d.skills) {
+    yes += k.counts[2] + k.counts[3];
+    all += k.counts.reduce((a, b) => a + b, 0);
+  }
+  return all ? yes / all : 0;
+}
 
 export default function SkillMap({
   rows,
@@ -33,81 +44,92 @@ export default function SkillMap({
   } | null;
 }) {
   const still = useCalm();
-  const [open, setOpen] = useState<string | null>(null);
-  const cell = rows
-    .flatMap((d) => d.skills.map((k) => ({ ...k, domain: d.label })))
-    .find((k) => k.id === open);
-  let i = 0;
+  const [domain, setDomain] = useState<string | null>(null);
+  const [skill, setSkill] = useState<string | null>(null);
   return (
-    <div className={m.map}>
-      {[rows.slice(0, 4), rows.slice(4)].map((half, h) => (
-        <div key={h} className={m.half}>
-          <h3>{h === 0 ? "Reading and Writing" : "Math"}</h3>
-          {half.map((d) => (
-            <div key={d.id} className={m.domain}>
-              <span className={m.name}>{d.label}</span>
-              <div className={m.cells}>
-                {d.skills.map((k) => {
-                  const n = i++;
-                  return (
-                    <motion.button
-                      key={k.id}
-                      type="button"
-                      className={m.cell}
-                      data-step={stepOf(k.mean)}
-                      aria-pressed={open === k.id}
-                      aria-label={`${k.name}: ${k.counts[3]} Proficient, ${k.counts[2]} Understanding, ${k.counts[1]} Learning, ${k.counts[0]} not started`}
-                      title={k.name}
-                      initial={still ? false : { opacity: 0, scale: 0.4 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={
-                        still
-                          ? { duration: 0 }
-                          : { type: "spring", stiffness: 500, damping: 26, delay: 0.1 + n * 0.006 }
-                      }
-                      onClick={() => (tick(), setOpen(open === k.id ? null : k.id))}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      ))}
-      <div className={m.foot} aria-live="polite">
-        {cell ? (
-          <div className={m.detail}>
-            <div className={s.rowText}>
-              <b>{cell.name}</b>
-              <small>
-                {students
-                  ? ([3, 2, 1, 0] as const)
-                      .filter((l) => cell.counts[l] > 0)
-                      .map((l) => `${cell.counts[l]} ${LEVELS[l]}`)
-                      .join(", ")
-                  : "No students yet"}
-              </small>
-            </div>
-            {assign && students > 0 && (
-              <AssignButton
-                {...assign}
-                preset={{ skillId: cell.id, name: cell.name }}
-                label="Assign it"
-                tone="ghost"
-              />
-            )}
-          </div>
-        ) : (
-          <p className={s.legend}>
-            {LEVELS.map((l, n) => (
-              <span key={l}>
-                <i data-level={n} />
-                {l}
+    <ul className={m.bars}>
+      {rows.map((d, i) => {
+        const v = strong(d);
+        const open = domain === d.id;
+        const cell = open ? d.skills.find((k) => k.id === skill) : undefined;
+        return (
+          <li key={d.id} className={m.domainRow} data-section={i < 4 ? "rw" : "math"}>
+            <button
+              type="button"
+              className={m.domainBtn}
+              aria-expanded={open}
+              onClick={() => (tick(), setDomain(open ? null : d.id), setSkill(null))}
+            >
+              <span className={m.domainName}>{d.label}</span>
+              <span className={m.track} aria-hidden="true">
+                <i
+                  style={{
+                    width: `${Math.max(v ? 3 : 0, v * 100)}%`,
+                    animationDelay: `${i * 50}ms`,
+                  }}
+                />
               </span>
-            ))}
-          </p>
-        )}
-      </div>
-    </div>
+              <span className={m.pct}>{Math.round(v * 100)}%</span>
+            </button>
+            <AnimatePresence initial={false}>
+              {open && (
+                <motion.div
+                  className={m.open}
+                  initial={still ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={still ? undefined : { height: 0, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 38 }}
+                >
+                  <div className={m.cells}>
+                    {d.skills.map((k) => (
+                      <button
+                        key={k.id}
+                        type="button"
+                        className={m.cell}
+                        data-step={stepOf(k.mean)}
+                        aria-pressed={skill === k.id}
+                        aria-label={`${k.name}: ${k.counts[3]} Proficient, ${k.counts[2]} Understanding, ${k.counts[1]} Learning, ${k.counts[0]} not started`}
+                        title={k.name}
+                        onClick={() => (tick(), setSkill(skill === k.id ? null : k.id))}
+                      />
+                    ))}
+                  </div>
+                  {cell ? (
+                    <div className={m.detail}>
+                      <div className={s.rowText}>
+                        <b>{cell.name}</b>
+                        <small>
+                          {([3, 2, 1, 0] as const)
+                            .filter((l) => cell.counts[l] > 0)
+                            .map((l) => `${cell.counts[l]} ${LEVELS[l]}`)
+                            .join(", ")}
+                        </small>
+                      </div>
+                      {assign && students > 0 && (
+                        <AssignButton
+                          {...assign}
+                          preset={{ skillId: cell.id, name: cell.name }}
+                          label="Assign it"
+                          tone="ghost"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <p className={s.legend}>
+                      {LEVELS.map((l, n) => (
+                        <span key={l}>
+                          <i data-level={n} />
+                          {l}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

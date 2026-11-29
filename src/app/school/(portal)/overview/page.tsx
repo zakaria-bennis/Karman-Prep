@@ -7,10 +7,11 @@ import Link from "next/link";
 import { requireSchoolAdmin, visibleClasses } from "@/lib/school/access";
 import { examMonths, weeklySeries } from "@/lib/school/insights";
 import { loadClasses } from "@/lib/school/roster";
-import { loadMembers } from "@/lib/school/teachers";
 import { Bars } from "../../_portal/Chart";
-import { Bar, Chevron, Empty, Head, Stat } from "../../_portal/bits";
+import { BigRing } from "../../_portal/BigRing";
+import { Bar, Chevron, Empty, Head } from "../../_portal/bits";
 import { short, today } from "../../_portal/dates";
+import { SchoolIcon } from "../../_portal/icons";
 import s from "../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "School" };
@@ -21,7 +22,7 @@ const MONTH = (m: string) =>
 export default async function OverviewPage() {
   const ctx = await requireSchoolAdmin();
   const now = new Date();
-  const [classes, members] = await Promise.all([visibleClasses(ctx), loadMembers(ctx.school.id)]);
+  const classes = await visibleClasses(ctx);
   const read = await loadClasses(ctx.school.id, classes, now);
   const people = new Map(
     read.classes.flatMap((v) => v.students.map((p) => [p.userId, p] as const))
@@ -37,7 +38,6 @@ export default async function OverviewPage() {
     )
   );
   const day = today(now);
-  const teachers = members.filter((m) => m.role === "teacher").length;
 
   return (
     <div className={s.page}>
@@ -46,68 +46,48 @@ export default async function OverviewPage() {
         actions={
           <>
             <Link className={s.ghost} href="/school/teachers">
+              <SchoolIcon name="teachers" size={20} />
               Teachers
             </Link>
             <Link className={s.ghost} href="/school/billing">
+              <SchoolIcon name="billing" size={20} />
               Billing
             </Link>
           </>
         }
       />
-      <section className={`${s.glass} ${s.roomy}`}>
-        <div className={s.glance}>
-          <Stat
-            value={all.length}
-            label={all.length === 1 ? "Student with a seat" : "Students with a seat"}
-          />
-          <Stat
-            value={all.length ? Math.round((active / all.length) * 100) : 0}
-            unit="%"
-            label="Practiced this week"
-          />
-          <Stat
-            value={weeks[weeks.length - 1].answered.toLocaleString("en-US")}
-            label="Questions this week"
-          />
-          <Stat value={classes.length} label={classes.length === 1 ? "Class" : "Classes"} />
-          <Stat value={members.length} label={teachers === members.length ? "Teachers" : "Staff"} />
-        </div>
-      </section>
-
-      <div className={`${s.cols} ${s.even}`}>
-        <section className={s.glass}>
-          <h2>Students practicing</h2>
+      <div className={s.trio}>
+        <section className={`${s.glass} ${s.module}`}>
+          <h2>Practiced</h2>
+          <BigRing value={active} of={all.length} label="students this week" />
+        </section>
+        <section className={`${s.glass} ${s.module}`}>
+          <h2>By week</h2>
           {all.length ? (
             <Bars
               label="Students who practiced, each week for eight weeks"
               points={weeks.map((w) => ({ key: w.start, label: short(w.start), value: w.active }))}
             />
           ) : (
-            <Empty art="chart" title="No students yet">
-              Each week&apos;s count of students who practiced shows here.
-            </Empty>
+            <Empty art="chart" title="No students yet" />
           )}
         </section>
-        <section className={s.glass}>
-          <h2>Full-length scores</h2>
+        <section className={`${s.glass} ${s.module}`}>
+          <h2>Scores</h2>
           {months.length ? (
-            <Bars
-              label="Average full-length practice score by month"
-              points={months
-                .slice(-8)
-                .map((m) => ({ key: m.month, label: MONTH(m.month), value: m.average }))}
-            />
+            <>
+              <Bars
+                label="Average full-length practice score by month"
+                points={months
+                  .slice(-6)
+                  .map((m) => ({ key: m.month, label: MONTH(m.month), value: m.average }))}
+              />
+              <p className={s.note}>Karman practice tests, not official scores.</p>
+            </>
           ) : (
-            <Empty art="chart" title="No full-length tests yet">
-              The average score of every finished full-length practice test shows here, month by
-              month.
+            <Empty art="chart" title="No tests yet">
+              Full-length practice scores show here by month.
             </Empty>
-          )}
-          {months.length > 0 && (
-            <p className={s.note}>
-              Average of {months.reduce((n, m) => n + m.exams, 0)} finished practice tests. Karman
-              practice tests, not official scores.
-            </p>
           )}
         </section>
       </div>
