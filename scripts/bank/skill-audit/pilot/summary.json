@@ -1,0 +1,685 @@
+{
+  "sampled": 1080,
+  "missing_verdicts": 0,
+  "invalid_skill_ids": 0,
+  "moved": 57,
+  "moved_pct": 5.3,
+  "moved_high": 13,
+  "moved_medium": 42,
+  "moved_low": 2,
+  "low_confidence_all": 7,
+  "rw": {
+    "sampled": 510,
+    "moved": 11
+  },
+  "math": {
+    "sampled": 570,
+    "moved": 46
+  },
+  "by_pool": {
+    "practice": {
+      "sampled": 767,
+      "moved": 46
+    },
+    "test": {
+      "sampled": 293,
+      "moved": 10
+    },
+    "tryout": {
+      "sampled": 20,
+      "moved": 1
+    }
+  },
+  "per_skill": {
+    "m-rational-expressions": {
+      "name": "Operations with rational expressions",
+      "sampled": 15,
+      "moved": 10,
+      "low": 2,
+      "moved_pct": 66.7
+    },
+    "m-solving-linear-equations": {
+      "name": "Linear equations in one variable",
+      "sampled": 15,
+      "moved": 6,
+      "low": 0,
+      "moved_pct": 40
+    },
+    "m-slope-and-rate-of-change": {
+      "name": "Slope and rate of change",
+      "sampled": 15,
+      "moved": 4,
+      "low": 0,
+      "moved_pct": 26.7
+    },
+    "m-equations-from-words": {
+      "name": "Linear equation word problems",
+      "sampled": 15,
+      "moved": 3,
+      "low": 0,
+      "moved_pct": 20
+    },
+    "m-mean-median-and-spread": {
+      "name": "Center and spread of data",
+      "sampled": 15,
+      "moved": 3,
+      "low": 0,
+      "moved_pct": 20
+    },
+    "m-polynomials": {
+      "name": "Polynomial functions and graphs",
+      "sampled": 15,
+      "moved": 3,
+      "low": 0,
+      "moved_pct": 20
+    },
+    "m-nonlinear-systems": {
+      "name": "Linear and quadratic systems",
+      "sampled": 15,
+      "moved": 2,
+      "low": 0,
+      "moved_pct": 13.3
+    },
+    "m-ratios-and-proportions": {
+      "name": "Ratios, rates, and proportions",
+      "sampled": 15,
+      "moved": 2,
+      "low": 0,
+      "moved_pct": 13.3
+    },
+    "m-scatterplots": {
+      "name": "Scatterplots",
+      "sampled": 15,
+      "moved": 2,
+      "low": 0,
+      "moved_pct": 13.3
+    },
+    "rw-colons-and-dashes": {
+      "name": "Colons and dashes",
+      "sampled": 15,
+      "moved": 2,
+      "low": 0,
+      "moved_pct": 13.3
+    },
+    "rw-linking-clauses": {
+      "name": "Linking clauses",
+      "sampled": 15,
+      "moved": 2,
+      "low": 2,
+      "moved_pct": 13.3
+    },
+    "m-area-and-perimeter": {
+      "name": "Area and perimeter",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-functions-and-transformations": {
+      "name": "Functions and transformations",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-graphs-of-lines": {
+      "name": "Graphs of linear equations",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-linear-functions": {
+      "name": "Linear functions",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-parallel-and-perpendicular-lines": {
+      "name": "Parallel and perpendicular lines",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-radical-and-rational-equations": {
+      "name": "Radical and rational equations",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-right-triangles": {
+      "name": "Right triangles",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-solving-quadratics": {
+      "name": "Solving quadratic equations",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-solving-systems": {
+      "name": "Systems of linear equations",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-triangles": {
+      "name": "Triangles",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-trigonometric-ratios": {
+      "name": "Right triangle trigonometry",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "rw-advanced-vocabulary": {
+      "name": "Words in context: advanced vocabulary",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "rw-inferring-from-findings": {
+      "name": "Inferences: research findings",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "rw-key-details": {
+      "name": "Supporting details",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "rw-lists-and-series": {
+      "name": "Items in a series",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "rw-sentence-boundaries": {
+      "name": "Boundaries: sentences",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "rw-transitions-adding-on": {
+      "name": "Transitions: addition",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "rw-unneeded-punctuation": {
+      "name": "Unnecessary punctuation",
+      "sampled": 15,
+      "moved": 1,
+      "low": 0,
+      "moved_pct": 6.7
+    },
+    "m-circle-equations": {
+      "name": "Circle equations",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-circles": {
+      "name": "Circle theorems",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-expanding-and-factoring": {
+      "name": "Factoring and expanding expressions",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-exponential-functions": {
+      "name": "Exponential functions",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-exponents-and-radicals": {
+      "name": "Radicals and rational exponents",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-graphs-of-quadratics": {
+      "name": "Quadratic graphs",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-linear-inequalities": {
+      "name": "Linear inequalities",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-lines-and-angles": {
+      "name": "Lines and angles",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-number-of-solutions": {
+      "name": "Number of solutions to a linear equation",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-percentages": {
+      "name": "Percentages",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-probability": {
+      "name": "Probability",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-radians": {
+      "name": "Radians",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-reading-data-displays": {
+      "name": "Data representations",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-samples-and-margin-of-error": {
+      "name": "Samples and margin of error",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-studies-and-experiments": {
+      "name": "Evaluating statistical claims",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-systems-in-context": {
+      "name": "Systems of linear equations word problems",
+      "sampled": 15,
+      "moved": 0,
+      "low": 1,
+      "moved_pct": 0
+    },
+    "m-units-and-conversions": {
+      "name": "Unit conversion",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "m-volume-and-surface-area": {
+      "name": "Volume and surface area",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-comparing-two-texts": {
+      "name": "Cross-text connections: comparing",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-completing-an-argument": {
+      "name": "Inferences: completing an argument",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-essential-and-extra-details": {
+      "name": "Nonessential elements",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-evidence-from-a-text": {
+      "name": "Textual evidence: quotations",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-evidence-from-research": {
+      "name": "Textual evidence: research",
+      "sampled": 15,
+      "moved": 0,
+      "low": 1,
+      "moved_pct": 0
+    },
+    "rw-function-of-a-sentence": {
+      "name": "Function of a sentence",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-main-idea": {
+      "name": "Central ideas",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-main-purpose": {
+      "name": "Purpose of a text",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-meaning-in-context": {
+      "name": "Words in context: meaning of a word",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-modifier-placement": {
+      "name": "Subject-modifier placement",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-notes-presenting-a-study": {
+      "name": "Rhetorical synthesis: presenting a study",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-notes-similarities-and-differences": {
+      "name": "Rhetorical synthesis: similarities and differences",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-notes-writing-for-a-goal": {
+      "name": "Rhetorical synthesis: meeting a goal",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-plurals-and-possessives": {
+      "name": "Plurals and possessives",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-precise-word-choice": {
+      "name": "Words in context: precise word",
+      "sampled": 15,
+      "moved": 0,
+      "low": 1,
+      "moved_pct": 0
+    },
+    "rw-pronoun-agreement": {
+      "name": "Pronoun-antecedent agreement",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-reading-graphs": {
+      "name": "Quantitative evidence: graphs",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-reading-tables": {
+      "name": "Quantitative evidence: tables",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-responding-across-texts": {
+      "name": "Cross-text connections: responding",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-subject-verb-agreement": {
+      "name": "Subject-verb agreement",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-text-structure": {
+      "name": "Text structure",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-transitions-cause-and-sequence": {
+      "name": "Transitions: cause and sequence",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-transitions-contrast": {
+      "name": "Transitions: contrast",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-verb-forms": {
+      "name": "Verb forms",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    },
+    "rw-verb-tense": {
+      "name": "Verb tense",
+      "sampled": 15,
+      "moved": 0,
+      "low": 0,
+      "moved_pct": 0
+    }
+  },
+  "top_moves": [
+    {
+      "move": "m-solving-linear-equations -> m-equations-from-words",
+      "n": 6
+    },
+    {
+      "move": "m-rational-expressions -> m-radical-and-rational-equations",
+      "n": 4
+    },
+    {
+      "move": "m-slope-and-rate-of-change -> m-linear-functions",
+      "n": 4
+    },
+    {
+      "move": "m-mean-median-and-spread -> m-reading-data-displays",
+      "n": 3
+    },
+    {
+      "move": "m-rational-expressions -> m-functions-and-transformations",
+      "n": 3
+    },
+    {
+      "move": "m-equations-from-words -> m-linear-functions",
+      "n": 2
+    },
+    {
+      "move": "m-nonlinear-systems -> m-graphs-of-quadratics",
+      "n": 2
+    },
+    {
+      "move": "m-polynomials -> m-functions-and-transformations",
+      "n": 2
+    },
+    {
+      "move": "m-rational-expressions -> m-solving-linear-equations",
+      "n": 2
+    },
+    {
+      "move": "m-scatterplots -> m-equations-from-words",
+      "n": 2
+    },
+    {
+      "move": "rw-colons-and-dashes -> rw-essential-and-extra-details",
+      "n": 2
+    },
+    {
+      "move": "m-area-and-perimeter -> m-right-triangles",
+      "n": 1
+    },
+    {
+      "move": "m-equations-from-words -> m-percentages",
+      "n": 1
+    },
+    {
+      "move": "m-functions-and-transformations -> m-graphs-of-quadratics",
+      "n": 1
+    },
+    {
+      "move": "m-graphs-of-lines -> m-linear-functions",
+      "n": 1
+    },
+    {
+      "move": "m-linear-functions -> m-graphs-of-lines",
+      "n": 1
+    },
+    {
+      "move": "m-parallel-and-perpendicular-lines -> m-circles",
+      "n": 1
+    },
+    {
+      "move": "m-polynomials -> m-expanding-and-factoring",
+      "n": 1
+    },
+    {
+      "move": "m-radical-and-rational-equations -> m-functions-and-transformations",
+      "n": 1
+    },
+    {
+      "move": "m-rational-expressions -> m-exponents-and-radicals",
+      "n": 1
+    },
+    {
+      "move": "m-ratios-and-proportions -> m-equations-from-words",
+      "n": 1
+    },
+    {
+      "move": "m-ratios-and-proportions -> m-units-and-conversions",
+      "n": 1
+    },
+    {
+      "move": "m-right-triangles -> m-circles",
+      "n": 1
+    },
+    {
+      "move": "m-solving-quadratics -> m-graphs-of-quadratics",
+      "n": 1
+    },
+    {
+      "move": "m-solving-systems -> m-graphs-of-lines",
+      "n": 1
+    },
+    {
+      "move": "m-triangles -> m-area-and-perimeter",
+      "n": 1
+    },
+    {
+      "move": "m-trigonometric-ratios -> m-radians",
+      "n": 1
+    },
+    {
+      "move": "rw-advanced-vocabulary -> rw-precise-word-choice",
+      "n": 1
+    },
+    {
+      "move": "rw-inferring-from-findings -> rw-completing-an-argument",
+      "n": 1
+    },
+    {
+      "move": "rw-key-details -> rw-inferring-from-findings",
+      "n": 1
+    },
+    {
+      "move": "rw-linking-clauses -> rw-sentence-boundaries",
+      "n": 1
+    },
+    {
+      "move": "rw-linking-clauses -> rw-colons-and-dashes",
+      "n": 1
+    },
+    {
+      "move": "rw-lists-and-series -> rw-essential-and-extra-details",
+      "n": 1
+    },
+    {
+      "move": "rw-sentence-boundaries -> rw-colons-and-dashes",
+      "n": 1
+    },
+    {
+      "move": "rw-transitions-adding-on -> rw-transitions-contrast",
+      "n": 1
+    },
+    {
+      "move": "rw-unneeded-punctuation -> rw-essential-and-extra-details",
+      "n": 1
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{"id":"8fa2997c-9fab-47d9-8bf5-637c1cc5ced6","skill":"m-area-and-perimeter","confidence":"medium","reason":"The deciding step is knowing a rectangle’s perimeter is 2l + 2w, a geometry fact."}
+{"id":"dfa252ce-d8fa-4ecf-94d7-3f779fd65fe9","skill":"m-exponential-functions","confidence":"high","reason":"f(x) = 5^x + b is an exponential function."}
+{"id":"cb20f013-83dc-4481-ac57-fbc0b3229bb5","skill":"m-exponents-and-radicals","confidence":"medium","reason":"Solving for b means taking a square root, not a linear step."}
+{"id":"acd9bcc6-8f68-42a6-9318-fed4784f1242","skill":"m-exponents-and-radicals","confidence":"medium","reason":"The only idea needed is that x^-1 means 1/x, an exponent rule."}
+{"id":"5f66d872-a141-4ed4-ae5a-f54ec5135289","skill":"m-functions-and-transformations","confidence":"medium","reason":"An area function y = 64w·w is quadratic, not a linear word problem."}
+{"id":"026e1e70-5e05-4ee4-b366-0c7d36c800a6","skill":"m-graphs-of-lines","confidence":"medium","reason":"The deciding step is reading the line’s slope and intercept signs from the graph."}
+{"id":"4233bfbc-95e1-4cd7-9c75-82d520b18f95","skill":"m-graphs-of-lines","confidence":"medium","reason":"The deciding step is reading the line’s slope and intercept signs from the graph."}
+{"id":"a7333bd9-94f7-48a2-ae7f-5eafe8271dd2","skill":"m-polynomials","confidence":"medium","reason":"A degree-3 factored equation: zeros and factors of a polynomial."}
+{"id":"fddc6226-1472-4997-96e9-18f132eb1134","skill":"m-radical-and-rational-equations","confidence":"medium","reason":"Solving for d with d in a denominator is a rational equation."}
+{"id":"b8135685-8289-44d7-b819-86f05028c51f","skill":"m-radical-and-rational-equations","confidence":"medium","reason":"Solving for y with y in denominators is a rational equation."}
+{"id":"1d0bd222-0405-429d-8253-da062306c367","skill":"m-radical-and-rational-equations","confidence":"medium","reason":"Solving for q with q in a denominator is a rational equation."}
+{"id":"94ca80c2-e910-46ea-a373-0f95380fe528","skill":"m-volume-and-surface-area","confidence":"medium","reason":"The deciding step is knowing what each term of a prism’s surface area formula stands for."}
+{"id":"d57af25c-de5c-45cb-9354-bb37eca3b154","skill":"rw-inferring-from-findings","confidence":"medium","reason":"The text reports a study and the blank says what researchers assumed from its result, so it stays in Inferences: research findings."}
+{"id":"2738013b-bc06-485d-ac89-a1872326ccba","skill":"rw-linking-clauses","confidence":"high","reason":"The right answer attaches an -ing phrase to the main clause with a comma: that is linking a phrase to a clause, not joining two sentences."}
+{"id":"8becedb9-6355-4119-8cf8-96f598fef352","skill":"rw-notes-presenting-a-study","confidence":"medium","reason":"Placing a study finding in the context of a review is presenting a study."}
+{"id":"533d01de-5aba-4e00-9966-d61cd201dec2","skill":"rw-notes-presenting-a-study","confidence":"medium","reason":"Explaining how participants performed is presenting a study finding."}
+{"id":"d48f3230-1f4a-4d96-8b43-f101c8c0b810","skill":"rw-notes-presenting-a-study","confidence":"high","reason":"Emphasizing a study objective is presenting its aim, which the definition puts in presenting a study."}
+{"id":"1455a444-6a15-4fdd-8c16-093194279061","skill":"rw-plurals-and-possessives","confidence":"medium","reason":"Two of the three wrong choices fail on the apostrophe (they’re, it’s), so Plurals and possessives is the separating rule."}
+{"id":"a38476d9-8e6c-4e24-9aea-a0ae5fc43755","skill":"rw-plurals-and-possessives","confidence":"medium","reason":"Two of the three wrong choices fail on the apostrophe (they’re, it’s), so Plurals and possessives is the separating rule."}
+{"id":"13ceb8f4-ea2f-4673-a20b-8d1b48e015cd","skill":"rw-precise-word-choice","confidence":"low","reason":"Tentative is a word most tenth graders know, so this stays an everyday precise-word question."}
+{"id":"e446c3a2-2a96-453c-b29c-f9ab386b063d","skill":"rw-responding-across-texts","confidence":"medium","reason":"What Text 2’s author would say about a specific claim in Text 1 is a response question, even when worded as agree."}
+{"id":"417de622-1948-491c-aac7-e722312d22f1","skill":"rw-responding-across-texts","confidence":"medium","reason":"What Text 2’s author would say about specific findings in Text 1 is a response question, even when worded as agree."}
+{"id":"83518ae1-50a1-4d24-a3c6-4a015a182b51","skill":"m-graphs-of-quadratics","confidence":"medium","reason":"A horizontal line touching the parabola once sits at the vertex: the maximum value decides it."}

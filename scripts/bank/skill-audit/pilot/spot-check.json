@@ -1,0 +1,492 @@
+[
+  {
+    "id": "af3a0a6d-772f-4c16-9853-475118b128e6",
+    "mine": "rw-inferring-from-findings",
+    "my_confidence": "high",
+    "reader": "rw-inferring-from-findings",
+    "current": "rw-inferring-from-findings"
+  },
+  {
+    "id": "53d19b27-d97e-4467-91fc-282facddd291",
+    "mine": "rw-reading-tables",
+    "my_confidence": "high",
+    "reader": "rw-reading-tables",
+    "current": "rw-reading-tables"
+  },
+  {
+    "id": "4c7efb6a-92d2-46db-84cc-38a0095cf606",
+    "mine": "rw-sentence-boundaries",
+    "my_confidence": "high",
+    "reader": "rw-sentence-boundaries",
+    "current": "rw-linking-clauses"
+  },
+  {
+    "id": "4696a560-127f-4d89-b708-a251908e8099",
+    "mine": "rw-function-of-a-sentence",
+    "my_confidence": "high",
+    "reader": "rw-function-of-a-sentence",
+    "current": "rw-function-of-a-sentence"
+  },
+  {
+    "id": "70bae251-6852-426f-974f-ae35fd7d6b39",
+    "mine": "rw-pronoun-agreement",
+    "my_confidence": "high",
+    "reader": "rw-pronoun-agreement",
+    "current": "rw-pronoun-agreement"
+  },
+  {
+    "id": "6dda6e71-41f7-4f46-96ce-7115bb10997b",
+    "mine": "rw-sentence-boundaries",
+    "my_confidence": "high",
+    "reader": "rw-sentence-boundaries",
+    "current": "rw-sentence-boundaries"
+  },
+  {
+    "id": "4af0e2d3-f166-4501-babc-392f66a6903a",
+    "mine": "rw-function-of-a-sentence",
+    "my_confidence": "high",
+    "reader": "rw-function-of-a-sentence",
+    "current": "rw-function-of-a-sentence"
+  },
+  {
+    "id": "2725c23a-d12e-40cd-b652-5ea8d77e7cc3",
+    "mine": "rw-pronoun-agreement",
+    "my_confidence": "high",
+    "reader": "rw-pronoun-agreement",
+    "current": "rw-pronoun-agreement"
+  },
+  {
+    "id": "45e544ef-89ab-447a-b4b6-5fc424087941",
+    "mine": "rw-reading-graphs",
+    "my_confidence": "high",
+    "reader": "rw-reading-graphs",
+    "current": "rw-reading-graphs"
+  },
+  {
+    "id": "df80b905-676f-4dc6-a569-6a0f959ccfd7",
+    "mine": "rw-function-of-a-sentence",
+    "my_confidence": "high",
+    "reader": "rw-function-of-a-sentence",
+    "current": "rw-function-of-a-sentence"
+  },
+  {
+    "id": "618befa0-ef80-4ae8-8176-c22d9170f2fc",
+    "mine": "rw-sentence-boundaries",
+    "my_confidence": "high",
+    "reader": "rw-sentence-boundaries",
+    "current": "rw-sentence-boundaries"
+  },
+  {
+    "id": "bf4b5c57-4712-4e25-ab22-297e315748a4",
+    "mine": "rw-transitions-cause-and-sequence",
+    "my_confidence": "low",
+    "reader": "rw-transitions-adding-on",
+    "current": "rw-transitions-adding-on"
+  },
+  {
+    "id": "56146b46-584a-4ea9-a27c-9b57caed1a09",
+    "mine": "rw-notes-writing-for-a-goal",
+    "my_confidence": "high",
+    "reader": "rw-notes-writing-for-a-goal",
+    "current": "rw-notes-writing-for-a-goal"
+  },
+  {
+    "id": "556a8787-9a57-4e74-9936-2805f767e381",
+    "mine": "rw-notes-similarities-and-differences",
+    "my_confidence": "high",
+    "reader": "rw-notes-similarities-and-differences",
+    "current": "rw-notes-similarities-and-differences"
+  },
+  {
+    "id": "08506c77-b179-4f5d-b716-7f363d9ab774",
+    "mine": "rw-pronoun-agreement",
+    "my_confidence": "high",
+    "reader": "rw-pronoun-agreement",
+    "current": "rw-pronoun-agreement"
+  },
+  {
+    "id": "ca1156ca-265c-4e64-b687-7e30556ddd4d",
+    "mine": "rw-transitions-contrast",
+    "my_confidence": "high",
+    "reader": "rw-transitions-contrast",
+    "current": "rw-transitions-contrast"
+  },
+  {
+    "id": "efeeec3d-8b99-4c92-ac09-8c013204a9ed",
+    "mine": "rw-comparing-two-texts",
+    "my_confidence": "high",
+    "reader": "rw-comparing-two-texts",
+    "current": "rw-comparing-two-texts"
+  },
+  {
+    "id": "ce45e4e6-9dc7-4137-801d-b57b32e5118b",
+    "mine": "rw-completing-an-argument",
+    "my_confidence": "medium",
+    "reader": "rw-completing-an-argument",
+    "current": "rw-inferring-from-findings"
+  },
+  {
+    "id": "9ca61b30-eca6-4c0c-bf80-f2ed418b7f8e",
+    "mine": "rw-transitions-cause-and-sequence",
+    "my_confidence": "high",
+    "reader": "rw-transitions-cause-and-sequence",
+    "current": "rw-transitions-cause-and-sequence"
+  },
+  {
+    "id": "06a72140-7b02-4bc0-b955-9d2d7515e20c",
+    "mine": "rw-notes-presenting-a-study",
+    "my_confidence": "high",
+    "reader": "rw-notes-presenting-a-study",
+    "current": "rw-notes-presenting-a-study"
+  },
+  {
+    "id": "94ffeeb3-ae8a-4b23-8675-a658c9e1a06f",
+    "mine": "rw-precise-word-choice",
+    "my_confidence": "low",
+    "reader": "rw-precise-word-choice",
+    "current": "rw-precise-word-choice"
+  },
+  {
+    "id": "79b57c3e-4fbd-4bbf-b166-32de09d5a5f4",
+    "mine": "rw-main-idea",
+    "my_confidence": "high",
+    "reader": "rw-main-idea",
+    "current": "rw-main-idea"
+  },
+  {
+    "id": "adf9573a-1dda-4e73-a91d-432d23123467",
+    "mine": "rw-evidence-from-research",
+    "my_confidence": "high",
+    "reader": "rw-evidence-from-research",
+    "current": "rw-evidence-from-research"
+  },
+  {
+    "id": "a86a29e2-3c97-4dc0-bff1-8678a6530f53",
+    "mine": "rw-evidence-from-research",
+    "my_confidence": "high",
+    "reader": "rw-evidence-from-research",
+    "current": "rw-evidence-from-research"
+  },
+  {
+    "id": "4ed1c050-4dd9-41cd-bc79-8e893769ce3c",
+    "mine": "rw-evidence-from-research",
+    "my_confidence": "high",
+    "reader": "rw-evidence-from-research",
+    "current": "rw-evidence-from-research"
+  },
+  {
+    "id": "d9c6de2c-e383-4107-adba-53e8e3c1bf6e",
+    "mine": "rw-notes-similarities-and-differences",
+    "my_confidence": "high",
+    "reader": "rw-notes-similarities-and-differences",
+    "current": "rw-notes-similarities-and-differences"
+  },
+  {
+    "id": "642f99fa-8654-4459-a2db-73d2fbff9f34",
+    "mine": "rw-verb-forms",
+    "my_confidence": "medium",
+    "reader": "rw-verb-forms",
+    "current": "rw-verb-forms"
+  },
+  {
+    "id": "b98a512e-852b-4345-bfb4-c0b031c4540a",
+    "mine": "rw-main-idea",
+    "my_confidence": "high",
+    "reader": "rw-main-idea",
+    "current": "rw-main-idea"
+  },
+  {
+    "id": "92137eac-378a-4310-bfc9-144fd5b1b8ca",
+    "mine": "rw-comparing-two-texts",
+    "my_confidence": "high",
+    "reader": "rw-comparing-two-texts",
+    "current": "rw-comparing-two-texts"
+  },
+  {
+    "id": "2fa3bc3c-fadb-4a55-8ced-831e76ab288c",
+    "mine": "rw-plurals-and-possessives",
+    "my_confidence": "high",
+    "reader": "rw-plurals-and-possessives",
+    "current": "rw-plurals-and-possessives"
+  },
+  {
+    "id": "896611d9-609d-4d3f-aaab-4887f721f9d5",
+    "mine": "rw-verb-forms",
+    "my_confidence": "high",
+    "reader": "rw-verb-forms",
+    "current": "rw-verb-forms"
+  },
+  {
+    "id": "731769c3-e13a-4038-b8cf-c07e92e887d9",
+    "mine": "rw-verb-forms",
+    "my_confidence": "high",
+    "reader": "rw-verb-forms",
+    "current": "rw-verb-forms"
+  },
+  {
+    "id": "585fe4f8-e05a-4ce4-882e-8e3798052673",
+    "mine": "rw-transitions-cause-and-sequence",
+    "my_confidence": "high",
+    "reader": "rw-transitions-cause-and-sequence",
+    "current": "rw-transitions-cause-and-sequence"
+  },
+  {
+    "id": "367b748f-d325-4792-a69d-2a655e4b49d0",
+    "mine": "rw-reading-graphs",
+    "my_confidence": "high",
+    "reader": "rw-reading-graphs",
+    "current": "rw-reading-graphs"
+  },
+  {
+    "id": "1fbc5176-5e11-47e4-b645-56bfd23e9b53",
+    "mine": "rw-verb-tense",
+    "my_confidence": "high",
+    "reader": "rw-verb-tense",
+    "current": "rw-verb-tense"
+  },
+  {
+    "id": "62eee15b-638f-4623-9005-e8615fbac812",
+    "mine": "m-triangles",
+    "my_confidence": "high",
+    "reader": "m-triangles",
+    "current": "m-triangles"
+  },
+  {
+    "id": "57b94d7f-4da8-4f82-85aa-7e0f4d5fbf78",
+    "mine": "m-exponents-and-radicals",
+    "my_confidence": "high",
+    "reader": "m-exponents-and-radicals",
+    "current": "m-exponents-and-radicals"
+  },
+  {
+    "id": "10d1d984-6704-44e2-b2e3-9a6c6c024d8b",
+    "mine": "m-lines-and-angles",
+    "my_confidence": "high",
+    "reader": "m-lines-and-angles",
+    "current": "m-lines-and-angles"
+  },
+  {
+    "id": "2bf141d2-f936-40f6-867b-53fe82f78a04",
+    "mine": "m-lines-and-angles",
+    "my_confidence": "medium",
+    "reader": "m-lines-and-angles",
+    "current": "m-lines-and-angles"
+  },
+  {
+    "id": "37ab5da3-9424-453a-8b82-972520bce2e9",
+    "mine": "m-percentages",
+    "my_confidence": "high",
+    "reader": "m-percentages",
+    "current": "m-percentages"
+  },
+  {
+    "id": "5dcbb2a6-b087-4faf-937e-b6f9e8a19374",
+    "mine": "m-number-of-solutions",
+    "my_confidence": "high",
+    "reader": "m-number-of-solutions",
+    "current": "m-number-of-solutions"
+  },
+  {
+    "id": "b00c27c0-afa8-4793-9150-f0f61fd5f29f",
+    "mine": "m-functions-and-transformations",
+    "my_confidence": "medium",
+    "reader": "m-functions-and-transformations",
+    "current": "m-functions-and-transformations"
+  },
+  {
+    "id": "ef307a5c-8fbc-4155-ba44-b8e31b6ead0d",
+    "mine": "m-equations-from-words",
+    "my_confidence": "high",
+    "reader": "m-equations-from-words",
+    "current": "m-equations-from-words"
+  },
+  {
+    "id": "c443b7c1-777a-46a5-962c-8ff10490fe31",
+    "mine": "m-solving-systems",
+    "my_confidence": "high",
+    "reader": "m-solving-systems",
+    "current": "m-solving-systems"
+  },
+  {
+    "id": "4b0453ec-b469-49a8-89b4-db44fcfe9acc",
+    "mine": "m-triangles",
+    "my_confidence": "high",
+    "reader": "m-triangles",
+    "current": "m-triangles"
+  },
+  {
+    "id": "f18ecb6a-6eac-40fd-8110-f93a4a9f80b0",
+    "mine": "m-lines-and-angles",
+    "my_confidence": "high",
+    "reader": "m-lines-and-angles",
+    "current": "m-lines-and-angles"
+  },
+  {
+    "id": "7d3c41e9-5717-47d4-ac44-57bd565dcb2b",
+    "mine": "m-linear-inequalities",
+    "my_confidence": "high",
+    "reader": "m-linear-inequalities",
+    "current": "m-linear-inequalities"
+  },
+  {
+    "id": "f49bcd6a-b5ca-451b-90d2-d492ab23a4f8",
+    "mine": "m-systems-in-context",
+    "my_confidence": "high",
+    "reader": "m-systems-in-context",
+    "current": "m-systems-in-context"
+  },
+  {
+    "id": "45c901d2-7b2f-4877-935e-43cb8ae61543",
+    "mine": "m-probability",
+    "my_confidence": "high",
+    "reader": "m-probability",
+    "current": "m-probability"
+  },
+  {
+    "id": "7ffc1886-de9d-4fe8-b4c0-3ce5cc1f4e1d",
+    "mine": "m-volume-and-surface-area",
+    "my_confidence": "high",
+    "reader": "m-volume-and-surface-area",
+    "current": "m-volume-and-surface-area"
+  },
+  {
+    "id": "b1be2274-e003-4f7e-93e4-6be029678e3f",
+    "mine": "m-solving-quadratics",
+    "my_confidence": "high",
+    "reader": "m-solving-quadratics",
+    "current": "m-solving-quadratics"
+  },
+  {
+    "id": "8a74eb27-04dc-45f3-8721-646df4f16051",
+    "mine": "m-probability",
+    "my_confidence": "high",
+    "reader": "m-probability",
+    "current": "m-probability"
+  },
+  {
+    "id": "0f8eb2e8-b601-4ed7-b321-f779e80c05d3",
+    "mine": "m-linear-inequalities",
+    "my_confidence": "high",
+    "reader": "m-linear-inequalities",
+    "current": "m-linear-inequalities"
+  },
+  {
+    "id": "56f478bf-5f4a-40bd-b190-a0af68484fc0",
+    "mine": "m-number-of-solutions",
+    "my_confidence": "high",
+    "reader": "m-number-of-solutions",
+    "current": "m-number-of-solutions"
+  },
+  {
+    "id": "e2a80406-88d1-452e-8c84-fd2d9dc94065",
+    "mine": "m-polynomials",
+    "my_confidence": "high",
+    "reader": "m-polynomials",
+    "current": "m-polynomials"
+  },
+  {
+    "id": "839df634-581d-463c-9055-aa6cb5ba884b",
+    "mine": "m-functions-and-transformations",
+    "my_confidence": "medium",
+    "reader": "m-functions-and-transformations",
+    "current": "m-radical-and-rational-equations"
+  },
+  {
+    "id": "c92d68f2-7638-49cc-ab13-0daa34193cc8",
+    "mine": "m-radical-and-rational-equations",
+    "my_confidence": "medium",
+    "reader": "m-radical-and-rational-equations",
+    "current": "m-radical-and-rational-equations"
+  },
+  {
+    "id": "f9add60a-afd7-4281-a1a6-822d376b8925",
+    "mine": "m-linear-inequalities",
+    "my_confidence": "high",
+    "reader": "m-linear-inequalities",
+    "current": "m-linear-inequalities"
+  },
+  {
+    "id": "acd9bcc6-8f68-42a6-9318-fed4784f1242",
+    "mine": "m-exponents-and-radicals",
+    "my_confidence": "medium",
+    "reader": "m-functions-and-transformations",
+    "current": "m-exponents-and-radicals"
+  },
+  {
+    "id": "b816e6ce-27a9-4217-88e5-7952cf85c6f4",
+    "mine": "m-studies-and-experiments",
+    "my_confidence": "high",
+    "reader": "m-studies-and-experiments",
+    "current": "m-studies-and-experiments"
+  },
+  {
+    "id": "92f0f827-2a23-491f-bddb-09ba9f06d0c8",
+    "mine": "m-reading-data-displays",
+    "my_confidence": "high",
+    "reader": "m-reading-data-displays",
+    "current": "m-reading-data-displays"
+  },
+  {
+    "id": "15f56bd9-2d5c-4e91-9813-2439f5a56593",
+    "mine": "m-circle-equations",
+    "my_confidence": "high",
+    "reader": "m-circle-equations",
+    "current": "m-circle-equations"
+  },
+  {
+    "id": "d6d93125-a26e-4f28-a24f-d3d2422ea35c",
+    "mine": "m-exponential-functions",
+    "my_confidence": "high",
+    "reader": "m-exponential-functions",
+    "current": "m-exponential-functions"
+  },
+  {
+    "id": "e39ca631-78cf-4757-88b2-994f9ce6f1e4",
+    "mine": "m-reading-data-displays",
+    "my_confidence": "high",
+    "reader": "m-reading-data-displays",
+    "current": "m-reading-data-displays"
+  },
+  {
+    "id": "9d779e66-2797-4f6b-b8d0-cd0a3b2f24ec",
+    "mine": "m-circle-equations",
+    "my_confidence": "high",
+    "reader": "m-circle-equations",
+    "current": "m-circle-equations"
+  },
+  {
+    "id": "e85a3541-c031-4273-b7ff-e35fe06135b8",
+    "mine": "m-graphs-of-quadratics",
+    "my_confidence": "medium",
+    "reader": "m-graphs-of-quadratics",
+    "current": "m-graphs-of-quadratics"
+  },
+  {
+    "id": "fb50896e-b55d-425b-9638-11c7f15cfe84",
+    "mine": "m-right-triangles",
+    "my_confidence": "high",
+    "reader": "m-right-triangles",
+    "current": "m-right-triangles"
+  },
+  {
+    "id": "83518ae1-50a1-4d24-a3c6-4a015a182b51",
+    "mine": "m-nonlinear-systems",
+    "my_confidence": "medium",
+    "reader": "m-nonlinear-systems",
+    "current": "m-nonlinear-systems"
+  },
+  {
+    "id": "7e0a8c41-e0e1-4c19-ab21-0c83eb33c840",
+    "mine": "m-solving-linear-equations",
+    "my_confidence": "high",
+    "reader": "m-solving-linear-equations",
+    "current": "m-solving-linear-equations"
+  },
+  {
+    "id": "3f4a0737-bb43-4045-978b-cd494acc6a01",
+    "mine": "m-systems-in-context",
+    "my_confidence": "high",
+    "reader": "m-systems-in-context",
+    "current": "m-systems-in-context"
+  }
+]
