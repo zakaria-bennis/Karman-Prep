@@ -43,6 +43,7 @@ const TOOLS: Array<{ title: string; links: Array<[string, string]> }> = [
     links: [
       ["/admin/cohorts", "Cohorts"],
       ["/admin/scholarship", "Scholarship review"],
+      ["/admin/score-reports", "Score reports: starting and final SAT scores"],
       ["/admin/moderation", "Chat moderation"],
     ],
   },

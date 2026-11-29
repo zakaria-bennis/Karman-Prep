@@ -13,6 +13,7 @@ import type { RealHomework, RealWorkshop } from "./homework";
 import type { RealRewards } from "./rewards";
 import type { RealSchedule } from "./schedule";
 import type { GeneratedAdminView } from "@/lib/generator/admin";
+import type { EntryState } from "@/lib/score-reports/rules";
 
 /** The portal's three menus (src/app/dashboard/student/_portal/plans.ts). */
 export type PortalPlan = "practice" | "cohort" | "private";
@@ -61,4 +62,6 @@ export interface PortalData {
   generatedAdmin?: GeneratedAdminView | null;
   /** The last full-length exam's Reinforce skills (the three costliest): Homework suggests them. */
   reinforce: { skillId: string; name: string; points: number }[];
+  /** Cohort and Private: the way in (a score report or the placement exam). Null on other plans. */
+  entry: EntryState | null;
 }

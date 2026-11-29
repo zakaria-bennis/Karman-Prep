@@ -1,0 +1,265 @@
+/*
+ * The score report upload (ScoreReportUpload.tsx). It sits inside a piece of glass (the seat's page,
+ * the portal), so it is one more frosted layer on top, never a box with an edge. Colors follow the
+ * host: --ink for text, --go and --on-go for the one button (each host sets them; the fallbacks keep
+ * it readable anywhere).
+ */
+.wrap,
+.done {
+  --u-ink: var(--ink, currentColor);
+  --u-go: var(--go, #0a5a43);
+  --u-on-go: var(--on-go, #fffdf8);
+  --u-lens: color-mix(in srgb, var(--u-ink) 7%, transparent);
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  text-align: center;
+}
+
+.drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px 16px 20px;
+  border-radius: 18px;
+  color: var(--u-ink);
+  background: var(--u-lens);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.drop[data-over] {
+  background: color-mix(in srgb, var(--u-ink) 14%, transparent);
+  transform: scale(1.015);
+}
+
+.drop[data-busy] {
+  cursor: progress;
+}
+
+.drop:has(.file:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--u-go) 70%, transparent);
+  outline-offset: 3px;
+}
+
+/* the real input stays in the label for keyboards and screen readers, out of sight */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.doc {
+  width: 40px;
+  height: 48px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+.arrow {
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.drop:hover .arrow,
+.drop[data-over] .arrow {
+  transform: translateY(-3px);
+}
+
+.big {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.pick {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--u-on-go);
+  background: var(--u-go);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.pick:active {
+  transform: scale(0.97);
+}
+
+.pick:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 25%, currentColor);
+  -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%);
+  mask: radial-gradient(circle, transparent 55%, #000 57%);
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.hint,
+.score {
+  margin: 0;
+  color: color-mix(in srgb, var(--u-ink) 76%, transparent);
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.score {
+  color: var(--u-ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.received {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.received svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--u-go);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: tick 0.5s 0.1s cubic-bezier(0.3, 1.2, 0.45, 1) forwards;
+}
+
+@keyframes tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.quiet {
+  justify-self: center;
+  padding: 6px 4px;
+  border: 0;
+  color: var(--u-ink);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.problem {
+  margin: 0;
+  color: #a3203a;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+:global([data-kp-mode="dark"]) .problem,
+:global([data-theme="dark"]) .problem {
+  color: #ff9aa9;
+}
+
+.fix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  text-align: left;
+}
+
+.fix label,
+.sum {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fix input {
+  min-height: 48px;
+  min-width: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--u-ink);
+  background: var(--u-lens);
+  font: inherit;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fix input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--u-go) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.sum b {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  font-size: 22px;
+}
+
+
+.fix .problem,
+.fix .pick {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop,
+  .arrow,
+  .pick {
+    transition: none;
+  }
+  .spin {
+    animation-duration: 3s;
+  }
+  .received svg {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

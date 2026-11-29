@@ -15,6 +15,7 @@ const TITLES: Array<[string, string]> = [
   ["/admin/crm", "CRM"],
   ["/admin/messages", "Messages"],
   ["/admin/scholarship", "Scholarship"],
+  ["/admin/score-reports", "Score reports"],
   ["/admin/plans", "Plans and subscriptions"],
   ["/admin/affiliates", "Affiliate tutors"],
   ["/admin/schools", "Schools"],

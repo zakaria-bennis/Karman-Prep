@@ -33,6 +33,12 @@ export type TesterPlanInput = z.input<typeof testerPlanInputSchema>;
 
 type Env = Readonly<Record<string, string | undefined>>;
 
+/** Who may use the switch (founder, 2026-11-28: "no portal as Pro or Private before purchase"; an
+ *  account that bought nothing gets the Free portal). Karman staff (an admin account) and the local
+ *  stand-in accounts only; a tester's saved pick stops counting for everyone else. */
+export const mayUseTesterSwitch = (role: string | null, clerkId: string): boolean =>
+  role === "admin" || clerkId.startsWith("dev_seed_");
+
 /** True while the site lock is on: the Worker has a non-empty `SITE_PASSWORD`. */
 export function testerSwitchOn(env: Env = process.env): boolean {
   return (env.SITE_PASSWORD ?? "").length > 0;

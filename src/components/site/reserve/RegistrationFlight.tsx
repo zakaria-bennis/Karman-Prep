@@ -1,13 +1,14 @@
 "use client";
 
 // Right after payment (founder, 2026-11-13: "pay first"): the few questions that get the student started,
-// asked as a flight seen through a bird's eyes. It tells one story: high above the clouds, down through the
-// valley, and a landing at an observatory, by day or by night. The live landscape moves forward with each
-// answer and keeps drifting in between (karman:fly). Karman the fox does the talking; he is the earnable
-// fox face from the quiz engine. The buyer has already paid, so this is a welcome, not a hurdle: four
-// short questions, saved once at the end. At the landing the student's account is set up with a link that
-// belongs to this seat alone and works once.
-// Words: reserve-copy.ts (start). Styles: app/onboarding/intake.css.
+// asked as a flight seen through a bird's eyes, from high above the clouds down through the valley. The
+// live landscape moves forward with each answer and keeps drifting in between (karman:fly). Karman the fox
+// does the talking; he is the earnable fox face from the quiz engine. The buyer has already paid, so this
+// is a welcome, not a hurdle: four short questions, saved once at the end. The last step is the way in
+// (founder, 2026-11-28): the SAT score report to upload, or the placement exam and the day it is due
+// (EntryStep), with the student's own link to an account that belongs to this seat alone and works once.
+// Words: reserve-copy.ts (start) and score-reports/copy.ts. Styles: app/onboarding/intake.css and
+// seat-entry.css.
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Guide } from "@/app/onboarding/_steps/Guide";
 import { Progress, ScoreWheel } from "@/app/onboarding/_steps/Parts";
@@ -17,10 +18,12 @@ import { okScore } from "@/lib/marketing/lead-rules";
 import { readKnown } from "@/lib/onboarding/known";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { CLASS_TIMES, HARDEST } from "@/lib/reserve/schemas";
-import { Observatory } from "./Observatory";
+import EntryStep from "@/components/score-report/EntryStep";
+import { fillFor } from "@/components/score-report/ScoreReportUpload";
+import { SCORE_REPORT } from "@/lib/score-reports/copy";
 
 const W = RESERVE.start;
-const STEPS = ["hello", "score", "goal", "gap", "hardest", "times", "note", "done"] as const;
+const STEPS = ["hello", "score", "goal", "gap", "hardest", "times", "note", "entry"] as const;
 type Step = (typeof STEPS)[number];
 /** The steps that ask something: one segment of the progress each. */
 const QUESTIONS: Step[] = ["score", "goal", "hardest", "times", "note"];
@@ -37,9 +40,10 @@ export default function RegistrationFlight({
   name,
   filledBy,
   claimed = false,
-  landed = false,
+  registered = false,
   mine = false,
   known: fromSeat,
+  due = null,
 }: {
   token: string;
   /** Opens the parent portal for this seat (the parents' own link). */
@@ -50,14 +54,16 @@ export default function RegistrationFlight({
   filledBy: "parent" | "student";
   /** The seat already has its account. */
   claimed?: boolean;
-  /** The questions were answered on an earlier visit: open on the landing. */
-  landed?: boolean;
+  /** The questions were answered on an earlier visit: open on the last step. */
+  registered?: boolean;
   /** The visitor is signed in to the account that reserved the seat. */
   mine?: boolean;
   /** What the seat already knows (an earlier visit), so it is not asked again. */
   known?: { score: string; goal: string };
+  /** The day the placement exam is due ("YYYY-MM-DD"), when the seat's cohort is chosen. */
+  due?: string | null;
 }) {
-  const [step, setStep] = useState(landed ? STEPS.length - 1 : 0);
+  const [step, setStep] = useState(registered ? STEPS.length - 1 : 0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [score, setScore] = useState("");
   const [noScore, setNoScore] = useState(false);
@@ -130,6 +136,8 @@ export default function RegistrationFlight({
     setGoal(theirGoal);
     setKnown(true);
   }, [fromSeat]);
+  // the last step asks for the score report when there is an SAT score, else the placement exam
+  const hasScore = registered ? Boolean(fromSeat?.score) : !noScore && okScore(score, 400);
   // the questions actually asked: the count Karman names, and the segments of the progress
   const asked = QUESTIONS.filter((q) => !(known && (q === "score" || q === "goal")));
   const back = () => {
@@ -178,16 +186,23 @@ export default function RegistrationFlight({
     hardest: W.hardest.say,
     times: W.times.say,
     note: W.note.say,
-    done: say(W.done),
+    entry: fillFor(filledBy === "student" ? null : name)(
+      hasScore ? SCORE_REPORT.entry.sayReport : SCORE_REPORT.entry.sayPlacement
+    ),
   };
-  const moment = at === "hello" || at === "gap" || at === "done";
+  const moment = at === "hello" || at === "gap" || at === "entry";
 
   /** The student's own link: shared with the phone's share sheet where there is one, or copied. */
   const send = async () => {
     const url = new URL(claim, location.origin).href;
-    track("form_step", { form: "reserve", step: "start-done", kind: "choice", value: "send-link" });
+    track("form_step", {
+      form: "reserve",
+      step: "start-entry",
+      kind: "choice",
+      value: "send-link",
+    });
     try {
-      if (navigator.share) return await navigator.share({ text: `${W.land.shareText} ${url}` });
+      if (navigator.share) return await navigator.share({ text: `${W.last.shareText} ${url}` });
     } catch {
       // the share sheet was closed: fall through to copying
     }
@@ -306,21 +321,29 @@ export default function RegistrationFlight({
     ),
   };
 
-  const landing = (
-    <div className="ob-land">
+  const last = (
+    <div className="ob-cards">
+      <section className="ob-card ob-entry">
+        <EntryStep
+          hasScore={hasScore}
+          due={due}
+          name={filledBy === "student" ? null : name}
+          seat={token}
+        />
+      </section>
       <section className="ob-card ob-link">
         {claimed && mine && filledBy === "student" ? (
           // the student reserved with their own account: the seat is already on it
           <>
-            <h2>{W.land.mineTitle}</h2>
-            <p>{W.land.mineText}</p>
+            <h2>{W.last.mineTitle}</h2>
+            <p>{W.last.mineText}</p>
             <a className="btn" href="/dashboard/student?welcome=1" suppressHydrationWarning>
-              <span className="lb">{W.land.mineOpen}</span>
+              <span className="lb">{W.last.mineOpen}</span>
             </a>
           </>
         ) : claimed ? (
           <>
-            <h2>{say(W.land.studentTitle)}</h2>
+            <h2>{say(W.last.studentTitle)}</h2>
             <p>{RESERVE.welcome.claimed}</p>
             <a className="btn" href="/auth/sign-in?redirect_url=/portal" suppressHydrationWarning>
               <span className="lb">{RESERVE.welcome.signIn}</span>
@@ -328,26 +351,26 @@ export default function RegistrationFlight({
           </>
         ) : filledBy === "student" ? (
           <>
-            <h2>{W.land.mineTitle}</h2>
-            <p>{W.land.mineText}</p>
+            <h2>{W.last.mineTitle}</h2>
+            <p>{W.last.mineText}</p>
             <a className="btn" href={claim} suppressHydrationWarning>
-              <span className="lb">{W.land.mine}</span>
+              <span className="lb">{W.last.mine}</span>
             </a>
           </>
         ) : (
           <>
-            <h2>{say(W.land.studentTitle)}</h2>
-            <p>{say(W.land.studentText)}</p>
+            <h2>{say(W.last.studentTitle)}</h2>
+            <p>{say(W.last.studentText)}</p>
             <button type="button" className="btn" onClick={send} suppressHydrationWarning>
-              <span className="lb">{copied ? W.land.copied : say(W.land.share)}</span>
+              <span className="lb">{copied ? W.last.copied : say(W.last.share)}</span>
             </button>
           </>
         )}
       </section>
       {filledBy === "parent" ? (
         <section className="ob-card ob-link">
-          <h2>{W.land.parentTitle}</h2>
-          <p>{mine ? W.land.parentTextMine : W.land.parentText}</p>
+          <h2>{W.last.parentTitle}</h2>
+          <p>{mine ? W.last.parentTextMine : W.last.parentText}</p>
           <a
             className="btn"
             href={
@@ -357,21 +380,21 @@ export default function RegistrationFlight({
             }
             suppressHydrationWarning
           >
-            <span className="lb">{W.land.parentButton}</span>
+            <span className="lb">{W.last.parentButton}</span>
           </a>
         </section>
       ) : null}
       <section className="ob-card ob-after">
-        <h2>{W.land.then}</h2>
+        <h2>{W.last.then}</h2>
         <ol>
-          {W.land.steps.map(([when, what]) => (
+          {W.last.steps.map(([when, what]) => (
             <li key={when}>
               <b>{when}</b>
               <span>{say(what)}</span>
             </li>
           ))}
         </ol>
-        <p className="rs-why">{W.land.help}</p>
+        <p className="rs-why">{W.last.help}</p>
       </section>
     </div>
   );
@@ -385,9 +408,8 @@ export default function RegistrationFlight({
   );
 
   return (
-    <div className="ob" data-landed={at === "done" || undefined}>
-      {at === "done" ? <Observatory /> : null}
-      {at === "done" || at === "hello" ? null : (
+    <div className="ob" data-entry={at === "entry" || undefined}>
+      {at === "entry" || at === "hello" ? null : (
         <Progress
           total={asked.length}
           at={asked.indexOf(at) + 1 || asked.indexOf("goal") + 2}
@@ -406,7 +428,7 @@ export default function RegistrationFlight({
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (!busy && at !== "done") next();
+            if (!busy && at !== "entry") next();
           }}
         >
           {moment ? (
@@ -423,7 +445,7 @@ export default function RegistrationFlight({
               {at === "hardest" ? null : <div className="ob-go">{goButton}</div>}
             </div>
           )}
-          {at === "done" ? landing : moment ? <div className="ob-go">{goButton}</div> : null}
+          {at === "entry" ? last : moment ? <div className="ob-go">{goButton}</div> : null}
           {/* the scores were filled in from what was said before: one tap puts them right */}
           {at === "gap" && known ? (
             <button

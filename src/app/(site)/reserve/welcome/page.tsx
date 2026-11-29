@@ -6,8 +6,9 @@ import { redirect } from "next/navigation";
 import { ROUTES } from "@/components/site/routes";
 import { reserveBuyer } from "@/lib/reserve/buyer";
 import { buyerOf, findReservation } from "@/lib/reserve/service";
+import { seatPlacementDue } from "@/lib/exams/placement-due";
 import "@/app/onboarding/intake.css";
-import "@/app/onboarding/landing.css";
+import "@/app/onboarding/seat-entry.css";
 
 export const metadata = { title: "Karman Prep: Your seat", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ export const dynamic = "force-dynamic";
 const W = RESERVE.welcome;
 
 /** Where a family lands after paying, and where the link in their confirmation email leads: the few
- *  questions that get the student started, then the student's own link to an account with the seat attached. */
+ *  questions that get the student started, then the way in (the score report or the placement exam)
+ *  with the student's own link to an account with the seat attached. */
 export default async function ReserveWelcomePage({
   searchParams,
 }: {
@@ -27,10 +29,11 @@ export default async function ReserveWelcomePage({
   if (seat && seat.status === "started") redirect(`/reserve/pay?id=${seat.id}`);
   const paid = seat?.status === "paid" || seat?.status === "placed";
   // Paid: the questions that get the student started come first, as a flight (asked after payment on
-  // purpose). Once they are answered, the page opens on the landing.
+  // purpose). Once they are answered, the page opens on the last step.
   if (paid && seat) {
     const buyer = buyerOf(seat);
     const me = buyer ? await reserveBuyer().catch(() => null) : null;
+    const today = new Date().toISOString().slice(0, 10);
     return (
       <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
         <RegistrationFlight
@@ -39,12 +42,13 @@ export default async function ReserveWelcomePage({
           name={seat.student_first_name ?? "your student"}
           filledBy={seat.filled_by}
           claimed={!!seat.clerk_user_id}
-          landed={!!seat.registered_at}
+          registered={!!seat.registered_at}
           mine={!!me && me.clerkId === buyer}
           known={{
             score: seat.start_score ? String(seat.start_score) : "",
             goal: typeof seat.details?.goalScore === "number" ? String(seat.details.goalScore) : "",
           }}
+          due={seatPlacementDue(seat.program_id, seat.paid_at, today)?.due ?? null}
         />
       </SitePage>
     );

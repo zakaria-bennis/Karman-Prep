@@ -649,7 +649,7 @@ function Shell() {
 
       <ShellOverlays
         welcome={welcome}
-        paid={q.get("welcome") === "1"}
+        paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
         offer={offer}
         onWelcomed={() => {
           setWelcome(false);

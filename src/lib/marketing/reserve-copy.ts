@@ -180,14 +180,14 @@ export const RESERVE = {
     fixScores: "Change the scores",
     finish: "Finish",
     saving: "Saving",
-    done: "We've landed at the observatory. Welcome, {name}.",
     errors: {
       score: "Enter a score from 400 to 1600 that ends in 0.",
       times: "Pick at least one time.",
       server: "That didn't save. Check your connection and try again.",
     },
-    /** The landing: what the family does next. {name} is the student's first name. */
-    land: {
+    /** The last step, under the score report or the placement exam (score-reports/copy.ts): the
+     *  accounts and what happens after. {name} is the student's first name. */
+    last: {
       studentTitle: "{name}'s own link",
       studentText:
         "It opens {name}'s account with this seat attached. It works once, for one account only.",
@@ -208,10 +208,6 @@ export const RESERVE = {
       then: "What happens after",
       steps: [
         ["Today", "{name}'s account opens the full platform, before the first class."],
-        [
-          "Before the first class",
-          "We ask for the SAT score report as a PDF, or run the first full-length test.",
-        ],
         [
           "Once the class is formed",
           "We place {name} with others at the same score, at an hour from the times you picked, and send the schedule.",
