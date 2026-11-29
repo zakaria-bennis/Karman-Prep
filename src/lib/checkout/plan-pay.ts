@@ -13,6 +13,7 @@ import {
 } from "@/lib/integrations/stripe/schemas";
 import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const SESSION_ID = /^cs_[A-Za-z0-9_]{10,200}$/;
@@ -124,9 +125,11 @@ export async function confirmPlanPaid(
     const found = await mine(userId, sessionId);
     if (!found || found.session.status !== "complete") return false;
     const { session, spec } = found;
-    return (await record(session, spec))
-      ? { state: stateOf(session), phone: phoneOf(session) }
-      : false;
+    if (!(await record(session, spec))) return false;
+    // the founder hears of a card sale now; a bank one when the money arrives (the webhook). Sent
+    // once, whichever of this page and the webhook gets there first (billing/alerts.ts).
+    await alertCheckoutSale(session);
+    return { state: stateOf(session), phone: phoneOf(session) };
   } catch (e) {
     console.error("[plan-pay] could not confirm the payment with Stripe", e);
     return false;

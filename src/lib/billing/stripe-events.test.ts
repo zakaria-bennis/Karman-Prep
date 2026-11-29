@@ -1,0 +1,304 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/** Every write the handlers make: table, the values, and the filters it was narrowed by. */
+const db = vi.hoisted(() => ({
+  writes: [] as { table: string; values: Record<string, unknown>; where: string[] }[],
+  /** What an update's select() returns: how many rows changed. */
+  changed: 1,
+  school: { id: "school_1", free_until: "2027-08-31" } as Record<string, unknown> | null,
+}));
+const fakeDb = vi.hoisted(() => () => ({
+  from: (table: string) => {
+    const where: string[] = [];
+    let values: Record<string, unknown> | null = null;
+    const q: Record<string, unknown> = {
+      update: (v: Record<string, unknown>) => ((values = v), q),
+      select: () => q,
+      eq: (c: string, v: unknown) => (where.push(`${c}=${v}`), q),
+      neq: (c: string, v: unknown) => (where.push(`${c}!=${v}`), q),
+      is: (c: string, v: unknown) => (where.push(`${c} is ${v}`), q),
+      not: (c: string, op: string, v: unknown) => (where.push(`${c} not ${op} ${v}`), q),
+      in: (c: string, v: unknown[]) => (where.push(`${c} in ${v.join(",")}`), q),
+      maybeSingle: async () => ({ data: table === "schools" ? db.school : null, error: null }),
+      then: (done: (r: unknown) => unknown) => {
+        if (values) db.writes.push({ table, values, where });
+        return done({
+          data: Array.from({ length: db.changed }, (_, i) => ({ id: i })),
+          error: null,
+        });
+      },
+    };
+    return q;
+  },
+}));
+const stripe = vi.hoisted(() => ({
+  subscriptions: { retrieve: vi.fn(), cancel: vi.fn(async () => ({})) },
+  invoices: { list: vi.fn(async () => ({ data: [{}, {}] })) },
+  paymentIntents: { retrieve: vi.fn() },
+  checkout: { sessions: { list: vi.fn(async () => ({ data: [{ id: "cs_deposit" }] })) } },
+  invoicePayments: { list: vi.fn() },
+  subscriptionSchedules: {
+    list: vi.fn(async () => ({ data: [] })),
+    cancel: vi.fn(async () => ({})),
+  },
+}));
+const alerts = vi.hoisted(() => ({
+  sent: [] as { key: string; subject: string; lines: string[] }[],
+}));
+
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: fakeDb }));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
+vi.mock("./alerts", () => ({
+  alertOnce: async (key: string, _kind: string, t: { subject: string; lines: string[] }) => {
+    alerts.sent.push({ key, ...t });
+  },
+  buyerOf: async (userId: string | null, phone: string | null) => ({
+    name: userId ? "Pat Lee" : null,
+    email: userId ? "pat@example.com" : null,
+    phone,
+    role: userId ? "parent" : null,
+  }),
+}));
+
+import {
+  alertCheckoutSale,
+  onBankPaymentFailed,
+  onInstallmentInvoice,
+  onRefund,
+  onSchoolSubscription,
+  planLabel,
+} from "./stripe-events";
+import type Stripe from "stripe";
+
+const as = <T>(x: unknown) => x as T;
+
+/** The installment plan's subscription, made by the schedule the deposit started. */
+const installmentSub = {
+  id: "sub_inst",
+  metadata: {},
+  schedule: { metadata: { planId: "cohort", userId: "user_1", checkout_session: "cs_deposit" } },
+};
+const invoice = (over: Record<string, unknown> = {}) =>
+  as<Stripe.Invoice>({
+    id: "in_1",
+    amount_paid: 30000,
+    amount_due: 30000,
+    attempt_count: 1,
+    next_payment_attempt: null,
+    customer_phone: null,
+    parent: { subscription_details: { subscription: "sub_inst", metadata: {} } },
+    ...over,
+  });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.writes = [];
+  db.changed = 1;
+  alerts.sent = [];
+  stripe.subscriptions.retrieve.mockResolvedValue(installmentSub);
+});
+
+describe("a sale", () => {
+  it("alerts once per checkout, and asks for a call on a private package", async () => {
+    await alertCheckoutSale(
+      as<Stripe.Checkout.Session>({
+        id: "cs_pack",
+        payment_status: "paid",
+        amount_total: 249500,
+        customer_details: { phone: "+15125550142" },
+        metadata: { userId: "user_1", planId: "private-20" },
+      })
+    );
+    expect(alerts.sent).toHaveLength(1);
+    expect(alerts.sent[0].key).toBe("sale:cs_pack");
+    expect(alerts.sent[0].subject).toBe("SALE: Private 20, $2,495, Pat Lee");
+    expect(alerts.sent[0].lines).toContain("Call them to plan the first session.");
+  });
+
+  it("says nothing of an unpaid checkout or the tutor plan", async () => {
+    const base = { id: "cs_x", amount_total: 100, metadata: { userId: "user_1", planId: "pro" } };
+    await alertCheckoutSale(as({ ...base, payment_status: "unpaid" }));
+    await alertCheckoutSale(
+      as({ ...base, payment_status: "paid", metadata: { userId: "u", planId: "tutor-affiliate" } })
+    );
+    expect(alerts.sent).toHaveLength(0);
+  });
+
+  it("names plans the way the founder reads them", () => {
+    expect(planLabel("pro", "quarter")).toBe("Pro, every 3 months");
+    expect(planLabel("cohort", "installments")).toContain("deposit");
+  });
+});
+
+describe("a cohort installment", () => {
+  it("waits on a failure Stripe will retry, and changes nothing", async () => {
+    await onInstallmentInvoice(invoice({ next_payment_attempt: 1_800_000_000 }), false);
+    expect(db.writes).toHaveLength(0);
+    expect(alerts.sent[0].subject).toContain("Cohort installment failed");
+  });
+
+  it("pauses the Cohort plan once Stripe has stopped trying, deleting nothing", async () => {
+    await onInstallmentInvoice(invoice(), false);
+    expect(db.writes[0]).toMatchObject({ table: "plan_grants" });
+    expect(db.writes[0].values.revoked_at).toEqual(expect.any(String));
+    expect(db.writes[0].where).toEqual(
+      expect.arrayContaining(["source_ref=cs_deposit", "plan_id=cohort", "revoked_at is null"])
+    );
+    expect(alerts.sent[0].subject).toBe("Cohort PAUSED: installment not paid, Pat Lee");
+  });
+
+  it("resumes it when the installment is paid, and counts the payment", async () => {
+    await onInstallmentInvoice(invoice(), true);
+    expect(db.writes[0].values).toEqual({ revoked_at: null });
+    expect(alerts.sent[0].subject).toBe("Cohort installment 2 of 3 paid, $300, Pat Lee");
+    expect(alerts.sent[0].lines).toContain(
+      "The Cohort plan was paused for this payment. It is back on."
+    );
+  });
+
+  it("ignores an invoice that is not an installment", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_pro",
+      metadata: { planId: "pro" },
+      schedule: null,
+    });
+    await onInstallmentInvoice(invoice(), false);
+    expect(db.writes).toHaveLength(0);
+    expect(alerts.sent).toHaveLength(0);
+  });
+});
+
+describe("a refund", () => {
+  const charge = (amount: number, refunded: number) =>
+    as<Stripe.Charge>({
+      id: "ch_1",
+      payment_intent: "pi_1",
+      customer: "cus_1",
+      amount,
+      amount_refunded: refunded,
+      billing_details: { phone: null },
+    });
+
+  it("takes a fully refunded package back, by the checkout that sold it", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", planId: "private-10" },
+    });
+    await onRefund(charge(149500, 149500));
+    const grant = db.writes.find((w) => w.table === "plan_grants");
+    expect(grant?.where).toEqual(
+      expect.arrayContaining(["source_ref=cs_deposit", "revoked_at is null"])
+    );
+    expect(alerts.sent[0].lines[1]).toBe("That is the whole payment, so the plan was taken back.");
+  });
+
+  it("keeps a package on a partial refund", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", planId: "private-10" },
+    });
+    await onRefund(charge(149500, 74750));
+    expect(db.writes).toHaveLength(0);
+    expect(alerts.sent[0].subject).toBe("Refund: Private 10, $747.50, Pat Lee");
+  });
+
+  it("stops the installments still to come when the deposit is refunded", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { reservationId: "r1", planId: "cohort", term: "installments" },
+    });
+    stripe.subscriptionSchedules.list.mockResolvedValue({
+      data: [
+        { id: "sub_sched_1", status: "not_started", metadata: { checkout_session: "cs_deposit" } },
+      ],
+    });
+    await onRefund(charge(9500, 9500));
+    expect(stripe.subscriptionSchedules.cancel).toHaveBeenCalledWith("sub_sched_1");
+    expect(db.writes.map((w) => w.table)).toEqual(["plan_grants", "seat_reservations"]);
+  });
+
+  it("ends Practice or Pro on a full refund of its payment", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({ metadata: {} });
+    stripe.invoicePayments.list.mockResolvedValue({
+      data: [
+        {
+          invoice: {
+            parent: {
+              subscription_details: {
+                subscription: "sub_pro",
+                metadata: { userId: "user_1", planId: "pro" },
+              },
+            },
+          },
+        },
+      ],
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_pro",
+      status: "active",
+      metadata: {},
+      schedule: null,
+    });
+    await onRefund(charge(6900, 6900));
+    expect(stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_pro");
+    expect(db.writes[0]).toMatchObject({ table: "subscriptions", values: { status: "canceled" } });
+  });
+});
+
+describe("a bank payment that failed", () => {
+  it("ends the Practice or Pro plan it had opened", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue({ id: "sub_bank", status: "active" });
+    await onBankPaymentFailed(
+      as({
+        id: "cs_bank",
+        mode: "subscription",
+        subscription: "sub_bank",
+        amount_total: 3900,
+        metadata: { userId: "user_1", planId: "practice", term: "month" },
+      })
+    );
+    expect(stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_bank");
+    expect(alerts.sent[0].subject).toBe("Bank payment FAILED: Practice, monthly, $39, Pat Lee");
+  });
+
+  it("takes nothing back from a package, which was never given", async () => {
+    await onBankPaymentFailed(
+      as({
+        id: "cs_bank2",
+        mode: "payment",
+        amount_total: 149500,
+        metadata: { userId: "user_1", planId: "private-10" },
+      })
+    );
+    expect(db.writes).toHaveLength(0);
+    expect(alerts.sent[0].lines[1]).toBe("Nothing had been given yet, so nothing was taken back.");
+  });
+});
+
+describe("a school's renewal", () => {
+  const sub = (status: string) =>
+    as<Stripe.Subscription>({
+      id: "sub_school",
+      status,
+      metadata: { school_id: "school_1" },
+      items: { data: [{ current_period_end: Date.parse("2028-08-31T00:00:00Z") / 1000 }] },
+    });
+
+  it("carries every seat to the end of the paid year", async () => {
+    expect(await onSchoolSubscription(sub("active"))).toBe(true);
+    const seats = db.writes.find((w) => w.table === "plan_grants");
+    expect(seats?.values).toEqual({ expires_at: "2028-08-31T00:00:00.000Z" });
+    expect(db.writes.find((w) => w.table === "schools")?.values.billing_status).toBe("active");
+  });
+
+  it("ends every seat with the free year once the renewal is cancelled", async () => {
+    await onSchoolSubscription(sub("canceled"));
+    expect(db.writes.find((w) => w.table === "plan_grants")?.values).toEqual({
+      expires_at: "2027-09-01T12:00:00.000Z",
+    });
+  });
+
+  it("leaves a student's own subscription to the usual code", async () => {
+    expect(await onSchoolSubscription(as({ id: "sub_pro", metadata: { userId: "u" } }))).toBe(
+      false
+    );
+  });
+});
