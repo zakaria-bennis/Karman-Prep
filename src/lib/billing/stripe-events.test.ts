@@ -38,7 +38,7 @@ const stripe = vi.hoisted(() => ({
   checkout: { sessions: { list: vi.fn(async () => ({ data: [{ id: "cs_deposit" }] })) } },
   invoicePayments: { list: vi.fn() },
   subscriptionSchedules: {
-    list: vi.fn(async () => ({ data: [] })),
+    list: vi.fn(async () => ({ data: [] as unknown[] })),
     cancel: vi.fn(async () => ({})),
   },
 }));
