@@ -21,6 +21,15 @@ import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
 import { scopeOf, TrialStart } from "./TrialStart";
 import { type EndlessRun } from "./endless";
+import dynamic from "next/dynamic";
+
+/* the word list and the game load only when one is opened */
+const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.FlashcardsPage), {
+  ssr: false,
+});
+const WordlinePage = dynamic(() => import("./Wordline").then((m) => m.WordlinePage), {
+  ssr: false,
+});
 
 export { useEndlessTrail } from "./endless";
 import lib from "./library.module.css";
@@ -62,6 +71,8 @@ function Lives() {
 
 /** Endless mode's start page, or a time trial's (the same store opens both, endless.ts). */
 export function EndlessStart({ run }: { run: EndlessRun }) {
+  if (run.mode === "flashcards") return <FlashcardsPage />;
+  if (run.mode === "wordline") return <WordlinePage />;
   return run.mode === "trial" ? <TrialStart run={run} /> : <EndlessPage run={run} />;
 }
 

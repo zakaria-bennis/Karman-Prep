@@ -2,8 +2,8 @@
 //   "know"      the card moves up a box and comes back after 1, 3, 7, 14, then 30 days
 //   "learning"  back to the first box; it comes back later in this same session
 //   "later"     it keeps its box and comes back tomorrow
-// The founder has not yet seen how the marking looks (it awaits his mockup), so the flashcard screen does not
-// show these choices yet; this is the logic behind them, kept per device in the browser.
+// The portal's flashcards (src/app/dashboard/student/_portal/Flashcards.tsx) show the three marks; progress is
+// kept per device in the browser.
 
 export type Mark = "know" | "learning" | "later";
 

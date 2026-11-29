@@ -1,7 +1,8 @@
 // The flashcard decks (founder's spec, 2026-11-23): prefixes, roots and suffixes (front the part, back its
 // meaning and example words), whole words (front the word, back its meaning and breakdown), filterable by a
-// prefix or a root, and the grammar rules (src/lib/vocabulary/grammar-deck.ts). Pure data: the screen that
-// shows them is src/components/vocabulary/Flashcards.tsx.
+// prefix or a root, and the grammar rules (src/lib/vocabulary/grammar-deck.ts). Pure data: the portal's screen is
+// src/app/dashboard/student/_portal/Flashcards.tsx (the older one on /learn/daily is
+// src/components/vocabulary/Flashcards.tsx).
 import {
   PARTS,
   WORDS,

@@ -1,0 +1,468 @@
+/*
+ * The flashcards (Flashcards.tsx), on the Library's glass (library.module.css). The card is a lens on the
+ * glass, lit from above, turned over in 3D; the decks are rows like the Daily 10's. On a computer the two
+ * columns sit side by side and fit the screen.
+ */
+.page {
+  align-content: start;
+}
+
+/* ---- the card's column ---- */
+.stage {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 14px;
+  min-height: 0;
+  padding: calc(var(--pad) * 2);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 500;
+}
+
+.top p {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.top b {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* one smooth bar: how much of the deck is known */
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--p2);
+  transform-origin: left;
+  transition: transform 0.6s var(--out);
+}
+
+/* ---- the card ---- */
+.card {
+  position: relative;
+  display: grid;
+  min-height: 300px;
+  padding: 0;
+  perspective: 1400px;
+  text-align: center;
+}
+
+.face {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  padding: 28px 24px;
+  border-radius: 22px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%), var(--lens);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    inset 0 0 0 1px var(--lens-edge),
+    0 18px 36px -20px rgb(24 28 58 / 0.55);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.45, 1);
+}
+
+.back {
+  transform: rotateY(180deg);
+}
+
+.card[data-flipped] .face {
+  transform: rotateY(-180deg);
+}
+
+.card[data-flipped] .back {
+  transform: rotateY(0deg);
+}
+
+.card:active .face {
+  scale: 0.99;
+}
+
+/* reduced motion: the faces swap in place, softly */
+.card[data-still] .face {
+  transform: none;
+  transition: opacity 0.2s ease;
+}
+
+.card[data-still] .back {
+  opacity: 0;
+}
+
+.card[data-still][data-flipped] .face {
+  opacity: 0;
+}
+
+.card[data-still][data-flipped] .back {
+  opacity: 1;
+}
+
+.card p {
+  margin: 0;
+}
+
+.part {
+  font-size: clamp(52px, 11vw, 104px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.word {
+  font-size: clamp(38px, 7vw, 68px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.say {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(100%, 36ch);
+}
+
+.sentence {
+  font-size: 20px;
+  font-weight: 550;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.meaning {
+  font-size: clamp(22px, 3.2vw, 30px);
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.example {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.45;
+  opacity: 0.85;
+  text-wrap: pretty;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.examples b {
+  font-weight: 800;
+}
+
+.quiet {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+/* a word's parts: one row each, the kind small on the left */
+.parts {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.parts li {
+  display: grid;
+  grid-template-columns: 56px auto 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--hover);
+}
+
+.parts small {
+  font-size: 12px;
+  font-weight: 650;
+  opacity: 0.7;
+}
+
+.parts b {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.parts span {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.parts li[data-none] span {
+  grid-column: 2 / -1;
+  opacity: 0.55;
+}
+
+/* ---- the three marks ---- */
+.marks {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 10px;
+}
+
+.mark {
+  min-height: 58px;
+  padding: 0 14px;
+  border-radius: 29px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 60%), var(--hover) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px var(--lens-edge),
+    0 3px 8px -4px rgb(0 0 0 / 0.35);
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.mark:active {
+  transform: scale(0.97);
+}
+
+/* the portal clears every button's fill (shell.module.css); the one green button takes it back */
+.page .know {
+  min-width: 0;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%), var(--go);
+  color: var(--on-go);
+}
+
+.done {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 300px;
+  text-align: center;
+}
+
+.done p {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.done .know {
+  width: auto;
+  margin-top: 8px;
+}
+
+/* ---- the decks ---- */
+.decks {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: calc(var(--pad) * 2);
+}
+
+.decks ul {
+  display: grid;
+  gap: 8px;
+}
+
+.decks li button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 60%), var(--hover);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px var(--lens-edge),
+    0 3px 8px -4px rgb(0 0 0 / 0.35);
+  font-size: 17px;
+  font-weight: 650;
+  transition:
+    background-color 0.2s var(--out),
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.decks li button b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.decks li button[aria-pressed="true"] {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 60%),
+    color-mix(in srgb, var(--p2) 32%, transparent);
+}
+
+.decks li button:active {
+  transform: scale(0.98);
+}
+
+.decks li button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.filter {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.filter span {
+  opacity: 0.8;
+}
+
+.filter select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---- on a computer: side by side, fitting the screen ---- */
+@media (min-width: 960px) and (hover: hover) {
+  .page {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+    align-items: stretch;
+    align-content: stretch;
+    height: calc(100dvh - 112px);
+    min-height: 600px;
+  }
+}
+
+/* on a phone or tablet the decks come first, as a row of chips */
+@media (max-width: 959px), (hover: none) {
+  .decks {
+    order: -1;
+    padding: var(--pad);
+  }
+
+  .decks h2 {
+    display: none;
+  }
+
+  .decks ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .decks li button {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .decks li button b {
+    margin-left: 4px;
+  }
+
+  .card,
+  .done {
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 520px) {
+  .stage {
+    padding: var(--pad);
+  }
+
+  .decks {
+    gap: 8px;
+  }
+
+  .decks li button {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  /* the filter's name is read out, not shown, so the chips and the menu share less room */
+  .filter span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .filter select {
+    min-height: 42px;
+  }
+
+  .card,
+  .done {
+    min-height: 250px;
+  }
+
+  .face {
+    padding: 22px 16px;
+  }
+
+  .marks {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .marks .know {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .parts li {
+    grid-template-columns: 48px auto 1fr;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i,
+  .mark,
+  .decks li button {
+    transition: none;
+  }
+}

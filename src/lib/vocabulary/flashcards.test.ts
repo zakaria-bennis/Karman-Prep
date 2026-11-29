@@ -4,7 +4,13 @@ import { mark, studyOrder, tally, KNOW_GAP_DAYS, type ReviewState } from "./card
 import { DECKS, breakdownOf, deckCards, filterOptions, type WordCard } from "./flashcards";
 import { CONVENTIONS_SKILLS, fixCards, loadGrammarDeck, plain, ruleCards } from "./grammar-deck";
 import { PARTS, findWord } from "./word-list";
-import { HINT_UNLOCKS_ON_GUESS, wordlineAnswers, wordlineHint } from "./wordline";
+import {
+  HINT_UNLOCKS_ON_GUESS,
+  hintOpen,
+  pickAnswer,
+  wordlineAnswers,
+  wordlineHint,
+} from "./wordline";
 
 describe("flashcard decks", () => {
   it("has no empty deck and one card per part or word", () => {
@@ -111,11 +117,19 @@ describe("marking cards", () => {
 });
 
 describe("Wordline hints", () => {
-  it("unlocks on the third guess and asks list words of 5 to 15 letters", () => {
+  it("unlocks on the third guess and asks list words of 5 to 9 letters", () => {
     expect(HINT_UNLOCKS_ON_GUESS).toBe(3);
+    expect(hintOpen(1)).toBe(false);
+    expect(hintOpen(2)).toBe(true);
+    const asked = new Set(
+      wordlineAnswers()
+        .slice(1)
+        .map((w) => w.word)
+    );
+    expect(pickAnswer(asked, () => 0.5).word).toBe(wordlineAnswers()[0].word);
     const answers = wordlineAnswers();
-    expect(answers.length).toBeGreaterThan(1000);
-    for (const w of answers) expect(w.word).toMatch(/^[a-z]{5,15}$/);
+    expect(answers.length).toBeGreaterThan(700);
+    for (const w of answers) expect(w.word).toMatch(/^[a-z]{5,9}$/);
   });
 
   it("fills in the part's letters and says what it means", () => {

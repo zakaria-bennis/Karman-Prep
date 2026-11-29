@@ -1,17 +1,34 @@
 // What Wordline needs from the vocabulary list (founder's spec, 2026-11-23): Wordle rules on words from the
 // bank's vocabulary questions; on the third guess the player unlocks one hint of their choice, root, prefix
 // or suffix. The hint fills in (or tells) those letters and says what the part means. A word without that part
-// says so ("out of luck"), and the hint is used up. Wordline's screen is not built yet: it awaits the
-// founder's mockup. This is the data and logic behind it.
+// says so ("out of luck"), and the hint is used up. The screen is
+// src/app/dashboard/student/_portal/Wordline.tsx.
 import { WORDS, usesOf, type PartKind, type VocabWord } from "./word-list";
 
-/** The guess on which the hint unlocks. */
+/** The guess on which the hint unlocks: once two guesses are in, the player may take it before the
+ *  third. */
 export const HINT_UNLOCKS_ON_GUESS = 3;
-export const WORDLINE_MIN = 5;
-export const WORDLINE_MAX = 15;
 
-/** The words Wordline can ask: list words of letters only, 5 to 15 long (the lengths the accepted-guess
- *  lists in public/vocabulary/ cover). */
+/** True when the hint may be taken, after this many guesses. */
+export function hintOpen(guessesMade: number): boolean {
+  return guessesMade >= HINT_UNLOCKS_ON_GUESS - 1;
+}
+
+/** A word to ask, other than the ones already asked when there are others left. */
+export function pickAnswer(
+  asked: ReadonlySet<string>,
+  random: () => number = Math.random
+): VocabWord {
+  const all = wordlineAnswers();
+  const fresh = all.filter((w) => !asked.has(w.word));
+  const pool = fresh.length ? fresh : all;
+  return pool[Math.floor(random() * pool.length)];
+}
+export const WORDLINE_MIN = 5;
+export const WORDLINE_MAX = 9;
+
+/** The words Wordline can ask: list words of letters only, 5 to 9 long. Longer ones are too hard in six
+ *  guesses (a call made on 2026-11-29); the accepted-guess lists in public/vocabulary/ cover 5 to 15. */
 export function wordlineAnswers(): VocabWord[] {
   return WORDS.filter(
     (w) => /^[a-z]+$/.test(w.word) && w.word.length >= WORDLINE_MIN && w.word.length <= WORDLINE_MAX
