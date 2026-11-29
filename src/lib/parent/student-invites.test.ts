@@ -8,6 +8,7 @@ vi.mock("@/lib/school/db", () => ({
 }));
 
 import type { UntypedAdmin } from "@/lib/school/db";
+import { fakeDb, fakeUser as user, type Tables } from "./fake-db.testkit";
 import { hashInviteToken } from "./invite-core";
 import { STUDENT_INVITE_LIMITS } from "./student-invite-model";
 import {
@@ -20,137 +21,6 @@ import {
   listStudentInvites,
   viewStudentInvite,
 } from "./student-invites";
-
-/*
- * An in-memory stand-in for the three tables and the accept_student_invite function. The function
- * runs with no await inside, so like the real one (a locked row in one transaction) nothing can
- * interleave with it. Filters the module does not rely on for safety (.or) are ignored.
- */
-type Row = Record<string, unknown>;
-interface Tables {
-  users: Row[];
-  student_invites: Row[];
-  parent_student_links: Row[];
-}
-
-function fakeDb(tables: Tables, clock: () => Date) {
-  let queries = 0;
-  function from(table: keyof Tables) {
-    queries += 1;
-    let op: "select" | "update" | "insert" | "delete" = "select";
-    let patch: Row = {};
-    let returning = false;
-    let columns = "";
-    let head = false;
-    let limit = Infinity;
-    const filters: ((r: Row) => boolean)[] = [];
-    const run = () => {
-      const all = tables[table];
-      if (op === "insert") {
-        const r: Row = { id: crypto.randomUUID(), revoked_at: null, accepted_at: null, ...patch };
-        r.accepted_by_user_id ??= null;
-        r.declined_at ??= null;
-        all.push(r);
-        return { data: null, error: null };
-      }
-      const hit = all.filter((r) => filters.every((f) => f(r)));
-      if (op === "update") hit.forEach((r) => Object.assign(r, patch));
-      if (op === "delete") tables[table] = all.filter((r) => !hit.includes(r));
-      if (head) return { data: null, count: hit.length, error: null };
-      const shaped = hit.slice(0, limit).map((r) => {
-        const out: Row = { ...r };
-        if (columns.includes("student:users"))
-          out.student = tables.users.find((u) => u.id === r.accepted_by_user_id) ?? null;
-        if (columns.includes("parent:users"))
-          out.parent = tables.users.find((u) => u.id === r.parent_user_id) ?? null;
-        return out;
-      });
-      return { data: op === "select" || returning ? shaped : null, error: null };
-    };
-    const q = {
-      select(cols = "", opts?: { head?: boolean }) {
-        if (op === "select") columns = cols;
-        else returning = true;
-        head = Boolean(opts?.head);
-        return q;
-      },
-      update(p: Row) {
-        op = "update";
-        patch = p;
-        return q;
-      },
-      insert(p: Row) {
-        op = "insert";
-        patch = p;
-        return q;
-      },
-      delete() {
-        op = "delete";
-        return q;
-      },
-      eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
-      neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), q),
-      is: (c: string, v: null) => (filters.push((r) => (r[c] ?? null) === v), q),
-      gt: (c: string, v: string) => (filters.push((r) => String(r[c]) > v), q),
-      in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
-      or: () => q,
-      order: () => q,
-      limit: (n: number) => ((limit = n), q),
-      maybeSingle: async () => {
-        const { data, error } = run();
-        return { data: (data as Row[] | null)?.[0] ?? null, error };
-      },
-      then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) =>
-        Promise.resolve(run()).then(ok, bad),
-    };
-    return q;
-  }
-
-  async function rpc(name: string, args: Record<string, unknown>) {
-    if (name !== "accept_student_invite") throw new Error(name);
-    const now = clock().toISOString();
-    const answer = (outcome: string, id: string | null = null) => ({
-      data: [{ outcome, linked_parent_id: id }],
-      error: null,
-    });
-    const inv = tables.student_invites.find((r) => r.token_hash === args.p_token_hash);
-    if (!inv) return answer("missing");
-    if (inv.accepted_at || inv.declined_at || inv.revoked_at) return answer("closed");
-    if (String(inv.expires_at) <= now) return answer("expired");
-    if (inv.parent_user_id === args.p_student_user_id) return answer("self");
-    const role = (id: unknown) => tables.users.find((u) => u.id === id)?.role;
-    if (role(args.p_student_user_id) !== "student" || role(inv.parent_user_id) !== "parent")
-      return answer("role");
-    const others = tables.parent_student_links.filter(
-      (l) => l.student_user_id === args.p_student_user_id && l.parent_user_id !== inv.parent_user_id
-    ).length;
-    if (others >= Number(args.p_max_parents)) return answer("full");
-    inv.accepted_at = now;
-    inv.accepted_by_user_id = args.p_student_user_id;
-    const exists = tables.parent_student_links.some(
-      (l) => l.parent_user_id === inv.parent_user_id && l.student_user_id === args.p_student_user_id
-    );
-    if (!exists)
-      tables.parent_student_links.push({
-        parent_user_id: inv.parent_user_id,
-        student_user_id: args.p_student_user_id,
-      });
-    return answer("linked", inv.parent_user_id as string);
-  }
-
-  return {
-    db: { from, rpc } as unknown as UntypedAdmin,
-    queries: () => queries,
-  };
-}
-
-const user = (id: string, role: string, first: string) => ({
-  id,
-  role,
-  first_name: first,
-  last_name: "Doe",
-  email: `${id}@example.com`,
-});
 
 let tables: Tables;
 let now: Date;
