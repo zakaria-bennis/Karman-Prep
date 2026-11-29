@@ -27,6 +27,16 @@
     radial-gradient(90% 50% at 50% 100%, rgb(64 22 150 / 0.5), transparent 70%),
     linear-gradient(170deg, rgb(16 8 38 / 0.94), rgb(6 4 16 / 0.96));
 }
+/* on a desktop the result takes half of the room the other exam screens leave around the pane
+   (founder, 2026-11-28) */
+section.special {
+  width: min(1200px, 100%);
+}
+@media (min-width: 1440px) and (min-height: 700px) {
+  section.special {
+    margin-top: -44px;
+  }
+}
 .special > * {
   position: relative;
   z-index: 1;
@@ -160,8 +170,15 @@
   font-weight: 750;
   transition: transform 0.2s var(--out);
 }
+/* a chevron, drawn */
 .press::after {
-  content: "\2192";
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 1px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
 }
 a:hover > .press {
   transform: translateX(3px);

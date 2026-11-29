@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { collegesBetween, statesNear, type CollegeSat } from "@/lib/marketing/college-sat";
 import { GUARANTEE, MARCH_PROGRAM, PRIVATE_PACKAGES, TRACK_RECORD } from "@/lib/marketing/offer";
+import { schoolByLogo } from "@/lib/marketing/schools";
 import s from "./exam.module.css";
 import r from "./reach.module.css";
 
@@ -15,11 +16,35 @@ interface Step {
   score: number;
   /** "Today", or the points added. */
   title: string;
-  /** A plain fact about this step, with where it comes from. */
-  fact?: { text: string; source: string };
+  /** A plain fact about this step (the founder's own figure). */
+  fact?: string;
   /** Which promise reaches this score, when one does. */
   promise?: string;
   colleges: CollegeSat[];
+}
+
+/** The school's own logo, cut out with nothing behind it (as on the home page); nothing when none
+ *  is on file. A one-color logo turns white on the dark glass; a few have their own night file. */
+function Logo({ college }: { college: CollegeSat }) {
+  const school = college.logo ? schoolByLogo(college.logo) : undefined;
+  if (!school) return null;
+  const day = `/site/schools/${school.logo}.svg`;
+  return (
+    <span className={r.logo} data-night={school.night ?? "same"} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG logos */}
+      <img src={day} alt="" decoding="async" loading="lazy" draggable={false} />
+      {school.night === "file" ? (
+        // eslint-disable-next-line @next/next/no-img-element -- small static SVG logos
+        <img
+          src={`/site/schools/night/${school.logo}.svg`}
+          alt=""
+          decoding="async"
+          loading="lazy"
+          draggable={false}
+        />
+      ) : null}
+    </span>
+  );
 }
 
 const cap = (n: number) => Math.min(GUARANTEE.topScore, n);
@@ -46,10 +71,7 @@ export function stepsFor(total: number, near: readonly string[]): Step[] {
     key: "300",
     score: cap(total + 300),
     title: "+300",
-    fact: {
-      text: `${TRACK_RECORD.gain300} of our students get here`,
-      source: TRACK_RECORD.sourceLabel,
-    },
+    fact: `${TRACK_RECORD.gain300} of our students get here`,
   });
   const steps: Step[] = [];
   let from = 0;
@@ -96,7 +118,10 @@ export function ExamReach({ total }: { total: number }) {
   const promised = steps.some((x) => x.promise);
   return (
     <div className={`${s.block} ${s.rise}`}>
-      <h2 className={s.label}>Where this score can take you</h2>
+      <h2 className={s.label}>
+        Where this score can take you{" "}
+        <span className={r.unit}>Average SAT of admitted students</span>
+      </h2>
       <ol className={r.stairs} ref={list}>
         {steps.map((step, i) => (
           <li
@@ -108,21 +133,20 @@ export function ExamReach({ total }: { total: number }) {
               <b>{step.score}</b>
               <span>{step.title}</span>
               {step.promise ? <em>{step.promise}</em> : null}
-              {step.fact ? (
-                <em>
-                  {step.fact.text}
-                  <small>{step.fact.source}</small>
-                </em>
-              ) : null}
+              {step.fact ? <em>{step.fact}</em> : null}
             </div>
             <ul className={r.chips}>
               {step.colleges.length === 0 ? (
                 <li className={r.none}>You are here.</li>
               ) : (
-                step.colleges.map((c, n) => (
-                  <li key={c.id} style={{ animationDelay: `${-(i * 3 + n) * 0.7}s` }}>
+                step.colleges.map((c) => (
+                  <li key={c.id}>
+                    <Logo college={c} />
                     <strong>{c.name}</strong>
-                    <span>averages {c.sat}</span>
+                    <span>
+                      <i>averages </i>
+                      {c.sat}
+                    </span>
                   </li>
                 ))
               )}
@@ -131,13 +155,9 @@ export function ExamReach({ total }: { total: number }) {
         ))}
       </ol>
       {promised ? (
-        <p className={r.promise}>
-          <b>Our guarantee.</b> Start from this score, do the work, and your SAT reaches the
-          promised score or your money comes back.{" "}
-          <a href="/guarantee" target="_blank" rel="noreferrer">
-            Read the terms
-          </a>
-        </p>
+        <a className={r.promise} href="/guarantee" target="_blank" rel="noreferrer">
+          Our guarantee
+        </a>
       ) : null}
     </div>
   );

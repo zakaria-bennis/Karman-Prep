@@ -175,7 +175,7 @@ export function recommendPlan(input: RecommendationInput): Recommendation {
     tooSoon && gap >= SMALL_GAP
       ? `Your SAT is ${weeks} weeks away, and the cohort takes ${MARCH_PROGRAM.weeks}.`
       : gap >= PRIVATE_GAP
-        ? `${gap} points is more than a class can promise.`
+        ? `${gap} points is more than a cohort can promise.`
         : stuck
           ? "Prep didn't work before, so a class is not the fix."
           : null;
@@ -234,7 +234,7 @@ function tutoring(
   return {
     planId,
     headline: pkg.name,
-    why: `${reason} ${pkg.hours} hours with a tutor working only with you, at the hours you choose, with everything in the ${PRO_PLAN.name} plan included. This is the best way to get you to your goal.`,
+    why: `${reason} ${pkg.hours} hours with a tutor working one-on-one with you around your schedule is the best way to get you to your goal.`,
     signals,
     alsoConsidered: {
       planId: "cohort",

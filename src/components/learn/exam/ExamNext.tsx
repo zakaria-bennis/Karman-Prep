@@ -57,7 +57,9 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
     weak.length
       ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where most of your points were lost.`
       : null,
-    slow.length ? `Watch the clock in ${listed(slow.map((d) => d.name))}.` : null,
+    slow.length
+      ? `Complete at least 50 questions in each of the following domains: ${listed(slow.map((d) => d.name))}.`
+      : null,
   ].filter((t): t is string => t !== null);
 
   return (
@@ -129,8 +131,8 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
           </p>
           <p className={e.line}>
             {goal
-              ? `That's ${goal - result.total} points${student.weeks ? ` in ${student.weeks} weeks` : ""}. Here's what I want you to do.`
-              : "Here's what I want you to do."}
+              ? `That's ${goal - result.total} points${student.weeks ? ` in ${student.weeks} weeks` : ""}. Here is what you should do next.`
+              : "Here is what you should do next."}
           </p>
           <ul className={e.todo}>
             {said.map((text, i) => (
