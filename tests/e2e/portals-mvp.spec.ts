@@ -151,12 +151,12 @@ test.describe("tutor portal", () => {
 });
 
 test.describe("admin portal", () => {
-  test("home and revenue open", async ({ page }) => {
+  test("Today and Money open", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/admin");
-    await expect(page.getByRole("heading", { name: "People and money" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Money", exact: true }).first()).toBeVisible();
     await page.goto("/admin/money");
-    await expect(page.getByRole("heading", { name: "Revenue", exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Net revenue").first()).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
