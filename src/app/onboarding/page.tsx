@@ -7,6 +7,9 @@
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { knownSatDates } from "@/lib/sat-dates-static";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { dayKey } from "@/lib/student/streak";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -35,6 +38,9 @@ export default async function OnboardingPage({
   const signedIn = await safeAuth()
     .then((a) => Boolean(a.userId))
     .catch(() => false);
+  // A new account lands here after sign-up. If this browser opened a parent's invite first and the
+  // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
+  if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
   // College Board's own list fills any gap in the table (September 2027 was missing from it)
   const satDates = knownSatDates(
     ((data ?? []) as { test_date: string }[]).map((r) => r.test_date),
