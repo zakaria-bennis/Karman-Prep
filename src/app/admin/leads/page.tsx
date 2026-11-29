@@ -37,14 +37,14 @@ type Tab = (typeof TABS)[number][0];
 
 const STAGE_TONE: Record<Stage, Tone> = {
   lead: undefined,
-  talking: "gold",
+  talking: undefined,
   deposit: "warn",
   enrolled: "good",
   churned: undefined,
 };
 const SEAT: Record<string, [string, Tone]> = {
   started: ["Did not pay", "warn"],
-  paid: ["Paid, to place", "gold"],
+  paid: ["Paid, to place", "warn"],
   placed: ["Placed", "good"],
   cancelled: ["Canceled", undefined],
 };
@@ -231,7 +231,6 @@ export default async function LeadsPage({
                 <Row
                   key={`${t.parent_user_id}-${t.student_user_id}`}
                   href={`/admin/messages/${t.parent_user_id}/${t.student_user_id}`}
-                  tone={t.state === "needs_you" ? "warn" : undefined}
                   lead={<Avatar name={fullName(people.get(t.parent_user_id))} role="parent" />}
                   title={`${fullName(people.get(t.parent_user_id))}, about ${fullName(people.get(t.student_user_id))}`}
                   detail={t.asking ?? t.summary ?? undefined}

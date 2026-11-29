@@ -61,11 +61,30 @@ to `levels.tsx`; the Library imports them back and still exports them). No stude
 
 ## Progress
 
-- [x] Inventory and mismatch list
-- [x] Shared kit
-- [ ] Parent
-- [ ] School
-- [ ] Tutor (visuals only; another session adds features after)
-- [ ] Admin
-- [ ] Marketing pictures (plain mismatches only)
-- [ ] All checks, final report (`consistency-REPORT.md`)
+All four portals and the plain marketing mismatches are done. The final report is
+`consistency-REPORT.md`.
+
+## Checks (2026-11-30)
+
+- `tsc --noEmit`: passes.
+- `eslint .`: 0 errors (6 old warnings, none in files of this change).
+- `prettier --check` on `src`, these docs and the two scripts: passes.
+- `check:sizes`: passes. `tutor.module.css` is still 1,342 lines (it was 1,616; it is on the old list).
+- `vitest run`: 11,667 pass, 7 fail. All 7 are in `tests/unit/calculator/bundle-check.test.ts`, which
+  says "Turbopack output format is pinned to Next 16.3.8; installed unknown": this worktree has no
+  `node_modules` of its own, so the test cannot read the installed Next version. Nothing in this change
+  touches the calculator or the build. Run the tests from a checkout with its own `node_modules` to
+  confirm.
+- `cf:build`: not run (one heavy job at a time on this Mac; the brief did not ask for it).
+- Every changed screen was opened on desktop and phone, dark and light, with no console errors and no
+  sideways scroll (`prototypes/shots/consistency-2026-11-30/after/`). Every button, fold and link on 16
+  screens was pressed by script with no error (`prototypes/shots/consistency-2026-11-30/clicks.txt`;
+  the "FAILED" lines are links inside closed folds, which a press cannot reach until the fold is open).
+  Admin screens were photographed on desktop dark only, after the dev server stopped twice mid-run;
+  admin phone and light pictures are missing, and so are before pictures of admin Leads and Settings
+  and of the tutor's student page (the first run used the wrong address).
+
+## Left
+
+- Look at the admin screens on a phone and in light mode.
+- The founder's calls listed in the report under "Not changed, and why".

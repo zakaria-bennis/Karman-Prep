@@ -5,15 +5,17 @@ import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { listClasses, seatsToPlace, tutorsList } from "@/lib/admin/portal/classes";
 import {
-  Band,
   Chip,
   Empty,
   Figure,
   Figures,
+  Fold,
+  Meter,
   Pane,
   Row,
   Rows,
   day,
+  outOf,
   show,
   ui,
   when,
@@ -39,13 +41,9 @@ export default async function ClassesPage() {
 
   return (
     <div className={ui.stack}>
-      <Pane label="Seats">
-        <div className={ui.head}>
-          <h2>Seats</h2>
-          <NewClass tutors={tutors} />
-        </div>
+      <Pane title="Seats" action={<NewClass tutors={tutors} />}>
         <Figures n={4}>
-          <Figure label="Filled" value={`${filled} of ${seats}`} note="In open classes" />
+          <Figure label="Filled" value={outOf(filled, seats)} note="In open classes" />
           <Figure label="Open seats" value={show(seats - filled)} />
           <Figure
             label="To place"
@@ -55,14 +53,11 @@ export default async function ClassesPage() {
           />
           <Figure label="Classes" value={show(live.length)} note={`${past.length} finished`} />
         </Figures>
-        <Band
-          parts={[{ share: seats ? filled / seats : 0 }]}
-          label={`${filled} of ${seats} seats filled`}
-        />
+        <Meter value={seats ? filled / seats : 0} label={`${outOf(filled, seats)} seats filled`} />
       </Pane>
 
       {toPlace.length > 0 && (
-        <Pane title="To place" tone="gold">
+        <Pane title="To place" action={<Chip tone="warn">Needs you</Chip>}>
           <Rows label="Paid seats waiting for a class">
             {toPlace.map((s) => {
               const fits = open.filter((c) => !s.band || !c.band || c.band === s.band);
@@ -119,19 +114,14 @@ export default async function ClassesPage() {
                       {[
                         c.tutor,
                         c.startsOn ? `starts ${day(c.startsOn)}` : null,
-                        c.total ? `${c.held} of ${c.total} classes held` : null,
+                        c.total ? `${outOf(c.held, c.total)} classes held` : null,
                       ]
                         .filter(Boolean)
                         .join(", ")}
                     </span>
-                    <Band
-                      parts={[
-                        {
-                          share: c.seats ? c.filled / c.seats : 0,
-                          tone: c.filled >= c.seats ? "good" : undefined,
-                        },
-                      ]}
-                      label={`${c.filled} of ${c.seats} seats`}
+                    <Meter
+                      value={c.seats ? c.filled / c.seats : 0}
+                      label={`${outOf(c.filled, c.seats)} seats`}
                     />
                   </span>
                 }
@@ -147,7 +137,7 @@ export default async function ClassesPage() {
       </Pane>
 
       {past.length > 0 && (
-        <Pane title="Finished">
+        <Fold title="Finished" hint={show(past.length)}>
           <Rows label="Finished and archived classes">
             {past.map((c) => (
               <Row
@@ -155,11 +145,11 @@ export default async function ClassesPage() {
                 href={c.archived ? undefined : `/admin/cohorts/${c.id}`}
                 title={c.name}
                 detail={c.tutor ?? undefined}
-                end={c.archived ? <BringBack cohortId={c.id} /> : <Chip>Finished</Chip>}
+                end={c.archived ? <BringBack cohortId={c.id} /> : <Chip>Done</Chip>}
               />
             ))}
           </Rows>
-        </Pane>
+        </Fold>
       )}
     </div>
   );

@@ -286,6 +286,30 @@ export function NoteForm({ userId }: { userId: string }) {
   );
 }
 
+/** The page's main action: open the app as this person sees it. */
+export function SeeAs({ userId }: { userId: string }) {
+  const [viewing, setViewing] = useState(false);
+  return (
+    <button
+      type="button"
+      className={ui.btn}
+      data-kind="main"
+      disabled={viewing}
+      onClick={async () => {
+        setViewing(true);
+        try {
+          await actionImpersonateUser(userId);
+        } catch {
+          setViewing(false);
+        }
+      }}
+    >
+      {viewing ? "Opening" : "See the app as them"}
+    </button>
+  );
+}
+
+/** The rare ones, kept in the page's More fold: a diagnostic retake and the person's role. */
 export function MoreControls({
   userId,
   role,
@@ -299,26 +323,8 @@ export function MoreControls({
 }) {
   const { run, pending, said } = useAction();
   const [next, setNext] = useState(role === "affiliate_tutor" ? "tutor" : role);
-  const [viewing, setViewing] = useState(false);
   return (
     <div className={ui.stack}>
-      {role !== "admin" && (
-        <button
-          type="button"
-          className={ui.btn}
-          disabled={viewing}
-          onClick={async () => {
-            setViewing(true);
-            try {
-              await actionImpersonateUser(userId);
-            } catch {
-              setViewing(false);
-            }
-          }}
-        >
-          {viewing ? "Opening" : "See the app as them"}
-        </button>
-      )}
       {student && (
         <div className={ui.actions}>
           <button

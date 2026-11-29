@@ -1,5 +1,5 @@
-// /admin/bank: the question bank against its target. Real practice questions in each of the 72
-// skills, level by level, against 210 a skill and 30 a level (computed live from the bank; the
+// /admin/bank: the question bank against its target. Real practice questions in each of the eight
+// domains (a domain opens its skills, level by level), against 210 a skill and 30 a level (computed live from the bank; the
 // 2026-11-29 count is in prototypes/SKILL-COUNTS-2026-11-29.md). The review queue and the reports are
 // one tap away. Read only: nothing here writes to the bank.
 import type { Metadata } from "next";
@@ -15,7 +15,21 @@ import {
 } from "@/lib/admin/portal/bank";
 import { skill72 } from "@/lib/skills/ids72";
 import SearchBox from "../_portal/SearchBox";
-import { Band, Chip, Empty, Figure, Figures, Pane, Row, Rows, show, ui } from "../_portal/ui";
+import {
+  Chip,
+  Empty,
+  Facts,
+  Figure,
+  Figures,
+  Meter,
+  Pane,
+  Row,
+  Rows,
+  Sub,
+  outOf,
+  show,
+  ui,
+} from "../_portal/ui";
 import t from "./bank.module.css";
 
 export const metadata: Metadata = { title: "Questions | Karman admin" };
@@ -55,16 +69,29 @@ export default async function BankPage({
       (c) => section === "all" || (section === "math" ? c.section === "Math" : c.section !== "Math")
     )
     .sort((a, b) => a.practice - b.practice);
+  // the eight domains, each a line with its bar toward 210 a skill; a domain opens its skills
+  const domains = [...new Set(shown.map((c) => c.domain))]
+    .map((name) => {
+      const skills = shown.filter((c) => c.domain === name);
+      return {
+        name,
+        skills,
+        practice: skills.reduce((n, c) => n + c.practice, 0),
+        target: skills.length * TARGET_SKILL,
+      };
+    })
+    .sort((a, b) => a.practice / a.target - b.practice / b.target);
 
   return (
     <div className={ui.stack}>
-      <Pane label="The bank">
-        <div className={ui.head}>
-          <h2>The bank</h2>
+      <Pane
+        title="The bank"
+        action={
           <Link className={ui.btn} data-kind="main" href="/admin/bank/review">
             Review generated
           </Link>
-        </div>
+        }
+      >
         <Figures n={4}>
           <Figure
             label="For practice"
@@ -73,7 +100,7 @@ export default async function BankPage({
           />
           <Figure
             label="Skills at 210"
-            value={`${atTarget} of 72`}
+            value={outOf(atTarget, 72)}
             note={`${allLevels} with 30 at every level`}
             tone={atTarget === 72 ? "good" : undefined}
           />
@@ -84,20 +111,25 @@ export default async function BankPage({
             note="Skills"
             tone={under100 ? "warn" : "good"}
           />
-          <Figure
-            label="Generated"
-            value={show(generated)}
-            note={`${show(reviewed)} read by you`}
-            href="/admin/bank/review"
-          />
-          <Figure
-            label="Reported"
-            value={show(reports.length)}
-            note="By students and you"
-            href="/admin/bank/reports"
-            tone={reports.length ? "warn" : undefined}
-          />
         </Figures>
+        <Facts
+          items={[
+            {
+              label: "Generated",
+              value: `${show(generated)}, ${show(reviewed)} read`,
+              href: "/admin/bank/review",
+            },
+            {
+              label: "Reported",
+              value: reports.length ? (
+                <Chip tone="warn">{show(reports.length)}</Chip>
+              ) : (
+                show(reports.length)
+              ),
+              href: "/admin/bank/reports",
+            },
+          ]}
+        />
       </Pane>
 
       <Pane title="Find a question">
@@ -127,81 +159,98 @@ export default async function BankPage({
           ))}
       </Pane>
 
-      <Pane title="By skill">
-        <nav className={ui.seg} aria-label="Section">
-          {SECTIONS.map(([k, label]) => (
-            <Link
-              key={k}
-              href={k === "all" ? "/admin/bank" : `/admin/bank?section=${k}`}
-              aria-current={section === k ? "page" : undefined}
-              scroll={false}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+      <Pane
+        title="Domains"
+        action={
+          <nav className={ui.seg} aria-label="Section">
+            {SECTIONS.map(([k, label]) => (
+              <Link
+                key={k}
+                href={k === "all" ? "/admin/bank" : `/admin/bank?section=${k}`}
+                aria-current={section === k ? "page" : undefined}
+                scroll={false}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        }
+      >
         <p className={ui.note}>
-          Fewest first. A level is shown in full ink once it has {TARGET_LEVEL}.
+          Fewest first. Open a domain for its skills; a level is in full ink once it has{" "}
+          {TARGET_LEVEL}.
         </p>
-        <div className={ui.tableWrap}>
-          <table className={`${ui.table} ${t.levels}`}>
-            <thead>
-              <tr>
-                <th scope="col">Skill</th>
-                <th scope="col" data-num>
-                  Practice
-                </th>
-                {[1, 2, 3, 4, 5, 6, 7].map((l) => (
-                  <th key={l} scope="col" data-num>
-                    L{l}
-                  </th>
-                ))}
-                <th scope="col" data-num>
-                  Exams
-                </th>
-                <th scope="col" data-num>
-                  Generated
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((c) => (
-                <tr key={c.id}>
-                  <th scope="row">
-                    <span className={t.skill}>{c.name}</span>
-                    <Band
-                      parts={[
-                        {
-                          share: c.practice / TARGET_SKILL,
-                          tone: c.practice >= TARGET_SKILL ? "good" : undefined,
-                        },
-                      ]}
-                      label={`${c.practice} of ${TARGET_SKILL}`}
-                    />
-                  </th>
-                  <td data-num>
-                    <b>{c.practice}</b>
-                  </td>
-                  {c.levels.map((n, i) => (
-                    <td key={i} data-num data-short={n < TARGET_LEVEL || undefined}>
-                      {n}
-                    </td>
+        {domains.map((d) => (
+          <Sub
+            key={d.name}
+            domain
+            summary={
+              <>
+                <b>{d.name}</b>
+                <Meter
+                  value={d.practice / d.target}
+                  label={`${outOf(d.practice, d.target)} practice questions`}
+                />
+              </>
+            }
+            end={outOf(d.practice, d.target)}
+          >
+            <div className={ui.tableWrap}>
+              <table className={`${ui.table} ${t.levels}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">Skill</th>
+                    <th scope="col" data-num>
+                      Practice
+                    </th>
+                    {[1, 2, 3, 4, 5, 6, 7].map((l) => (
+                      <th key={l} scope="col" data-num>
+                        L{l}
+                      </th>
+                    ))}
+                    <th scope="col" data-num>
+                      Exams
+                    </th>
+                    <th scope="col" data-num>
+                      Generated
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.skills.map((c) => (
+                    <tr key={c.id}>
+                      <th scope="row">
+                        <span className={t.skill}>{c.name}</span>
+                        <Meter
+                          value={c.practice / TARGET_SKILL}
+                          label={outOf(c.practice, TARGET_SKILL)}
+                        />
+                      </th>
+                      <td data-num>
+                        <b>{c.practice}</b>
+                      </td>
+                      {c.levels.map((n, i) => (
+                        <td key={i} data-num data-short={n < TARGET_LEVEL || undefined}>
+                          {n}
+                        </td>
+                      ))}
+                      <td data-num>{c.exams}</td>
+                      <td data-num>
+                        {c.generated ? (
+                          <Link className={ui.link} href={`/admin/bank/review?skill=${c.id}`}>
+                            {c.generated.toLocaleString("en-US")}
+                          </Link>
+                        ) : (
+                          0
+                        )}
+                      </td>
+                    </tr>
                   ))}
-                  <td data-num>{c.exams}</td>
-                  <td data-num>
-                    {c.generated ? (
-                      <Link className={ui.link} href={`/admin/bank/review?skill=${c.id}`}>
-                        {c.generated.toLocaleString("en-US")}
-                      </Link>
-                    ) : (
-                      0
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </tbody>
+              </table>
+            </div>
+          </Sub>
+        ))}
       </Pane>
     </div>
   );

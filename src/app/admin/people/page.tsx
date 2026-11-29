@@ -69,9 +69,7 @@ export default async function PeoplePage({
                 detail={p.email ?? roleWord(p.role)}
                 end={
                   <>
-                    <Chip tone={p.planId !== "free" && p.role === "student" ? "gold" : undefined}>
-                      {p.plan}
-                    </Chip>
+                    <Chip>{p.plan}</Chip>
                     <span className={ui.note}>{when(p.createdAt, now)}</span>
                   </>
                 }
