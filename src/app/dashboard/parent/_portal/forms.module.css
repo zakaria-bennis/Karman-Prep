@@ -312,3 +312,16 @@
     transition: none;
   }
 }
+
+/* Account sits at the left with the page's title, like the parent's other pages */
+.account.account {
+  margin-inline: 0;
+}
+
+.account :is(.payments, .stack, .selects) {
+  padding-bottom: 10px;
+}
+
+.account [role="radiogroup"] {
+  min-width: 156px;
+}

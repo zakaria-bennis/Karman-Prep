@@ -26,6 +26,8 @@ import { CodeForm } from "./LinkFirst";
 import { dateOf } from "./bits";
 import { useParent } from "./context";
 import styles from "./styles";
+import lib from "@/app/dashboard/student/_portal/library.module.css";
+import settings from "@/app/dashboard/student/_portal/settings.module.css";
 
 const STATUS: Record<string, string> = {
   active: "Active",
@@ -323,7 +325,7 @@ function Look() {
 export function Account() {
   const { child } = useParent();
   return (
-    <div className={styles.account}>
+    <div className={`${lib.library} ${settings.settings} ${styles.account}`}>
       {child && <Plan />}
       <Students />
       {child && <Parents />}

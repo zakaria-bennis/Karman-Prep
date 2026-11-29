@@ -83,7 +83,8 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   const dir = useRef(1);
 
   // a child switched, or a page a new child does not have: back to a page they have
-  const items = rail ? railOf(child) : barOf(child);
+  // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
+  const items = rail ? railOf(child).filter((p) => p !== "account") : barOf(child);
   useEffect(() => {
     if (!pagesOf(child).includes(page)) setPage("home");
   }, [child, page]);

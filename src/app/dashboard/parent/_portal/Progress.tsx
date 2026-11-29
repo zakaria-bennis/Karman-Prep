@@ -199,7 +199,7 @@ function Skills() {
           </div>
         );
       })}
-      <ul className={`${lib.key} ${styles.key}`}>
+      <ul className={styles.key}>
         {[3, 2, 1, 0].map((lvl) => (
           <li key={lvl}>
             <i data-level={lvl} />
@@ -242,7 +242,7 @@ function TestDay() {
 
 export function Progress() {
   return (
-    <div className={styles.grid}>
+    <div className={`${lib.library} ${styles.grid}`}>
       <Score />
       <TestDay />
       <Exams />

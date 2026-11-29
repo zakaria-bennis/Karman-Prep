@@ -606,3 +606,29 @@
   font-variant-numeric: tabular-nums;
   font-size: 15px;
 }
+
+/* the student's score graph reads its line colour from --trend */
+.scorePiece {
+  --trend: var(--up);
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key i {
+  box-shadow: 0 0 0 1px var(--sq-edge);
+  flex: none;
+  margin: 0;
+  padding: 0;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.skill [role="img"] {
+  height: 12px;
+}
