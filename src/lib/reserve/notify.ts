@@ -76,7 +76,7 @@ export async function welcomeFamily(r: Reservation) {
       : `1. Answer a few quick questions about ${r.student_first_name}. At the end you get ${r.student_first_name}'s own link to send. ${r.student_first_name} opens it to set up the student account, and it works once, for one account: ${link}`,
     `2. Open your parent portal. It shows attendance, homework, practice test scores and where the guarantee stands: ${portal}`,
     "3. Add a second parent, if you like: forward them the parent portal link above. It opens for two parent accounts, yours and theirs.",
-    `4. Before the first class, email ${r.student_first_name}'s official SAT score report (the PDF from the College Board account) to ${GUARANTEE.claimEmail}. No SAT yet? ${r.student_first_name} takes a first full-length test with us instead. Either one sets the starting score for the guarantee.`,
+    `4. Before the first class, upload ${r.student_first_name}'s official SAT score report (the PDF from the College Board account) in the portal, or email it to ${GUARANTEE.claimEmail}. No SAT yet? ${r.student_first_name} takes the placement exam in the portal instead. Either one sets the starting score for the guarantee.`,
     "",
     r.payment_option === "installments"
       ? `You paid the ${formatPrice(MP.depositAmount)} deposit today. The ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)} follow every two weeks, starting on the first class day.`

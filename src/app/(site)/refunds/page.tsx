@@ -87,19 +87,19 @@ export default function RefundsPage() {
           <p>
             {P10.name} ({P10.hours} hours, {$(P10.price)}) and {P20.name} ({P20.hours} hours,{" "}
             {$(P20.price)}) are paid before the first session. Both carry the guarantee: if every
-            requirement is met and the SAT misses the target, the family chooses: on {P10.name},
-            half the price back ({halfOf(P10.price)}) or {bonus[P10.id].freeSessions} free sessions;
-            on {P20.name}, half the price back ({halfOf(P20.price)}) or {bonus[P20.id].freeSessions}{" "}
-            free sessions. A session cancelled with less than {G.private.cancelHours} hours&apos;
-            notice counts as a used session. A session beyond the package is{" "}
-            {halfOf(G.private.extraSessionPrice * 2)}.
+            requirement is met and the SAT misses the target, the guarantee works as it does on the
+            cohort: half or all of the price back, depending on the SAT score. Instead of money, the
+            family can take {bonus[P10.id].freeSessions} free sessions on {P10.name} or{" "}
+            {bonus[P20.id].freeSessions} on {P20.name}. You choose. A session cancelled with less
+            than {G.private.cancelHours} hours&apos; notice counts as a used session. A session
+            beyond the package is {halfOf(G.private.extraSessionPrice * 2)}.
           </p>
         </section>
 
         <section id="schools">
           <h2>School licenses</h2>
           <p>
-            The first year is free. After that, a school is invoiced{" "}
+            The first year is free. After that, a school is billed{" "}
             {$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, and every student gets a{" "}
             {PRACTICE_PLAN.name} plan of their own.
           </p>

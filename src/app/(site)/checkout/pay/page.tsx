@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
+import { planBullets } from "@/components/site/deal/pricing-data";
 import PayStage from "@/components/site/reserve/PayStage";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -12,7 +13,6 @@ import { showPhone } from "@/lib/marketing/lead-rules";
 import {
   PLAN_RENEWAL,
   PRACTICE_PLAN,
-  PRIVATE_INCLUDES,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   formatPrice,
@@ -35,12 +35,7 @@ function about(planId: string) {
     const words = section(34);
     return {
       name: pkg.name,
-      includes: [
-        words[pkg.id === "private-10" ? "small sessions" : "large sessions"],
-        // the hours line stands for the first of these, "Weekly 60-minute sessions", which Private 20
-        // (no limit a week) would contradict
-        ...PRIVATE_INCLUDES.slice(1).map((i) => i.title),
-      ],
+      includes: planBullets(pkg.id),
       promise: `${words[pkg.id === "private-10" ? "small promise" : "large promise"]}.`,
       line: W.packageLine,
       call: W.packageCall,
@@ -49,7 +44,7 @@ function about(planId: string) {
   const plan = planId === "practice" ? PRACTICE_PLAN : PRO_PLAN;
   return {
     name: plan.name,
-    includes: plan.includes,
+    includes: planBullets(plan.id),
     promise: PLAN_RENEWAL,
     line: W.planLine[plan.id],
     call: undefined,

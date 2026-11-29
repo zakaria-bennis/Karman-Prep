@@ -35,7 +35,8 @@ export const SCORE_REPORT = {
     reportTitle: "Score report",
     reportText: `Upload the PDF of {your} latest SAT, taken in the last ${GUARANTEE.baselineMonths} months. It sets {your} starting score.`,
     placementTitle: "Placement exam",
-    placementText: "A full-length SAT, timed, in the portal. It sets {your} starting score.",
+    placementText:
+      "A full-length practice SAT, timed, in the portal. It sets {your} starting score.",
     placementTextSeat: "{you} takes it in the portal, any day. It sets {your} starting score.",
     due: "Due {date}.",
     start: "Start the placement exam",

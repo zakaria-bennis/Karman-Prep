@@ -157,7 +157,7 @@ export default function CallForm({
       : longDay(d);
   const check = (k: Field, v: string) =>
     setErrors((e) => ({ ...e, [k]: OK[k](v) ? "" : w.errors[k] }));
-  const when = hour === null ? "" : `${dayLabel(day, hour)} · ${timeLabel(day, hour)}`;
+  const when = hour === null ? "" : `${dayLabel(day, hour)}, ${timeLabel(day, hour)}`;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
