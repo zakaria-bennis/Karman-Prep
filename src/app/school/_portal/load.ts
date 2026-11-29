@@ -7,7 +7,7 @@ import { classMap, weakest, type Suggestion } from "@/lib/school/insights";
 import { loadClasses, type ClassView, type SchoolRead } from "@/lib/school/roster";
 import { DOMAINS72, target72 } from "@/lib/school/skills72";
 import type { AssignClass, DomainList } from "./AssignSheet";
-import { ago, due } from "./dates";
+import { agoIn, due } from "./dates";
 import type { StudentCard } from "./Students";
 
 export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<SchoolRead> {
@@ -74,7 +74,7 @@ export function cardsFor(view: ClassView, now: Date): StudentCard[] {
         ? `Stuck on ${st.stuck.name}`
         : st.need === "new"
           ? "Joined, not started yet"
-          : `Practiced ${ago(st.lastPracticedAt, now).toLowerCase()}`,
+          : `Practiced ${agoIn(st.lastPracticedAt, now)}`,
       week: st.week,
       percent: st.percent,
       stuck: st.stuck,
@@ -88,10 +88,8 @@ export function cardsFor(view: ClassView, now: Date): StudentCard[] {
         due: due(a.due_on, now),
         done: Boolean(st.done[a.id]),
       })),
-      lastExam: last
-        ? { total: last.total!, when: ago(last.completedAt, now).toLowerCase() }
-        : null,
-      nudged: st.nudgedAt ? ago(st.nudgedAt, now).toLowerCase() : null,
+      lastExam: last ? { total: last.total!, when: agoIn(last.completedAt, now) } : null,
+      nudged: st.nudgedAt ? agoIn(st.nudgedAt, now) : null,
       canNudge: !st.nudgedAt || Date.parse(st.nudgedAt) < gap,
     };
   });

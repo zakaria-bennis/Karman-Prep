@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { tick } from "@/app/dashboard/student/_portal/sound";
-import { useStill } from "@/lib/painting/useStill";
+import { useCalm } from "./useCalm";
 import type { DomainRow } from "@/lib/school/insights";
 import { AssignButton } from "./Buttons";
 import type { AssignClass, DomainList } from "./AssignSheet";
@@ -32,7 +32,7 @@ export default function SkillMap({
     examNote: string | null;
   } | null;
 }) {
-  const still = useStill();
+  const still = useCalm();
   const [open, setOpen] = useState<string | null>(null);
   const cell = rows
     .flatMap((d) => d.skills.map((k) => ({ ...k, domain: d.label })))

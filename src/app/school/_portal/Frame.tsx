@@ -6,7 +6,7 @@
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -27,7 +27,7 @@ import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { useStill } from "@/lib/painting/useStill";
+import { useCalm } from "./useCalm";
 import { SchoolIcon, type SchoolIconName } from "./icons";
 import s from "./school.module.css";
 
@@ -86,7 +86,7 @@ export default function Frame({
   children: ReactNode;
 }) {
   const path = usePathname() ?? "/school";
-  const still = useStill();
+  const still = useCalm();
   const all = admin ? ADMIN : TEACHER;
   const [rail, setRail] = useState(false);
   const [dark, setDark] = useState(true);
@@ -168,140 +168,142 @@ export default function Frame({
 
   return (
     <ToastContext.Provider value={toast}>
-      <div
-        className={`kp-shell ${portalFontVars} ${shell.shell} ${s.frame}`}
-        data-mode={dark ? "dark" : "light"}
-        data-school-frame
-      >
-        <PortalFlight />
-        <motion.nav
-          className={shell.nav}
-          aria-label="School portal"
-          data-open={wide || undefined}
-          initial={false}
-          animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
-          transition={still ? STILL : OPEN}
-          onPointerEnter={() => rail && setOpen(true)}
-          onPointerLeave={() => setOpen(false)}
-          onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-          onBlur={() => setOpen(false)}
+      <MotionConfig reducedMotion="user">
+        <div
+          className={`kp-shell ${portalFontVars} ${shell.shell} ${s.frame}`}
+          data-mode={dark ? "dark" : "light"}
+          data-school-frame
         >
-          <span className={shell.brand} aria-label="Karman">
-            K<i>arman</i>
-          </span>
-          <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
-            <motion.li
-              className={shell.lens}
-              aria-hidden="true"
-              data-off={!lens || undefined}
-              initial={false}
-              animate={
-                lens
-                  ? rail
-                    ? { x: 0, y: lens.y, width: "100%", height: lens.h }
-                    : { x: lens.x, y: 0, width: lens.w, height: lens.h }
-                  : undefined
-              }
-              transition={lensMove}
-            />
-            {items.map((item, i) => {
-              const here = i === at;
-              return (
-                <li key={item.href} data-item className={s.slot}>
-                  <motion.div whileTap={still ? undefined : { scale: 0.9 }} transition={POP}>
-                    <Link
-                      href={item.href}
-                      className={shell.item}
-                      aria-current={lit === item ? "page" : undefined}
-                      aria-label={item.label}
-                      onClick={() => tick()}
-                    >
-                      <motion.span
-                        className={shell.art}
-                        animate={{ scale: here ? 1.12 : 1 }}
-                        transition={still ? STILL : POP}
-                      >
-                        <SchoolIcon name={item.icon} />
-                      </motion.span>
-                      <span className={shell.word} data-word>
-                        {item.label}
-                      </span>
-                    </Link>
-                  </motion.div>
-                </li>
-              );
-            })}
-            {!rail && (
-              <li data-item className={s.slot}>
-                <button
-                  type="button"
-                  className={shell.item}
-                  data-account
-                  aria-label={`${name}, account`}
-                  aria-haspopup="menu"
-                  aria-expanded={menu}
-                  onClick={() => setMenu(!menu)}
-                >
-                  <span className={shell.art}>
-                    <span className={s.initial} aria-hidden="true">
-                      {first.slice(0, 1)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            )}
-          </ul>
-          <button
-            type="button"
-            className={shell.who}
-            data-account
-            aria-label={`${name}, account`}
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
+          <PortalFlight />
+          <motion.nav
+            className={shell.nav}
+            aria-label="School portal"
+            data-open={wide || undefined}
+            initial={false}
+            animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+            transition={still ? STILL : OPEN}
+            onPointerEnter={() => rail && setOpen(true)}
+            onPointerLeave={() => setOpen(false)}
+            onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
+            onBlur={() => setOpen(false)}
           >
-            <span className={shell.face} aria-hidden="true">
-              <b className={s.initialFace}>{first.slice(0, 1)}</b>
+            <span className={shell.brand} aria-label="Karman">
+              K<i>arman</i>
             </span>
-            <span className={shell.word}>
-              {name}
-              <small>{school}</small>
-            </span>
-          </button>
-        </motion.nav>
+            <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
+              <motion.li
+                className={shell.lens}
+                aria-hidden="true"
+                data-off={!lens || undefined}
+                initial={false}
+                animate={
+                  lens
+                    ? rail
+                      ? { x: 0, y: lens.y, width: "100%", height: lens.h }
+                      : { x: lens.x, y: 0, width: lens.w, height: lens.h }
+                    : undefined
+                }
+                transition={lensMove}
+              />
+              {items.map((item, i) => {
+                const here = i === at;
+                return (
+                  <li key={item.href} data-item className={s.slot}>
+                    <motion.div whileTap={still ? undefined : { scale: 0.9 }} transition={POP}>
+                      <Link
+                        href={item.href}
+                        className={shell.item}
+                        aria-current={lit === item ? "page" : undefined}
+                        aria-label={item.label}
+                        onClick={() => tick()}
+                      >
+                        <motion.span
+                          className={shell.art}
+                          animate={{ scale: here ? 1.12 : 1 }}
+                          transition={still ? STILL : POP}
+                        >
+                          <SchoolIcon name={item.icon} />
+                        </motion.span>
+                        <span className={shell.word} data-word>
+                          {item.label}
+                        </span>
+                      </Link>
+                    </motion.div>
+                  </li>
+                );
+              })}
+              {!rail && (
+                <li data-item className={s.slot}>
+                  <button
+                    type="button"
+                    className={shell.item}
+                    data-account
+                    aria-label={`${name}, account`}
+                    aria-haspopup="menu"
+                    aria-expanded={menu}
+                    onClick={() => setMenu(!menu)}
+                  >
+                    <span className={shell.art}>
+                      <span className={s.initial} aria-hidden="true">
+                        {first.slice(0, 1)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )}
+            </ul>
+            <button
+              type="button"
+              className={shell.who}
+              data-account
+              aria-label={`${name}, account`}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            >
+              <span className={shell.face} aria-hidden="true">
+                <b className={s.initialFace}>{first.slice(0, 1)}</b>
+              </span>
+              <span className={shell.word}>
+                {name}
+                <small>{school}</small>
+              </span>
+            </button>
+          </motion.nav>
 
-        <AccountMenu
-          open={menu}
-          rail={rail}
-          still={still}
-          dark={dark}
-          onDark={chooseDark}
-          onClose={() => setMenu(false)}
-          school={school}
-          name={name}
-        />
+          <AccountMenu
+            open={menu}
+            rail={rail}
+            still={still}
+            dark={dark}
+            onDark={chooseDark}
+            onClose={() => setMenu(false)}
+            school={school}
+            name={name}
+          />
 
-        <main className={`${shell.main} ${s.main}`}>{children}</main>
+          <main className={`${shell.main} ${s.main}`}>{children}</main>
 
-        <div className={s.toasts} aria-live="polite">
-          <AnimatePresence initial={false}>
-            {toasts.map((t) => (
-              <motion.p
-                key={t.id}
-                className={s.toast}
-                data-tone={t.tone}
-                role={t.tone === "error" ? "alert" : "status"}
-                initial={still ? false : { opacity: 0, y: 16, scale: 0.96, filter: "blur(6px)" }}
-                animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                exit={still ? undefined : { opacity: 0, y: 8, filter: "blur(6px)" }}
-                transition={still ? STILL : OPEN}
-              >
-                {t.text}
-              </motion.p>
-            ))}
-          </AnimatePresence>
+          <div className={s.toasts} aria-live="polite">
+            <AnimatePresence initial={false}>
+              {toasts.map((t) => (
+                <motion.p
+                  key={t.id}
+                  className={s.toast}
+                  data-tone={t.tone}
+                  role={t.tone === "error" ? "alert" : "status"}
+                  initial={still ? false : { opacity: 0, y: 16, scale: 0.96, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                  exit={still ? undefined : { opacity: 0, y: 8, filter: "blur(6px)" }}
+                  transition={still ? STILL : OPEN}
+                >
+                  {t.text}
+                </motion.p>
+              ))}
+            </AnimatePresence>
+          </div>
         </div>
-      </div>
+      </MotionConfig>
     </ToastContext.Provider>
   );
 }

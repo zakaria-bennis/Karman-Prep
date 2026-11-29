@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useStill } from "@/lib/painting/useStill";
+import { useCalm } from "./useCalm";
 import c from "./sheet.module.css";
 
 export default function Sheet({
@@ -21,7 +21,7 @@ export default function Sheet({
   children: ReactNode;
   wide?: boolean;
 }) {
-  const still = useStill();
+  const still = useCalm();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -36,8 +36,13 @@ export default function Sheet({
       if (!f.length) return;
       const first = f[0];
       const last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) (e.preventDefault(), last.focus());
-      else if (!e.shiftKey && document.activeElement === last) (e.preventDefault(), first.focus());
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", key);
     const t = window.setTimeout(

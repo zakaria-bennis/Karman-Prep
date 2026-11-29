@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import type { PracticeAnswer } from "@/lib/progress-glance/levels";
+import { classMap, examMonths, needOf, stuckOn, weakest, weekOf, weeklySeries } from "./insights";
+import { DOMAINS72, type Domain72Levels } from "./skills72";
+
+const NOW = new Date("2026-11-29T18:00:00Z");
+const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
+const LINEAR = "m-linear-functions";
+const answers = (skillId: string, pattern: string, d: number): PracticeAnswer[] =>
+  [...pattern].map((c, i) => ({ skillId, correct: c === "T", at: daysAgo(d + i * 0.001) }));
+
+function levelsWith(set: Record<string, 0 | 1 | 2 | 3>): Domain72Levels[] {
+  return DOMAINS72.map((d) => ({
+    ...d,
+    skills: d.skills.map((k) => ({ ...k, level: set[k.id] ?? 0 })),
+  }));
+}
+
+describe("a student's week", () => {
+  it("counts the last seven days only, and the days practiced", () => {
+    const a = [
+      ...answers(LINEAR, "TTF", 1),
+      ...answers(LINEAR, "TF", 3),
+      ...answers(LINEAR, "TTTT", 9),
+    ];
+    expect(weekOf(a, NOW)).toEqual({ answered: 5, right: 3, days: 2 });
+  });
+});
+
+describe("stuck", () => {
+  it("names the skill a student keeps missing, with at least four tries under half right", () => {
+    const skill = DOMAINS72.flatMap((d) => d.skills).find((k) => k.id === LINEAR);
+    expect(skill).toBeDefined();
+    const s = stuckOn(answers(LINEAR, "FTFFF", 2), NOW);
+    expect(s).toMatchObject({ skillId: LINEAR, right: 1, total: 5 });
+  });
+
+  it("is not stuck at half right, on three tries, or on old misses", () => {
+    expect(stuckOn(answers(LINEAR, "TFTF", 2), NOW)).toBeNull();
+    expect(stuckOn(answers(LINEAR, "FFF", 2), NOW)).toBeNull();
+    expect(stuckOn(answers(LINEAR, "FFFFF", 20), NOW)).toBeNull();
+  });
+
+  it("groups a student by need", () => {
+    const base = { stuck: null, joinedAt: daysAgo(30) };
+    expect(needOf({ ...base, lastPracticedAt: daysAgo(1) }, NOW)).toBe("steady");
+    expect(needOf({ ...base, lastPracticedAt: daysAgo(9) }, NOW)).toBe("idle");
+    expect(needOf({ ...base, lastPracticedAt: null, joinedAt: daysAgo(1) }, NOW)).toBe("new");
+    expect(
+      needOf(
+        {
+          stuck: { skillId: LINEAR, name: "x", right: 0, total: 4 },
+          lastPracticedAt: daysAgo(1),
+          joinedAt: daysAgo(30),
+        },
+        NOW
+      )
+    ).toBe("stuck");
+  });
+});
+
+describe("the class map and the next skill", () => {
+  const ids = DOMAINS72.flatMap((d) => d.skills.map((k) => k.id));
+  const [a, b] = ids;
+
+  it("counts students at each level on each of the 72", () => {
+    const map = classMap([
+      { domains: levelsWith({ [a]: 3 }) },
+      { domains: levelsWith({ [a]: 1 }) },
+    ]);
+    const cell = map.flatMap((d) => d.skills).find((k) => k.id === a)!;
+    expect(cell.counts).toEqual([0, 1, 0, 1]);
+    expect(cell.mean).toBe(2);
+    expect(map).toHaveLength(8);
+    expect(map.flatMap((d) => d.skills)).toHaveLength(72);
+  });
+
+  it("suggests the skill the class misses most lately, skipping open homework", () => {
+    const map = classMap([{ domains: levelsWith({}) }]);
+    const tries = [answers(LINEAR, "FFTFFTF", 2)];
+    expect(weakest(map, tries, NOW)?.skillId).toBe(LINEAR);
+    expect(weakest(map, tries, NOW, new Set([LINEAR]))).toBeNull();
+  });
+
+  it("falls back to the lowest started skill, and to nothing with no practice", () => {
+    const map = classMap([{ domains: levelsWith({ [a]: 1, [b]: 2 }) }]);
+    expect(weakest(map, [[]], NOW)?.skillId).toBe(a);
+    expect(weakest(classMap([{ domains: levelsWith({}) }]), [[]], NOW)).toBeNull();
+  });
+});
+
+describe("the school page's sums", () => {
+  it("counts active students and questions by week, oldest first", () => {
+    const pts = weeklySeries([answers(LINEAR, "TT", 0), answers(LINEAR, "T", 8)], NOW, 3);
+    expect(pts.map((p) => p.active)).toEqual([0, 1, 1]);
+    expect(pts[2].answered).toBe(2);
+    expect(pts[2].start).toBe("2026-11-23");
+  });
+
+  it("averages full-length scores by month, to the nearest ten", () => {
+    expect(
+      examMonths([
+        { completedAt: "2026-10-03T00:00:00Z", total: 1000 },
+        { completedAt: "2026-11-03T00:00:00Z", total: 1100 },
+        { completedAt: "2026-11-20T00:00:00Z", total: 1215 },
+      ])
+    ).toEqual([
+      { month: "2026-10", average: 1000, exams: 1 },
+      { month: "2026-11", average: 1160, exams: 2 },
+    ]);
+  });
+});

@@ -9,7 +9,7 @@ import { requireSchoolContext } from "@/lib/school/access";
 import type { RosterStudent } from "@/lib/school/roster";
 import { AssignButton, NewClass, NudgeButton, QuickAssign } from "../_portal/Buttons";
 import { Bar, Chevron, Empty, Head, Stat, Who } from "../_portal/bits";
-import { ago, due, inDays, today } from "../_portal/dates";
+import { agoIn, due, inDays, today } from "../_portal/dates";
 import {
   DOMAIN_LIST,
   EXAM_NOTE,
@@ -155,10 +155,8 @@ export default async function TodayPage() {
                                 <small>
                                   {p.need === "new"
                                     ? "Joined, not started yet"
-                                    : `Last practiced ${ago(p.lastPracticedAt, now).toLowerCase()}`}
-                                  {p.nudgedAt
-                                    ? `. Nudged ${ago(p.nudgedAt, now).toLowerCase()}`
-                                    : ""}
+                                    : `Last practiced ${agoIn(p.lastPracticedAt, now)}`}
+                                  {p.nudgedAt ? `. Nudged ${agoIn(p.nudgedAt, now)}` : ""}
                                 </small>
                               </span>
                               <span className={s.rowEnd}>{views.length > 1 && v.cls.name}</span>

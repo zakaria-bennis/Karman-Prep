@@ -34,3 +34,9 @@ export function due(dueOn: string, now: Date = new Date()): string {
 export const today = (now: Date = new Date()) => now.toISOString().slice(0, 10);
 export const inDays = (n: number, now: Date = new Date()) =>
   new Date(now.getTime() + n * DAY).toISOString().slice(0, 10);
+
+/** As `ago`, inside a sentence: "today", "yesterday", "3 days ago", "Oct 4". */
+export function agoIn(iso: string | null, now: Date = new Date()): string {
+  const said = ago(iso, now);
+  return /^(Today|Yesterday|Never)$/.test(said) ? said.toLowerCase() : said;
+}
