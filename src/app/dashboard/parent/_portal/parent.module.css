@@ -3,8 +3,9 @@
  * from the student portal (shell.module.css on the wrapper, library.module.css for the glass pieces,
  * the level colours and the sliding pills); this file lays out the parent's pages on them.
  * One inset (--pad, 12), corners 16 outside and 10 inside, text 13, 16 and 20, the serif for the one
- * large number on a piece. Meaning is carried by a colored mark and word (--tone-*), never by a tint
- * or an edge. The pieces are the student glass made thicker, so small colored text stays at 4.5 to 1
+ * large number on a piece. Figures, pills, the big number and the level marks are the portals' shared
+ * kit (src/components/portal-kit); the good, warm and bad colors below are the student portal's.
+ * Meaning is carried by a pill, a mark or a bar's own color, never by a tinted card or an edge. The pieces are the student glass made thicker, so small colored text stays at 4.5 to 1
  * or better over the brightest sky (measured on the real pixels, dark and light).
  */
 .portal {
@@ -15,20 +16,17 @@
   --good: rgb(47 158 111 / 0.16);
   --warn: rgb(227 162 26 / 0.18);
   --bad: rgb(200 60 70 / 0.16);
-  --up: #0a7a52;
-  --down: #b3261e;
-  --ruby: #b3261e;
+  --up: #0a5a43;
+  --down: #c0392b;
+  --ruby: #c0392b;
   --soft: rgb(29 26 34 / 0.78);
   --track: rgb(29 26 34 / 0.12);
   --amber: #8a5f00;
-  --tone-good: #056440;
-  --tone-warn: #774c00;
-  --tone-bad: #a3150f;
+  --tone-good: #0a5a43;
+  --tone-warn: #b8620c;
+  --tone-bad: #c0392b;
   --tone-calm: rgb(29 26 34 / 0.78);
   --piece-glass: rgb(255 251 244 / 0.74);
-  --lv1: #86d0ac;
-  --lv2: #38a47b;
-  --lv3: #0a5a43;
   --near: #2449b8;
   --sheet: rgb(255 251 244 / 0.84);
 }
@@ -39,20 +37,17 @@
   --good: rgb(120 230 190 / 0.13);
   --warn: rgb(231 207 154 / 0.16);
   --bad: rgb(255 120 120 / 0.14);
-  --up: #8fe6c3;
-  --down: #ff9d92;
-  --ruby: #ff9d92;
+  --up: #9be0c0;
+  --down: #ff8d7e;
+  --ruby: #ff8d7e;
   --soft: rgb(246 241 231 / 0.82);
   --track: rgb(255 255 255 / 0.14);
   --amber: #e7cf9a;
-  --tone-good: #7aeab8;
-  --tone-warn: #ffd47a;
-  --tone-bad: #ffaca2;
+  --tone-good: #9be0c0;
+  --tone-warn: #ffb054;
+  --tone-bad: #ff8d7e;
   --tone-calm: rgb(246 241 231 / 0.84);
   --piece-glass: rgb(14 16 34 / 0.7);
-  --lv1: #9be0c0;
-  --lv2: #45b48a;
-  --lv3: #1d8a68;
   --near: #e7cf9a;
   --sheet: rgb(20 22 42 / 0.86);
 }
@@ -204,25 +199,6 @@
   min-width: 0;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 32px;
-}
-
-.head h2 {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.empty {
-  color: var(--soft);
-  font-weight: 500;
-  line-height: 1.45;
-}
-
 .small {
   color: var(--soft);
   font-size: 13px;
@@ -243,18 +219,6 @@
   font-weight: 500;
   line-height: 1.5;
   max-width: 46ch;
-}
-
-.big {
-  font: 400 40px/1 var(--font-serif);
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.big small {
-  font: 500 15px/1 var(--font-sans);
-  letter-spacing: 0;
-  color: var(--soft);
 }
 
 .portal .more {
@@ -290,7 +254,8 @@
   }
 }
 
-/* the one green button of a piece (the student portal's --go), and the quiet one beside it */
+/* the one green button of a piece, in the kit's shape (44 tall, corner 22, 16/600), and the quiet
+   one beside it */
 .portal .go {
   justify-self: start;
   display: inline-flex;
@@ -298,10 +263,10 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 14px;
+  border-radius: 22px;
   background: var(--go);
   color: var(--on-go);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   transition:
     transform 0.15s var(--out),
@@ -382,43 +347,6 @@
 .input::placeholder {
   color: var(--soft);
   opacity: 0.7;
-}
-
-/* a smooth bar out of a whole */
-.bar {
-  display: block;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--go);
-  transform-origin: left;
-  transition: transform 0.9s var(--out);
-}
-
-.score {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font: 400 52px/1 var(--font-serif);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.score small {
-  font: 700 15px/1 var(--font-sans);
-  letter-spacing: 0;
-  color: var(--down);
-}
-
-.score small[data-up] {
-  color: var(--up);
 }
 
 .quote {

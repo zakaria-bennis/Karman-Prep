@@ -1,10 +1,10 @@
 "use client";
 
-// Small pieces the parent's screens share: dates written the friendly way, a piece of glass with a
-// heading, an empty state, and the next session laid on a living painted photograph (the Schedule
+// Small pieces the parent's screens share: dates written the friendly way, the kit's panel and empty
+// state, and the next session laid on a living painted photograph (the Schedule
 // tab's own scenes, src/app/dashboard/student/_portal/scenes).
 import type { ReactNode } from "react";
-import lib from "@/app/dashboard/student/_portal/library.module.css";
+import { Empty as KitEmpty, Panel } from "@/components/portal-kit/kit";
 import PhotoScene from "@/app/dashboard/student/_portal/SchedulePhoto";
 import { pictureFor } from "@/app/dashboard/student/_portal/scenes/photos";
 import { skyOf } from "@/app/dashboard/student/_portal/scheduleData";
@@ -33,42 +33,30 @@ export const timeOf = (iso: string) =>
 export const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-/** A piece of the student portal's glass with a short heading. */
+/** A piece of glass with a short heading: the kit's panel, on the parent's thicker glass. */
 export function Piece({
   title,
   action,
   children,
   className = "",
-  tint,
   label,
 }: {
   title?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
-  tint?: "good" | "warn" | "bad";
   label?: string;
 }) {
   return (
-    <section
-      className={`${lib.glass} ${styles.piece} ${className}`}
-      data-tint={tint}
-      aria-label={label ?? title}
-    >
-      {(title || action) && (
-        <header className={styles.head}>
-          {title && <h2>{title}</h2>}
-          {action}
-        </header>
-      )}
+    <Panel title={title} action={action} label={label} className={`${styles.piece} ${className}`}>
       {children}
-    </section>
+    </Panel>
   );
 }
 
 /** Nothing to show yet: what will appear here, in one line. */
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className={styles.empty}>{children}</p>;
+  return <KitEmpty>{children}</KitEmpty>;
 }
 
 /** A plain button that reads as ink on the glass. */
@@ -154,15 +142,5 @@ export function NextSession({
         </div>
       </div>
     </section>
-  );
-}
-
-/** A smooth bar out of a whole, with its share written beside it. */
-export function Bar({ share, label }: { share: number; label: string }) {
-  const pct = Math.max(0, Math.min(1, share));
-  return (
-    <span className={styles.bar} role="img" aria-label={label}>
-      <i style={{ transform: `scaleX(${pct})` }} />
-    </span>
   );
 }

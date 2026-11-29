@@ -125,7 +125,7 @@ function SeatLink({ name, path }: { name: string | null; path: string }) {
   const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
   const who = name ?? "your student";
   return (
-    <Piece title={name ? `${name}'s seat` : "Seat"} tint="good">
+    <Piece title={name ? `${name}'s seat` : "Seat"}>
       <p className={styles.lead}>Paid. This page fills in once {who} opens their link.</p>
       <button
         type="button"

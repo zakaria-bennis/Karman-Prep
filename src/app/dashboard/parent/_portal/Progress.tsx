@@ -22,11 +22,13 @@ import {
   short,
   type Series,
 } from "@/app/dashboard/student/_portal/progressData";
-import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
+import { outOf } from "@/components/portal-kit/format";
+import { LEVELS, LevelBand, LevelKey } from "@/components/portal-kit/levels";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { scoreOf } from "@/lib/parent/view";
 import { Empty, Piece } from "./bits";
 import { useChild, useParent } from "./context";
+import { levelsOf } from "./figures";
 import styles from "./styles";
 
 const SERIES: Series[] = ["total", "rw", "math"];
@@ -163,7 +165,6 @@ function Exams() {
 
 function Skills() {
   const child = useChild();
-  const { still } = useParent();
   return (
     <Piece title="Skills">
       {child.skills.map((s) => {
@@ -173,42 +174,14 @@ function Skills() {
             <p className={styles.skillHead}>
               {s.section}
               <span>
-                {s.levels[3]} of {total} proficient
+                {outOf(s.levels[3], total)} {LEVELS[3]}
               </span>
             </p>
-            <div
-              className={lib.band}
-              role="img"
-              aria-label={LEVELS.map((l, i) => `${l}: ${s.levels[i]}`).join(", ")}
-            >
-              {[3, 2, 1, 0].map((lvl) =>
-                s.levels[lvl] ? (
-                  <motion.i
-                    key={lvl}
-                    data-level={lvl}
-                    initial={still ? false : { flexGrow: 0 }}
-                    animate={{ flexGrow: s.levels[lvl] }}
-                    transition={
-                      still
-                        ? { duration: 0 }
-                        : { type: "spring", stiffness: 140, damping: 24, delay: 0.1 }
-                    }
-                    style={{ flexBasis: 0 }}
-                  />
-                ) : null
-              )}
-            </div>
+            <LevelBand counts={s.levels} />
           </div>
         );
       })}
-      <ul className={styles.key}>
-        {[3, 2, 1, 0].map((lvl) => (
-          <li key={lvl}>
-            <i data-level={lvl} />
-            {LEVELS[lvl]}
-          </li>
-        ))}
-      </ul>
+      <LevelKey counts={levelsOf(child)} />
       {child.reinforce.length > 0 && (
         <div className={styles.focus}>
           <p className={styles.skillHead}>Working on</p>
@@ -235,7 +208,7 @@ function satIn(testDate: string | null | undefined): string | null {
 
 export function Progress() {
   return (
-    <div className={`${lib.library} ${styles.grid}`}>
+    <div className={styles.grid}>
       <Score />
       <Skills />
       <Exams />

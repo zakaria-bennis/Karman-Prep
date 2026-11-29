@@ -5,12 +5,14 @@
 // portal's plain glass; color is carried by the marks and the state's word, never by the card.
 //   1. State: on track or not, points gained of the promise, the road from start to target, and the
 //      one or two things that need the parent.
-//   2. Requirements: each with its count and one colored mark.
-//   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes).
+//   2. Requirements: each with its count and one pill.
+//   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
+//      until asked for.
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromiseState, PromiseStatus, ReqState } from "@/lib/parent/promise";
 import { Empty, Link, Piece } from "./bits";
 import { useChild, useParent } from "./context";
+import { Pill, Stat, glass } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
 import styles from "./styles";
 
@@ -21,7 +23,7 @@ export const STATE_WORD: Record<PromiseState, string> = {
   lost: "Off track",
 };
 
-const STATE_TONE: Record<PromiseState, Tone> = {
+export const STATE_TONE: Record<PromiseState, Tone> = {
   starting: "calm",
   "on-track": "good",
   attention: "warn",
@@ -71,30 +73,30 @@ export function Guarantee() {
   return (
     <div className={styles.grid}>
       <Piece title="Status" className={styles.module}>
-        <p className={styles.status} data-tone={tone}>
-          <StateMark tone={tone} size={22} />
-          {STATE_WORD[p.state]}
-        </p>
         {g.needed && g.baseline !== null && g.target !== null ? (
           <>
-            <p className={styles.figure}>
-              +{g.gained}
-              <small>of +{g.needed} points</small>
-            </p>
+            <div className={styles.lede}>
+              <Stat hero value={`+${g.gained}`} unit={`of +${g.needed}`} label="Points" />
+              <Pill tone={tone}>{STATE_WORD[p.state]}</Pill>
+            </div>
             <ScoreRoad start={g.baseline} now={g.baseline + g.gained} target={g.target} />
           </>
-        ) : g.none ? (
-          <p className={styles.foot}>
-            From {GUARANTEE.noGuaranteeFrom}: a higher score, or {GUARANTEE.highStartProMonths}{" "}
-            months of Pro free
-          </p>
         ) : (
-          <p className={styles.foot}>The target comes from the starting score</p>
+          <>
+            <div className={styles.lede}>
+              <Pill tone={tone}>{STATE_WORD[p.state]}</Pill>
+            </div>
+            <p className={styles.foot}>
+              {g.none
+                ? `From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`
+                : "The target comes from the starting score"}
+            </p>
+          </>
         )}
         {p.missing.length > 0 && (
           <ul className={styles.alerts}>
             {alertsOf(p).map((a) => (
-              <li key={a.say} data-tone={a.tone}>
+              <li key={a.say}>
                 <StateMark tone={a.tone} size={18} />
                 {a.say}
               </li>
@@ -103,25 +105,35 @@ export function Guarantee() {
         )}
       </Piece>
 
-      <Piece title="Requirements" className={styles.module}>
+      <Piece
+        title="Requirements"
+        className={styles.module}
+        action={
+          <button type="button" className={styles.more} onClick={() => ask({ kind: "message" })}>
+            Ask
+          </button>
+        }
+      >
         <ul className={styles.reqs}>
           {p.requirements.map((r) => (
             <li key={r.key}>
-              <StateMark tone={REQ[r.state].tone} size={26} />
               <span className={styles.reqName}>
                 {r.name}
-                <small data-tone={REQ[r.state].tone}>{REQ[r.state].word}</small>
+                <small>{r.value}</small>
               </span>
-              <b className={styles.reqValue}>{r.value}</b>
+              <Pill tone={REQ[r.state].tone}>{REQ[r.state].word}</Pill>
             </li>
           ))}
         </ul>
-        <button type="button" className={styles.quiet} onClick={() => ask({ kind: "message" })}>
-          Ask a question
-        </button>
       </Piece>
 
-      <Piece title="Outcomes" className={styles.wide} action={<Link href="/refunds">Terms</Link>}>
+      <details className={`${glass} ${styles.fold} ${styles.wide}`}>
+        <summary>
+          Outcomes
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6.500 9.500l5.500 5.500 5.500-5.500" />
+          </svg>
+        </summary>
         <ul className={styles.outcomes}>
           {outcomes.map((o) => (
             <li key={o.result}>
@@ -130,7 +142,8 @@ export function Guarantee() {
             </li>
           ))}
         </ul>
-      </Piece>
+        <Link href="/refunds">Terms</Link>
+      </details>
     </div>
   );
 }
