@@ -491,6 +491,10 @@
   font-weight: 600;
   line-height: 1.45;
 }
+.ks .ob-plan .ob-sent {
+  font-size: 15.5px;
+  color: rgb(var(--k-info));
+}
 .ks .ob-plan .ob-gets {
   display: grid;
   gap: 8px;

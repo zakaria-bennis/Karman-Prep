@@ -82,7 +82,11 @@ export const FINDER = {
     start: "Start my free test",
     fits: "Based on your answers, the plan that fits you the best is",
     all: "See every plan",
-    parentFirst: "Add my student first",
+    /** A parent cannot take the test: they send their student a link, which first makes the
+     *  student's account and then opens the test (founder, 2026-11-28). */
+    send: "Send the link to my student",
+    sent: "Link copied. Paste it in a message to your student.",
+    message: "Here is your free Karman placement exam. Make your account, then start it:",
     busy: "One moment",
   },
 } as const;

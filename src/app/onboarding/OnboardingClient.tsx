@@ -32,7 +32,7 @@ import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePic
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress, ScoreWheel } from "./_steps/Parts";
-import { FREE_TEST, RecommendationStep } from "./_steps/RecommendationStep";
+import { RecommendationStep } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
 
@@ -303,12 +303,10 @@ export default function OnboardingClient({
     } catch {
       // nothing kept, nothing to clear
     }
-    // the free test and a renewing plan belong to the student's account, so a parent goes to their
-    // portal to add the student first; a cohort seat or a tutoring call they can take from here
+    // a renewing plan belongs to the student's account, so a parent goes to their portal to add the
+    // student first; a cohort seat or a tutoring call they can take from here
     window.location.assign(
-      role === "parent" && (href === FREE_TEST || href.startsWith("/checkout"))
-        ? "/dashboard/parent"
-        : href
+      role === "parent" && href.startsWith("/checkout") ? "/dashboard/parent" : href
     );
   }
 
