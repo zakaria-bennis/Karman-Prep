@@ -3,7 +3,12 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { loadStudentSummary } from "@/lib/portal/student-summary";
+import { dayKey } from "@/lib/student/streak";
+import { between } from "@/lib/portal/progress";
+import { classMissed, spread, startPlan, type ClassSkill, type PlanItem } from "./brief";
 import { glance, people } from "./load";
+import type { BriefAnswer } from "./rules";
 import type { RosterStudent } from "./types";
 
 export interface ClassView {
@@ -21,7 +26,16 @@ export interface ClassView {
     marks: Record<string, boolean>;
   }[];
   homework: { id: string; title: string; dueAt: string | null }[];
+  /** The skills the class missed most since the last class, by how many students missed each. */
+  missed: ClassSkill[];
+  /** Each student's latest full-length exam, low to high. */
+  spread: ReturnType<typeof spread>;
+  /** "Teach today" for the class. */
+  plan: PlanItem[];
 }
+
+/** Most students a class brief reads one by one (each read is the student portal's own loader). */
+const BRIEF_MAX = 30;
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -36,6 +50,7 @@ async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promi
 
 export async function loadClassView(
   cohortId: string,
+  tutorUserId: string,
   nowMs = Date.now()
 ): Promise<ClassView | null> {
   const d = db();
@@ -99,6 +114,40 @@ export async function loadClassView(
     absent,
     new Map()
   );
+  // the class's brief: every student's answers since the last class, and their latest exam
+  const lastClass = sessions.filter((x) => Date.parse(x.scheduled_end) <= nowMs).at(-1);
+  const today = dayKey(nowMs);
+  const summaries = await Promise.all(
+    roster.slice(0, BRIEF_MAX).map((r) => loadStudentSummary(r.clerkId).catch(() => null))
+  );
+  const answers: BriefAnswer[][] = summaries.map((sum) => {
+    if (!sum) return [];
+    const st = sum.data.student;
+    const from = lastClass
+      ? st.days - between(dayKey(lastClass.scheduled_start), today)
+      : st.days - 14;
+    return (st.sittings ?? [])
+      .filter((x) => x.day >= from)
+      .flatMap((x) =>
+        x.asked.map((q) => ({
+          id: q.id,
+          day: x.day,
+          skill: q.skill,
+          right: q.right,
+          flagged: q.flagged,
+          seconds: q.seconds,
+        }))
+      );
+  });
+  const missed = classMissed(answers, -Infinity);
+  const saved = await rows<{ items: PlanItem[] }>(
+    d
+      .from("tutor_session_plans")
+      .select("items")
+      .eq("tutor_user_id", tutorUserId)
+      .eq("cohort_id", cohortId)
+      .limit(1)
+  );
   const c = cohort as { id: string; name: string; status: string };
   return {
     id: c.id,
@@ -120,5 +169,18 @@ export async function loadClassView(
       ),
     })),
     homework: homework.map((h) => ({ id: h.id, title: h.title, dueAt: h.due_at })),
+    missed,
+    spread: spread(
+      summaries.flatMap((sum, i) =>
+        sum?.lastExam ? [{ name: roster[i].first, total: sum.lastExam.total }] : []
+      )
+    ),
+    plan: startPlan(
+      saved[0]?.items ?? null,
+      missed.slice(0, 3).map((m) => ({
+        skill: m.skill,
+        why: `${m.students} ${m.students === 1 ? "student" : "students"} missed it`,
+      }))
+    ),
   };
 }

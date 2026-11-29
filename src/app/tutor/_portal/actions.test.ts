@@ -37,7 +37,6 @@ vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
-vi.mock("@/lib/integrations/resend/recap-email", () => ({ sendRecapEmail: vi.fn() }));
 
 import {
   leadsClass,
@@ -56,7 +55,6 @@ import {
   actionCancelHomework,
   actionClassView,
   actionMarkAttendance,
-  actionSendNote,
   actionStudentView,
 } from "./actions";
 
@@ -97,16 +95,6 @@ describe("refusals", () => {
     expect((await actionAssign({ studentClerkId: "s1", skillIds: [SKILL], dueOn: later })).ok).toBe(
       false
     );
-    expect(
-      (
-        await actionSendNote({
-          bookingId: ID,
-          body: "A good session today.",
-          nextTime: "",
-          covered: [],
-        })
-      ).ok
-    ).toBe(false);
     expect(loadStudentView).not.toHaveBeenCalled();
     nothingWritten();
   });
@@ -121,7 +109,6 @@ describe("refusals", () => {
       actionCancelHomework({ id: ID }),
       actionAnswerFlag({ flagId: ID }),
       actionMarkAttendance({ sessionId: ID, studentUserId: ID2, present: true }),
-      actionSendNote({ bookingId: ID, body: "A good session today.", nextTime: "", covered: [] }),
     ]);
     for (const r of results)
       expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/viewing/) });
@@ -146,21 +133,6 @@ describe("refusals", () => {
       false
     );
     expect(loadClassView).not.toHaveBeenCalled();
-    nothingWritten();
-  });
-
-  it("refuses a session that is not this tutor's", async () => {
-    expect(
-      await actionSendNote({
-        bookingId: ID,
-        body: "A good session today.",
-        nextTime: "",
-        covered: [],
-      })
-    ).toEqual({
-      ok: false,
-      error: "This session isn't one of yours.",
-    });
     nothingWritten();
   });
 
@@ -200,9 +172,6 @@ describe("refusals", () => {
     ).toBe(false);
     expect(
       (await actionAssign({ studentClerkId: "s1", skillIds: ["not-a-skill"], dueOn: later })).ok
-    ).toBe(false);
-    expect(
-      (await actionSendNote({ bookingId: ID, body: "Hi", nextTime: "", covered: [] })).ok
     ).toBe(false);
     expect(
       (await actionMarkAttendance({ sessionId: "x", studentUserId: ID2, present: true })).ok

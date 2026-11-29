@@ -112,3 +112,22 @@ export async function ownsBooking(
     minutes: b.duration_minutes ?? 60,
   };
 }
+
+/** The tutor who may change things: signed in, and not an admin only viewing as them. A string is
+ *  the reason they may not. */
+export async function tutorWriter(): Promise<TutorCaller | string> {
+  const caller = await tutorCaller();
+  if (!caller) return "Sign in as a tutor to do that.";
+  if (caller.readOnly) return "You're viewing as this tutor, so nothing can be changed.";
+  return caller;
+}
+
+/** users.id for a Clerk id, or null. */
+export async function userIdOf(clerkId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("id")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  return (data as { id: string } | null)?.id ?? null;
+}

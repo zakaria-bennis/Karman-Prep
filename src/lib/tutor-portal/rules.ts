@@ -1,7 +1,7 @@
 // The tutor portal's rules, pure so they are unit-tested (rules.test.ts):
 //   slipOf       who is falling behind what the guarantee asks of them
 //   buildBrief   what a tutor reads before a session, built from the student's own work
-//   draftNote    the parent's note after a session, drafted from what was covered
+//   noteDue      how long is left to send a finished session's status
 import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import type { Slip, Track } from "./types";
 
@@ -71,8 +71,6 @@ export interface Brief {
   /** Up to three skills for today. */
   focus: Focus[];
 }
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * The pre-session brief. `since` is the day index of the last session (answers on or after it
@@ -147,48 +145,7 @@ export function buildBrief(input: {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The parent's note
-
-const dayWords = (iso: string, zone: string) =>
-  new Date(iso).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    timeZone: zone,
-  });
-
-const list = (items: readonly string[]) =>
-  items.length <= 1
-    ? (items[0] ?? "")
-    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-
-/**
- * The note a parent reads after a session, drafted for the tutor to edit. Short: what was covered,
- * the homework, the next session. The first line is left for the tutor's own word on how it went.
- */
-export function draftNote(input: {
-  first: string;
-  covered: readonly string[];
-  reviewed: number;
-  homework: readonly string[];
-  nextAt: string | null;
-  zone: string;
-}): string {
-  const lines: string[] = [];
-  if (input.covered.length > 0)
-    lines.push(`Today ${input.first} and I worked on ${list(input.covered)}.`);
-  if (input.reviewed > 0)
-    lines.push(
-      `We went through ${plural(input.reviewed, "question")} ${input.first} had missed since last time.`
-    );
-  lines.push(
-    input.homework.length > 0
-      ? `Homework: ${list(input.homework)}.`
-      : "No new homework this time; the Daily 10 keeps going."
-  );
-  if (input.nextAt) lines.push(`Next session: ${dayWords(input.nextAt, input.zone)}.`);
-  return lines.join("\n");
-}
+// The status (drafted in ./status.ts)
 
 /** Within the 24 hours the Private page promises for a session status. */
 export const NOTE_HOURS = 24;

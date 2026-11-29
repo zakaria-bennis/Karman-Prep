@@ -8,6 +8,7 @@ import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
+import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
 import { predictedFromRange } from "@/lib/student/progress";
@@ -337,6 +338,10 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       nextAt.set(b.student_id, b.scheduled_start);
 
   const className = new Map(scope.cohorts.map((c) => [c.id, c.name]));
+  // a session with no meeting of its own opens on the tutor's personal Zoom link (Account)
+  const own = (await personalZoomLinks(d, [caller.userId]).catch(() => new Map())).get(
+    caller.userId
+  ) as string | undefined;
   const sessions: TutorSession[] = [
     ...bookings
       .filter((b) => b.status !== "cancelled")
@@ -350,7 +355,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         studentId: b.student_id,
         cohortId: null,
         // the tutor's own link starts the meeting; the student's joins it
-        joinUrl: b.zoom_start_url ?? b.zoom_join_url,
+        joinUrl: b.zoom_start_url ?? b.zoom_join_url ?? own ?? null,
         status: b.status,
         noteSent: !!b.recap_email_sent,
       })),
@@ -365,7 +370,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         who: className.get(s.cohort_id) ?? "Class",
         studentId: null,
         cohortId: s.cohort_id,
-        joinUrl: s.zoom_join_url,
+        joinUrl: s.zoom_join_url ?? own ?? null,
         status: s.status,
         noteSent: !!s.recap_email_sent,
       })),

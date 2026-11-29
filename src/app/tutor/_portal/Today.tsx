@@ -11,6 +11,7 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Chev, Empty, Head } from "./Bits";
 import { Mark } from "./marks";
 import { NextCard } from "./NextCard";
+import { StartZoom } from "./StartZoom";
 import type { Go } from "./go";
 import { Face, clock, dayIn, dayWord, until, useStudentById, useTutor } from "./tutorData";
 import t from "./tutor.module.css";
@@ -137,15 +138,19 @@ export default function Today({ onGo }: { onGo: Go }) {
                 Open class
               </button>
             ) : null}
-            {open && next.joinUrl && (
-              <a
-                className={`${t.go} ${t.join}`}
-                href={next.joinUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Join on Zoom
-              </a>
+            {next.kind === "private" ? (
+              <StartZoom bookingId={next.id} />
+            ) : (
+              next.joinUrl && (
+                <a
+                  className={`${t.go} ${t.join}`}
+                  href={next.joinUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {open ? "Start on Zoom" : "Zoom link"}
+                </a>
+              )
             )}
           </NextCard>
         ) : (

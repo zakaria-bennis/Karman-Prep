@@ -5,6 +5,7 @@ import "server-only";
  * predicted score. They never see which questions their child got wrong: nothing here reads
  * question ids, question text or answers.
  */
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { getPlan, type PlanId } from "@/lib/plans";
@@ -17,6 +18,7 @@ import { loadPracticeActivity, loadScoreHistory } from "@/lib/progress-glance/se
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { guaranteeFor, type GuaranteeStatus } from "./guarantee";
 import { safeZoomUrl } from "./join-window";
 
@@ -219,7 +221,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     supabase
       .from("bookings")
       .select(
-        "id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name), session:sessions!bookings_session_id_fkey (zoom_recording_url)"
+        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name), session:sessions!bookings_session_id_fkey (zoom_recording_url)"
       )
       .eq("student_id", child.id)
       .order("scheduled_start", { ascending: true }),
@@ -233,9 +235,19 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
   ]);
   type One<T> = T | T[] | null;
   const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+  type BookingRow = {
+    id: string;
+    tutor_id: string | null;
+  };
+  // a session with no meeting of its own joins on the tutor's personal Zoom link
+  const links = await personalZoomLinks(
+    supabase as unknown as SupabaseClient,
+    ((bookings ?? []) as BookingRow[]).map((b) => b.tutor_id)
+  ).catch(() => new Map<string, string>());
   const all: SessionGlance[] = (
     (bookings ?? []) as {
       id: string;
+      tutor_id: string | null;
       scheduled_start: string;
       scheduled_end: string | null;
       duration_minutes: number | null;
@@ -251,19 +263,24 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     with: pick(b.tutor)?.first_name ?? null,
     status: b.status,
     recordingUrl: pick(b.session)?.zoom_recording_url ?? null,
-    joinUrl: safeZoomUrl(b.zoom_join_url),
+    joinUrl: safeZoomUrl(b.zoom_join_url ?? (b.tutor_id ? links.get(b.tutor_id) : null) ?? null),
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
   if (member?.cohort_id) {
     const { data: classes } = await supabase
       .from("sessions")
       .select(
-        "id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, zoom_recording_url, tutor:users!sessions_tutor_id_fkey (first_name)"
+        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, zoom_recording_url, tutor:users!sessions_tutor_id_fkey (first_name)"
       )
       .eq("cohort_id", member.cohort_id)
       .order("scheduled_start", { ascending: true });
+    const classLinks = await personalZoomLinks(
+      supabase as unknown as SupabaseClient,
+      ((classes ?? []) as { tutor_id: string | null }[]).map((c) => c.tutor_id)
+    ).catch(() => new Map<string, string>());
     for (const s of (classes ?? []) as {
       id: string;
+      tutor_id: string | null;
       scheduled_start: string;
       scheduled_end: string | null;
       duration_minutes: number | null;
@@ -279,7 +296,9 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
         with: pick(s.tutor)?.first_name ?? null,
         status: s.status ?? "scheduled",
         recordingUrl: s.zoom_recording_url,
-        joinUrl: safeZoomUrl(s.zoom_join_url),
+        joinUrl: safeZoomUrl(
+          s.zoom_join_url ?? (s.tutor_id ? classLinks.get(s.tutor_id) : null) ?? null
+        ),
         endsAt: sessionEnd(s.scheduled_start, s.scheduled_end, s.duration_minutes),
       });
     }

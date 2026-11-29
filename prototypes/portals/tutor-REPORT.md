@@ -4,6 +4,136 @@ Built from scratch on the student portal's own world and parts: the live landsca
 on a desktop and the bar of five on a phone, the lens that glides, the springs, the sounds, the
 Mistake Log's question view and the Schedule's painted places. The old tutor screens are deleted.
 
+## Round two (2026-11-30 morning): his first look
+
+His words: balance the desktop, keep it simple, a brief built from the student's data, statuses
+baked in, his own Zoom, his notetaker. What changed, in his order:
+
+1. **Balance.** Every desktop page is one even grid: two equal columns, the two tiles of a row share
+   one height (tops and bottoms line up), an odd last tile spans the row, and a long list scrolls
+   inside its tile. Today is four equal tiles: the next session beside This week, Needs you beside
+   a colored Students glance (on track in green, slipping and late homework in coral). A student,
+   a class and Account each split into a few views (Plan, Skills, Statuses; Plan, Attendance,
+   Students; You, and Zoom, email and notes), so no view has more than four tiles.
+2. **The brief.** A student's Plan view is four tiles: **Last exam** (total and change, Reading and
+   Writing and Math bars with their change, the skills that cost the most points, how many
+   questions ran slow and where), **Struggling with** (the skills missed most since the last
+   session, one square per answer, flagged ones counted, "Add" puts one in the plan), **Teach
+   today** (the tutor's own ordered plan, started from the brief: move up or down, remove, add any
+   of the 72; saved as it changes) and **Homework**. A class's Plan view: the skills the most
+   students missed, the spread of the class's latest exams on one line (lowest, middle, highest,
+   and each student's score), Teach today for the class, and class posts.
+3. **Statuses.** "End session" opens the status page: four tiles. **Status**, drafted in his own
+   format (Session Duration with the date, time in the family's time zone and length; Session
+   Summary in two paragraphs, third person, past tense, topics and strategies only, ending with
+   what remains the priority; Next Steps with the homework and the next session; Best regards and
+   the tutor's name; subject "Maya Status (11/28)"). **Send**: their portal always (the parent
+   portal's notes and the daily email), Messages (the parent's chat), Email from Karman (replies
+   go to the tutor) or From my email (Gmail or Outlook, once linked); plus Copy, Open in my email
+   app, and "I sent it myself" to record one sent another way. **Session notes** and **Homework**
+   (below).
+4. **Homework from the session.** Recommended from what was taught first, then what is still
+   missed, then what cost points on the exam, skipping anything already set; preselected, set in
+   one press, due in a week. "Always assign after each session with Maya" sets them the moment
+   the status goes out.
+5. **Zoom.** Account, "Zoom, email and notes": paste a personal meeting link once. From then on
+   every session with no meeting of its own has **Start on Zoom** for the tutor (Today's next
+   session card and session mode) and **Join** for the student (Schedule) and parent (Sessions),
+   using that link. **Connect Zoom** is built behind a configuration check: once on, Start makes a
+   real meeting for the session (waiting room on, cloud recording on) and stores its Start and Join
+   links on the booking, and "Get it from Zoom" pulls the recording's transcript. Until then it
+   says "Coming soon".
+6. **Notetaker.** One intake for every notetaker on the status page: paste a transcript or notes,
+   upload a .txt, .vtt, .srt or .md file, or "Get it from Fireflies" (the tutor's own key) or
+   "Get it from Zoom". The status is drafted again from it. With no AI key it reads only which of
+   the 72 skills the notes name (free, private). With the Anthropic key the score report reader
+   already uses, it also rewrites the two summary paragraphs from the notes (claude-opus-5-5, the
+   same path as `src/lib/score-reports/check.ts`); the rewrite is thrown away if it breaks the
+   format.
+
+### What is stored, and who sees it
+
+- `session_transcripts`: the transcript or notes as text, with the session, tutor and student.
+  Read only by that tutor's actions (and admins with the service role). Never shown to a student
+  or parent. RLS on with no policies.
+- `tutor_settings`: the Zoom link in plain text (it is a link students open anyway); the Fireflies
+  key and the Zoom, Gmail and Outlook sign-in tokens **only encrypted** (AES-256-GCM with
+  `TUTOR_SECRETS_KEY`). With no `TUTOR_SECRETS_KEY` on the server, none of these is stored: the
+  Fireflies key is typed in for each fetch and used once, and the account links say "Coming soon".
+- `tutor_session_plans` (Teach today), `tutor_student_prefs` (always assign).
+
+### What needs you (in order of value)
+
+1. **Merge, then add one secret** (only you can): `TUTOR_SECRETS_KEY`, 32 random bytes in base64
+   (`openssl rand -base64 32`), with `npx wrangler secret put TUTOR_SECRETS_KEY`. Without it, no
+   key or account link can be kept.
+2. **Zoom app (Connect Zoom):** at marketplace.zoom.us, Develop, Build App, "General App",
+   user-managed. Redirect URL and allow list: `https://karmanprep.com/api/tutor/link/zoom/callback`.
+   Scopes: `meeting:write:meeting`, `meeting:read:meeting`, `cloud_recording:read:list_recording_files`
+   (or their classic names `meeting:write`, `recording:read`). Then set `ZOOM_OAUTH_CLIENT_ID` and
+   `ZOOM_OAUTH_CLIENT_SECRET`. Cloud recording and audio transcripts must be on in each tutor's
+   Zoom (a paid Zoom plan).
+3. **Gmail (From my email):** Google Cloud console, a project, enable the Gmail API, OAuth consent
+   screen (External, app name Karman, scope `gmail.send`; Google verifies apps that send mail,
+   which takes a few weeks; up to 100 test users work at once), an OAuth client of type Web with
+   redirect `https://karmanprep.com/api/tutor/link/google/callback`. Set `GOOGLE_MAIL_CLIENT_ID`
+   and `GOOGLE_MAIL_CLIENT_SECRET`.
+4. **Outlook (From my email):** Microsoft Entra admin center, App registrations, New, "Accounts in
+   any organizational directory and personal Microsoft accounts", redirect (Web)
+   `https://karmanprep.com/api/tutor/link/microsoft/callback`, API permissions (Microsoft Graph,
+   delegated) `Mail.Send`, `User.Read`, `offline_access`, then a client secret. Set
+   `MICROSOFT_MAIL_CLIENT_ID` and `MICROSOFT_MAIL_CLIENT_SECRET`.
+5. **Email from Karman** already works wherever `RESEND_API_KEY` is set (it is on the live site).
+6. **AI-written summaries** need nothing new if `ANTHROPIC_API_KEY` is already on the live site;
+   each status written from a transcript is one call.
+
+### New sentences a tutor reads (round two, for your approval)
+
+- Today: "Students", "on track", "slipping", "homework late", "All students", "Start on Zoom",
+  "Zoom link".
+- Student: views "Plan", "Skills", "Statuses". "Last exam", "Predicted now 1300", "Cost the most
+  points", "Slow on 6 of 98, most in Advanced Math", "No full-length exam yet", "Their score and
+  what cost points show here after one." "Struggling with", "Since yesterday", "Missed 3 of 4, 1
+  flagged", "Add", "In plan", "Nothing missed", "What Maya gets wrong in practice shows here, most
+  missed first.", "Go through the questions". "Teach today", "3 of 5", "You said you'd cover",
+  "Covered", "Your pick", "Add a skill", "Choose one of the 72", "Nothing planned", "Add a skill
+  below, or from what they missed.", "Assign these". "Statuses", "No statuses yet", "The status
+  you send Maya's parents after each session shows here.", "Status for Maya's parents".
+- Class: views "Plan", "Attendance", "Students". "Since the last class", "2 of 4", "Last exams",
+  "Middle 1250", "lowest", "middle", "highest", "No exams yet", "Each student's latest
+  full-length score lands on this line after their first.", "Assign these to the class",
+  "Nothing posted yet", "Homework you set for the whole class shows here."
+- Session: "Start on Zoom", "End session", "Add your Zoom link in Account, then Start opens it."
+- Status page: "Status", "From the session" / "Uses your notes" / "Written from your notes",
+  "Subject", "Send to Maya's parents", "Their portal", "Messages", "Email from Karman", "From my
+  email", "Send", "Copy", "Open in my email app", "I sent it myself: save it to their portal",
+  "No parent email on file, so it goes to their portal.", "Email is off on this server, so it goes
+  to their portal.", "Copied. Paste it into a text or an email.", "Maya's parents have it", "In
+  their portal, in Messages, by email." "Session notes", "Only you see these", "Paste a transcript
+  or notes from Zoom, Fireflies, Granola, Wispr or any notetaker. The status is written again from
+  them.", "Use these notes", "Upload a file", "Get it from Zoom", "Get it from Fireflies",
+  "Fireflies key, for this one fetch", "Added. The status uses it now.", "No transcript was found
+  for this session yet." "Homework", "Taught today", "Still missing it", "Cost points on the
+  exam", "Assign 3", "Set, due in a week.", "Always assign after each session with Maya", "Nothing
+  to add", "Homework set too, as you asked for every session."
+- Account: views "You", "Zoom, email and notes". "Your meeting link. Start opens it for you, and
+  Join opens it for your students and their parents.", "Your Zoom link", "Save", "Connect Zoom",
+  "A meeting for each session, and its transcript for the status.", "Connect", "Disconnect",
+  "Coming soon", "Email", "Statuses can go out from your own address. Until you link one, they go
+  from Karman and replies come to you.", "Gmail", "Outlook", "Link", "Unlink", "Notetaker",
+  "Granola, Wispr, Otter or any other: paste or upload the notes on a session's status page.
+  Fireflies and Zoom can be fetched from there too.", "Fireflies key", "Save key", "Remove",
+  "Saved, encrypted.", "Fireflies keys can't be kept here yet. You type yours in when you fetch a
+  transcript, and it isn't kept."
+- The status itself: see `src/lib/tutor-portal/status.ts` (every sentence the draft can write).
+
+### Follow-ups
+
+- `src/app/tutor/_portal/tutor.module.css` is about 1,500 lines; the size check skips CSS, but it
+  should be split by screen.
+- Statuses are for Private sessions (bookings). A class has its brief and plan, but no per-family
+  status yet.
+
 ## Design and feature calls (mine, for your verdict)
 
 1. **One portal, two menus.** A Karman tutor: Today, Students, Schedule, Chat, Pay. An affiliate

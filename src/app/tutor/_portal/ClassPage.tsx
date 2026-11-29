@@ -1,8 +1,9 @@
 "use client";
 
-// One class: who came, who practiced, and the class's homework. Attendance is one press per student
-// for each class held; the guarantee counts it (GUARANTEE.minClassesAttended), so a student near
-// the limit shows as slipping everywhere in the portal.
+// One class, in three views: Plan (the class's brief and "Teach today", ClassBrief.tsx), Attendance
+// (one press per student for each class held; the guarantee counts it, GUARANTEE.minClassesAttended,
+// so a student near the limit shows as slipping everywhere in the portal) and Students (who
+// practiced this week).
 import { useCallback, useEffect, useState } from "react";
 import type { ClassView } from "@/lib/tutor-portal/class";
 import { CLASSES_TO_SPARE, SLIP_WORDS } from "@/lib/tutor-portal/rules";
@@ -10,9 +11,17 @@ import { tick } from "@/app/dashboard/student/_portal/sound";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionAssignClass, actionClassView, actionMarkAttendance } from "./actions";
 import { AssignSheet } from "./AssignSheet";
+import { ClassPlanView } from "./ClassBrief";
 import type { Go } from "./go";
 import { Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
 import t from "./tutor.module.css";
+
+type View = "plan" | "attend" | "students";
+const VIEWS = [
+  { id: "plan", name: "Plan" },
+  { id: "attend", name: "Attendance" },
+  { id: "students", name: "Students" },
+] as const;
 
 export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: Go }) {
   const { readOnly } = useTutor();
@@ -20,7 +29,8 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [assign, setAssign] = useState(false);
+  const [assign, setAssign] = useState<string[] | null>(null);
+  const [tab, setTab] = useState<View>("plan");
   const load = useCallback(() => {
     actionClassView({ cohortId })
       .then((r) => (r.ok ? setView(r.value) : setError(r.error)))
@@ -77,12 +87,14 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
     <div className={t.page}>
       <Head title={view.name} back={back}>
         {!readOnly && view.members.length > 0 && (
-          <button type="button" className={t.soft} onClick={() => setAssign(true)}>
+          <button type="button" className={t.soft} onClick={() => setAssign([])}>
             Assign
           </button>
         )}
       </Head>
-      <div className={t.split}>
+      <Seg label="Show" options={VIEWS} value={tab} onChange={setTab} />
+      {tab === "plan" && <ClassPlanView view={view} onAssign={setAssign} />}
+      {tab === "attend" && (
         <section className={t.glass} aria-labelledby="attend">
           <h2 id="attend">Attendance</h2>
           {chosen ? (
@@ -157,6 +169,8 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
             />
           )}
         </section>
+      )}
+      {tab === "students" && (
         <section className={t.glass} aria-labelledby="practice">
           <h2 id="practice">Practice</h2>
           {view.members.length === 0 ? (
@@ -195,32 +209,17 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
             </ul>
           )}
         </section>
-        {view.homework.length > 0 && (
-          <section className={t.glass} aria-labelledby="chw">
-            <h2 id="chw">Class posts</h2>
-            <ul className={t.rows}>
-              {view.homework.map((h) => (
-                <li key={h.id} className={t.row} style={{ minHeight: 48 }}>
-                  <span className={t.rowText}>
-                    <b>{h.title}</b>
-                    <span>{h.dueAt ? `Due ${dayIn(h.dueAt)}` : "No due date"}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+      )}
       <AssignSheet
-        open={assign}
+        open={assign !== null}
         student={{
           first: "the class",
           whose: "every student's",
           next: nextClass ? { at: nextClass.start } : null,
           submit: (skillIds, dueOn) => actionAssignClass({ cohortId, skillIds, dueOn }),
         }}
-        picked={[]}
-        onClose={() => setAssign(false)}
+        picked={assign ?? []}
+        onClose={() => setAssign(null)}
         onDone={load}
       />
     </div>
