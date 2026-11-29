@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Schools | Karman admin" };
 export const dynamic = "force-dynamic";
 
 const BILLING: Record<string, [string, Tone]> = {
-  free_year: ["Free year", "gold"],
+  free_year: ["Free year", undefined],
   renewal_set: ["Renews", "good"],
   active: ["Paying", "good"],
   past_due: ["Past due", "bad"],
@@ -57,11 +57,7 @@ export default async function SchoolsPage({
 
   return (
     <div className={ui.stack}>
-      <Pane label="Schools">
-        <div className={ui.head}>
-          <h2>Schools</h2>
-          <NewSchool defaultEnd={defaultEnd} />
-        </div>
+      <Pane title="Schools" action={<NewSchool defaultEnd={defaultEnd} />}>
         <Figures n={4}>
           <Figure
             label="Requests"
@@ -120,7 +116,6 @@ export default async function SchoolsPage({
               return (
                 <Row
                   key={s.id}
-                  tone={focus === s.id ? "good" : undefined}
                   title={s.name}
                   detail={[
                     s.admins.join(", ") || "No admin yet",
@@ -130,7 +125,12 @@ export default async function SchoolsPage({
                   ]
                     .filter(Boolean)
                     .join(", ")}
-                  end={<Chip tone={tone}>{word}</Chip>}
+                  end={
+                    <>
+                      {focus === s.id && <Chip tone="good">New</Chip>}
+                      <Chip tone={tone}>{word}</Chip>
+                    </>
+                  }
                 />
               );
             })}

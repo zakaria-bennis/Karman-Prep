@@ -20,10 +20,13 @@ import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffect
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
+// the kit before anything that loads the admin styles, so they come after its glass and tokens
+import { glass, kitRoot } from "@/components/portal-kit/kit";
 import { ADMIN_MENU, PHONE_BAR, isWorkshop, placeOf, titleOf, type AdminPlace } from "./nav";
 import { AdminIcon } from "./icons";
 import CommandBar from "./CommandBar";
 import ui from "./admin.module.css";
+import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
 import "../admin-shell.css";
 
@@ -185,12 +188,12 @@ export default function AdminPortal({
         {/* the word, never a letter mark (founder, 2026-11-25): small in the closed rail, full when open */}
         <Link
           href="/admin"
-          className={`${shell.brand} ${ui.brand}`}
+          className={`${shell.brand} ${fr.brand}`}
           data-wide={wide || undefined}
           aria-label="Karman admin"
         >
-          <span className={ui.brandSmall}>Karman</span>
-          <span className={ui.brandBig}>Karman</span>
+          <span className={fr.brandSmall}>Karman</span>
+          <span className={fr.brandBig}>Karman</span>
         </Link>
         <ul ref={list} className={shell.items}>
           <motion.li
@@ -205,7 +208,7 @@ export default function AdminPortal({
                 <span className={shell.art}>
                   <AdminIcon place={item} />
                   {count > 0 && (
-                    <span className={ui.navBadge} aria-hidden="true">
+                    <span className={fr.navBadge} aria-hidden="true">
                       {count > 99 ? "99+" : count}
                     </span>
                   )}
@@ -257,7 +260,7 @@ export default function AdminPortal({
             onClick={() => setAccount((a) => !a)}
           >
             <span className={shell.face} aria-hidden="true">
-              <b className={ui.initial}>{initial}</b>
+              <b className={fr.initial}>{initial}</b>
             </span>
             <span className={shell.word}>
               {name ?? "Admin"}
@@ -295,7 +298,7 @@ export default function AdminPortal({
       <AnimatePresence>
         {more && !rail && (
           <motion.div
-            className={ui.moreSheet}
+            className={fr.moreSheet}
             role="dialog"
             aria-label="More"
             initial={still ? false : { opacity: 0, y: 24, scale: 0.97 }}
@@ -305,17 +308,17 @@ export default function AdminPortal({
           >
             <button
               type="button"
-              className={ui.moreSearch}
+              className={fr.moreSearch}
               onClick={() => (setMore(false), setCommand(true))}
             >
               <SearchGlyph /> Find anyone or anything
             </button>
-            <div className={ui.moreGrid}>
+            <div className={fr.moreGrid}>
               {ADMIN_MENU.filter((m) => !PHONE_BAR.includes(m.place)).map((m) => (
                 <Link
                   key={m.place}
                   href={m.href}
-                  className={ui.moreItem}
+                  className={fr.moreItem}
                   aria-current={m.place === here ? "page" : undefined}
                   onClick={() => tick()}
                 >
@@ -323,12 +326,12 @@ export default function AdminPortal({
                     <AdminIcon place={m.place} />
                   </span>
                   {m.label}
-                  {(badges[m.place] ?? 0) > 0 && <b className={ui.moreCount}>{badges[m.place]}</b>}
+                  {(badges[m.place] ?? 0) > 0 && <b className={fr.moreCount}>{badges[m.place]}</b>}
                 </Link>
               ))}
             </div>
             <Modes dark={dark} choose={chooseDark} />
-            <div className={ui.moreLinks}>
+            <div className={fr.moreLinks}>
               <Link href="/dashboard/student">Student view</Link>
               <button type="button" onClick={signOut}>
                 {leaving ? "Signing out" : "Sign out"}
@@ -338,28 +341,29 @@ export default function AdminPortal({
         )}
       </AnimatePresence>
 
-      <main className={`${shell.main} ${ui.main}`}>
-        <div className={ui.top}>
+      <main className={`${shell.main} ${fr.main}`}>
+        <div className={fr.top}>
           <h1 className={shell.title} key={title}>
             {title}
           </h1>
           <button
             type="button"
-            className={ui.find}
+            className={fr.find}
             onClick={() => setCommand(true)}
             aria-label="Find anyone or anything"
           >
             <SearchGlyph />
-            <span className={ui.findWord}>Find</span>
-            {rail && <kbd className={ui.kbd}>⌘K</kbd>}
+            <span className={fr.findWord}>Find</span>
+            {rail && <kbd className={fr.kbd}>⌘K</kbd>}
           </button>
         </div>
         {isWorkshop(pathname) ? (
-          <div className={ui.glass}>
+          <div className={`${glass} ${ui.workshop}`}>
             <div className="kp-admin">{children}</div>
           </div>
         ) : (
-          children
+          /* the kit's root: its greens, tones and marks reach every page, and the sheets a page opens */
+          <div className={`${kitRoot} ${ui.page}`}>{children}</div>
         )}
       </main>
       <CommandBar

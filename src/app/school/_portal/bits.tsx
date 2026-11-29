@@ -1,8 +1,10 @@
-// The school portal's small pieces, drawn on the server: a page's head, a way back, numbers at a
-// glance, a person's initial, a smooth bar and an empty state. Styles in school.module.css.
+// The school portal's small pieces, drawn on the server: a page's head and way back, a person's
+// initial, a student's status as the kit's pill, and the drawings its empty states hand to the kit's
+// Empty. Every figure is the kit's (src/components/portal-kit). Styles in school.module.css.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
+import { Pill, type Tone } from "@/components/portal-kit/kit";
 import type { Need } from "@/lib/school/insights";
 import s from "./school.module.css";
 
@@ -41,22 +43,6 @@ export function Who({ name, need }: { name: string; need?: Need }) {
   return (
     <span className={s.who} data-need={need} aria-hidden="true">
       {name.trim().slice(0, 1).toUpperCase() || "?"}
-    </span>
-  );
-}
-
-/** A smooth bar, 0 to 1. Its label is read out; the bar itself is a picture of it. */
-export function Bar({ value, label, late }: { value: number; label: string; late?: boolean }) {
-  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
-  return (
-    <span
-      className={s.bar}
-      role="img"
-      aria-label={label}
-      data-tone={late ? "late" : undefined}
-      style={{ "--v": v } as React.CSSProperties}
-    >
-      <i />
     </span>
   );
 }
@@ -114,42 +100,27 @@ const ART = {
   ),
 };
 
-export function Empty({
-  art,
-  title,
-  children,
-  action,
-}: {
-  art: keyof typeof ART;
-  title: string;
-  children?: ReactNode;
-  action?: ReactNode;
-}) {
+/** A small drawing for the kit's Empty. */
+export function Art({ name }: { name: keyof typeof ART }) {
   return (
-    <div className={s.empty}>
-      <svg viewBox="0 0 96 72" aria-hidden="true">
-        {ART[art]}
-      </svg>
-      <b>{title}</b>
-      {children && <p>{children}</p>}
-      {action}
-    </div>
+    <svg className={s.art} viewBox="0 0 96 72" aria-hidden="true">
+      {ART[name]}
+    </svg>
   );
 }
 
-const STATUS = {
-  stuck: "Stuck",
-  idle: "Quiet",
-  new: "New",
-  steady: "On track",
-} as const;
+const STATUS: Record<Need, { word: string; tone: Tone }> = {
+  stuck: { word: "Stuck", tone: "bad" },
+  idle: { word: "Quiet", tone: "warn" },
+  new: { word: "New", tone: "calm" },
+  steady: { word: "On track", tone: "good" },
+};
 
-/** One colored status: green on track, amber quiet or new, red stuck. */
+/** A student's status in one word, on the kit's pill. */
 export function Status({ need }: { need: Need }) {
-  return (
-    <span className={s.status} data-need={need}>
-      <i aria-hidden="true" />
-      {STATUS[need]}
-    </span>
-  );
+  return <Pill tone={STATUS[need].tone}>{STATUS[need].word}</Pill>;
 }
+
+/** A ring's tone from its share: plain when most, warm near half, late when few. */
+export const shareTone = (share: number): "late" | "warm" | undefined =>
+  share >= 0.7 ? undefined : share >= 0.4 ? "warm" : "late";

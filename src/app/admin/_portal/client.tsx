@@ -8,7 +8,9 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
+import { kit } from "@/components/portal-kit/kit";
 import ui from "./admin.module.css";
+import ly from "./layers.module.css";
 
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -45,7 +47,7 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
     <AnimatePresence>
       {said && (
         <motion.div
-          className={ui.toast}
+          className={ly.toast}
           role="status"
           aria-live="polite"
           initial={still ? false : { opacity: 0, y: 12, scale: 0.96 }}
@@ -123,14 +125,14 @@ export function Sheet({
       {open && (
         <>
           <motion.div
-            className={ui.scrim}
+            className={ly.scrim}
             onClick={close}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           />
           <motion.div
-            className={ui.sheet}
+            className={ly.sheet}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -139,7 +141,7 @@ export function Sheet({
             exit={{ opacity: 0, y: 20, transition: { duration: 0.14 } }}
             transition={still ? STILL : POP}
           >
-            <div className={ui.head}>
+            <div className={kit.panelHead}>
               <h2>{title}</h2>
               <button type="button" className={ui.btn} data-kind="small" onClick={close}>
                 Close

@@ -8,17 +8,19 @@ import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { adminReports } from "@/lib/score-reports/store";
 import { loadGuaranteed } from "@/lib/admin/portal/claims";
 import {
-  Band,
   Chip,
   Empty,
   Figure,
   Figures,
+  Meter,
   Pane,
   Row,
   Rows,
   day,
   money,
+  outOf,
   show,
+  signed,
   ui,
   when,
   type Tone,
@@ -37,7 +39,7 @@ type Tab = (typeof TABS)[number][0];
 
 const STAGE: Record<string, [string, Tone]> = {
   submitted: ["Waiting", "warn"],
-  approved: ["Approved", "gold"],
+  approved: ["Approved", undefined],
   paid: ["Paid", "good"],
   rejected: ["Rejected", undefined],
 };
@@ -145,13 +147,6 @@ export default async function ClaimsPage({
               {reports.map((r) => (
                 <Row
                   key={r.id}
-                  tone={
-                    r.reviewVerdict === "fake"
-                      ? "bad"
-                      : !r.reviewVerdict && r.verdict === "needs-look"
-                        ? "warn"
-                        : undefined
-                  }
                   title={
                     r.link ? (
                       <a className={ui.link} href={r.link} target="_blank" rel="noreferrer">
@@ -175,7 +170,10 @@ export default async function ClaimsPage({
                         {r.reviewVerdict === "real" ? "Real" : "Fake"}
                       </Chip>
                     ) : (
-                      <ReportVerdict id={r.id} />
+                      <>
+                        {r.verdict === "needs-look" && <Chip tone="warn">Needs you</Chip>}
+                        <ReportVerdict id={r.id} />
+                      </>
                     )
                   }
                 />
@@ -208,14 +206,9 @@ export default async function ClaimsPage({
                         {g.status?.target ? `, target ${g.status.target}` : ""}
                       </span>
                       {g.status?.needed ? (
-                        <Band
-                          parts={[
-                            {
-                              share: g.status.gained / g.status.needed,
-                              tone: g.status.met ? "good" : undefined,
-                            },
-                          ]}
-                          label={`${g.status.gained} of ${g.status.needed} points`}
+                        <Meter
+                          value={g.status.gained / g.status.needed}
+                          label={`${outOf(g.status.gained, g.status.needed)} points`}
                         />
                       ) : null}
                     </span>
@@ -233,12 +226,12 @@ export default async function ClaimsPage({
                       }
                     >
                       {g.status?.met
-                        ? "Met"
+                        ? "Done"
                         : g.status?.none
                           ? "No target"
                           : g.status?.baseline
-                            ? `+${g.status.gained} of +${g.status.needed}`
-                            : "No start"}
+                            ? `${signed(g.status.gained)} of ${signed(g.status.needed ?? 0)}`
+                            : "Not yet"}
                     </Chip>
                   }
                 />

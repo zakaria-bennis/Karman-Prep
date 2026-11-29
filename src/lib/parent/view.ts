@@ -171,7 +171,7 @@ export function verdictOf(child: Pick<ChildView, "student" | "promise">): Verdic
 export const VERDICT: Record<Verdict, string> = {
   "on-track": "On track",
   attention: "Needs you",
-  quiet: "Quiet week",
+  quiet: "Quiet",
   new: "Just starting",
 };
 

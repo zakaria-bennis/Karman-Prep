@@ -1,12 +1,14 @@
 "use client";
 /*
  * A class's students, grouped by what they need: stuck (and on what), quiet (no practice in seven
- * days, or joined and not started), and on track. Choosing one opens their sheet: their week, their
- * levels on the 72 skills as they see them, their homework and exams, and a nudge.
+ * days, or joined and not started), and on track. Choosing one opens their sheet: their week in the
+ * kit's big numbers, their levels on the 72 skills as the kit's squares, their homework, and a nudge.
  */
 import { useState } from "react";
-import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { tick } from "@/app/dashboard/student/_portal/sound";
+import { pct } from "@/components/portal-kit/format";
+import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
+import { LevelKey, LevelSquares } from "@/components/portal-kit/levels";
 import type { Need } from "@/lib/school/insights";
 import { removeStudent } from "../actions";
 import { NudgeButton } from "./Buttons";
@@ -97,67 +99,42 @@ function StudentSheet({
 }) {
   const { run, pending } = useAct();
   const [sure, setSure] = useState(false);
-  const strong = x.domains.reduce((n, d) => n + d.skills.filter((k) => k.level >= 2).length, 0);
+  const counts = [0, 0, 0, 0];
+  for (const d of x.domains) for (const k of d.skills) counts[k.level] += 1;
   return (
     <div className={t.sheet}>
-      <div className={s.glance}>
-        <div className={s.stat}>
-          <b>{x.week.answered}</b>
-          <span>Questions this week</span>
-        </div>
-        <div className={s.stat}>
-          <b>
-            {x.week.answered ? Math.round((x.week.right / x.week.answered) * 100) : "None"}
-            {x.week.answered > 0 && <small>%</small>}
-          </b>
-          <span>Right this week</span>
-        </div>
-        <div className={s.stat}>
-          <b>
-            {x.week.days}
-            <small>of 7</small>
-          </b>
-          <span>Days practiced</span>
-        </div>
+      <Stats n={x.lastExam ? 2 : 3}>
+        <Stat value={x.week.answered} label="Questions this week" />
+        <Stat
+          value={x.week.answered ? pct(x.week.right / x.week.answered) : "None"}
+          label="Right this week"
+        />
+        <Stat value={x.week.days} unit="of 7" label="Days practiced" />
         {x.lastExam && (
-          <div className={s.stat}>
-            <b>{x.lastExam.total}</b>
-            <span>Last full-length, {x.lastExam.when}</span>
-          </div>
+          <Stat value={x.lastExam.total} label={`Last full-length, ${x.lastExam.when}`} />
         )}
-      </div>
+      </Stats>
 
       {x.stuck && (
         <p className={t.stuck}>
-          Stuck on <b>{x.stuck.name}</b>: {x.stuck.right} of {x.stuck.total} right in the last two
-          weeks.
+          <Pill tone="bad">Stuck</Pill>
+          <span>
+            <b>{x.stuck.name}</b>: {x.stuck.right} of {x.stuck.total} right in the last two weeks.
+          </span>
         </p>
       )}
 
       <section className={t.part}>
-        <h3>
-          Skills <span className={s.count}>{strong} of 72 at Understanding or above</span>
-        </h3>
+        <h3>Skills</h3>
         <div className={t.domains}>
           {x.domains.map((d) => (
             <div key={d.id} className={t.domain}>
               <small>{d.label}</small>
-              <span className={t.squares}>
-                {d.skills.map((k) => (
-                  <i key={k.name} data-level={k.level} title={`${k.name}: ${LEVELS[k.level]}`} />
-                ))}
-              </span>
+              <LevelSquares skills={d.skills} />
             </div>
           ))}
         </div>
-        <p className={s.legend}>
-          {LEVELS.map((l, n) => (
-            <span key={l}>
-              <i data-level={n} />
-              {l}
-            </span>
-          ))}
-        </p>
+        <LevelKey counts={counts} />
       </section>
 
       {x.homework.length > 0 && (
@@ -170,9 +147,7 @@ function StudentSheet({
                   <b>{h.title}</b>
                   <small>{h.due}</small>
                 </span>
-                <span className={s.rowEnd} data-done={h.done || undefined}>
-                  {h.done ? "Finished" : "Not yet"}
-                </span>
+                {h.done ? <Pill tone="good">Done</Pill> : <Pill>Not yet</Pill>}
               </li>
             ))}
           </ul>
@@ -195,7 +170,7 @@ function StudentSheet({
             </span>
             <button
               type="button"
-              className={s.quiet}
+              className={s.minor}
               data-tone="danger"
               disabled={pending}
               onClick={() =>
@@ -207,14 +182,14 @@ function StudentSheet({
             >
               {pending ? "Removing" : `Remove ${x.firstName}`}
             </button>
-            <button type="button" className={s.quiet} onClick={() => setSure(false)}>
+            <button type="button" className={s.minor} onClick={() => setSure(false)}>
               Keep
             </button>
           </span>
         ) : (
           <button
             type="button"
-            className={s.quiet}
+            className={s.minor}
             data-tone="danger"
             onClick={() => setSure(true)}
           >

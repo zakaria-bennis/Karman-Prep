@@ -7,16 +7,19 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { MISSES_ALLOWED, loadClass } from "@/lib/admin/portal/classes";
 import {
   Avatar,
-  Band,
   Chip,
   Empty,
   Figure,
   Figures,
+  Meter,
   Pane,
   Row,
   Rows,
+  Sub,
   day,
+  outOf,
   show,
+  signed,
   ui,
   when,
   type Tone,
@@ -28,9 +31,9 @@ export const dynamic = "force-dynamic";
 
 const RISK: Record<string, [string, Tone]> = {
   fine: ["On track", "good"],
-  watch: ["At risk", "warn"],
+  watch: ["Off track", "warn"],
   lost: ["Guarantee lost", "bad"],
-  unknown: ["Not recorded", undefined],
+  unknown: ["Not yet", undefined],
 };
 
 export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +48,12 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className={ui.stack}>
-      <Link href="/admin/cohorts" className={ui.glassBtn} style={{ justifySelf: "start" }}>
+      <Link
+        href="/admin/cohorts"
+        className={ui.btn}
+        data-kind="small"
+        style={{ justifySelf: "start" }}
+      >
         <svg
           viewBox="0 0 16 16"
           width="16"
@@ -60,20 +68,16 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         </svg>
         Classes
       </Link>
-      <Pane label={row.name}>
-        <div className={ui.head}>
-          <h2>{row.name}</h2>
-          <SetupToggle cohortId={row.id} done={c.setupDone} />
-        </div>
+      <Pane title={row.name} action={<SetupToggle cohortId={row.id} done={c.setupDone} />}>
         <Figures n={4}>
-          <Figure label="Seats" value={`${row.filled} of ${row.seats}`} />
+          <Figure label="Seats" value={outOf(row.filled, row.seats)} />
           <Figure
             label="Classes held"
-            value={`${row.held} of ${row.total || "–"}`}
+            value={row.total ? outOf(row.held, row.total) : show(row.held)}
             note={upcoming[0] ? `Next ${when(upcoming[0].at, now)}` : "None booked"}
           />
           <Figure
-            label="At risk"
+            label="Off track"
             value={show(atRisk)}
             tone={atRisk ? "warn" : undefined}
             note={`More than ${MISSES_ALLOWED} missed loses it`}
@@ -95,7 +99,6 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                   key={m.id}
                   href={`/admin/people/${m.id}`}
                   lead={<Avatar name={m.name} />}
-                  tone={m.risk === "lost" ? "bad" : m.risk === "watch" ? "warn" : undefined}
                   title={m.name}
                   detail={
                     <span style={{ display: "grid", gap: 6 }}>
@@ -103,15 +106,17 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                         {[
                           m.predicted ? `Predicted ${m.predicted}` : "No test yet",
                           m.attended === null ? null : `${m.attended} attended, ${m.missed} missed`,
-                          g?.baseline && g.needed ? `+${g.gained} of +${g.needed}` : null,
+                          g?.baseline && g.needed
+                            ? `${signed(g.gained)} of ${signed(g.needed)}`
+                            : null,
                         ]
                           .filter(Boolean)
                           .join(", ")}
                       </span>
                       {g?.needed ? (
-                        <Band
-                          parts={[{ share: g.gained / g.needed, tone: g.met ? "good" : undefined }]}
-                          label={`${g.gained} of ${g.needed} points`}
+                        <Meter
+                          value={g.gained / g.needed}
+                          label={`${outOf(g.gained, g.needed)} points`}
                         />
                       ) : null}
                     </span>
@@ -124,27 +129,24 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         )}
         <AddStudent cohortId={row.id} full={row.filled >= row.seats} />
         {c.members.length > 0 && (
-          <details>
-            <summary className={ui.link} style={{ cursor: "pointer" }}>
-              Take a student out
-            </summary>
+          <Sub summary="Take a student out">
             <Rows>
               {c.members.map((m) => (
                 <Row key={m.id} title={m.name} end={<TakeOut userId={m.id} cohortId={row.id} />} />
               ))}
             </Rows>
-          </details>
+          </Sub>
         )}
       </Pane>
 
-      <div className={ui.cols} data-even="">
+      <div className={ui.cols}>
         <Pane title="Classes">
           {c.sessions.length === 0 ? (
             <Empty title="None scheduled">
               Live classes show here once they are on the calendar.
             </Empty>
           ) : (
-            <Rows label="Live classes">
+            <Rows label="Live classes" max={6}>
               {c.sessions.slice(-12).map((s) => (
                 <Row
                   key={s.id}
@@ -182,7 +184,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
           {c.homework.length === 0 ? (
             <Empty title="None set">Homework the tutor sets for the class shows here.</Empty>
           ) : (
-            <Rows label="Homework">
+            <Rows label="Homework" max={6}>
               {c.homework.map((h) => (
                 <Row key={h.id} title={h.title} detail={h.due ? `Due ${day(h.due)}` : undefined} />
               ))}

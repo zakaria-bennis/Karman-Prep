@@ -2,7 +2,8 @@
   min-height: 100dvh;
 }
 
-.main {
+/* two classes, so the board's own spacing holds beside the kit's root class */
+.frame .main {
   position: relative;
   z-index: 1;
   display: grid;

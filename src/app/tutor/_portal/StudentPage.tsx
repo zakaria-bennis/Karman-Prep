@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
+import { LevelSquares } from "@/components/portal-kit/levels";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { AssignSheet } from "./AssignSheet";
@@ -44,18 +45,12 @@ function Skills({ v }: { v: StudentView }) {
           return domains.map((d) => (
             <div key={d} className={t.domain}>
               <b>{d}</b>
-              <div className={t.squares}>
-                {SKILLS72.filter((s) => s.domain === d).map((s) => {
-                  const level = v.skills[s.name]?.level ?? 0;
-                  return (
-                    <i
-                      key={s.id}
-                      data-level={level}
-                      title={`${s.name}: ${["Not started", "Learning", "Understanding", "Proficient"][level]}`}
-                    />
-                  );
-                })}
-              </div>
+              <LevelSquares
+                skills={SKILLS72.filter((s) => s.domain === d).map((s) => ({
+                  name: s.name,
+                  level: v.skills[s.name]?.level ?? 0,
+                }))}
+              />
             </div>
           ));
         })}

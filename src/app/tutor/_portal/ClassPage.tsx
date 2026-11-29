@@ -6,6 +6,7 @@
 // practiced this week).
 import { useCallback, useEffect, useState } from "react";
 import type { ClassView } from "@/lib/tutor-portal/class";
+import { Pill } from "@/components/portal-kit/kit";
 import { CLASSES_TO_SPARE, SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { Chev, Empty, Head, Seg } from "./Bits";
@@ -196,11 +197,7 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
                       </span>
                     </span>
                     <span className={t.rowEnd}>
-                      {m.slip && (
-                        <span className={t.tag} data-tone="warn">
-                          {SLIP_WORDS[m.slip]}
-                        </span>
-                      )}
+                      {m.slip && <Pill tone="warn">{SLIP_WORDS[m.slip]}</Pill>}
                       <Chev />
                     </span>
                   </button>

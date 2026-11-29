@@ -14,7 +14,7 @@ export function TakeOff({ assignmentId }: { assignmentId: string }) {
     <span className={s.inline}>
       <button
         type="button"
-        className={s.quiet}
+        className={s.minor}
         data-tone="danger"
         disabled={pending}
         onClick={() =>
@@ -26,12 +26,12 @@ export function TakeOff({ assignmentId }: { assignmentId: string }) {
       >
         {pending ? "Taking it off" : "Yes, take it off"}
       </button>
-      <button type="button" className={s.quiet} onClick={() => setSure(false)}>
+      <button type="button" className={s.minor} onClick={() => setSure(false)}>
         Keep it
       </button>
     </span>
   ) : (
-    <button type="button" className={s.quiet} data-tone="danger" onClick={() => setSure(true)}>
+    <button type="button" className={s.minor} data-tone="danger" onClick={() => setSure(true)}>
       Take off Homework
     </button>
   );

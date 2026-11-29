@@ -129,12 +129,6 @@
   flex-wrap: wrap;
 }
 
-.scoreBig {
-  font: 400 72px/1 var(--font-serif);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
 .ticker {
   margin-top: 6px;
   color: var(--up);
@@ -208,15 +202,6 @@
   color: var(--up);
 }
 
-.rowState {
-  font-size: 13px;
-  color: var(--soft);
-}
-
-.rowState[data-state="no_show"] {
-  color: var(--ruby);
-}
-
 .skill {
   display: grid;
   gap: 8px;
@@ -231,13 +216,6 @@
 
 .skillHead span {
   color: var(--soft);
-  font-size: 13px;
-}
-
-.key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
   font-size: 13px;
 }
 
@@ -285,7 +263,7 @@
 
 .reqs li {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   min-height: 60px;
@@ -306,67 +284,9 @@
   color: var(--soft);
 }
 
-.reqName small[data-tone="good"] {
-  color: var(--tone-good);
-}
-
-.reqName small[data-tone="warn"] {
-  color: var(--tone-warn);
-}
-
-.reqName small[data-tone="bad"] {
-  color: var(--tone-bad);
-}
-
 .reqName small {
   font-size: 13px;
   font-weight: 500;
-}
-
-.reqValue {
-  font: 400 24px/1 var(--font-serif);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.mark {
-  width: 28px;
-  height: 28px;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke: var(--soft);
-}
-
-.mark circle {
-  fill: var(--track);
-  stroke: none;
-}
-
-.mark[data-state="met"],
-.mark[data-state="ok"] {
-  stroke: var(--up);
-}
-
-.mark[data-state="met"] circle,
-.mark[data-state="ok"] circle {
-  fill: var(--good);
-}
-
-.mark[data-state="warn"] {
-  stroke: var(--amber);
-}
-
-.mark[data-state="warn"] circle {
-  fill: var(--warn);
-}
-
-.mark[data-state="missed"] {
-  stroke: var(--ruby);
-}
-
-.mark[data-state="missed"] circle {
-  fill: var(--bad);
 }
 
 .outcomes {
@@ -566,18 +486,6 @@
   text-align: center;
 }
 
-.dayStats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 16px;
-  align-items: end;
-}
-
-.dayAcc {
-  display: grid;
-  gap: 8px;
-}
-
 .rowCount {
   font-variant-numeric: tabular-nums;
   font-size: 15px;
@@ -588,23 +496,62 @@
   --trend: var(--up);
 }
 
-.key li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.key i {
-  box-shadow: 0 0 0 1px var(--sq-edge);
-  flex: none;
-  margin: 0;
-  padding: 0;
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
 .skill [role="img"] {
   height: 12px;
+}
+
+/* the predicted score, at the student Progress page's own size */
+.scoreBig {
+  font: 400 96px/1 var(--font-serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 719px) {
+  .scoreBig {
+    font-size: 76px;
+  }
+}
+
+/* a piece folded shut until asked for: its name, a chevron, and what it holds */
+.fold {
+  padding: 0 calc(var(--pad) + 4px);
+}
+
+.fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  font-size: 20px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.28s var(--out);
+}
+
+.fold[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.fold > :last-child {
+  margin-bottom: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold > summary svg {
+    transition: none;
+  }
 }

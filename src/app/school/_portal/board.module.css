@@ -1,52 +1,5 @@
-/* The live test board. Flat tinted glass for each column; the finished column carries the green. */
-.board {
-  display: grid;
-  gap: 14px;
-  padding: var(--pad);
-  border-radius: var(--r-piece);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge),
-    inset 0 1px 0 1px var(--glass-shine);
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.top h2 {
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.live i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #e5484d;
-  animation: beat 1.6s ease-in-out infinite;
-}
-
-@keyframes beat {
-  50% {
-    opacity: 0.35;
-    transform: scale(0.8);
-  }
-}
-
+/* The live test board, inside the kit's panel. Every column is the same plain glass: its heading and
+   the pill beside it say which state it is. */
 .columns {
   display: grid;
   gap: 10px;
@@ -68,12 +21,9 @@
   background: var(--hover);
 }
 
-.column[data-state="done"] {
-  background: color-mix(in srgb, var(--p2) 18%, transparent);
-}
-
 .column h3 {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   margin: 0;
   font-size: 13px;
@@ -122,31 +72,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-.board[data-big] .top h2 {
+/* on the classroom screen, read from the back of the room */
+.board.big h2 {
   font-size: 32px;
 }
 
-.board[data-big] .column h3 {
+.big .column h3 {
   font-size: 20px;
 }
 
-.board[data-big] .person {
+.big .person {
   min-height: 64px;
 }
 
-.board[data-big] .name,
-.board[data-big] .meta {
+.big .name,
+.big .meta {
   font-size: 22px;
 }
 
-.board[data-big] .initial {
+.big .initial {
   width: 44px;
   height: 44px;
   font-size: 18px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .live i {
-    animation: none;
-  }
 }

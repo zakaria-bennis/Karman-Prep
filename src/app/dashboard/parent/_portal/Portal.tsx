@@ -32,6 +32,7 @@ import type { ParentView } from "@/lib/parent/view";
 import { Ctx, type Ask, type ParentPortal } from "./context";
 import { Icon, type ParentIcon } from "./icons";
 import { LABEL, barOf, pageOf, pagesOf, railOf, type Page } from "./nav";
+import { kitRoot } from "@/components/portal-kit/kit";
 import styles from "./styles";
 import { Home } from "./Home";
 import { Progress } from "./Progress";
@@ -310,7 +311,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div
                 key={`${page} ${child?.id ?? ""}`}
-                className={styles.page}
+                className={`${kitRoot} ${styles.page}`}
                 custom={dir.current}
                 variants={SLIDE_OVER}
                 initial={still ? false : "from"}

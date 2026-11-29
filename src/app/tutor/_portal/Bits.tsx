@@ -4,6 +4,7 @@
 // choice, and a sheet that rises over the page.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Empty as KitEmpty } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { Where } from "@/app/dashboard/student/_portal/Where";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -52,7 +53,7 @@ export const Chev = () => (
   </svg>
 );
 
-/** A designed empty state: a small drawing, what will appear here, and a first step if any. */
+/** An empty state, drawn by the kit: a small drawing, what will appear here, a first step if any. */
 export function Empty({
   art,
   title,
@@ -65,12 +66,9 @@ export function Empty({
   children?: ReactNode;
 }) {
   return (
-    <div className={t.empty}>
-      {art}
-      <b>{title}</b>
-      <p>{line}</p>
-      {children}
-    </div>
+    <KitEmpty art={art} title={title} action={children}>
+      {line}
+    </KitEmpty>
   );
 }
 

@@ -13,6 +13,7 @@ import {
   Empty,
   Figure,
   Figures,
+  Fold,
   LineChart,
   Pane,
   Row,
@@ -81,14 +82,36 @@ export async function Ledger({ now }: { now: number }) {
   ]);
   const refunds = input.refunds.filter((r) => Date.parse(r.issuedAt) > now - 180 * DAY);
   return (
-    <>
+    <div className={ui.cols}>
+      <Pane title="Payments">
+        {charges.length === 0 ? (
+          <Empty title="No payments in six months">
+            Purchases and renewals are listed here, newest first.
+          </Empty>
+        ) : (
+          <Rows label="Payments, newest first" max={8}>
+            {charges.map((c, i) => {
+              const u = names.get(c.userId);
+              return (
+                <Row
+                  key={i}
+                  href={u ? `/admin/people/${u.id}` : undefined}
+                  title={u ? fullName(u) : "Someone"}
+                  detail={`${planWord(c.planId)}, ${KIND[c.kind] ?? c.kind}, ${day(new Date(c.at).toISOString())}`}
+                  end={money(c.amount)}
+                />
+              );
+            })}
+          </Rows>
+        )}
+      </Pane>
       <Pane title="Alerts">
         {alerts.length === 0 ? (
           <Empty title="No alerts yet">
             Each sale, refund and failed payment Stripe tells us about shows here, as in the emails.
           </Empty>
         ) : (
-          <Rows label="Payment alerts">
+          <Rows label="Payment alerts" max={8}>
             {alerts.map((a, i) => {
               const subject = a.raw_payload?.subject ?? a.event_type;
               const [word, tone] = ALERT[alertKind(a.event_type, subject)] ?? [
@@ -107,44 +130,21 @@ export async function Ledger({ now }: { now: number }) {
           </Rows>
         )}
       </Pane>
-      <Pane title="Payments">
-        {charges.length === 0 ? (
-          <Empty title="No payments in six months">
-            Purchases and renewals are listed here, newest first.
-          </Empty>
-        ) : (
-          <Rows label="Payments, newest first">
-            {charges.map((c, i) => {
-              const u = names.get(c.userId);
-              return (
-                <Row
-                  key={i}
-                  href={u ? `/admin/people/${u.id}` : undefined}
-                  title={u ? fullName(u) : "Someone"}
-                  detail={`${planWord(c.planId)}, ${KIND[c.kind] ?? c.kind}, ${day(new Date(c.at).toISOString())}`}
-                  end={money(c.amount)}
-                />
-              );
-            })}
-          </Rows>
-        )}
-      </Pane>
       {refunds.length > 0 && (
-        <Pane title="Refunds">
+        <Fold title="Refunds" hint={show(refunds.length)} wide>
           <Rows label="Refunds">
             {refunds.map((r, i) => (
               <Row
                 key={i}
-                tone="warn"
                 title={r.reason ?? "Refund"}
                 detail={day(r.issuedAt)}
                 end={`−${money(r.amountCents / 100)}`}
               />
             ))}
           </Rows>
-        </Pane>
+        </Fold>
       )}
-    </>
+    </div>
   );
 }
 
@@ -188,8 +188,8 @@ export async function Due({ now }: { now: number }) {
   const instTotal = installments.length * MARCH_PROGRAM.installments.amount;
   const person = (clerk: string) => names.get(clerk);
   return (
-    <>
-      <Pane label="Due">
+    <div className={ui.cols}>
+      <Pane title="Due" wide>
         <Figures n={3}>
           <Figure label="Renewals, 30 days" value={show(subs.length)} note={money(subTotal)} />
           <Figure
@@ -203,9 +203,7 @@ export async function Due({ now }: { now: number }) {
             tone={late.length ? "bad" : undefined}
           />
         </Figures>
-      </Pane>
-      {late.length > 0 && (
-        <Pane title="Behind" tone="bad">
+        {late.length > 0 && (
           <Rows label="Behind on payment">
             {late.map((s, i) => {
               const u = person(s.userId);
@@ -215,20 +213,20 @@ export async function Due({ now }: { now: number }) {
                   href={u ? `/admin/people/${u.id}` : undefined}
                   title={s.name ?? (u ? fullName(u) : "Someone")}
                   detail={`${planWord(s.planId)}, card failed`}
-                  end={<Chip tone="bad">Past due</Chip>}
+                  end={<Chip tone="bad">Late</Chip>}
                 />
               );
             })}
           </Rows>
-        </Pane>
-      )}
+        )}
+      </Pane>
       <Pane title="Renewals">
         {subs.length === 0 ? (
           <Empty title="None in the next 30 days">
             Practice, Pro and affiliate renewals show here before they charge.
           </Empty>
         ) : (
-          <Rows label="Renewals">
+          <Rows label="Renewals" max={8}>
             {subs.map((s, i) => {
               const u = person(s.user_id);
               return (
@@ -257,7 +255,7 @@ export async function Due({ now }: { now: number }) {
             Cohort seats paid in installments list each payment here.
           </Empty>
         ) : (
-          <Rows label="Installments">
+          <Rows label="Installments" max={8}>
             {installments.map((it, i) => {
               const u = person(it.userId);
               return (
@@ -273,7 +271,7 @@ export async function Due({ now }: { now: number }) {
           </Rows>
         )}
       </Pane>
-    </>
+    </div>
   );
 }
 
@@ -326,8 +324,8 @@ export async function Growth({ now }: { now: number }) {
   });
   const active = analytics?.daily ?? [];
   return (
-    <>
-      <Pane label="Growth">
+    <div className={ui.cols}>
+      <Pane title="Growth" wide>
         <Figures n={4}>
           <Figure
             label="New students"
@@ -347,43 +345,39 @@ export async function Growth({ now }: { now: number }) {
           />
         </Figures>
       </Pane>
-      <div className={ui.cols} data-even="">
-        <Pane title="Sign-ups">
-          <BarChart bars={weeks} label="New students each week" />
-        </Pane>
-        <Pane title="Practice">
-          <BarChart bars={days} label="Questions answered each day" />
-        </Pane>
-      </div>
-      <div className={ui.cols} data-even="">
-        <Pane title="Active">
-          {active.length === 0 ? (
-            <Empty title="No visits counted yet">
-              Students active each day show here once the portal records visits.
-            </Empty>
-          ) : (
-            <LineChart
-              points={active.map((d) => ({ label: day(d.day), value: d.students }))}
-              label="Students active each day"
-            />
-          )}
-        </Pane>
-        <Pane title="Funnel">
-          {!analytics || analytics.funnel.length === 0 ? (
-            <Empty title="No visitors counted yet">
-              From the first visit to a paid plan, step by step.
-            </Empty>
-          ) : (
-            <Rows label="Sign-up funnel">
-              {analytics.funnel.map((f) => (
-                <Row key={f.key} title={f.label} end={show(f.reached)} />
-              ))}
-            </Rows>
-          )}
-        </Pane>
-      </div>
+      <Pane title="Sign-ups">
+        <BarChart tall bars={weeks} label="New students each week" />
+      </Pane>
+      <Pane title="Practice">
+        <BarChart tall bars={days} label="Questions answered each day" />
+      </Pane>
+      <Fold title="Active" wide>
+        {active.length === 0 ? (
+          <Empty title="No visits counted yet">
+            Students active each day show here once the portal records visits.
+          </Empty>
+        ) : (
+          <LineChart
+            points={active.map((d) => ({ label: day(d.day), value: d.students }))}
+            label="Students active each day"
+          />
+        )}
+      </Fold>
+      <Fold title="Funnel" wide>
+        {!analytics || analytics.funnel.length === 0 ? (
+          <Empty title="No visitors counted yet">
+            From the first visit to a paid plan, step by step.
+          </Empty>
+        ) : (
+          <Rows label="Sign-up funnel">
+            {analytics.funnel.map((f) => (
+              <Row key={f.key} title={f.label} end={show(f.reached)} />
+            ))}
+          </Rows>
+        )}
+      </Fold>
       {analytics && analytics.features.length > 0 && (
-        <Pane title="Time spent">
+        <Fold title="Time spent" wide>
           <Rows label="Minutes by feature">
             {analytics.features.slice(0, 8).map((f) => (
               <Row
@@ -394,8 +388,8 @@ export async function Growth({ now }: { now: number }) {
               />
             ))}
           </Rows>
-        </Pane>
+        </Fold>
       )}
-    </>
+    </div>
   );
 }

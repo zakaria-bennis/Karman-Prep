@@ -4,8 +4,13 @@
 // work done, the predicted score and a note from the tutor). Counts and skill levels only, never a
 // question or an answer. Arrows step a day back or forward, never past today.
 import { motion } from "framer-motion";
-import { levelName } from "@/components/portal/skill-levels";
-import { Bar, Empty, Piece, dateOf } from "./bits";
+import { Meter, Pill, Stat, Stats } from "@/components/portal-kit/kit";
+import { outOf } from "@/components/portal-kit/format";
+import { LEVELS } from "@/components/portal-kit/levels";
+import { clock } from "@/app/dashboard/student/_portal/progressStats";
+import { toPortalLevel } from "@/lib/portal/skill-bridge";
+import type { SkillLevel } from "@/components/portal/skill-levels";
+import { Empty, Piece, dateOf } from "./bits";
 import { useChild, useParent } from "./context";
 import styles from "./styles";
 
@@ -18,6 +23,9 @@ const dayLabel = (day: string) =>
     day: "numeric",
     timeZone: "UTC",
   });
+
+/** A stored level (five steps) as the name the portals show (four). */
+const levelWord = (stored: number) => LEVELS[toPortalLevel(stored as SkillLevel)];
 
 function shiftDay(day: string, n: number): string {
   const d = new Date(`${day}T12:00:00Z`);
@@ -70,22 +78,14 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
           </button>
         </div>
         {r.answered ? (
-          <div className={styles.dayStats}>
-            <p className={styles.big}>
-              {r.minutes}
-              <small> min</small>
-            </p>
-            <p className={styles.big}>
-              {r.answered}
-              <small> questions</small>
-            </p>
-            <div className={styles.dayAcc}>
-              <p className={styles.big}>
-                {r.accuracy}%<small> right</small>
-              </p>
-              <Bar share={r.correct / r.answered} label={`${r.correct} of ${r.answered} right`} />
-            </div>
-          </div>
+          <>
+            <Stats n={3}>
+              <Stat value={clock(r.minutes)} label="Practiced" />
+              <Stat value={r.answered} label="Questions" />
+              <Stat value={`${r.accuracy}%`} label="Right" />
+            </Stats>
+            <Meter value={r.correct / r.answered} label={`${outOf(r.correct, r.answered)} right`} />
+          </>
         ) : (
           <Empty>
             {r.quiet
@@ -113,15 +113,13 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
                   {s.label}
                   <small>
                     {s.levelUp
-                      ? `Up to ${levelName(s.levelUp.to)}`
+                      ? `Up to ${levelWord(s.levelUp.to)}`
                       : s.firstTry
                         ? "First try"
-                        : levelName(s.level)}
+                        : levelWord(s.level)}
                   </small>
                 </span>
-                <b className={styles.rowCount}>
-                  {s.correct}/{s.answered}
-                </b>
+                <b className={styles.rowCount}>{outOf(s.correct, s.answered)}</b>
               </motion.li>
             ))}
           </ul>
@@ -129,32 +127,30 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
       )}
 
       {anyHomework && (
-        <Piece title="Homework" tint={hw.pastDue.length ? "warn" : undefined}>
+        <Piece title="Homework">
           <ul className={styles.rows}>
             {hw.completed.map((h) => (
               <li key={`done-${h.title}-${h.dueOn}`}>
                 <span>{h.title}</span>
-                <b className={styles.rowState}>Finished</b>
+                <Pill tone="good">Finished</Pill>
               </li>
             ))}
             {hw.dueToday.map((h) => (
               <li key={`today-${h.title}`}>
                 <span>{h.title}</span>
-                <b className={styles.rowState}>{r.isToday ? "Due today" : "Due this day"}</b>
+                <Pill tone="warn">{r.isToday ? "Due today" : "Due this day"}</Pill>
               </li>
             ))}
             {hw.dueTomorrow.map((h) => (
               <li key={`next-${h.title}`}>
                 <span>{h.title}</span>
-                <b className={styles.rowState}>{r.isToday ? "Due tomorrow" : "Due the next day"}</b>
+                <Pill>{r.isToday ? "Due tomorrow" : "Due the next day"}</Pill>
               </li>
             ))}
             {hw.pastDue.slice(0, 4).map((h) => (
               <li key={`late-${h.title}-${h.dueOn}`}>
                 <span>{h.title}</span>
-                <b className={styles.rowState} data-state="no_show">
-                  Late, {dateOf(`${h.dueOn}T12:00:00Z`)}
-                </b>
+                <Pill tone="bad">Late, {dateOf(`${h.dueOn}T12:00:00Z`)}</Pill>
               </li>
             ))}
           </ul>
@@ -164,7 +160,7 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
       <Piece title="Score">
         {r.score.current !== null ? (
           <>
-            <p className={styles.score}>{r.score.current}</p>
+            <Stat hero value={r.score.current} label="Predicted" />
             {r.score.measuredThatDay && (
               <p className={styles.small}>
                 {r.score.previous !== null

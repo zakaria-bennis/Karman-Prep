@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ping } from "@/app/dashboard/student/_portal/sound";
 import { actionRequestPayout } from "./payout-actions";
+import { DayBars, Stat, Stats } from "@/components/portal-kit/kit";
 import { useTutor } from "./tutorData";
 import { Empty, Head } from "./Bits";
 import { Mark } from "./marks";
@@ -31,7 +32,6 @@ export default function Pay() {
   const [said, setSaid] = useState<string | null>(null);
   if (!pay) return null;
   const months = [...pay.months].reverse();
-  const top = Math.max(1, ...months.map((m) => m.hours));
   const now = months.at(-1)!;
   const any = months.some((m) => m.sessions > 0);
   return (
@@ -40,37 +40,21 @@ export default function Pay() {
       <div className={t.split}>
         <section className={t.glass} aria-labelledby="month">
           <h2 id="month">{monthName(now.month)}</h2>
-          <div className={t.facts}>
-            <div className={t.fact}>
-              <b>{now.hours}</b>
-              <span>hours</span>
-            </div>
-            <div className={t.fact}>
-              <b>{now.sessions}</b>
-              <span>{now.sessions === 1 ? "session" : "sessions"}</span>
-            </div>
-            <div className={t.fact}>
-              <b>{now.amount === null ? "No rate" : money(now.amount)}</b>
-              <span>earned</span>
-            </div>
-          </div>
-        </section>
-        <section className={t.glass} aria-labelledby="hours">
-          <h2 id="hours">Hours</h2>
+          <Stats n={3}>
+            <Stat value={now.hours} label="hours" />
+            <Stat value={now.sessions} label={now.sessions === 1 ? "session" : "sessions"} />
+            <Stat value={now.amount === null ? "No rate" : money(now.amount)} label="earned" />
+          </Stats>
           {any ? (
-            <div
-              className={t.bars}
-              role="img"
-              aria-label={months.map((m) => `${monthName(m.month)} ${m.hours} hours`).join(", ")}
-            >
-              {months.map((m) => (
-                <div key={m.month}>
-                  <span style={{ color: "var(--ink)" }}>{m.hours}</span>
-                  <i style={{ height: `${(m.hours / top) * 80}px` }} />
-                  {monthName(m.month).slice(0, 3)}
-                </div>
-              ))}
-            </div>
+            <DayBars
+              tall
+              label="Hours each month"
+              bars={months.map((m) => ({
+                name: monthName(m.month).slice(0, 3),
+                value: m.hours,
+                say: String(m.hours),
+              }))}
+            />
           ) : (
             <Empty
               art={<Mark name="pay" size={40} />}
@@ -80,10 +64,8 @@ export default function Pay() {
           )}
         </section>
         <section className={t.glass} aria-labelledby="ready">
-          <h2 id="ready">Ready to pay out</h2>
-          <p className={t.code} style={{ fontSize: 30, padding: "0 4px" }}>
-            {money(pay.ready)}
-          </p>
+          <h2 id="ready">Payout</h2>
+          <Stat hero value={money(pay.ready)} label="Ready" />
           {pay.ready > 0 && !readOnly && (
             <button
               type="button"
@@ -112,10 +94,7 @@ export default function Pay() {
               {said}
             </p>
           )}
-        </section>
-        <section className={t.glass} aria-labelledby="rate">
-          <h2 id="rate">Rate</h2>
-          <p style={{ padding: "0 4px", fontWeight: 600 }}>
+          <p className={t.mute} style={{ padding: "0 4px", marginTop: "auto" }}>
             {pay.rate === null ? "No rate set yet. Karman sets it." : `${money(pay.rate)} an hour`}
           </p>
         </section>

@@ -61,13 +61,13 @@ export function ago(iso: string | null, now = Date.now()): string {
   return `${Math.round(d / 7)} weeks ago`;
 }
 
-/** "In 2 h 10 min", "In 25 min", "Now". */
+/** "In 2h 10m", "In 25 min", "Now". */
 export function until(iso: string, now = Date.now()): string {
   const min = Math.round((Date.parse(iso) - now) / 60_000);
   if (min <= 0) return "Now";
   if (min < 60) return `In ${min} min`;
   const h = Math.floor(min / 60);
-  if (h < 24) return `In ${h} h${min % 60 ? ` ${min % 60} min` : ""}`;
+  if (h < 24) return `In ${h}h${min % 60 ? ` ${min % 60}m` : ""}`;
   return `In ${Math.round(h / 24)} days`;
 }
 

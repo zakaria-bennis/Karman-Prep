@@ -15,6 +15,8 @@ import { useStill } from "@/lib/painting/useStill";
 import { buzz, ping, rustle, tick } from "@/app/dashboard/student/_portal/sound";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
+import { outOf } from "@/components/portal-kit/format";
 import ui from "../../_portal/admin.module.css";
 import rv from "./review.module.css";
 import { decideGenerated, undoDecision } from "./actions";
@@ -192,20 +194,20 @@ export default function ReviewReader({
   if (items.length === 0) {
     return (
       <div className={ui.stack}>
-        <section className={ui.glass}>
-          <div className={ui.head}>
-            <h2>{skill.name}</h2>
-            <Link href="/admin/bank/review">All skills</Link>
-          </div>
+        <Panel
+          title={skill.name}
+          action={
+            <Link className={ui.link} href="/admin/bank/review">
+              All skills
+            </Link>
+          }
+        >
           <LevelChoice level={level} byLevel={byLevel} href={levelHref} />
-          <div className={ui.empty}>
-            <b>Nothing left to read here</b>
-            <span>
-              Every generated question {level ? `at level ${level} ` : ""}in this skill has your
-              decision.
-            </span>
-          </div>
-        </section>
+          <Empty title="Nothing left to read here">
+            Every generated question {level ? `at level ${level} ` : ""}in this skill has your
+            decision.
+          </Empty>
+        </Panel>
       </div>
     );
   }
@@ -286,17 +288,10 @@ export default function ReviewReader({
             </div>
             <LevelChoice level={level} byLevel={byLevel} href={levelHref} compact />
           </div>
-          <div
-            className={rv.track}
-            role="img"
-            aria-label={`${progress.reviewed + doneCount} of ${progress.total} read in this skill`}
-          >
-            <i
-              style={{
-                width: `${progress.total ? Math.min(1, (progress.reviewed + doneCount) / progress.total) * 100 : 0}%`,
-              }}
-            />
-          </div>
+          <Meter
+            value={progress.total ? (progress.reviewed + doneCount) / progress.total : 0}
+            label={`${outOf(progress.reviewed + doneCount, progress.total)} read in this skill`}
+          />
           {allDone ? (
             <div className={rv.done}>
               <b>Set done</b>

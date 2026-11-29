@@ -5,6 +5,7 @@
 // Karman tutor's classes sit above, each opening its own page. An affiliate tutor sees the code's
 // seats here too, since the roster is their home.
 import { useState } from "react";
+import { Meter, Pill } from "@/components/portal-kit/kit";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
@@ -50,19 +51,11 @@ export function StudentRow({ s, onGo }: { s: RosterStudent; onGo: Go }) {
           {mounted ? ago(s.lastActive) : ""}
         </span>
         <span className={t.cellEnd}>
-          {s.flags > 0 && (
-            <span className={t.tag} data-tone="accent">
-              {s.flags} flagged
-            </span>
-          )}
+          {s.flags > 0 && <Pill>{s.flags} flagged</Pill>}
           {s.slip ? (
-            <span className={t.tag} data-tone="warn">
-              {SLIP_WORDS[s.slip]}
-            </span>
+            <Pill tone="warn">{SLIP_WORDS[s.slip]}</Pill>
           ) : (
-            <span className={t.tag} data-tone="good">
-              On track
-            </span>
+            <Pill tone="good">On track</Pill>
           )}
           <Chev />
         </span>
@@ -110,8 +103,11 @@ export default function Students({ onGo }: { onGo: Go }) {
               {seats.used} of {seats.limit} seats
             </span>
           </span>
-          <span className={t.meter} style={{ flex: 1, maxWidth: 220 }}>
-            <i style={{ width: `${seats.limit ? (seats.used / seats.limit) * 100 : 0}%` }} />
+          <span style={{ flex: 1, maxWidth: 220 }}>
+            <Meter
+              value={seats.limit ? seats.used / seats.limit : 0}
+              label={`${seats.used} of ${seats.limit} seats used`}
+            />
           </span>
           <Chev />
         </button>

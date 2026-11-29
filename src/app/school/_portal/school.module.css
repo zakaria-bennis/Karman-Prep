@@ -1,36 +1,12 @@
 /*
  * The school portal's pages, on the student portal's materials. The frame's tokens (--glass, --frost,
- * --lift, --ink, --lens, --hover) come from the student shell (shell.module.css, .shell). Here: the
- * pieces of glass the pages are made of, with the Library's measures (16 outside, 10 inside, one
- * inset of 12, rows 48 tall, text 13, 16 and 20) and its one green in three steps for the levels.
- * The accent is the 10 of the 60/30/10: cobalt by day, soft gold at night (founder, 2026-11-25), on
- * the one main action of a screen and nowhere else. No colored edges on any card: flat tinted glass.
+ * --lift, --ink, --lens, --hover) come from the student shell (shell.module.css, .shell). Every figure
+ * (bar, ring, bars, big number, pill, level squares, empty state, panel, main button) and every color
+ * of a level or a tone comes from the portals' shared kit (src/components/portal-kit), whose root
+ * class sits on the page (Frame.tsx) and on every sheet (Sheet.tsx). Here: only the page's layout,
+ * its rows and its fields. No colored edges on any card: flat glass.
  */
 .frame {
-  --pad: 12px;
-  --r-piece: 16px;
-  --r-lens: 10px;
-  --p0: transparent;
-  --p1: #86d0ac;
-  --p2: #38a47b;
-  --p3: #0a5a43;
-  --sq-edge: rgb(10 70 52 / 0.55);
-  --go: #2449b8;
-  --on-go: #fffdf8;
-  --late: #b4322a;
-  --warm: #9a5b00;
-  --soft: color-mix(in srgb, var(--ink) 68%, transparent);
-}
-
-.frame[data-mode="dark"] {
-  --p1: #9be0c0;
-  --p2: #45b48a;
-  --p3: #0e6f53;
-  --sq-edge: rgb(255 255 255 / 0.55);
-  --go: #e7cf9a;
-  --on-go: #1d1a22;
-  --late: #ff9c8a;
-  --warm: #ffd35e;
   --soft: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 
@@ -52,11 +28,6 @@
 .frame a {
   color: inherit;
   text-decoration: none;
-}
-
-.frame ::selection {
-  background: var(--go);
-  color: var(--on-go);
 }
 
 .frame input,
@@ -230,59 +201,6 @@
   white-space: nowrap;
 }
 
-/* ---- glass ---- */
-.glass {
-  min-width: 0;
-  padding: var(--pad);
-  border-radius: var(--r-piece);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge),
-    inset 0 1px 0 1px var(--glass-shine);
-  animation: settle 0.36s var(--out) both;
-}
-
-.glass:nth-child(2) {
-  animation-delay: 0.04s;
-}
-
-.glass:nth-child(3) {
-  animation-delay: 0.08s;
-}
-
-.glass:nth-child(n + 4) {
-  animation-delay: 0.12s;
-}
-
-@keyframes settle {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-}
-
-.roomy {
-  padding: calc(var(--pad) * 2);
-}
-
-.glass > h2,
-.section > h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.glass > h2 + *,
-.section > h2 + * {
-  margin-top: var(--pad);
-}
-
 .count {
   color: var(--soft);
   font-size: 16px;
@@ -294,39 +212,6 @@
   display: grid;
   gap: var(--pad);
   min-width: 0;
-}
-
-/* ---- numbers at a glance: one row of them, each a value and a few words ---- */
-.glance {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--pad);
-}
-
-.stat {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-}
-
-.stat b {
-  font: 400 44px/1 var(--font-serif);
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.stat b small {
-  margin-left: 4px;
-  font: 500 16px/1 var(--font-sans);
-  letter-spacing: 0;
-  color: var(--soft);
-}
-
-.stat span {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 /* ---- rows ---- */
@@ -407,8 +292,13 @@ button.row:active {
   stroke-linecap: round;
 }
 
+/* a bar under a row's words */
+.rowText > [role="img"] {
+  margin-top: 6px;
+}
+
 .late {
-  color: var(--late);
+  color: var(--down);
 }
 
 /* a person: their initial in a small round piece of glass */
@@ -425,7 +315,7 @@ button.row:active {
 }
 
 .who[data-need="stuck"] {
-  background: color-mix(in srgb, var(--late) 22%, transparent);
+  background: color-mix(in srgb, var(--down) 22%, transparent);
 }
 
 .who[data-need="idle"] {
@@ -436,79 +326,19 @@ button.row:active {
   background: color-mix(in srgb, var(--p2) 30%, transparent);
 }
 
-/* ---- buttons: one main action (the accent), the rest glass on glass ---- */
-.go,
-.ghost,
-.quiet {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font: 600 15px/1 var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1),
-    background 0.2s var(--out),
-    opacity 0.2s var(--out);
+/* ---- buttons: the kit's main button and its quiet partner (btn.ts). Here only what the kit cannot
+   know: a quiet button beside the page's name sits on the sky and takes the title's glass; and the
+   small words that do a rare thing (remove, cancel, keep). ---- */
+.frame .onSky {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
 }
 
-.frame .go {
-  background: var(--go);
-  color: var(--on-go);
-  box-shadow: 0 6px 16px -8px rgb(20 30 80 / 0.6);
-}
-
-.frame .ghost {
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-}
-
-.frame .quiet {
-  min-height: 36px;
-  padding: 0 12px;
-  background: none;
-  color: var(--soft);
-  font-size: 13px;
-}
-
-.frame .quiet[data-tone="danger"] {
-  color: var(--late);
-}
-
-.go:active,
-.ghost:active,
-.quiet:active {
-  transform: scale(0.95);
-}
-
-.go:disabled,
-.ghost:disabled,
-.quiet:disabled {
-  cursor: default;
-  opacity: 0.55;
-  transform: none;
-}
-
-@media (hover: hover) {
-  .frame .ghost:hover {
-    background: color-mix(in srgb, var(--lens) 70%, var(--hover));
-  }
-
-  .frame .go:hover {
-    background: color-mix(in srgb, var(--go) 90%, var(--ink));
-  }
-
-  .frame .quiet:hover {
-    color: var(--ink);
-  }
-}
-
-.go svg,
-.ghost svg {
+.ico {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -516,32 +346,39 @@ button.row:active {
   stroke-linejoin: round;
 }
 
-/* ---- a smooth bar: how much of something is done. Fills on arrival, never in segments ---- */
-.bar {
-  position: relative;
-  height: 8px;
-  overflow: hidden;
+.frame .minor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--soft);
+  font: 600 13px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--out),
+    color 0.2s var(--out);
 }
 
-.bar i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--v, 0) * 100%);
-  border-radius: inherit;
-  background: var(--p2);
-  transform-origin: 0 50%;
-  animation: fill 0.9s 0.1s var(--out) both;
+.frame .minor[data-tone="danger"] {
+  color: var(--down);
 }
 
-.bar[data-tone="late"] i {
-  background: var(--late);
+.minor:active {
+  transform: scale(0.95);
 }
 
-@keyframes fill {
-  from {
-    transform: scaleX(0);
+.minor:disabled {
+  cursor: default;
+  opacity: 0.55;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .frame .minor:hover {
+    color: var(--ink);
   }
 }
 
@@ -586,16 +423,8 @@ button.row:active {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- an empty state: a small drawing and what will appear ---- */
-.empty {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 24px 12px;
-  text-align: center;
-}
-
-.empty svg {
+/* an empty state's small drawing, and the one button under it */
+.art {
   width: 96px;
   height: 72px;
   fill: none;
@@ -606,16 +435,10 @@ button.row:active {
   opacity: 0.85;
 }
 
-.empty b {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.empty p {
-  max-width: 34ch;
-  color: var(--soft);
-  font-size: 14px;
-  font-weight: 500;
+.center {
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--pad);
 }
 
 /* ---- toasts ---- */
@@ -658,7 +481,7 @@ button.row:active {
 }
 
 .toast[data-tone="error"] {
-  color: var(--late);
+  color: var(--down);
 }
 
 /* ---- fields ---- */
@@ -710,47 +533,14 @@ button.row:active {
   font-weight: 500;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.legend i {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 6px;
-  vertical-align: -1px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
-}
-
-.frame [data-level="0"] {
-  background: var(--p0);
-}
-
-.frame [data-level="1"] {
-  background: var(--p1);
-}
-
-.frame [data-level="2"] {
-  background: var(--p2);
-}
-
-.frame [data-level="3"] {
-  background: var(--p3);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .page,
-  .glass,
-  .where,
-  .bar i {
+  .where {
     animation: none;
+  }
+
+  .minor {
+    transition: none;
   }
 }
 
@@ -769,17 +559,6 @@ button.row:active {
     filter: none;
     transform: none;
   }
-}
-
-/* buttons beside the page's name sit on the sky: they get the title's own glass, so they read on the
-   brightest sky */
-.head .actions .ghost {
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
 }
 
 /* on a phone the last piece of a page always clears the bar: the bar is 72 tall, 12 from the
@@ -822,22 +601,17 @@ button.row:active {
   }
 }
 
-.module {
+/* a module: a panel whose last piece (its button) rests on the bottom edge */
+.frame .module {
   display: flex;
   flex-direction: column;
-  gap: var(--pad);
-  padding: calc(var(--pad) * 1.75);
 }
 
-/* side by side on a desktop, the modules share one height */
 @media (min-width: 900px) {
-  .module {
-    min-height: 300px;
+  .trio > .module,
+  .duo > .module {
+    min-height: 280px;
   }
-}
-
-.module > h2 + * {
-  margin-top: 0;
 }
 
 .moduleFoot {
@@ -848,22 +622,76 @@ button.row:active {
   padding-top: 8px;
 }
 
-.suggest {
+/* a figure alone in its module: centered in the room left */
+.figure {
   display: grid;
-  align-content: center;
-  gap: 8px;
+  place-items: center;
   flex: 1;
+  padding: 8px 0;
   text-align: center;
 }
 
-.suggest b {
-  font: 400 30px/1.15 var(--font-serif);
+/* a ring beside what it counts; under it on a phone */
+.beside {
+  display: grid;
+  gap: 16px;
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
 }
 
-.suggest span {
-  color: var(--soft);
-  font-size: 15px;
+.beside > :not(:first-child) {
+  justify-self: stretch;
+  min-width: 0;
+}
+
+@media (min-width: 560px) {
+  .beside {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+/* in half of a desktop page there is no room for both side by side until the page is wide */
+@media (min-width: 900px) and (max-width: 1239px) {
+  .duo .beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* what is rarely needed, a tap away */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 16px;
   font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 1.8px solid currentColor;
+  border-bottom: 1.8px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s var(--out);
+}
+
+.fold[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.fold > summary + * {
+  margin-top: 4px;
 }
 
 .codeSmall {
@@ -872,43 +700,9 @@ button.row:active {
   letter-spacing: 0.12em;
 }
 
-/* status: a colored dot and one word */
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  --c: #2f9e6f;
-  background: color-mix(in srgb, var(--c) 20%, transparent);
-}
-
-.status i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--c);
-}
-
-.status[data-need="idle"],
-.status[data-need="new"] {
-  --c: #e3a21a;
-}
-
-.status[data-need="stuck"] {
-  --c: #e5484d;
-}
-
 .sheetHead {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--soft);
-}
-
-.module.short {
-  min-height: 0;
 }

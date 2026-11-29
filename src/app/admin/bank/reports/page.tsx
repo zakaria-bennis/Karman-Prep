@@ -5,7 +5,7 @@ import Link from "next/link";
 import { flagReasonLabel, listOpenFlags } from "@/lib/admin/bank";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadReports } from "@/lib/admin/portal/bank";
-import { Chip, Empty, Pane, Row, Rows, ui, when } from "../../_portal/ui";
+import { Chip, Empty, Fold, Pane, Row, Rows, show, ui, when } from "../../_portal/ui";
 import ResolveButton from "./ResolveButton";
 
 export const metadata: Metadata = { title: "Reports | Karman admin" };
@@ -21,8 +21,8 @@ export default async function ReportsPage() {
   const students = reports.filter((r) => r.kind === "student");
   const generated = reports.filter((r) => r.kind === "generated");
   return (
-    <div className={ui.stack}>
-      <Pane title="From students" more={["/admin/bank", "Questions"]}>
+    <div className={ui.cols}>
+      <Pane title="Students" more={["/admin/bank", "Questions"]}>
         {students.length === 0 ? (
           <Empty title="No reports">
             When a student reports a question from the quiz, it shows here.
@@ -44,7 +44,7 @@ export default async function ReportsPage() {
           </Rows>
         )}
       </Pane>
-      <Pane title="Import flags">
+      <Pane title="Flags">
         {flags.flags.length === 0 ? (
           <Empty title="No open flags">Questions flagged for the import team show here.</Empty>
         ) : (
@@ -65,7 +65,7 @@ export default async function ReportsPage() {
         )}
       </Pane>
       {generated.length > 0 && (
-        <Pane title="Generated, reported">
+        <Fold title="Generated" hint={show(generated.length)} wide>
           <Rows label="Generated questions reported">
             {generated.map((r) => (
               <Row
@@ -77,7 +77,7 @@ export default async function ReportsPage() {
               />
             ))}
           </Rows>
-        </Pane>
+        </Fold>
       )}
     </div>
   );

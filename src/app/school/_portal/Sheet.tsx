@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import c from "./sheet.module.css";
 
@@ -61,7 +62,7 @@ export default function Sheet({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className={c.layer}>
+        <div className={`${kitRoot} ${c.layer}`}>
           <motion.div
             className={c.veil}
             onClick={onClose}

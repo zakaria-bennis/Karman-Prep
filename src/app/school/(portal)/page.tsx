@@ -1,15 +1,17 @@
 /*
  * Today: a teacher's ten seconds, three questions and nothing else (founder, 2026-11-30: "very simple
  * ... look at it for 10 seconds and understand"). Who practiced this week (one ring), who needs me
- * (a handful of names, one nudge), and what to assign next (one suggestion, one button).
+ * (a handful of names, one nudge), and what to assign next (one suggestion, one button). Every figure
+ * is the portals' shared kit's.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSchoolContext } from "@/lib/school/access";
 import type { RosterStudent } from "@/lib/school/roster";
+import { outOf } from "@/components/portal-kit/format";
+import { Empty, Panel, Ring, Stat } from "@/components/portal-kit/kit";
 import { NewClass, NudgeButton, QuickAssign } from "../_portal/Buttons";
-import { BigRing } from "../_portal/BigRing";
-import { Chevron, Empty, Head, Status } from "../_portal/bits";
+import { Art, Chevron, Head, Status, shareTone } from "../_portal/bits";
 import { inDays } from "../_portal/dates";
 import { loadMine, suggestionFor } from "../_portal/load";
 import s from "../_portal/school.module.css";
@@ -28,11 +30,14 @@ export default async function TodayPage() {
     return (
       <div className={s.page}>
         <Head title="Today" />
-        <section className={`${s.glass} ${s.roomy}`}>
-          <Empty art="classes" title="Make your first class" action={<NewClass />}>
+        <Panel label="Classes">
+          <Empty art={<Art name="classes" />} title="Make your first class">
             Each class gets a code. Students type it and they&apos;re in.
           </Empty>
-        </section>
+          <div className={s.center}>
+            <NewClass />
+          </div>
+        </Panel>
       </div>
     );
 
@@ -47,8 +52,8 @@ export default async function TodayPage() {
     return (
       <div className={s.page}>
         <Head title="Today" />
-        <section className={`${s.glass} ${s.roomy}`}>
-          <Empty art="people" title="Fill your classes">
+        <Panel label="Classes">
+          <Empty art={<Art name="people" />} title="Fill your classes">
             Put the code on the board. Students type it.
           </Empty>
           <ul className={s.rows}>
@@ -66,7 +71,7 @@ export default async function TodayPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       </div>
     );
 
@@ -97,15 +102,27 @@ export default async function TodayPage() {
     <div className={s.page}>
       <Head title="Today" />
       <div className={s.trio}>
-        <section className={`${s.glass} ${s.module}`}>
-          <h2>Practiced</h2>
-          <BigRing value={went} of={all.length} label="this week" />
-        </section>
+        <Panel title="Practiced" className={s.module}>
+          <div className={s.figure}>
+            <Ring
+              value={went / all.length}
+              label={`${outOf(went, all.length)} practiced this week`}
+              tone={shareTone(went / all.length)}
+            >
+              <b>
+                {went}
+                <small> of {all.length}</small>
+              </b>
+              this week
+            </Ring>
+          </div>
+        </Panel>
 
-        <section className={`${s.glass} ${s.module}`}>
-          <h2>
-            Needs you <span className={s.count}>{needs.length}</span>
-          </h2>
+        <Panel
+          title="Needs you"
+          action={<span className={s.count}>{needs.length}</span>}
+          className={s.module}
+        >
           {needs.length ? (
             <>
               <ul className={s.rows}>
@@ -149,22 +166,22 @@ export default async function TodayPage() {
               </div>
             </>
           ) : (
-            <Empty art="calm" title="All good">
+            <Empty art={<Art name="calm" />} title="All good">
               Everyone practiced this week.
             </Empty>
           )}
-        </section>
+        </Panel>
 
-        <section className={`${s.glass} ${s.module}`}>
-          <h2>Assign next</h2>
+        <Panel title="Assign next" className={s.module}>
           {pick ? (
             <>
-              <div className={s.suggest}>
-                <b>{pick.sg!.name}</b>
-                <span>
-                  {pick.sg!.below} of {pick.v.students.length} still learning it
-                  {many ? `, ${pick.v.cls.name}` : ""}
-                </span>
+              <div className={s.figure}>
+                <Stat
+                  value={pick.sg!.name}
+                  label={`${outOf(pick.sg!.below, pick.v.students.length)} still learning it${
+                    many ? `, ${pick.v.cls.name}` : ""
+                  }`}
+                />
               </div>
               <div className={s.moduleFoot}>
                 <QuickAssign
@@ -177,11 +194,11 @@ export default async function TodayPage() {
               </div>
             </>
           ) : (
-            <Empty art="homework" title="Nothing yet">
+            <Empty art={<Art name="homework" />} title="Nothing yet">
               A suggestion shows once students practice.
             </Empty>
           )}
-        </section>
+        </Panel>
       </div>
     </div>
   );

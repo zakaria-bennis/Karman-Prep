@@ -8,7 +8,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { generatedHidden } from "@/lib/generator/switch";
 import { testerSwitchOn } from "@/lib/plans/tester";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
-import { Chip, Empty, Figure, Figures, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
+import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 import { HideGeneratedSwitch, ViewAs } from "./SettingsControls";
 
 export const metadata: Metadata = { title: "Settings | Karman admin" };
@@ -94,7 +94,7 @@ export default async function SettingsPage() {
         </p>
       </Pane>
 
-      <div className={ui.cols} data-even="">
+      <div className={ui.cols}>
         <Pane title="Testing switch">
           <p className={ui.note}>
             {testerSwitchOn()
@@ -125,7 +125,17 @@ export default async function SettingsPage() {
         </Pane>
       </div>
 
-      <Pane title="Health" id="health" tone={(waiting.broken ?? 0) > 0 ? "bad" : undefined}>
+      <Pane
+        title="Health"
+        id="health"
+        action={
+          (waiting.broken ?? 0) > 0 ? (
+            <Chip tone="bad">Needs you</Chip>
+          ) : (
+            <Chip tone="good">On track</Chip>
+          )
+        }
+      >
         <Figures n={3}>
           <Figure
             label="Emails that failed"
@@ -149,32 +159,40 @@ export default async function SettingsPage() {
             {failedEmails.map((e) => (
               <Row
                 key={e.id}
-                tone="bad"
                 title={`Email: ${e.kind}`}
                 detail={e.last_error ?? undefined}
-                end={when(e.given_up_at, now)}
+                end={
+                  <>
+                    <Chip tone="bad">Failed</Chip>
+                    {when(e.given_up_at, now)}
+                  </>
+                }
               />
             ))}
             {failedHooks.map((h) => (
               <Row
                 key={h.id}
-                tone="bad"
                 title={`${h.source}: ${h.event_type}`}
                 detail={h.error_message ?? undefined}
-                end={when(h.received_at, now)}
+                end={
+                  <>
+                    <Chip tone="bad">Failed</Chip>
+                    {when(h.received_at, now)}
+                  </>
+                }
               />
             ))}
           </Rows>
         )}
       </Pane>
 
-      <Pane title="Workshop">
+      <Fold title="Workshop" hint={show(TOOLS.length)}>
         <Rows label="Older tools">
           {TOOLS.map(([href, title, detail]) => (
             <Row key={href} href={href} title={title} detail={detail} />
           ))}
         </Rows>
-      </Pane>
+      </Fold>
     </div>
   );
 }

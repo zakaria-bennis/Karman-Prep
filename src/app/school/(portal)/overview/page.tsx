@@ -1,15 +1,17 @@
 /*
- * School: the picture for a principal. Seats in use, who practiced this week, practice by week,
- * full-length scores by month, and each class side by side. Admins only.
+ * School: the picture for a principal, in two modules. Practiced: who practiced this week (the kit's
+ * ring) beside the last eight weeks (its bars), with the latest month's practice-test average as one
+ * number. Classes: each class side by side. Admins only.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSchoolAdmin, visibleClasses } from "@/lib/school/access";
 import { examMonths, weeklySeries } from "@/lib/school/insights";
 import { loadClasses } from "@/lib/school/roster";
-import { Bars } from "../../_portal/Chart";
-import { BigRing } from "../../_portal/BigRing";
-import { Bar, Chevron, Empty, Head } from "../../_portal/bits";
+import { outOf, pct } from "@/components/portal-kit/format";
+import { DayBars, Empty, Meter, Panel, Ring, Stat } from "@/components/portal-kit/kit";
+import { Art, Chevron, Head, shareTone } from "../../_portal/bits";
+import { ON_SKY } from "../../_portal/btn";
 import { short, today } from "../../_portal/dates";
 import { SchoolIcon } from "../../_portal/icons";
 import s from "../../_portal/school.module.css";
@@ -38,6 +40,8 @@ export default async function OverviewPage() {
     )
   );
   const day = today(now);
+  const latest = months[months.length - 1];
+  const share = all.length ? active / all.length : 0;
 
   return (
     <div className={s.page}>
@@ -45,95 +49,101 @@ export default async function OverviewPage() {
         title="School"
         actions={
           <>
-            <Link className={s.ghost} href="/school/teachers">
+            <Link className={ON_SKY} href="/school/teachers">
               <SchoolIcon name="teachers" size={20} />
               Teachers
             </Link>
-            <Link className={s.ghost} href="/school/billing">
+            <Link className={ON_SKY} href="/school/billing">
               <SchoolIcon name="billing" size={20} />
               Billing
             </Link>
           </>
         }
       />
-      <div className={s.trio}>
-        <section className={`${s.glass} ${s.module}`}>
-          <h2>Practiced</h2>
-          <BigRing value={active} of={all.length} label="students this week" />
-        </section>
-        <section className={`${s.glass} ${s.module}`}>
-          <h2>By week</h2>
+      <div className={s.duo}>
+        <Panel title="Practiced" className={s.module}>
           {all.length ? (
-            <Bars
-              label="Students who practiced, each week for eight weeks"
-              points={weeks.map((w) => ({ key: w.start, label: short(w.start), value: w.active }))}
-            />
-          ) : (
-            <Empty art="chart" title="No students yet" />
-          )}
-        </section>
-        <section className={`${s.glass} ${s.module}`}>
-          <h2>Scores</h2>
-          {months.length ? (
             <>
-              <Bars
-                label="Average full-length practice score by month"
-                points={months
-                  .slice(-6)
-                  .map((m) => ({ key: m.month, label: MONTH(m.month), value: m.average }))}
-              />
-              <p className={s.note}>Karman practice tests, not official scores.</p>
+              <div className={s.beside}>
+                <Ring
+                  value={share}
+                  label={`${outOf(active, all.length)} students practiced this week`}
+                  tone={shareTone(share)}
+                >
+                  <b>
+                    {active}
+                    <small> of {all.length}</small>
+                  </b>
+                  this week
+                </Ring>
+                <DayBars
+                  tall
+                  label="Students who practiced, each week for eight weeks"
+                  bars={weeks.map((w, i) => ({
+                    // a date under every other bar, so they never touch on a phone
+                    name: (weeks.length - 1 - i) % 2 ? "" : short(w.start),
+                    value: w.active,
+                  }))}
+                />
+              </div>
+              {latest && (
+                <div className={s.moduleFoot}>
+                  <Stat
+                    value={latest.average}
+                    label={`Practice test average, ${MONTH(latest.month)}. Not official scores.`}
+                  />
+                </div>
+              )}
             </>
           ) : (
-            <Empty art="chart" title="No tests yet">
-              Full-length practice scores show here by month.
+            <Empty art={<Art name="chart" />} title="No students yet" />
+          )}
+        </Panel>
+
+        <Panel
+          title="Classes"
+          action={<span className={s.count}>{classes.length}</span>}
+          className={s.module}
+        >
+          {read.classes.length ? (
+            <ul className={s.rows}>
+              {read.classes.map(({ cls, students, assignments }) => {
+                const n = students.length;
+                const went = students.filter((p) => p.week.answered > 0).length;
+                const due = assignments.filter((a) => a.due_on < day);
+                const doneShare =
+                  due.length && n ? due.reduce((x, a) => x + a.done, 0) / (due.length * n) : null;
+                return (
+                  <li key={cls.id}>
+                    <Link href={`/school/classes/${cls.id}`} className={`${s.row} ${s.plain}`}>
+                      <span className={s.rowText}>
+                        <b>{cls.name}</b>
+                        <small className={!cls.teacherName ? s.late : undefined}>
+                          {cls.teacherName ?? "No teacher"}. {n} {n === 1 ? "student" : "students"}
+                          {doneShare !== null
+                            ? `. ${pct(doneShare)} of past homework finished`
+                            : ""}
+                        </small>
+                        {n > 0 && (
+                          <Meter value={went / n} label={`${outOf(went, n)} practiced this week`} />
+                        )}
+                      </span>
+                      <span className={s.rowEnd}>
+                        {n > 0 ? `${outOf(went, n)} this week` : ""}
+                        <Chevron />
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Empty art={<Art name="classes" />} title="No classes yet">
+              Teachers make classes from Classes. Each shows here with how many practiced.
             </Empty>
           )}
-        </section>
+        </Panel>
       </div>
-
-      <section className={`${s.glass} ${s.module} ${s.short}`}>
-        <h2>
-          Classes <span className={s.count}>{classes.length}</span>
-        </h2>
-        {read.classes.length ? (
-          <ul className={s.rows}>
-            {read.classes.map(({ cls, students, assignments }) => {
-              const n = students.length;
-              const went = students.filter((p) => p.week.answered > 0).length;
-              const due = assignments.filter((a) => a.due_on < day);
-              const doneShare =
-                due.length && n ? due.reduce((x, a) => x + a.done, 0) / (due.length * n) : null;
-              return (
-                <li key={cls.id}>
-                  <Link href={`/school/classes/${cls.id}`} className={`${s.row} ${s.plain}`}>
-                    <span className={s.rowText}>
-                      <b>{cls.name}</b>
-                      <small className={!cls.teacherName ? s.late : undefined}>
-                        {cls.teacherName ?? "No teacher"}. {n} {n === 1 ? "student" : "students"}
-                        {doneShare !== null
-                          ? `. ${Math.round(doneShare * 100)}% of past homework finished`
-                          : ""}
-                      </small>
-                      {n > 0 && (
-                        <Bar value={went / n} label={`${went} of ${n} practiced this week`} />
-                      )}
-                    </span>
-                    <span className={s.rowEnd}>
-                      {n > 0 ? `${went} of ${n} this week` : ""}
-                      <Chevron />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <Empty art="classes" title="No classes yet">
-            Teachers make classes from Classes. Each shows here with how many practiced.
-          </Empty>
-        )}
-      </section>
     </div>
   );
 }

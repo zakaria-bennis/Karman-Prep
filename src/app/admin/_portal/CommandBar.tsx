@@ -10,6 +10,7 @@ import { ADMIN_MENU } from "./nav";
 import { AdminIcon } from "./icons";
 import { findEverything, type Found } from "./search-actions";
 import ui from "./admin.module.css";
+import ly from "./layers.module.css";
 import cb from "./command.module.css";
 
 interface Choice {
@@ -153,7 +154,7 @@ export default function CommandBar({
       {open && (
         <>
           <motion.div
-            className={ui.scrim}
+            className={ly.scrim}
             onClick={close}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

@@ -29,6 +29,7 @@ import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
 import { tick } from "@/app/dashboard/student/_portal/sound";
+import { kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import { Mark, type TutorPage } from "./marks";
@@ -340,7 +341,8 @@ function Shell({ data }: { data: TutorData }) {
       />
 
       <main className={styles.main} style={{ "--text-k": 1 } as CSSProperties}>
-        {body}
+        {/* the shared kit's tokens (levels, tones) for every page but Chat, which is the student's own */}
+        {!student && !klass && page === "chat" ? body : <div className={kitRoot}>{body}</div>}
       </main>
     </div>
   );

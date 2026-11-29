@@ -86,7 +86,7 @@ function schoolCards() {
           </p>
           <em className="au-done" style={{ "--v": Number(done) / size } as React.CSSProperties}>
             <span className="num">
-              {done}/{size}
+              {done} of {size}
             </span>{" "}
             {v.done}
             <i />

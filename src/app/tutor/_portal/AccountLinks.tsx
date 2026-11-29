@@ -8,6 +8,7 @@
 //   Notetaker  a Fireflies key; any other notetaker's notes are pasted on the status page
 // Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
 import { useCallback, useEffect, useState } from "react";
+import { Pill } from "@/components/portal-kit/kit";
 import { allReady } from "@/lib/tutor-portal/zoom-setup";
 import { Empty } from "./Bits";
 import {
@@ -22,11 +23,7 @@ import { useTutor } from "./tutorData";
 import t from "./tutor.module.css";
 
 function Soon() {
-  return (
-    <span className={t.tag} data-tone="accent">
-      Coming soon
-    </span>
-  );
+  return <Pill>Coming soon</Pill>;
 }
 
 export function AccountLinks() {

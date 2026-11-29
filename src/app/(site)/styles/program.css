@@ -1143,18 +1143,18 @@
 .ks .pd-skills b {
   font-weight: 800;
 }
+/* the portal's own bar: 12 tall, squared, a hairline edge, the level green */
 .ks .pd-skills span {
   height: 12px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #0a4634 60%, transparent);
   overflow: hidden;
 }
 .ks .pd-skills i {
   display: block;
   height: 100%;
   width: calc(var(--v) * 100%);
-  border-radius: 6px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--a) 70%, #fff), var(--a));
+  background: #38a47b;
   transform-origin: left;
 }
 .ks .pd-stack article[data-place="0"] .pd-skills i {
@@ -1184,10 +1184,10 @@
 }
 .ks .pd-track {
   position: relative;
-  height: 14px;
+  height: 12px;
   margin: 18px 0 6px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #0a4634 60%, transparent);
 }
 .ks .pd-track i {
   position: absolute;
@@ -1195,8 +1195,8 @@
   top: 0;
   bottom: 0;
   width: calc(var(--v) * 100%);
-  border-radius: 7px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--a) 60%, #fff), var(--a));
+  border-radius: 4px 0 0 4px;
+  background: #38a47b;
   transform-origin: left;
 }
 .ks .pd-stack article[data-place="0"] .pd-track i {

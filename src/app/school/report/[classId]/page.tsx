@@ -1,16 +1,20 @@
 /*
  * A class report on one sheet: for a principal, a department meeting or a parents' night. This week's
  * practice, the class on the 72 skills, each student, and the homework. Opens to print or save as PDF;
- * only the school's staff can open it.
+ * only the school's staff can open it. It is paper, so it keeps its own print styles, but it speaks
+ * the portals' language: the four level names, their three greens, and the kit's number formats.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { portalFontVars } from "@/components/portal/fonts";
+import { count, outOf, pct } from "@/components/portal-kit/format";
+import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
 import { classMap } from "@/lib/school/insights";
 import { loadClasses } from "@/lib/school/roster";
 import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
+import { classLevel } from "../../_portal/classLevel";
 import { ago, due, today } from "../../_portal/dates";
 import r from "../../_portal/report.module.css";
 
@@ -35,9 +39,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
   const day = today(now);
   const pastDue = assignments.filter((a) => a.due_on < day);
   const hwShare =
-    pastDue.length && n
-      ? Math.round((pastDue.reduce((x, a) => x + a.done, 0) / (pastDue.length * n)) * 100)
-      : null;
+    pastDue.length && n ? pastDue.reduce((x, a) => x + a.done, 0) / (pastDue.length * n) : null;
   const map = classMap(students);
   return (
     <div className={`${portalFontVars} ${r.paper}`}>
@@ -57,25 +59,23 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
 
         <section className={r.glance} aria-label="This week">
           <div>
-            <b>{n}</b>
+            <b>{count(n)}</b>
             <span>Students</span>
           </div>
           <div>
-            <b>
-              {went} of {n}
-            </b>
+            <b>{outOf(went, n)}</b>
             <span>Practiced this week</span>
           </div>
           <div>
-            <b>{questions}</b>
+            <b>{count(questions)}</b>
             <span>Questions this week</span>
           </div>
           <div>
-            <b>{questions ? `${Math.round((right / questions) * 100)}%` : "None"}</b>
+            <b>{questions ? pct(right / questions) : "None"}</b>
             <span>Right this week</span>
           </div>
           <div>
-            <b>{hwShare === null ? "None due" : `${hwShare}%`}</b>
+            <b>{hwShare === null ? "None due" : pct(hwShare)}</b>
             <span>Past homework finished</span>
           </div>
         </section>
@@ -87,16 +87,26 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
               <div key={d.id} className={r.mapRow}>
                 <span>{d.label}</span>
                 <span className={r.cells}>
-                  {d.skills.map((k) => (
-                    <i key={k.id} data-step={Math.round(k.mean * 2)} title={k.name} />
-                  ))}
+                  {d.skills.map((k) => {
+                    const level = classLevel(k.counts);
+                    return (
+                      <i key={k.id} data-level={level} title={`${k.name}: ${LEVELS[level]}`} />
+                    );
+                  })}
                 </span>
               </div>
             ))}
           </div>
-          <p className={r.foot} style={{ marginTop: 8 }}>
-            Each square is a skill. Darker green means more of the class is at Understanding or
-            Proficient.
+          <p className={`${r.foot} ${r.key}`} style={{ marginTop: 8 }}>
+            {LEVELS.map((name, level) => (
+              <span key={name} className={r.cells}>
+                <i data-level={level} />
+                {name}
+              </span>
+            ))}
+          </p>
+          <p className={r.foot} style={{ marginTop: 4 }}>
+            Each square is a skill, at the level most of the class is at.
           </p>
         </section>
 
@@ -128,15 +138,11 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                     <tr key={p.seatId}>
                       <td>{p.name}</td>
                       <td>{ago(p.lastPracticedAt, now)}</td>
-                      <td>{p.week.answered}</td>
+                      <td>{count(p.week.answered)}</td>
+                      <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
+                      <td>{outOf(strong, 72)}</td>
                       <td>
-                        {p.week.answered
-                          ? `${Math.round((p.week.right / p.week.answered) * 100)}%`
-                          : ""}
-                      </td>
-                      <td>{strong} of 72</td>
-                      <td>
-                        {Object.values(p.done).filter(Boolean).length} of {assignments.length}
+                        {outOf(Object.values(p.done).filter(Boolean).length, assignments.length)}
                       </td>
                       <td>{last?.total ?? ""}</td>
                     </tr>
@@ -164,9 +170,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                     <tr key={a.id}>
                       <td>{a.title}</td>
                       <td>{due(a.due_on, now).replace(/^(Was due|Due) /, "")}</td>
-                      <td>
-                        {a.done} of {n}
-                      </td>
+                      <td>{outOf(a.done, n)}</td>
                     </tr>
                   ))}
                 </tbody>

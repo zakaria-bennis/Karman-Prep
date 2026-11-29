@@ -17,7 +17,19 @@ import {
 import { generatedHidden } from "@/lib/generator/switch";
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
-import { Band, Chip, Empty, Figure, Figures, Pane, Row, Rows, show, ui } from "../../_portal/ui";
+import {
+  Chip,
+  Empty,
+  Figure,
+  Figures,
+  Meter,
+  Pane,
+  Row,
+  Rows,
+  outOf,
+  show,
+  ui,
+} from "../../_portal/ui";
 import ReviewReader from "./ReviewReader";
 
 export const metadata: Metadata = { title: "Review | Karman admin" };
@@ -115,9 +127,9 @@ export default async function ReviewPage({
             tone={totals.rejected ? "bad" : undefined}
           />
         </Figures>
-        <Band
-          parts={[{ share: generated ? reviewed / generated : 0 }]}
-          label={`${reviewed} of ${generated} reviewed`}
+        <Meter
+          value={generated ? reviewed / generated : 0}
+          label={`${outOf(reviewed, generated)} reviewed`}
         />
         <p className={ui.note}>
           {reviewed.toLocaleString("en-US")} of {generated.toLocaleString("en-US")} read. Pick a
@@ -142,18 +154,11 @@ export default async function ReviewPage({
                     <span style={{ display: "grid", gap: 6 }}>
                       <span>
                         {c.section === "Math" ? "Math" : "Reading and Writing"},{" "}
-                        {c.reviewed.toLocaleString("en-US")} of{" "}
-                        {c.generated.toLocaleString("en-US")} read
+                        {outOf(c.reviewed, c.generated)} read, {show(c.approved)} approved
                       </span>
-                      <Band
-                        parts={[
-                          { share: c.generated ? c.approved / c.generated : 0, tone: "good" },
-                          {
-                            share: c.generated ? (c.reviewed - c.approved) / c.generated : 0,
-                            tone: "soft",
-                          },
-                        ]}
-                        label={`${c.reviewed} of ${c.generated} read`}
+                      <Meter
+                        value={c.generated ? c.reviewed / c.generated : 0}
+                        label={`${outOf(c.reviewed, c.generated)} read`}
                       />
                     </span>
                   }

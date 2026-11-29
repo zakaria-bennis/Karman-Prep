@@ -1,57 +1,26 @@
-"use client";
-
-// The parent portal's figures: each says one thing at a glance (founder, 2026-11-30: "you can look at
-// for maybe 10 seconds and just understand"). Smooth bars and one ring, in the student portal's
-// colors: green for practice and Proficient, the level greens for skills, the warning color only
-// where something needs the parent.
-import { motion } from "framer-motion";
-import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
+// The parent portal's figures, each one the portals' shared kit (src/components/portal-kit) fed with
+// this child's numbers: the week as bars by day, the road from the starting score to the target as
+// the one bar, and the 72 skills as the Library's own ring. Only the state mark is drawn here.
+import { DayBars, Meter } from "@/components/portal-kit/kit";
+import { LevelKey, LevelRing } from "@/components/portal-kit/levels";
+import { clock } from "@/app/dashboard/student/_portal/progressStats";
 import type { ChildView } from "@/lib/parent/view";
-import { useParent } from "./context";
 import styles from "./styles";
 
 const DAY = 86_400_000;
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
-/** The last seven days, today last: a filled bar for each day with practice. */
-export function WeekStrip({ child }: { child: ChildView }) {
-  const { still } = useParent();
+/** The last seven days, today last: each bar as tall as that day's minutes. */
+export function WeekBars({ child }: { child: ChildView }) {
   const log = child.student.log ?? [];
-  const days = Array.from({ length: 7 }, (_, i) => {
+  const bars = Array.from({ length: 7 }, (_, i) => {
     const entry = log.find((d) => d.day === child.student.days - 6 + i);
+    // a day with answers and no clocked minute still counts as a minute of practice
+    const minutes = entry?.minutes || (entry?.questions ? 1 : 0);
     const date = new Date(Date.now() - (6 - i) * DAY);
-    const minutes = entry?.minutes ?? 0;
-    return { minutes, on: minutes > 0 || (entry?.questions ?? 0) > 0, date };
+    return { name: LETTERS[date.getDay()], value: minutes, say: minutes ? clock(minutes) : "" };
   });
-  return (
-    <figure className={styles.strip} aria-label="Practice, last 7 days">
-      {days.map((d, i) => (
-        <div
-          key={i}
-          className={styles.stripDay}
-          data-on={d.on || undefined}
-          data-today={i === 6 || undefined}
-        >
-          <span className={styles.stripTrack}>
-            <motion.i
-              initial={still ? false : { scaleY: 0 }}
-              animate={{ scaleY: d.on ? 1 : 0 }}
-              transition={
-                still
-                  ? { duration: 0 }
-                  : { delay: 0.1 + i * 0.05, type: "spring", stiffness: 220, damping: 24 }
-              }
-            />
-          </span>
-          <b aria-hidden="true">{LETTERS[d.date.getDay()]}</b>
-          <span className={styles.hidden}>
-            {d.date.toLocaleDateString("en-US", { weekday: "long" })}:{" "}
-            {d.on ? `${d.minutes} min` : "no practice"}
-          </span>
-        </div>
-      ))}
-    </figure>
-  );
+  return <DayBars tall bars={bars} label="Minutes practiced, last 7 days" />;
 }
 
 /** The road from the starting score to the target, with today's score on it. */
@@ -64,95 +33,42 @@ export function ScoreRoad({
   now: number;
   target: number | null;
 }) {
-  const { still } = useParent();
   const end = target ?? Math.max(now, start) + 100;
-  const share = Math.max(0, Math.min(1, (now - start) / Math.max(1, end - start)));
+  const share = (now - start) / Math.max(1, end - start);
   return (
     <div className={styles.road}>
-      <div
-        className={styles.roadTrack}
-        role="img"
-        aria-label={`From ${start} to ${now}${target ? `, target ${target}` : ""}`}
-      >
-        <motion.i
-          initial={still ? false : { scaleX: 0 }}
-          animate={{ scaleX: share }}
-          transition={
-            still ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22, delay: 0.15 }
-          }
-        />
-      </div>
-      <div className={styles.roadEnds}>
+      <Meter value={share} label={`From ${start} to ${now}${target ? `, target ${target}` : ""}`} />
+      <p className={styles.roadEnds}>
         <span>
-          <b>{start}</b>Start
+          Start <b>{start}</b>
         </span>
-        {target && (
+        {target ? (
           <span>
-            <b>{target}</b>Target
+            Target <b>{target}</b>
           </span>
-        )}
-      </div>
+        ) : null}
+      </p>
     </div>
   );
 }
 
-/** The 72 skills as one ring cut into the four levels, Proficient first, the count in the middle. */
-export function SkillRing({ child }: { child: ChildView }) {
-  const { still } = useParent();
-  const levels: [number, number, number, number] = [0, 0, 0, 0];
+/** How many of the 72 skills sit at each level, Not started first. */
+export function levelsOf(child: ChildView): number[] {
+  const levels = [0, 0, 0, 0];
   for (const s of child.skills) s.levels.forEach((n, i) => (levels[i] += n));
-  const total = levels.reduce((a, b) => a + b, 0) || 1;
-  const R = 52;
-  const C = 2 * Math.PI * R;
-  let at = 0;
-  const arcs = [3, 2, 1, 0].map((lvl) => {
-    const len = (levels[lvl] / total) * C;
-    const arc = { lvl, len, from: at };
-    at += len;
-    return arc;
-  });
+  return levels;
+}
+
+/** The 72 skills as the Library's ring, Proficient in the middle, with its key. */
+export function SkillRing({ child }: { child: ChildView }) {
+  const levels = levelsOf(child);
   return (
-    <div className={styles.ring}>
-      <svg
-        viewBox="0 0 128 128"
-        role="img"
-        aria-label={LEVELS.map((l, i) => `${l}: ${levels[i]}`).join(", ")}
-      >
-        <circle cx="64" cy="64" r={R} className={styles.ringTrack} />
-        {arcs.map((a) =>
-          a.len > 0 ? (
-            <motion.circle
-              key={a.lvl}
-              cx="64"
-              cy="64"
-              r={R}
-              data-level={a.lvl}
-              className={styles.ringArc}
-              strokeDasharray={`${a.len} ${C}`}
-              initial={still ? false : { strokeDashoffset: -a.from + a.len }}
-              animate={{ strokeDashoffset: -a.from }}
-              transition={
-                still
-                  ? { duration: 0 }
-                  : { type: "spring", stiffness: 90, damping: 20, delay: 0.15 }
-              }
-            />
-          ) : null
-        )}
-      </svg>
-      <p className={styles.ringMid}>
+    <div className={styles.skillRing}>
+      <LevelRing counts={levels}>
         <b>{levels[3]}</b>
-        <span>of {total}</span>
-      </p>
-      <ul className={styles.ringKey}>
-        {[3, 2, 1, 0].map((lvl) => (
-          <li key={lvl}>
-            <i data-level={lvl} />
-            <span>{LEVELS[lvl]}</span>
-            <b>{levels[lvl]}</b>
-          </li>
-        ))}
-      </ul>
+        Proficient
+      </LevelRing>
+      <LevelKey counts={levels} />
     </div>
   );
 }

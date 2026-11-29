@@ -40,7 +40,7 @@ export function slipOf(
 export const SLIP_WORDS: Record<Exclude<Slip, null>, string> = {
   classes: "Missed classes",
   homework: "Homework behind",
-  quiet: "Gone quiet",
+  quiet: "Quiet",
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import "@/components/portal/portal-lit.css";
 import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
+import { kitRoot } from "@/components/portal-kit/kit";
 import s from "./school.module.css";
 import b from "./boardPage.module.css";
 
@@ -30,7 +31,7 @@ export default function BoardFrame({ back, children }: { back: string; children:
       data-school-frame
     >
       <PortalFlight />
-      <main className={b.main}>
+      <main className={`${kitRoot} ${b.main}`}>
         <Link href={back} className={b.exit}>
           Done
         </Link>
