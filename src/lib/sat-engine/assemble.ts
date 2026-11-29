@@ -34,6 +34,12 @@ export type SectionPanel = {
 
 type Picker = { used: Set<string>; seed: string };
 
+/**
+ * Overrides one module's difficulty: `mix` is the target share of each 1-7 rating (in place of the
+ * blueprint's), and `lowest` drops every question rated below it from that module's pools.
+ */
+export type ModuleTarget = { mix: readonly number[]; lowest?: number };
+
 const seeded = (seed: string, id: string) => stableHash(`${seed}:${id}`);
 
 /** Whole-number skill quotas inside one Domain, largest remainder, seeded tie-breaks. */
@@ -97,11 +103,17 @@ function buildModule(
   section: Section,
   kind: ModuleKind,
   level: FormLevel,
-  picker: Picker
+  picker: Picker,
+  target?: ModuleTarget
 ): AssembledModule {
+  if (target?.lowest !== undefined) {
+    const lowest = target.lowest;
+    pool = pool.filter((i) => i.difficulty >= lowest);
+    pretestPool = pretestPool.filter((i) => i.difficulty >= lowest);
+  }
   const shape = MODULE_SHAPE[section];
   const counts = domainCounts(section, kind, shape.size);
-  const mix = difficultyMix(section, kind, level);
+  const mix = target?.mix ?? difficultyMix(section, kind, level);
   const need = difficultyCounts(mix, shape.size - shape.pretest);
   // Trial questions follow the module's own difficulty mix, so they blend in.
   const pretestNeed = difficultyCounts(mix, shape.pretest);
@@ -191,16 +203,23 @@ export function assembleSection(
     seed: string;
     used?: Set<string>;
     pretestPool?: readonly EngineItem[];
+    /** Per-module difficulty targets in place of the blueprint's (the placement exam uses them). */
+    targets?: Partial<Record<ModuleKind, ModuleTarget>>;
   }
 ): SectionPanel {
   const picker: Picker = { used: options.used ?? new Set(), seed: options.seed };
   const sectionPool = pool.filter((i) => i.section === options.section);
   const pretestPool = (options.pretestPool ?? []).filter((i) => i.section === options.section);
   const build = (kind: ModuleKind) =>
-    buildModule(sectionPool, pretestPool, options.section, kind, options.level, {
-      ...picker,
-      seed: `${options.seed}:${kind}`,
-    });
+    buildModule(
+      sectionPool,
+      pretestPool,
+      options.section,
+      kind,
+      options.level,
+      { ...picker, seed: `${options.seed}:${kind}` },
+      options.targets?.[kind]
+    );
   const module1 = build("module1");
   const harder = build("harder");
   const easier = build("easier");

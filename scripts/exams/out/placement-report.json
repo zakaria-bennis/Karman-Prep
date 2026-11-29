@@ -1,7 +1,135 @@
 {
- "builtAt": "2026-11-29T00:30:12.497Z",
+ "builtAt": "2026-11-29T05:35:12.432Z",
  "seed": "karman-exams-2026-11-22:placement",
  "problems": [],
+ "changes": {
+  "join": [
+   "f9c2222a-e6ff-41e8-9386-520c9ce6b770",
+   "f591922e-9005-43a4-9d5b-663d4b4b3e41",
+   "113e971b-9c5c-4d65-95fb-47eedcb0ba78",
+   "7bbc4fac-dc6f-4c43-a546-769947e9e582",
+   "40a48254-1527-417f-af95-8acb90122010",
+   "520b27ad-59c8-4bbf-8082-d6c9effabb95",
+   "a4c574a9-6d70-4ced-8749-c2f3839eaf6e",
+   "351c85ae-f035-4032-ac9b-9c65d6bea02d",
+   "fe4667da-b382-4af6-acd5-5e9c673819be",
+   "26c0be79-6ba6-4ddc-b215-e5e656ad5c9f",
+   "f53512bb-7857-4f60-9a52-419e45eb4fc1",
+   "7e2c4d30-a8c2-4b0f-8fe8-d819cb161bb6",
+   "b05741a8-0d24-46fe-96c8-53264e237c79",
+   "56146b46-584a-4ea9-a27c-9b57caed1a09",
+   "1985f91c-bde3-4f17-a8ad-0ba2207f8649",
+   "5206b682-4a65-48be-b7a3-3d5e176bc3b4",
+   "8aeed390-3d79-4a32-bf96-1fb2cfc6bde3",
+   "b4f762df-9ed5-4faf-a47b-5029e0dea630",
+   "0739a989-934d-45b6-8dc2-0b3e91b348d0",
+   "12eb5a98-60b4-41e1-b1b5-d9fc51aef743",
+   "6bc8300d-ca53-43e2-8c4d-25d94e0283fe",
+   "503c4b32-47e5-4e56-998c-ab1a769dc8eb",
+   "5be98053-1a8d-41c6-9205-e926119b3b20",
+   "affb7427-1f36-45a9-b72d-746b245985a9",
+   "e5db7ebf-1b8c-4773-a690-774c42e60ae5",
+   "c28473b1-5481-40f0-8807-7207a0530001",
+   "75c299fa-98b5-4026-af4d-5eeb4e28b345",
+   "7c0088f9-32b9-464f-a911-bb6a55c9f06b",
+   "ff4be924-6a23-41de-94c8-12e929b4997d",
+   "e49cfc0b-5957-41fd-9fd2-3ee146610cab",
+   "0f0b8aad-2026-4d8b-8b77-dd14457eb8c9",
+   "8a79d1d0-c3f1-4a9a-bd11-513a679ebb2d",
+   "dc9e1129-b49b-4f77-b185-bd2628ccf48e",
+   "2a6f5621-8cf3-41a9-93e6-0139b2cce00e",
+   "da7bdde1-3a77-42df-87b9-5a774724e10b",
+   "d91888f0-dd16-4226-bea8-089cb8f64ecc",
+   "4325ef6d-be06-49a4-a98e-8d742ca97e42",
+   "ba502740-7dca-42a2-bcbc-aafddcd5ea23",
+   "8cbe1dcd-f949-4b88-915c-1cc52f63b0d9",
+   "8ef24325-84f4-4651-a44d-af53355c8c75",
+   "3f7645f1-5128-4b45-9aa1-6daee8de0811",
+   "92541f6e-a953-4e09-9a91-d954a45bb231",
+   "dcc4f56f-e721-420e-9545-cca219bf4b7e",
+   "48215420-794c-4663-b3d6-8362f28fe3dd",
+   "ab87f17f-3445-450f-9ef0-ba00114dc385",
+   "4ec12cf2-7ba3-4719-a6bd-ad0e4f126203",
+   "83a05f48-1ea5-4c53-84da-8996a7252e7c",
+   "0d1a7a91-649c-46c5-a4ac-816dc5cf1ac4",
+   "00cbc356-62ac-4452-837b-51c5c7f384c3",
+   "20b10cd2-62f4-401d-b9cd-ca176b36c135",
+   "90276eb7-a31e-4138-bbee-8c5c391fb69b",
+   "d2e3f299-d86a-4ea5-a751-504a0b029cf5",
+   "03641f16-1e69-41ea-a541-456bd08c5a6a",
+   "747b5255-a952-4d0b-85a6-159bf85f860a",
+   "278285a3-dbdd-4aa4-8484-32e5bb74317c",
+   "c4cf2863-18d1-4585-8b37-350e4c548b66",
+   "1504f9e1-803b-4f1f-9c30-3539b64b8a4f",
+   "06d917f8-61f2-475b-9010-a1fc18139cf7",
+   "4eaba464-66eb-41e4-8c6f-55ab35bfdc7c",
+   "77aee3aa-6146-480d-b41b-438e4cb2a5e0",
+   "a9bfab20-1133-43aa-8f73-9d9f30e5d4b8"
+  ],
+  "leave": [
+   "9bc11dcf-008c-4a58-a9d8-d8804272dfe0",
+   "20e052e8-6401-4dc4-ab0b-47981840208e",
+   "b71eae8e-f029-4afb-ade2-377e181aeb62",
+   "c8d34718-0638-4530-a135-5a65057a722f",
+   "5977a99d-06be-42e1-a3fc-af0585ffbd3c",
+   "6e223fbb-9243-4f35-b492-f8468de84d6c",
+   "127a05c2-ec65-43cb-adc1-4e5ee0626493",
+   "4d80042c-e915-4026-87d5-552cbffa1628",
+   "26c0d2b0-f256-412e-946d-5fc999fab202",
+   "41e395a0-70c6-4ae3-9e09-1256167ac71e",
+   "45f77123-2218-4621-8cb9-05c4a5a20d6d",
+   "01ed4c9c-6ec9-4f46-83c9-58d0d9a0e29e",
+   "7349c3b4-3fdd-4d67-a4ef-cfeb064f68ee",
+   "0cb93841-4019-4252-b1c9-064c2bbf9972",
+   "e1d17670-e1f7-4687-a619-ceb7155a281d",
+   "fc57c37d-9f0a-43d2-9578-9e30b89648cc",
+   "b2cf307b-1794-4e47-b037-d667f4821f20",
+   "9eca6638-852a-434b-a217-32c261b2b610",
+   "db7fa6bb-d155-4410-b936-ba1f0f832b6c",
+   "f0d8ea61-c887-4c15-af32-a83c5dcc716a",
+   "7124ba8e-5a73-4559-8661-a1efce5e3aa0",
+   "cd95f6e6-cdf7-407d-8206-5f4bd7bcf16c",
+   "f726eedc-f1bd-4780-af6a-46178254e224",
+   "594141b5-7809-463a-a323-5285de9f4845",
+   "51750dfb-874b-4e92-8306-d8293912ade1",
+   "15dfaafd-8c7e-45b5-80a0-3085e2c764cc",
+   "c0661e62-61cb-4b15-abbf-0b490d8e10c6",
+   "ca61900a-5865-490b-9875-fc911212ab32",
+   "73c03343-e61c-427c-b5ec-defd6d8476e3",
+   "af9e55eb-aa21-4ad6-9364-c8eeecd20b8c",
+   "0b51b083-adac-4b23-9fd6-50eac5e082a0",
+   "8ca5f9f6-92fd-4ebf-8858-819a9f0ec265",
+   "4fc1f318-8a46-41dc-9ec1-ce922634582b",
+   "4d31951a-c4a9-4273-9aab-62e749407ceb",
+   "df533ef2-d6ce-482d-96c4-95eb195dd266",
+   "5b04ff56-7662-42b7-aa37-89c4a8c87371",
+   "0ab293a8-d7e0-480a-9aaa-8a945d85e393",
+   "1f32ca52-a7c4-47ba-9269-dc1a5690036a",
+   "9d1c2d06-ad75-4864-b894-ace1eeab8a21",
+   "1f77d461-4ebc-476d-ac80-bfbd34f3fc82",
+   "00cb91e7-7e91-4093-815f-dae024284fe3",
+   "68b1e259-4165-469f-9f2f-e2886636272c",
+   "25a815df-c9e8-438d-a7eb-589877bb524d",
+   "61588e45-bfd2-4c8c-8eac-52fd6022564e",
+   "d08dd9e7-7413-42ae-911b-1f2b695f8e76",
+   "0455d441-ba0c-4002-9fc7-e4a18d34678d",
+   "0d65361e-de1b-4d0f-b5bd-4f51c9b76643",
+   "791f18ad-d4f6-4604-9632-74455831692e",
+   "8da66785-876a-45e7-8dca-ba2cf1c6ae7a",
+   "b41cb717-dc9e-497e-8740-504ccf33a3aa",
+   "02f61a68-0969-4416-99e5-3f36ef9a85ba",
+   "1f677ee3-375d-4272-bd13-5b9245950bb6",
+   "91053e59-36ca-4d0b-b8cd-5433a397561c",
+   "5ca73b2a-0d27-4fc8-9ac9-e0e23878bad3",
+   "4bf4e91c-d88e-4b9c-a4b0-8ab85baff597",
+   "6f16cde3-36af-44ba-a986-d8ab19d0420a",
+   "894745b5-425d-444c-8cc4-fab912a8580c",
+   "d09d8b51-78c9-4016-91a5-1e1fbe1d5557",
+   "c98cf630-d8c1-4579-972f-21b6896b2613",
+   "5ec523de-5a37-4f9b-95b7-71552dbabc07",
+   "66ccb5a7-e99a-4c03-92c4-27192119a665"
+  ]
+ },
  "report": {
   "reading": {
    "module1": {
@@ -40,13 +168,13 @@
       0,
       0,
       0,
-      0,
-      12,
-      8,
-      5
+      2,
+      10,
+      9,
+      4
      ]
     },
-    "meanDifficulty": 5.72,
+    "meanDifficulty": 5.6,
     "studentProduced": 0
    },
    "easier": {
@@ -85,13 +213,13 @@
       0,
       0,
       0,
-      0,
-      10,
-      8,
-      7
+      2,
+      14,
+      9,
+      0
      ]
     },
-    "meanDifficulty": 5.88,
+    "meanDifficulty": 5.28,
     "studentProduced": 0
    },
    "harder": {
@@ -131,12 +259,12 @@
       0,
       0,
       0,
-      9,
-      12,
-      4
+      0,
+      15,
+      10
      ]
     },
-    "meanDifficulty": 5.8,
+    "meanDifficulty": 6.4,
     "studentProduced": 0
    }
   },
@@ -179,12 +307,12 @@
       0,
       0,
       8,
-      7,
-      5
+      8,
+      4
      ]
     },
-    "meanDifficulty": 5.85,
-    "studentProduced": 6
+    "meanDifficulty": 5.8,
+    "studentProduced": 5
    },
    "easier": {
     "size": 22,
@@ -223,12 +351,12 @@
       0,
       0,
       0,
-      8,
-      6,
-      6
+      12,
+      7,
+      1
      ]
     },
-    "meanDifficulty": 5.9,
+    "meanDifficulty": 5.45,
     "studentProduced": 6
    },
    "harder": {
@@ -268,12 +396,12 @@
       0,
       0,
       0,
-      9,
-      7,
-      4
+      0,
+      12,
+      8
      ]
     },
-    "meanDifficulty": 5.75,
+    "meanDifficulty": 6.4,
     "studentProduced": 6
    }
   }
