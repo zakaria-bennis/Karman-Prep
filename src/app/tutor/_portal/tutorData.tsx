@@ -1,0 +1,100 @@
+"use client";
+
+// The signed-in tutor's data from the server (src/lib/tutor-portal/load.ts), and the small words
+// every page uses for times. Times are the tutor's own (the browser's clock), never with a zone.
+import { createContext, useContext, type ReactNode } from "react";
+import type { RosterStudent, TutorData } from "@/lib/tutor-portal/types";
+
+const Ctx = createContext<TutorData | null>(null);
+
+export function TutorProvider({ data, children }: { data: TutorData; children: ReactNode }) {
+  return <Ctx.Provider value={data}>{children}</Ctx.Provider>;
+}
+
+export function useTutor(): TutorData {
+  const data = useContext(Ctx);
+  if (!data) throw new Error("useTutor outside the tutor portal");
+  return data;
+}
+
+export function useStudentById(): (id: string | null) => RosterStudent | undefined {
+  const { students } = useTutor();
+  return (id) => (id ? students.find((s) => s.id === id || s.clerkId === id) : undefined);
+}
+
+const DAY = 86_400_000;
+const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+
+/** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. */
+export const daysFrom = (iso: string, now = Date.now()) =>
+  Math.round((midnight(Date.parse(iso)) - midnight(now)) / DAY);
+
+export const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+/** "Today", "Tomorrow", "Saturday" within a week, else "Dec 5". */
+export function dayWord(iso: string, now = Date.now()): string {
+  const d = daysFrom(iso, now);
+  if (d === 0) return "Today";
+  if (d === 1) return "Tomorrow";
+  if (d === -1) return "Yesterday";
+  if (d > 1 && d < 7) return new Date(iso).toLocaleDateString("en-US", { weekday: "long" });
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** The day word inside a sentence: "due today", "due Saturday", "due Dec 5". */
+export function dayIn(iso: string, now = Date.now()): string {
+  const w = dayWord(iso, now);
+  return ["Today", "Tomorrow", "Yesterday"].includes(w) ? w.toLowerCase() : w;
+}
+
+export const dateLong = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+
+/** How long ago, in a word or two: "Today", "2 days ago", "3 weeks ago", "Not yet". */
+export function ago(iso: string | null, now = Date.now()): string {
+  if (!iso) return "Not yet";
+  const d = -daysFrom(iso, now);
+  if (d <= 0) return "Today";
+  if (d === 1) return "Yesterday";
+  if (d < 14) return `${d} days ago`;
+  return `${Math.round(d / 7)} weeks ago`;
+}
+
+/** "In 2 h 10 min", "In 25 min", "Now". */
+export function until(iso: string, now = Date.now()): string {
+  const min = Math.round((Date.parse(iso) - now) / 60_000);
+  if (min <= 0) return "Now";
+  if (min < 60) return `In ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `In ${h} h${min % 60 ? ` ${min % 60} min` : ""}`;
+  return `In ${Math.round(h / 24)} days`;
+}
+
+/** A soft color of its own for each person's initial, the same every time. */
+export function tintOf(name: string): string {
+  let n = 0;
+  for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${n} 45% 46%)`;
+}
+
+export function Face({ name, size = 36 }: { name: string; size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "grid",
+        placeItems: "center",
+        flex: "none",
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        background: tintOf(name),
+        color: "#fffdf8",
+        font: `700 ${Math.round(size * 0.42)}px/1 var(--font-sans)`,
+      }}
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}

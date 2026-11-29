@@ -1,14 +1,17 @@
 // ============================================================
 // Tutor affiliate plan — pure rules (no I/O).
 //
-// A tutor pays $199 a month. Their code gives up to 50 students
+// A tutor pays $199 a month. Their code gives up to 40 students (TUTOR_AFFILIATE_PLAN.maxStudents)
 // the Practice plan free while the subscription is active. The
-// database enforces the 50-seat cap race-safely
-// (supabase/migrations/20261108043000_tutor_affiliate.sql); these
+// database enforces each tutor's seat cap race-safely
+// (supabase/migrations/20261108043000_tutor_affiliate.sql; 40 since
+// 20261130300100); these
 // rules decide what depends on the subscription and on codes.
 // ============================================================
 
-export const AFFILIATE_SEAT_LIMIT = 50;
+import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
+
+export const AFFILIATE_SEAT_LIMIT: number = TUTOR_AFFILIATE_PLAN.maxStudents;
 
 /** "active": the code grants Practice. "lapsed": students are on Free. */
 export type AffiliateAccess = "active" | "lapsed";

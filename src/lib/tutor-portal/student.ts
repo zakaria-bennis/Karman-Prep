@@ -1,0 +1,262 @@
+// One student's page in the tutor portal: read with the student portal's own loader
+// (loadStudentSummary), so the tutor sees exactly the numbers the student and parent see, plus the
+// tutor's own sessions, notes and homework with them. The caller has checked mayTeach first.
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/server";
+import { loadStudentSummary } from "@/lib/portal/student-summary";
+import { dayKey } from "@/lib/student/streak";
+import { between } from "@/lib/portal/progress";
+import type { TutorCaller } from "./access";
+import { finishedAt } from "./homework-done";
+import { buildBrief, noteDue, type BriefAnswer } from "./rules";
+import type { HomeworkRow, StudentView, Track } from "./types";
+
+const db = () => createAdminClient() as unknown as SupabaseClient;
+/** How far back the page keeps the student's answers (the brief reads two weeks at most). */
+const KEEP_DAYS = 60;
+
+async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  try {
+    const { data, error } = await q;
+    return error || !data ? [] : (data as T[]);
+  } catch {
+    return [];
+  }
+}
+
+type Booking = {
+  id: string;
+  scheduled_start: string;
+  scheduled_end: string;
+  status: string;
+  zoom_start_url: string | null;
+  zoom_join_url: string | null;
+  recap_email_sent: boolean | null;
+  status_draft: { subjects_to_cover_next_session?: string } | null;
+};
+
+export async function loadStudentView(
+  caller: TutorCaller,
+  clerkId: string,
+  nowMs = Date.now()
+): Promise<StudentView | null> {
+  const d = db();
+  const [summary, person] = await Promise.all([
+    loadStudentSummary(clerkId),
+    d
+      .from("users")
+      .select("id, first_name, last_name, email, sat_test_date")
+      .eq("clerk_id", clerkId)
+      .maybeSingle()
+      .then(
+        (r) =>
+          r.data as {
+            id: string;
+            first_name: string | null;
+            last_name: string | null;
+            email: string | null;
+            sat_test_date: string | null;
+          } | null
+      ),
+  ]);
+  if (!summary || !person) return null;
+  const userId = person.id;
+  const name =
+    [person.first_name, person.last_name].filter(Boolean).join(" ") ||
+    person.email?.split("@")[0] ||
+    "Student";
+  const first = person.first_name?.trim() || name.split(" ")[0];
+
+  const [membership, bookings, homework, runs, notes] = await Promise.all([
+    d
+      .from("cohort_members")
+      .select("cohort_id")
+      .eq("user_id", userId)
+      .is("left_at", null)
+      .limit(1)
+      .maybeSingle()
+      .then((r) => (r.data as { cohort_id: string } | null)?.cohort_id ?? null),
+    caller.kind === "staff"
+      ? rows<Booking>(
+          d
+            .from("bookings")
+            .select(
+              "id, scheduled_start, scheduled_end, status, zoom_start_url, zoom_join_url, recap_email_sent, status_draft"
+            )
+            .eq("student_id", userId)
+            .eq("tutor_id", caller.userId)
+            .neq("status", "cancelled")
+            .order("scheduled_start")
+        )
+      : Promise.resolve([] as Booking[]),
+    rows<{
+      id: string;
+      title: string;
+      kind: string;
+      target_id: string | null;
+      due_on: string | null;
+      status: string;
+      completed_at: string | null;
+      created_at: string;
+      assigned_by_user_id: string;
+    }>(
+      d
+        .from("tutor_homework")
+        .select(
+          "id, title, kind, target_id, due_on, status, completed_at, created_at, assigned_by_user_id"
+        )
+        .eq("student_user_id", userId)
+        .neq("status", "cancelled")
+        .order("created_at", { ascending: false })
+        .limit(60)
+    ),
+    rows<{ scope: string | null; completed_at: string | null }>(
+      d
+        .from("quiz_runs")
+        .select("scope, completed_at")
+        .eq("student_id", clerkId)
+        .like("scope", "set72:%")
+        .not("completed_at", "is", null)
+        .limit(500)
+    ),
+    rows<{ body: string; created_at: string }>(
+      d
+        .from("parent_session_notes")
+        .select("body, created_at")
+        .eq("student_user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(6)
+    ),
+  ]);
+
+  const track: Track = caller.kind === "affiliate" ? "code" : membership ? "cohort" : "private";
+  const student = summary.data.student;
+  const today = dayKey(nowMs);
+  const dayIndex = (iso: string) => student.days - between(dayKey(iso), today);
+
+  // sessions with this tutor: Private bookings, or the class's sessions for a cohort student
+  type Held = {
+    id: string;
+    start: string;
+    end: string;
+    status: string;
+    sent: boolean;
+    join: string | null;
+  };
+  let held: Held[] = bookings.map((b) => ({
+    id: b.id,
+    start: b.scheduled_start,
+    end: b.scheduled_end,
+    status: b.status,
+    sent: !!b.recap_email_sent,
+    join: b.zoom_start_url ?? b.zoom_join_url,
+  }));
+  if (track === "cohort" && membership)
+    held = (
+      await rows<{
+        id: string;
+        scheduled_start: string;
+        scheduled_end: string;
+        status: string;
+        recap_email_sent: boolean | null;
+        zoom_join_url: string | null;
+      }>(
+        d
+          .from("sessions")
+          .select("id, scheduled_start, scheduled_end, status, recap_email_sent, zoom_join_url")
+          .eq("cohort_id", membership)
+          .neq("status", "cancelled")
+          .order("scheduled_start")
+      )
+    ).map((s) => ({
+      id: s.id,
+      start: s.scheduled_start,
+      end: s.scheduled_end,
+      status: s.status,
+      sent: !!s.recap_email_sent,
+      join: s.zoom_join_url,
+    }));
+  const past = held.filter((h) => Date.parse(h.end) <= nowMs);
+  const last = past.at(-1) ?? null;
+  const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  const lastPromise =
+    [...bookings]
+      .reverse()
+      .find(
+        (b) =>
+          Date.parse(b.scheduled_end) <= nowMs && b.status_draft?.subjects_to_cover_next_session
+      )?.status_draft?.subjects_to_cover_next_session ?? null;
+
+  // the student's answers, kept for two months
+  const sittings = (student.sittings ?? []).filter((s) => student.days - s.day <= KEEP_DAYS);
+  const answers: BriefAnswer[] = sittings.flatMap((s) =>
+    s.asked.map((q) => ({
+      id: q.id,
+      questionId: q.questionId,
+      day: s.day,
+      skill: q.skill,
+      right: q.right,
+      flagged: q.flagged,
+      seconds: q.seconds,
+    }))
+  );
+  const brief = buildBrief({
+    answers,
+    today: student.days,
+    since: last ? dayIndex(last.start) : null,
+    promised: lastPromise,
+    reinforce: summary.lastExam?.reinforce ?? [],
+    weakest: summary.weakest,
+  });
+
+  const todayIso = new Date(nowMs).toISOString().slice(0, 10);
+  const work: HomeworkRow[] = homework.map((h) => {
+    const doneAt = h.status === "completed" ? h.completed_at : finishedAt(h, runs);
+    return {
+      id: h.id,
+      title: h.title,
+      dueOn: h.due_on,
+      state:
+        doneAt || h.status === "completed"
+          ? "done"
+          : h.due_on && h.due_on < todayIso
+            ? "late"
+            : "open",
+      doneAt,
+      mine: h.assigned_by_user_id === caller.userId || caller.role === "admin",
+    };
+  });
+
+  return {
+    id: userId,
+    clerkId,
+    name,
+    first,
+    track,
+    cohortId: membership,
+    testDate: person.sat_test_date,
+    student: { ...student, sittings },
+    skills: summary.data.skills,
+    lastExam: summary.lastExam
+      ? {
+          total: summary.lastExam.total,
+          change: summary.lastExam.change,
+          reinforce: summary.lastExam.reinforce.map((r) => ({ name: r.name, points: r.points })),
+        }
+      : null,
+    weeks: summary.weeks,
+    brief,
+    promised: lastPromise,
+    homework: work,
+    notes: notes.map((n) => ({ at: n.created_at, body: n.body })),
+    last: last ? { id: last.id, at: last.start } : null,
+    next: next ? { id: next.id, at: next.start, joinUrl: next.join } : null,
+    notesDue:
+      track === "private"
+        ? past
+            .filter((p) => noteDue(p.end, p.sent, nowMs) !== null && p.status !== "no_show")
+            .map((p) => ({ id: p.id, end: p.end }))
+        : [],
+  };
+}

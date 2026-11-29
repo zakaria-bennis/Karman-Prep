@@ -1,0 +1,27 @@
+# Tutor portal: state (2026-11-30 night)
+
+Branch `claude/tutor-portal-fd844b`. Plan: `tutor-PLAN.md`.
+
+## How to run
+
+- `.env.local` is the overnight local one (`docs/overnight/local-db.md`), `NEXT_PUBLIC_APP_URL=http://localhost:3130`.
+- `DEV_IMPERSONATE_CLERK_ID=dev_seed_tutor_david` (Karman tutor: a cohort and Maya, Private) or
+  `dev_seed_affiliate_tutor` (Priya, code `PRYA-K7M2`, three students).
+- `npx next dev --webpack -p 3130`, then `/tutor`.
+- Migrations `20261130300000_tutor_class_attendance.sql` and `20261130300100_tutor_affiliate_40_seats.sql`
+  are applied to the local Docker database only.
+
+## Where things are
+
+- Server: `src/lib/tutor-portal/` (access, load, student, class, rules, homework-done, old-links, types).
+- Page: `src/app/tutor/page.tsx`, client in `src/app/tutor/_portal/` (Shell and one file per screen).
+- Actions: `src/app/tutor/_portal/actions.ts` (+ the moved booking, payment and payout actions).
+- Old addresses: `src/app/tutor/[...old]/page.tsx` redirects to the new pages.
+
+## Done
+
+See the final report in this folder (`tutor-REPORT.md`) once written.
+
+## Left
+
+See `tutor-REPORT.md`, section "Next".
