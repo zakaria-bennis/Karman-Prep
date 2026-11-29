@@ -254,11 +254,14 @@ async function offered(tap: boolean, ways: PayWay[]) {
 }
 
 /**
- * Checkout for a renewing plan (Practice, Pro), paid on our own page (/checkout/pay) the way a cohort
- * seat is (founder, 2026-11-26): Stripe's fields inside our page, so the session is made in ui_mode
- * "elements". The page opens two, as a seat's does: the list of ways (every way that can renew; Affirm
- * cannot), and `tap` for the one-tap buttons. Whichever is paid starts the subscription; the same
- * metadata goes on it, so the webhook knows whose it is.
+ * Checkout for a student's plan paid on our own page (/checkout/pay), the way a cohort seat is
+ * (founder, 2026-11-26): a renewing plan (Practice, Pro), or a private package bought without a call
+ * (Private 10, Private 20; founder, 2026-11-28). Stripe's fields go inside our page, so the session is
+ * made in ui_mode "elements". The page opens two, as a seat's does: the list of ways (for a renewing
+ * plan every way that can renew; Affirm cannot), and `tap` for the one-tap buttons. Whichever is paid
+ * settles it; the same metadata goes on the subscription or the payment, so the webhook knows whose
+ * it is. A card used for a package is kept on file, so a family adding hours later pays in one press
+ * (founder, 2026-11-17).
  */
 export async function createPlanPaySession({
   customerId,
@@ -276,17 +279,28 @@ export async function createPlanPaySession({
 }) {
   const price = await getCheckoutPrice(spec);
   const metadata = { userId, planId: spec.planId, term: spec.term };
-  const ways = (await payWays()).filter((w) => !ONE_PAYMENT_ONLY.has(w));
-  return stripe.checkout.sessions.create({
+  const renews = spec.intervalMonths !== null;
+  const ways = (await payWays()).filter((w) => !renews || !ONE_PAYMENT_ONLY.has(w));
+  const shared = {
     customer: customerId,
-    ui_mode: "elements",
+    ui_mode: "elements" as const,
     return_url: returnUrl,
-    mode: "subscription",
     allow_promotion_codes: true,
     line_items: [{ price: price.id, quantity: 1 }],
     metadata: { ...metadata, ...(tap ? { way: "tap" } : {}) },
-    subscription_data: { metadata },
     ...(await offered(tap, ways)),
+  };
+  if (renews)
+    return stripe.checkout.sessions.create({
+      ...shared,
+      mode: "subscription",
+      subscription_data: { metadata },
+    });
+  return stripe.checkout.sessions.create({
+    ...shared,
+    mode: "payment",
+    payment_method_options: { card: { setup_future_usage: "on_session" } },
+    payment_intent_data: { metadata: { userId, planId: spec.planId } },
   });
 }
 

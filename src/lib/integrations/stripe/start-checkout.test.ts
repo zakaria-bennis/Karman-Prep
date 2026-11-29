@@ -142,17 +142,24 @@ describe("a student's plan", () => {
     });
   });
 
-  it("brings a student who leaves Stripe's page back to Plan and billing in the portal", async () => {
-    db.me = { id: "u1", role: "student" };
-    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
-    expect(sentTo()).toEqual({
-      successUrl: `${APP}/dashboard/student?welcome=1`,
-      cancelUrl: `${APP}/dashboard/student?page=account&folder=plan`,
+  it("pays a private package on our own page too, for a student or a parent", async () => {
+    for (const role of ["student", "parent"]) {
+      db.me = { id: "u1", role };
+      for (const plan of ["private-10", "private-20"])
+        expect(await startCheckout("user_1", { plan })).toEqual({
+          ok: true,
+          url: "/checkout/pay?s=cs_test_own1234567",
+        });
+    }
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      spec: { planId: "private-10", term: "once" },
     });
   });
 
-  it("names the page to go back to: the portal for a student, Pricing for everyone else", () => {
+  it("names the page to go back to: the portal for a student, the package picker for a package, Pricing for everyone else", () => {
     expect(cancelPath("pro", "student")).toBe("/dashboard/student?page=account&folder=plan");
     expect(cancelPath("pro", null)).toBe("/pricing");
+    expect(cancelPath("private-20", "student")).toBe("/private-tutoring/start?plan=private-20");
   });
 });

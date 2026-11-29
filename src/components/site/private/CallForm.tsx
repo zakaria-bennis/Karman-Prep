@@ -99,11 +99,14 @@ export default function CallForm({
   w,
   today,
   me,
+  plan: chosen = "",
 }: {
   w: CallWords;
   today: string;
   /** Signed in: the name and email are already there (never asked twice). */
   me?: CallMe | null;
+  /** The package already chosen on the way here ("Private 20"), sent along with the request. */
+  plan?: string;
 }) {
   const days = useDays(today);
   const nowHour = useCentralHour();
@@ -117,7 +120,7 @@ export default function CallForm({
   const [done, setDone] = useState(false);
   // the visitor's zone is only known in the browser; until then times read as Central, as the server drew them
   const [local, setLocal] = useState(false);
-  const plan = useRef("");
+  const plan = useRef(chosen);
   const form = useRef<HTMLFormElement>(null);
   const doneBox = useRef<HTMLDivElement>(null);
 

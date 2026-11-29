@@ -1,7 +1,8 @@
 // The Private tutoring page, in the home page's world. Four screens:
 //   1 One line, arriving word by word, and the button
 //   2 Booking: the student books their own sessions, beside a booking demo that plays once and can be used
-//   3 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges
+//   3 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; under
+//     them, the way to buy one without a call (/private-tutoring/start) and the guarantee
 //   4 The free-call form: a name, a number, an email and a time
 // Words: site-copy.ts sections 31, 32, 33 and 36; numbers: facts.ts.
 import { Arrow } from "@/components/site/parts";
@@ -106,10 +107,16 @@ export default function PrivateSections({ today }: { today: string }) {
             per={packs.per}
             call={packs.call}
           />
-          <a className="more" href={ROUTES.guarantee}>
-            {packs.link}
-            <Arrow />
-          </a>
+          <p className="pv-links">
+            <a className="more" href={ROUTES.privateStart}>
+              {packs["buy link"]}
+              <Arrow />
+            </a>
+            <a className="more" href={ROUTES.guarantee}>
+              {packs.link}
+              <Arrow />
+            </a>
+          </p>
         </div>
       </section>
 

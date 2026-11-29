@@ -16,6 +16,7 @@ import "./styles/deal.css";
 import "./styles/guarantee.css";
 import "./styles/reserve.css";
 import "./styles/pay.css";
+import "./styles/pick.css";
 import "./styles/pricing.css";
 import "./styles/hero.css";
 import "./styles/private.css";

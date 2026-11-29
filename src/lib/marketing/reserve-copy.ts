@@ -108,6 +108,10 @@ export const RESERVE = {
         pro: "You're on the way to becoming an SAT Pro!",
         practice: "Let's show them why practice makes perfect!",
       },
+      /** A private package bought without a call (founder, 2026-11-28): the founder calls the number
+       *  given on the payment page. {phone} is that number. */
+      packageLine: "Your tutor will call you to plan the first session.",
+      packageCall: "We'll call {phone}.",
       /** The plan paid from a bank: on from today, while the bank sends the payment. */
       planClearingText: "Your bank is sending the payment. It takes a few business days to arrive.",
       amount: "Paid today",

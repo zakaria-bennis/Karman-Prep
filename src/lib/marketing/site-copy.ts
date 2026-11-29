@@ -284,6 +284,20 @@ save: Save
 per: a session
 call: Schedule a free call
 link: The guarantee, in full
+buy link: Buy without a call
+
+## 34 Private: choose a package
+headline: Private tutoring
+pick: Choose a package
+small sessions: ${P10.hours} one-hour sessions
+large sessions: ${P20.hours} one-hour sessions
+small promise: ${UP_TO.cohort}, or your money back
+large promise: ${UP_TO.private}, or your money back
+per: a session
+call: Book a free placement call
+call note: Free, ${CALL_MINUTES} minutes. We place your student and answer your questions.
+buy: Or buy {plan} now
+buy note: After you pay, your tutor calls you to plan the first session.
 
 ## 36 Private: close
 headline: Schedule a free call.
