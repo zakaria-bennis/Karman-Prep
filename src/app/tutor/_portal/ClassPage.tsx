@@ -1,8 +1,9 @@
 "use client";
 
-// One class: who came, who practiced, and the class's homework. Attendance is one press per student
-// for each class held; the guarantee counts it (GUARANTEE.minClassesAttended), so a student near
-// the limit shows as slipping everywhere in the portal.
+// One class, in three views: Plan (the class's brief and "Teach today", ClassBrief.tsx), Attendance
+// (one press per student for each class held; the guarantee counts it, GUARANTEE.minClassesAttended,
+// so a student near the limit shows as slipping everywhere in the portal) and Students (who
+// practiced this week).
 import { useCallback, useEffect, useState } from "react";
 import type { ClassView } from "@/lib/tutor-portal/class";
 import { CLASSES_TO_SPARE, SLIP_WORDS } from "@/lib/tutor-portal/rules";
@@ -10,9 +11,17 @@ import { tick } from "@/app/dashboard/student/_portal/sound";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionAssignClass, actionClassView, actionMarkAttendance } from "./actions";
 import { AssignSheet } from "./AssignSheet";
+import { ClassPlanView } from "./ClassBrief";
 import type { Go } from "./go";
 import { Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
 import t from "./tutor.module.css";
+
+type View = "plan" | "attend" | "students";
+const VIEWS = [
+  { id: "plan", name: "Plan" },
+  { id: "attend", name: "Attendance" },
+  { id: "students", name: "Students" },
+] as const;
 
 export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: Go }) {
   const { readOnly } = useTutor();
@@ -20,7 +29,8 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [assign, setAssign] = useState(false);
+  const [assign, setAssign] = useState<string[] | null>(null);
+  const [tab, setTab] = useState<View>("plan");
   const load = useCallback(() => {
     actionClassView({ cohortId })
       .then((r) => (r.ok ? setView(r.value) : setError(r.error)))
@@ -77,154 +87,139 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
     <div className={t.page}>
       <Head title={view.name} back={back}>
         {!readOnly && view.members.length > 0 && (
-          <button type="button" className={t.soft} onClick={() => setAssign(true)}>
+          <button type="button" className={t.soft} onClick={() => setAssign([])}>
             Assign
           </button>
         )}
       </Head>
-      <div className={t.split}>
-        <div>
-          <section className={t.glass} aria-labelledby="attend">
-            <h2 id="attend">Attendance</h2>
-            {chosen ? (
-              <>
-                {held.length > 1 && (
-                  <Seg
-                    label="Class"
-                    value={chosen.id}
-                    onChange={setPick}
-                    options={held.map((s) => ({ id: s.id, name: dayWord(s.start) }))}
-                  />
-                )}
-                <ul className={t.rows}>
-                  {view.members.map((m) => {
-                    const v = chosen.marks[m.id];
-                    return (
-                      <li key={m.id} className={t.row}>
-                        <Face name={m.name} />
-                        <span className={t.rowText}>
-                          <b>{m.name}</b>
-                          <span>
-                            {m.absent === 0
-                              ? "No classes missed"
-                              : `Missed ${m.absent} of ${m.absent + m.present}`}
-                          </span>
-                        </span>
-                        <span
-                          className={t.attend}
-                          role="group"
-                          aria-label={`${m.first} at this class`}
-                        >
-                          <button
-                            type="button"
-                            data-v="in"
-                            aria-pressed={v === true}
-                            disabled={readOnly}
-                            onClick={() => mark(m.id, true)}
-                          >
-                            Here
-                          </button>
-                          <button
-                            type="button"
-                            data-v="out"
-                            aria-pressed={v === false}
-                            disabled={readOnly}
-                            onClick={() => mark(m.id, false)}
-                          >
-                            Missed
-                          </button>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {saveError && (
-                  <p className={t.error} role="alert">
-                    {saveError}
-                  </p>
-                )}
-                <p className={t.mute} style={{ padding: "0 4px" }}>
-                  The guarantee allows {CLASSES_TO_SPARE} missed classes.
-                </p>
-              </>
-            ) : (
-              <Empty
-                title="No classes held yet"
-                line={
-                  nextClass
-                    ? `The first class is ${dayIn(nextClass.start)} at ${clock(nextClass.start)}.`
-                    : "Each class you teach shows up here to take attendance."
-                }
-              />
-            )}
-          </section>
-        </div>
-        <div>
-          <section className={t.glass} aria-labelledby="practice">
-            <h2 id="practice">Practice</h2>
-            {view.members.length === 0 ? (
-              <Empty title="Nobody in this class yet" line="Students appear here as they join." />
-            ) : (
+      <Seg label="Show" options={VIEWS} value={tab} onChange={setTab} />
+      {tab === "plan" && <ClassPlanView view={view} onAssign={setAssign} />}
+      {tab === "attend" && (
+        <section className={t.glass} aria-labelledby="attend">
+          <h2 id="attend">Attendance</h2>
+          {chosen ? (
+            <>
+              {held.length > 1 && (
+                <Seg
+                  label="Class"
+                  value={chosen.id}
+                  onChange={setPick}
+                  options={held.map((s) => ({ id: s.id, name: dayWord(s.start) }))}
+                />
+              )}
               <ul className={t.rows}>
-                {view.members.map((m) => (
-                  <li key={m.id}>
-                    <button
-                      type="button"
-                      className={t.row}
-                      onClick={() => onGo({ student: m.clerkId })}
-                    >
+                {view.members.map((m) => {
+                  const v = chosen.marks[m.id];
+                  return (
+                    <li key={m.id} className={t.row}>
+                      <Face name={m.name} />
                       <span className={t.rowText}>
                         <b>{m.name}</b>
                         <span>
-                          {m.week} {m.week === 1 ? "question" : "questions"} this week
-                          {m.homeworkLate > 0
-                            ? `, ${m.homeworkLate} late`
-                            : m.homeworkOpen > 0
-                              ? `, ${m.homeworkOpen} open`
-                              : ""}
+                          {m.absent === 0
+                            ? "No classes missed"
+                            : `Missed ${m.absent} of ${m.absent + m.present}`}
                         </span>
                       </span>
-                      <span className={t.rowEnd}>
-                        {m.slip && (
-                          <span className={t.tag} data-tone="warn">
-                            {SLIP_WORDS[m.slip]}
-                          </span>
-                        )}
-                        <Chev />
+                      <span
+                        className={t.attend}
+                        role="group"
+                        aria-label={`${m.first} at this class`}
+                      >
+                        <button
+                          type="button"
+                          data-v="in"
+                          aria-pressed={v === true}
+                          disabled={readOnly}
+                          onClick={() => mark(m.id, true)}
+                        >
+                          Here
+                        </button>
+                        <button
+                          type="button"
+                          data-v="out"
+                          aria-pressed={v === false}
+                          disabled={readOnly}
+                          onClick={() => mark(m.id, false)}
+                        >
+                          Missed
+                        </button>
                       </span>
-                    </button>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
-            )}
-          </section>
-          {view.homework.length > 0 && (
-            <section className={t.glass} aria-labelledby="chw">
-              <h2 id="chw">Class posts</h2>
-              <ul className={t.rows}>
-                {view.homework.map((h) => (
-                  <li key={h.id} className={t.row} style={{ minHeight: 48 }}>
-                    <span className={t.rowText}>
-                      <b>{h.title}</b>
-                      <span>{h.dueAt ? `Due ${dayIn(h.dueAt)}` : "No due date"}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+              {saveError && (
+                <p className={t.error} role="alert">
+                  {saveError}
+                </p>
+              )}
+              <p className={t.mute} style={{ padding: "0 4px" }}>
+                The guarantee allows {CLASSES_TO_SPARE} missed classes.
+              </p>
+            </>
+          ) : (
+            <Empty
+              title="No classes held yet"
+              line={
+                nextClass
+                  ? `The first class is ${dayIn(nextClass.start)} at ${clock(nextClass.start)}.`
+                  : "Each class you teach shows up here to take attendance."
+              }
+            />
           )}
-        </div>
-      </div>
+        </section>
+      )}
+      {tab === "students" && (
+        <section className={t.glass} aria-labelledby="practice">
+          <h2 id="practice">Practice</h2>
+          {view.members.length === 0 ? (
+            <Empty title="Nobody in this class yet" line="Students appear here as they join." />
+          ) : (
+            <ul className={t.rows}>
+              {view.members.map((m) => (
+                <li key={m.id}>
+                  <button
+                    type="button"
+                    className={t.row}
+                    onClick={() => onGo({ student: m.clerkId })}
+                  >
+                    <span className={t.rowText}>
+                      <b>{m.name}</b>
+                      <span>
+                        {m.week} {m.week === 1 ? "question" : "questions"} this week
+                        {m.homeworkLate > 0
+                          ? `, ${m.homeworkLate} late`
+                          : m.homeworkOpen > 0
+                            ? `, ${m.homeworkOpen} open`
+                            : ""}
+                      </span>
+                    </span>
+                    <span className={t.rowEnd}>
+                      {m.slip && (
+                        <span className={t.tag} data-tone="warn">
+                          {SLIP_WORDS[m.slip]}
+                        </span>
+                      )}
+                      <Chev />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <AssignSheet
-        open={assign}
+        open={assign !== null}
         student={{
           first: "the class",
           whose: "every student's",
           next: nextClass ? { at: nextClass.start } : null,
           submit: (skillIds, dueOn) => actionAssignClass({ cohortId, skillIds, dueOn }),
         }}
-        picked={[]}
-        onClose={() => setAssign(false)}
+        picked={assign ?? []}
+        onClose={() => setAssign(null)}
         onDone={load}
       />
     </div>

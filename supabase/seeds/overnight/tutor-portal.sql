@@ -34,3 +34,24 @@ select x.question_id, 'dev_seed_student_private', 'tutor', 'Why is it not B?', f
   join public.quiz_run_responses x on x.run_id = r.id
  where r.student_id = 'dev_seed_student_private' and r.run_key like 'tutor-seed:%' and x.is_correct = false
  limit 1;
+
+-- Round two (2026-11-30): two full-length exams for Maya, so the brief's Last exam tile has a total,
+-- both sections, a change and the skills that cost points. Copied from the seeded students' own
+-- results (Isabella's then Liam's), dated before her last session.
+delete from public.exam_sittings where student_id = 'dev_seed_student_private';
+insert into public.exam_sittings (student_id, form, time_zone, opened_by, started_at, plan, completed_at, result, coins)
+select 'dev_seed_student_private', form, time_zone, opened_by, now() - interval '20 days', plan,
+       now() - interval '20 days', result, 0
+from public.exam_sittings where student_id = 'dev_seed_school_student_1' and result is not null
+limit 1;
+insert into public.exam_sittings (student_id, form, time_zone, opened_by, started_at, plan, completed_at, result, coins)
+select 'dev_seed_student_private', form + 1, time_zone, opened_by, now() - interval '6 days', plan,
+       now() - interval '6 days',
+       jsonb_set(jsonb_set(result, '{total}', '1260'), '{improvement}', '80'), 0
+from public.exam_sittings where student_id = 'dev_seed_school_student_1' and result is not null
+limit 1;
+-- sections that add up to each total
+update public.exam_sittings set result = jsonb_set(jsonb_set(result, '{reading,score}', to_jsonb(case when form = 1 then 600 else 640 end)), '{math,score}', to_jsonb(case when form = 1 then 580 else 620 end)) where student_id = 'dev_seed_student_private';
+
+-- a personal Zoom link for the dev tutor, so Start and Join show in all three portals
+insert into public.tutor_settings (tutor_user_id, zoom_link) select id, 'https://us02web.zoom.us/j/1234567890' from public.users where clerk_id = 'dev_seed_tutor_david' on conflict (tutor_user_id) do update set zoom_link = excluded.zoom_link;

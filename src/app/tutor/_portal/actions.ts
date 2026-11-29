@@ -6,18 +6,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { computePayout } from "@/lib/payouts/compute-amount";
-import { sendRecapEmail } from "@/lib/integrations/resend/recap-email";
 import { skill72 } from "@/lib/skills/ids72";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
-import {
-  leadsClass,
-  mayTeach,
-  ownsBooking,
-  tutorCaller,
-  type TutorCaller,
-} from "@/lib/tutor-portal/access";
+import { leadsClass, mayTeach, tutorCaller, type TutorCaller } from "@/lib/tutor-portal/access";
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
 import type { StudentView } from "@/lib/tutor-portal/types";
@@ -57,7 +49,7 @@ export async function actionClassView(input: { cohortId: string }): Promise<Done
   const caller = await tutorCaller();
   if (!caller || !(await leadsClass(caller, parsed.data.cohortId)))
     return { ok: false, error: "This class isn't one of yours." };
-  const view = await loadClassView(parsed.data.cohortId);
+  const view = await loadClassView(parsed.data.cohortId, caller.userId);
   return view ? { ok: true, value: view } : { ok: false, error: "That class wasn't found." };
 }
 
@@ -184,148 +176,6 @@ export async function actionCancelHomework(input: { id: string }): Promise<Done>
   return error
     ? { ok: false, error: "It wasn't taken back. Try again." }
     : { ok: true, value: undefined };
-}
-
-// ---------------------------------------------------------------------------------------------
-// The parent's note after a Private session
-
-const noteSchema = z.object({
-  bookingId: uuid,
-  body: z.string().trim().min(10).max(2000),
-  nextTime: z.string().trim().max(300),
-  covered: z.array(z.string().max(120)).max(12),
-});
-
-export type NoteResult = { emailed: number };
-
-export async function actionSendNote(input: z.infer<typeof noteSchema>): Promise<Done<NoteResult>> {
-  const parsed = noteSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Write a sentence or two before sending." };
-  const caller = await writer();
-  if (typeof caller === "string") return { ok: false, error: caller };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
-  if (!booking) return { ok: false, error: "This session isn't one of yours." };
-  if (Date.parse(booking.start) > Date.now())
-    return { ok: false, error: "The note goes out once the session has begun." };
-  const supa = db();
-  const { data: state } = await supa
-    .from("bookings")
-    .select("recap_email_sent, session_id")
-    .eq("id", parsed.data.bookingId)
-    .maybeSingle();
-  if (state?.recap_email_sent) return { ok: false, error: "This session's note already went out." };
-
-  const { body, nextTime, covered } = parsed.data;
-  const now = new Date().toISOString();
-  const [student, parents, rate] = await Promise.all([
-    supa.from("users").select("first_name, last_name").eq("id", booking.studentId).maybeSingle(),
-    supa
-      .from("parent_student_links")
-      .select("parent:users!parent_student_links_parent_user_id_fkey(email)")
-      .eq("student_user_id", booking.studentId),
-    supa.from("users").select("hourly_rate").eq("id", caller.userId).maybeSingle(),
-  ]);
-
-  // 1. the family's notes (parent portal) and the daily report's tutor note
-  const { error: noteError } = await supa
-    .from("parent_session_notes")
-    .insert({ student_user_id: booking.studentId, tutor_user_id: caller.userId, body });
-  if (noteError) return { ok: false, error: "The note wasn't saved. Try again." };
-  // one per tutor and student (tutor_notes_one_per_student): the latest note replaces it
-  const { data: kept } = await supa
-    .from("tutor_notes")
-    .select("id")
-    .eq("tutor_user_id", caller.userId)
-    .eq("student_user_id", booking.studentId)
-    .maybeSingle();
-  if (kept)
-    await supa
-      .from("tutor_notes")
-      .update({ body, updated_at: now })
-      .eq("id", (kept as { id: string }).id);
-  else
-    await supa
-      .from("tutor_notes")
-      .insert({ tutor_user_id: caller.userId, student_user_id: booking.studentId, body });
-
-  // 2. the session: the note is its status, and "next time" is what the next brief opens with
-  const when = new Date(booking.start).toLocaleString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: caller.zone,
-  });
-  const draft = {
-    date_and_time_of_session: when,
-    student_performance_progress: body,
-    subjects_covered_during_session: covered.join(", "),
-    specific_weak_points_or_mistakes: "",
-    next_steps_homework_assigned: "",
-    subjects_to_cover_next_session: nextTime,
-    homework_practice_before_next_session: "",
-    date_and_time_of_next_session: "",
-  };
-  const pay = computePayout(booking.minutes, (rate.data?.hourly_rate as number | null) ?? null);
-  const sessionFields = {
-    status_draft: draft,
-    status_draft_edited_at: now,
-    recap_email_sent: true,
-    recap_sent_at: now,
-    tutor_hours: pay.paidHours,
-  };
-  await supa.from("bookings").update(sessionFields).eq("id", parsed.data.bookingId);
-  if (state?.session_id)
-    await supa
-      .from("sessions")
-      .update({ ...sessionFields, payout_status: "pending", payout_amount: pay.payoutAmount })
-      .eq("id", state.session_id as string)
-      .eq("recap_email_sent", false);
-
-  // 3. the email to the parents, when email is switched on
-  type Parent = { parent: { email: string | null } | { email: string | null }[] | null };
-  const to = ((parents.data ?? []) as Parent[])
-    .flatMap((p) => (Array.isArray(p.parent) ? p.parent : p.parent ? [p.parent] : []))
-    .map((p) => p.email)
-    .filter((e): e is string => !!e);
-  const first = (student.data?.first_name as string | null) ?? "your student";
-  let status = "skipped";
-  let messageId: string | null = null;
-  let errorMessage: string | null = null;
-  if (to.length > 0 && process.env.RESEND_API_KEY) {
-    try {
-      const sent = await sendRecapEmail({
-        to,
-        tutorEmail: caller.email,
-        subject: `${first}'s session, ${when}`,
-        props: {
-          sessionType: "individual",
-          studentName: first,
-          sessionDate: when,
-          tutorName: caller.first,
-          fields: draft,
-        },
-      });
-      status = "sent";
-      messageId = sent.messageId;
-    } catch (e) {
-      status = "failed";
-      errorMessage = e instanceof Error ? e.message.slice(0, 300) : "send failed";
-    }
-  }
-  await supa.from("status_email_log").insert({
-    booking_id: parsed.data.bookingId,
-    tutor_user_id: caller.userId,
-    student_user_id: booking.studentId,
-    recipient_emails: to,
-    channels_used: ["portal", ...(status === "sent" ? ["email"] : [])],
-    status,
-    resend_message_id: messageId,
-    error_message: errorMessage,
-    sent_at: now,
-  });
-  return { ok: true, value: { emailed: status === "sent" ? to.length : 0 } };
 }
 
 // ---------------------------------------------------------------------------------------------

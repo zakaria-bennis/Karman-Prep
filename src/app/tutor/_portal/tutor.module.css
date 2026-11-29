@@ -58,25 +58,37 @@
   font-size: 15px;
 }
 
-@media (min-width: 960px) {
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    gap: var(--pad);
-    align-items: start;
-  }
-
-  .split > div {
-    display: grid;
-    gap: var(--pad);
-  }
+/* Every desktop page is one even grid (founder, 2026-11-30: "even things out... the same width...
+   so it visually weighs equal in the eye"): two equal columns, the two tiles of a row share one
+   height so their tops and bottoms line up, and an odd last tile spans the row. On phones the
+   tiles stack in reading order. */
+.split {
+  display: grid;
+  gap: var(--pad);
 }
 
-@media (max-width: 959px) {
-  .split,
-  .split > div {
-    display: grid;
-    gap: var(--pad);
+@media (min-width: 960px) {
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .split > * {
+    min-height: 300px;
+  }
+
+  .split > :last-child:nth-child(odd),
+  .split > .wide {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+
+  /* a long list scrolls inside its tile, so one tile never drags its row out of line */
+  .split > .glass {
+    max-height: 520px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
   }
 }
 
@@ -1096,4 +1108,509 @@ a.row:active {
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
   color: var(--ink);
+}
+
+/* color carries meaning (founder, 2026-11-30: "more vibrant colors"): green is fine, coral needs
+   you, blue is plain information. Flat tinted glass, never an edge stripe. */
+.fact[data-tone="good"] {
+  background: color-mix(in srgb, var(--go) 18%, transparent);
+}
+
+.fact[data-tone="good"] b {
+  color: var(--go);
+}
+
+.fact[data-tone="warn"] {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+}
+
+.fact[data-tone="warn"] b {
+  color: var(--warn);
+}
+
+.fact[data-tone="accent"] {
+  background: color-mix(in srgb, var(--math) 16%, transparent);
+}
+
+.fact[data-tone="accent"] b {
+  color: var(--math);
+}
+
+.fact b {
+  font-size: 28px;
+}
+
+/* on a phone Today reads in order of urgency: the next session, what needs you, the week */
+@media (max-width: 959px) {
+  .split[data-today] > :nth-child(3) {
+    order: -1;
+  }
+
+  .split[data-today] > :first-child {
+    order: -2;
+  }
+}
+
+/* ---- the brief's tiles ---- */
+.change {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 700 12px/1.4 var(--font-sans);
+  vertical-align: middle;
+}
+
+.change[data-tone="good"] {
+  background: color-mix(in srgb, var(--go) 20%, transparent);
+  color: var(--go);
+}
+
+.change[data-tone="warn"] {
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+  color: var(--warn);
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 0 4px;
+}
+
+.total > b {
+  font: 700 40px/1 var(--font-sans);
+  letter-spacing: -0.02em;
+}
+
+.total > .mute {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.small {
+  padding: 4px 4px 0;
+  color: var(--mute);
+  font: 700 12px/1.2 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.gauges {
+  display: grid;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.gauge {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.gauge > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gauge > i {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--lens);
+  overflow: hidden;
+}
+
+.gauge > i > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.gauge > i[data-tone="rw"] > i {
+  background: var(--rw);
+}
+
+.gauge > i[data-tone="math"] > i {
+  background: var(--math);
+}
+
+.gauge > i[data-tone="warn"] > i {
+  background: color-mix(in srgb, var(--warn) 80%, #ff6b4a);
+}
+
+.gauge > b {
+  min-width: 52px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pace {
+  padding: 8px 12px;
+  border-radius: var(--r-row);
+  background: color-mix(in srgb, var(--math) 14%, transparent);
+  font-size: 14px;
+}
+
+.missed {
+  display: grid;
+  gap: 6px;
+}
+
+.missed li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-row);
+  background: var(--lens);
+}
+
+.missedName {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.missedName b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.missedName span {
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* one square per answer: coral for a miss */
+.dots {
+  display: flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--go) 55%, transparent);
+}
+
+.dots i[data-miss] {
+  background: color-mix(in srgb, var(--warn) 80%, #ff6b4a);
+}
+
+.add {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--ink);
+  font: 600 13px/1 var(--font-sans);
+}
+
+.add:disabled {
+  background: transparent;
+  color: var(--mute);
+}
+
+.focus li[data-covered] {
+  background: color-mix(in srgb, var(--go) 16%, transparent);
+}
+
+.focus li:has(.planTools) {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+
+.planTools {
+  display: flex;
+  gap: 2px;
+}
+
+.planTools button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink);
+  font: 600 15px/1 var(--font-sans);
+}
+
+.planTools button:hover:not(:disabled) {
+  background: var(--lens);
+}
+
+.planTools button:disabled {
+  opacity: 0.3;
+}
+
+.addSkill {
+  display: grid;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.addSkill span {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.addSkill select {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--r-row);
+  background: var(--lens);
+  color: var(--ink);
+  font: 500 14px/1 var(--font-sans);
+  border: 0;
+}
+
+.err {
+  align-self: center;
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* a class's latest exams on one line, 400 to 1600: the band from lowest to highest, a dot per
+   student, a tick at the middle */
+.strip {
+  position: relative;
+  height: 34px;
+  margin: 6px 10px 0;
+}
+
+.strip::before {
+  content: "";
+  position: absolute;
+  inset: 15px 0;
+  border-radius: 999px;
+  background: var(--lens);
+}
+
+.stripBand {
+  position: absolute;
+  top: 12px;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--math) 34%, transparent);
+}
+
+.stripDot {
+  position: absolute;
+  top: 10px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--math);
+  box-shadow: 0 0 0 2px var(--glass);
+}
+
+.stripMid {
+  position: absolute;
+  top: 4px;
+  width: 3px;
+  height: 26px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.stripScale {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.scores li {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--lens);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- the status page ---- */
+.field .statusText {
+  min-height: 420px;
+  font: 400 14px/1.55 var(--font-sans);
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.channels button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-row);
+  background: var(--lens);
+  color: var(--ink);
+  font: 600 14px/1.2 var(--font-sans);
+  text-align: left;
+}
+
+.channels button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--go) 22%, transparent);
+  color: var(--go);
+}
+
+.channels button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.channels button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.45;
+}
+
+.recs {
+  display: grid;
+  gap: 6px;
+}
+
+.recs label,
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-row);
+  background: var(--lens);
+  cursor: pointer;
+}
+
+.recs label > span {
+  display: grid;
+  gap: 1px;
+}
+
+.recs label b {
+  font-weight: 600;
+}
+
+.recs label > span > span {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.recs input,
+.toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--go);
+  flex: none;
+}
+
+.toggle {
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.queue .planChip {
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.queue .planChip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--go) 24%, transparent);
+  color: var(--go);
+}
+
+/* Today's week: seven columns, a filled count where sessions fall */
+.weekStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekStrip li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-radius: var(--r-row);
+  background: var(--lens);
+}
+
+.weekStrip li[data-today] {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.weekStrip span {
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.weekStrip b {
+  font: 700 17px/1 var(--font-sans);
+}
+
+.weekStrip i {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font: 700 12px/1 var(--font-sans);
+  font-style: normal;
+}
+
+.weekStrip li[data-busy] i {
+  background: var(--math);
+  color: #fff;
+}
+
+/* the status is the page's main piece: on a desktop it runs the height of the two tiles beside it */
+@media (min-width: 960px) {
+  .split > .tall {
+    grid-row: span 2;
+    max-height: none;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .tall .field:last-child {
+    grid-template-rows: auto 1fr;
+  }
+
+  .tall .statusText {
+    height: 100%;
+    min-height: 520px;
+  }
+}
+
+/* session mode shows one question, so it sits in the middle of the page rather than in the
+   Mistake Log's right-hand pane */
+.session .sessionWrap > div {
+  position: relative;
+  right: auto;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
 }

@@ -9,7 +9,9 @@ import { dayKey } from "@/lib/student/streak";
 import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
+import { examGlance, missedSkills, startPlan, type PlanItem } from "./brief";
 import { buildBrief, noteDue, type BriefAnswer } from "./rules";
+import type { ExamResult } from "@/lib/exams/result";
 import type { HomeworkRow, StudentView, Track } from "./types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -68,7 +70,7 @@ export async function loadStudentView(
     "Student";
   const first = person.first_name?.trim() || name.split(" ")[0];
 
-  const [membership, bookings, homework, runs, notes] = await Promise.all([
+  const [membership, bookings, homework, runs, notes, exams, saved, prefs] = await Promise.all([
     d
       .from("cohort_members")
       .select("cohort_id")
@@ -127,6 +129,32 @@ export async function loadStudentView(
         .eq("student_user_id", userId)
         .order("created_at", { ascending: false })
         .limit(6)
+    ),
+    rows<{ completed_at: string; result: ExamResult | null }>(
+      d
+        .from("exam_sittings")
+        .select("completed_at, result")
+        .eq("student_id", clerkId)
+        .not("completed_at", "is", null)
+        .not("result", "is", null)
+        .order("completed_at", { ascending: false })
+        .limit(2)
+    ),
+    rows<{ items: PlanItem[] }>(
+      d
+        .from("tutor_session_plans")
+        .select("items")
+        .eq("tutor_user_id", caller.userId)
+        .eq("student_user_id", userId)
+        .limit(1)
+    ),
+    rows<{ auto_homework: boolean }>(
+      d
+        .from("tutor_student_prefs")
+        .select("auto_homework")
+        .eq("tutor_user_id", caller.userId)
+        .eq("student_user_id", userId)
+        .limit(1)
     ),
   ]);
 
@@ -238,13 +266,16 @@ export async function loadStudentView(
     testDate: person.sat_test_date,
     student: { ...student, sittings },
     skills: summary.data.skills,
-    lastExam: summary.lastExam
-      ? {
-          total: summary.lastExam.total,
-          change: summary.lastExam.change,
-          reinforce: summary.lastExam.reinforce.map((r) => ({ name: r.name, points: r.points })),
-        }
-      : null,
+    exam:
+      exams[0]?.result && exams[0].result.reading && exams[0].result.math
+        ? examGlance(
+            { at: exams[0].completed_at, result: exams[0].result },
+            exams[1]?.result ?? null
+          )
+        : null,
+    missed: missedSkills(answers, last ? dayIndex(last.start) : student.days - 14),
+    plan: startPlan(saved[0]?.items ?? null, brief.focus),
+    autoHomework: !!prefs[0]?.auto_homework,
     weeks: summary.weeks,
     brief,
     promised: lastPromise,

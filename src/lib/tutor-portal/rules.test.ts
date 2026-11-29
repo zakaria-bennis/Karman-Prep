@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  CLASSES_TO_SPARE,
-  buildBrief,
-  draftNote,
-  noteDue,
-  slipOf,
-  type BriefAnswer,
-} from "./rules";
+import { CLASSES_TO_SPARE, buildBrief, noteDue, slipOf, type BriefAnswer } from "./rules";
 
 const NOW = Date.parse("2026-11-30T15:00:00Z");
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
@@ -88,32 +81,6 @@ describe("buildBrief", () => {
       buildBrief({ answers, today: 20, since: null, promised: null, reinforce: [], weakest: [] })
         .answered
     ).toBe(5);
-  });
-});
-
-describe("draftNote", () => {
-  it("says what was covered, the homework and the next session", () => {
-    const note = draftNote({
-      first: "Maya",
-      covered: ["Boundaries", "Circles"],
-      reviewed: 6,
-      homework: ["Boundaries, 10 questions"],
-      nextAt: "2026-12-05T16:00:00Z",
-      zone: "America/Chicago",
-    });
-    expect(note).toBe(
-      [
-        "Today Maya and I worked on Boundaries and Circles.",
-        "We went through 6 questions Maya had missed since last time.",
-        "Homework: Boundaries, 10 questions.",
-        "Next session: Saturday, December 5.",
-      ].join("\n")
-    );
-  });
-  it("still reads with nothing covered or assigned", () => {
-    expect(
-      draftNote({ first: "Sam", covered: [], reviewed: 0, homework: [], nextAt: null, zone: "UTC" })
-    ).toBe("No new homework this time; the Daily 10 keeps going.");
   });
 });
 

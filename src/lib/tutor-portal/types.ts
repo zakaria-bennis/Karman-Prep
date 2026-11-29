@@ -131,11 +131,14 @@ export interface StudentView {
   testDate: string | null;
   student: import("@/app/dashboard/student/_portal/progressData").Student;
   skills: import("@/app/dashboard/student/_portal/skills72").SkillFacts;
-  lastExam: {
-    total: number;
-    change: number | null;
-    reinforce: { name: string; points: number }[];
-  } | null;
+  /** The latest full-length exam, as the brief draws it. */
+  exam: import("./brief").ExamGlance | null;
+  /** Skills missed most since the last session (flagged misses counted). */
+  missed: import("./brief").MissedSkill[];
+  /** "Teach today": the tutor's saved plan, or the brief's own three. */
+  plan: import("./brief").PlanItem[];
+  /** The tutor chose "always assign after each session" for this student. */
+  autoHomework: boolean;
   /** Minutes in each of the last eight weeks, the last is this week. */
   weeks: number[];
   brief: import("./rules").Brief;

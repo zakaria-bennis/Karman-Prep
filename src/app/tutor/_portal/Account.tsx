@@ -1,12 +1,14 @@
 "use client";
 
-// Account: light or dark, and for a Karman tutor the two things set up once: the booking calendar
-// students book from (Cal.com) and where pay goes (Stripe). On a phone this is the profile picture
+// Account: light or dark, and for a Karman tutor the things set up once: the booking calendar
+// students book from (Cal.com), where pay goes (Stripe), and their own Zoom, email and notetaker
+// (AccountLinks.tsx). On a phone this is the profile picture
 // at the end of the bar, so Pay is reached from here too.
 import { useEffect, useState } from "react";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { Chev, Head, Seg } from "./Bits";
 import { actionAccount, type AccountState } from "./actions";
+import { AccountLinks } from "./AccountLinks";
 import { pickCalEventTypeAction } from "./booking-actions";
 import { actionGetExpressDashboardLink, actionStartOnboarding } from "./payment-actions";
 import type { Go } from "./go";
@@ -28,6 +30,11 @@ export default function Account({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const staff = data.kind === "staff";
+  const [tab, setTab] = useState<"you" | "links">("you");
+  // back from linking Zoom or an email account: open on the links
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("linked")) setTab("links");
+  }, []);
   useEffect(() => {
     if (!staff) return;
     actionAccount().then(
@@ -50,8 +57,19 @@ export default function Account({
   return (
     <div className={t.page}>
       <Head title="Account" />
-      <div className={t.split}>
-        <div>
+      {staff && (
+        <Seg
+          label="Show"
+          options={[
+            { id: "you", name: "You" },
+            { id: "links", name: "Zoom, email and notes" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      )}
+      {tab === "you" && (
+        <div className={t.split}>
           <section className={t.glass} aria-label="You">
             <div className={t.row}>
               <Face name={data.first} size={44} />
@@ -135,8 +153,6 @@ export default function Account({
               )}
             </section>
           )}
-        </div>
-        <div>
           {staff && (
             <section className={t.glass} aria-labelledby="payouts">
               <h2 id="payouts">Payouts</h2>
@@ -172,22 +188,23 @@ export default function Account({
               )}
             </section>
           )}
-          {error && (
-            <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
-              {error}
-            </p>
-          )}
-          <button
-            type="button"
-            className={t.soft}
-            disabled={leaving}
-            onClick={signOut}
-            style={{ justifySelf: "start" }}
-          >
-            {leaving ? "Signing out" : "Sign out"}
-          </button>
         </div>
-      </div>
+      )}
+      {tab === "links" && <AccountLinks />}
+      {error && (
+        <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
+          {error}
+        </p>
+      )}
+      <button
+        type="button"
+        className={t.soft}
+        disabled={leaving}
+        onClick={signOut}
+        style={{ justifySelf: "start" }}
+      >
+        {leaving ? "Signing out" : "Sign out"}
+      </button>
     </div>
   );
 }
