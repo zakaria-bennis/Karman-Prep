@@ -121,11 +121,11 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
           <p className={e.big}>
             {goal ? (
               <>
-                You&apos;re at <b>{result.total}</b> and you want <b>{goal}</b>
+                You&apos;re at a <b>{result.total}</b> and want a <b>{goal}</b>
               </>
             ) : (
               <>
-                You&apos;re at <b>{result.total}</b>
+                You&apos;re at a <b>{result.total}</b>
               </>
             )}
           </p>
@@ -148,6 +148,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
 
       {student.free && (
         <div className={`${e.offer} ${s.rise}`}>
+          <i className={e.orbit} aria-hidden="true" />
           <div>
             <p className={s.label}>If you want us beside you</p>
             <h2>{rec.headline}</h2>

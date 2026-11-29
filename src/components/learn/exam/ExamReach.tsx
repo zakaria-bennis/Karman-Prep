@@ -7,7 +7,6 @@
 import { useEffect, useRef, useState } from "react";
 import { collegesBetween, statesNear, type CollegeSat } from "@/lib/marketing/college-sat";
 import { GUARANTEE, MARCH_PROGRAM, PRIVATE_PACKAGES, TRACK_RECORD } from "@/lib/marketing/offer";
-import { schoolByLogo } from "@/lib/marketing/schools";
 import s from "./exam.module.css";
 import r from "./reach.module.css";
 
@@ -21,30 +20,6 @@ interface Step {
   /** Which promise reaches this score, when one does. */
   promise?: string;
   colleges: CollegeSat[];
-}
-
-/** The school's own logo, cut out with nothing behind it (as on the home page); nothing when none
- *  is on file. A one-color logo turns white on the dark glass; a few have their own night file. */
-function Logo({ college }: { college: CollegeSat }) {
-  const school = college.logo ? schoolByLogo(college.logo) : undefined;
-  if (!school) return null;
-  const day = `/site/schools/${school.logo}.svg`;
-  return (
-    <span className={r.logo} data-night={school.night ?? "same"} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG logos */}
-      <img src={day} alt="" decoding="async" loading="lazy" draggable={false} />
-      {school.night === "file" ? (
-        // eslint-disable-next-line @next/next/no-img-element -- small static SVG logos
-        <img
-          src={`/site/schools/night/${school.logo}.svg`}
-          alt=""
-          decoding="async"
-          loading="lazy"
-          draggable={false}
-        />
-      ) : null}
-    </span>
-  );
 }
 
 const cap = (n: number) => Math.min(GUARANTEE.topScore, n);
@@ -141,7 +116,6 @@ export function ExamReach({ total }: { total: number }) {
               ) : (
                 step.colleges.map((c) => (
                   <li key={c.id}>
-                    <Logo college={c} />
                     <strong>{c.name}</strong>
                     <span>
                       <i>averages </i>

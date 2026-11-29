@@ -14,28 +14,33 @@ import { ExamNext, type ExamStudent } from "./ExamNext";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
 
-// the number climbs for this long; the cards come in under it meanwhile, so the page is never half empty
-const REVEAL_MS = 1500;
+// the number climbs for this long, and lands hard; the cards come in under it meanwhile
+const REVEAL_MS = 1700;
 
+/** The score flicks upward from 400, faster as it goes, and stops dead on the real number
+ *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. */
 function useRise(target: number) {
-  const [value, setValue] = useState(400);
+  const [state, setState] = useState({ value: 400, landed: false });
   useEffect(() => {
     if (prefersStill()) {
-      setValue(target);
+      setState({ value: target, landed: false });
       return;
     }
     let frame = 0;
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / REVEAL_MS);
-      const eased = 1 - Math.pow(1 - t, 4);
-      setValue(Math.round((400 + (target - 400) * eased) / 10) * 10);
-      if (t < 1) frame = requestAnimationFrame(step);
+      // it never slows down: still moving fast when it hits the number
+      const eased = t * (0.55 + 0.45 * t);
+      if (t < 1) {
+        setState({ value: Math.round((400 + (target - 400) * eased) / 10) * 10, landed: false });
+        frame = requestAnimationFrame(step);
+      } else setState({ value: target, landed: true });
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   }, [target]);
-  return value;
+  return state;
 }
 
 function Section({ name, data, delay }: { name: string; data: SectionSummary; delay: number }) {
@@ -67,19 +72,10 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
 /** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
 const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
-/** The domain answered best, to open on what went well. Null when nothing went well enough to say. */
-function strongest(result: ExamResult) {
-  const best = [...result.reading.domains, ...result.math.domains]
-    .filter((d) => d.total > 0)
-    .sort((a, b) => b.right / b.total - a.right / a.total || b.total - a.total)[0];
-  return best && best.right / best.total >= 0.5 ? best : null;
-}
-
 export function ExamEnding({ result, student }: { result: ExamResult; student: ExamStudent }) {
-  const shown = useRise(result.total);
+  const { value: shown, landed } = useRise(result.total);
   const gain = result.improvement;
   const [all, setAll] = useState(false);
-  const best = strongest(result);
   // the result sits under a settled sky: full night in dark mode, full day in light (founder,
   // 2026-11-28), whatever hour the landscape had reached
   useEffect(() => {
@@ -94,7 +90,12 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
           <h1 id="score" className={s.label}>
             {examName(result.form)}
           </h1>
-          <p className={e.number} aria-live="polite" aria-label={`Your score: ${result.total}`}>
+          <p
+            className={e.number}
+            data-state={landed ? "landed" : shown < result.total ? "climbing" : undefined}
+            aria-live="polite"
+            aria-label={`Your score: ${result.total}`}
+          >
             {shown}
           </p>
           {gain !== null && (
@@ -104,19 +105,6 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
                 : gain === 0
                   ? "Same as your last exam"
                   : `Down ${-gain} since your last exam`}
-            </p>
-          )}
-          {best && (
-            <p className={`${e.good} ${s.rise}`} style={{ animationDelay: `${REVEAL_MS}ms` }}>
-              <b>What went well</b>
-              <span>
-                {best.name}: {best.right} of {best.total}
-              </span>
-              <small>
-                {best.right === best.total
-                  ? "Perfect. Keep it there."
-                  : `${best.total - best.right} more and it is perfect.`}
-              </small>
             </p>
           )}
         </div>

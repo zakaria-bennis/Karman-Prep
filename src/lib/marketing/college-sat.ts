@@ -19,8 +19,6 @@ export interface CollegeSat {
   /** Applicants admitted, in percent. */
   admits: number;
   id: number;
-  /** The school's logo, when one is on file (public/site/schools, see schools.ts). */
-  logo?: string;
 }
 
 export const COLLEGE_SAT: readonly CollegeSat[] = [
@@ -213,7 +211,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   { name: "Ohio State University", state: "OH", sat: 1387, admits: 61, id: 204796 },
   {
     name: "University of Texas at Austin",
-    logo: "texas",
     state: "TX",
     sat: 1395,
     admits: 27,
@@ -222,7 +219,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   { name: "University of Georgia", state: "GA", sat: 1397, admits: 38, id: 139959 },
   {
     name: "University of Florida",
-    logo: "florida",
     state: "FL",
     sat: 1403,
     admits: 24,
@@ -236,7 +232,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   { name: "University of Wisconsin Madison", state: "WI", sat: 1427, admits: 45, id: 240444 },
   {
     name: "University of North Carolina at Chapel Hill",
-    logo: "unc",
     state: "NC",
     sat: 1439,
     admits: 15,
@@ -245,7 +240,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   { name: "Lehigh University", state: "PA", sat: 1440, admits: 26, id: 213543 },
   {
     name: "University of Illinois Urbana Champaign",
-    logo: "illinois",
     state: "IL",
     sat: 1440,
     admits: 42,
@@ -255,7 +249,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   { name: "Villanova University", state: "PA", sat: 1460, admits: 27, id: 216597 },
   {
     name: "University of Michigan",
-    logo: "michigan",
     state: "MI",
     sat: 1465,
     admits: 16,
@@ -267,7 +260,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   { name: "Boston University", state: "MA", sat: 1480, admits: 11, id: 164988 },
   {
     name: "Georgia Institute of Technology",
-    logo: "gatech",
     state: "GA",
     sat: 1480,
     admits: 14,
@@ -275,7 +267,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   },
   {
     name: "University of Virginia",
-    logo: "virginia",
     state: "VA",
     sat: 1480,
     admits: 17,
@@ -283,7 +274,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   },
   {
     name: "Georgetown University",
-    logo: "georgetown",
     state: "DC",
     sat: 1487,
     admits: 13,
@@ -291,7 +281,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   },
   {
     name: "University of Southern California",
-    logo: "usc",
     state: "CA",
     sat: 1495,
     admits: 10,
@@ -299,12 +288,11 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   },
   { name: "Northeastern University", state: "MA", sat: 1497, admits: 5, id: 167358 },
   { name: "Boston College", state: "MA", sat: 1507, admits: 16, id: 164924 },
-  { name: "Tufts University", logo: "tufts", state: "MA", sat: 1513, admits: 11, id: 168148 },
+  { name: "Tufts University", state: "MA", sat: 1513, admits: 11, id: 168148 },
   { name: "Emory University", state: "GA", sat: 1520, admits: 11, id: 139658 },
-  { name: "New York University", logo: "nyu", state: "NY", sat: 1520, admits: 9, id: 193900 },
+  { name: "New York University", state: "NY", sat: 1520, admits: 9, id: 193900 },
   {
     name: "University of Notre Dame",
-    logo: "notredame",
     state: "IN",
     sat: 1520,
     admits: 11,
@@ -313,28 +301,25 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   { name: "Washington University in St Louis", state: "MO", sat: 1530, admits: 12, id: 179867 },
   {
     name: "Northwestern University",
-    logo: "northwestern",
     state: "IL",
     sat: 1533,
     admits: 8,
     id: 147767,
   },
-  { name: "Dartmouth College", logo: "dartmouth", state: "NH", sat: 1534, admits: 5, id: 182670 },
-  { name: "Yale University", logo: "yale", state: "CT", sat: 1534, admits: 4, id: 130794 },
-  { name: "Cornell University", logo: "cornell", state: "NY", sat: 1535, admits: 9, id: 190415 },
-  { name: "Brown University", logo: "brown", state: "RI", sat: 1546, admits: 5, id: 217156 },
+  { name: "Dartmouth College", state: "NH", sat: 1534, admits: 5, id: 182670 },
+  { name: "Yale University", state: "CT", sat: 1534, admits: 4, id: 130794 },
+  { name: "Cornell University", state: "NY", sat: 1535, admits: 9, id: 190415 },
+  { name: "Brown University", state: "RI", sat: 1546, admits: 5, id: 217156 },
   {
     name: "Carnegie Mellon University",
-    logo: "cmu",
     state: "PA",
     sat: 1546,
     admits: 12,
     id: 211440,
   },
-  { name: "Duke University", logo: "duke", state: "NC", sat: 1548, admits: 6, id: 198419 },
+  { name: "Duke University", state: "NC", sat: 1548, admits: 6, id: 198419 },
   {
     name: "Vanderbilt University",
-    logo: "vanderbilt",
     state: "TN",
     sat: 1549,
     admits: 6,
@@ -342,27 +327,24 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   },
   {
     name: "Columbia University in the City of New York",
-    logo: "columbia",
     state: "NY",
     sat: 1553,
     admits: 4,
     id: 190150,
   },
-  { name: "Harvard University", logo: "harvard", state: "MA", sat: 1553, admits: 4, id: 166027 },
+  { name: "Harvard University", state: "MA", sat: 1553, admits: 4, id: 166027 },
   { name: "Johns Hopkins University", state: "MD", sat: 1553, admits: 6, id: 162928 },
   {
     name: "Princeton University",
-    logo: "princeton",
     state: "NJ",
     sat: 1553,
     admits: 5,
     id: 186131,
   },
   { name: "Rice University", state: "TX", sat: 1553, admits: 8, id: 227757 },
-  { name: "Stanford University", logo: "stanford", state: "CA", sat: 1553, admits: 4, id: 243744 },
+  { name: "Stanford University", state: "CA", sat: 1553, admits: 4, id: 243744 },
   {
     name: "University of Pennsylvania",
-    logo: "penn",
     state: "PA",
     sat: 1553,
     admits: 5,
@@ -370,7 +352,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   },
   {
     name: "University of Chicago",
-    logo: "uchicago",
     state: "IL",
     sat: 1554,
     admits: 4,
@@ -378,7 +359,6 @@ export const COLLEGE_SAT: readonly CollegeSat[] = [
   },
   {
     name: "Massachusetts Institute of Technology",
-    logo: "mit",
     state: "MA",
     sat: 1560,
     admits: 5,
