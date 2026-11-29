@@ -1,0 +1,20 @@
+{"id":"730b1f21-98b9-4d75-92b6-5af2c4e43bb6","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-triangles","reason":"Deciding step is writing tan W as opposite over adjacent in the matching right triangle."}
+{"id":"1dea0d01-c399-4e8f-8289-60cdef0c2eb9","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"The question asks for sin A in a 45-45-90 triangle, so the sine ratio is the deciding step."}
+{"id":"13aa1687-75ed-4782-bd34-64bc5569175c","skill":"m-lines-and-angles","confidence":"high","runner_up":"m-triangles","reason":"Parallel segments TU and VW give corresponding and co-interior angles, which settle p and r."}
+{"id":"4422a12e-0236-4738-99f2-fd1604ef5def","skill":"m-area-and-perimeter","confidence":"high","runner-up":null,"runner_up":null,"reason":"Whole-circle areas: pi*16 plus 81pi."}
+{"id":"23354499-bfb8-49d1-a8ae-a82365ca0a55","skill":"m-radians","confidence":"high","runner_up":null,"reason":"Cosine of an angle in radians on the unit circle."}
+{"id":"bb239978-39d7-4d9c-b17d-f0f444e3d824","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-equations-from-words","reason":"Compute the length from the width, then the rectangle's area."}
+{"id":"fb6376f7-d4b2-4222-ab9a-388dca312417","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Pyramid volume formula."}
+{"id":"f14aaa20-f773-4f2f-9bbd-1cad5333eb76","skill":"outside","confidence":"medium","runner_up":"m-triangles","reason":"Interior angle sum of a polygon, (n-2)*180 divided by n; best guess is a polygon-angles skill, nearest on the card is triangle angle sum."}
+{"id":"a9398930-23d3-4935-9d4d-7f9e8792d101","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Perimeter of a rectangle."}
+{"id":"4fd25380-0ec0-453c-b42e-674d9d7764dd","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"tan A is opposite over adjacent, 18/24, read from the labeled right triangle."}
+{"id":"8329cb2d-1773-47a8-91fd-60b234e91b80","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Area of a square (81) plus a given rectangle area."}
+{"id":"85c4272f-3bd3-4815-ac5c-16ff66d0772c","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the center from each circle equation, then find the translation between them."}
+{"id":"77934678-4130-4b06-82a0-d05ad773997d","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Area of a triangle from base and height."}
+{"id":"00a06a76-95c9-46ea-8904-b53a7db2dd4c","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-triangles","reason":"Area changes by the square of the side scale factor, which the card assigns to area."}
+{"id":"210dc5bf-b07c-4219-b7ce-c7e9a0efaefd","skill":"m-triangles","confidence":"high","runner_up":"m-lines-and-angles","reason":"Isosceles triangle RTU, the triangle angle sum and an exterior angle give x."}
+{"id":"62b27fdb-6a02-4355-a2fb-b109993821cd","skill":"m-triangles","confidence":"medium","runner_up":"m-trigonometric-ratios","reason":"Right triangles ABC and BDC are similar, so BC/BD equals AC/AB = 28/17 once AB = 17 is found."}
+{"id":"5b5c686e-ccef-4bf7-a4ab-2fd1ac8a4402","skill":"outside","confidence":"medium","runner_up":"m-triangles","reason":"Triangle inequality theorem bounds the third side and so the perimeter; best guess is the triangle inequality, nearest on the card is triangles."}
+{"id":"ff57879c-29ca-4540-acac-0650869bb906","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-equations-from-words","reason":"The area of the region (88A) equals length times width with length = 5.5 width, which gives the side in terms of the square root of A."}
+{"id":"59184e37-e918-4a59-ac83-0da2821bd598","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Choose the information that proves similarity, using the angle-angle criterion."}
+{"id":"fa19b8b2-6c81-4749-9e24-5b66852c2382","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"Use tan B = AC/BC to find BC."}

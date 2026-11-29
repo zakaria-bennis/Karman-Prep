@@ -1,0 +1,20 @@
+{"id":"3fa4640b-68d4-4278-9481-f032eab4f3f8","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Use the cylinder surface area formula with h = r + 6 to work back to the radius."}
+{"id":"7549ca22-9b44-4218-820e-f7e6e770e46a","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum of 180 gives the missing angle."}
+{"id":"d89d5321-1db9-4770-a813-483d8cbc8c46","skill":"m-circle-equations","confidence":"medium","runner_up":null,"reason":"Read the centers (9,p) and (-9,p) from the two equations to see a reflection across the y-axis."}
+{"id":"a71771b5-9be8-4164-b51f-f200efb931ca","skill":"m-right-triangles","confidence":"medium","runner_up":"m-circle-equations","reason":"The radius is the distance from the center to an intercept, found with the Pythagorean theorem (28 and 21 give 35)."}
+{"id":"78a56bcc-d8d1-4362-828c-465d9dc5d747","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Sphere volume formula gives the radius of B, and the radius of A follows from the ratio."}
+{"id":"b5d0b7c0-8853-4566-8a4b-55d76f3be9b7","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square to read the center from the circle equation."}
+{"id":"292796b4-d37e-4b86-8159-ddc090f30e02","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles: corresponding sides scale by n and corresponding angles are equal."}
+{"id":"c0552dc6-a645-42e3-b119-d6e638a3ffac","skill":"m-right-triangles","confidence":"high","runner_up":null,"reason":"Pythagorean theorem finds the hypotenuse from legs 18 and 40."}
+{"id":"bbddf7ce-f1fd-48b2-b7cc-d8dd5ad9d5b2","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the radius from the standard-form circle equation."}
+{"id":"5479b46e-02a3-4526-9054-21aa5cba63a5","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Square perimeter 4s gives the side length."}
+{"id":"6119f953-dd55-4a94-ab2f-dbc8ffd5fa7f","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Surface area ratio gives the scale factor, and the volume ratio is its cube."}
+{"id":"cf21291c-64f9-42f9-8c63-f7813a1cafdd","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Parallel lines cut by a transversal: x and y are supplementary or related, so x > 170 forces y < 10."}
+{"id":"a9ac0773-2183-4b22-9530-0c22001ca5cb","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Use tan C = AB/BC = 3/4 with hypotenuse 25 to find AB."}
+{"id":"d24e3c24-15b1-4b37-a891-d4101d83dfe5","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square to get the radius, then double it for the diameter."}
+{"id":"5ea55cf8-6285-44a3-9d6f-c065185b8c14","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"The question asks for cos D; the Pythagorean step to find ED is routine."}
+{"id":"04d893b6-387d-45be-b7d1-ca273c49f9b6","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Build the pyramid volume function (1/3)Bh and find the change when the height rises by 1."}
+{"id":"f095aaac-3424-4539-abcb-543229940459","skill":"m-lines-and-angles","confidence":"medium","runner_up":"m-triangles","reason":"Parallel-line angle relations plus the exterior-angle idea compare j and p."}
+{"id":"cf91857d-4f53-47e1-b59e-3744bc37a9b8","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum of 180 gives C = 180 - 118."}
+{"id":"493c5fa7-fde3-49a3-aafe-fd55b7f8d451","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square for the center and radius in terms of n, then use the point on circle B to find n."}
+{"id":"03c762dc-ad3d-4406-9ee7-2526c3f506ed","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Triangle area formula (1/2)bh."}

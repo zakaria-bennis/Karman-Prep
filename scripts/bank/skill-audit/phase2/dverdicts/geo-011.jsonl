@@ -1,0 +1,20 @@
+{"id":"b4bd33db-8f94-475a-8143-252bfd522564","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Apply the cone volume formula."}
+{"id":"755442e8-286a-461f-9945-87adcfc9b0c9","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole circle area from radius."}
+{"id":"0d48d15c-3c73-4a27-a10f-36996426b601","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-right-triangles","reason":"Surface area formula for the pyramid gives slant height, then Pythagorean step for height."}
+{"id":"906acf53-fafd-420b-8f6c-215703dbb922","skill":"m-area-and-perimeter","confidence":"high","runner_up":"m-equations-from-words","reason":"Triangle area expression (1/2)(b)(2.2)."}
+{"id":"8757d472-6064-4c16-b6d1-6301caba5812","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"Dilation gives a similar triangle so corresponding angle V' equals V, at 22 degrees."}
+{"id":"aa668ed9-fa4e-46db-a181-c1d37b537ee4","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles: corresponding angles equal, sides scale."}
+{"id":"d9c9b59b-a659-41b3-9e47-39ea9be50d84","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write the circle equation with doubled radius (r squared is 100)."}
+{"id":"6a834fd6-d16b-451d-bce1-b80701d28112","skill":"m-triangles","confidence":"medium","runner_up":"m-lines-and-angles","reason":"Angle chase using the isosceles triangle and the 180-degree triangle sum."}
+{"id":"8bb23767-6dcc-47f5-801b-8018c025f079","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write the circle equation with doubled radius (r squared is 36)."}
+{"id":"1ec955c0-c2dc-4bc1-852a-800fdeb6e577","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"tan A = sqrt(3) gives a 60-degree angle, so DE = 2 * DF in the similar triangles."}
+{"id":"0705c654-4d89-4032-b84c-15de5924b341","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Hemisphere volume from the sphere formula."}
+{"id":"7b1afeb3-661a-4c8b-b722-c2c0d6377763","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Parallel lines cut by a transversal: supplementary angles."}
+{"id":"52b8cf43-f79f-5a1f-b028-f11fe382b2dd","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"Angle sum 63+27=90 leaves 90 for the third angle."}
+{"id":"87442afa-a5d5-4fd7-acde-3ae9fd24a4b9","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum."}
+{"id":"06722ec3-0a4f-4d59-81b1-56794f699c7a","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles: scale factor from matching sides."}
+{"id":"2178275e-db9a-48d8-a04b-6b9d8aacd6ba","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"Use tan B = AC/BC to find BC."}
+{"id":"357c455c-3489-49f5-9254-68c81ee9db88","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Cylinder volume formula solved back for radius."}
+{"id":"8ce69b39-532c-4bb5-a2ce-188b0683f3b6","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole circle: diameter from circumference."}
+{"id":"a6c99f02-f9d9-495a-9e1f-45b6e0f9d137","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Parallel lines and a transversal: x + 142 = 180 as angles on a line."}
+{"id":"3f9ac250-48fe-4cf0-9201-b3750ec22c2e","skill":"m-radians","confidence":"high","runner_up":null,"reason":"B = pi/6 radians, so cos B comes from the unit circle."}

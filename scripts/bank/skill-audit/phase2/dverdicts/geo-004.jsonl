@@ -1,0 +1,20 @@
+{"id":"0a80bd81-f7ee-4796-8098-79dc79dcce6c","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"x and 72 are vertical angles at the crossing of t and p, so one angle rule finishes it."}
+{"id":"9696d914-d7df-4d77-b7be-182dc45f89ba","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole-circle areas from a radius and from an area, then added."}
+{"id":"1f83d76d-e24d-4fc0-90de-643e1548ca91","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-triangles","reason":"The deciding step is turning tan R into sin X across the similar triangles, with the hypotenuse 457 from Pythagoras."}
+{"id":"5d0ce410-d806-4ccc-90a3-78074420511c","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Isosceles test uses equal base angles and the angle sum."}
+{"id":"ceb9c831-4a24-4dc5-b6c4-31632242072c","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Uses cos^2 to get sin A = BC/AC in a right triangle."}
+{"id":"70f46d0f-29eb-40e2-86f4-00cc8fd30503","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"The deciding step is the 180 degree angle sum with the right angle, leaving 90 minus 14."}
+{"id":"06e20d45-e671-4c9f-b871-cb54c332ac68","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square to read the center from the circle equation."}
+{"id":"1e948f01-f627-4200-a6a3-19b20128aaeb","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Area of a square plus a given rectangle area."}
+{"id":"48cc5ce8-c788-4b88-aac9-cd705d1de89c","skill":"m-circles","confidence":"medium","runner_up":"m-circle-equations","reason":"A tangent is perpendicular to the radius, so the radius slope is -4/5, which fixes a."}
+{"id":"423ed59c-be47-49f2-92c7-c4a43811d8cd","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write the new circle equation with the doubled radius squared."}
+{"id":"e5c7b71c-e999-5b21-ba17-411f85e566e2","skill":"m-triangles","confidence":"high","runner_up":"m-right-triangles","reason":"Triangle angle sum gives C = 43, so k = 86."}
+{"id":"ac6aad25-4ee9-48c8-925a-0cca4219f7b2","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write the new circle equation with the doubled radius squared."}
+{"id":"2ec51b16-1772-4a68-8f61-40b171f1c0c9","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Angle sum means E must be less than 66 degrees."}
+{"id":"54a38354-eadd-45eb-b025-e6240ac61998","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Congruence reasoning (SAS from the side ratio and equal angle)."}
+{"id":"8253f6de-fdfb-495e-b816-62bebe675fce","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Isosceles requires two equal sides, so BC = 48 = AB."}
+{"id":"6f1551da-7732-435e-8dc6-ef7f4b5be5e4","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles with equal angles give a scale factor to find YZ."}
+{"id":"f0c20796-fc64-4034-9fbc-645d2e5fcf98","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"Tangent of C gives the side ratio 3:4, so AB is 3/5 of the hypotenuse 55."}
+{"id":"772734c7-e3ff-4454-a94f-6ad492ae8fe1","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"sin X = cos Y means X = 90 - Y (complementary angle identity)."}
+{"id":"2768f5d0-4f01-4fac-a43c-268e70dfd60b","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Test a point on the circle equation to find c."}
+{"id":"9b3ef4cd-6514-4818-bb66-27854f98a7e9","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-right-triangles","reason":"The deciding step is pyramid surface area formulas to get the slant height, then a Pythagorean step for height."}

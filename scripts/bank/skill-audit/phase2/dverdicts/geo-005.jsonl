@@ -1,0 +1,20 @@
+{"id":"8d72fd98-b62a-4fe9-89a4-3f84ef031a7d","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Cube surface area scales with the square of the edge ratio, a solid scaling step."}
+{"id":"f3ea2e88-8685-4a2d-ac44-2d6443117f0f","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"The altitude to the hypotenuse makes similar triangles, so BC/BD equals AC/AB."}
+{"id":"78d274c3-6aea-4955-92f0-166911da14b2","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the radius from the circle equation and square the doubled radius to get k."}
+{"id":"17f40ead-d96c-458d-9f36-557e1629ff27","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Matching sides of similar triangles through the scale factor decides it."}
+{"id":"157f642a-3bf6-49e6-8882-38c63c383b24","skill":"m-volume-and-surface-area","confidence":"high","runner_up":"m-triangles","reason":"Surface area ratio gives the scale factor, which is cubed for the volume ratio of similar solids."}
+{"id":"52b1c68c-2bf7-4b05-a2a6-55454cdd4b26","skill":"m-triangles","confidence":"low","runner_up":"m-area-and-perimeter","reason":"The perimeter gives 13, but the obtuse and triangle-inequality checks separate the choices, which fits best under triangles."}
+{"id":"5916dd52-fe62-4ec8-9b08-e1ad2e6a9c2d","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Shifting the center and rewriting the equation in (x+h) form decides it."}
+{"id":"0e0fa2d6-2f94-4f2b-93d6-c625e5236ff6","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Vertical angles on two crossing lines are equal."}
+{"id":"d9d07643-6cc5-4f23-b6d0-18f9f910b537","skill":"m-right-triangles","confidence":"high","runner_up":"m-area-and-perimeter","reason":"The 45-45-90 side pattern turns the perimeter into the hypotenuse."}
+{"id":"c7b6d971-55d0-4cdb-a648-7f6c76875241","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-triangles","reason":"Using cos w and the angle relation to get tan z in a right triangle."}
+{"id":"f81490f4-2a7d-4e28-8f6e-0af277808f5f","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Volume ratio gives the cube of the scale factor, then the cylinder surface areas follow."}
+{"id":"eddd8812-fbca-4ea6-8a96-7d5545158b69","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Direct triangle area from base and height."}
+{"id":"db47df8e-e1c7-4e77-97a1-e5587c4e3c52","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Work back from the prism volume to a base edge."}
+{"id":"da82f84d-ecb1-4097-a3ef-9ba20bc985db","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Cube surface area scales with the square of the edge ratio, a solid scaling step."}
+{"id":"26eb7015-1df4-4f1f-aa48-3478973ff955","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"A transversal across parallel lines gives supplementary angles, so y = 180 - x."}
+{"id":"c61421b5-bd15-4f88-856f-42113790b184","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Cylinder volume from diameter and height."}
+{"id":"c710ecca-7a9d-483e-9ad1-78b96768fd29","skill":"m-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"LK parallel to RT makes similar triangles, with the area used first to find ST."}
+{"id":"3e0de70e-733d-4574-9417-3f892df2d7d1","skill":"m-triangles","confidence":"low","runner_up":null,"reason":"The triangle inequality theorem is a triangle side fact; the card has no exact entry, so triangles is the nearest."}
+{"id":"8ac83922-ef4e-4196-b539-ae742ee32b5a","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"A transversal across parallel lines gives supplementary angles, so y = 180 - x."}
+{"id":"1aafeefa-f15a-4d02-afdc-03832d602b69","skill":"m-volume-and-surface-area","confidence":"high","runner_up":"m-triangles","reason":"Surface area ratio gives the scale factor, which is cubed for the volume ratio of similar solids."}

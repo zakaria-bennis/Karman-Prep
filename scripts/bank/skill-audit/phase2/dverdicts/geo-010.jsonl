@@ -1,0 +1,20 @@
+{"id":"ed3d6d0f-a2c2-43d0-8c5c-7496ed900338","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Deciding step is relating angles x and y where a transversal cuts parallel lines."}
+{"id":"e324fef3-fc4d-4786-8b6f-d3c18c958b38","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles have equal corresponding angles, so angle CAE equals angle CBD."}
+{"id":"24a7285f-620d-48e5-b203-0aa0ac90c1e8","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Third angle from the 180 degree triangle angle sum."}
+{"id":"bb747ea2-0c61-4486-a3a9-24719368ec78","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square to get the radius in terms of t from the circle's equation."}
+{"id":"eeb81d43-e14c-49cb-9a82-6ed4674d655f","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-equations-from-words","reason":"A function built from the prism volume formula, so the deciding step is the geometry (card tie)."}
+{"id":"d7ed4738-81b0-4fc2-8682-da4ba715e92d","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read center and radius from the equation to find the x-range of points on the circle."}
+{"id":"13b6a1c5-432e-44c8-adc8-f0c6918af027","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Cosine as adjacent over hypotenuse from the labeled right triangle sides."}
+{"id":"b41cb717-dc9e-497e-8740-504ccf33a3aa","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Use cos A = 3/5 as a ratio of sides to find the unknown leg."}
+{"id":"5756eed2-a2e6-4c15-94e3-d30e58311f35","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Angle sum of a triangle gives y = 148 - x."}
+{"id":"5a6678e2-0261-4e06-88cb-f9932cbe2bce","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-solving-linear-equations","reason":"Work back from a perimeter to a missing side length."}
+{"id":"3006f40f-76de-4212-877b-e57e7e4968a6","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Apply the sphere volume formula with a fractional radius."}
+{"id":"545eafa4-582d-483a-834a-96ca1037a1c4","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square on x and y to read the radius."}
+{"id":"8395b3a1-347f-43e5-b5fb-481febe9bd2c","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Surface area of a rectangular prism."}
+{"id":"9069394e-45b2-4307-9445-e70e88d56be5","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Composite shape of a rectangle and a semicircle, find the area expression."}
+{"id":"f739709f-b13f-518d-a161-0401fe7997b9","skill":"m-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Similar figures: corresponding angles equal and sides scaled, same idea as similar triangles."}
+{"id":"175ab3e1-04da-5153-b3fa-1270c943b7dc","skill":"m-right-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Diagonal twice the short side gives a 30-60-90 triangle, which decides the side lengths and diameter."}
+{"id":"e7be7f34-274d-4f1d-8af1-af754a8588b5","skill":"m-lines-and-angles","confidence":"medium","runner_up":"m-triangles","reason":"LK parallel to RT makes angle SKL equal to angle T by corresponding angles, with no angle sum needed."}
+{"id":"91bb4479-c198-4a14-b341-a83212dc6253","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"Asks cos F, found from the 60 degree angle (cos F = sin 60 degrees)."}
+{"id":"dfbd22d5-8097-4b19-9fc8-b37aea21599a","skill":"m-right-triangles","confidence":"high","runner_up":null,"reason":"Choose the Pythagorean relation with the hypotenuse 18."}
+{"id":"abaac25c-656d-4697-9db0-a4abd67943df","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Work back from prism volume to the base edge length."}
