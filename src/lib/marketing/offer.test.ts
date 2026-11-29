@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { GUARANTEE, guaranteeBandLabel, guaranteedGain, guaranteeMax } from "./offer";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import {
+  GUARANTEE,
+  guaranteeBandLabel,
+  guaranteedGain,
+  guaranteeMax,
+  QUESTION_BANK,
+} from "./offer";
 
 describe("the tiered guarantee", () => {
   it("promises by starting score and by track", () => {
@@ -48,5 +55,11 @@ describe("the tiered guarantee", () => {
       "private-10": "cohort",
       "private-20": "private",
     });
+  });
+});
+
+describe("the skill count", () => {
+  it("is the portal's list of skills", () => {
+    expect(QUESTION_BANK.skills).toBe(SKILLS72.length);
   });
 });

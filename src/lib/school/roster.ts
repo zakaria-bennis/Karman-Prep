@@ -7,7 +7,12 @@ import "server-only";
 import { buildProgressGlance, type ProgressGlance } from "@/lib/progress-glance/levels";
 import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { untypedAdmin } from "@/lib/school/db";
-import { completionFor, type AssignmentRow, type FinishedPractice } from "./homework";
+import {
+  completionFor,
+  finishedExams,
+  type AssignmentRow,
+  type FinishedPractice,
+} from "./homework";
 
 export interface RosterStudent {
   seatId: string;
@@ -72,22 +77,34 @@ export async function loadClassRoster(
     return u ? [{ seatId: s.id, joinedAt: s.joined_at, user: u }] : [];
   });
   const clerkIds = people.map((p) => p.user.clerk_id);
-  const [activity, { data: finished, error: fError }] = await Promise.all([
-    loadPracticeActivity(clerkIds, new Date(now.getTime() - WEEK_MS), supabase),
-    clerkIds.length
-      ? supabase
-          .from("catalog_practice_sessions")
-          .select("student_id, skill_id, completed_at")
-          .in("student_id", clerkIds)
-          .not("completed_at", "is", null)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
+  const [activity, { data: finished, error: fError }, { data: exams, error: eError }] =
+    await Promise.all([
+      loadPracticeActivity(clerkIds, new Date(now.getTime() - WEEK_MS), supabase),
+      clerkIds.length
+        ? supabase
+            .from("catalog_practice_sessions")
+            .select("student_id, skill_id, completed_at")
+            .in("student_id", clerkIds)
+            .not("completed_at", "is", null)
+        : Promise.resolve({ data: [], error: null }),
+      clerkIds.length
+        ? supabase
+            .from("exam_sittings")
+            .select("student_id, completed_at")
+            .in("student_id", clerkIds)
+            .not("completed_at", "is", null)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
   if (fError) throw fError;
+  if (eError) throw eError;
   const finishedBy = new Map<string, FinishedPractice[]>();
   for (const f of (finished ?? []) as (FinishedPractice & { student_id: string })[]) {
     const list = finishedBy.get(f.student_id) ?? [];
     list.push(f);
     finishedBy.set(f.student_id, list);
+  }
+  for (const e of (exams ?? []) as { student_id: string; completed_at: string }[]) {
+    finishedBy.set(e.student_id, [...(finishedBy.get(e.student_id) ?? []), ...finishedExams([e])]);
   }
   const rows = (assignments ?? []) as AssignmentRow[];
   const doneCounts = new Map<string, number>(rows.map((a) => [a.id, 0]));

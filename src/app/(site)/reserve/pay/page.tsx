@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
+import { planBullets } from "@/components/site/deal/pricing-data";
 import Paid from "@/components/site/reserve/Paid";
 import PayStage from "@/components/site/reserve/PayStage";
 import { ROUTES } from "@/components/site/routes";
@@ -65,7 +66,7 @@ export default async function ReservePayPage({
                   }
                 : null
             }
-            includes={MP.includes.map((i) => i.title)}
+            includes={planBullets("cohort")}
             promise={RESERVE.pay.promise}
             email={seat.parent_email}
             phone={seat.parent_phone ?? ""}

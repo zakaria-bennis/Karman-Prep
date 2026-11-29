@@ -2,11 +2,13 @@
 //   1 One line, arriving word by word, and the button
 //   2 Booking: the student books their own sessions, beside a booking demo that plays once and can be used
 //   3 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; under
-//     them, the way to buy one without a call (/private-tutoring/start) and the guarantee
+//     them, what the student does for the guarantee (offer.ts, GUARANTEE.private.requirements; the Terms
+//     point here), the way to buy one without a call (/private-tutoring/start) and the guarantee
 //   4 The free-call form: a name, a number, an email and a time
 // Words: site-copy.ts sections 31, 32, 33 and 36; numbers: facts.ts.
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
+import { GUARANTEE } from "@/lib/marketing/offer";
 import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
 import HeroLab from "@/components/site/hero/HeroLab";
 import CallForm, { type CallWords } from "./CallForm";
@@ -107,6 +109,14 @@ export default function PrivateSections({ today }: { today: string }) {
             per={packs.per}
             call={packs.call}
           />
+          <ul className="pv-points">
+            <li>
+              <b>{packs["rules title"]}</b>
+              {GUARANTEE.private.requirements.map((r) => (
+                <span key={r}>{r}</span>
+              ))}
+            </li>
+          </ul>
           <p className="pv-links">
             <a className="more" href={ROUTES.privateStart}>
               {packs["buy link"]}

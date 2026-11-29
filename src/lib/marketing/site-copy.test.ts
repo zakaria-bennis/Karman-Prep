@@ -17,7 +17,7 @@ describe("site copy", () => {
   });
 
   it("states prices and dates from offer.ts", () => {
-    expect(section(26).headline).toBe(
+    expect(section(71).money).toContain(
       `${formatPrice(MARCH_PROGRAM.price)}, or a ${formatPrice(MARCH_PROGRAM.depositAmount)} deposit and three payments of ${formatPrice(MARCH_PROGRAM.installments.amount)}.`
     );
     expect(section(21).text).toContain(MARCH_PROGRAM.startLabel.replace(/, \d{4}$/, ""));

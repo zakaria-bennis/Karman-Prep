@@ -67,7 +67,7 @@ const SECTIONS = [
     title: "3. Cancellation",
     content: null,
     list: [
-      `You may cancel a ${PRACTICE_PLAN.name}, ${PRO_PLAN.name} or ${TA.name} subscription at any time through Account → Billing → Cancel Subscription, or by emailing ${CONTACT.billing}.`,
+      `You may cancel a ${PRACTICE_PLAN.name}, ${PRO_PLAN.name} or ${TA.name} subscription at any time in Settings, under Plan, or by emailing ${CONTACT.billing}.`,
       "Cancellation stops future billing. You retain full platform access through the end of your current billing period.",
       "Cancellation does not automatically generate a refund for the current billing period. See our Refund Policy for details.",
     ],
@@ -87,7 +87,7 @@ const SECTIONS = [
   {
     id: "guarantee",
     title: "5. The Karman Guarantee",
-    content: `The ${MP.planName}, ${P10.name} and ${P20.name} carry the Karman guarantee. The target depends on the baseline score and the plan. On ${P20.name}: ${targets("private")}. On the ${MP.planName} and ${P10.name}: ${targets("cohort")}. From a baseline of ${G.noGuaranteeFrom} or higher there is no points target: the promise is that the score rises, and if it does not, the student receives ${G.highStartProMonths} months of Pro at no charge. A ${G.topScore} always counts. If every requirement is met and the SAT falls short, the family gets the remedy shown at karmanprep.com/guarantee: on the ${MP.planName}, half or all of the price back, or the next cohort free; on ${P10.name}, half the price back or ${G.private.packages[P10.id].freeSessions} free sessions; on ${P20.name}, half the price back or ${G.private.packages[P20.id].freeSessions} free sessions. On private tutoring the requirements are to attend every session, take the full-length practice test each week, complete ${G.practicePct}% of the weekly practice, and take the SAT within ${G.private.satWithinDays} days of the last session. ${PRACTICE_PLAN.name}, ${PRO_PLAN.name}, ${FREE_PLAN.name}, school licenses and ${TA.name} plans carry no guarantee. The baseline is ${G.baseline}; a PSAT score is not accepted. The requirements, eligibility and how to claim are listed in full on the guarantee page, and for private tutoring on the private tutoring page. Before a claim is paid:`,
+    content: `The ${MP.planName}, ${P10.name} and ${P20.name} carry the Karman guarantee. The target depends on the baseline score and the plan. On ${P20.name}: ${targets("private")}. On the ${MP.planName} and ${P10.name}: ${targets("cohort")}. From a baseline of ${G.noGuaranteeFrom} or higher there is no points target: the promise is that the score rises, and if it does not, the student receives ${G.highStartProMonths} months of Pro at no charge. A ${G.topScore} always counts. If every requirement is met and the SAT falls short, the family gets the remedy shown at karmanprep.com/guarantee, on every plan that carries the guarantee: with half the target or more, half of the price back; with less than half the target, all of the price back. Instead of money, the family may choose the next cohort free on the ${MP.planName}, ${G.private.packages[P10.id].freeSessions} free sessions on ${P10.name}, or ${G.private.packages[P20.id].freeSessions} free sessions on ${P20.name}. On private tutoring the requirements are: ${G.private.requirements.map((r) => r.charAt(0).toLowerCase() + r.slice(1, -1)).join("; ")}. ${PRACTICE_PLAN.name}, ${PRO_PLAN.name}, ${FREE_PLAN.name}, school licenses and ${TA.name} plans carry no guarantee. The baseline is ${G.baseline}; a PSAT score is not accepted. The requirements, eligibility and how to claim are listed in full on the guarantee page, and for private tutoring on the private tutoring page. Before a claim is paid:`,
     list: [...G.proof],
   },
   {
@@ -105,7 +105,7 @@ const SECTIONS = [
   {
     id: "intellectual-property",
     title: "7. Intellectual Property",
-    content: `All content on the Karman platform — including lesson videos, diagnostic questions, curriculum materials, graphics, and software — is the exclusive property of Karman or its licensors. Nothing in these Terms grants you ownership or a license to use Karman's intellectual property outside of your personal, non-commercial educational use on the platform.`,
+    content: `All content on the Karman platform, including lesson videos, diagnostic questions, curriculum materials, graphics, and software, is the exclusive property of Karman or its licensors. Nothing in these Terms grants you ownership or a license to use Karman's intellectual property outside of your personal, non-commercial educational use on the platform.`,
   },
   {
     id: "disclaimers",
@@ -140,7 +140,7 @@ export default function TermsPage() {
     <SitePage kind="lit" route={[0.9, 1]} className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Terms of Service"
-        intro={<p>Effective November 8, 2026 · Governing law: Texas, United States</p>}
+        intro={<p>Effective November 8, 2026. Governing law: Texas, United States.</p>}
         contents={SECTIONS}
       >
         {SECTIONS.map((section) => (

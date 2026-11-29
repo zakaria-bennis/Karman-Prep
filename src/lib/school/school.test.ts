@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 
-const { completionFor, homeworkHref, homeworkTitle } = await import("./homework");
+const { completionFor, finishedExams, homeworkHref, homeworkTitle } = await import("./homework");
 const {
   JOIN_CODE_PATTERN,
   freeYearLeft,
@@ -83,6 +83,19 @@ describe("school homework", () => {
         { skill_id: "algebra", completed_at: "2026-11-09T10:00:00Z", kind: "domain_quiz" },
       ])
     ).toBe("2026-11-09T10:00:00Z");
+  });
+
+  it("counts any full-length exam finished after a full-length test was assigned", () => {
+    const test = { ...assignment, kind: "full_length_test" as const, target_id: null };
+    expect(
+      completionFor(test, finishedExams([{ completed_at: "2026-11-07T10:00:00Z" }]))
+    ).toBeNull();
+    expect(
+      completionFor(test, [
+        { skill_id: "ma-skill-percentages", completed_at: "2026-11-09T10:00:00Z" },
+        ...finishedExams([{ completed_at: "2026-11-10T10:00:00Z" }]),
+      ])
+    ).toBe("2026-11-10T10:00:00Z");
   });
 });
 

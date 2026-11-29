@@ -93,7 +93,7 @@ describe("practice question picker", () => {
     expect(picked.sort()).toEqual(candidates.map((item) => item.questionId));
   });
 
-  it("reaches every question of a skill when a student keeps practising", () => {
+  it("reaches every question of a skill when a student keeps practicing", () => {
     // The audit's reachability idea, replayed on the picker: answer every served question
     // in each session and check that the whole pool is eventually served.
     for (const size of [13, 44, 391, 623]) {
