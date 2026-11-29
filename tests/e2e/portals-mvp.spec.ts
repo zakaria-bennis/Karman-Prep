@@ -155,7 +155,7 @@ test.describe("admin portal", () => {
     const errors = watchErrors(page);
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "People and money" })).toBeVisible();
-    await page.goto("/admin/revenue");
+    await page.goto("/admin/money");
     await expect(page.getByRole("heading", { name: "Revenue", exact: true }).first()).toBeVisible();
     expect(errors).toEqual([]);
   });

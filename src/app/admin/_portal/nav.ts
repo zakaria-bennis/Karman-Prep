@@ -1,0 +1,96 @@
+// The admin portal's menu and page names (pure, so it can be unit-tested).
+// Ten places; the phone's bar holds the four he opens most and More (founder's order in the brief:
+// Today, People, then money and the question bank he checks daily).
+
+export type AdminPlace =
+  | "today"
+  | "people"
+  | "money"
+  | "classes"
+  | "private"
+  | "schools"
+  | "questions"
+  | "claims"
+  | "leads"
+  | "settings";
+
+export interface AdminNavItem {
+  place: AdminPlace;
+  href: string;
+  label: string;
+}
+
+export const ADMIN_MENU: readonly AdminNavItem[] = [
+  { place: "today", href: "/admin", label: "Today" },
+  { place: "people", href: "/admin/people", label: "People" },
+  { place: "money", href: "/admin/money", label: "Money" },
+  { place: "classes", href: "/admin/cohorts", label: "Classes" },
+  { place: "private", href: "/admin/private", label: "Private" },
+  { place: "schools", href: "/admin/schools", label: "Schools" },
+  { place: "questions", href: "/admin/bank", label: "Questions" },
+  { place: "claims", href: "/admin/claims", label: "Claims" },
+  { place: "leads", href: "/admin/leads", label: "Leads" },
+  { place: "settings", href: "/admin/settings", label: "Settings" },
+];
+
+/** The phone's bar: four places and More. */
+export const PHONE_BAR: readonly AdminPlace[] = ["today", "people", "questions", "money"];
+
+/** Every older admin URL, and the place it belongs to now. Longest prefix wins. */
+const PLACE_OF: Array<[string, AdminPlace]> = [
+  ["/admin/people", "people"],
+  ["/admin/money", "money"],
+  ["/admin/cohorts", "classes"],
+  ["/admin/private", "private"],
+  ["/admin/schools", "schools"],
+  ["/admin/bank", "questions"],
+  ["/admin/questions", "questions"],
+  ["/admin/curriculum", "questions"],
+  ["/admin/pdf-pipeline", "questions"],
+  ["/admin/claims", "claims"],
+  ["/admin/leads", "leads"],
+  ["/admin/settings", "settings"],
+  ["/admin/jobs", "settings"],
+  ["/admin/moderation", "settings"],
+];
+
+export function placeOf(pathname: string): AdminPlace {
+  const hit = PLACE_OF.filter(([p]) => pathname === p || pathname.startsWith(p + "/")).sort(
+    (a, b) => b[0].length - a[0].length
+  )[0];
+  return hit?.[1] ?? "today";
+}
+
+/** Page names deeper than a menu place. One or two words (founder, 2026-11-16). */
+const TITLES: Array<[string, string]> = [
+  ["/admin/bank/review", "Review"],
+  ["/admin/bank/reports", "Reports"],
+  ["/admin/questions", "Workshop"],
+  ["/admin/curriculum", "Curriculum"],
+  ["/admin/pdf-pipeline", "Imports"],
+  ["/admin/jobs", "Jobs"],
+  ["/admin/moderation", "Moderation"],
+];
+
+export function titleOf(pathname: string): string {
+  const deep = TITLES.filter(([p]) => pathname === p || pathname.startsWith(p + "/")).sort(
+    (a, b) => b[0].length - a[0].length
+  )[0];
+  if (deep) return deep[1];
+  const place = placeOf(pathname);
+  return ADMIN_MENU.find((m) => m.place === place)?.label ?? "Today";
+}
+
+/** The older question-pipeline and operations tools, kept as they were (their own workbench look,
+ *  inside a pane of glass) until each is rebuilt. */
+const WORKSHOP = [
+  "/admin/questions",
+  "/admin/curriculum",
+  "/admin/pdf-pipeline",
+  "/admin/jobs",
+  "/admin/moderation",
+];
+
+export function isWorkshop(pathname: string): boolean {
+  return WORKSHOP.some((p) => pathname === p || pathname.startsWith(p + "/"));
+}

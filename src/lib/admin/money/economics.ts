@@ -24,7 +24,7 @@ import {
   type OneTimePlanId,
   type SubscriptionPlanId,
 } from "@/lib/plans/catalog";
-import type { TierBreakdown } from "./_types";
+import type { TierBreakdown } from "./types";
 
 interface RenewingPlan {
   label: string;

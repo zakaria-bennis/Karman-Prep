@@ -9,9 +9,9 @@
 // ============================================================
 
 import type { CohortPayment } from "@/lib/integrations/stripe/cohort-installments";
-import type { RawPurchase, RawRefund, RawSub } from "./_ledger";
-import type { RawBooking, RawSchool, RevenueInput } from "./_metrics";
-import { addMonths } from "./_time";
+import type { RawPurchase, RawRefund, RawSub } from "./ledger";
+import type { RawBooking, RawSchool, RevenueInput } from "./metrics";
+import { addMonths } from "./time";
 
 const DAY = 86_400_000;
 

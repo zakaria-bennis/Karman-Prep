@@ -28,8 +28,8 @@ import {
   isRenewingPlan,
   monthlyValue,
   paymentFor,
-} from "./_economics";
-import { addMonths } from "./_time";
+} from "./economics";
+import { addMonths } from "./time";
 
 /** Plan families the revenue chart is split by (Private 10 and 20 share one). */
 export const FAMILIES = ["practice", "pro", "tutor-affiliate", "cohort", "private"] as const;

@@ -11,8 +11,8 @@
 import "server-only";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
-import type { RawPurchase, RawRefund, RawSub } from "./_ledger";
-import type { RawBooking, RawSchool, RevenueInput } from "./_metrics";
+import type { RawPurchase, RawRefund, RawSub } from "./ledger";
+import type { RawBooking, RawSchool, RevenueInput } from "./metrics";
 
 const DAY = 86_400_000;
 

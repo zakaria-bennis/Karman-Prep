@@ -1,6 +1,6 @@
 import type { OneTimePlanId, SubscriptionPlanId } from "@/lib/plans/catalog";
-import type { Family } from "./_ledger";
-import type { Grain } from "./_time";
+import type { Family } from "./ledger";
+import type { Grain } from "./time";
 
 export type { Family };
 
