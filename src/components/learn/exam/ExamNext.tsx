@@ -55,7 +55,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
   const plan = planSummary(rec.planId);
   const said = [
     weak.length
-      ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where your points are.`
+      ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where most of your points were lost.`
       : null,
     slow.length ? `Watch the clock in ${listed(slow.map((d) => d.name))}.` : null,
   ].filter((t): t is string => t !== null);
@@ -84,7 +84,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
                       >
                         <span className={s.stepName}>{skill.name}</span>
                         <span className={s.windowNote}>{skill.points} points</span>
-                        <span className={s.stepGo}>Reinforce</span>
+                        <span className={e.press}>Reinforce</span>
                       </Link>
                     </li>
                   ))}
@@ -99,9 +99,6 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
                   {slow.map((d) => (
                     <li key={d.name} data-sev={severity(d.slow / d.total + 0.4)}>
                       <span>{d.name}</span>
-                      <span className={e.meter} aria-hidden="true">
-                        <i style={{ width: `${(d.slow / d.total) * 100}%` }} />
-                      </span>
                       <b>
                         {d.slow} of {d.total} too slow
                       </b>
@@ -122,11 +119,11 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
           <p className={e.big}>
             {goal ? (
               <>
-                Hey. You&apos;re at <b>{result.total}</b> and you want <b>{goal}</b>.
+                You&apos;re at <b>{result.total}</b> and you want <b>{goal}</b>
               </>
             ) : (
               <>
-                Hey. You&apos;re at <b>{result.total}</b>.
+                You&apos;re at <b>{result.total}</b>
               </>
             )}
           </p>
@@ -135,14 +132,13 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
               ? `That's ${goal - result.total} points${student.weeks ? ` in ${student.weeks} weeks` : ""}. Here's what I want you to do.`
               : "Here's what I want you to do."}
           </p>
-          <ol className={e.todo}>
+          <ul className={e.todo}>
             {said.map((text, i) => (
               <li key={text} style={{ animationDelay: `${0.5 + i * 0.35}s` }}>
-                <b>{i + 1}</b>
-                <span>{text}</span>
+                {text}
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       </div>
 

@@ -474,10 +474,6 @@
   font-weight: 600;
   flex: 1 1 12rem;
 }
-.stepGo {
-  font-weight: 700;
-  color: var(--go);
-}
 a.step:focus-visible {
   outline: 3px solid var(--go);
   outline-offset: 3px;

@@ -1,6 +1,6 @@
 /* Where the score can take them (ExamReach.tsx): one row per score, each with the colleges that come
-   into range there. A row slides in from the side as it scrolls into view, each a little later than
-   the one above, and they end lined up. Flat glass: no outline or glow on any row. */
+   into range there. A row is invisible until it scrolls into view, then slides in from the right to the
+   left, and they end lined up. Flat glass: no outline or glow on any row. */
 .stairs {
   display: grid;
   gap: 12px;
@@ -17,11 +17,11 @@
   border-radius: 20px;
   background: rgb(255 255 255 / 0.07);
   opacity: 0;
-  transform: translateX(calc(40px + var(--i) * 28px));
+  transform: translateX(120px);
   transition:
     opacity 0.7s var(--out),
     transform 0.9s var(--out);
-  transition-delay: calc(var(--i) * 90ms);
+  transition-delay: 60ms;
 }
 .stairs > li[data-in] {
   opacity: 1;

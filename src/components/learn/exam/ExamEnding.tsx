@@ -7,7 +7,6 @@
 // Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Go } from "@/components/quiz-flows/FlowStage";
 import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
@@ -81,17 +80,15 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
   const gain = result.improvement;
   const [all, setAll] = useState(false);
   const best = strongest(result);
+  // the result sits under a settled sky: full night in dark mode, full day in light (founder,
+  // 2026-11-28), whatever hour the landscape had reached
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-kp-settled", "");
+    return () => root.removeAttribute("data-kp-settled");
+  }, []);
   return (
     <section className={`${s.pane} ${e.special}`} aria-labelledby="score">
-      {/* gold whispers and swirls: thin lines that flow, never blobs */}
-      <svg className={e.gold} viewBox="0 0 1000 1600" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M-40 150 C 180 60, 330 250, 560 150 S 900 60, 1060 190" />
-        <path d="M-40 520 C 220 600, 380 420, 610 520 S 880 640, 1060 500" />
-        <path d="M-40 980 C 160 900, 420 1080, 640 960 S 900 880, 1060 1010" />
-        <path d="M-40 1390 C 240 1470, 400 1300, 660 1400 S 920 1480, 1060 1360" />
-        <path d="M800 260 c 60 -70, 170 -20, 140 60 c -24 64, -120 60, -124 0 c -4 -44, 60 -60, 84 -24" />
-        <path d="M130 1180 c 50 -60, 150 -16, 124 54 c -22 56, -106 52, -110 0 c -4 -38, 52 -52, 74 -20" />
-      </svg>
       <div className={e.top}>
         <div className={e.mine}>
           <h1 id="score" className={s.label}>
@@ -139,7 +136,7 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
                     <span className={s.windowNote}>
                       {skill.points} points, {skill.missed} missed of {skill.total}
                     </span>
-                    <span className={s.stepGo}>Reinforce</span>
+                    <span className={e.press}>Reinforce</span>
                   </Link>
                 </li>
               ))}
@@ -161,7 +158,10 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
       <ExamNext result={result} student={student} />
 
       <div className={`${s.actions} ${s.rise}`} style={{ animationDelay: "1100ms" }}>
-        <Go href="/dashboard/student?page=library">Practice in the Library</Go>
+        {/* quiet, so nothing here competes with the plan's own button (founder, 2026-11-28) */}
+        <Link className={s.quiet} href="/dashboard/student?page=library">
+          Practice in the Library
+        </Link>
         <Link className={s.quiet} href="/dashboard/student?page=progress">
           See your progress
         </Link>

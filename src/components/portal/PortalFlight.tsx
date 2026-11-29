@@ -60,6 +60,7 @@ export default function PortalFlight({
         const flight = new Flight(el, {
           still: prefersStill,
           night: () => root.getAttribute("data-kp-mode") === "dark",
+          settled: () => root.hasAttribute("data-kp-settled"),
           route: [from, to],
           sky: () => skyNow.current?.() ?? null,
           world: worldNow.current,

@@ -42,6 +42,9 @@ export interface FlightOptions {
   still: () => boolean;
   /** True in dark mode. */
   night: () => boolean;
+  /** True while the page wants the sky fully settled (full day, or full night) whatever hour it had
+   *  reached: the sun moves there over a moment, and goes back when this turns false. */
+  settled?: () => boolean;
   /** The stretch of the route this page flies, as [from, to] between 0 and 1. The whole route if left out. */
   route?: [number, number];
   /** How far along its stretch the page is, from 0 to 1, when something other than scrolling flies the
@@ -161,6 +164,8 @@ export class Flight {
   private skyFrom: { at: number; dark: boolean } | null = null;
   private turnFrom: { at: number; sun: [number, number] } | null = null;
   private sun: [number, number] = [0, 0];
+  private held = false;
+  private drawn = false;
   /** The opening now playing: when it began and how long it runs. */
   private opening: { at: number; ms: number } | null = null;
   private stop = new AbortController();
@@ -513,7 +518,14 @@ export class Flight {
         /* private browsing: the next page opens the sky again */
       }
     }
-    const settled = opt.settled ?? (this.o.still() ? 1 : (wall - this.skyFrom.at) / SETTLE_MS);
+    const held = this.o.settled?.() ?? false;
+    if (held !== this.held) {
+      this.held = held;
+      if (this.drawn) this.turnFrom = { at: now, sun: this.sun };
+    }
+    this.drawn = true;
+    const settled =
+      opt.settled ?? (held || this.o.still() ? 1 : (wall - this.skyFrom.at) / SETTLE_MS);
     let sun = sunAt(dark, settled);
     if (this.turnFrom) {
       const t = ease(Math.min(1, (now - this.turnFrom.at) / TURN_MS));

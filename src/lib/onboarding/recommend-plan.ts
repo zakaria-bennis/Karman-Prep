@@ -234,7 +234,7 @@ function tutoring(
   return {
     planId,
     headline: pkg.name,
-    why: `${reason} ${pkg.hours} hours with a tutor working only with you, at the hours you choose, with everything in the ${PRO_PLAN.name} plan included.`,
+    why: `${reason} ${pkg.hours} hours with a tutor working only with you, at the hours you choose, with everything in the ${PRO_PLAN.name} plan included. This is the best way to get you to your goal.`,
     signals,
     alsoConsidered: {
       planId: "cohort",
