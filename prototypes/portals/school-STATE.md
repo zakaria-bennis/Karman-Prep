@@ -21,8 +21,9 @@ Branch `claude/school-portal-ccbd81`. Plan: `school-PLAN.md`. Screenshots: `prot
 
 ## Left
 
-- Screens were checked by text, clicks and measurements; the image viewer was blocked by a failing
-  hook all night, so nobody has looked at the screenshots yet. Look at them first.
+- The image viewer was blocked by a failing hook all night. Screens were checked by text, clicks and
+  measurements (no sideways scroll, overlaps or console errors on phone and desktop, dark and light),
+  but nobody has looked at the 40 screenshots yet. Look at them first.
 - CSV roster import, Clever or ClassLink, parent letters: not built (see the plan's Next).
 
 ## How to run
