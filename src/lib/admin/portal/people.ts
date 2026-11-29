@@ -1,0 +1,422 @@
+import "server-only";
+/*
+ * People: everyone in one list, and one person on one page (plan, payments, progress, guarantee,
+ * family, class, sessions, notes). Reads only; the actions are in src/app/admin/people/actions.ts.
+ */
+import {
+  PLAN_LABEL,
+  activeAffiliateSponsors,
+  effectivePlan,
+  loadGrants,
+  loadSubscriptions,
+  mapGrant,
+  mapSubscription,
+  type EffectivePlan,
+  type GrantInfo,
+  type SubscriptionInfo,
+} from "@/lib/admin/plans";
+import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/money/ledger";
+import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
+import { predictedScore } from "@/lib/progress-glance/levels";
+import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { adb, fullName, rows, type Row } from "./db";
+
+export const ROLES = ["student", "parent", "tutor", "admin"] as const;
+export type RoleFilter = (typeof ROLES)[number] | "all";
+
+export interface PersonRow {
+  id: string;
+  name: string;
+  email: string | null;
+  role: string;
+  plan: string;
+  planId: string;
+  createdAt: string;
+}
+
+type U = {
+  id: string;
+  clerk_id: string;
+  role: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  created_at: string;
+};
+
+export function roleWord(role: string): string {
+  return (
+    {
+      student: "Student",
+      parent: "Parent",
+      tutor: "Tutor",
+      admin: "Admin",
+      affiliate_tutor: "Affiliate tutor",
+    }[role] ?? role
+  );
+}
+
+function group<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const i of items) m.set(key(i), [...(m.get(key(i)) ?? []), i]);
+  return m;
+}
+
+/** Everyone, newest first, with the plan each is on now. Filtered by words, role and plan. */
+export async function listPeople(opts: {
+  q?: string;
+  role?: RoleFilter;
+  plan?: string;
+}): Promise<{ people: PersonRow[]; counts: Record<string, number> }> {
+  const now = new Date();
+  const [users, subs, grants] = await Promise.all([
+    rows<U>(
+      adb()
+        .from("users")
+        .select("id, clerk_id, role, email, first_name, last_name, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5000)
+    ),
+    loadSubscriptions(),
+    loadGrants(),
+  ]);
+  const subsBy = group(subs.rows, (s) => s.userId);
+  const grantsBy = group(grants.rows, (g) => g.userId);
+  const sponsors = activeAffiliateSponsors(subs.rows, now);
+  const all: PersonRow[] = users.map((u) => {
+    const plan = effectivePlan(
+      subsBy.get(u.clerk_id) ?? [],
+      [...(grantsBy.get(u.clerk_id) ?? []), ...(grantsBy.get(u.id) ?? [])],
+      now,
+      sponsors
+    );
+    return {
+      id: u.id,
+      name: fullName(u),
+      email: u.email,
+      role: u.role,
+      plan: u.role === "student" ? PLAN_LABEL[plan.planId] : roleWord(u.role),
+      planId: plan.planId,
+      createdAt: u.created_at,
+    };
+  });
+  const counts: Record<string, number> = { all: all.length };
+  for (const p of all) {
+    const r = p.role === "affiliate_tutor" ? "tutor" : p.role;
+    counts[r] = (counts[r] ?? 0) + 1;
+  }
+  const words = (opts.q ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const people = all.filter((p) => {
+    const role = p.role === "affiliate_tutor" ? "tutor" : p.role;
+    if (opts.role && opts.role !== "all" && role !== opts.role) return false;
+    if (opts.plan && p.planId !== opts.plan) return false;
+    const hay = `${p.name} ${p.email ?? ""}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+  return { people, counts };
+}
+
+export interface Person {
+  id: string;
+  clerkId: string;
+  name: string;
+  email: string | null;
+  role: string;
+  createdAt: string;
+  satDate: string | null;
+  goal: number | null;
+  onboarded: boolean;
+  plan: EffectivePlan;
+  planLabel: string;
+  subscriptions: SubscriptionInfo[];
+  grants: GrantInfo[];
+  charges: Charge[];
+  refunds: Array<{ amount: number; issuedAt: string; reason: string | null }>;
+  hourPurchases: Array<{ hours: number; amount: number; at: string }>;
+  score: { current: number | null; first: number | null; tests: number };
+  official: Array<{ date: string; total: number }>;
+  guarantee: GuaranteeStatus | null;
+  answered: number;
+  lastActive: string | null;
+  family: Array<{ id: string; name: string; role: string; email: string | null }>;
+  cohort: { id: string; name: string; joinedAt: string } | null;
+  tutor: { id: string; name: string } | null;
+  sessions: Array<{ id: string; at: string; status: string; minutes: number | null }>;
+  notes: Array<{ id: string; body: string; at: string; author: string }>;
+  /** Tutors: the students they teach. */
+  students: Array<{ id: string; name: string }>;
+  retakes: number;
+}
+
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+/** One person, everything the founder needs on one page; null when there is no such person. */
+export async function loadPerson(id: string): Promise<Person | null> {
+  if (!isUuid(id)) return null;
+  const db = adb();
+  const [u] = await rows<Row>(db.from("users").select("*").eq("id", id).limit(1));
+  if (!u) return null;
+  const clerkId = String(u.clerk_id ?? "");
+  const role = String(u.role ?? "student");
+  const now = Date.now();
+  const [
+    subRows,
+    grantRows,
+    refunds,
+    hours,
+    scoreMap,
+    official,
+    links,
+    member,
+    assignment,
+    sessions,
+    notes,
+    answered,
+    lastRun,
+    taught,
+  ] = await Promise.all([
+    rows<Row>(db.from("subscriptions").select("*").eq("user_id", clerkId)),
+    rows<Row>(db.from("plan_grants").select("*").in("user_id", [clerkId, id])),
+    rows<{ amount_cents: number; issued_at: string; reason: string | null }>(
+      db.from("refunds").select("amount_cents, issued_at, reason").eq("user_id", id)
+    ),
+    rows<{ hours: number; amount_cents: number; created_at: string }>(
+      db.from("private_hour_purchases").select("hours, amount_cents, created_at").eq("user_id", id)
+    ),
+    loadScoreHistory([id], db).catch(
+      () => new Map<string, { takenAt: string; low: number; high: number }[]>()
+    ),
+    rows<{ test_date: string; total: number }>(
+      db
+        .from("official_sat_scores")
+        .select("test_date, total")
+        .eq("student_user_id", id)
+        .order("test_date")
+    ),
+    rows<{ parent_user_id: string; student_user_id: string }>(
+      db
+        .from("parent_student_links")
+        .select("parent_user_id, student_user_id")
+        .or(`parent_user_id.eq.${id},student_user_id.eq.${id}`)
+    ),
+    rows<{ cohort_id: string; joined_at: string; cohorts: { name: string } | null }>(
+      db
+        .from("cohort_members")
+        .select("cohort_id, joined_at, cohorts(name)")
+        .eq("user_id", id)
+        .is("left_at", null)
+        .limit(1)
+    ),
+    rows<{ tutor_user_id: string }>(
+      db
+        .from("tutor_assignments")
+        .select("tutor_user_id")
+        .eq("student_user_id", id)
+        .is("ended_at", null)
+        .limit(1)
+    ),
+    rows<{ id: string; scheduled_start: string; status: string; duration_minutes: number | null }>(
+      db
+        .from("bookings")
+        .select("id, scheduled_start, status, duration_minutes")
+        .or(`student_id.eq.${id},tutor_id.eq.${id}`)
+        .is("cohort_id", null)
+        .order("scheduled_start", { ascending: false })
+        .limit(30)
+    ),
+    rows<{ id: string; body: string; created_at: string; author_user_id: string | null }>(
+      db
+        .from("crm_notes")
+        .select("id, body, created_at, author_user_id")
+        .in("contact_key", [
+          ...(typeof u.email === "string" && u.email ? [u.email.trim().toLowerCase()] : []),
+          `user:${id}`,
+        ])
+        .order("created_at", { ascending: false })
+        .limit(30)
+    ),
+    db
+      .from("question_responses")
+      .select("id, quiz_attempts!inner(student_id)", { count: "exact", head: true })
+      .eq("quiz_attempts.student_id", clerkId)
+      .then(
+        (r) => r.count ?? 0,
+        () => 0
+      ),
+    rows<{ started_at: string }>(
+      db
+        .from("quiz_runs")
+        .select("started_at")
+        .eq("student_id", clerkId)
+        .order("started_at", { ascending: false })
+        .limit(1)
+    ),
+    role === "tutor" || role === "affiliate_tutor"
+      ? rows<{ student_user_id: string }>(
+          db
+            .from("tutor_assignments")
+            .select("student_user_id")
+            .eq("tutor_user_id", id)
+            .is("ended_at", null)
+        )
+      : Promise.resolve([] as Array<{ student_user_id: string }>),
+  ]);
+
+  const subscriptions = subRows.map(mapSubscription);
+  const grants = grantRows.map(mapGrant);
+  const plan = effectivePlan(subscriptions, grants, new Date(now));
+  const charges = [
+    ...subscriptions.flatMap((s) =>
+      subscriptionCharges(
+        {
+          userId: clerkId,
+          planId: s.planId ?? "",
+          term: s.billingTerm ?? "month",
+          status: s.status,
+          createdAt: s.createdAt ?? "",
+          canceledAt: null,
+        },
+        now
+      )
+    ),
+    ...grants
+      .filter((g) => g.source === "purchase" && g.planId)
+      .flatMap((g) =>
+        purchaseCharges(
+          {
+            userId: clerkId,
+            planId: g.planId!,
+            createdAt: g.startsAt,
+            expiresAt: g.expiresAt,
+            payment: null,
+          },
+          now
+        )
+      ),
+  ].sort((a, b) => b.at - a.at);
+
+  const history = (scoreMap.get(id) ?? []).map((s) => ({
+    takenAt: s.takenAt,
+    score: predictedScore(s.low, s.high),
+  }));
+  const officialHistory = official.map((o) => ({ score: o.total }));
+  const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
+
+  const otherIds = [
+    ...links.map((l) => (l.parent_user_id === id ? l.student_user_id : l.parent_user_id)),
+    ...assignment.map((a) => a.tutor_user_id),
+    ...taught.map((t) => t.student_user_id),
+    ...notes.map((n) => n.author_user_id).filter((x): x is string => !!x),
+  ];
+  const others = new Map<string, U>();
+  if (otherIds.length)
+    for (const o of await rows<U>(
+      db
+        .from("users")
+        .select("id, clerk_id, role, email, first_name, last_name, created_at")
+        .in("id", [...new Set(otherIds)])
+    ))
+      others.set(o.id, o);
+
+  return {
+    id,
+    clerkId,
+    name: fullName(u),
+    email: (u.email as string | null) ?? null,
+    role,
+    createdAt: String(u.created_at ?? ""),
+    satDate: (u.sat_test_date as string | null) ?? null,
+    goal: (u.goal_sat_score as number | null) ?? null,
+    onboarded: !!u.onboarding_completed_at,
+    plan,
+    planLabel: PLAN_LABEL[plan.planId],
+    subscriptions,
+    grants,
+    charges,
+    refunds: refunds.map((r) => ({
+      amount: r.amount_cents / 100,
+      issuedAt: r.issued_at,
+      reason: r.reason,
+    })),
+    hourPurchases: hours.map((h) => ({
+      hours: h.hours,
+      amount: h.amount_cents / 100,
+      at: h.created_at,
+    })),
+    score: {
+      current: history.at(-1)?.score ?? null,
+      first: history[0]?.score ?? null,
+      tests: history.length,
+    },
+    official: official.map((o) => ({ date: o.test_date, total: o.total })),
+    guarantee: guaranteed
+      ? guaranteeFor(plan.planId, officialHistory.length ? officialHistory : history)
+      : null,
+    answered,
+    lastActive: lastRun[0]?.started_at ?? null,
+    family: links.map((l) => {
+      const other = others.get(l.parent_user_id === id ? l.student_user_id : l.parent_user_id);
+      return {
+        id: other?.id ?? "",
+        name: fullName(other),
+        role: other?.role ?? "",
+        email: other?.email ?? null,
+      };
+    }),
+    cohort: member[0]
+      ? {
+          id: member[0].cohort_id,
+          name: member[0].cohorts?.name ?? "A class",
+          joinedAt: member[0].joined_at,
+        }
+      : null,
+    tutor: assignment[0]
+      ? {
+          id: assignment[0].tutor_user_id,
+          name: fullName(others.get(assignment[0].tutor_user_id)),
+        }
+      : null,
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      at: s.scheduled_start,
+      status: s.status,
+      minutes: s.duration_minutes,
+    })),
+    notes: notes.map((n) => ({
+      id: n.id,
+      body: n.body,
+      at: n.created_at,
+      author: n.author_user_id ? fullName(others.get(n.author_user_id)) : "Admin",
+    })),
+    students: taught.map((t) => ({
+      id: t.student_user_id,
+      name: fullName(others.get(t.student_user_id)),
+    })),
+    retakes: Number(u.diagnostic_retakes_remaining ?? 0),
+  };
+}
+
+/** Classes a student can be placed in: not archived and not ended, with their seats. */
+export async function openClasses(): Promise<
+  Array<{ id: string; name: string; seats: number; filled: number }>
+> {
+  const db = adb();
+  const [classes, members] = await Promise.all([
+    rows<{ id: string; name: string; max_size: number | null; status: string }>(
+      db
+        .from("cohorts")
+        .select("id, name, max_size, status")
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+    ),
+    rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
+  ]);
+  return classes
+    .filter((c) => c.status !== "ended")
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      seats: c.max_size ?? 6,
+      filled: members.filter((m) => m.cohort_id === c.id).length,
+    }));
+}

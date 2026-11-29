@@ -16,15 +16,18 @@ const TAKEN = "23505";
 
 /** True the first time a key is claimed, false every time after (or when it cannot be recorded, so a
  *  database fault never turns into a flood of alerts). */
-export async function claimOnce(key: string, kind: string): Promise<boolean> {
-  const { error } = await createAdminClient().from("webhook_events").insert({
-    source: SOURCE,
-    external_event_id: key,
-    event_type: kind,
-    raw_payload: { key, kind },
-    processed: true,
-    processed_at: new Date().toISOString(),
-  });
+export async function claimOnce(key: string, kind: string, text?: AlertText): Promise<boolean> {
+  const { error } = await createAdminClient()
+    .from("webhook_events")
+    .insert({
+      source: SOURCE,
+      external_event_id: key,
+      event_type: kind,
+      // the alert's words are kept with it, so the admin portal's Today can list what came in
+      raw_payload: text ? { key, kind, subject: text.subject, lines: text.lines } : { key, kind },
+      processed: true,
+      processed_at: new Date().toISOString(),
+    });
   if (!error) return true;
   if (error.code !== TAKEN) console.error("[billing] could not record an alert", error.message);
   return false;
@@ -33,7 +36,7 @@ export async function claimOnce(key: string, kind: string): Promise<boolean> {
 /** Sends one alert, once per key. */
 export async function alertOnce(key: string, kind: string, text: AlertText): Promise<void> {
   try {
-    if (!(await claimOnce(key, kind))) return;
+    if (!(await claimOnce(key, kind, text))) return;
     await tellFounder(text.subject, text.lines);
   } catch (e) {
     console.error("[billing] alert failed", e);

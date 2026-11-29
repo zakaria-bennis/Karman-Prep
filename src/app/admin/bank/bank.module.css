@@ -1,0 +1,23 @@
+/* The skills table: each skill's name over its band toward 210; a level short of 30 is drawn faint. */
+.levels th[scope="row"] {
+  display: grid;
+  gap: 6px;
+  min-width: 190px;
+  padding: 9px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.skill {
+  white-space: nowrap;
+}
+
+.levels td[data-short] {
+  opacity: 0.5;
+}
+
+.levels td b {
+  font-weight: 700;
+}

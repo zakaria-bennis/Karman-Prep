@@ -42,7 +42,7 @@ const PAGES_TO_AUDIT = [
   // Admin tools — densest pages, most h2/h3.
   { persona: "admin", url: "/admin/users", email: null },
   { persona: "admin", url: "/admin/cohorts", email: null },
-  { persona: "admin", url: "/admin/revenue", email: null },
+  { persona: "admin", url: "/admin/money", email: null },
   { persona: "admin", url: "/admin/curriculum", email: null },
   // Student surfaces.
   { persona: "student_mid", url: "/dashboard/student", email: "dev-seed-mid@karman.local" },

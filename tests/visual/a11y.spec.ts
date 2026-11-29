@@ -40,7 +40,7 @@ const PAGES_TO_SCAN = [
   { persona: "admin", url: "/admin/cohorts", email: null },
   { persona: "admin", url: "/admin/curriculum", email: null },
   { persona: "admin", url: "/admin/jobs", email: null },
-  { persona: "admin", url: "/admin/revenue", email: null },
+  { persona: "admin", url: "/admin/money", email: null },
   { persona: "admin", url: "/admin/moderation", email: null },
   { persona: "admin", url: "/admin/questions/review", email: null },
   { persona: "admin", url: "/admin/questions/import", email: null },

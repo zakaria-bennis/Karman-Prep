@@ -308,7 +308,8 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
       <p className={styles.tally}>
         {monthDays.length > 0 && (
           <>
-            <b>{practiced}</b> of {monthDays.length} days practiced
+            <b>{practiced}</b> of {monthDays.length} {monthDays.length === 1 ? "day" : "days"}{" "}
+            practiced
           </>
         )}
       </p>
