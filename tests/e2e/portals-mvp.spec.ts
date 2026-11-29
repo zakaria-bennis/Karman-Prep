@@ -137,13 +137,21 @@ test.describe("parent portal", () => {
 });
 
 test.describe("tutor portal", () => {
-  // The tutor portal's rebuild is not merged yet; this checks the tutor home as it is today and
-  // needs one more touch when the rebuild lands.
-  test("the tutor sees their students", async ({ page }) => {
+  // The tutor portal was rebuilt on 2026-11-30: one page, each view opened with ?page=. The seeded
+  // tutor is a Karman tutor, so the menu is Today, Students, Schedule, Chat and Pay.
+  test("the tutor sees their students and every page opens", async ({ page }) => {
+    const errors = watchErrors(page);
     await impersonate(page, "dev-seed-tutor@karman.local");
-    await page.goto("/tutor?page=students");
+    await page.goto("/tutor");
     await expect(page).toHaveTitle(/Tutor portal/);
+    await page.goto("/tutor?page=students");
     await expect(page.locator("body")).toContainText("Mid Student");
+    for (const view of ["today", "schedule", "chat", "pay", "account"]) {
+      const response = await page.goto(`/tutor?page=${view}`);
+      expect(response?.status(), view).toBe(200);
+      await expect(page).toHaveTitle(/Tutor portal/);
+    }
+    expect(errors).toEqual([]);
   });
 });
 
