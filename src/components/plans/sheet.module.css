@@ -50,22 +50,23 @@
     transform: translateY(10px);
   }
 }
-.top {
+.sheet .top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   margin-bottom: 14px;
 }
-.top h2 {
+.sheet .top .title {
   margin: 0;
+  letter-spacing: normal;
   font-size: clamp(20px, 2.6vw, 24px);
   font-weight: 800;
   line-height: 1.2;
   color: inherit;
 }
-.close,
-.go {
+.sheet .close,
+.sheet .go {
   min-height: 48px;
   padding: 0 20px;
   border: 0;
@@ -80,14 +81,14 @@
   justify-content: center;
   cursor: pointer;
 }
-.close:focus-visible,
-.go:focus-visible {
+.sheet .close:focus-visible,
+.sheet .go:focus-visible {
   outline: 3px solid var(--sh-go);
   outline-offset: 3px;
 }
 
 /* every plan */
-.plans {
+.sheet .plans {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
@@ -95,7 +96,7 @@
   padding: 0;
   list-style: none;
 }
-.plans li {
+.sheet .plans li {
   position: relative;
   display: grid;
   gap: 6px;
@@ -104,10 +105,10 @@
   border-radius: 16px;
   background: var(--sh-tray);
 }
-.plans li[data-best] {
+.sheet .plans li[data-best] {
   background: color-mix(in srgb, var(--sh-go) 18%, transparent);
 }
-.plans em {
+.sheet .plans em {
   position: absolute;
   top: 8px;
   left: 16px;
@@ -116,14 +117,14 @@
   font-style: normal;
   font-weight: 800;
 }
-.plans strong {
+.sheet .plans strong {
   font-size: 19px;
 }
-.plans li > span {
+.sheet .plans li > span {
   color: var(--sh-soft);
   font-weight: 600;
 }
-.plans .go {
+.sheet .plans .go {
   margin-top: 8px;
 }
 

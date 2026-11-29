@@ -65,7 +65,7 @@ export function Sheet({
       {open && (
         <div className={s.glass}>
           <div className={s.top}>
-            <h2>{title}</h2>
+            <h2 className={s.title}>{title}</h2>
             <button type="button" className={s.close} onClick={() => box.current?.close()}>
               Close
             </button>
