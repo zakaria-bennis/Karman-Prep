@@ -15,6 +15,7 @@
 import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import { formatPrice } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { monthName } from "@/lib/onboarding/known";
 import { knownSatDates } from "@/lib/sat-dates-static";
@@ -232,9 +233,13 @@ export async function checkoutReservation(input: unknown): Promise<ReserveResult
  *  page can confirm the payment itself. */
 const returnTo = (r: Reservation) => `${appUrl()}/reserve/pay?id=${r.id}&s={CHECKOUT_SESSION_ID}`;
 
-/** The Stripe webhook's call when a reservation's checkout is paid. Safe to run twice. */
+/** The Stripe webhook's call when a reservation's checkout is paid. Safe to run twice: only the call
+ *  that moves the seat to paid tells the founder. `bank`: the money arrived from a bank. */
 export async function settleReservation(
-  session: Pick<Stripe.Checkout.Session, "id" | "metadata" | "customer">
+  session: Pick<Stripe.Checkout.Session, "id" | "metadata" | "customer"> & {
+    amount_total?: number | null;
+  },
+  bank = false
 ): Promise<"paid" | "already" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
@@ -260,10 +265,18 @@ export async function settleReservation(
   // the account that reserved gets its seat now, before anything else can fail
   await attachBuyer(r);
   await later(async () => {
+    const paid = session.amount_total != null ? formatPrice(session.amount_total / 100) : null;
+    const deposit = r.payment_option === "installments";
     await tellFounder(
-      `PAID: cohort seat for ${r.student_first_name}`,
+      `SALE: cohort seat${deposit ? " deposit" : ""}${paid ? `, ${paid}` : ""}, ${r.student_first_name}`,
       [
-        "A cohort seat was paid for. Place the student in a class in Admin, Cohorts.",
+        deposit
+          ? `A cohort seat was reserved with the deposit${paid ? ` of ${paid}` : ""}. The installments follow by themselves.`
+          : `A cohort seat was paid in full${paid ? `: ${paid}` : ""}.`,
+        bank
+          ? "Paid by bank transfer. The money has arrived."
+          : "Paid by card or wallet. The money is in.",
+        "Place the student in a class in Admin, Cohorts.",
         "",
         ...describe(r),
       ],
