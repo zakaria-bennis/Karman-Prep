@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
 import { classMap, examMonths, needOf, stuckOn, weakest, weekOf, weeklySeries } from "./insights";
 import { DOMAINS72, type Domain72Levels } from "./skills72";
@@ -108,5 +111,16 @@ describe("the school page's sums", () => {
       { month: "2026-10", average: 1000, exams: 1 },
       { month: "2026-11", average: 1160, exams: 2 },
     ]);
+  });
+});
+
+describe("the assign sheet's lists", () => {
+  it("every Domain it offers makes a Domain quiz, and every skill a practice set", async () => {
+    const { homeworkTitle } = await import("./homework");
+    for (const d of DOMAINS72) {
+      expect(homeworkTitle("domain_quiz", d.id)).toBe(`Domain quiz: ${d.label}`);
+      for (const k of d.skills)
+        expect(homeworkTitle("skill_practice", k.id)).toBe(`Practice: ${k.name}`);
+    }
   });
 });
