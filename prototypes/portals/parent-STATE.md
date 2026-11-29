@@ -35,6 +35,11 @@ Branch `claude/parent-portal-d97cb2`. Plan: `prototypes/portals/parent-PLAN.md`.
 `http://localhost:3120`, `DEV_IMPERSONATE_CLERK_ID=dev_seed_parent_maya`. Then
 `../../../node_modules/.bin/next dev --webpack -p 3120` and open `/dashboard/parent`.
 
+- **Round two (founder's feedback, 2026-11-30):** Home as an even grid of visual modules
+  (`Home.tsx`, `figures.tsx`, `home.module.css`); Guarantee on plain, thicker glass with colored marks;
+  Progress, Chat and Account balanced; copy shortened. Contrast 4.5 to 1 or better on real pixels.
+  Commit f51f2176. Before and after shots in `prototypes/shots/parent-2026-11-30/`.
+
 ## Left
 
 - A cheer the parent sends that the student sees (needs a small change in the student portal).

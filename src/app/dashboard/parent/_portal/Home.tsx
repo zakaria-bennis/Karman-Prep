@@ -1,56 +1,62 @@
 "use client";
 
-// Home: the plain answer, first (research, 2026-11-17: "is it working, and are we still covered?").
-//   1. The answer in two words and the week in three lines, with the last seven days as smooth bars.
-//   2. The next session or class, on a living painted photograph.
-//   3. The guarantee's state, for the plans that carry it.
-//   4. The predicted score and where it stands against the target.
-//   5. The tutor's last note, and one tap to write back.
-import { motion } from "framer-motion";
-import { GUARANTEE } from "@/lib/marketing/offer";
-import { VERDICT, duration, scoreOf, verdictOf, weekOf, weekStory } from "@/lib/parent/view";
-import { Bar, Empty, Link, NextSession, Piece, dayWord } from "./bits";
+// Home: a ten-second read (founder, 2026-11-30: "less cluttered ... visually balanced, centered").
+// Even modules in an even grid, each one figure with a two-word name:
+//   Week       days practiced of the last 7, with the week as bars, colored by how the week went
+//   Score      the predicted score, its change, and the road from the start to the target
+//   Skills     the 72 skills as one ring in the level colors
+//   Guarantee  on track or not, with the one thing that needs the parent (Cohort and Private)
+//   Next       the next session on its living painted photo, with Move
+//   Tutor      the tutor's latest note, and Write
+// The heading says "Needs you" only when something does.
+import type { ReactNode } from "react";
+import { scoreOf, verdictOf, weekOf, duration, type Verdict } from "@/lib/parent/view";
+import { Empty, NextSession, Piece, dayWord } from "./bits";
 import { useChild, useParent } from "./context";
-import { STATE_WORD } from "./Guarantee";
+import { STATE_WORD, alertsOf } from "./Guarantee";
+import { ScoreRoad, SkillRing, StateMark, WeekStrip, type Tone } from "./figures";
 import styles from "./styles";
 
-const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const VERDICT_TONE: Record<Verdict, Tone> = {
+  "on-track": "good",
+  attention: "warn",
+  quiet: "calm",
+  new: "calm",
+};
 
-function LastSeven() {
-  const child = useChild();
-  const { still } = useParent();
-  const log = child.student.log ?? [];
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const day = child.student.days - 6 + i;
-    const entry = log.find((d) => d.day === day);
-    const date = new Date(Date.now() - (6 - i) * 86_400_000);
-    return { minutes: entry?.minutes ?? 0, letter: DAY_LETTERS[date.getDay()], date };
-  });
-  const top = Math.max(30, ...days.map((d) => d.minutes));
+const STATUS_WORD: Record<Verdict, string> = {
+  "on-track": "On track",
+  attention: "Needs you",
+  quiet: "Quiet week",
+  new: "Getting started",
+};
+
+function Module({
+  title,
+  action,
+  children,
+  className = "",
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <figure className={styles.seven} aria-label="Minutes practiced, last 7 days">
-      {days.map((d, i) => (
-        <div key={i} className={styles.sevenDay}>
-          <span className={styles.sevenTrack}>
-            <motion.i
-              initial={still ? false : { scaleY: 0 }}
-              animate={{ scaleY: d.minutes / top }}
-              transition={
-                still
-                  ? { duration: 0 }
-                  : { delay: 0.12 + i * 0.05, type: "spring", stiffness: 220, damping: 24 }
-              }
-              data-zero={d.minutes === 0 || undefined}
-            />
-          </span>
-          <b aria-hidden="true">{d.letter}</b>
-          <span className={styles.hidden}>
-            {d.date.toLocaleDateString("en-US", { weekday: "long" })}: {d.minutes}{" "}
-            {d.minutes === 1 ? "minute" : "minutes"}
-          </span>
-        </div>
-      ))}
-    </figure>
+    <Piece title={title} action={action} className={`${styles.module} ${className}`}>
+      {children}
+    </Piece>
+  );
+}
+
+function More({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className={styles.more} onClick={onClick}>
+      {children}
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+      </svg>
+    </button>
   );
 }
 
@@ -58,54 +64,117 @@ export function Home() {
   const child = useChild();
   const { go, ask } = useParent();
   const verdict = verdictOf(child);
-  const story = weekStory(child);
   const week = weekOf(child.student);
   const score = scoreOf(child.student);
   const next = child.upcoming[0];
   const note = child.notes[0];
   const g = child.guarantee;
-  const target = g?.target ?? null;
+  const p = child.promise;
+  const pTone: Tone = !p
+    ? "calm"
+    : p.state === "lost"
+      ? "bad"
+      : p.state === "attention"
+        ? "warn"
+        : p.state === "on-track"
+          ? "good"
+          : "calm";
 
-  return (
-    <div className={styles.home}>
-      <Piece
-        className={styles.answer}
-        label="This week"
-        tint={verdict === "attention" ? "warn" : verdict === "on-track" ? "good" : undefined}
-      >
-        <div className={styles.answerText}>
-          <p className={styles.verdict}>{VERDICT[verdict]}</p>
-          <ul className={styles.story}>
-            {story.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          {child.daily && (
-            <button type="button" className={styles.dayLink} onClick={() => go("day")}>
-              Today in detail
-            </button>
-          )}
-          {verdict === "attention" && child.promise?.missing[0] && (
-            <button type="button" className={styles.flag} onClick={() => go("guarantee")}>
-              {child.promise.missing[0]}
-            </button>
-          )}
-        </div>
-        <div className={styles.answerSide}>
-          <LastSeven />
-          <p className={styles.small}>
-            {duration(week.minutes)} this week
-            {week.lastMinutes > 0 && (
-              <>
-                <br />
-                {duration(week.lastMinutes)} the week before
-              </>
-            )}
+  const modules: ReactNode[] = [
+    <Module
+      key="week"
+      title="This week"
+      action={child.daily ? <More onClick={() => go("day")}>Today</More> : undefined}
+    >
+      <p className={styles.status} data-tone={VERDICT_TONE[verdict]}>
+        <StateMark tone={VERDICT_TONE[verdict]} size={22} />
+        {STATUS_WORD[verdict]}
+      </p>
+      <p className={styles.figure}>
+        {week.days}
+        <small>of 7 days</small>
+      </p>
+      <WeekStrip child={child} />
+      <p className={styles.foot}>
+        {week.minutes ? `${duration(week.minutes)} practiced` : "No practice yet"}
+      </p>
+    </Module>,
+
+    <Module key="score" title="Score" action={<More onClick={() => go("progress")}>Progress</More>}>
+      {score.now !== null && score.first !== null ? (
+        <>
+          <p className={styles.figure}>
+            {score.now}
+            {score.change ? (
+              <small data-tone={score.change > 0 ? "good" : "bad"}>
+                {score.change > 0 ? `+${score.change}` : `−${-score.change}`}
+              </small>
+            ) : null}
           </p>
-        </div>
-      </Piece>
+          <ScoreRoad start={score.first} now={score.now} target={g?.target ?? null} />
+        </>
+      ) : (
+        <>
+          <p className={styles.figure}>{score.first ?? "None yet"}</p>
+          <Empty>
+            {score.first !== null
+              ? "One more exam for a prediction"
+              : "Starts after the first full exam"}
+          </Empty>
+        </>
+      )}
+    </Module>,
 
-      {next ? (
+    <Module key="skills" title="Skills" action={<More onClick={() => go("progress")}>All</More>}>
+      <SkillRing child={child} />
+    </Module>,
+  ];
+
+  if (child.guaranteed && p)
+    // what needs the parent comes right after the week; a calm guarantee waits its turn
+    modules.splice(
+      p.state === "lost" || p.state === "attention" ? 1 : modules.length,
+      0,
+      <Module
+        key="guarantee"
+        title="Guarantee"
+        action={<More onClick={() => go("guarantee")}>Details</More>}
+      >
+        <p className={styles.status} data-tone={pTone}>
+          <StateMark tone={pTone} size={22} />
+          {STATE_WORD[p.state]}
+        </p>
+        {g?.needed ? (
+          <p className={styles.figure}>
+            +{g.gained}
+            <small>of +{g.needed}</small>
+          </p>
+        ) : (
+          <p className={styles.figure}>
+            {p.requirements.filter((r) => r.state === "met" || r.state === "ok").length}
+            <small>of {p.requirements.length} kept</small>
+          </p>
+        )}
+        {p.missing.length > 0 ? (
+          <ul className={styles.alerts}>
+            {alertsOf(p)
+              .slice(0, 2)
+              .map((a) => (
+                <li key={a.say} data-tone={a.tone}>
+                  <StateMark tone={a.tone} size={18} />
+                  {a.say}
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p className={styles.foot}>Every requirement kept</p>
+        )}
+      </Module>
+    );
+
+  if (next)
+    modules.push(
+      <div key="next" className={styles.module}>
         <NextSession
           session={next}
           actions={
@@ -120,99 +189,45 @@ export function Home() {
             ) : null
           }
         />
-      ) : child.private ? (
-        <Piece title="Next session">
-          <Empty>Nothing booked yet.</Empty>
-          <button type="button" className={styles.go} onClick={() => ask({ kind: "book_session" })}>
-            Book a session
-          </button>
-        </Piece>
-      ) : null}
-
-      {child.guaranteed && child.promise && (
-        <Piece
-          title="Guarantee"
-          action={<Link onClick={() => go("guarantee")}>Details</Link>}
-          tint={
-            child.promise.state === "lost"
-              ? "bad"
-              : child.promise.state === "attention"
-                ? "warn"
-                : child.promise.state === "on-track"
-                  ? "good"
-                  : undefined
-          }
-        >
-          <p className={styles.big}>{STATE_WORD[child.promise.state]}</p>
-          {g?.needed ? (
-            <>
-              <Bar share={g.gained / g.needed} label={`${g.gained} of ${g.needed} points gained`} />
-              <p className={styles.small}>
-                +{g.gained} of +{g.needed} points
-              </p>
-            </>
-          ) : g?.none ? (
-            <p className={styles.small}>
-              From {GUARANTEE.noGuaranteeFrom}, the promise is a higher score.
-            </p>
-          ) : (
-            <p className={styles.small}>The target is set by the first full-length exam.</p>
-          )}
-        </Piece>
-      )}
-
-      <Piece title="Score" action={<Link onClick={() => go("progress")}>Progress</Link>}>
-        {score.now !== null ? (
-          <>
-            <p className={styles.score}>
-              {score.now}
-              {score.change ? (
-                <small data-up={score.change > 0 || undefined}>
-                  {score.change > 0 ? `+${score.change}` : `−${-score.change}`}
-                </small>
-              ) : null}
-            </p>
-            {target && (
-              <p className={styles.small}>
-                Target {target}
-                {score.now >= target ? ", reached" : `, ${target - score.now} to go`}
-              </p>
-            )}
-          </>
-        ) : (
-          <Empty>
-            {score.first !== null
-              ? `First exam: ${score.first}. The second makes a prediction.`
-              : "The predicted score shows after two full-length exams."}
-          </Empty>
-        )}
-      </Piece>
-
-      <Piece
-        title={child.tutor ?? "Tutor"}
-        className={styles.tutor}
-        action={
-          child.guaranteed || child.tutor ? <Link onClick={() => go("chat")}>Chat</Link> : undefined
-        }
-      >
-        {note ? (
-          <blockquote className={styles.quote}>
-            <p>{note.body}</p>
-            <footer>
-              {note.from ?? "Your tutor"}, {dayWord(note.at)}
-            </footer>
-          </blockquote>
-        ) : (
-          <Empty>
-            {child.guaranteed
-              ? "The tutor's note appears here after each session."
-              : "Questions about the plan or billing? We answer within a day."}
-          </Empty>
-        )}
-        <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
-          {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
+      </div>
+    );
+  else if (child.private)
+    modules.push(
+      <Module key="next" title="Next session">
+        <p className={styles.figure}>None</p>
+        <button type="button" className={styles.go} onClick={() => ask({ kind: "book_session" })}>
+          Book
         </button>
-      </Piece>
+      </Module>
+    );
+
+  modules.push(
+    <Module
+      key="tutor"
+      title={child.tutor ?? "Tutor"}
+      action={
+        child.guaranteed || child.tutor ? <More onClick={() => go("chat")}>Chat</More> : undefined
+      }
+    >
+      {note ? (
+        <blockquote className={styles.note2}>
+          <p>{note.body}</p>
+          <footer>{dayWord(note.at)}</footer>
+        </blockquote>
+      ) : (
+        <Empty>
+          {child.guaranteed ? "A note after each session" : "Questions? We answer within a day"}
+        </Empty>
+      )}
+      <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
+        {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
+      </button>
+    </Module>
+  );
+
+  return (
+    <div className={styles.modules} data-count={modules.length}>
+      {modules}
     </div>
   );
 }

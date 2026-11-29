@@ -1,0 +1,385 @@
+/*
+ * Home's modules and the figures (figures.tsx). An even grid: equal columns, modules the same height
+ * in a row, the page centered. Colors carry meaning: green for good, warm amber for what needs the
+ * parent, ruby for a miss, on the student portal's plain glass (never a tinted card or an edge).
+ */
+.modules {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+@media (min-width: 720px) {
+  .modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .modules[data-count="3"] > :last-child,
+  .modules[data-count="5"] > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1180px) {
+  .modules {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .modules > * {
+    grid-column: span 2;
+  }
+
+  .modules[data-count="4"] > * {
+    grid-column: span 3;
+  }
+
+  .modules[data-count="5"] > :nth-child(n + 4),
+  .modules[data-count="5"] > :last-child {
+    grid-column: span 3;
+  }
+
+  .modules[data-count="3"] > :last-child {
+    grid-column: span 2;
+  }
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* equal heights only where modules sit side by side; a phone card is as tall as what it holds */
+@media (min-width: 720px) {
+  .module {
+    min-height: 248px;
+  }
+}
+
+.module > :last-child:is(button, p, ul) {
+  margin-top: auto;
+}
+
+/* the next session's photo fills its module */
+.module > section {
+  flex: 1;
+  min-height: 248px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tone-calm);
+}
+
+.status[data-tone="good"] {
+  color: var(--tone-good);
+}
+
+.status[data-tone="warn"] {
+  color: var(--tone-warn);
+}
+
+.status[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font: 400 54px/1 var(--font-serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.figure small {
+  font: 600 16px/1.2 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--soft);
+}
+
+.figure small[data-tone="good"] {
+  color: var(--tone-good);
+  font-weight: 700;
+}
+
+.figure small[data-tone="bad"] {
+  color: var(--tone-bad);
+  font-weight: 700;
+}
+
+.foot {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.alerts {
+  display: grid;
+  gap: 6px;
+}
+
+.alerts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tone-warn);
+}
+
+.alerts li[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.note2 {
+  display: grid;
+  gap: 6px;
+}
+
+.note2 p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.note2 footer {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- the state mark ---- */
+.stateMark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stateMark[data-tone="good"] {
+  color: var(--tone-good);
+}
+
+.stateMark[data-tone="warn"] {
+  color: var(--tone-warn);
+}
+
+.stateMark[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.stateMark[data-tone="calm"] {
+  color: var(--soft);
+}
+
+.stateMark circle {
+  fill: currentColor;
+  fill-opacity: 0.18;
+  stroke: none;
+}
+
+/* ---- the week strip ---- */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  height: 92px;
+  margin: 0;
+}
+
+.stripDay {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stripDay b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.stripDay[data-today] b {
+  color: var(--ink);
+}
+
+.stripTrack {
+  position: relative;
+  width: 100%;
+  max-width: 24px;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.stripTrack i {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--tone-good);
+  transform-origin: bottom;
+}
+
+/* ---- the road from start to target ---- */
+.road {
+  display: grid;
+  gap: 8px;
+}
+
+.roadTrack {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.roadTrack i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone-good);
+  transform-origin: left;
+}
+
+.roadEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.roadEnds span {
+  display: grid;
+  gap: 2px;
+}
+
+.roadEnds span:last-child {
+  text-align: right;
+}
+
+.roadEnds b {
+  color: var(--ink);
+  font: 400 24px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ---- the skills ring ---- */
+.ring {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  position: relative;
+}
+
+.ring svg {
+  width: 128px;
+  height: 128px;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--track);
+  stroke-width: 14;
+}
+
+.ringArc {
+  fill: none;
+  stroke-width: 14;
+}
+
+.ringArc[data-level="3"] {
+  stroke: var(--lv3);
+}
+
+.ringArc[data-level="2"] {
+  stroke: var(--lv2);
+}
+
+.ringArc[data-level="1"] {
+  stroke: var(--lv1);
+}
+
+.ringArc[data-level="0"] {
+  stroke: transparent;
+}
+
+.ringMid {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 128px;
+  translate: 0 -50%;
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+
+.ringMid b {
+  font: 400 36px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ringMid span {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ringKey {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ringKey li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.ringKey i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.ringKey i[data-level="3"] {
+  background: var(--lv3);
+}
+
+.ringKey i[data-level="2"] {
+  background: var(--lv2);
+}
+
+.ringKey i[data-level="1"] {
+  background: var(--lv1);
+}
+
+.ringKey i[data-level="0"] {
+  background: var(--track);
+}
+
+.ringKey b {
+  font-variant-numeric: tabular-nums;
+}

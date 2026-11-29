@@ -53,7 +53,7 @@ describe("promiseStatus", () => {
       ],
     });
     expect(req(s, "classes").state).toBe("warn");
-    expect(s.missing).toContain("No more classes can be missed.");
+    expect(s.missing).toContain("No more classes can be missed");
   });
 
   it("is lost after a third missed cohort class", () => {
@@ -77,14 +77,14 @@ describe("promiseStatus", () => {
     expect(req(s, "classes").name).toBe("Sessions");
   });
 
-  it("asks for practice under 90 percent, naming how many pieces", () => {
+  it("asks for practice under 90 percent", () => {
     const s = promiseStatus({
       ...base,
       firstAt: ago(2),
       due: [{ done: true }, { done: false }, { done: true }, { done: false }],
     });
     expect(req(s, "practice").value).toBe("50%");
-    expect(s.missing[0]).toBe("90% is needed. 2 assigned pieces are not done.");
+    expect(s.missing[0]).toBe("Practice at 50%, 90% needed");
   });
 
   it("asks for the start score when it is missing", () => {

@@ -315,7 +315,24 @@
 
 /* Account sits at the left with the page's title, like the parent's other pages */
 .account.account {
+  width: 100%;
+  max-width: none;
   margin-inline: 0;
+}
+
+.accountCol {
+  display: grid;
+  gap: var(--pad);
+  align-content: start;
+  min-width: 0;
+}
+
+/* two even columns on a wide screen: who and what is paid for, then how updates arrive */
+@media (min-width: 1100px) {
+  .account.account {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
 
 .account :is(.payments, .stack, .selects) {

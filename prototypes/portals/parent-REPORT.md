@@ -42,18 +42,31 @@ the `/join/parent/[token]` page in the new look; colleges a score reaches.
 
 ## New words a parent reads (for approval)
 
-On track. Needs you. Quiet week. Just starting. Starts soon. Needs attention. Off track. Today in detail.
-"{Name} practiced N of the last 7 days, Xh Ym in all." "Predicted score N, up N since the first exam."
-"No full-length exam yet. The first sets the starting score." "N of N homework done, N late."
-"N weeks went without a test." "One week was missed. Take a test this week to make it up."
-"This week's test is due by Saturday." "No more classes can be missed."
-"90% is needed. N assigned pieces are not done." "Upload the SAT score report, or take the placement exam."
-"The target is set by the starting score: an SAT score report, or the placement exam."
-"{Name} knows you can read this chat." "After each session, the tutor's note for you appears here."
-"Write to us. We answer within a day." "Sent. We usually answer within a day." Move. Can't make it. Book.
-"Another parent joins from {Name}'s Settings, under Invite a parent." Card and invoices. Receipt.
-"Your student" / "Send them a link. They make their account, connect it to yours and take the free test.
-Then their week shows here." I have a code. "Paid. This page fills in once {name} opens their link."
+Home: This week. On track. Needs you. Quiet week. Getting started. "N of 7 days". "1h 20m practiced".
+Score. Start. Target. Skills: Proficient, Understanding, Learning, Not started, "N of 72". Guarantee.
+"+N of +N". "Every requirement kept". "Write to {tutor}". Details. Progress. All. Today. Chat.
+Guarantee: Starts soon. On track. Needs attention. Off track. Done. Missed. Not yet. "Ask a question".
+Requirement lines: "No starting score yet". "N weeks with no test". "1 week missed: test this week to
+make it up". "This week's test due Saturday". "First test due this week". "No more classes can be
+missed". "N classes missed, N allowed". "Practice at N%, 90% needed".
+Progress: "SAT in N days". "The graph starts after two full exams". "Each full exam shows here with its score".
+Chat: "The tutor's note after each session". "{Name} knows you can read this". "We answer within a day".
+Schedule: Nothing booked. None yet. Move. Can't make it. Book.
+Account: "Billing: {address}". "N of 4. Add one from {Name}'s Settings". Card and invoices. I have a code.
+
+## Round two (2026-11-30, the founder's feedback on Home and Guarantee)
+
+- Home: an even grid (3 by 2 on desktop, 2 columns on a tablet, 1 on a phone), each module one
+  figure: the week as filled day bars, the score road, the skill ring, the guarantee, the next
+  session, the tutor's note. The guarantee comes right after the week when it needs the parent.
+- Guarantee: no tinted card. Status and points beside Requirements in equal columns, one colored mark
+  per requirement, outcomes in three columns. Each alert takes its own requirement's color.
+- Glass: the student glass at more body (dark 0.70, light 0.74) on parent panels only. Text measured
+  on the real pixels with the text hidden: every line 4.5 to 1 or better, dark and light, desktop and
+  phone (the only misses were the corners of a pill and lines under the phone bar, not the text itself).
+- Progress: the SAT countdown moved into the score piece; Skills and Exams sit side by side.
+  Chat notes are an even grid of tiles on desktop. Account is two columns on desktop.
+- Before and after: `before-*` and `after-*` in the screenshot folder (Home and Guarantee).
 
 ## Screenshots
 

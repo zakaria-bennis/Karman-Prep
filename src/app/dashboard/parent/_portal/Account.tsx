@@ -95,8 +95,7 @@ function Plan() {
         </button>
       ) : (
         <p className={styles.small}>
-          Receipts or a billing question:{" "}
-          <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
+          Billing: <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
         </p>
       )}
     </Group>
@@ -202,9 +201,7 @@ function Parents() {
       ))}
       <p className={styles.small}>
         {child.parents.length} of {MAX_PARENTS}.{" "}
-        {child.parents.length < MAX_PARENTS
-          ? `Another parent joins from ${child.firstName}'s Settings, under Invite a parent.`
-          : ""}
+        {child.parents.length < MAX_PARENTS ? `Add one from ${child.firstName}'s Settings` : ""}
       </p>
     </Group>
   );
@@ -326,11 +323,15 @@ export function Account() {
   const { child } = useParent();
   return (
     <div className={`${lib.library} ${settings.settings} ${styles.account}`}>
-      {child && <Plan />}
-      <Students />
-      {child && <Parents />}
-      <Updates />
-      <Look />
+      <div className={styles.accountCol}>
+        {child && <Plan />}
+        <Students />
+        {child && <Parents />}
+      </div>
+      <div className={styles.accountCol}>
+        <Updates />
+        <Look />
+      </div>
     </div>
   );
 }
