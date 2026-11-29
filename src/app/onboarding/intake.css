@@ -545,3 +545,9 @@
   justify-self: center;
   margin-top: 4px;
 }
+
+/* going from the plan-finder into the portal's exam screens, one page dissolves into the next instead
+   of cutting (founder, 2026-11-28). Browsers without it change pages as before. */
+@view-transition {
+  navigation: auto;
+}

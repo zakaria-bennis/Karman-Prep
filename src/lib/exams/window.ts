@@ -76,6 +76,8 @@ export type ExamWindow = {
   opensAt: Date;
   closesAt: Date;
   zone: string;
+  /** Open whatever the day (a first exam): nothing is said about Saturday. */
+  anyDay?: boolean;
 };
 
 /** The Saturday window around `now` in `zone`. */
@@ -96,7 +98,7 @@ export function examWindow(now: Date, zone: string): ExamWindow {
  *  is offered the moment the plan-finder ends, and is how a new student is placed). Every exam after
  *  it keeps to Saturday. */
 export function firstExamWindow(window: ExamWindow, sittings: number): ExamWindow {
-  return sittings === 0 ? { ...window, open: true } : window;
+  return sittings === 0 ? { ...window, open: true, anyDay: true } : window;
 }
 
 /** How a new exam would be opened right now, or null when it cannot be. */

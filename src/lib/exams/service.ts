@@ -371,7 +371,7 @@ export type ExamListItem = {
 export type ExamList = {
   exams: ExamListItem[];
   next: number | null;
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   zoneKnown: boolean;
   passes: number;
   opensWith: "window" | "test-switch" | "pass" | null;
@@ -386,6 +386,7 @@ function windowView(window: ExamWindow) {
     opensAt: window.opensAt.toISOString(),
     closesAt: window.closesAt.toISOString(),
     zone: window.zone,
+    anyDay: window.anyDay === true,
   };
 }
 
@@ -426,7 +427,7 @@ export type StartInfo = {
   form: number;
   level: "standard" | "hard";
   opensWith: "window" | "test-switch" | "pass";
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   passes: number;
   accommodation: number;
   modules: { key: ModuleKey; title: string; questions: number; minutes: number }[];

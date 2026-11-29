@@ -11,8 +11,15 @@ import { browserZone, dayTime, until, zoneName } from "./format";
 import s from "./exam.module.css";
 import { FREE_PLAN, QUESTION_BANK } from "@/lib/marketing/offer";
 
-export function ExamList({ canTest }: { canTest: boolean }) {
-  const [data, setData] = useState<ExamListData | null>(null);
+export function ExamList({
+  canTest,
+  initial,
+}: {
+  canTest: boolean;
+  /** The list as the server read it, so the page never says it is loading. */
+  initial: ExamListData | null;
+}) {
+  const [data, setData] = useState<ExamListData | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -39,14 +46,13 @@ export function ExamList({ canTest }: { canTest: boolean }) {
     return (
       <section className={`${s.pane} ${s.narrow}`} aria-busy="true">
         <h1 className={s.title}>Full-length exams</h1>
-        <p className={s.lead}>Loading your exams…</p>
       </section>
     );
 
   const zone = data.window.zone;
   const opens = new Date(data.window.opensAt).getTime();
   const closes = new Date(data.window.closesAt).getTime();
-  const open = data.window.open && now < closes;
+  const open = data.window.anyDay || (data.window.open && now < closes);
   const limitReached = data.access.limit !== null && data.access.used >= data.access.limit;
 
   return (
@@ -55,27 +61,30 @@ export function ExamList({ canTest }: { canTest: boolean }) {
         <h1 className={s.title}>Full-length exams</h1>
       </div>
 
-      <div className={`${s.window} ${open ? s.windowOpen : ""}`} role="status">
-        <span className={s.dot} aria-hidden="true" />
-        {open ? (
-          <span>Open until midnight, {until(closes - now)} left to start</span>
-        ) : (
-          <span>
-            Opens {dayTime(data.window.opensAt, zone)}, in {until(opens - now)}
-          </span>
-        )}
-        <span className={s.windowNote}>{zoneName(zone)}</span>
-      </div>
+      {/* a first exam opens on any day, so nothing is said about Saturday */}
+      {data.window.anyDay ? null : (
+        <div className={`${s.window} ${open ? s.windowOpen : ""}`} role="status">
+          <span className={s.dot} aria-hidden="true" />
+          {open ? (
+            <span>Open until midnight, {until(closes - now)} left to start</span>
+          ) : (
+            <span>
+              Opens {dayTime(data.window.opensAt, zone)}, in {until(opens - now)}
+            </span>
+          )}
+          <span className={s.windowNote}>{zoneName(zone)}</span>
+        </div>
+      )}
 
       {data.running !== null && (
-        <div className={s.actions}>
+        <div className={`${s.actions} ${s.dock}`}>
           <Go href={`/learn/exam/${data.running}`}>Back to Exam {data.running}</Go>
           <span className={s.windowNote}>Its clock is still running.</span>
         </div>
       )}
 
       {data.running === null && data.next !== null && !limitReached && data.opensWith && (
-        <div className={s.actions}>
+        <div className={`${s.actions} ${s.dock}`}>
           <Go href={`/learn/exam/${data.next}`}>
             {data.opensWith === "pass"
               ? `Use an Exam pass for Exam ${data.next}`
@@ -116,7 +125,7 @@ export function ExamList({ canTest }: { canTest: boolean }) {
                       ? open || data.opensWith
                         ? "Next"
                         : "Next, on Saturday"
-                      : `After Exam ${exam.form - 1}`}
+                      : "Locked"}
                 </span>
               )}
             </>
