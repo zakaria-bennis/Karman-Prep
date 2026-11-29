@@ -280,3 +280,16 @@
     animation: none;
   }
 }
+
+/* the way in (Entry.tsx) shares this glass; its quiet way out */
+.card .later {
+  padding: 8px 12px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.card .later:focus-visible {
+  outline: 3px solid var(--p2);
+  outline-offset: 3px;
+}

@@ -846,3 +846,11 @@
     animation: none;
   }
 }
+
+/* Settings, SAT: the line above the final score report's upload (SettingsScores.tsx) */
+.scoreNote {
+  margin: 0 0 8px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.4;
+}

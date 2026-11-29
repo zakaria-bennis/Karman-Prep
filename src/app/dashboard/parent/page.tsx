@@ -28,7 +28,7 @@ export default async function ParentHomePage() {
   const seats = await waitingSeats(ctx.viewer.clerkId);
   if (ctx.children.length === 1 && !seats.length)
     redirect(`/dashboard/parent/${ctx.children[0].id}`);
-  const land = RESERVE.start.land;
+  const link = RESERVE.start.last;
   const paidSeats = seats.map((seat) => {
     const name = seat.studentFirstName ?? "your student";
     return (
@@ -41,9 +41,9 @@ export default async function ParentHomePage() {
         </p>
         <SendStudentLink
           path={seat.claimPath}
-          label={land.share.replace("{name}", name)}
-          copiedLabel={land.copied}
-          shareText={land.shareText}
+          label={link.share.replace("{name}", name)}
+          copiedLabel={link.copied}
+          shareText={link.shareText}
         />
       </section>
     );

@@ -55,6 +55,7 @@ export interface Reservation {
   claim_token: string;
   details: Record<string, unknown> | null;
   registered_at: string | null;
+  paid_at: string | null;
   stripe_customer_id: string | null;
   stripe_checkout_session_id: string | null;
   clerk_user_id: string | null;
