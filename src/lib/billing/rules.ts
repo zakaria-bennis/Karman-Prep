@@ -7,6 +7,7 @@
 //   installmentRule   a cohort installment Stripe gave up on pauses the Cohort plan; paid, it resumes
 //   bankFailureRule   a bank payment that failed after the plan was already on takes it back
 //   schoolSeatEndsAt  a school seat's Practice plan lasts the free year, then while the renewal is paid
+//   bankFailed        a finished bank checkout whose money never arrived
 // ============================================================
 
 /** What was paid for, as a refund sees it. */
@@ -91,6 +92,26 @@ export type BankFailureAction =
  */
 export function bankFailureRule(mode: "subscription" | "payment"): BankFailureAction {
   return mode === "subscription" ? "end-subscription" : "nothing";
+}
+
+/** A finished checkout paid from a bank whose money never arrived, as Stripe holds it (with its
+ *  payment or subscription read whole): the payment asks for a new way to pay, or the plan it opened
+ *  has been ended (stripe-events.ts, onBankPaymentFailed). The payment pages then open a new payment
+ *  and say the bank one didn't go through, instead of "your bank is sending the payment". */
+export function bankFailed(session: {
+  status: string | null;
+  payment_status: string;
+  payment_intent?: string | { status: string } | null;
+  subscription?: string | { status: string } | null;
+}): boolean {
+  if (session.status !== "complete" || session.payment_status !== "unpaid") return false;
+  const pi = session.payment_intent;
+  if (pi && typeof pi !== "string")
+    return pi.status === "requires_payment_method" || pi.status === "canceled";
+  const sub = session.subscription;
+  return (
+    !!sub && typeof sub !== "string" && ["canceled", "incomplete_expired"].includes(sub.status)
+  );
 }
 
 /** Renewal subscription states that keep a school's seats open. */

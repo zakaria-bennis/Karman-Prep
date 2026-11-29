@@ -26,6 +26,7 @@ import {
   type Buyer,
 } from "./alert-text";
 import { alertOnce, buyerOf } from "./alerts";
+import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
 import {
   bankFailureRule,
   installmentRule,
@@ -300,6 +301,7 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
   const buyer = session.metadata?.reservationId
     ? await payerOf({ userId: null, reservationId: session.metadata.reservationId }, null)
     : await buyerOf(session.metadata?.userId ?? null, session.customer_details?.phone ?? null);
+  const ended = action === "end-subscription" && !!subId;
   await alertOnce(
     `bank-failed:${session.id}`,
     "bank-failed",
@@ -307,9 +309,24 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
       what: planLabel(planId, session.metadata?.term),
       amount: money(session.amount_total ?? 0),
       buyer,
-      ended: action === "end-subscription" && !!subId,
+      ended,
     })
   );
+  // and the person who paid, once, with the way back to pay again
+  await emailBuyerBankFailed({
+    checkoutSessionId: session.id,
+    to: buyer.email ?? session.customer_details?.email ?? null,
+    props: {
+      firstName: buyer.name?.split(" ")[0] ?? null,
+      what: buyerWhat(planId),
+      amount: money(session.amount_total ?? 0),
+      payUrl: payAgainUrl({
+        checkoutSessionId: session.id,
+        reservationId: session.metadata?.reservationId,
+      }),
+      pausedPlan: ended ? buyerWhat(planId) : null,
+    },
+  });
 }
 
 // ---------- schools ----------

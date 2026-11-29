@@ -13,6 +13,7 @@ import {
 } from "@/lib/integrations/stripe/schemas";
 import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { bankFailed } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -80,19 +81,6 @@ const customerOf = (session: Stripe.Checkout.Session) =>
   session.customer && typeof session.customer !== "string" && !session.customer.deleted
     ? session.customer
     : null;
-
-/** A finished checkout paid from a bank whose money never arrived: the payment asks for a new way to
- *  pay, or the plan it opened has been ended (billing/stripe-events.ts, onBankPaymentFailed). */
-export function bankFailed(session: Stripe.Checkout.Session): boolean {
-  if (session.status !== "complete" || session.payment_status !== "unpaid") return false;
-  const pi = session.payment_intent;
-  if (pi && typeof pi !== "string")
-    return pi.status === "requires_payment_method" || pi.status === "canceled";
-  const sub = session.subscription;
-  return (
-    !!sub && typeof sub !== "string" && ["canceled", "incomplete_expired"].includes(sub.status)
-  );
-}
 
 /** A finished checkout as the page says it: a bank payment is accepted but not yet arrived. */
 const stateOf = (session: Stripe.Checkout.Session) =>

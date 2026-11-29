@@ -49,6 +49,11 @@ const alerts = vi.hoisted(() => ({
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: fakeDb }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
+const buyerMail = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("./buyer-email", async (real) => ({
+  ...(await real<typeof import("./buyer-email")>()),
+  emailBuyerBankFailed: buyerMail,
+}));
 vi.mock("./alerts", () => ({
   alertOnce: async (key: string, _kind: string, t: { subject: string; lines: string[] }) => {
     alerts.sent.push({ key, ...t });
@@ -257,6 +262,20 @@ describe("a bank payment that failed", () => {
     );
     expect(stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_bank");
     expect(alerts.sent[0].subject).toBe("Bank payment FAILED: Practice, monthly, $39, Pat Lee");
+    // the buyer is told too, that the plan is paused, with the way back to pay
+    expect(buyerMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        checkoutSessionId: "cs_bank",
+        to: "pat@example.com",
+        props: expect.objectContaining({
+          firstName: "Pat",
+          what: "Practice",
+          amount: "$39",
+          pausedPlan: "Practice",
+          payUrl: expect.stringMatching(/\/checkout\/pay\?s=cs_bank$/),
+        }),
+      })
+    );
   });
 
   it("takes nothing back from a package, which was never given", async () => {
@@ -270,6 +289,10 @@ describe("a bank payment that failed", () => {
     );
     expect(db.writes).toHaveLength(0);
     expect(alerts.sent[0].lines[1]).toBe("Nothing had been given yet, so nothing was taken back.");
+    expect(buyerMail.mock.calls.at(-1)?.[0].props).toMatchObject({
+      what: "Private 10",
+      pausedPlan: null,
+    });
   });
 });
 

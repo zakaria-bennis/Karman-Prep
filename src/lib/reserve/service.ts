@@ -16,6 +16,7 @@ import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import { formatPrice } from "@/lib/marketing/offer";
+import { bankFailed } from "@/lib/billing/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { monthName } from "@/lib/onboarding/known";
 import { knownSatDates } from "@/lib/sat-dates-static";
@@ -312,7 +313,14 @@ export async function paymentFor(
   /** Back from a way of paying that left the site: the checkout Stripe says was just finished. */
   returned = ""
 ): Promise<
-  | { state: "open"; clientSecret: string; tapSecret: string; seat: Reservation }
+  | {
+      state: "open";
+      clientSecret: string;
+      tapSecret: string;
+      seat: Reservation;
+      /** The last payment was from a bank and didn't go through: this is a new one. */
+      retried?: boolean;
+    }
   | { state: "paid" | "clearing"; seat: Reservation }
   | null
 > {
@@ -330,7 +338,26 @@ export async function paymentFor(
   if (seat.status === "paid" || seat.status === "placed") return { state: "paid", seat };
   if (seat.status !== "started" || !seat.stripe_checkout_session_id) return null;
   try {
-    const session = await stripe.checkout.sessions.retrieve(seat.stripe_checkout_session_id);
+    let session = await stripe.checkout.sessions.retrieve(seat.stripe_checkout_session_id, {
+      expand: ["payment_intent"],
+    });
+    // the bank payment didn't go through: a new checkout for the same seat, and the page says so
+    const retried = bankFailed(session) && !!seat.program_id && !!seat.payment_option;
+    if (retried && seat.program_id && seat.payment_option && seat.stripe_customer_id) {
+      session = await createReservationCheckoutSession({
+        customerId: seat.stripe_customer_id,
+        reservationId: seat.id,
+        programId: seat.program_id,
+        payment: seat.payment_option,
+        returnUrl: returnTo(seat),
+        receiptEmail: seat.parent_email,
+      });
+      await createAdminClient()
+        .from(TABLE)
+        .update({ stripe_checkout_session_id: session.id, updated_at: new Date().toISOString() })
+        .eq("id", seat.id)
+        .eq("status", "started");
+    }
     if (session.status === "complete")
       return { state: session.payment_status === "unpaid" ? "clearing" : "paid", seat };
     if (session.status !== "open" || !session.client_secret) return null;
@@ -353,6 +380,7 @@ export async function paymentFor(
       // if it could not be made the page shows the list alone, which still takes a card
       tapSecret: tap?.client_secret ?? "",
       seat,
+      ...(retried ? { retried: true } : {}),
     };
   } catch (e) {
     console.error("[reserve] could not open the payment", e);

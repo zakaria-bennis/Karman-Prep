@@ -94,3 +94,23 @@ describe("a school seat", () => {
     ).toBe(freeEnd);
   });
 });
+
+describe("a bank payment that never arrived", () => {
+  const done = { status: "complete", payment_status: "unpaid" };
+  it("is told apart from one still on its way", async () => {
+    const { bankFailed } = await import("./rules");
+    expect(bankFailed({ ...done, payment_intent: { status: "requires_payment_method" } })).toBe(
+      true
+    );
+    expect(bankFailed({ ...done, payment_intent: { status: "processing" } })).toBe(false);
+    expect(bankFailed({ ...done, subscription: { status: "canceled" } })).toBe(true);
+    expect(bankFailed({ ...done, subscription: { status: "active" } })).toBe(false);
+    expect(
+      bankFailed({
+        status: "complete",
+        payment_status: "paid",
+        payment_intent: { status: "succeeded" },
+      })
+    ).toBe(false);
+  });
+});
