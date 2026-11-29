@@ -11,6 +11,7 @@ import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { MODULE_INFO, SECTION_TITLE } from "@/lib/exams/plan";
 import { clock } from "./format";
+import { examName } from "@/lib/exams/placement";
 import s from "./exam.module.css";
 
 const REVEAL_MS = 2200;
@@ -130,7 +131,7 @@ export function ExamEnding({ result }: { result: ExamResult }) {
     <section className={s.pane} aria-labelledby="score">
       <div className={s.reveal}>
         <h1 id="score" className={s.label}>
-          Full-length exam {result.form}
+          {examName(result.form)}
         </h1>
         {gain !== null && (
           <p className={`${s.change} ${gain > 0 ? s.up : ""}`}>

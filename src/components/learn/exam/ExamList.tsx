@@ -9,7 +9,8 @@ import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/lea
 import type { ExamList as ExamListData } from "@/lib/exams/service";
 import { browserZone, dayTime, until, zoneName } from "./format";
 import s from "./exam.module.css";
-import { FREE_PLAN, QUESTION_BANK } from "@/lib/marketing/offer";
+import { QUESTION_BANK } from "@/lib/marketing/offer";
+import { examName, isPlacement } from "@/lib/exams/placement";
 
 export function ExamList({
   canTest,
@@ -78,7 +79,7 @@ export function ExamList({
 
       {data.running !== null && (
         <div className={`${s.actions} ${s.dock}`}>
-          <Go href={`/learn/exam/${data.running}`}>Back to Exam {data.running}</Go>
+          <Go href={`/learn/exam/${data.running}`}>Back to {examName(data.running, true)}</Go>
           <span className={s.windowNote}>Its clock is still running.</span>
         </div>
       )}
@@ -87,8 +88,10 @@ export function ExamList({
         <div className={`${s.actions} ${s.dock}`}>
           <Go href={`/learn/exam/${data.next}`}>
             {data.opensWith === "pass"
-              ? `Use an Exam pass for Exam ${data.next}`
-              : `Start Exam ${data.next}`}
+              ? `Use an Exam pass for ${examName(data.next, true)}`
+              : isPlacement(data.next)
+                ? "Start the placement exam"
+                : `Start ${examName(data.next, true)}`}
           </Go>
           {data.opensWith === "pass" && (
             <span className={s.windowNote}>
@@ -102,8 +105,8 @@ export function ExamList({
       )}
       {limitReached && data.running === null && (
         <p className={s.lead}>
-          Free includes {FREE_PLAN.fullLengthTests} exam. Practice has {QUESTION_BANK.practiceTests}
-          , Pro has {QUESTION_BANK.proTests}.
+          Free includes the placement exam. Practice has {QUESTION_BANK.practiceTests} full-length
+          exams, Pro has {QUESTION_BANK.proTests}.
         </p>
       )}
 
@@ -112,8 +115,8 @@ export function ExamList({
           const body = (
             <>
               <span className={s.examName}>
-                <span className={s.long}>Full-length exam {exam.form}</span>
-                <span className={s.short}>Exam {exam.form}</span>
+                <span className={s.long}>{examName(exam.form)}</span>
+                <span className={s.short}>{examName(exam.form, true)}</span>
               </span>
               {exam.status === "done" ? (
                 <span className={s.examScore}>{exam.total}</span>
@@ -174,7 +177,7 @@ export function ExamList({
                   await load();
                 }}
               >
-                Reset Exam {e.form}
+                Reset {examName(e.form, true)}
               </button>
             ))}
         </div>

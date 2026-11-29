@@ -76,7 +76,7 @@ export type ExamWindow = {
   opensAt: Date;
   closesAt: Date;
   zone: string;
-  /** Open whatever the day (a first exam): nothing is said about Saturday. */
+  /** Open whatever the day (the placement exam): nothing is said about Saturday. */
   anyDay?: boolean;
 };
 
@@ -94,11 +94,10 @@ export function examWindow(now: Date, zone: string): ExamWindow {
   return { open: now >= opensAt && now < closesAt, opensAt, closesAt, zone: safe };
 }
 
-/** A student's first full-length exam may be started on any day (founder, 2026-11-28: the free test
- *  is offered the moment the plan-finder ends, and is how a new student is placed). Every exam after
- *  it keeps to Saturday. */
-export function firstExamWindow(window: ExamWindow, sittings: number): ExamWindow {
-  return sittings === 0 ? { ...window, open: true, anyDay: true } : window;
+/** The placement exam may be started on any day (founder, 2026-11-28: it is offered the moment the
+ *  plan-finder ends, and is how a new student is placed). The twenty exams keep to Saturday. */
+export function anyDayWindow(window: ExamWindow, placement: boolean): ExamWindow {
+  return placement ? { ...window, open: true, anyDay: true } : window;
 }
 
 /** How a new exam would be opened right now, or null when it cannot be. */

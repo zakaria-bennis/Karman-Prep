@@ -5,7 +5,7 @@ import {
   localParts,
   validTimeZone,
   zonedInstant,
-  firstExamWindow,
+  anyDayWindow,
 } from "./window";
 
 const CHICAGO = "America/Chicago";
@@ -79,16 +79,16 @@ describe("the Saturday exam window", () => {
   });
 });
 
-describe("firstExamWindow", () => {
+describe("anyDayWindow", () => {
   // a Wednesday: the Saturday window is shut
   const shut = examWindow(new Date("2026-12-02T18:00:00Z"), "America/Chicago");
 
-  it("opens a first exam on any day", () => {
+  it("opens the placement exam on any day", () => {
     expect(shut.open).toBe(false);
-    expect(firstExamWindow(shut, 0).open).toBe(true);
+    expect(anyDayWindow(shut, true).open).toBe(true);
   });
 
-  it("keeps every later exam to Saturday", () => {
-    expect(firstExamWindow(shut, 1).open).toBe(false);
+  it("keeps the twenty exams to Saturday", () => {
+    expect(anyDayWindow(shut, false).open).toBe(false);
   });
 });

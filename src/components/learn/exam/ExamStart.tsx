@@ -8,6 +8,7 @@ import { Go } from "@/components/quiz-flows/FlowStage";
 import { ReferenceSheet } from "@/components/learn/quiz-shell/ReferenceSheet";
 import type { StartInfo } from "@/lib/exams/service";
 import { dayTime, zoneName } from "./format";
+import { examName } from "@/lib/exams/placement";
 import s from "./exam.module.css";
 
 // (founder, 2026-11-28: the checklist comes already ticked; his words for both lists)
@@ -73,7 +74,7 @@ export function ExamStart({
     <section className={`${s.pane} ${s.rise}`} aria-labelledby="start">
       <div className={s.head}>
         <h1 id="start" className={s.title}>
-          Full-length exam {info.form}
+          {examName(info.form)}
         </h1>
         {info.window.anyDay ? null : (
           <p className={s.lead}>
