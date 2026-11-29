@@ -1,11 +1,27 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
-import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
+import { EveryPlan } from "@/components/plans/EveryPlan";
+import { Sheet } from "@/components/plans/Sheet";
+import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
+import {
+  planSummary,
+  type Recommendation,
+  type RecommendedPlanId,
+} from "@/lib/onboarding/recommend-plan";
 import { FINDER, FINDER_PARENT } from "./shared";
 
 /** Where the free full-length test is started: the portal's list of exams. */
 export const FREE_TEST = "/learn/tests";
+
+/** What the free-call form needs, read on the server: its words, today, and the account's name. */
+export interface CallSetup {
+  title: string;
+  w: CallWords;
+  today: string;
+  me: CallMe | null;
+}
 
 /** The plan-finder's last screen (founder, 2026-11-28): a free full-length test in the portal, given
  *  for the time the questions took. The plan that fits is named in one quiet line, without its price;
@@ -16,7 +32,11 @@ export function RecommendationStep({
   submitting,
   parent = false,
   signedIn = false,
+  call,
 }: {
+  /** "Book a free placement call" and "See every plan" open over this page, on its landscape, instead
+   *  of leaving for another page in another land (founder, 2026-11-29). */
+  call: CallSetup;
   recommendation: Recommendation;
   /** Goes to the test, or to the plan's own next step. Signed out, the account comes first. */
   onContinue: (href: string) => void | Promise<void>;
@@ -31,6 +51,21 @@ export function RecommendationStep({
   const plan = planSummary(recommendation.planId);
   const { state, send } = useSendStudentLink(W.message);
   const sending = parent && signedIn;
+  const [sheet, setSheet] = useState<"plans" | "call" | null>(null);
+  // the private plan whose call is booked, sent along with the request
+  const [callFor, setCallFor] = useState("");
+  // what opened the pop-up, so focus goes back to it when the pop-up closes
+  const opener = useRef<HTMLElement | null>(null);
+  const shut = () => {
+    setSheet(null);
+    opener.current?.focus();
+  };
+  /** A call is booked right here; every other plan goes on its own way, as before. */
+  const go = (id: RecommendedPlanId, href: string) => {
+    if (!href.startsWith("/call")) return void onContinue(href);
+    setCallFor(id.startsWith("private") ? planSummary(id).name : "");
+    setSheet("call");
+  };
   return (
     <div className="ob-plan">
       <h1>{W.title}</h1>
@@ -70,15 +105,44 @@ export function RecommendationStep({
       ) : null}
       <p className="ob-also">
         {W.fits} <b>{plan.name}</b>.{" "}
-        <button type="button" className="ob-quiet" onClick={() => void onContinue(plan.href)}>
+        <button
+          type="button"
+          className="ob-quiet"
+          onClick={(e) => {
+            opener.current = e.currentTarget;
+            go(recommendation.planId, plan.href);
+          }}
+        >
           {plan.action}
         </button>
       </p>
       <p className="ob-ways">
-        <a className="ob-quiet" href="/pricing">
+        <button
+          type="button"
+          className="ob-quiet"
+          onClick={(e) => {
+            opener.current = e.currentTarget;
+            setSheet("plans");
+          }}
+        >
           {W.all}
-        </a>
+        </button>
       </p>
+      <EveryPlan
+        best={recommendation.planId}
+        open={sheet === "plans"}
+        onClose={() => sheet === "plans" && shut()}
+        onPick={go}
+      />
+      <Sheet open={sheet === "call"} onClose={shut} title={call.title} wide>
+        <CallForm
+          w={call.w}
+          today={call.today}
+          me={call.me}
+          plan={callFor}
+          after={{ label: W.backToPlan, onClick: shut }}
+        />
+      </Sheet>
     </div>
   );
 }

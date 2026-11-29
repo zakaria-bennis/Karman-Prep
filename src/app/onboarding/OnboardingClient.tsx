@@ -31,7 +31,7 @@ import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePic
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress, ScoreWheel } from "./_steps/Parts";
-import { RecommendationStep } from "./_steps/RecommendationStep";
+import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
 
@@ -82,7 +82,10 @@ export default function OnboardingClient({
   who = null,
   satDates,
   signedIn,
+  call,
 }: {
+  /** The free-call form's words and the account's name, for the call pop-up on the last step. */
+  call: CallSetup;
   /** Whether an account is already signed in. Signed out, the plan is shown first and the account is
    *  asked for at the end. */
   signedIn: boolean;
@@ -496,6 +499,7 @@ export default function OnboardingClient({
                   submitting={submitting}
                   parent={role === "parent"}
                   signedIn={signedIn}
+                  call={call}
                 />
               ) : null}
               {bad ? (

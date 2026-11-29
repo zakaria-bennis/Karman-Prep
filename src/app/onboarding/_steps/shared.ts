@@ -82,6 +82,8 @@ export const FINDER = {
     start: "Start my free test",
     fits: "Based on your answers, the plan that fits you the best is",
     all: "See every plan",
+    /** After a call is booked in its pop-up: back to this page. */
+    backToPlan: "Back to my plan",
     /** A parent cannot take the test: they send their student a link, which first makes the
      *  student's account and then opens the test (founder, 2026-11-28). */
     send: "Send the link to my student",
