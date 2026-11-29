@@ -231,9 +231,22 @@ export async function actionSendNote(input: z.infer<typeof noteSchema>): Promise
     .from("parent_session_notes")
     .insert({ student_user_id: booking.studentId, tutor_user_id: caller.userId, body });
   if (noteError) return { ok: false, error: "The note wasn't saved. Try again." };
-  await supa
+  // one per tutor and student (tutor_notes_one_per_student): the latest note replaces it
+  const { data: kept } = await supa
     .from("tutor_notes")
-    .insert({ tutor_user_id: caller.userId, student_user_id: booking.studentId, body });
+    .select("id")
+    .eq("tutor_user_id", caller.userId)
+    .eq("student_user_id", booking.studentId)
+    .maybeSingle();
+  if (kept)
+    await supa
+      .from("tutor_notes")
+      .update({ body, updated_at: now })
+      .eq("id", (kept as { id: string }).id);
+  else
+    await supa
+      .from("tutor_notes")
+      .insert({ tutor_user_id: caller.userId, student_user_id: booking.studentId, body });
 
   // 2. the session: the note is its status, and "next time" is what the next brief opens with
   const when = new Date(booking.start).toLocaleString("en-US", {

@@ -119,9 +119,11 @@ export function buildBrief(input: {
     for (const skill of new Set(input.answers.map((a) => a.skill)))
       if (promised.includes(skill.toLowerCase())) add(skill, "Promised last time");
   // 2. the most missed since last time
-  [...misses.entries()]
+  const missedMost = [...misses.entries()]
+    .filter(([, t]) => t.missed > 0)
+    .sort((a, b) => b[1].missed - a[1].missed || a[0].localeCompare(b[0]));
+  missedMost
     .filter(([, t]) => t.missed >= 2)
-    .sort((a, b) => b[1].missed - a[1].missed || a[0].localeCompare(b[0]))
     .forEach(([skill, t]) => add(skill, `Missed ${t.missed} of ${t.all}`));
   // 3. the last exam's costliest skill
   for (const r of input.reinforce)
@@ -132,6 +134,8 @@ export function buildBrief(input: {
       w.skill,
       w.reason === "Dropped" ? `Down to ${w.recent}% right` : `Stuck at ${w.recent}% right`
     );
+  // 5. with room left, anything missed once since last time
+  missedMost.forEach(([skill, t]) => add(skill, `Missed ${t.missed} of ${t.all}`));
 
   return {
     answered: recent.length,

@@ -255,7 +255,10 @@ export async function loadStudentView(
     notesDue:
       track === "private"
         ? past
-            .filter((p) => noteDue(p.end, p.sent, nowMs) !== null && p.status !== "no_show")
+            .filter((p) => {
+              const left = noteDue(p.end, p.sent, nowMs);
+              return left !== null && left > -7 * 86_400_000 && p.status !== "no_show";
+            })
             .map((p) => ({ id: p.id, end: p.end }))
         : [],
   };

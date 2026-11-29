@@ -26,12 +26,14 @@ for (const c of clicks) {
     .first();
   await el
     .click({ timeout: 15000 })
-    .catch((e) => errors.push(`click ${c}: ${e.message.split("\n")[0]}`));
+    .catch((e) => errors.push(`click ${c}: ${e.message.split("\n").slice(0, 12).join(" | ")}`));
   await page.waitForTimeout(3500);
 }
 const report = await page.evaluate(() => {
   const main = document.querySelector("main");
-  const text = (main?.innerText ?? "").replace(/\n{2,}/g, "\n").slice(0, 2500);
+  const text = ((main?.innerText ?? "").length > 40 ? main.innerText : document.body.innerText)
+    .replace(/\n{2,}/g, "\n")
+    .slice(0, 2500);
   const dialog = document.querySelector('[role="dialog"]');
   const off = [...document.querySelectorAll("main *")]
     .filter((el) => {

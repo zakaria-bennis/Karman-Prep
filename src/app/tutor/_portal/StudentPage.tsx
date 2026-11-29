@@ -17,7 +17,7 @@ import { actionAssign } from "./actions";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
 import { Mark } from "./marks";
-import { dateLong, dayWord, useTutor } from "./tutorData";
+import { dateLong, dayIn, useTutor } from "./tutorData";
 import { useStudentView } from "./useStudentView";
 import t from "./tutor.module.css";
 
@@ -30,7 +30,7 @@ function Brief({ v, onGo, onAssign }: { v: StudentView; onGo: Go; onAssign: () =
     <section className={t.glass} aria-labelledby="brief">
       <h2 id="brief">
         Brief
-        <small>{v.last ? `Since ${dayWord(v.last.at)}` : "Last two weeks"}</small>
+        <small>{v.last ? `Since ${dayIn(v.last.at)}` : "Last two weeks"}</small>
       </h2>
       {v.promised && (
         <p className={t.promise}>
@@ -71,7 +71,9 @@ function Brief({ v, onGo, onAssign }: { v: StudentView; onGo: Go; onAssign: () =
         </>
       ) : (
         <p className={t.mute} style={{ padding: "0 4px" }}>
-          Nothing missed since last time. The plan fills in as {v.first} practices.
+          {brief.answered === 0
+            ? `Nothing answered since last time. The plan fills in as ${v.first} practices.`
+            : "Nothing missed since last time."}
         </p>
       )}
       <div className={t.actions}>
@@ -187,8 +189,8 @@ function Notes({ v, onGo }: { v: StudentView; onGo: Go }) {
                 onClick={() => onGo({ student: v.clerkId, session: n.id, note: true })}
               >
                 <span className={t.rowText}>
-                  <b>Write the note for {dayWord(n.end)}</b>
-                  <span>{v.first}&apos;s parents are waiting for it</span>
+                  <b>Note for {v.first}&apos;s parents</b>
+                  <span>Session {dayIn(n.end)}</span>
                 </span>
                 <Chev />
               </button>
