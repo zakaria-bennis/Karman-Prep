@@ -172,3 +172,44 @@ Names in braces, like {name}, are filled in for each person. "Amira" stands for 
 - "If you want us beside you"
 - "{points} points is more than a cohort can promise. 20 hours with a tutor working one-on-one with you
   around your schedule is the best way to get you to your goal."
+
+## 6. Sale alerts (emails to you only; families never see these)
+
+Every alert ends with the buyer's name, email, phone and whether the account is a parent or a student.
+
+**A sale**
+- Subject: "SALE: {what}, {amount}, {name or email}"
+- "{what} was bought for {amount}."
+- "Paid by card or wallet. The money is in." / "Paid by bank transfer. The money has arrived."
+- Private packages only: "Call them to plan the first session."
+- What a purchase is called: "Pro, monthly", "Pro, every 3 months" (the same for Practice), "Private 20",
+  "9-week Cohort, paid in full", "9-week Cohort deposit (3 installments to follow)".
+
+**A reserved cohort seat**
+- Subject: "SALE: cohort seat, {amount}, {student}" / "SALE: cohort seat deposit, {amount}, {student}"
+- "A cohort seat was paid in full: {amount}." / "A cohort seat was reserved with the deposit of {amount}.
+  The installments follow by themselves."
+- "Place the student in a class in Admin, Cohorts."
+
+**Installments**
+- "Cohort installment {n} of 3 paid, {amount}, {name}" / "Cohort installment {n} of 3 was paid: {amount}."
+- "The Cohort plan was paused for this payment. It is back on."
+- "Cohort installment failed, {amount}, {name}" / "A cohort installment of {amount} failed. Stripe will try
+  again on {date}. Nothing changes yet."
+- "Cohort PAUSED: installment not paid, {name}" / "Stripe could not collect a cohort installment of
+  {amount} and has stopped trying." / "The Cohort plan is paused. Nothing is deleted, and it comes back on
+  by itself once the payment is made." / "Get in touch with the family."
+
+**Refunds and failed bank payments**
+- "Refund: {what}, {refunded}, {name}" / "{refunded} of {paid} was refunded for {what}."
+- "That is the whole payment, so the plan was taken back." / "That is not the whole payment, so the plan
+  was kept. Change it in Admin, Plans if you mean to."
+- "Bank payment FAILED: {what}, {amount}, {name}" / "The bank payment of {amount} for {what} failed."
+- "The plan had been on while the bank sent the money. It has been taken back." / "Nothing had been given
+  yet, so nothing was taken back."
+
+## 7. Plan-finder pop-ups
+
+- "Every plan" (heading) / "Fits you best" / "Close"
+- "Back to my plan" (after a call is booked in the pop-up)
+- The call pop-up's heading is the call page's "Schedule a free call."
