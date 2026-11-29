@@ -14,6 +14,7 @@ import {
   recommendPlan,
   type RecommendedPlanId,
 } from "@/lib/onboarding/recommend-plan";
+import { ExamReach } from "./ExamReach";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
 
@@ -26,6 +27,9 @@ export interface ExamStudent {
   /** On the Free plan: their practice is the 100 free questions, and a plan is offered. */
   free: boolean;
 }
+
+/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
 const PLANS: RecommendedPlanId[] = ["practice", "pro", "cohort", "private-10", "private-20"];
 const skillHref = (id: string) => `/dashboard/student?page=library&skill=${encodeURIComponent(id)}`;
@@ -74,7 +78,11 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
                 <ul className={s.steps}>
                   {weak.map((skill) => (
                     <li key={skill.skillId}>
-                      <Link className={s.step} href={skillHref(skill.skillId)}>
+                      <Link
+                        className={s.step}
+                        data-sev={severity(skill.points / (weak[0]?.points || 1))}
+                        href={skillHref(skill.skillId)}
+                      >
                         <span className={s.stepName}>{skill.name}</span>
                         <span className={s.windowNote}>{skill.points} points</span>
                         <span className={s.stepGo}>Reinforce</span>
@@ -90,7 +98,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
                 <p>The domains where the most questions ran too slow.</p>
                 <ul className={e.slow}>
                   {slow.map((d) => (
-                    <li key={d.name}>
+                    <li key={d.name} data-sev={severity(d.slow / d.total + 0.4)}>
                       <span>{d.name}</span>
                       <span className={e.meter} aria-hidden="true">
                         <i style={{ width: `${(d.slow / d.total) * 100}%` }} />
@@ -149,6 +157,8 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
           </ol>
         </div>
       </div>
+
+      <ExamReach total={result.total} />
 
       {student.free && (
         <div className={`${e.offer} ${s.rise}`}>

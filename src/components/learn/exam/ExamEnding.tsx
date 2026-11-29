@@ -109,14 +109,14 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
         <strong>{name}</strong>
         <span className={s.sectionScore}>{data.score}</span>
       </div>
-      <div className={s.bar} aria-hidden="true">
+      <div className={`${s.bar} ${e.pop}`} aria-hidden="true">
         <i style={{ width: `${((data.score - 200) / 600) * 100}%` }} />
       </div>
       <ul className={s.domains}>
         {data.domains.map((d) => (
           <li key={d.id} className={s.domain}>
             <span>{d.name}</span>
-            <span>
+            <span data-sev={d.right / d.total >= 0.75 ? "good" : severity(1.3 - d.right / d.total)}>
               {d.right} of {d.total}
             </span>
           </li>
@@ -125,6 +125,9 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
     </div>
   );
 }
+
+/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
 /** The domain answered best, to open on what went well. Null when nothing went well enough to say. */
 function strongest(result: ExamResult) {
@@ -148,6 +151,10 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
         <i />
         <i />
         <i />
+        <b />
+        <b />
+        <b />
+        <b />
       </div>
       <div className={e.top}>
         <div className={e.mine}>
@@ -192,6 +199,7 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
                 <li key={skill.skillId}>
                   <Link
                     className={s.step}
+                    data-sev={severity(skill.points / (result.reinforce[0]?.points || 1))}
                     href={`/dashboard/student?page=library&skill=${encodeURIComponent(skill.skillId)}`}
                   >
                     <span className={s.stepName}>{skill.name}</span>
@@ -214,7 +222,7 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
 
       <div className={s.sections}>
         <Section name="Reading and Writing" data={result.reading} delay={REVEAL_MS + 200} />
-        <Section name="Math" data={result.math} delay={REVEAL_MS + 400} />
+        <Section name="Math" data={result.math} delay={REVEAL_MS + 200} />
       </div>
 
       <Pace result={result} />

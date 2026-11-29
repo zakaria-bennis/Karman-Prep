@@ -8,11 +8,13 @@
   isolation: isolate;
   overflow: hidden;
   background:
+    radial-gradient(120% 60% at 12% 0%, rgb(150 92 255 / 0.5), transparent 60%),
+    radial-gradient(90% 50% at 100% 38%, rgb(214 92 255 / 0.34), transparent 65%),
     linear-gradient(
-      155deg,
-      rgb(74 86 214 / 0.34),
-      rgb(132 78 206 / 0.3) 55%,
-      rgb(58 48 150 / 0.36)
+      160deg,
+      rgb(92 58 240 / 0.52),
+      rgb(140 60 232 / 0.46) 50%,
+      rgb(64 36 190 / 0.56)
     ),
     var(--pane);
 }
@@ -24,16 +26,59 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  filter: blur(26px);
-  opacity: 0.5;
+  filter: blur(16px);
+  opacity: 0.85;
   pointer-events: none;
+}
+/* whispers: long thin streaks of the same gold that cross the glass slowly */
+.gold b {
+  position: absolute;
+  left: -30%;
+  width: 46%;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 210 63 / 0.75),
+    rgb(255 236 150 / 0.9),
+    transparent
+  );
+  animation: whisper 19s linear infinite;
+}
+.gold b:nth-of-type(1) {
+  top: 12%;
+  rotate: -8deg;
+}
+.gold b:nth-of-type(2) {
+  top: 44%;
+  rotate: 6deg;
+  animation-duration: 27s;
+  animation-delay: -9s;
+}
+.gold b:nth-of-type(3) {
+  top: 71%;
+  rotate: -4deg;
+  animation-duration: 23s;
+  animation-delay: -15s;
+}
+.gold b:nth-of-type(4) {
+  top: 90%;
+  rotate: 9deg;
+  animation-duration: 31s;
+  animation-delay: -4s;
+}
+@keyframes whisper {
+  to {
+    transform: translateX(330%);
+  }
 }
 .gold i {
   position: absolute;
   width: 14%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, #ffd76a 0%, rgb(243 201 75 / 0.5) 45%, transparent 70%);
+  background: radial-gradient(circle, #ffe37a 0%, rgb(255 210 63 / 0.7) 40%, transparent 70%);
   animation: swim 26s ease-in-out infinite alternate;
 }
 .gold i:nth-child(1) {
@@ -93,8 +138,10 @@
 /* the score at the top left, the skills to reinforce at the top right */
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 28px;
+  /* the same two columns and gap as the section cards and the next-step cards under it, so every
+     card's edges line up down the page */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   align-items: start;
 }
 .mine {
@@ -115,8 +162,10 @@
   margin-top: 10px;
   padding: 12px 16px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--right) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--right) 40%, transparent);
+  background: linear-gradient(120deg, rgb(64 214 140 / 0.34), rgb(64 214 140 / 0.14));
+  box-shadow:
+    inset 0 0 0 1.5px rgb(110 236 170 / 0.75),
+    0 0 30px -12px rgb(64 214 140 / 0.7);
 }
 .mine .good b {
   color: var(--right);
@@ -174,16 +223,53 @@
 .meter {
   grid-column: 1 / -1;
   grid-row: 2;
-  height: 8px;
-  border-radius: 4px;
+  height: 10px;
+  border-radius: 5px;
   background: color-mix(in srgb, var(--ink) 12%, transparent);
-  overflow: hidden;
 }
 .meter i {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: #f3c94b;
+  background: var(--sev, #ffb23f);
+  box-shadow: 0 0 14px var(--sev, #ffb23f);
+}
+
+/* severity: how badly a skill or a domain went, as a tint on its row (founder, 2026-11-28) */
+.special [data-sev="high"] {
+  --sev: #ff6b6b;
+}
+.special [data-sev="mid"] {
+  --sev: #ff9f43;
+}
+.special [data-sev="low"] {
+  --sev: #ffd23f;
+}
+.special [data-sev="good"] {
+  --sev: #5fe3a1;
+}
+.special a[data-sev] {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--sev) 30%, transparent),
+    color-mix(in srgb, var(--sev) 8%, transparent)
+  );
+  box-shadow: inset 3px 0 0 var(--sev);
+}
+.special span[data-sev] {
+  color: var(--sev);
+  font-weight: 800;
+}
+/* the bars pop: taller, brighter, with their own glow */
+.special .pop {
+  height: 12px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.14);
+}
+.special .pop i {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #7cf0c0, #5fe3a1 60%, #ffe37a);
+  box-shadow: 0 0 18px rgb(110 236 170 / 0.8);
 }
 
 /* the goal, said by the fox */
@@ -238,7 +324,8 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 20px;
-  background: linear-gradient(90deg, #8fb0ff, #f3c94b);
+  background: linear-gradient(90deg, #9d8bff, #ffd23f);
+  box-shadow: 0 0 24px rgb(255 210 63 / 0.7);
   animation: grow 1.6s var(--out) both;
 }
 @keyframes grow {
@@ -385,6 +472,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gold i,
+  .gold b,
   .fox,
   .road i,
   .todo li {
