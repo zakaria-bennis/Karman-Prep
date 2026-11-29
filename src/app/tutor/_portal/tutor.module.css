@@ -1454,8 +1454,8 @@ a.row:active {
 }
 
 /* ---- the status page ---- */
-.statusText {
-  min-height: 340px;
+.field .statusText {
+  min-height: 420px;
   font: 400 14px/1.55 var(--font-sans);
 }
 

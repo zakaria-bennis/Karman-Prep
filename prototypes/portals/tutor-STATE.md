@@ -25,3 +25,9 @@ Everything in `tutor-REPORT.md`, "Built and working". Merged with `origin/claude
 ## Left
 
 See `tutor-REPORT.md`, section "Next".
+
+## Round two (2026-11-30 morning)
+
+Done and pushed: even grid on every desktop page, the brief as tiles, statuses with four ways to
+send, homework from the session, Zoom Start and Join, notetaker intake, account links behind
+configuration checks. Migration 20261130300200 (local only). See tutor-REPORT.md, "Round two".

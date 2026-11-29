@@ -51,6 +51,13 @@ baked in, his own Zoom, his notetaker. What changed, in his order:
    same path as `src/lib/score-reports/check.ts`); the rewrite is thrown away if it breaks the
    format.
 
+### Screenshots (round two)
+
+`prototypes/shots/tutor-2026-11-30/r2-*.jpg`: Today, the brief, the status page and session mode
+with Start on Zoom, each on desktop and phone; the class's Plan and Account's Zoom, email and notes
+on desktop. Checked at full size; fixed after looking: squashed exam bars, a half-empty session
+page, a short status box, thin right-hand tiles on Today.
+
 ### What is stored, and who sees it
 
 - `session_transcripts`: the transcript or notes as text, with the session, tutor and student.
