@@ -1,0 +1,20 @@
+{"id":"721ab361-857e-4531-8b53-bb19e57d8c57","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Deciding step is judging whether an angle plus one side ratio proves similarity (the angle is not between the sides in I)."}
+{"id":"5a1f1d21-c1bd-4d4f-992e-02f5a0eb1bff","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Work back from a cylinder's volume to its radius."}
+{"id":"2a6f5621-8cf3-41a9-93e6-0139b2cce00e","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"Deciding step is similar triangles ABC and AED to get DE, after a routine Pythagorean step for BC."}
+{"id":"5a1494fc-5b6e-47b2-a78d-534729493ec7","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"BC/BD equals AC/AB by similar triangles formed by the altitude; no Pythagorean step is needed."}
+{"id":"508496f1-ab6f-4167-a73e-e0b8bde93e6a","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"Uses sin R = cos(90 - R) = cos S for complementary angles."}
+{"id":"7d04f107-12bb-49e9-8a8a-eeb3b99f12d1","skill":"m-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Deciding step is matching corresponding sides of similar figures using the scale factor."}
+{"id":"5d83cc04-32b1-45fe-803f-36046c251e5e","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Area of a square scaled by a side ratio (side 5 times 9, squared)."}
+{"id":"ebb7556e-06ce-44db-ad01-79d6030e2e71","skill":"m-circle-equations","confidence":"medium","runner_up":"m-right-triangles","reason":"Radius is the distance from the given center to a point on the circle in the xy-plane, a Pythagorean computation."}
+{"id":"6f2343ca-4a9d-4c2f-8d9f-c5785edb8918","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Area scales by the square of the side scale factor (1,575 / 225)."}
+{"id":"f7cc2471-1361-40cd-aae7-81b86b45d3d2","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Work back from a cylinder's volume to its height."}
+{"id":"f769fb59-799b-4b5b-aa0f-c1f9e0eb5419","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Parallel lines with a transversal give y = 180 - 61, then solve for x."}
+{"id":"269efbfa-1747-55e4-ad6b-eb8a0809867b","skill":"m-circles","confidence":"high","runner_up":null,"reason":"Arc length from a central angle in degrees gives the circumference (20/360 of it)."}
+{"id":"f6265577-d6d9-42b3-aaf4-2e0cd8520197","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"BC/BD equals AC/AB by similar triangles formed by the altitude to the hypotenuse."}
+{"id":"bbf36ede-45df-40ca-9d95-8b2b38ae55d0","skill":"m-right-triangles","confidence":"medium","runner_up":"m-triangles","reason":"Deciding step is the 30-60-90 pattern: height is side times sqrt3 over 2."}
+{"id":"1d27a753-2443-49e0-96b1-401f563aa217","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Similar triangles: the perimeter ratio 3 is the scale factor for the corresponding side."}
+{"id":"78924c7a-4a25-46bc-a717-dda18647a8de","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Segments cut proportionally imply VW is parallel to XZ, so similar triangles give k = 35/65 related ratio."}
+{"id":"e6802eab-5887-4053-b26f-108016ffa45f","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the center straight from the standard-form circle equation."}
+{"id":"44433248-26d3-47cb-913f-91284a09a4da","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Whole-circle areas: 64 pi plus 144 pi."}
+{"id":"fbcf9d67-c6f6-4e72-96ce-0e19b1adce13","skill":"m-circles","confidence":"high","runner_up":null,"reason":"Arc measure equals its central angle."}
+{"id":"dcb5c3d0-1a04-4233-90f5-8eba44e695a4","skill":"m-circle-equations","confidence":"medium","runner_up":"m-circles","reason":"Deciding step is reading center and radius from each equation and checking that the distance to x = 6 equals the radius (tangent)."}

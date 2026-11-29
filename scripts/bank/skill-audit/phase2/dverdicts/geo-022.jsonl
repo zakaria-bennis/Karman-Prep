@@ -1,0 +1,20 @@
+{"id":"55c74409-f11c-4d7c-ac20-f8fffddd8e02","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Congruent triangles with angle sum 180 and corresponding angles decide it."}
+{"id":"9f42e827-6a99-4769-b2bf-d61cd3d98523","skill":"m-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Scale factor between similar triangles gives the matching side length."}
+{"id":"69fe4006-9ba6-4201-9ce0-211d2f4ca7a8","skill":"m-triangles","confidence":"medium","runner_up":"m-right-triangles","reason":"Recognizing ABC similar to ADE and scaling decides; the Pythagorean step for BC is routine."}
+{"id":"bf1193cd-1a37-412d-ab74-ad0611600d08","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Cosine as adjacent over hypotenuse gives the side."}
+{"id":"9c0d3e78-8019-4b52-8fd8-c7695ad266a9","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-triangles","reason":"Tangent of Z found via the altitude and similar right triangles, with a tan ratio asked."}
+{"id":"c4889444-e905-4627-96f0-fc011e06f769","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Direct rectangle area."}
+{"id":"f5e95449-7566-4869-be9c-de588ff74a88","skill":"m-volume-and-surface-area","confidence":"high","runner_up":"m-ratios-and-proportions","reason":"Scaling surface area to volume of similar solids decides it."}
+{"id":"f7525317-1208-455d-bf72-dc1b1928c5b6","skill":"m-right-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Pythagorean theorem on the diagonal finds the other side before the perimeter."}
+{"id":"a12300c5-1fad-406d-9d66-d194e04072fc","skill":"m-right-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Pythagorean theorem on the diagonal finds the other side before the perimeter."}
+{"id":"2c679bb6-a4ad-45a5-a9a8-7eb5541c83c7","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum of 180 degrees."}
+{"id":"af2f65f7-3fed-5bd7-8950-5732154adbd0","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-triangles","reason":"Perimeter of a triangle used to work back to a missing side."}
+{"id":"25e9e712-17fe-494f-a3cb-4e8d193babf8","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read radius squared from the equation and write the new one."}
+{"id":"af414758-5f81-4b7e-9812-4f545f441248","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-triangles","reason":"Sine is preserved in similar right triangles."}
+{"id":"7e03cf6b-5b4a-48ae-b0ea-ae95b47bcc20","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Test a point in the circle equation to find the constant."}
+{"id":"28e97f7a-e4fe-40b5-a9de-e895d935f817","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Two equal angles (AA) establish similarity."}
+{"id":"cbc5f154-17cf-4ede-b75c-3685edda7dfb","skill":"m-triangles","confidence":"high","runner_up":"m-lines-and-angles","reason":"Parallel lines make triangles RLM and RQP similar, so side ratios decide."}
+{"id":"2af50708-a477-4813-8df0-3715b25e3dee","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the radius from the circle equation."}
+{"id":"54316863-9744-44ce-8978-ec51e8338616","skill":"m-area-and-perimeter","confidence":"high","runner_up":"m-equations-from-words","reason":"Find the rectangle's length then its area."}
+{"id":"2b6c7c40-001c-4f55-baf7-1d5cfcb99f57","skill":"m-triangles","confidence":"high","runner_up":"m-lines-and-angles","reason":"Choosing the extra fact for a congruence criterion (ASA) on triangles."}
+{"id":"344767ac-ffa1-46df-a57d-bf8eb4d3ff85","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read center and radius, find the x-axis point, write the new circle equation."}
