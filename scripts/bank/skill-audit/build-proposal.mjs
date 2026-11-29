@@ -55,6 +55,14 @@ for (const q of qs) {
     problems.push(`no verdict for ${q.id}`);
     continue;
   }
+  // "outside": the domain card had no fitting skill; the blind second read (whole-section card) names
+  // the skill, and the move is held unless the orchestrator confirms it.
+  if (v.proposed === "outside") {
+    const s = second.get(q.id);
+    v.outside = true;
+    v.proposed = s?.skill ?? q.current_skill;
+    v.reason = `First reader: no skill in its domain fits (${v.reason}); second read chose this.`;
+  }
   if (!ids72.includes(v.proposed)) problems.push(`bad skill ${v.proposed} for ${q.id}`);
   verdict.push({ q, ...v });
 }
@@ -75,7 +83,8 @@ for (const v of verdict) {
   if (proposed === v.q.current_skill) continue;
   const s = second.get(v.q.id);
   if (!s && !d) problems.push(`move without a second read: ${v.q.id}`);
-  const secondAgreed = s ? s.skill === proposed : null;
+  // An "outside" move takes its skill from the second read, so agreement means nothing there.
+  const secondAgreed = s && !v.outside ? s.skill === proposed : null;
   const confirmed =
     d?.decision === "apply" || d?.decision === "retarget" || v.source.includes("orchestrator");
   const row = {
@@ -89,6 +98,7 @@ for (const v of verdict) {
     second_read_skill: s?.skill ?? null,
     second_read_agreed: secondAgreed,
     orchestrator_confirmed: confirmed,
+    ...(v.outside ? { first_reader_outside: true } : {}),
     ...(d?.note ? { orchestrator_note: d.note } : {}),
   };
   const ok =
@@ -153,4 +163,4 @@ writeFileSync(
   ) + "\n"
 );
 console.log(JSON.stringify(summary, null, 1));
-if (problems.length) console.error(problems.slice(0, 20).join("\n"));
+if (problems.length) console.error(problems.join("\n"));

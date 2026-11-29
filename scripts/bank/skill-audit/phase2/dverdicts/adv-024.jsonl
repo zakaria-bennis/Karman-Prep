@@ -1,0 +1,20 @@
+{"id":"30db703d-86a2-46f7-893f-00289d6c4937","skill":"m-exponential-functions","confidence":"medium","runner_up":"m-exponents-and-radicals","reason":"Deciding step is solving 4^x = 64 in an exponential f(x) = 4^x + 2 by matching bases."}
+{"id":"dcd9b26f-cd33-4b0c-a029-6e17789c7c58","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Product of the solutions of a quadratic equals c/a = rs/56."}
+{"id":"13df62fc-4316-4a8b-bca0-f37b423286d3","skill":"m-exponential-functions","confidence":"high","runner_up":null,"reason":"Choose the a*b^(w-h) exponential model that passes through the given point (1.5, 0.69)."}
+{"id":"b7ac86fb-a38e-403d-9457-785cb94fda5e","skill":"m-rational-expressions","confidence":"high","runner_up":"m-expanding-and-factoring","reason":"Simplify a fraction with variable (k+5) in the denominator by canceling the common factor."}
+{"id":"6b62f0dc-045f-4e3b-a7cc-d2d3fe44dccb","skill":"m-expanding-and-factoring","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Deciding step is factoring by grouping into (x+b)(9x-2a-1)=0, then substituting x=42."}
+{"id":"c335d4f7-55a6-4ca2-b939-5a20849cfb12","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out the GCF 10 from the polynomial."}
+{"id":"3d824fbb-2814-458f-9b04-4e36a9b9478a","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Expand to x^2+9x-13=0 and use the quadratic formula."}
+{"id":"57ce6416-7244-489d-a22e-15ab5ce91781","skill":"m-functions-and-transformations","confidence":"medium","runner_up":"m-graphs-of-quadratics","reason":"Evaluate a nonlinear function f(x)=5x^2 at 6 with function notation."}
+{"id":"e4998f84-9b86-43c8-8d6f-44880ac77b8c","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Use the quadratic formula's discriminant (121+12c=433) to find c."}
+{"id":"ce9dd013-6fa6-41e9-a1b3-4035dd2e8a8f","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Sum of the solutions of a quadratic equals -b/a = 30."}
+{"id":"8cace0e9-3ad2-5a34-871f-9c0f8b7e214b","skill":"m-radical-and-rational-equations","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Square the radical equation and use extraneous-solution/one-solution condition to find k."}
+{"id":"7c371907-362b-4088-ad8f-9dd3d60cfe87","skill":"m-solving-quadratics","confidence":"medium","runner_up":"m-equations-from-words","reason":"Setup x(x-1)=272 is routine; deciding step is solving the quadratic by factoring."}
+{"id":"5e6403df-2865-4707-9a60-235e8858a7bd","skill":"m-polynomials","confidence":"high","runner_up":null,"reason":"Degree-3 factored polynomial; h(0)=56ars compared to 56rs depends on unknown a."}
+{"id":"f89036dd-fa56-54c9-afd5-aef11d540bb6","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Use the sign pattern of f to place the zeros a and b around 35 on the parabola's graph."}
+{"id":"779dccef-d15d-4af3-ac73-08dcd8f2b455","skill":"m-solving-quadratics","confidence":"high","runner_up":null,"reason":"Solve by completing the square/formula and match to h - (1/2)sqrt(k)."}
+{"id":"32f5f963-2afb-4a73-bcf6-d3b9cb33b001","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Find which quadratic expression factors with (x+26y)."}
+{"id":"e09d0179-591e-4691-a461-ba6964692d77","skill":"m-nonlinear-systems","confidence":"high","runner_up":null,"reason":"Line and parabola system; substitute u=x-1 and solve the intersection."}
+{"id":"b366b6c0-aec2-4012-9099-524c611832d0","skill":"m-graphs-of-quadratics","confidence":"medium","runner_up":"m-solving-quadratics","reason":"Quadratic height model in context; find when height is zero."}
+{"id":"53d2a782-8216-4855-af28-d21a6ffcadb2","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out the GCF v^3 from the polynomial."}
+{"id":"1321fa80-dd14-485b-b091-dec7947ddc2e","skill":"m-expanding-and-factoring","confidence":"high","runner_up":null,"reason":"Factor out 16(x+12) then difference of squares to find a factor."}
