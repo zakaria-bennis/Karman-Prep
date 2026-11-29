@@ -15,7 +15,7 @@ import s from "./exam.module.css";
 import e from "./ending.module.css";
 
 // the number climbs for this long, and lands hard; the cards come in under it meanwhile
-const REVEAL_MS = 1700;
+const REVEAL_MS = 2600;
 
 /** The score flicks upward from 400, faster as it goes, and stops dead on the real number
  *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. */
