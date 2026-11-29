@@ -48,6 +48,35 @@ export default async function TodayPage() {
       if (!people.has(st.userId))
         people.set(st.userId, { ...st, classId: v.cls.id, className: v.cls.name });
   const all = [...people.values()];
+  // classes made, nobody in them yet: the one job is getting students in
+  if (!all.length)
+    return (
+      <div className={s.page}>
+        <Head title="Today" />
+        <section className={`${s.glass} ${s.roomy}`}>
+          <Empty art="people" title="Fill your classes">
+            Put a class&apos;s code on the board. Students sign in, type it, and they&apos;re in
+            with a Practice plan of their own.
+          </Empty>
+          <ul className={s.rows}>
+            {views.map((v) => (
+              <li key={v.cls.id}>
+                <Link href={`/school/board/${v.cls.id}`} className={`${s.row} ${s.plain}`}>
+                  <span className={s.rowText}>
+                    <b>{v.cls.name}</b>
+                    <small>Show code {v.cls.joinCode} on the board</small>
+                  </span>
+                  <span className={s.rowEnd}>
+                    {v.cls.joinCode}
+                    <Chevron />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    );
   const practiced = all.filter((p) => p.week.answered > 0).length;
   const questions = all.reduce((n, p) => n + p.week.answered, 0);
   const right = all.reduce((n, p) => n + p.week.right, 0);

@@ -86,9 +86,14 @@ SELECT pg_temp.seed_week('dev_seed_school_student_2', 'ma-skill-linear-functions
 -- Hannah: a little
 SELECT pg_temp.seed_week('dev_seed_school_student_3', 'rw-skill-transitions', 'TTFTTFTT', 2);
 
+-- the finished sitting borrows a real result's full shape (the student portal reads every part of it)
+-- with its own total; skipped when no real result exists to borrow
 INSERT INTO public.exam_sittings (student_id, form, time_zone, opened_by, started_at, plan, completed_at, result)
-VALUES
-  ('dev_seed_school_student_1', 1, 'America/Chicago', 'window', now() - interval '1 day 3 hours',
-   '{"seed": "school-portal"}', now() - interval '1 day', '{"total": 1180, "seed": "school-portal"}'),
-  ('dev_seed_school_student_3', 1, 'America/Chicago', 'window', now() - interval '40 minutes',
-   '{"seed": "school-portal"}', NULL, NULL);
+SELECT 'dev_seed_school_student_1', 1, 'America/Chicago', 'window', now() - interval '1 day 3 hours',
+  '{"seed": "school-portal"}', now() - interval '1 day',
+  r.result || '{"total": 1180, "seed": "school-portal"}'::jsonb
+FROM (SELECT result FROM public.exam_sittings
+      WHERE result ? 'math' AND coalesce(plan ->> 'seed', '') <> 'school-portal' LIMIT 1) r;
+INSERT INTO public.exam_sittings (student_id, form, time_zone, opened_by, started_at, plan)
+VALUES ('dev_seed_school_student_3', 1, 'America/Chicago', 'window', now() - interval '40 minutes',
+  '{"seed": "school-portal"}');

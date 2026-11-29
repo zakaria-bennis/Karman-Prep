@@ -271,7 +271,7 @@ export default function AssignSheet({
 
       <div className={a.foot}>
         <button type="button" className={s.go} disabled={!ready || pending} onClick={submit}>
-          {pending ? "Assigning" : "Assign"}
+          {pending ? "Assigning" : to.length ? "Assign" : "Pick a class"}
         </button>
       </div>
     </Sheet>
