@@ -444,7 +444,7 @@ export const BROUGHT: Shared[] = [
     flagged: true,
   },
   {
-    skill: "Key details",
+    skill: "Supporting details",
     section: "Reading and Writing",
     from: "Skill set, Nov 12",
     prompt:

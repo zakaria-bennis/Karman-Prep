@@ -5,6 +5,8 @@ export const ROUTES = {
   home: "/",
   program: "/program",
   private: "/private-tutoring",
+  /** Pick a private package: book a free call, or buy it without one. */
+  privateStart: "/private-tutoring/start",
   /** Reserve and pay for a cohort seat. */
   reserve: "/reserve",
   /** A signed-in visitor's own portal: /portal sends each kind of account (student, parent, tutor,
@@ -24,7 +26,7 @@ export const ROUTES = {
   signIn: "/auth/sign-in",
   signUp: "/auth/sign-up",
   billing: "/billing",
-  /** A plan button: sign-up if needed, then straight to Stripe Checkout. */
+  /** A plan button: sign-up if needed, then straight to the payment page. */
   checkout: "/checkout/start",
 } as const;
 

@@ -29,7 +29,7 @@ const SECTIONS = [
         subtitle: "Account information",
         items: [
           "Name and email address (provided at sign-up)",
-          "Password (stored securely and hashed by Clerk — never visible to Karman)",
+          "Password (stored securely and hashed by Clerk, never visible to Karman)",
           "Role (student, parent, or tutor)",
           "SAT test date (optional, provided during onboarding)",
         ],
@@ -80,7 +80,7 @@ const SECTIONS = [
       "Personalize your diagnostic results and study path",
       "Deliver and schedule tutoring sessions",
       "Send transactional emails (receipts, reminders, progress reports)",
-      "Send marketing emails (only if you opted in — unsubscribe at any time)",
+      "Send marketing emails (only if you opted in; unsubscribe at any time)",
       "Process payments and manage your subscription via Stripe",
       "Monitor platform performance and fix technical issues",
       "Analyze how the platform is used to improve it for all students, including the algorithms that choose questions and pace timed practice",
@@ -97,28 +97,28 @@ const SECTIONS = [
     table: [
       {
         service: "Clerk",
-        purpose: "Authentication — handles sign-in, sign-up, and password security",
+        purpose: "Authentication: handles sign-in, sign-up, and password security",
         link: "https://clerk.com/privacy",
       },
       {
         service: "Stripe",
-        purpose: "Payments — processes all subscription billing and payouts",
+        purpose: "Payments: processes all subscription billing and payouts",
         link: "https://stripe.com/privacy",
       },
       {
         service: "Supabase",
         purpose:
-          "Database — stores account data, progress, and diagnostic results on encrypted servers",
+          "Database: stores account data, progress, and diagnostic results on encrypted servers",
         link: "https://supabase.com/privacy",
       },
       {
         service: "Resend",
-        purpose: "Email delivery — sends transactional and marketing emails",
+        purpose: "Email delivery: sends transactional and marketing emails",
         link: "https://resend.com/legal/privacy-policy",
       },
       {
         service: "Sentry",
-        purpose: "Error monitoring — captures anonymized crash reports to fix platform bugs",
+        purpose: "Error monitoring: captures anonymized crash reports to fix platform bugs",
         link: "https://sentry.io/privacy/",
       },
     ],
@@ -143,8 +143,8 @@ const SECTIONS = [
       "After cancellation, your data is retained for 90 days to allow reactivation, then deleted.",
       "Payment records are retained for 7 years as required by financial regulations.",
       "Raw usage records (pages, time and buttons) are deleted after 13 months.",
-      "Our records of families and schools are kept while you are a customer or in touch with us, and deleted within [Founder to confirm: number of months] after you ask us to or after our last contact.",
-      "You may request earlier deletion at any time — see Your Rights below.",
+      "Our records of families and schools are kept while you are a customer or in touch with us.",
+      "You may request earlier deletion at any time. See Your Rights below.",
     ],
   },
   {
@@ -163,7 +163,7 @@ const SECTIONS = [
   {
     id: "children",
     title: "8. Children's Privacy",
-    content: `The Karman platform is designed for students age 13 and older. We do not knowingly collect personal information from children under 13. If a parent or guardian believes their child under 13 has created an account, please contact us at privacy@karmanprep.com and we will promptly delete the account. For students between 13–17, we encourage parental involvement and offer parent dashboard accounts.`,
+    content: `The Karman platform is designed for students age 13 and older. We do not knowingly collect personal information from children under 13. If a parent or guardian believes their child under 13 has created an account, please contact us at privacy@karmanprep.com and we will promptly delete the account. For students between 13 and 17, we encourage parental involvement and offer parent dashboard accounts.`,
   },
   {
     id: "security",
@@ -189,7 +189,7 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         intro={
           <p>
-            Updated November 2026 · Questions:{" "}
+            Updated November 2026. Questions:{" "}
             <a href="mailto:privacy@karmanprep.com">privacy@karmanprep.com</a>
           </p>
         }

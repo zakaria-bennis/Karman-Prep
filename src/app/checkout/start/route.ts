@@ -48,7 +48,13 @@ export async function GET(req: NextRequest) {
   try {
     const result = await startCheckout(userId, input);
     // Stripe's page, or our own payment page (a path on this site)
-    if (result.ok) return NextResponse.redirect(new URL(result.url, origin), 303);
+    if (result.ok) {
+      const to = new URL(result.url, origin);
+      // back from a bank payment that failed: the new payment page says so (checkout/pay)
+      if (searchParams.get("retry") === "bank" && to.origin === origin)
+        to.searchParams.set("retry", "bank");
+      return NextResponse.redirect(to, 303);
+    }
     console.warn(`[checkout/start] ${result.status}: ${result.error}`);
     if (result.redirect) return NextResponse.redirect(new URL(result.redirect, origin), 303);
   } catch (error) {

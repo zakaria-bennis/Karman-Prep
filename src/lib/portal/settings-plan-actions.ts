@@ -13,7 +13,9 @@ import {
   testerSwitchOn,
   type TesterPlanId,
 } from "@/lib/plans";
-import { ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
+import { mayUseTesterSwitch } from "@/lib/plans/tester";
+import { PREVIEW, portalDb, viewedStudent, type Failure } from "./own-student";
+import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { isDevAuthBypassActive, safeAuth } from "@/lib/auth/dev-auth";
 import type { PlanState } from "./settings-rules";
 import { emptySchema } from "./settings-schemas";
@@ -46,7 +48,8 @@ export async function actionPlanState(
       status: source?.kind === "subscription" ? (rows[0]?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),
-      testing: testerSwitchOn(),
+      // the switch shows only to staff and stand-in accounts (tester.ts)
+      testing: testerSwitchOn() && mayUseTesterSwitch(who.student.role, who.student.clerkId),
       testAccount: isDevAuthBypassActive() ? ((await safeAuth()).userId ?? null) : undefined,
       testAccounts: isDevAuthBypassActive()
         ? await (await import("@/lib/auth/test-accounts-list")).testAccounts()
@@ -59,8 +62,9 @@ export async function actionPlanState(
 }
 
 /*
- * The testing switch (founder, 2026-11-23): while the site lock is on, a signed-in student picks any
- * of the five plans and has it at once, on the server too. The choice is saved with their account
+ * The testing switch (founder, 2026-11-23): while the site lock is on, staff and stand-in accounts
+ * pick any of the five plans and have it at once, on the server too (since 2026-11-28 nobody else:
+ * an account that bought nothing gets the Free portal; tester.ts). The choice is saved with their account
  * (src/lib/plans/tester.ts). Stripe is never called. With the lock off it is refused.
  */
 export async function actionSetTesterPlan(
@@ -69,10 +73,20 @@ export async function actionSetTesterPlan(
   const parsed = testerPlanInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Pick one of the five plans." };
   if (!testerSwitchOn()) return { ok: false, error: "The testing switch is off." };
-  const who = await ownStudent();
-  if (!who.ok) return who;
+  // the signed-in account itself (an admin is not a student account, so ownStudent would refuse it)
+  const { userId } = await safeAuth();
+  if (!userId) return { ok: false, error: "Sign in again to make changes." };
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
+  if (isImpersonating) return { ok: false, error: PREVIEW };
+  const { data: me } = await portalDb()
+    .from("users")
+    .select("role")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  if (!mayUseTesterSwitch((me as { role: string | null } | null)?.role ?? null, clerkId))
+    return { ok: false, error: "The testing switch is for Karman staff." };
   try {
-    const plan = await setTesterPlan(who.student.clerkId, parsed.data);
+    const plan = await setTesterPlan(clerkId, parsed.data);
     return { ok: true, planId: plan.planId as TesterPlanId };
   } catch (e) {
     if (e instanceof TesterSwitchOffError)

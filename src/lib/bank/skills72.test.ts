@@ -14,8 +14,8 @@ describe("bank 72-skill tags", () => {
       { skill_id: "rw-main-idea", questions: 7 },
       { skill_id: "m-bogus", questions: 99 },
     ]);
-    expect(counts.get("Circles")).toBe(120);
-    expect(counts.get("Main idea")).toBe(7);
+    expect(counts.get("Circle theorems")).toBe(120);
+    expect(counts.get("Central ideas")).toBe(7);
     expect(counts.size).toBe(2);
   });
 

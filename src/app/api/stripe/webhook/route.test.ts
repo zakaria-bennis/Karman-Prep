@@ -9,6 +9,13 @@ const m = vi.hoisted(() => ({
   welcome: vi.fn(),
   grant: vi.fn(),
   hours: vi.fn(),
+  billing: {
+    alertCheckoutSale: vi.fn(),
+    onBankPaymentFailed: vi.fn(),
+    onInstallmentInvoice: vi.fn(),
+    onRefund: vi.fn(),
+    onSchoolSubscription: vi.fn(async () => false),
+  },
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -22,6 +29,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
+vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     if (m.clientError) throw new Error("Synthetic client failure");
@@ -255,4 +263,36 @@ it("rejects an invalid signature before persistence", async () => {
   );
   expect(res.status).toBe(400);
   expect(m.writes).not.toHaveBeenCalled();
+});
+
+it("tells the founder of a paid plan, a package or a cohort seat, by card or from a bank", async () => {
+  setEvent("checkout.session.completed", session({ mode: "subscription" }));
+  await POST(request());
+  setEvent("checkout.session.async_payment_succeeded", session());
+  await POST(request());
+  expect(m.billing.alertCheckoutSale.mock.calls.map((c) => c[1])).toEqual([false, true]);
+});
+
+it("hands a failed bank payment, an installment's invoice and a refund to their rules", async () => {
+  setEvent("checkout.session.async_payment_failed", session());
+  expect((await POST(request())).status).toBe(200);
+  setEvent("invoice.paid", { id: "in_1" });
+  await POST(request());
+  setEvent("invoice.payment_failed", { id: "in_2" });
+  await POST(request());
+  expect(m.billing.onBankPaymentFailed).toHaveBeenCalledTimes(1);
+  expect(m.billing.onInstallmentInvoice.mock.calls.map((c) => c[1])).toEqual([true, false]);
+});
+
+it("leaves a school's renewal to the school rule, without a student subscription row", async () => {
+  m.billing.onSchoolSubscription.mockResolvedValueOnce(true);
+  setEvent("customer.subscription.updated", subscription({ school_id: "school_1" }));
+  expect((await POST(request())).status).toBe(200);
+  expect(m.writes).not.toHaveBeenCalled();
+});
+
+it("applies the refund rule after the refund is recorded", async () => {
+  setEvent("charge.refunded");
+  expect((await POST(request())).status).toBe(200);
+  expect(m.billing.onRefund).toHaveBeenCalledTimes(1);
 });

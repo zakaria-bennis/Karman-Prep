@@ -18,7 +18,6 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
-  planSummary,
   recommendPlan,
   type Recommendation,
   type Independence,
@@ -27,12 +26,12 @@ import {
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { track } from "@/lib/analytics/client";
-import { FINDER, FINDER_PARENT, LANDING, flownAt, gapLine, type Role } from "./_steps/shared";
+import { FINDER, FINDER_PARENT, flownAt, gapLine, type Role } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress, ScoreWheel } from "./_steps/Parts";
-import { RecommendationStep } from "./_steps/RecommendationStep";
+import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
 
@@ -83,7 +82,10 @@ export default function OnboardingClient({
   who = null,
   satDates,
   signedIn,
+  call,
 }: {
+  /** The free-call form's words and the account's name, for the call pop-up on the last step. */
+  call: CallSetup;
   /** Whether an account is already signed in. Signed out, the plan is shown first and the account is
    *  asked for at the end. */
   signedIn: boolean;
@@ -326,13 +328,8 @@ export default function OnboardingClient({
   const moment = MOMENTS.includes(at);
   const isLast = at === "plan";
 
-  // The landscape flies forward with each answer; at the plan it reaches the country of the page the plan
-  // leads to, so the same landscape is there when the visitor arrives.
-  const landing =
-    isLast && recommendation
-      ? (LANDING[planSummary(recommendation.planId).href] ?? LANDING["/pricing"])
-      : null;
-  const flown = flownAt(step, STEPS.length, landing);
+  // The landscape flies on with each answer, through the same endless world the exam carries on in.
+  const flown = flownAt(step, STEPS.length);
   useEffect(() => {
     const ks = document.getElementById("ks");
     if (ks) ks.dataset.flown = String(flown);
@@ -501,6 +498,8 @@ export default function OnboardingClient({
                   onContinue={continueTo}
                   submitting={submitting}
                   parent={role === "parent"}
+                  signedIn={signedIn}
+                  call={call}
                 />
               ) : null}
               {bad ? (

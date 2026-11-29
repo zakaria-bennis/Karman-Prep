@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { track } from "@/lib/analytics/client";
-import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
+import { dialPhone, formatPhone, okPhone, showPhone } from "@/lib/marketing/lead-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
@@ -114,8 +114,9 @@ function money(cents: number): string {
 export interface PayStageProps {
   /** Which purchase this is, for the step counts only. */
   flow: "reserve" | "plan";
-  /** Called with Stripe's finished checkout the moment a payment is made: records it at once. */
-  settle: (session: string) => Promise<{ state: string }>;
+  /** Called with Stripe's finished checkout the moment a payment is made: records it at once. The
+   *  mobile number Stripe took with it comes back when the paid screen shows it. */
+  settle: (session: string) => Promise<{ state: string; phone?: string }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -146,6 +147,8 @@ export interface PayStageProps {
   promo: boolean;
   /** Links under the pay button: the terms and the privacy policy. */
   legal: { href: string; label: string }[];
+  /** A line above the payment, such as "your bank payment didn't go through". */
+  notice?: string;
   /** What the "paid" screen shows once the payment is made. */
   paid: Omit<PaidProps, "state">;
 }
@@ -160,7 +163,7 @@ export default function PayStage(p: PayStageProps) {
   const [way, setWay] = useState("card");
   const [bill, setBill] = useState<Bill | null>(null);
   // an American number comes back from Stripe as +1 and ten digits: shown the way it is typed here
-  const [phone, setPhone] = useState(() => formatPhone(p.phone.replace(/^\+1(?=\d{10}$)/, "")));
+  const [phone, setPhone] = useState(() => showPhone(p.phone));
   const [phoneBad, setPhoneBad] = useState(false);
   const [coding, setCoding] = useState(false);
   const [code, setCode] = useState("");
@@ -168,15 +171,27 @@ export default function PayStage(p: PayStageProps) {
   const [applying, setApplying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState("");
-  const [done, setDone] = useState<{ state: "paid" | "clearing"; amount: string } | null>(null);
+  const [done, setDone] = useState<{
+    state: "paid" | "clearing";
+    amount: string;
+    phone: string;
+  } | null>(null);
 
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
   const finish = async (session: Session) => {
-    const { state } = await p.settle(session.id).catch(() => ({ state: "paid" }));
+    const settled = await p.settle(session.id).catch(() => ({ state: "paid", phone: "" }));
     track("form_step", { form: p.flow, step: "pay-page", kind: "next" });
+    // the address now names the checkout that was paid (the one-tap buttons have their own), so
+    // opening it again says paid instead of offering the payment a second time
+    if (p.flow === "plan") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("s", session.id);
+      window.history.replaceState(null, "", url);
+    }
     setDone({
-      state: state === "clearing" ? "clearing" : "paid",
+      state: settled.state === "clearing" ? "clearing" : "paid",
       amount: money(session.total.total.minorUnitsAmount),
+      phone: settled.phone ? showPhone(settled.phone) : phone,
     });
   };
 
@@ -338,7 +353,7 @@ export default function PayStage(p: PayStageProps) {
     if (result?.type === "success") setBill(billOf(result.session));
   }
 
-  if (done) return <Paid {...p.paid} amount={done.amount} state={done.state} />;
+  if (done) return <Paid {...p.paid} amount={done.amount} state={done.state} phone={done.phone} />;
 
   const total = bill ? money(bill.total) : p.amount;
   const cut = bill && bill.discount > 0 ? bill : null;
@@ -505,6 +520,11 @@ export default function PayStage(p: PayStageProps) {
 
         <div className="co-part">
           <h2>{W.method}</h2>
+          {p.notice ? (
+            <p className="rs-msg co-msg" role="alert">
+              {p.notice}
+            </p>
+          ) : null}
           <div className="co-fields" ref={fields} />
         </div>
 

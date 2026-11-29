@@ -236,8 +236,8 @@ describe("what to work on", () => {
   });
 
   it("knows what each belongs to", () => {
-    expect(subjectOf("Solving linear equations")).toBe("math");
-    expect(subjectOf("Main idea")).toBe("rw");
+    expect(subjectOf("Linear equations in one variable")).toBe("math");
+    expect(subjectOf("Central ideas")).toBe("rw");
     expect(subjectOf(PACING)).toBe("test");
     expect(subjectOf(EXAM_REVIEW)).toBe("exam");
   });

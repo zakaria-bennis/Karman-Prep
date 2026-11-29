@@ -1,0 +1,382 @@
+// ============================================================
+// What the Stripe webhook does with a payment beyond recording it (founder, 2026-11-29): tells the
+// founder about each sale, pauses and resumes the Cohort plan around its installments, takes a plan
+// back on a full refund or a failed bank payment, and keeps a school seat's Practice plan to the
+// school's own dates. The decisions are the pure rules in rules.ts; this file reads Stripe and the
+// database around them. Every handler is safe to run twice: writes are conditional updates, and each
+// alert is sent once per key (alerts.ts). Server only.
+// ============================================================
+
+import type Stripe from "stripe";
+import { stripe } from "@/lib/integrations/stripe/client";
+import {
+  MARCH_PROGRAM,
+  PRACTICE_PLAN,
+  PRIVATE_PACKAGES,
+  PRO_PLAN,
+  formatPrice,
+} from "@/lib/marketing/offer";
+import { createAdminClient } from "@/lib/supabase/server";
+import {
+  bankFailedText,
+  installmentFailedText,
+  installmentPaidText,
+  refundText,
+  saleText,
+  type Buyer,
+} from "./alert-text";
+import { alertOnce, buyerOf } from "./alerts";
+import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
+import {
+  bankFailureRule,
+  installmentRule,
+  refundRule,
+  schoolSeatEndsAt,
+  type PaidFor,
+} from "./rules";
+
+const idOf = (x: string | { id: string } | null | undefined) =>
+  typeof x === "string" ? x : (x?.id ?? null);
+
+/** "$69", or "$34.50" when there are cents. */
+export function money(cents: number): string {
+  const n = cents / 100;
+  return Number.isInteger(n) ? formatPrice(n) : `$${n.toFixed(2)}`;
+}
+
+/** What a plan id and term are called in an alert. */
+export function planLabel(planId: string, term?: string | null): string {
+  const pkg = PRIVATE_PACKAGES.find((p) => p.id === planId);
+  if (pkg) return pkg.name;
+  if (planId === "cohort")
+    return term === "installments"
+      ? `${MARCH_PROGRAM.planName} deposit (${MARCH_PROGRAM.installments.count} installments to follow)`
+      : `${MARCH_PROGRAM.planName}, paid in full`;
+  const plan = planId === "practice" ? PRACTICE_PLAN : planId === "pro" ? PRO_PLAN : null;
+  if (!plan) return planId;
+  return `${plan.name}, ${term === "quarter" ? "every 3 months" : "monthly"}`;
+}
+
+/** The plans the founder asked to hear about: not the tutor plan, not a school. */
+const ALERTED = new Set(["practice", "pro", "cohort", "private-10", "private-20"]);
+
+/**
+ * A signed-in purchase is paid (a plan, a package, a cohort seat bought on the site): one alert, sent
+ * by whichever of the payment page and the webhook sees it first. `bank`: the money arrived from a
+ * bank (Stripe's async_payment_succeeded), which is the moment the founder hears of it.
+ */
+export async function alertCheckoutSale(session: Stripe.Checkout.Session, bank = false) {
+  const planId = session.metadata?.planId ?? "";
+  const userId = session.metadata?.userId ?? null;
+  if (!userId || !ALERTED.has(planId) || session.payment_status === "unpaid") return;
+  const buyer = await buyerOf(userId, session.customer_details?.phone ?? null);
+  await alertOnce(
+    `sale:${session.id}`,
+    "sale",
+    saleText({
+      what: planLabel(planId, session.metadata?.term),
+      amount: money(session.amount_total ?? 0),
+      buyer,
+      bank,
+      call: planId.startsWith("private-"),
+    })
+  );
+}
+
+// ---------- cohort installments ----------
+
+/** The cohort installment plan a subscription belongs to: the deposit's checkout (which names the
+ *  Cohort grant) and who paid, or null when it is some other subscription. */
+async function installmentPlan(subscriptionId: string) {
+  const sub = await stripe.subscriptions.retrieve(subscriptionId, { expand: ["schedule"] });
+  const schedule = sub.schedule && typeof sub.schedule !== "string" ? sub.schedule : null;
+  const meta = { ...(schedule?.metadata ?? {}), ...(sub.metadata ?? {}) };
+  if (meta.planId !== "cohort" || !meta.checkout_session) return null;
+  return {
+    sub,
+    deposit: meta.checkout_session,
+    userId: meta.userId ?? null,
+    reservationId: meta.reservationId ?? null,
+  };
+}
+
+/** Who to name in an installment alert: the account, else the family on the reservation. */
+async function payerOf(
+  plan: { userId: string | null; reservationId: string | null },
+  phone: string | null
+): Promise<Buyer> {
+  if (plan.userId) return buyerOf(plan.userId, phone);
+  if (!plan.reservationId) return { name: null, email: null, phone, role: null };
+  const { data } = await createAdminClient()
+    .from("seat_reservations")
+    .select("parent_name, parent_email, parent_phone, filled_by")
+    .eq("id", plan.reservationId)
+    .maybeSingle();
+  return {
+    name: data?.parent_name ?? null,
+    email: data?.parent_email ?? null,
+    phone: data?.parent_phone ?? phone,
+    role: data?.filled_by ?? null,
+  };
+}
+
+/** Pauses (revoked_at set) or resumes (cleared) the Cohort grant the deposit gave. Nothing is deleted.
+ *  Returns how many grants changed. */
+async function setCohortPaused(deposit: string, paused: boolean): Promise<number> {
+  const q = createAdminClient()
+    .from("plan_grants")
+    .update({ revoked_at: paused ? new Date().toISOString() : null })
+    .eq("source", "purchase")
+    .eq("plan_id", "cohort")
+    .eq("source_ref", deposit);
+  const { data, error } = await (
+    paused ? q.is("revoked_at", null) : q.not("revoked_at", "is", null)
+  ).select("id");
+  if (error) throw error;
+  return data?.length ?? 0;
+}
+
+/** An invoice of the cohort's installment plan was paid (`paid`) or failed. Anything else is ignored. */
+export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolean) {
+  const subId = idOf(invoice.parent?.subscription_details?.subscription);
+  if (!subId) return;
+  const plan = await installmentPlan(subId);
+  if (!plan) return;
+  const action = installmentRule({ paid, nextAttempt: invoice.next_payment_attempt });
+  const buyer = await payerOf(plan, invoice.customer_phone ?? null);
+  const amount = money(paid ? invoice.amount_paid : invoice.amount_due);
+  if (action === "resume") {
+    const resumed = (await setCohortPaused(plan.deposit, false)) > 0;
+    const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
+    await alertOnce(
+      `installment-paid:${invoice.id}`,
+      "installment",
+      installmentPaidText({
+        n: Math.max(1, invoices.length),
+        of: MARCH_PROGRAM.installments.count,
+        amount,
+        buyer,
+        resumed,
+      })
+    );
+    return;
+  }
+  if (action === "pause") await setCohortPaused(plan.deposit, true);
+  const retryOn =
+    action === "wait" && invoice.next_payment_attempt
+      ? new Date(invoice.next_payment_attempt * 1000).toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          timeZone: "America/Chicago",
+        })
+      : null;
+  await alertOnce(
+    `installment-${action}:${invoice.id}:${invoice.attempt_count}`,
+    "installment",
+    installmentFailedText({ amount, buyer, retryOn })
+  );
+}
+
+// ---------- refunds ----------
+
+/** Ends a renewing plan now: cancelled in Stripe (no more payments) and on its row at once. */
+async function endSubscription(subscriptionId: string) {
+  const sub = await stripe.subscriptions.retrieve(subscriptionId);
+  if (sub.status !== "canceled") await stripe.subscriptions.cancel(subscriptionId);
+  const { error } = await createAdminClient()
+    .from("subscriptions")
+    .update({ status: "canceled", canceled_at: new Date().toISOString() })
+    .eq("stripe_subscription_id", subscriptionId)
+    .neq("status", "canceled");
+  if (error) throw error;
+}
+
+/** Takes back what one checkout gave: its grant, and a reserved seat not yet claimed. */
+async function removeCheckoutGrant(checkoutSessionId: string) {
+  const db = createAdminClient();
+  const { error } = await db
+    .from("plan_grants")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("source", "purchase")
+    .eq("source_ref", checkoutSessionId)
+    .is("revoked_at", null);
+  if (error) throw error;
+  const { error: seatError } = await db
+    .from("seat_reservations")
+    .update({ status: "cancelled", updated_at: new Date().toISOString() })
+    .eq("stripe_checkout_session_id", checkoutSessionId)
+    .in("status", ["paid", "placed"]);
+  if (seatError) throw seatError;
+}
+
+/** Cancels the installments still to come after a refunded deposit. */
+async function stopInstallments(customerId: string | null, depositSession: string) {
+  if (!customerId) return;
+  const { data } = await stripe.subscriptionSchedules.list({ customer: customerId, limit: 20 });
+  for (const s of data)
+    if (
+      s.metadata?.checkout_session === depositSession &&
+      !["canceled", "completed", "released"].includes(s.status)
+    )
+      await stripe.subscriptionSchedules.cancel(s.id);
+}
+
+/** A charge was refunded, in full or in part: the plan is taken back or kept (refundRule), and the
+ *  founder is told either way. */
+export async function onRefund(charge: Stripe.Charge) {
+  const piId = idOf(charge.payment_intent);
+  if (!piId) return;
+  const pi = await stripe.paymentIntents.retrieve(piId);
+  const meta = pi.metadata ?? {};
+  let paidFor: PaidFor;
+  let what: string;
+  let userId: string | null = meta.userId ?? null;
+  let subscriptionId: string | null = null;
+  let checkoutSession: string | null = null;
+  if (meta.planId) {
+    // one payment: a package or a cohort seat (the deposit, or in full)
+    const deposit = meta.planId === "cohort" && meta.term === "installments";
+    paidFor = meta.planId === "cohort" ? (deposit ? "cohort-deposit" : "cohort") : "package";
+    what = planLabel(meta.planId, meta.term);
+    const { data } = await stripe.checkout.sessions.list({ payment_intent: piId, limit: 1 });
+    checkoutSession = data[0]?.id ?? null;
+  } else {
+    // a renewing payment: Practice, Pro, or a cohort installment
+    const { data } = await stripe.invoicePayments.list({
+      payment: { type: "payment_intent", payment_intent: piId },
+      limit: 1,
+      expand: ["data.invoice"],
+    });
+    const invoice = data[0]?.invoice;
+    const inv = invoice && typeof invoice !== "string" && !invoice.deleted ? invoice : null;
+    subscriptionId = idOf(inv?.parent?.subscription_details?.subscription);
+    if (!subscriptionId) return;
+    const installment = await installmentPlan(subscriptionId);
+    paidFor = installment ? "cohort-installment" : "subscription";
+    userId =
+      userId ?? installment?.userId ?? inv?.parent?.subscription_details?.metadata?.userId ?? null;
+    what = installment
+      ? `a ${MARCH_PROGRAM.planName} installment`
+      : planLabel(
+          inv?.parent?.subscription_details?.metadata?.planId ?? "",
+          inv?.parent?.subscription_details?.metadata?.term
+        );
+  }
+  const action = refundRule({ paidFor, amount: charge.amount, refunded: charge.amount_refunded });
+  if (action === "end-subscription" && subscriptionId) await endSubscription(subscriptionId);
+  if (
+    (action === "remove-grant" || action === "remove-grant-and-stop-installments") &&
+    checkoutSession
+  )
+    await removeCheckoutGrant(checkoutSession);
+  if (action === "remove-grant-and-stop-installments" && checkoutSession)
+    await stopInstallments(idOf(charge.customer), checkoutSession);
+  const buyer = meta.reservationId
+    ? await payerOf({ userId: null, reservationId: meta.reservationId }, null)
+    : await buyerOf(userId, charge.billing_details?.phone ?? null);
+  await alertOnce(
+    `refund:${charge.id}:${charge.amount_refunded}`,
+    "refund",
+    refundText({
+      what,
+      paid: money(charge.amount),
+      refunded: money(charge.amount_refunded),
+      buyer,
+      removed: action !== "keep",
+    })
+  );
+}
+
+// ---------- a bank payment that failed ----------
+
+/** A checkout paid from a bank whose money never arrived (checkout.session.async_payment_failed). */
+export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
+  // the one-tap buttons' checkout and the old guest flow never use a bank
+  if (session.metadata?.guest === "1") return;
+  const mode = session.mode === "subscription" ? "subscription" : "payment";
+  const action = bankFailureRule(mode);
+  const subId = idOf(session.subscription);
+  if (action === "end-subscription" && subId) await endSubscription(subId);
+  const planId = session.metadata?.planId ?? "";
+  const buyer = session.metadata?.reservationId
+    ? await payerOf({ userId: null, reservationId: session.metadata.reservationId }, null)
+    : await buyerOf(session.metadata?.userId ?? null, session.customer_details?.phone ?? null);
+  const ended = action === "end-subscription" && !!subId;
+  await alertOnce(
+    `bank-failed:${session.id}`,
+    "bank-failed",
+    bankFailedText({
+      what: planLabel(planId, session.metadata?.term),
+      amount: money(session.amount_total ?? 0),
+      buyer,
+      ended,
+    })
+  );
+  // and the person who paid, once, with the way back to pay again
+  await emailBuyerBankFailed({
+    checkoutSessionId: session.id,
+    to: buyer.email ?? session.customer_details?.email ?? null,
+    props: {
+      firstName: buyer.name?.split(" ")[0] ?? null,
+      what: buyerWhat(planId),
+      amount: money(session.amount_total ?? 0),
+      payUrl: payAgainUrl({
+        checkoutSessionId: session.id,
+        reservationId: session.metadata?.reservationId,
+      }),
+      pausedPlan: ended ? buyerWhat(planId) : null,
+    },
+  });
+}
+
+// ---------- schools ----------
+
+/** schools.billing_status for a renewal subscription's Stripe status. */
+export function schoolBillingStatus(status: Stripe.Subscription.Status): string {
+  if (status === "trialing") return "renewal_set";
+  if (status === "active" || status === "past_due") return status;
+  return "canceled";
+}
+
+/** A school's renewal subscription changed: its status is kept on the school, and every seat's
+ *  Practice plan is set to end when the school's paid time does (schoolSeatEndsAt). */
+export async function onSchoolSubscription(sub: Stripe.Subscription): Promise<boolean> {
+  const schoolId = sub.metadata?.school_id;
+  if (!schoolId) return false;
+  // the school tables are not in the generated types yet (as in src/lib/school); loaded only here,
+  // as src/lib/reserve does, since it is marked server-only
+  const { untypedAdmin } = await import("@/lib/school/db");
+  const db = untypedAdmin();
+  const { data: school, error } = await db
+    .from("schools")
+    .select("id, free_until")
+    .eq("id", schoolId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!school) return true;
+  const periodEnd = sub.items?.data?.[0]?.current_period_end;
+  const endsAt = schoolSeatEndsAt({
+    freeUntil: school.free_until as string,
+    renewal: {
+      status: sub.status,
+      currentPeriodEnd: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+    },
+  });
+  const { error: schoolError } = await db
+    .from("schools")
+    .update({
+      billing_status: schoolBillingStatus(sub.status),
+      stripe_subscription_id: sub.id,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", schoolId);
+  if (schoolError) throw schoolError;
+  const { error: grantError } = await db
+    .from("plan_grants")
+    .update({ expires_at: endsAt })
+    .eq("source", "school")
+    .eq("source_ref", schoolId)
+    .is("revoked_at", null);
+  if (grantError) throw grantError;
+  return true;
+}

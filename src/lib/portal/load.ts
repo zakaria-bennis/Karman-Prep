@@ -27,6 +27,7 @@ import { CHALLENGE_SUBJECTS, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData } from "./data";
 import { portalPlanOf } from "./plan";
+import { loadEntry } from "@/lib/score-reports/entry";
 import { dayKey, streaks } from "@/lib/student/streak";
 import { loadHomework, workshopOf } from "./homework";
 import { loadSittings } from "./mistakes";
@@ -247,7 +248,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     dailyDone: doneToday(daily, nowMs),
     challengeDone: challengeToday >= CHALLENGE_SUBJECTS.length,
   };
-  const [sittings, homework, schedule, rewards, generatedAdmin] = await Promise.all([
+  const [sittings, homework, schedule, rewards, generatedAdmin, entry] = await Promise.all([
     loadSittings(db, ctx.clerkId, (at) => student.days - between(dayKey(at), today)),
     // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
     plan === "practice" && !ctx.hasTutor
@@ -257,6 +258,15 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     loadRewards(db, ctx.clerkId, nowMs),
     // admins only (users.role): original and generated counts per skill for the Library
     generatedAdminView(),
+    // a taught plan's way in: the score report, or the placement exam
+    plan === "practice"
+      ? null
+      : loadEntry(
+          db,
+          { clerkId: ctx.clerkId, firstName: ctx.firstName },
+          plan,
+          utcDayKey(new Date(nowMs))
+        ),
   ]);
   const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
   const workshops = (calendar?.events ?? [])
@@ -290,6 +300,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     rewards,
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
+    entry,
   };
 }
 

@@ -4,16 +4,13 @@
 // fox as a short talk that points at those same things; then one plan that fits, with every plan a
 // pop-up away, so nobody is sent off the portal to read prices.
 import Link from "next/link";
-import { useRef } from "react";
+import { useState } from "react";
+import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Fox } from "@/components/portal/Fox";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import type { ExamResult } from "@/lib/exams/result";
 import { FREE_PLAN } from "@/lib/marketing/offer";
-import {
-  planSummary,
-  recommendPlan,
-  type RecommendedPlanId,
-} from "@/lib/onboarding/recommend-plan";
+import { planSummary, recommendPlan } from "@/lib/onboarding/recommend-plan";
 import { ExamReach } from "./ExamReach";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
@@ -31,7 +28,6 @@ export interface ExamStudent {
 /** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
 const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
-const PLANS: RecommendedPlanId[] = ["practice", "pro", "cohort", "private-10", "private-20"];
 const skillHref = (id: string) => `/dashboard/student?page=library&skill=${encodeURIComponent(id)}`;
 
 /** "A", "A and B", "A, B and C". */
@@ -39,7 +35,7 @@ const listed = (names: string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 export function ExamNext({ result, student }: { result: ExamResult; student: ExamStudent }) {
-  const sheet = useRef<HTMLDialogElement>(null);
+  const [plans, setPlans] = useState(false);
   const weak = result.reinforce.slice(0, 3);
   const slow = result.pacing.domains ?? [];
   const goal = student.goal !== null && student.goal > result.total ? student.goal : null;
@@ -156,36 +152,14 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
           </div>
           <div className={e.offerGo}>
             <Go href={plan.href}>{plan.action}</Go>
-            <button type="button" className={s.quiet} onClick={() => sheet.current?.showModal()}>
+            <button type="button" className={s.quiet} onClick={() => setPlans(true)}>
               See every plan
             </button>
           </div>
         </div>
       )}
 
-      <dialog ref={sheet} className={`${s.sheet} ${e.plans}`} aria-label="Every plan">
-        <div className={s.sheetTop}>
-          <strong>Every plan</strong>
-          <button type="button" className={s.quiet} onClick={() => sheet.current?.close()}>
-            Close
-          </button>
-        </div>
-        <ul>
-          {PLANS.map((id) => {
-            const p = planSummary(id);
-            return (
-              <li key={id} data-best={id === rec.planId || undefined}>
-                {id === rec.planId ? <em>Fits you best</em> : null}
-                <strong>{p.name}</strong>
-                <span>{p.price}</span>
-                <a className={s.quiet} href={p.href}>
-                  {p.action}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </dialog>
+      <EveryPlan best={rec.planId} open={plans} onClose={() => setPlans(false)} />
     </>
   );
 }

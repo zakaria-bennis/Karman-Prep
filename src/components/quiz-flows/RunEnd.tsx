@@ -23,7 +23,7 @@ export function answersOf(run: RunView) {
   );
 }
 
-/** The skill to practise next: the lowest level touched, then the most missed. */
+/** The skill to practice next: the lowest level touched, then the most missed. */
 export function weakestSkill(skills: readonly SkillMove[]): SkillMove | null {
   return (
     [...skills].sort(

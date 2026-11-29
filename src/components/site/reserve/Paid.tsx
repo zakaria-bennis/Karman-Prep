@@ -3,7 +3,8 @@
 // seat already paid. "Get started" opens the seat's own page (/reserve/welcome). A bank payment is the
 // one case that cannot be "paid" yet: it says the seat is held and when the family hears from us.
 // A renewing plan (/checkout/pay) gets a welcome instead of a receipt card (founder, 2026-11-28):
-// fireworks over the landscape, the fox, a word of congratulation and the plan's own line.
+// fireworks over the landscape, the fox, a word of congratulation and the plan's own line. A private
+// package bought without a call gets the same welcome, saying the tutor will call, and the number.
 // Words: reserve-copy.ts (payPage.paid). Styles: styles/pay.css. The fox and the confetti: private.css.
 import { Fox } from "@/components/portal/Fox";
 import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
@@ -18,7 +19,16 @@ export interface PaidProps {
   name: string;
   /** A plan, not a seat: its name, the congratulation, its own line, and what is said when it was
    *  paid from a bank (the plan is on at once; the payment takes a few days to arrive). */
-  welcome?: { plan: string; cheer: string; line: string; clearing: string };
+  welcome?: {
+    plan: string;
+    cheer: string;
+    line: string;
+    clearing: string;
+    /** A package: "We'll call {phone}.", shown when the number is known. */
+    call?: string;
+  };
+  /** The mobile number given with the payment, as it is typed here: "(555) 123-4567". */
+  phone?: string;
   /** "The 9-week SAT cohort, March" */
   what: string;
   /** What was paid today: "$995". */
@@ -39,6 +49,7 @@ export default function Paid({
   amount,
   reference,
   email,
+  phone,
   next,
 }: PaidProps) {
   const say = (t: string) => t.replace("{name}", name).replace("{email}", email ?? "");
@@ -64,6 +75,9 @@ export default function Paid({
               </span>
             ))}
           </h1>
+          {welcome.call && phone ? (
+            <p className="pw-paid">{welcome.call.replace("{phone}", phone)}</p>
+          ) : null}
           {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
           <a className="btn pw-go" href={next} suppressHydrationWarning>
             <span className="lb">{W.button}</span>

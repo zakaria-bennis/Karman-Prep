@@ -20,8 +20,21 @@ export function later(work: () => Promise<unknown>): Promise<unknown> | void {
   }
 }
 
+/** Outside production, with DEV_MAIL_LOG set to a file path, an email is written to that file (one
+ *  JSON line each) and nothing is sent: how a local test reads the founder's alerts and the families'
+ *  emails without mailing anyone. Returns true when it was captured. */
+export async function captured(subject: string, lines: string[], to?: string): Promise<boolean> {
+  const file = process.env.DEV_MAIL_LOG;
+  if (process.env.NODE_ENV === "production" || !file) return false;
+  const { appendFile } = await import("node:fs/promises");
+  const at = new Date().toISOString();
+  await appendFile(file, `${JSON.stringify({ at, ...(to ? { to } : {}), subject, lines })}\n`);
+  return true;
+}
+
 /** A plain-text note to the founder. Never throws: a failed email must not fail a reservation. */
 export async function tellFounder(subject: string, lines: string[], replyTo?: string) {
+  if (await captured(subject, lines).catch(() => false)) return;
   const to = process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to || !process.env.RESEND_API_KEY) return;
   try {
@@ -63,7 +76,7 @@ export async function welcomeFamily(r: Reservation) {
       : `1. Answer a few quick questions about ${r.student_first_name}. At the end you get ${r.student_first_name}'s own link to send. ${r.student_first_name} opens it to set up the student account, and it works once, for one account: ${link}`,
     `2. Open your parent portal. It shows attendance, homework, practice test scores and where the guarantee stands: ${portal}`,
     "3. Add a second parent, if you like: forward them the parent portal link above. It opens for two parent accounts, yours and theirs.",
-    `4. Before the first class, email ${r.student_first_name}'s official SAT score report (the PDF from the College Board account) to ${GUARANTEE.claimEmail}. No SAT yet? ${r.student_first_name} takes a first full-length test with us instead. Either one sets the starting score for the guarantee.`,
+    `4. Before the first class, upload ${r.student_first_name}'s official SAT score report (the PDF from the College Board account) in the portal, or email it to ${GUARANTEE.claimEmail}. No SAT yet? ${r.student_first_name} takes the placement exam in the portal instead. Either one sets the starting score for the guarantee.`,
     "",
     r.payment_option === "installments"
       ? `You paid the ${formatPrice(MP.depositAmount)} deposit today. The ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)} follow every two weeks, starting on the first class day.`

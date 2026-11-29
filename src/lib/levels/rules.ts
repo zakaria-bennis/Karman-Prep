@@ -101,7 +101,7 @@ export function applyAnswer(
 /**
  * The Domain quiz rule. A quiz moves each skill it covers at most one level: a skill moves up
  * when it had at least two questions and every one was right without a hint. Any miss or hint
- * ends the skill's run. Every skill it touched counts as practised (and as New when untried).
+ * ends the skill's run. Every skill it touched counts as practiced (and as New when untried).
  */
 export const QUIZ_MIN_QUESTIONS = 2;
 export function applyQuizSkill(
@@ -132,7 +132,7 @@ export function applyQuizSkill(
 
 /**
  * Timed tests and the diagnostic measure; they do not move levels. They still mark a skill as
- * tried (New) and as practised, so it does not decay while the student is working.
+ * tried (New) and as practiced, so it does not decay while the student is working.
  */
 export function applyMeasured(stored: LevelState, count: number, at: Date): LevelState {
   if (count <= 0) return stored;

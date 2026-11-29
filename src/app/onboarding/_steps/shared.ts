@@ -82,10 +82,18 @@ export const FINDER = {
     start: "Start my free test",
     fits: "Based on your answers, the plan that fits you the best is",
     all: "See every plan",
+    /** After a call is booked in its pop-up: back to this page. */
+    backToPlan: "Back to my plan",
     /** A parent cannot take the test: they send their student a link, which first makes the
      *  student's account and then opens the test (founder, 2026-11-28). */
     send: "Send the link to my student",
     sent: "Link copied. Paste it in a message to your student.",
+    shared: "Sent. The link works once, for 7 days.",
+    /** Some browsers won't open the share sheet after the link is made: it is shown to copy. */
+    link: "Your student's link",
+    /** Account before anything that matters: a signed-out parent makes theirs first, so the link
+     *  can connect the student's account to it. */
+    first: "You'll make your parent account first, so the link connects to you.",
     message: "Here is your free Karman placement exam. Make your account, then start it:",
     busy: "One moment",
   },
@@ -148,15 +156,8 @@ export function gapLine(baseline: number | null, goal: number): string {
   return `From ${baseline} to ${goal}. That's ${gap} points to gain.`;
 }
 
-/** How far along the landscape's route the plan-finder has flown, from 0 to 1. Each answer is a short leg;
- *  the plan's own page starts where the last leg ends, so the landscape carries on when the visitor
- *  arrives there (each page's stretch is set in its page.tsx). */
-export const LANDING: Record<string, number> = {
-  "/reserve": 0.3,
-  "/call": 0.5,
-  "/pricing": 0.56,
-};
-export function flownAt(step: number, total: number, landing: number | null): number {
-  if (landing !== null) return landing;
-  return (step / (total - 1)) * 0.27;
+/** How far through its steps the plan-finder is, from 0 to 1: each answer flies the landscape one short
+ *  leg on (Flight's `progress`). */
+export function flownAt(step: number, total: number): number {
+  return step / (total - 1);
 }

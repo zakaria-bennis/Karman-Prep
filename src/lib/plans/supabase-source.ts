@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
-import { TESTER_PLAN_IDS } from "./tester";
+import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
 const PAGE = 1000;
 const GRANT_COLUMNS =
@@ -247,12 +247,14 @@ export function supabasePlanDataSource(
       return data ? satDateRow.parse(data).sat_test_date : null;
     },
     async testerPlan(userId) {
-      const { data, error } = await db
-        .from("tester_plans")
-        .select("plan_id")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const [{ data, error }, who] = await Promise.all([
+        db.from("tester_plans").select("plan_id").eq("user_id", userId).maybeSingle(),
+        db.from("users").select("role").eq("clerk_id", userId).maybeSingle(),
+      ]);
       if (error) throw new Error("Tester plan could not be loaded");
+      // a pick counts only for staff and stand-in accounts (tester.ts)
+      const role = (who.data as { role: string | null } | null)?.role ?? null;
+      if (!mayUseTesterSwitch(role, userId)) return null;
       return data ? testerPlanRow.parse(data).plan_id : null;
     },
     async saveTesterPlan(userId, planId) {

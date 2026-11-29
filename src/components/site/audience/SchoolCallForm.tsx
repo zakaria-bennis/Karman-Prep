@@ -201,7 +201,7 @@ export default function SchoolCallForm({
             {[0, 1].map((n) => (
               <fieldset key={n} className="au-step" hidden={step !== n}>
                 <legend className="au-progress">
-                  Step {n + 1} of 2 <span>· {STEP_TITLES[n]}</span>
+                  Step {n + 1} of 2: <span>{STEP_TITLES[n]}</span>
                 </legend>
                 {n === 0 ? (
                   <>

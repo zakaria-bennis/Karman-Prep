@@ -11,7 +11,8 @@ import "server-only";
  *
  * Completion: a skill practice item is done when the student finished a practice set on that
  * skill after it was assigned (catalog practice or the adaptive set), a Domain quiz item when
- * they finished that Domain's quiz. Full-length tests show as open.
+ * they finished that Domain's quiz, and a full-length test when they finished any full-length exam
+ * (exam_sittings) after it was assigned (founder, 2026-11-29).
  */
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
@@ -68,24 +69,29 @@ export interface AssignmentRow {
 }
 
 export interface FinishedPractice {
-  /** The skill (practice set) or Domain (Domain quiz) that was finished. */
+  /** The skill (practice set) or Domain (Domain quiz) that was finished; "" for a full-length exam. */
   skill_id: string;
   completed_at: string | null;
   /** Which homework kind it completes; a practice set when absent. */
-  kind?: "skill_practice" | "domain_quiz";
+  kind?: SchoolHomeworkKind;
 }
+
+/** Finished full-length exams, as finished work that completes a full-length test assignment. */
+export const finishedExams = (
+  rows: readonly { completed_at: string | null }[]
+): FinishedPractice[] =>
+  rows.map((r) => ({ skill_id: "", completed_at: r.completed_at, kind: "full_length_test" }));
 
 /** When a student finished the assignment, or null while it is open. Pure. */
 export function completionFor(
   a: AssignmentRow,
   finished: readonly FinishedPractice[]
 ): string | null {
-  if (a.kind === "full_length_test") return null;
   const done = finished
     .filter(
       (p) =>
         (p.kind ?? "skill_practice") === a.kind &&
-        p.skill_id === a.target_id &&
+        (a.kind === "full_length_test" || p.skill_id === a.target_id) &&
         p.completed_at &&
         p.completed_at >= a.created_at
     )
@@ -120,8 +126,8 @@ export async function listSchoolHomeworkForStudent(
     if (c && !c.archived_at) classes.set(c.id, c.name);
   }
   if (!classes.size) return [];
-  const [{ data: rows, error }, { data: finished, error: finishedError }, runs] = await Promise.all(
-    [
+  const [{ data: rows, error }, { data: finished, error: finishedError }, runs, exams] =
+    await Promise.all([
       supabase
         .from("school_assignments")
         .select("id, class_id, kind, target_id, title, due_on, created_at")
@@ -139,11 +145,16 @@ export async function listSchoolHomeworkForStudent(
         .eq("student_id", student.clerkId)
         .in("kind", ["practice-set", "domain-quiz"])
         .not("completed_at", "is", null),
-    ]
-  );
+      supabase
+        .from("exam_sittings")
+        .select("completed_at")
+        .eq("student_id", student.clerkId)
+        .not("completed_at", "is", null),
+    ]);
   if (error) throw error;
   if (finishedError) throw finishedError;
   if (runs.error) throw runs.error;
+  if (exams.error) throw exams.error;
   const done: FinishedPractice[] = [
     ...((finished ?? []) as FinishedPractice[]),
     ...((runs.data ?? []) as { kind: string; scope: string | null; completed_at: string }[]).map(
@@ -153,6 +164,7 @@ export async function listSchoolHomeworkForStudent(
         kind: r.kind === "domain-quiz" ? ("domain_quiz" as const) : ("skill_practice" as const),
       })
     ),
+    ...finishedExams((exams.data ?? []) as { completed_at: string }[]),
   ];
   return ((rows ?? []) as AssignmentRow[])
     .map((a) => {

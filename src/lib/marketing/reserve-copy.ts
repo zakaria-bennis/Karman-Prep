@@ -99,6 +99,9 @@ export const RESERVE = {
       pay: "That payment didn't go through. Try again, or pay another way.",
     },
     /** The moment the payment is made (Paid.tsx). {name} is the student's first name. */
+    /** Back on the payment page after a bank payment that failed (founder, 2026-11-29). */
+    bankFailed:
+      "Your bank payment didn't go through, so nothing was charged. Choose a way to pay again.",
     paid: {
       title: "Paid. {name}'s seat is reserved.",
       /** A renewing plan paid on the same screen (/checkout/pay): first the congratulation, then the
@@ -108,6 +111,10 @@ export const RESERVE = {
         pro: "You're on the way to becoming an SAT Pro!",
         practice: "Let's show them why practice makes perfect!",
       },
+      /** A private package bought without a call (founder, 2026-11-28): the founder calls the number
+       *  given on the payment page. {phone} is that number. */
+      packageLine: "Your tutor will call you to plan the first session.",
+      packageCall: "We'll call {phone}.",
       /** The plan paid from a bank: on from today, while the bank sends the payment. */
       planClearingText: "Your bank is sending the payment. It takes a few business days to arrive.",
       amount: "Paid today",
@@ -180,14 +187,14 @@ export const RESERVE = {
     fixScores: "Change the scores",
     finish: "Finish",
     saving: "Saving",
-    done: "We've landed at the observatory. Welcome, {name}.",
     errors: {
       score: "Enter a score from 400 to 1600 that ends in 0.",
       times: "Pick at least one time.",
       server: "That didn't save. Check your connection and try again.",
     },
-    /** The landing: what the family does next. {name} is the student's first name. */
-    land: {
+    /** The last step, under the score report or the placement exam (score-reports/copy.ts): the
+     *  accounts and what happens after. {name} is the student's first name. */
+    last: {
       studentTitle: "{name}'s own link",
       studentText:
         "It opens {name}'s account with this seat attached. It works once, for one account only.",
@@ -208,10 +215,6 @@ export const RESERVE = {
       then: "What happens after",
       steps: [
         ["Today", "{name}'s account opens the full platform, before the first class."],
-        [
-          "Before the first class",
-          "We ask for the SAT score report as a PDF, or run the first full-length test.",
-        ],
         [
           "Once the class is formed",
           "We place {name} with others at the same score, at an hour from the times you picked, and send the schedule.",

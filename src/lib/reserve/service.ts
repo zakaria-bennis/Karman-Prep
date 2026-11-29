@@ -15,6 +15,8 @@
 import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import { formatPrice } from "@/lib/marketing/offer";
+import { bankFailed } from "@/lib/billing/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { monthName } from "@/lib/onboarding/known";
 import { knownSatDates } from "@/lib/sat-dates-static";
@@ -55,6 +57,7 @@ export interface Reservation {
   claim_token: string;
   details: Record<string, unknown> | null;
   registered_at: string | null;
+  paid_at: string | null;
   stripe_customer_id: string | null;
   stripe_checkout_session_id: string | null;
   clerk_user_id: string | null;
@@ -231,9 +234,13 @@ export async function checkoutReservation(input: unknown): Promise<ReserveResult
  *  page can confirm the payment itself. */
 const returnTo = (r: Reservation) => `${appUrl()}/reserve/pay?id=${r.id}&s={CHECKOUT_SESSION_ID}`;
 
-/** The Stripe webhook's call when a reservation's checkout is paid. Safe to run twice. */
+/** The Stripe webhook's call when a reservation's checkout is paid. Safe to run twice: only the call
+ *  that moves the seat to paid tells the founder. `bank`: the money arrived from a bank. */
 export async function settleReservation(
-  session: Pick<Stripe.Checkout.Session, "id" | "metadata" | "customer">
+  session: Pick<Stripe.Checkout.Session, "id" | "metadata" | "customer"> & {
+    amount_total?: number | null;
+  },
+  bank = false
 ): Promise<"paid" | "already" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
@@ -259,10 +266,18 @@ export async function settleReservation(
   // the account that reserved gets its seat now, before anything else can fail
   await attachBuyer(r);
   await later(async () => {
+    const paid = session.amount_total != null ? formatPrice(session.amount_total / 100) : null;
+    const deposit = r.payment_option === "installments";
     await tellFounder(
-      `PAID: cohort seat for ${r.student_first_name}`,
+      `SALE: cohort seat${deposit ? " deposit" : ""}${paid ? `, ${paid}` : ""}, ${r.student_first_name}`,
       [
-        "A cohort seat was paid for. Place the student in a class in Admin, Cohorts.",
+        deposit
+          ? `A cohort seat was reserved with the deposit${paid ? ` of ${paid}` : ""}. The installments follow by themselves.`
+          : `A cohort seat was paid in full${paid ? `: ${paid}` : ""}.`,
+        bank
+          ? "Paid by bank transfer. The money has arrived."
+          : "Paid by card or wallet. The money is in.",
+        "Place the student in a class in Admin, Cohorts.",
         "",
         ...describe(r),
       ],
@@ -298,7 +313,14 @@ export async function paymentFor(
   /** Back from a way of paying that left the site: the checkout Stripe says was just finished. */
   returned = ""
 ): Promise<
-  | { state: "open"; clientSecret: string; tapSecret: string; seat: Reservation }
+  | {
+      state: "open";
+      clientSecret: string;
+      tapSecret: string;
+      seat: Reservation;
+      /** The last payment was from a bank and didn't go through: this is a new one. */
+      retried?: boolean;
+    }
   | { state: "paid" | "clearing"; seat: Reservation }
   | null
 > {
@@ -316,7 +338,26 @@ export async function paymentFor(
   if (seat.status === "paid" || seat.status === "placed") return { state: "paid", seat };
   if (seat.status !== "started" || !seat.stripe_checkout_session_id) return null;
   try {
-    const session = await stripe.checkout.sessions.retrieve(seat.stripe_checkout_session_id);
+    let session = await stripe.checkout.sessions.retrieve(seat.stripe_checkout_session_id, {
+      expand: ["payment_intent"],
+    });
+    // the bank payment didn't go through: a new checkout for the same seat, and the page says so
+    const retried = bankFailed(session) && !!seat.program_id && !!seat.payment_option;
+    if (retried && seat.program_id && seat.payment_option && seat.stripe_customer_id) {
+      session = await createReservationCheckoutSession({
+        customerId: seat.stripe_customer_id,
+        reservationId: seat.id,
+        programId: seat.program_id,
+        payment: seat.payment_option,
+        returnUrl: returnTo(seat),
+        receiptEmail: seat.parent_email,
+      });
+      await createAdminClient()
+        .from(TABLE)
+        .update({ stripe_checkout_session_id: session.id, updated_at: new Date().toISOString() })
+        .eq("id", seat.id)
+        .eq("status", "started");
+    }
     if (session.status === "complete")
       return { state: session.payment_status === "unpaid" ? "clearing" : "paid", seat };
     if (session.status !== "open" || !session.client_secret) return null;
@@ -339,6 +380,7 @@ export async function paymentFor(
       // if it could not be made the page shows the list alone, which still takes a card
       tapSecret: tap?.client_secret ?? "",
       seat,
+      ...(retried ? { retried: true } : {}),
     };
   } catch (e) {
     console.error("[reserve] could not open the payment", e);

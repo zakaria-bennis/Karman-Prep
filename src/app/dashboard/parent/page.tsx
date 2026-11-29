@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Card, MoreLink, Panel, PortalShell, Row } from "@/components/portal";
 import { CalendarSubscribe } from "@/components/dashboard/CalendarSubscribe";
+import { InviteStudentButton } from "@/components/parent/InviteStudentButton";
 import { LinkStudentForm } from "@/components/parent/LinkStudentForm";
 import { PARENT_SETTINGS } from "@/components/parent/ParentShell";
 import { SendStudentLink } from "@/components/parent/SendStudentLink";
@@ -28,7 +29,7 @@ export default async function ParentHomePage() {
   const seats = await waitingSeats(ctx.viewer.clerkId);
   if (ctx.children.length === 1 && !seats.length)
     redirect(`/dashboard/parent/${ctx.children[0].id}`);
-  const land = RESERVE.start.land;
+  const link = RESERVE.start.last;
   const paidSeats = seats.map((seat) => {
     const name = seat.studentFirstName ?? "your student";
     return (
@@ -41,9 +42,9 @@ export default async function ParentHomePage() {
         </p>
         <SendStudentLink
           path={seat.claimPath}
-          label={land.share.replace("{name}", name)}
-          copiedLabel={land.copied}
-          shareText={land.shareText}
+          label={link.share.replace("{name}", name)}
+          copiedLabel={link.copied}
+          shareText={link.shareText}
         />
       </section>
     );
@@ -88,10 +89,15 @@ export default async function ParentHomePage() {
               Link your student
             </h2>
             <p className="kp-meta">
-              Ask your student to send you an invite from their Settings, under Invite a parent.
+              Send your student a link. They make their account, connect it to yours and take the
+              free test.
+            </p>
+            {ctx.isAdmin ? null : <InviteStudentButton />}
+            <p className="kp-meta">
+              Or ask your student to send you an invite from their Settings, under Invite a parent.
               Open the link in that email, or type its code here.
             </p>
-            <LinkStudentForm />
+            <LinkStudentForm quiet={!ctx.isAdmin} />
           </section>
         )}
       </Panel>

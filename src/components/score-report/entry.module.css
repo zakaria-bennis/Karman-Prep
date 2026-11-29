@@ -1,0 +1,77 @@
+/* The way in (EntryStep.tsx): a heading, a line or two, the upload or the exam, and one quiet swap. */
+.entry {
+  --e-ink: var(--ink, currentColor);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(24px, 5.5vw, 30px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.due {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  max-width: 36ch;
+  margin: 0;
+  color: color-mix(in srgb, var(--e-ink) 76%, transparent);
+  font-size: 16px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.go {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  color: var(--on-go, #fffdf8);
+  background: var(--go, #0a5a43);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.go:active {
+  transform: scale(0.97);
+}
+
+.go:focus-visible,
+.swap:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--go, #0a5a43) 70%, transparent);
+  outline-offset: 3px;
+}
+
+.swap {
+  padding: 6px 4px;
+  border: 0;
+  color: var(--e-ink);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go {
+    transition: none;
+  }
+}

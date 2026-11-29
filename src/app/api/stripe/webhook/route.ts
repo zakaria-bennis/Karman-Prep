@@ -23,6 +23,13 @@ import { recordPurchaseGrant } from "@/lib/plans";
 import { recordHoursPayment } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { trackServer } from "@/lib/analytics/server";
+import {
+  alertCheckoutSale,
+  onBankPaymentFailed,
+  onInstallmentInvoice,
+  onRefund,
+  onSchoolSubscription,
+} from "@/lib/billing/stripe-events";
 import Stripe from "stripe";
 
 /** Verifies the Stripe signature and returns the parsed event */
@@ -57,6 +64,8 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.created":
         case "customer.subscription.updated": {
           const sub = event.data.object as Stripe.Subscription;
+          // A school's yearly renewal: its seats' Practice plans follow it (billing/stripe-events.ts)
+          if (await onSchoolSubscription(sub)) break;
           const parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
           if (!parsed) break;
@@ -104,6 +113,7 @@ export const POST = withWebhookInstrumentation(
         // ---- Renewing plan ended ----
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
+          if (await onSchoolSubscription(sub)) break;
           const { data: saved, error: saveError } = await supabase
             .from("subscriptions")
             .update({ status: "canceled", canceled_at: new Date().toISOString() })
@@ -128,7 +138,13 @@ export const POST = withWebhookInstrumentation(
             if (session.payment_status !== "unpaid") await sendFinishEmail(session);
             break;
           }
-          if (session.mode !== "payment") break;
+          // Practice or Pro: the subscription events record it; the founder hears of the sale here,
+          // by card at once, from a bank when the money arrives (founder, 2026-11-29)
+          const bank = event.type === "checkout.session.async_payment_succeeded";
+          if (session.mode !== "payment") {
+            await alertCheckoutSale(session, bank);
+            break;
+          }
           if (session.payment_status === "unpaid") {
             // A delayed payment method: async_payment_succeeded follows.
             console.log(`[webhook] checkout ${session.id} completed unpaid; waiting for payment`);
@@ -137,7 +153,7 @@ export const POST = withWebhookInstrumentation(
           // A cohort seat reserved from the marketing site, before the student has an account
           // (src/lib/reserve): settled by its reservation, not by a user.
           if (session.metadata?.reservationId) {
-            const outcome = await settleReservation(session);
+            const outcome = await settleReservation(session, bank);
             console.log(`[webhook] reservation ${session.metadata.reservationId}: ${outcome}`);
             if (outcome === "paid" && session.metadata.term === "installments") {
               const scheduleId = await scheduleCohortInstallments(session);
@@ -159,6 +175,7 @@ export const POST = withWebhookInstrumentation(
             checkoutSessionId: session.id,
           });
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
+          await alertCheckoutSale(session, bank);
           // The cohort's instalment plan: the deposit is in; schedule the three payments.
           if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {
             const scheduleId = await scheduleCohortInstallments(session);
@@ -173,6 +190,22 @@ export const POST = withWebhookInstrumentation(
           if (intent.metadata?.kind !== HOURS_KIND) break;
           const outcome = await recordHoursPayment(intent);
           console.log(`[webhook] tutoring hours ${intent.id}: ${outcome}`);
+          break;
+        }
+
+        // ---- A bank payment that never arrived: the plan it opened is taken back ----
+        case "checkout.session.async_payment_failed": {
+          await onBankPaymentFailed(event.data.object as Stripe.Checkout.Session);
+          break;
+        }
+
+        // ---- The cohort's installments: paid, or failed (Stripe retries, then the plan pauses) ----
+        case "invoice.paid":
+        case "invoice.payment_failed": {
+          await onInstallmentInvoice(
+            event.data.object as Stripe.Invoice,
+            event.type === "invoice.paid"
+          );
           break;
         }
 
@@ -236,6 +269,8 @@ export const POST = withWebhookInstrumentation(
             if (saveError) throw saveError;
             if (!saved) throw new Error("Refund was not persisted");
           }
+          // a full refund takes the plan back; the founder is told either way (billing/rules.ts)
+          await onRefund(charge);
           break;
         }
 

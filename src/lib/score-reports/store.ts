@@ -1,0 +1,410 @@
+import "server-only";
+/*
+ * Score reports: who may upload one, keeping the PDF in the private bucket, the check, and what the
+ * student and the admin each see. Server only. The rules are rules.ts; the Claude call is check.ts.
+ *
+ * Two ways in:
+ * - the signed-in student, on the Cohort or a Private plan (the portal);
+ * - the seat's own link (/reserve/welcome?r=…), so a parent can upload before the student has an
+ *   account. The link is the same key the seat page already trusts.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { safeAuth } from "@/lib/auth/dev-auth";
+import { getPlan } from "@/lib/plans";
+import { findReservation } from "@/lib/reserve/service";
+import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { createAdminClient } from "@/lib/supabase/server";
+import { readPdfFacts } from "@/lib/scholarship/pdf-read";
+import { readReport, SCORE_REPORT_MODEL } from "./check";
+import {
+  fileFlags,
+  metadataOf,
+  readingFlags,
+  verdictOf,
+  type Correction,
+  type Flag,
+  type ReportForStudent,
+  type ReportKind,
+  type Verdict,
+} from "./rules";
+
+export const BUCKET = "score-reports";
+const TABLE = "score_reports";
+const TAUGHT = new Set(["cohort", "private-10", "private-20"]);
+
+/** score_reports is newer than the generated types. */
+const db = () => createAdminClient() as unknown as SupabaseClient;
+
+export interface Owner {
+  studentClerkId: string | null;
+  reservationId: string | null;
+  /** Every seat whose reports are this student's too (a parent may have uploaded from the seat). */
+  seatIds: string[];
+  firstName: string | null;
+  lastName: string | null;
+  /** The starting score the family gave when they registered, to compare with the report. */
+  declaredTotal: number | null;
+  uploadedBy: string;
+}
+
+export type OwnerResult =
+  | { ok: true; owner: Owner }
+  | { ok: false; error: "signin" | "plan" | "seat" };
+
+/** Who an upload or a correction is for. With a seat link: that paid seat. Without: the signed-in
+ *  student, on a taught plan. An admin previewing a student cannot upload for them. */
+export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
+  const { userId } = await safeAuth();
+  if (seat) {
+    const r = await findReservation(seat);
+    if (!r || (r.status !== "paid" && r.status !== "placed")) return { ok: false, error: "seat" };
+    return {
+      ok: true,
+      owner: {
+        studentClerkId: r.clerk_user_id,
+        reservationId: r.id,
+        seatIds: [r.id],
+        firstName: r.student_first_name,
+        lastName: null,
+        declaredTotal: r.start_score,
+        uploadedBy: userId ?? "seat",
+      },
+    };
+  }
+  if (!userId) return { ok: false, error: "signin" };
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
+  if (isImpersonating) return { ok: false, error: "signin" };
+  const [user, plan, seats] = await Promise.all([
+    db().from("users").select("role, first_name, last_name").eq("clerk_id", clerkId).maybeSingle(),
+    getPlan(clerkId).catch(() => null),
+    db().from("seat_reservations").select("id, start_score").eq("clerk_user_id", clerkId),
+  ]);
+  const row = user.data as {
+    role: string | null;
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
+  const seatRows = (seats.data ?? []) as { id: string; start_score: number | null }[];
+  if (!row || row.role !== "student") return { ok: false, error: "signin" };
+  if (!plan || !TAUGHT.has(plan.planId)) return { ok: false, error: "plan" };
+  return {
+    ok: true,
+    owner: {
+      studentClerkId: clerkId,
+      reservationId: null,
+      seatIds: seatRows.map((s) => s.id),
+      firstName: row.first_name,
+      lastName: row.last_name,
+      declaredTotal: seatRows.find((s) => s.start_score !== null)?.start_score ?? null,
+      uploadedBy: clerkId,
+    },
+  };
+}
+
+interface Row {
+  id: string;
+  kind: ReportKind;
+  created_at: string;
+  read_total: number | null;
+  read_reading_writing: number | null;
+  read_math: number | null;
+  read_test_date: string | null;
+  student_total: number | null;
+  student_reading_writing: number | null;
+  student_math: number | null;
+  student_test_date: string | null;
+  corrected_at: string | null;
+}
+
+const STUDENT_COLUMNS =
+  "id, kind, created_at, read_total, read_reading_writing, read_math, read_test_date, student_total, student_reading_writing, student_math, student_test_date, corrected_at";
+
+/** What the student sees: their own numbers when they corrected them, else what was read. */
+const forStudent = (r: Row): ReportForStudent => {
+  const own = r.corrected_at !== null;
+  return {
+    id: r.id,
+    kind: r.kind,
+    uploadedAt: r.created_at,
+    total: own ? r.student_total : r.read_total,
+    readingWriting: own ? r.student_reading_writing : r.read_reading_writing,
+    math: own ? r.student_math : r.read_math,
+    testDate: own ? r.student_test_date : r.read_test_date,
+    corrected: own,
+  };
+};
+
+/** Keeps the PDF, checks it, and returns what the student may see. */
+export async function saveReport(input: {
+  owner: Owner;
+  kind: ReportKind;
+  bytes: Uint8Array;
+  fileName: string;
+}): Promise<{ ok: true; report: ReportForStudent } | { ok: false }> {
+  const { owner, kind, bytes } = input;
+  const folder = owner.studentClerkId ?? `seat-${owner.reservationId}`;
+  const path = `${folder}/${crypto.randomUUID()}.pdf`;
+  const store = createAdminClient().storage.from(BUCKET);
+  const up = await store.upload(path, bytes, { contentType: "application/pdf", upsert: false });
+  if (up.error) {
+    console.error("[score-report] upload failed:", up.error.message);
+    return { ok: false };
+  }
+  const facts = await readPdfFacts(bytes);
+  const inserted = await db()
+    .from(TABLE)
+    .insert({
+      student_clerk_id: owner.studentClerkId,
+      reservation_id: owner.reservationId,
+      kind,
+      storage_path: path,
+      file_name: input.fileName.slice(0, 200),
+      size_bytes: bytes.byteLength,
+      uploaded_by: owner.uploadedBy,
+      metadata: metadataOf(facts),
+    })
+    .select(STUDENT_COLUMNS)
+    .single();
+  if (inserted.error || !inserted.data) {
+    console.error("[score-report] could not be recorded:", inserted.error?.message);
+    await store.remove([path]);
+    return { ok: false };
+  }
+  const row = inserted.data as Row;
+
+  // the check: the file itself (metadata, text, name), then what Claude reads from the page
+  const now = new Date();
+  const file = fileFlags(facts, {
+    firstName: owner.firstName,
+    lastName: owner.lastName,
+    declaredTotal: kind === "before" ? owner.declaredTotal : null,
+    now,
+  });
+  const read = await readReport(bytes, facts);
+  const flags: Flag[] = [
+    ...file.flags,
+    ...(read
+      ? readingFlags(read, {
+          kind,
+          textTotal: file.extracted.total,
+          today: now.toISOString().slice(0, 10),
+        })
+      : [
+          {
+            code: "unread",
+            say: "Claude could not read it, so nobody has checked the scores yet.",
+          },
+        ]),
+  ];
+  const ok = (n: number | null, lo: number, hi: number) =>
+    n !== null && n >= lo && n <= hi ? n : null;
+  const date =
+    read?.test_date && /^\d{4}-\d{2}-\d{2}$/.test(read.test_date) ? read.test_date : null;
+  const checked = await db()
+    .from(TABLE)
+    .update({
+      read_total: ok(read?.total ?? null, 400, 1600),
+      read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
+      read_math: ok(read?.math ?? null, 200, 800),
+      read_test_date: date,
+      read_name: read?.student_name?.slice(0, 200) ?? null,
+      verdict: verdictOf(flags),
+      flags,
+      model_note: read?.note.slice(0, 1000) ?? null,
+      model: read ? SCORE_REPORT_MODEL : null,
+      checked_at: new Date().toISOString(),
+    })
+    .eq("id", row.id)
+    .select(STUDENT_COLUMNS)
+    .single();
+  if (checked.error) console.error("[score-report] check not saved:", checked.error.message);
+  return { ok: true, report: forStudent((checked.data as Row | null) ?? row) };
+}
+
+/** Everything the student uploaded, newest first, from their account and from their seats. */
+export async function reportsFor(owner: Owner): Promise<ReportForStudent[]> {
+  const ors = [
+    owner.studentClerkId ? `student_clerk_id.eq.${owner.studentClerkId}` : null,
+    ...owner.seatIds.map((id) => `reservation_id.eq.${id}`),
+  ].filter(Boolean);
+  if (!ors.length) return [];
+  const { data, error } = await db()
+    .from(TABLE)
+    .select(STUDENT_COLUMNS)
+    .or(ors.join(","))
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) {
+    console.error("[score-report] list failed:", error.message);
+    return [];
+  }
+  return ((data ?? []) as Row[]).map(forStudent);
+}
+
+/** The student's own numbers in place of what was read. A change from what was read is for a
+ *  person to look at, so the verdict becomes "needs a look". */
+export async function correctReport(
+  owner: Owner,
+  c: Correction
+): Promise<{ ok: true; report: ReportForStudent } | { ok: false }> {
+  const mine = (await reportsFor(owner)).some((r) => r.id === c.id);
+  if (!mine) return { ok: false };
+  const { data: before } = await db()
+    .from(TABLE)
+    .select("read_total, read_reading_writing, read_math, read_test_date, flags")
+    .eq("id", c.id)
+    .single();
+  const b = before as {
+    read_total: number | null;
+    read_reading_writing: number | null;
+    read_math: number | null;
+    read_test_date: string | null;
+    flags: Flag[] | null;
+  } | null;
+  const changed =
+    !b ||
+    b.read_total !== c.total ||
+    b.read_reading_writing !== c.readingWriting ||
+    b.read_math !== c.math ||
+    b.read_test_date !== c.testDate;
+  const flags = [...(b?.flags ?? []).filter((f) => f.code !== "corrected")];
+  if (changed)
+    flags.push({
+      code: "corrected",
+      say: "The student typed in scores different from what was read.",
+    });
+  const { data, error } = await db()
+    .from(TABLE)
+    .update({
+      student_total: c.total,
+      student_reading_writing: c.readingWriting,
+      student_math: c.math,
+      student_test_date: c.testDate,
+      corrected_at: new Date().toISOString(),
+      flags,
+      verdict: verdictOf(flags),
+    })
+    .eq("id", c.id)
+    .select(STUDENT_COLUMNS)
+    .single();
+  if (error || !data) {
+    console.error("[score-report] correction not saved:", error?.message);
+    return { ok: false };
+  }
+  return { ok: true, report: forStudent(data as Row) };
+}
+
+/** One report as an admin sees it. */
+export interface ReportForAdmin extends ReportForStudent {
+  studentClerkId: string | null;
+  reservationId: string | null;
+  studentName: string | null;
+  readName: string | null;
+  fileName: string;
+  verdict: Verdict | null;
+  flags: Flag[];
+  note: string | null;
+  reviewVerdict: "real" | "fake" | null;
+  /** A link to the PDF that works for ten minutes. */
+  link: string | null;
+}
+
+/** The newest reports for Admin, Score reports, the ones needing a look first. */
+export async function adminReports(): Promise<ReportForAdmin[]> {
+  const { data, error } = await db()
+    .from(TABLE)
+    .select(
+      `${STUDENT_COLUMNS}, student_clerk_id, reservation_id, read_name, file_name, verdict, flags, model_note, review_verdict, storage_path`
+    )
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) {
+    console.error("[score-report] admin list failed:", error.message);
+    return [];
+  }
+  type Full = Row & {
+    student_clerk_id: string | null;
+    reservation_id: string | null;
+    read_name: string | null;
+    file_name: string;
+    verdict: Verdict | null;
+    flags: Flag[] | null;
+    model_note: string | null;
+    review_verdict: "real" | "fake" | null;
+    storage_path: string;
+  };
+  const rows = (data ?? []) as Full[];
+  const clerkIds = [...new Set(rows.map((r) => r.student_clerk_id).filter(Boolean))] as string[];
+  const seatIds = [...new Set(rows.map((r) => r.reservation_id).filter(Boolean))] as string[];
+  const [users, seats, links] = await Promise.all([
+    clerkIds.length
+      ? db().from("users").select("clerk_id, first_name, last_name").in("clerk_id", clerkIds)
+      : { data: [] },
+    seatIds.length
+      ? db().from("seat_reservations").select("id, student_first_name").in("id", seatIds)
+      : { data: [] },
+    rows.length
+      ? createAdminClient()
+          .storage.from(BUCKET)
+          .createSignedUrls(
+            rows.map((r) => r.storage_path),
+            600
+          )
+      : { data: [] },
+  ]);
+  const nameOf = new Map(
+    (
+      (users.data ?? []) as {
+        clerk_id: string;
+        first_name: string | null;
+        last_name: string | null;
+      }[]
+    ).map((u) => [u.clerk_id, [u.first_name, u.last_name].filter(Boolean).join(" ") || null])
+  );
+  const seatName = new Map(
+    ((seats.data ?? []) as { id: string; student_first_name: string | null }[]).map((s) => [
+      s.id,
+      s.student_first_name,
+    ])
+  );
+  const linkOf = new Map(
+    ((links.data ?? []) as { path: string | null; signedUrl: string | null }[]).map((l) => [
+      l.path,
+      l.signedUrl,
+    ])
+  );
+  const order = (r: ReportForAdmin) => (r.reviewVerdict ? 2 : r.verdict === "needs-look" ? 0 : 1);
+  return rows
+    .map(
+      (r): ReportForAdmin => ({
+        ...forStudent(r),
+        studentClerkId: r.student_clerk_id,
+        reservationId: r.reservation_id,
+        studentName:
+          (r.student_clerk_id ? nameOf.get(r.student_clerk_id) : null) ??
+          (r.reservation_id ? (seatName.get(r.reservation_id) ?? null) : null),
+        readName: r.read_name,
+        fileName: r.file_name,
+        verdict: r.verdict,
+        flags: r.flags ?? [],
+        note: r.model_note,
+        reviewVerdict: r.review_verdict,
+        link: linkOf.get(r.storage_path) ?? null,
+      })
+    )
+    .sort((a, b) => order(a) - order(b));
+}
+
+/** An admin's own look settles it. */
+export async function reviewReport(id: string, verdict: "real" | "fake", adminClerkId: string) {
+  const { error } = await db()
+    .from(TABLE)
+    .update({
+      review_verdict: verdict,
+      reviewed_by: adminClerkId,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) console.error("[score-report] review not saved:", error.message);
+  return { ok: !error };
+}

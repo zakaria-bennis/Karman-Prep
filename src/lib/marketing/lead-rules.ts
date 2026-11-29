@@ -31,6 +31,12 @@ export function dialPhone(v: string): string {
   return v.trim().startsWith("+") || d.length !== 10 ? `+${d}` : `+1${d}`;
 }
 
+/** A number as a payment provider holds it ("+15551234567"), shown the way it is typed here: an
+ *  American number as "(555) 123-4567", any other as it came. "" stays "". */
+export function showPhone(dialed: string): string {
+  return formatPhone(dialed.replace(/^\+1(?=\d{10}$)/, ""));
+}
+
 /** A call time as the form sends it: "2026-11-19 5:15 pm". Calls start on the quarter hour (founder,
  *  2026-11-25). */
 export function okSlot(v: string): boolean {

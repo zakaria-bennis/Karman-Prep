@@ -364,47 +364,6 @@ a:hover > .press {
   gap: 10px;
   align-items: center;
 }
-.plans ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.plans li {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 28px 16px 16px;
-  border-radius: 16px;
-  background: var(--tray);
-}
-.plans li[data-best] {
-  background: color-mix(in srgb, var(--go) 18%, transparent);
-}
-.plans em {
-  position: absolute;
-  top: 8px;
-  left: 16px;
-  color: var(--go);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 800;
-}
-.plans strong {
-  font-size: 19px;
-}
-.plans li > span {
-  color: var(--soft);
-  font-weight: 600;
-}
-.plans a {
-  margin-top: 8px;
-  justify-content: center;
-}
-
 @media (max-width: 760px) {
   .top,
   .next {

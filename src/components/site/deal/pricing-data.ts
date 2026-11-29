@@ -77,6 +77,20 @@ export interface PriceProps {
 
 const DAY = 864e5;
 
+const BULLETS = {
+  practice: "practice bullets",
+  pro: "pro bullets",
+  cohort: "cohort bullets",
+  "private-10": "small bullets",
+  "private-20": "large bullets",
+} as const;
+
+/** What a plan includes, as the Pricing page lists it. The payment pages show the same list, so the two
+ *  never disagree (founder, 2026-11-29). */
+export function planBullets(id: keyof typeof BULLETS): string[] {
+  return list(section(58)[BULLETS[id]]);
+}
+
 /** `today` is YYYY-MM-DD: a cohort whose enrollment has closed is left out. */
 export function pricingData(today: string): PriceProps {
   const s = section(58);
@@ -138,7 +152,7 @@ export function pricingData(today: string): PriceProps {
         id: PP.id,
         name: PP.name,
         terms: terms(PP),
-        bullets: list(s["practice bullets"]),
+        bullets: planBullets(PP.id),
         cta: s["practice button"],
         href: `${ROUTES.checkout}?plan=${PP.id}&term=quarter`,
       },
@@ -146,7 +160,7 @@ export function pricingData(today: string): PriceProps {
         id: PRO.id,
         name: PRO.name,
         terms: terms(PRO),
-        bullets: list(s["pro bullets"]),
+        bullets: planBullets(PRO.id),
         cta: s["pro button"],
         href: `${ROUTES.checkout}?plan=${PRO.id}&term=quarter`,
         best: true,
@@ -160,7 +174,7 @@ export function pricingData(today: string): PriceProps {
         price: $(MP.price),
         unit: s["cohort unit"],
         note: s["cohort note"],
-        bullets: list(s["cohort bullets"]),
+        bullets: planBullets("cohort"),
         cta: s["cohort button"],
         href: ROUTES.reserve,
         best: true,
@@ -184,7 +198,7 @@ export function pricingData(today: string): PriceProps {
         promise: s["small line"],
         price: $(P10.price),
         unit: `${money(each(P10))} ${s["a session"]}`,
-        bullets: list(s["small bullets"]),
+        bullets: planBullets(P10.id),
         cta: s["private button"],
         href: call,
       },
@@ -194,7 +208,7 @@ export function pricingData(today: string): PriceProps {
         promise: s["large line"],
         price: $(P20.price),
         unit: `${money(each(P20))} ${s["a session"]}`,
-        bullets: list(s["large bullets"]),
+        bullets: planBullets(P20.id),
         cta: s["private button"],
         href: call,
         ribbon: `${s.save} ${saved}`,

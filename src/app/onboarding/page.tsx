@@ -7,12 +7,18 @@
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { knownSatDates } from "@/lib/sat-dates-static";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { dayKey } from "@/lib/student/streak";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import OnboardingClient from "./OnboardingClient";
+import { callWords } from "@/components/site/private/PrivateSections";
+import { section } from "@/lib/marketing/site-copy";
+import { reserveProfile } from "@/lib/reserve/buyer";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +38,9 @@ export default async function OnboardingPage({
   const signedIn = await safeAuth()
     .then((a) => Boolean(a.userId))
     .catch(() => false);
+  // A new account lands here after sign-up. If this browser opened a parent's invite first and the
+  // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
+  if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
   // College Board's own list fills any gap in the table (September 2027 was missing from it)
   const satDates = knownSatDates(
     ((data ?? []) as { test_date: string }[]).map((r) => r.test_date),
@@ -66,11 +75,27 @@ export default async function OnboardingPage({
         : as === "parent" || as === "student"
           ? as
           : null;
-  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps.
+  // "Book a free placement call" opens the free-call form over this page (as on /call): a signed-in
+  // visitor is not asked their name and email again
+  const account = signedIn ? await reserveProfile().catch(() => null) : null;
+  const call = {
+    title: section(36).headline,
+    w: callWords(),
+    today,
+    me: account
+      ? {
+          first: account.firstName,
+          last: account.fullName.slice(account.firstName.length).trim(),
+          email: account.email,
+        }
+      : null,
+  };
+  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
+  // the portals' endless world, so the exam it leads to carries on in the same landscape.
   return (
-    <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
+    <SitePage kind="lit" bare noTheme drive="steps" world className={litFonts}>
       <Suspense fallback={null}>
-        <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} />
+        <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} call={call} />
       </Suspense>
     </SitePage>
   );

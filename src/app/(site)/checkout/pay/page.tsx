@@ -2,15 +2,23 @@ import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
+import { planBullets } from "@/components/site/deal/pricing-data";
 import PayStage from "@/components/site/reserve/PayStage";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { planPayment } from "@/lib/checkout/plan-pay";
+import { isPackage, planPayment } from "@/lib/checkout/plan-pay";
 import { priceLabel } from "@/lib/integrations/stripe/prices";
 import { cancelPath } from "@/lib/integrations/stripe/start-checkout";
-import { PLAN_RENEWAL, PRACTICE_PLAN, PRO_PLAN, formatPrice } from "@/lib/marketing/offer";
+import { showPhone } from "@/lib/marketing/lead-rules";
+import {
+  PLAN_RENEWAL,
+  PRACTICE_PLAN,
+  PRIVATE_PACKAGES,
+  PRO_PLAN,
+  formatPrice,
+} from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
-import { SITE } from "@/lib/marketing/site-copy";
+import { SITE, section } from "@/lib/marketing/site-copy";
 import { createAdminClient } from "@/lib/supabase/server";
 import { planPaid } from "./actions";
 
@@ -19,15 +27,40 @@ export const dynamic = "force-dynamic";
 
 const W = RESERVE.payPage.paid;
 
-/** Our own payment page for a renewing plan, Practice or Pro (founder, 2026-11-26): the same screen a
- *  cohort seat is paid on (PayStage), instead of Stripe's page. /checkout/start opens the checkout and
- *  sends the buyer here with its id (?s=). Once paid, the same address says so and opens the portal. */
+/** What the page says about the plan or package being bought: its name, what it includes and the
+ *  line under that, and its welcome once paid. */
+function about(planId: string) {
+  const pkg = PRIVATE_PACKAGES.find((p) => p.id === planId);
+  if (pkg) {
+    const words = section(34);
+    return {
+      name: pkg.name,
+      includes: planBullets(pkg.id),
+      promise: `${words[pkg.id === "private-10" ? "small promise" : "large promise"]}.`,
+      line: W.packageLine,
+      call: W.packageCall,
+    };
+  }
+  const plan = planId === "practice" ? PRACTICE_PLAN : PRO_PLAN;
+  return {
+    name: plan.name,
+    includes: planBullets(plan.id),
+    promise: PLAN_RENEWAL,
+    line: W.planLine[plan.id],
+    call: undefined,
+  };
+}
+
+/** Our own payment page for a renewing plan, Practice or Pro (founder, 2026-11-26), and for a private
+ *  package bought without a call (founder, 2026-11-28): the same screen a cohort seat is paid on
+ *  (PayStage), instead of Stripe's page. /checkout/start opens the checkout and sends the buyer here
+ *  with its id (?s=). Once paid, the same address says so and opens the portal. */
 export default async function PlanPayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ s?: string }>;
+  searchParams: Promise<{ s?: string; retry?: string }>;
 }) {
-  const { s = "" } = await searchParams;
+  const { s = "", retry } = await searchParams;
   const { userId } = await safeAuth();
   if (!userId) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(`/checkout/pay?s=${s}`)}`);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -37,21 +70,28 @@ export default async function PlanPayPage({
   ]);
   if (!pay) redirect(ROUTES.pricing);
   const { spec } = pay;
-  // the checkout ran out unpaid: a new one, for the same plan
-  if (pay.state === "gone") redirect(`${ROUTES.checkout}?plan=${spec.planId}&term=${spec.term}`);
-  const plan = spec.planId === "practice" ? PRACTICE_PLAN : PRO_PLAN;
+  // the checkout ran out unpaid, or its bank payment failed: a new one, for the same plan
+  if (pay.state === "gone" || pay.state === "failed")
+    redirect(
+      `${ROUTES.checkout}?plan=${spec.planId}${isPackage(spec.planId) ? "" : `&term=${spec.term}`}${
+        pay.state === "failed" ? "&retry=bank" : ""
+      }`
+    );
+  const plan = about(spec.planId);
   const amount = formatPrice(spec.amount);
   const paid = {
     name: "",
     welcome: {
       plan: plan.name,
       cheer: W.planCheer,
-      line: W.planLine[plan.id],
+      line: plan.line,
       clearing: W.planClearingText,
+      call: plan.call,
     },
     what: plan.name,
     amount,
-    next: "/dashboard/student?welcome=1",
+    // a parent's account opens the parent portal, where the student is
+    next: me?.role === "parent" ? "/dashboard/parent" : "/dashboard/student?welcome=1",
   };
   return (
     <SitePage kind="lit" bare noTheme route={[0.3, 0.42]} className={litFonts}>
@@ -69,22 +109,23 @@ export default async function PlanPayPage({
             what={plan.name}
             amount={amount}
             price={amount}
-            // "$69 a month" without its "$69"
-            per={priceLabel(spec).slice(amount.length).trim()}
+            // "$69 a month" without its "$69"; a package is paid once, so nothing
+            per={priceLabel(spec).slice(amount.length).trim() || undefined}
             legal={[
               { href: ROUTES.terms, label: SITE["terms link"] },
               { href: ROUTES.privacy, label: SITE["privacy link"] },
             ]}
             later={null}
             includes={plan.includes}
-            promise={PLAN_RENEWAL}
+            promise={plan.promise}
             email={pay.email}
             phone={pay.phone}
             promo
+            notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
             paid={paid}
           />
         ) : (
-          <Paid {...paid} state={pay.state} />
+          <Paid {...paid} state={pay.state} phone={showPhone("phone" in pay ? pay.phone : "")} />
         )}
       </section>
     </SitePage>

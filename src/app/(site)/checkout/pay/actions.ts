@@ -13,6 +13,6 @@ const sessionSchema = z.string().regex(/^cs_[A-Za-z0-9_]{10,200}$/);
 export async function planPaid(session: string) {
   const id = sessionSchema.safeParse(session);
   const { userId } = await safeAuth();
-  const state = id.success && userId ? await confirmPlanPaid(userId, id.data) : false;
-  return { state: state || ("paid" as const) };
+  const done = id.success && userId ? await confirmPlanPaid(userId, id.data) : false;
+  return done || { state: "paid" as const, phone: "" };
 }

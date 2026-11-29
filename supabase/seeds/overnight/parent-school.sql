@@ -56,8 +56,12 @@ BEGIN
   SELECT id INTO v_ava FROM public.users WHERE clerk_id = 'dev_seed_student_practice';
   IF v_ava IS NOT NULL THEN
     DELETE FROM public.parent_invites WHERE student_user_id = v_ava;
-    INSERT INTO public.parent_invites (student_user_id, token, code)
-    VALUES (v_ava, 'seed-invite-ava-patel-0000000001', 'AVA2PATE');
+    -- only hashes are kept (20261128130000_parent_invites_hashed_confirmed.sql): the link is
+    -- /join/parent/seed-invite-ava-patel-0000000001 and the code AVA2-PATE
+    INSERT INTO public.parent_invites (student_user_id, token_hash, code_hash)
+    VALUES (v_ava,
+      encode(sha256(convert_to('seed-invite-ava-patel-0000000001', 'UTF8')), 'hex'),
+      encode(sha256(convert_to('AVA2PATE', 'UTF8')), 'hex'));
   END IF;
 END $$;
 

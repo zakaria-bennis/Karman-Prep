@@ -341,7 +341,7 @@ describe("videos", () => {
       const skill = skill72(id);
       expect(lesson && skill, `${id} has no lesson`).toBeTruthy();
       if (!lesson || !skill) return;
-      const scenes = draftScenes(lesson, skill.name);
+      const scenes = draftScenes(lesson, timing.spokenName ?? skill.name);
       expect(timing.durations).toHaveLength(scenes.length);
       expect(timing.narration).toBe(narrationKey(scenes));
       expect(timing.audio).toMatch(/^https:\/\/.+\/lessons\/audio\/.+\.m4a$/);

@@ -63,21 +63,21 @@ const noise = (a: number, b: number) => {
 };
 
 const RW = [
-  "Key details",
+  "Supporting details",
   "Words in context",
-  "Unneeded punctuation",
+  "Unnecessary punctuation",
   "Transitions",
-  "Reading graphs",
-  "Main idea",
+  "Quantitative evidence: graphs",
+  "Central ideas",
   "Verb agreement",
 ];
 const MATH = [
   "Slope and rate of change",
   "Percentages",
-  "Graphs of quadratics",
-  "Units and conversions",
-  "Number of solutions",
-  "Rational expressions",
+  "Quadratic graphs",
+  "Unit conversion",
+  "Number of solutions to a linear equation",
+  "Operations with rational expressions",
   "Circle equations",
 ];
 

@@ -2,7 +2,14 @@
 import { Cta } from "@/components/portal";
 import { linkStudentWithCodeAction } from "@/app/dashboard/parent/actions";
 
-export function LinkStudentForm({ label = "Link student" }: { label?: string }) {
+/** `quiet` when the screen's one main button is something else (the "Send the link" button). */
+export function LinkStudentForm({
+  label = "Link student",
+  quiet = false,
+}: {
+  label?: string;
+  quiet?: boolean;
+}) {
   return (
     <form action={linkStudentWithCodeAction} className="kp-form">
       <label className="kp-field">
@@ -18,7 +25,13 @@ export function LinkStudentForm({ label = "Link student" }: { label?: string }) 
         />
       </label>
       <div>
-        <Cta type="submit">{label}</Cta>
+        {quiet ? (
+          <button className="kp-textbtn" type="submit">
+            {label}
+          </button>
+        ) : (
+          <Cta type="submit">{label}</Cta>
+        )}
       </div>
     </form>
   );

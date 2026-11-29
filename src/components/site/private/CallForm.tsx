@@ -99,11 +99,18 @@ export default function CallForm({
   w,
   today,
   me,
+  plan: chosen = "",
+  after,
 }: {
+  /** In a pop-up (the plan-finder): the one way on after a booked call closes it, instead of going
+   *  back to the home page. */
+  after?: { label: string; onClick: () => void };
   w: CallWords;
   today: string;
   /** Signed in: the name and email are already there (never asked twice). */
   me?: CallMe | null;
+  /** The package already chosen on the way here ("Private 20"), sent along with the request. */
+  plan?: string;
 }) {
   const days = useDays(today);
   const nowHour = useCentralHour();
@@ -117,7 +124,7 @@ export default function CallForm({
   const [done, setDone] = useState(false);
   // the visitor's zone is only known in the browser; until then times read as Central, as the server drew them
   const [local, setLocal] = useState(false);
-  const plan = useRef("");
+  const plan = useRef(chosen);
   const form = useRef<HTMLFormElement>(null);
   const doneBox = useRef<HTMLDivElement>(null);
 
@@ -150,7 +157,7 @@ export default function CallForm({
       : longDay(d);
   const check = (k: Field, v: string) =>
     setErrors((e) => ({ ...e, [k]: OK[k](v) ? "" : w.errors[k] }));
-  const when = hour === null ? "" : `${dayLabel(day, hour)} · ${timeLabel(day, hour)}`;
+  const when = hour === null ? "" : `${dayLabel(day, hour)}, ${timeLabel(day, hour)}`;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -211,12 +218,18 @@ export default function CallForm({
         </h3>
         {/* a call is booked, nothing is bought: the way on is back to the site, never into a portal
             (founder, 2026-11-26) */}
-        <a className="btn" href="/">
-          <span className="lb">{w.home}</span>
-          <span className="go">
-            <Arrow />
-          </span>
-        </a>
+        {after ? (
+          <button type="button" className="btn" onClick={after.onClick}>
+            <span className="lb">{after.label}</span>
+          </button>
+        ) : (
+          <a className="btn" href="/">
+            <span className="lb">{w.home}</span>
+            <span className="go">
+              <Arrow />
+            </span>
+          </a>
+        )}
       </div>
     );
 

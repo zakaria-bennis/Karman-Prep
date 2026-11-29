@@ -31,6 +31,9 @@ export async function scheduleCohortInstallments(
   if (!paymentMethod) throw new Error(`Cohort instalments ${session.id}: no saved card`);
 
   const price = await getCheckoutPrice(cohortInstallmentSpecs().installment);
+  // on the schedule and on the subscription it makes, so each installment's invoice says which
+  // deposit (and so which Cohort plan) it belongs to: billing/stripe-events.ts pauses and resumes it
+  const metadata = { ...(session.metadata ?? {}), checkout_session: session.id };
   const schedule = await stripe.subscriptionSchedules.create(
     {
       customer,
@@ -39,6 +42,7 @@ export async function scheduleCohortInstallments(
       default_settings: { default_payment_method: paymentMethod },
       phases: [
         {
+          metadata,
           items: [{ price: price.id, quantity: 1 }],
           duration: {
             interval: "week",
@@ -47,7 +51,7 @@ export async function scheduleCohortInstallments(
           },
         },
       ],
-      metadata: { ...(session.metadata ?? {}), checkout_session: session.id },
+      metadata,
     },
     { idempotencyKey: `cohort-installments-${session.id}` }
   );
