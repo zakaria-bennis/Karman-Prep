@@ -159,7 +159,7 @@ export default function SessionMode({
                   </button>
                 ))}
               </nav>
-              <div className={`${lib.library} ${mlog.mistakes}`}>
+              <div className={`${lib.library} ${mlog.mistakes} ${t.sessionWrap}`}>
                 <div className={`figure-glass ${lib.glass} ${mlog.reading}`}>
                   <div key={q.id} className={mlog.sheet}>
                     <QuestionView

@@ -39,9 +39,9 @@ export function ClassPlanView({
             line="What the class gets wrong in practice shows here, the most students first."
           />
         ) : (
-          <div className={t.meters}>
+          <div className={t.gauges}>
             {view.missed.map((m) => (
-              <div key={m.skill} className={t.meter}>
+              <div key={m.skill} className={t.gauge}>
                 <span>{m.skill}</span>
                 <i data-tone="warn">
                   <i style={{ width: `${(m.students / Math.max(1, size)) * 100}%` }} />

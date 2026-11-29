@@ -52,3 +52,6 @@ from public.exam_sittings where student_id = 'dev_seed_school_student_1' and res
 limit 1;
 -- sections that add up to each total
 update public.exam_sittings set result = jsonb_set(jsonb_set(result, '{reading,score}', to_jsonb(case when form = 1 then 600 else 640 end)), '{math,score}', to_jsonb(case when form = 1 then 580 else 620 end)) where student_id = 'dev_seed_student_private';
+
+-- a personal Zoom link for the dev tutor, so Start and Join show in all three portals
+insert into public.tutor_settings (tutor_user_id, zoom_link) select id, 'https://us02web.zoom.us/j/1234567890' from public.users where clerk_id = 'dev_seed_tutor_david' on conflict (tutor_user_id) do update set zoom_link = excluded.zoom_link;

@@ -1196,13 +1196,13 @@ a.row:active {
   letter-spacing: 0.02em;
 }
 
-.meters {
+.gauges {
   display: grid;
   gap: 8px;
   padding: 0 4px;
 }
 
-.meter {
+.gauge {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
   align-items: center;
@@ -1211,13 +1211,13 @@ a.row:active {
   font-weight: 600;
 }
 
-.meter > span {
+.gauge > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.meter > i {
+.gauge > i {
   display: block;
   height: 10px;
   border-radius: 999px;
@@ -1225,26 +1225,26 @@ a.row:active {
   overflow: hidden;
 }
 
-.meter > i > i {
+.gauge > i > i {
   display: block;
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
 }
 
-.meter > i[data-tone="rw"] > i {
+.gauge > i[data-tone="rw"] > i {
   background: var(--rw);
 }
 
-.meter > i[data-tone="math"] > i {
+.gauge > i[data-tone="math"] > i {
   background: var(--math);
 }
 
-.meter > i[data-tone="warn"] > i {
+.gauge > i[data-tone="warn"] > i {
   background: color-mix(in srgb, var(--warn) 80%, #ff6b4a);
 }
 
-.meter > b {
+.gauge > b {
   min-width: 52px;
   text-align: right;
   white-space: nowrap;
@@ -1540,4 +1540,77 @@ a.row:active {
 .queue .planChip[aria-pressed="true"] {
   background: color-mix(in srgb, var(--go) 24%, transparent);
   color: var(--go);
+}
+
+/* Today's week: seven columns, a filled count where sessions fall */
+.weekStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekStrip li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-radius: var(--r-row);
+  background: var(--lens);
+}
+
+.weekStrip li[data-today] {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.weekStrip span {
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.weekStrip b {
+  font: 700 17px/1 var(--font-sans);
+}
+
+.weekStrip i {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font: 700 12px/1 var(--font-sans);
+  font-style: normal;
+}
+
+.weekStrip li[data-busy] i {
+  background: var(--math);
+  color: #fff;
+}
+
+/* the status is the page's main piece: on a desktop it runs the height of the two tiles beside it */
+@media (min-width: 960px) {
+  .split > .tall {
+    grid-row: span 2;
+    max-height: none;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .tall .field:last-child {
+    grid-template-rows: auto 1fr;
+  }
+
+  .tall .statusText {
+    height: 100%;
+    min-height: 520px;
+  }
+}
+
+/* session mode shows one question, so it sits in the middle of the page rather than in the
+   Mistake Log's right-hand pane */
+.session .sessionWrap > div {
+  position: relative;
+  right: auto;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
 }

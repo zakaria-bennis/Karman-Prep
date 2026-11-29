@@ -130,7 +130,7 @@ export default function StatusPage({
 
   return (
     <div className={t.split}>
-      <section className={t.glass} aria-labelledby="status">
+      <section className={`${t.glass} ${t.tall}`} aria-labelledby="status">
         <h2 id="status">
           Status
           <small>
@@ -256,9 +256,9 @@ export default function StatusPage({
         )}
       </section>
 
-      <NotesTile bookingId={bookingId} readOnly={readOnly || !!sent} onSaved={load} />
-
       <HomeworkTile draft={draft} readOnly={readOnly} />
+
+      <NotesTile bookingId={bookingId} readOnly={readOnly || !!sent} onSaved={load} />
     </div>
   );
 }
@@ -285,7 +285,7 @@ function NotesTile({
     }
   };
   return (
-    <section className={t.glass} aria-labelledby="snotes">
+    <section className={`${t.glass} ${t.wide}`} aria-labelledby="snotes">
       <h2 id="snotes">
         Session notes
         <small>Only you see these</small>

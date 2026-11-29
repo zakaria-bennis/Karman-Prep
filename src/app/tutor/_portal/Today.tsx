@@ -58,6 +58,34 @@ export function SessionRow({ s, onGo, now }: { s: TutorSession; onGo: Go; now: n
   );
 }
 
+/** The next seven days, one column each, with how many sessions fall on it. */
+function WeekStrip({ now }: { now: number }) {
+  const { sessions } = useTutor();
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now + i * 86_400_000);
+    const key = d.toDateString();
+    return {
+      key,
+      name: d.toLocaleDateString("en-US", { weekday: "short" }),
+      date: d.getDate(),
+      count: sessions.filter(
+        (s) => s.status === "scheduled" && new Date(s.start).toDateString() === key
+      ).length,
+    };
+  });
+  return (
+    <ol className={t.weekStrip} aria-label="Sessions each day">
+      {days.map((d, i) => (
+        <li key={d.key} data-today={i === 0 || undefined} data-busy={d.count > 0 || undefined}>
+          <span>{d.name}</span>
+          <b>{d.date}</b>
+          <i aria-label={`${d.count} sessions`}>{d.count || ""}</i>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function Today({ onGo }: { onGo: Go }) {
   const data = useTutor();
   const mounted = useMounted();
@@ -163,6 +191,7 @@ export default function Today({ onGo }: { onGo: Go }) {
 
         <section className={t.glass} aria-labelledby="week">
           <h2 id="week">This week</h2>
+          <WeekStrip now={now} />
           {coming.length === 0 ? (
             <Empty
               title="A quiet week"
@@ -279,6 +308,35 @@ export default function Today({ onGo }: { onGo: Go }) {
               <span>homework late</span>
             </div>
           </div>
+          <ul className={t.rows}>
+            {[...data.students]
+              .sort((a, b) => b.week - a.week || (b.predicted ?? 0) - (a.predicted ?? 0))
+              .slice(0, 4)
+              .map((st) => (
+                <li key={st.id}>
+                  <button
+                    type="button"
+                    className={t.row}
+                    onClick={() => onGo({ student: st.clerkId })}
+                  >
+                    <Face name={st.name} />
+                    <span className={t.rowText}>
+                      <b>{st.name}</b>
+                      <span>
+                        {st.predicted ? `${st.predicted} predicted, ` : ""}
+                        {st.week} answered this week
+                      </span>
+                    </span>
+                    <span className={t.rowEnd}>
+                      <span className={t.tag} data-tone={st.slip ? "warn" : "good"}>
+                        {st.slip ? SLIP_WORDS[st.slip] : "On track"}
+                      </span>
+                      <Chev />
+                    </span>
+                  </button>
+                </li>
+              ))}
+          </ul>
           <button type="button" className={t.plain} onClick={() => onGo({ page: "students" })}>
             All students
           </button>

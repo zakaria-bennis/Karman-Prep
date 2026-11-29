@@ -58,7 +58,7 @@ export async function actionTutorLinks(): Promise<Done<TutorLinks>> {
 }
 
 /** A personal meeting link: https on a Zoom address. */
-export const zoomLinkSchema = z
+const zoomLinkSchema = z
   .string()
   .trim()
   .max(300)

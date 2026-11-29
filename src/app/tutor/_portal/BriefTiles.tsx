@@ -55,14 +55,14 @@ export function ExamTile({ exam, predicted }: { exam: ExamGlance | null; predict
             <Change by={exam.change} />
             {predicted > 0 && <span className={t.mute}>Predicted now {predicted}</span>}
           </div>
-          <div className={t.meters}>
+          <div className={t.gauges}>
             {(
               [
                 ["Reading and Writing", exam.reading, "rw"],
                 ["Math", exam.math, "math"],
               ] as const
             ).map(([name, s, tone]) => (
-              <div key={name} className={t.meter}>
+              <div key={name} className={t.gauge}>
                 <span>{name}</span>
                 <i data-tone={tone}>
                   <i style={{ width: `${((s.score - 200) / 600) * 100}%` }} />
@@ -77,9 +77,9 @@ export function ExamTile({ exam, predicted }: { exam: ExamGlance | null; predict
           {exam.costly.length > 0 && (
             <>
               <h3 className={t.small}>Cost the most points</h3>
-              <div className={t.meters}>
+              <div className={t.gauges}>
                 {exam.costly.map((c) => (
-                  <div key={c.name} className={t.meter}>
+                  <div key={c.name} className={t.gauge}>
                     <span>{c.name}</span>
                     <i data-tone="warn">
                       <i style={{ width: `${(c.points / exam.costly[0].points) * 100}%` }} />
