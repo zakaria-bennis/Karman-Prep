@@ -99,6 +99,9 @@ export const RESERVE = {
       pay: "That payment didn't go through. Try again, or pay another way.",
     },
     /** The moment the payment is made (Paid.tsx). {name} is the student's first name. */
+    /** Back on the payment page after a bank payment that failed (founder, 2026-11-29). */
+    bankFailed:
+      "Your bank payment didn't go through, so nothing was charged. Choose a way to pay again.",
     paid: {
       title: "Paid. {name}'s seat is reserved.",
       /** A renewing plan paid on the same screen (/checkout/pay): first the congratulation, then the

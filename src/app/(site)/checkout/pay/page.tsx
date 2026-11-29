@@ -63,9 +63,9 @@ function about(planId: string) {
 export default async function PlanPayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ s?: string }>;
+  searchParams: Promise<{ s?: string; retry?: string }>;
 }) {
-  const { s = "" } = await searchParams;
+  const { s = "", retry } = await searchParams;
   const { userId } = await safeAuth();
   if (!userId) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(`/checkout/pay?s=${s}`)}`);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -75,12 +75,12 @@ export default async function PlanPayPage({
   ]);
   if (!pay) redirect(ROUTES.pricing);
   const { spec } = pay;
-  // the checkout ran out unpaid: a new one, for the same plan
-  if (pay.state === "gone")
+  // the checkout ran out unpaid, or its bank payment failed: a new one, for the same plan
+  if (pay.state === "gone" || pay.state === "failed")
     redirect(
-      isPackage(spec.planId)
-        ? `${ROUTES.checkout}?plan=${spec.planId}`
-        : `${ROUTES.checkout}?plan=${spec.planId}&term=${spec.term}`
+      `${ROUTES.checkout}?plan=${spec.planId}${isPackage(spec.planId) ? "" : `&term=${spec.term}`}${
+        pay.state === "failed" ? "&retry=bank" : ""
+      }`
     );
   const plan = about(spec.planId);
   const amount = formatPrice(spec.amount);
@@ -126,10 +126,11 @@ export default async function PlanPayPage({
             email={pay.email}
             phone={pay.phone}
             promo
+            notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
             paid={paid}
           />
         ) : (
-          <Paid {...paid} state={pay.state} phone={showPhone(pay.phone)} />
+          <Paid {...paid} state={pay.state} phone={showPhone("phone" in pay ? pay.phone : "")} />
         )}
       </section>
     </SitePage>

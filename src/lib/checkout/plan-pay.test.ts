@@ -195,3 +195,37 @@ describe("a private package bought without a call", () => {
     expect(await planPayment("user_2", ID, APP)).toBeNull();
   });
 });
+
+describe("a bank payment that failed", () => {
+  it("opens a new payment instead of saying the bank is still sending it", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      pack({
+        status: "complete",
+        payment_status: "unpaid",
+        payment_intent: { id: "pi_1", status: "requires_payment_method" },
+      })
+    );
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "failed" });
+    expect(grants.recordPurchaseGrant).not.toHaveBeenCalled();
+  });
+
+  it("still says the bank is sending a payment that is on its way", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      pack({
+        status: "complete",
+        payment_status: "unpaid",
+        payment_intent: { id: "pi_1", status: "processing" },
+      })
+    );
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "clearing" });
+  });
+
+  it("opens a new payment when the plan the bank payment opened was ended", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue({
+      ...paid(),
+      payment_status: "unpaid",
+      subscription: { ...paid().subscription, status: "canceled" },
+    });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "failed" });
+  });
+});

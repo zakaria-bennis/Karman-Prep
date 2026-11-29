@@ -20,8 +20,20 @@ export function later(work: () => Promise<unknown>): Promise<unknown> | void {
   }
 }
 
+/** Outside production, with DEV_MAIL_LOG set to a file path, the founder's notes are written to that
+ *  file (one JSON line each) and nothing is sent: how a local test reads the alerts without mailing
+ *  the founder. Returns true when the note was captured. */
+async function captured(subject: string, lines: string[]): Promise<boolean> {
+  const file = process.env.DEV_MAIL_LOG;
+  if (process.env.NODE_ENV === "production" || !file) return false;
+  const { appendFile } = await import("node:fs/promises");
+  await appendFile(file, `${JSON.stringify({ at: new Date().toISOString(), subject, lines })}\n`);
+  return true;
+}
+
 /** A plain-text note to the founder. Never throws: a failed email must not fail a reservation. */
 export async function tellFounder(subject: string, lines: string[], replyTo?: string) {
+  if (await captured(subject, lines).catch(() => false)) return;
   const to = process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to || !process.env.RESEND_API_KEY) return;
   try {
