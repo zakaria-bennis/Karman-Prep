@@ -1,8 +1,8 @@
 // ============================================================
-// E2E — the admin CRM (/admin/crm).
+// E2E — the admin portal's Leads (/admin/leads) and a contact's card (/admin/crm/[id]).
 //
 // Runs as dev_seed_admin (playwright.config.ts) against the
-// seed:dev personas. Opens the CRM, switches to the pipeline,
+// seed:dev personas. Opens Leads at the Enrolled stage,
 // opens the Mid Student persona (a live Pro subscription, so the
 // card sits in Enrolled) and adds a note, which must still be
 // there after a reload. The note is deleted at the end so the
@@ -12,24 +12,16 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("admin CRM", () => {
-  test("list, pipeline, contact page and a saved note", async ({ page }) => {
+  test("leads by stage, contact page and a saved note", async ({ page }) => {
     page.on("dialog", (dialog) => dialog.accept());
 
-    await page.goto("/admin/crm");
-    await expect(page.getByRole("heading", { name: "CRM", exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "People by stage" })).toBeVisible();
-
-    // ── Pipeline view ─────────────────────────────────────
-    await page.getByRole("link", { name: "Pipeline", exact: true }).click();
-    await expect(page).toHaveURL(/view=board/);
-    const enrolled = page.locator("section.crm-col[data-stage='enrolled']");
-    await expect(enrolled.getByRole("heading", { name: "Enrolled" })).toBeVisible();
-    for (const stage of ["Lead", "Talking", "Deposit", "Churned"]) {
-      await expect(page.getByRole("heading", { name: stage, exact: true })).toBeVisible();
-    }
+    await page.goto("/admin/leads?stage=enrolled");
+    await expect(page.getByRole("heading", { name: "Leads", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Stage" })).toBeVisible();
+    const enrolled = page.getByRole("list", { name: "Contacts" });
 
     // ── Open a contact from its card ──────────────────────
-    const card = enrolled.getByRole("link", { name: "Mid Student", exact: true });
+    const card = enrolled.getByRole("link", { name: /^Mid Student/ });
     await expect(card).toBeVisible();
     await card.click();
     await expect(page).toHaveURL(/\/admin\/crm\/u-[0-9a-f-]{36}$/);

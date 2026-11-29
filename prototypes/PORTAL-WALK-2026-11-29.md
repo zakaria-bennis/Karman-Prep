@@ -199,3 +199,63 @@ All on `dev_seed_student_mid`, all deleted at the end:
 Put back: `student_settings.welcomed_at` set to empty again. `users.sat_test_date` was never changed.
 A final scan of every table for this student found nothing left from the walk.
 `seat_reservations` was not touched. No account was created and no password was typed.
+
+## Fixed (second pass, same day)
+
+Branch `claude/portal-walk-73f5b3`, merged with `claude/overnight-1129` first (so the Practice and Pro
+plan limits are in). Before and after shots: `prototypes/shots/portal-fixes-2026-11-29/`.
+
+| Item | Outcome |
+|---|---|
+| P1 question totals | **Fixed, needs the migration.** See below. |
+| P2 two streaks | **Left for the founder.** His Progress spec (2026-11-15) says a Progress day counts only with the Daily 10; the challenge streak drives the coin multiplier (2026-11-20). Both rules are his. A clear way out is to name them: "Daily 10 streak" on Progress, "Challenge streak" on Rewards. That is a copy change, so it needs his yes. |
+| P3 "Best day 0" | **Not a bug.** I misread the layout: the number comes before its label. Best day was 22; the 0 was "Boxes opened". |
+| P4 slow Endless | **Left for the founder** (a speed task). The server log shows starting a whole-section Endless run took 15.6 s cold and 1.2 s warm, and a section time trial 7.9 s. It loads the whole section's checked bank before the first question. |
+| P5 time trial clock | **Not a clock bug.** A section round can be shorter when the bank is thin, and the clock keeps the same pace per question (`src/lib/assembler/time-trial-run.ts`). That round had 21 questions, not the 22 the start page promised: 21 × 1:59 = 41:45. Wording question for the founder: the start page shows the full count before the round is picked. |
+| P6 "1 days" | **Fixed.** "1 day in a row" (Daily 10 start), "1 day" (Rewards longest streak, Progress current and longest), "1 of 1 day practiced" (Progress calendar). Shots: `before-daily10-start.jpg`, `after-daily10-start.jpg`, `after-phone-daily10-start.jpg`. |
+| P7 tool name under videos | **Fixed.** Now "Narrated by Michael, a computer voice." The tool's name stays in each video's file. Shots: `before-lesson-video.jpg`, `after-lesson-video.jpg`. |
+| P8 placement sheet every visit | **By design.** Founder, 2026-11-28 (`Entry.tsx`): it comes back each visit until a score report or the placement exam is in; "Later" holds for the open tab. My walk opened fresh browsers, so it showed each time. |
+| P9 music card on phones | **By design.** On a phone it is one short row across the top (founder, 2026-11-26), and it leaves by itself after about six seconds. My screenshots were taken inside those six seconds. |
+| P10 challenge counts in Free's 100 | **Left for the founder.** Counted on purpose; the welcome line reads as if the challenge were extra. |
+| P11 calculator console error | **Left alone.** The calculator is changed only with the founder. |
+| P12 empty end-screen area | **Left for the founder** (design). |
+| P12 "Admin test switch" | **By design.** Only staff and test accounts see it. |
+| P12 "Student, parent" | **Left alone (live data).** `scripts/seed-dev.mjs` makes `dev_seed_parent` a parent; the live row says student, so some later run changed it. Running `npm run seed:dev` again should put it back; that writes to the live database, so it is not done here. |
+| B1 Strategy quizzes tile | **Left for the founder.** Strategy quizzes exist only per skill, at the end of each lesson (his rule, 2026-11-20). The section tile has no quiz behind it; whether it should open the weakest skill's quiz or a list of skills is his choice. Flashcards and Word Line belong to the `flashcards` session. |
+| Section 4, fake data | Nothing to fix: none was found. |
+
+### P1 in detail
+
+The totals came from a database view that counted every live question, including the generated ones the
+admin switch hides and level 7. The new view `skill72_reachable_counts`
+(`supabase/migrations/20261129210000_skill72_reachable_counts.sql`) keeps only what a practice set can
+serve: live, ready to publish, the practice pool. It splits that by level, by generated or not, and by
+the Practice plan's set. The portal then counts for each student (`reachableCounts` in
+`src/lib/bank/skills72.ts`, used in `src/lib/portal/load.ts`):
+
+- generated questions only while the admin switch shows them;
+- on Free, Practice and school seats, only the Practice set, levels 1 to 6;
+- on Pro and up, every practice question.
+
+Expected after the migration, counted on the live bank today:
+
+| Section | Free, Practice | Pro and up | Shown before |
+|---|---|---|---|
+| Reading and Writing | about 2,771 | about 4,149 | 6,181 |
+| Math | about 2,126 | about 3,171 | 33,616 |
+
+The old view `skill72_live_counts` is dropped in the same migration (nothing else read it).
+
+**Until the migration is applied, the new view does not exist on the live database.** The portal then
+falls back to the old offline map it already used when the count was slow. Locally that showed
+"5,744 total reading and writing questions" (`after-library-rw.jpg`). So the right numbers appear only
+once the branch is merged and the migration runs. I could not show them in a browser tonight.
+Unit tests cover the three rules (`src/lib/bank/skills72.test.ts`).
+
+### Checks
+
+- `npx tsc --noEmit`: clean. `src/lib/bank/skills72.test.ts`: 5 of 5 pass.
+- ESLint and Prettier: clean on every touched file.
+- Browser: a dev server on port 3117, at 1440 and 390 wide, no sideways scroll, no new console errors.
+- Rows this pass created (`dev_seed_student_mid`), all removed: 2 challenge answers, 1 coin award,
+  1 Daily 10 run, 1 rewards row, 50 analytics events; the welcome flag reset again.

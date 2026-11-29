@@ -216,7 +216,7 @@ export const POST = withWebhookInstrumentation(
         }
 
         // ---- Refund issued ----
-        // Powers the refund-rate KPI on /admin/revenue. Idempotent
+        // Powers the refund-rate KPI on /admin/money. Idempotent
         // via stripe_refund_id UNIQUE constraint — duplicate webhook
         // deliveries silently no-op.
         case "charge.refunded": {

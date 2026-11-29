@@ -65,7 +65,9 @@ export function Streak() {
         <Icon name="flame" size={40} />
       </span>
       <p>
-        <b>{streak} days in a row</b>
+        <b>
+          {streak} {streak === 1 ? "day" : "days"} in a row
+        </b>
         <small>{kept ? "Today is in" : `Today makes ${streak + 1}`}</small>
       </p>
       <p className={styles.best}>
