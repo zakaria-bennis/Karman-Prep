@@ -495,6 +495,23 @@
   font-size: 15.5px;
   color: rgb(var(--k-info));
 }
+/* the link itself, when the browser would not open the share sheet: shown whole, to copy */
+.ks .ob-plan label.ob-sent {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.ks .ob-plan .ob-link {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(var(--k-ivory) / 0.12);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
 .ks .ob-plan .ob-gets {
   display: grid;
   gap: 8px;

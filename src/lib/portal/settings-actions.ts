@@ -12,6 +12,7 @@ import { z } from "zod";
 import { isDevAuthBypassActive } from "@/lib/auth/dev-auth";
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { createInvite, currentInvite, formatLinkCode } from "@/lib/parent/invites";
+import { connectedParents, disconnectParentStudent } from "@/lib/parent/student-invites";
 import { dayKey } from "@/lib/student/streak";
 import {
   TEST_TYPES,
@@ -19,7 +20,7 @@ import {
   testDateProblem,
   type TestType,
 } from "@/components/student-portal/settings/test-dates";
-import { mergePrefs, ownStudent, portalDb, type Failure } from "./own-student";
+import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { isPhotoUrl, prefsPatchSchema } from "./prefs";
 import { emptySchema, nameSchema } from "./settings-schemas";
 
@@ -178,5 +179,38 @@ export async function actionParentInviteCode(): Promise<
   } catch (e) {
     console.error("[account] parent invite read failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "The code didn't load. Try again in a moment." };
+  }
+}
+
+// ---------------------------------------------------------------- connected parents
+
+/** The parents who can see this student's progress, so the student always knows who they are. */
+export async function actionConnectedParents(): Promise<
+  { ok: true; parents: { id: string; name: string }[] } | Failure
+> {
+  const who = await viewedStudent();
+  if (!who.ok) return who;
+  try {
+    return { ok: true, parents: await connectedParents(who.student.id) };
+  } catch (e) {
+    console.error("[account] parents read failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "Your parents didn't load. Try again in a moment." };
+  }
+}
+
+const parentIdSchema = z.object({ parentId: z.string().uuid() }).strict();
+
+/** The student disconnects a parent: they stop seeing the student's progress at once. */
+export async function actionDisconnectParent(input: unknown): Promise<{ ok: true } | Failure> {
+  const parsed = parentIdSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That parent couldn't be found." };
+  const who = await ownStudent();
+  if (!who.ok) return who;
+  try {
+    const done = await disconnectParentStudent(parsed.data.parentId, who.student.id);
+    return done ? { ok: true } : { ok: false, error: "That parent was already disconnected." };
+  } catch (e) {
+    console.error("[account] parent disconnect failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "That didn't work. Try again in a moment." };
   }
 }

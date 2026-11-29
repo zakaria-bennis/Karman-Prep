@@ -1,6 +1,7 @@
 "use client";
 
-// Settings, Parent, tutor and class: invite a parent (a fresh link, sent from the student's own
+// Settings, Parent, tutor and class: the parents who can see the student's progress (each can be
+// disconnected), invite a parent (a fresh link, sent from the student's own
 // email, and the code a parent can type in the parent portal instead), where the student stands with a tutor's group (join with a code, leave, or read that the
 // tutor removed them), and a school class code. /join, /join/[code] and /join/class send a student
 // here with the code filled in (?code= for a tutor, ?class= for a class). The design page shows
@@ -13,13 +14,83 @@ import {
   actionPeople,
   type PeopleState,
 } from "@/lib/portal/settings-people-actions";
-import { actionParentInviteCode, actionParentInviteLink } from "@/lib/portal/settings-actions";
+import {
+  actionConnectedParents,
+  actionDisconnectParent,
+  actionParentInviteCode,
+  actionParentInviteLink,
+} from "@/lib/portal/settings-actions";
 import { redeemMessage } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
 import styles from "./settings.module.css";
 
 type Said = { tone: "done" | "problem" | "note"; text: string } | null;
+
+/** Who can see this student's progress. Each parent connected with the student's own yes (their
+ *  invite, or the parent's link the student accepted); either can be disconnected here. */
+function Parents() {
+  const real = usePortalData() !== null;
+  const [parents, setParents] = useState<{ id: string; name: string }[]>([]);
+  const [sure, setSure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Said>(null);
+  useEffect(() => {
+    if (!real) return;
+    let live = true;
+    actionConnectedParents()
+      .then((r) => live && r.ok && setParents(r.parents))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [real]);
+  const disconnect = async (id: string, name: string) => {
+    setBusy(true);
+    const r = await actionDisconnectParent({ parentId: id }).catch(() => null);
+    setBusy(false);
+    setSure(null);
+    if (!r || !r.ok)
+      return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
+    setParents((now) => now.filter((p) => p.id !== id));
+    setSaid({ tone: "done", text: `${name} can no longer see your progress.` });
+  };
+  if (!parents.length && !said) return null;
+  return (
+    <Group title="Your parents">
+      {parents.map((p) => (
+        <Row key={p.id} name={p.name} note="Can see your progress">
+          {sure !== p.id && (
+            <button type="button" className={styles.soft} onClick={() => setSure(p.id)}>
+              Disconnect
+            </button>
+          )}
+        </Row>
+      ))}
+      {parents.map((p) =>
+        sure === p.id ? (
+          <div key={p.id}>
+            <Say>Disconnect {p.name}? They stop seeing your progress.</Say>
+            <div className={styles.pair}>
+              <button type="button" className={styles.soft} onClick={() => setSure(null)}>
+                Keep
+              </button>
+              <button
+                type="button"
+                className={styles.danger}
+                disabled={busy}
+                onClick={() => void disconnect(p.id, p.name)}
+              >
+                {busy ? "Disconnecting" : "Disconnect"}
+              </button>
+            </div>
+          </div>
+        ) : null
+      )}
+      {said && <Say tone={said.tone}>{said.text}</Say>}
+    </Group>
+  );
+}
 
 function Parent() {
   const real = usePortalData() !== null;
@@ -303,6 +374,7 @@ export function People() {
   };
   return (
     <>
+      <Parents />
       <Parent />
       {problem && <Say tone="problem">{problem}</Say>}
       {(!real || state) && (

@@ -90,19 +90,6 @@ export async function createInvite(
   throw new Error("Could not make a free link code.");
 }
 
-export async function linkedParents(studentUserId: string, supabase: Admin = untypedAdmin()) {
-  const { data, error } = await supabase
-    .from("parent_student_links")
-    .select("parent:users!parent_student_links_parent_user_id_fkey (first_name, last_name, email)")
-    .eq("student_user_id", studentUserId);
-  if (error) throw error;
-  type P = { first_name: string | null; last_name: string | null; email: string | null };
-  return ((data ?? []) as { parent: P | P[] | null }[]).flatMap((r) => {
-    const p = Array.isArray(r.parent) ? r.parent[0] : r.parent;
-    return p ? [[p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "Parent"] : [];
-  });
-}
-
 export type InviteKey = { token: string } | { code: string };
 
 export type InviteLookup =
