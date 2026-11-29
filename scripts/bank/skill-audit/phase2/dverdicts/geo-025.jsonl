@@ -1,0 +1,20 @@
+{"id":"83d383ae-ecb0-4f3f-8e48-c154002e5952","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Work back to a missing rectangle side from its area."}
+{"id":"65cf1712-0026-4f0b-a698-9c39330f28de","skill":"m-area-and-perimeter","confidence":"high","runner_up":null,"reason":"Deciding step is how area changes when every side is scaled by 1/25 (area scales by the square)."}
+{"id":"4ed70c18-b25c-41c7-a706-4d00d4419cab","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-right-triangles","reason":"Cosine as adjacent over hypotenuse from the right triangle's sides."}
+{"id":"c047f6a9-3b9a-4b1f-9678-1122e9fca85a","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"The height is found with sin 53 (19 sin 53) before the area formula, so the trig ratio decides."}
+{"id":"bd490f96-1e40-45b7-82a3-59d969b20967","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Parallel lines cut by a transversal give supplementary angles, so x > 130 forces y < 50."}
+{"id":"deebc62e-f645-40dd-9d0d-8ee4c1791c32","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Midsegment DE is half of AC, which comes from similar triangles."}
+{"id":"594c2a7a-135b-4e27-a08a-1781bdec8ed8","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Complete the square on the circle equation to link the radius to t."}
+{"id":"d6d8abd2-042a-4633-8fb7-46b29547a637","skill":"m-triangles","confidence":"high","runner_up":"m-solving-linear-equations","reason":"The triangle angle sum of 180 gives k/2 = 54."}
+{"id":"bacd2123-da72-49bb-8fc2-a61a538e62df","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Read the center and radius from the standard-form circle equation."}
+{"id":"a3355ef5-f1fb-4084-9562-d78f45d7faf1","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-right-triangles","reason":"Surface area of a pyramid gives the slant height, then the pyramid's height follows, so the solid's formula decides."}
+{"id":"ec11e50b-f753-4a83-bfda-fda2a7eba0a1","skill":"m-right-triangles","confidence":"high","runner_up":null,"reason":"Choose the Pythagorean relationship for the right triangle's sides."}
+{"id":"cb24c3f0-96ba-42f9-8fa7-0d5383738351","skill":"m-right-triangles","confidence":"high","runner_up":null,"reason":"Hypotenuse from two legs by the Pythagorean theorem."}
+{"id":"af857edb-1d73-4112-9b5c-d4f8eedfe7c7","skill":"m-triangles","confidence":"high","runner_up":"m-lines-and-angles","reason":"Triangle angle sum with a right angle and a 24 degree angle gives 66."}
+{"id":"734fd4b4-a2bd-4420-bd84-7e07f02cf3d0","skill":"m-area-and-perimeter","confidence":"high","runner_up":"m-triangles","reason":"Area scales by the square of the side ratio (81 times 36)."}
+{"id":"ebc7e7fa-35a5-4cdd-a31a-5b5951aff72e","skill":"m-right-triangles","confidence":"high","runner_up":"m-area-and-perimeter","reason":"The 45-45-90 pattern (legs s, hypotenuse s times root 2) decides after setting up the perimeter."}
+{"id":"0a7dc46f-0298-4e1b-9ff4-dfd00df2fefe","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Spot similar triangles WQX and YQZ (equal alternate angles) and use matching sides."}
+{"id":"52233c2f-1b70-4b9a-bcd2-b6fbc6d5dfdd","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Triangle angle sum of 180 degrees."}
+{"id":"c5adbcd2-b649-4839-a28a-49e393ab7613","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Volume of a hemisphere from the sphere volume formula."}
+{"id":"0354cfc6-d9bd-4efa-85c7-f4f8f1c7fb7f","skill":"m-trigonometric-ratios","confidence":"high","runner_up":"m-triangles","reason":"Use tan A to get the sides, then sin D in the similar right triangle (sin D = sin A)."}
+{"id":"da5cda69-620e-4370-a566-b2e425eef0ff","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-triangles","reason":"Work back to a missing side from the perimeter; the isosceles fact only gives two equal sides."}

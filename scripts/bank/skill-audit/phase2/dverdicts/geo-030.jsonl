@@ -1,0 +1,20 @@
+{"id":"2e8fb8b3-8ee4-48ec-bd8d-9fcccad8bfc7","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Deciding step is applying the hemisphere (half sphere) volume formula."}
+{"id":"71957834-d704-42df-835b-6694b59ae2bd","skill":"m-triangles","confidence":"medium","runner_up":"m-area-and-perimeter","reason":"Area gives ST, then similar triangles (LK parallel to RT) give SK and KT."}
+{"id":"1fd59799-5cde-46d1-9ba9-97fcfed7fc13","skill":"m-radians","confidence":"high","runner_up":null,"reason":"Angle FGH in radians on the unit circle must be an odd multiple of pi, so 23 pi."}
+{"id":"82d9b0f2-878c-4886-87e0-857ee790e2b3","skill":"m-triangles","confidence":"medium","runner_up":"m-lines-and-angles","reason":"Comparing j and p needs the triangle exterior-angle or angle-sum relation after parallel-line angle transfers."}
+{"id":"df3a52cd-bf5a-4145-a2e7-8b6ae6ad2619","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"Deciding step is comparing sin, cos and tan values using sin s = cos r in a right triangle."}
+{"id":"f4d0cf07-e85f-4783-a61a-f01c02abe456","skill":"m-triangles","confidence":"medium","runner_up":"m-trigonometric-ratios","reason":"The altitude to the hypotenuse makes similar triangles, so BC/BD equals AC/AB."}
+{"id":"81d53700-96d5-4591-90fa-987c41c99e81","skill":"m-trigonometric-ratios","confidence":"high","runner_up":null,"reason":"Tangent of X is opposite over adjacent from the given sides of a right triangle."}
+{"id":"e2f07b2a-d584-4953-b60a-17e6c806d4e9","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Test a point on a circle given by its equation in the xy-plane."}
+{"id":"1e6855c9-535b-4e14-95e6-98618ba8f673","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Isosceles triangle with the 180 degree angle sum gives each base angle."}
+{"id":"929731d4-c26e-45da-a000-5fab56983752","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-right-triangles","reason":"Cosine of A is asked in a right triangle with a 30 degree angle at C."}
+{"id":"804fbe69-dcdd-45a4-9b6e-abf7f727a8f0","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Parallel lines cut by a transversal make x and y supplementary, which alone finishes it."}
+{"id":"12cf0af2-a2d2-4c3c-abe1-4c69b6bd7e41","skill":"m-trigonometric-ratios","confidence":"medium","runner_up":"m-triangles","reason":"Finding sin D from tan A uses a 20-21-29 right triangle and equal angles in similar triangles."}
+{"id":"2b522235-acdc-459e-82f3-c94cd5a62e10","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Cylinder volume from diameter and height."}
+{"id":"eac1c33f-0b69-4497-9abd-587db057f753","skill":"m-volume-and-surface-area","confidence":"high","runner_up":null,"reason":"Work back from prism volume and height to the base edge."}
+{"id":"fc5eb024-7e07-4328-9aef-9afef4238839","skill":"m-area-and-perimeter","confidence":"medium","runner_up":"m-equations-from-words","reason":"Area equation for a square with side 8.61w stays with area per the tie rule."}
+{"id":"2892c49d-a3d9-4421-be28-283c7c41a985","skill":"m-volume-and-surface-area","confidence":"medium","runner_up":"m-right-triangles","reason":"Goal is cone volume, with the Pythagorean theorem only finding the radius from slant and height."}
+{"id":"469aeec1-bf8c-4fad-9799-c1907674e73b","skill":"m-circle-equations","confidence":"high","runner_up":null,"reason":"Write the circle equation after a horizontal shift of the center."}
+{"id":"d23768ff-3d0d-457f-923e-85b7eac19a8e","skill":"m-radians","confidence":"high","runner_up":null,"reason":"Sine of 18 pi uses the unit circle with a radian angle."}
+{"id":"45d7d5c7-4f79-4087-9c0a-b9fdebcc85b8","skill":"m-lines-and-angles","confidence":"high","runner_up":null,"reason":"Parallel lines and a transversal make x and y equal, then solve for k."}
+{"id":"ea85dd17-e8e0-4177-8046-35df65670374","skill":"m-triangles","confidence":"high","runner_up":null,"reason":"Choose the condition that proves similarity (AA) for two triangles."}
