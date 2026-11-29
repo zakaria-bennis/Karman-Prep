@@ -147,6 +147,8 @@ export interface PayStageProps {
   promo: boolean;
   /** Links under the pay button: the terms and the privacy policy. */
   legal: { href: string; label: string }[];
+  /** A line above the payment, such as "your bank payment didn't go through". */
+  notice?: string;
   /** What the "paid" screen shows once the payment is made. */
   paid: Omit<PaidProps, "state">;
 }
@@ -518,6 +520,11 @@ export default function PayStage(p: PayStageProps) {
 
         <div className="co-part">
           <h2>{W.method}</h2>
+          {p.notice ? (
+            <p className="rs-msg co-msg" role="alert">
+              {p.notice}
+            </p>
+          ) : null}
           <div className="co-fields" ref={fields} />
         </div>
 
