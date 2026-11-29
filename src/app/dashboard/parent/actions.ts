@@ -16,7 +16,8 @@ import {
 } from "@/lib/billing-portal/stripe";
 import { DAILY_EMAIL_TIMES, isTimeZone } from "@/lib/parent/daily-email-schedule";
 import { saveDailyEmailChoice, saveParentTimeZone } from "@/lib/parent/daily-email-settings";
-import { acceptInvite, LINK_CODE_PATTERN, normalizeLinkCode } from "@/lib/parent/invites";
+import { claimWithCode } from "@/lib/parent/invites";
+import { LINK_CODE_PATTERN, normalizeLinkCode } from "@/lib/parent/parent-invite-model";
 import { postFamilyMessage, saveAlertPrefs, saveOfficialScore } from "@/lib/parent/messages";
 import { KIND_LABEL, NEEDS_SESSION, sendMessageInput } from "@/lib/parent/messages-model";
 import { requireChild, requireParentContext, sessionsFor } from "@/lib/parent/server";
@@ -83,22 +84,32 @@ const linkCodeSchema = z
 
 const LINK_PAGE = "/dashboard/parent/link";
 
-/** A parent types the code from their student's "Invite a parent" page and is linked. */
+/** A parent types the code from their student's "Invite a parent". That asks the student, who
+ *  confirms them by name in their own Settings; nothing is linked before that. Wrong codes are
+ *  limited (src/lib/parent/invites.ts). */
 export async function linkStudentWithCodeAction(formData: FormData) {
   const ctx = await requireParentContext();
   if (ctx.isAdmin) back(LINK_PAGE, "error", "An admin account can't be linked to a student.");
   const parsed = linkCodeSchema.safeParse(String(formData.get("code") ?? ""));
   if (!parsed.success) back(LINK_PAGE, "error", "Codes are 8 letters and numbers, like K7Q2-MP4X.");
-  const result = await acceptInvite({ code: parsed.data }, ctx.viewer.userId);
-  if (!result.ok)
+  const result = await claimWithCode(parsed.data, ctx.viewer.userId);
+  if (result.outcome === "claimed" || result.outcome === "yours")
     back(
       LINK_PAGE,
-      "error",
-      result.reason === "self"
-        ? "That code is for your own account."
-        : "That code didn't work. Check it, or ask your student for a new one: each code works once."
+      "done",
+      `Sent to ${result.studentFirstName}. They confirm it in their Settings, then they appear here.`
     );
-  redirect(`/dashboard/parent/${result.studentId}`);
+  back(
+    LINK_PAGE,
+    "error",
+    result.outcome === "limit"
+      ? "Too many codes tried today. Try again tomorrow, or open the link in your student's invite email."
+      : result.outcome === "busy"
+        ? "Codes are paused for a little while. Try again in an hour, or open the link in your student's invite email."
+        : result.outcome === "self"
+          ? "That code is for your own account."
+          : "That code didn't work. Check it, or ask your student for a new one: each code works once."
+  );
 }
 
 const SETTINGS_PAGE = "/dashboard/parent/settings";

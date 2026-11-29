@@ -15,11 +15,13 @@ import {
   type PeopleState,
 } from "@/lib/portal/settings-people-actions";
 import {
+  actionAnswerParentClaim,
   actionConnectedParents,
   actionDisconnectParent,
-  actionParentInviteCode,
   actionParentInviteLink,
+  actionParentInviteState,
 } from "@/lib/portal/settings-actions";
+import type { StudentInviteState } from "@/lib/parent/invites";
 import { redeemMessage } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
@@ -29,7 +31,7 @@ type Said = { tone: "done" | "problem" | "note"; text: string } | null;
 
 /** Who can see this student's progress. Each parent connected with the student's own yes (their
  *  invite, or the parent's link the student accepted); either can be disconnected here. */
-function Parents() {
+function Parents({ round }: { round: number }) {
   const real = usePortalData() !== null;
   const [parents, setParents] = useState<{ id: string; name: string }[]>([]);
   const [sure, setSure] = useState<string | null>(null);
@@ -44,7 +46,7 @@ function Parents() {
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, round]);
   const disconnect = async (id: string, name: string) => {
     setBusy(true);
     const r = await actionDisconnectParent({ parentId: id }).catch(() => null);
@@ -92,23 +94,27 @@ function Parents() {
   );
 }
 
-function Parent() {
+/** Invite a parent: a fresh link and code, sent from the student's own email. The code shows only
+ *  right after it is made (the database keeps a hash). An adult who opens the invite waits here
+ *  for the student's yes, with their name and email shown, before they can see anything. */
+function Parent({ onChange }: { onChange: () => void }) {
   const real = usePortalData() !== null;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
-  /* the open invite's code, read when the folder opens and replaced when a new invite is made */
   const [code, setCode] = useState<string | null>(null);
+  const [invite, setInvite] = useState<StudentInviteState | null>(null);
+  const [round, setRound] = useState(0);
   useEffect(() => {
     if (!real) return;
     let live = true;
-    actionParentInviteCode()
-      .then((r) => live && r.ok && setCode((now) => now ?? r.code))
+    actionParentInviteState()
+      .then((r) => live && r.ok && setInvite(r.invite))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, round]);
   const ok = /^\S+@\S+\.\S+$/.test(email.trim());
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -124,17 +130,64 @@ function Parent() {
         text: made?.error ?? "The invite didn't save. Try again.",
       });
     setCode(made.code);
+    setRound((n) => n + 1);
     const body = `Follow my SAT practice on Karman: ${made.link}\n\nOr type this code in your parent portal: ${made.code}`;
     window.location.href = `mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(
       "Join me on Karman"
     )}&body=${encodeURIComponent(body)}`;
     setSaid({
       tone: "done",
-      text: "Your email app opened with the invite. Send it from there. The link works once.",
+      text: "Your email app opened with the invite. Send it from there. When your parent opens it, come back here to confirm them.",
     });
+  };
+  const answer = async (yes: boolean) => {
+    if (!invite || busy) return;
+    setBusy(true);
+    const r = await actionAnswerParentClaim({
+      inviteId: invite.inviteId,
+      answer: yes ? "yes" : "no",
+    }).catch(() => null);
+    setBusy(false);
+    if (!r || !r.ok)
+      return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
+    const name = invite.claim?.name ?? "They";
+    setSaid({
+      tone: "done",
+      text: yes ? `${name} can now see your progress.` : `${name} wasn't connected.`,
+    });
+    setCode(null);
+    setRound((n) => n + 1);
+    onChange();
   };
   return (
     <Group title="Invite a parent">
+      {invite?.claim && (
+        <>
+          <Row
+            name={`${invite.claim.name} opened your invite`}
+            note={invite.claim.email ?? undefined}
+          />
+          <Say>Connect so they can see your progress? Only say yes if you know them.</Say>
+          <div className={styles.pair}>
+            <button
+              type="button"
+              className={styles.soft}
+              disabled={busy}
+              onClick={() => void answer(false)}
+            >
+              Don&rsquo;t connect
+            </button>
+            <button
+              type="button"
+              className={styles.go}
+              disabled={busy}
+              onClick={() => void answer(true)}
+            >
+              Connect
+            </button>
+          </div>
+        </>
+      )}
       <form className={styles.inline} onSubmit={(e) => void send(e)}>
         <label className={styles.field}>
           <span>Parent&rsquo;s email</span>
@@ -374,8 +427,8 @@ export function People() {
   };
   return (
     <>
-      <Parents />
-      <Parent />
+      <Parents round={round} />
+      <Parent onChange={changed} />
       {problem && <Say tone="problem">{problem}</Say>}
       {(!real || state) && (
         <>

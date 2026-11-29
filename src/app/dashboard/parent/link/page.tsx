@@ -2,8 +2,10 @@
 // /dashboard/parent/link — connect a student. Two ways: send your
 // student a link (they make their account and say yes; the rules are
 // in src/lib/parent/student-invites.ts), or type the code from their
-// own invite (their Settings, under "Invite a parent"). Lists the
-// links sent and the students connected, with cancel and disconnect.
+// own invite (their Settings, under "Invite a parent"), which they then
+// confirm (src/lib/parent/invites.ts). Lists the invites waiting on a
+// student, the links sent and the students connected, with cancel and
+// disconnect.
 // ============================================================
 
 import type { Metadata } from "next";
@@ -14,6 +16,7 @@ import { PARENT_SETTINGS, parentNav } from "@/components/parent/ParentShell";
 import { ActionMessage } from "@/components/school/SchoolShell";
 import { requireParentContext } from "@/lib/parent/server";
 import { STUDENT_INVITE_LIMITS, type InviteStatus } from "@/lib/parent/student-invite-model";
+import { claimsWaiting } from "@/lib/parent/invites";
 import { listStudentInvites } from "@/lib/parent/student-invites";
 import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
 import "@/components/portal-extras/forms.css";
@@ -40,7 +43,9 @@ export default async function ParentLinkPage({
   const ctx = await requireParentContext();
   const { error, done } = await searchParams;
   const first = ctx.children[0];
-  const invites = ctx.isAdmin ? [] : await listStudentInvites(ctx.viewer.userId);
+  const [invites, waiting] = ctx.isAdmin
+    ? [[], []]
+    : await Promise.all([listStudentInvites(ctx.viewer.userId), claimsWaiting(ctx.viewer.userId)]);
 
   return (
     <PortalShell
@@ -68,6 +73,20 @@ export default async function ParentLinkPage({
             <InviteStudentButton />
           </section>
         )}
+        {waiting.length ? (
+          <section aria-labelledby="waiting-main">
+            <h2 className="kp-title" id="waiting-main">
+              Waiting
+            </h2>
+            {waiting.map((w) => (
+              <Row
+                key={`${w.studentFirstName}-${w.expiresAt}`}
+                title={`Waiting for ${w.studentFirstName} to confirm`}
+                sub={`Works until ${day(w.expiresAt)}`}
+              />
+            ))}
+          </section>
+        ) : null}
         {invites.length ? (
           <section aria-labelledby="links-main">
             <h2 className="kp-title" id="links-main">
