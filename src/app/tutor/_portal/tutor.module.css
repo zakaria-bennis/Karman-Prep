@@ -58,25 +58,37 @@
   font-size: 15px;
 }
 
-@media (min-width: 960px) {
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    gap: var(--pad);
-    align-items: start;
-  }
-
-  .split > div {
-    display: grid;
-    gap: var(--pad);
-  }
+/* Every desktop page is one even grid (founder, 2026-11-30: "even things out... the same width...
+   so it visually weighs equal in the eye"): two equal columns, the two tiles of a row share one
+   height so their tops and bottoms line up, and an odd last tile spans the row. On phones the
+   tiles stack in reading order. */
+.split {
+  display: grid;
+  gap: var(--pad);
 }
 
-@media (max-width: 959px) {
-  .split,
-  .split > div {
-    display: grid;
-    gap: var(--pad);
+@media (min-width: 960px) {
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .split > * {
+    min-height: 300px;
+  }
+
+  .split > :last-child:nth-child(odd),
+  .split > .wide {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+
+  /* a long list scrolls inside its tile, so one tile never drags its row out of line */
+  .split > .glass {
+    max-height: 520px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
   }
 }
 
@@ -1096,4 +1108,45 @@ a.row:active {
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
   color: var(--ink);
+}
+
+/* color carries meaning (founder, 2026-11-30: "more vibrant colors"): green is fine, coral needs
+   you, blue is plain information. Flat tinted glass, never an edge stripe. */
+.fact[data-tone="good"] {
+  background: color-mix(in srgb, var(--go) 18%, transparent);
+}
+
+.fact[data-tone="good"] b {
+  color: var(--go);
+}
+
+.fact[data-tone="warn"] {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+}
+
+.fact[data-tone="warn"] b {
+  color: var(--warn);
+}
+
+.fact[data-tone="accent"] {
+  background: color-mix(in srgb, var(--math) 16%, transparent);
+}
+
+.fact[data-tone="accent"] b {
+  color: var(--math);
+}
+
+.fact b {
+  font-size: 28px;
+}
+
+/* on a phone Today reads in order of urgency: the next session, what needs you, the week */
+@media (max-width: 959px) {
+  .split[data-today] > :nth-child(3) {
+    order: -1;
+  }
+
+  .split[data-today] > :first-child {
+    order: -2;
+  }
 }

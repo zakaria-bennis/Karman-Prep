@@ -95,125 +95,127 @@ export default function Today({ onGo }: { onGo: Go }) {
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
   const open = next ? Date.parse(next.start) - now < DOOR_MS : false;
 
+  const onTrack = data.students.length - slipping.length;
+  const late = data.students.reduce((n, s) => n + s.homeworkLate, 0);
+
   return (
     <div className={t.page}>
       <Head title="Today" />
-      <div className={t.split}>
-        <div>
-          {next ? (
-            <NextCard
-              at={Date.parse(next.start)}
-              title={next.who}
-              when={`${dayWord(next.start, now)}, ${clock(next.start)} to ${clock(next.end)}${
-                Date.parse(next.start) - now < 12 * 3_600_000 ? `. ${until(next.start, now)}` : ""
-              }`}
-            >
-              {next.kind === "private" && nextStudent ? (
-                <>
-                  <button
-                    type="button"
-                    className={t.go}
-                    onClick={() => onGo({ student: nextStudent.clerkId })}
-                  >
-                    Open brief
-                  </button>
-                  <button
-                    type="button"
-                    className={t.soft}
-                    onClick={() => onGo({ student: nextStudent.clerkId, session: next.id })}
-                  >
-                    Start session
-                  </button>
-                </>
-              ) : next.cohortId ? (
+      {/* one even grid: the next session beside the week, what needs you beside the students */}
+      <div className={t.split} data-today>
+        {next ? (
+          <NextCard
+            at={Date.parse(next.start)}
+            title={next.who}
+            when={`${dayWord(next.start, now)}, ${clock(next.start)} to ${clock(next.end)}${
+              Date.parse(next.start) - now < 12 * 3_600_000 ? `. ${until(next.start, now)}` : ""
+            }`}
+          >
+            {next.kind === "private" && nextStudent ? (
+              <>
                 <button
                   type="button"
                   className={t.go}
-                  onClick={() => onGo({ class: next.cohortId! })}
+                  onClick={() => onGo({ student: nextStudent.clerkId })}
                 >
-                  Open class
+                  Open brief
                 </button>
-              ) : null}
-              {open && next.joinUrl && (
-                <a
-                  className={`${t.go} ${t.join}`}
-                  href={next.joinUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
+                  className={t.soft}
+                  onClick={() => onGo({ student: nextStudent.clerkId, session: next.id })}
                 >
-                  Join on Zoom
-                </a>
-              )}
-            </NextCard>
-          ) : (
-            <NextCard
-              at={now}
-              title="Nothing booked"
-              when="Sessions appear here as students book them."
-            />
-          )}
+                  Start session
+                </button>
+              </>
+            ) : next.cohortId ? (
+              <button
+                type="button"
+                className={t.go}
+                onClick={() => onGo({ class: next.cohortId! })}
+              >
+                Open class
+              </button>
+            ) : null}
+            {open && next.joinUrl && (
+              <a
+                className={`${t.go} ${t.join}`}
+                href={next.joinUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Join on Zoom
+              </a>
+            )}
+          </NextCard>
+        ) : (
+          <NextCard
+            at={now}
+            title="Nothing booked"
+            when="Sessions appear here as students book them."
+          />
+        )}
 
-          <section className={t.glass} aria-labelledby="needs">
-            <h2 id="needs">Needs you {needs > 0 && <span className={t.count}>{needs}</span>}</h2>
-            {needs === 0 ? (
-              <Empty
-                art={<Mark name="today" size={40} />}
-                title="All caught up"
-                line="Notes owed to parents, flagged questions and students who slip show up here."
-              />
-            ) : (
-              <ul className={t.rows}>
-                {owed.map(({ s, left }) => (
-                  <li key={`n${s.id}`}>
-                    <button
-                      type="button"
-                      className={t.row}
-                      onClick={() =>
-                        onGo({ student: find(s.studentId)?.clerkId, session: s.id, note: true })
-                      }
-                    >
-                      <Face name={s.who} />
-                      <span className={t.rowText}>
-                        <b>Note for {s.who.split(" ")[0]}&apos;s parents</b>
-                        <span>Session {dayIn(s.start, now)}</span>
-                      </span>
-                      <span className={t.rowEnd}>
-                        <span
-                          className={t.tag}
-                          data-tone={
-                            left < 0 ? "warn" : left < 6 * 3_600_000 ? "accent" : undefined
-                          }
-                        >
-                          {left < 0
-                            ? "Late"
-                            : `${Math.max(1, Math.round(left / 3_600_000))} h left`}
-                        </span>
-                        <Chev />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                {data.flags.map((f) => {
-                  const st = find(f.studentId);
-                  return st ? (
-                    <li key={`f${f.id}`}>
-                      <button
-                        type="button"
-                        className={t.row}
-                        onClick={() => onGo({ student: st.clerkId })}
+        <section className={t.glass} aria-labelledby="week">
+          <h2 id="week">This week</h2>
+          {coming.length === 0 ? (
+            <Empty
+              title="A quiet week"
+              line="Sessions and classes for the next seven days show up here."
+            />
+          ) : (
+            <ul className={t.rows}>
+              {coming.slice(0, 8).map((s) => (
+                <SessionRow key={s.id} s={s} onGo={onGo} now={now} />
+              ))}
+            </ul>
+          )}
+          {coming.length > 0 && (
+            <button type="button" className={t.plain} onClick={() => onGo({ page: "schedule" })}>
+              Whole week
+            </button>
+          )}
+        </section>
+        <section className={t.glass} aria-labelledby="needs">
+          <h2 id="needs">Needs you {needs > 0 && <span className={t.count}>{needs}</span>}</h2>
+          {needs === 0 ? (
+            <Empty
+              art={<Mark name="today" size={40} />}
+              title="All caught up"
+              line="Notes owed to parents, flagged questions and students who slip show up here."
+            />
+          ) : (
+            <ul className={t.rows}>
+              {owed.map(({ s, left }) => (
+                <li key={`n${s.id}`}>
+                  <button
+                    type="button"
+                    className={t.row}
+                    onClick={() =>
+                      onGo({ student: find(s.studentId)?.clerkId, session: s.id, note: true })
+                    }
+                  >
+                    <Face name={s.who} />
+                    <span className={t.rowText}>
+                      <b>Note for {s.who.split(" ")[0]}&apos;s parents</b>
+                      <span>Session {dayIn(s.start, now)}</span>
+                    </span>
+                    <span className={t.rowEnd}>
+                      <span
+                        className={t.tag}
+                        data-tone={left < 0 ? "warn" : left < 6 * 3_600_000 ? "accent" : undefined}
                       >
-                        <Face name={st.name} />
-                        <span className={t.rowText}>
-                          <b>{st.first} flagged a question</b>
-                          <span>{f.note || dayWord(f.at, now)}</span>
-                        </span>
-                        <Chev />
-                      </button>
-                    </li>
-                  ) : null;
-                })}
-                {slipping.map((st) => (
-                  <li key={`s${st.id}`}>
+                        {left < 0 ? "Late" : `${Math.max(1, Math.round(left / 3_600_000))} h left`}
+                      </span>
+                      <Chev />
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {data.flags.map((f) => {
+                const st = find(f.studentId);
+                return st ? (
+                  <li key={`f${f.id}`}>
                     <button
                       type="button"
                       className={t.row}
@@ -221,44 +223,61 @@ export default function Today({ onGo }: { onGo: Go }) {
                     >
                       <Face name={st.name} />
                       <span className={t.rowText}>
-                        <b>{st.name}</b>
-                        <span>{st.track === "cohort" ? "Class" : "Private"}</span>
+                        <b>{st.first} flagged a question</b>
+                        <span>{f.note || dayWord(f.at, now)}</span>
                       </span>
-                      <span className={t.rowEnd}>
-                        <span className={t.tag} data-tone="warn">
-                          {SLIP_WORDS[st.slip!]}
-                        </span>
-                        <Chev />
-                      </span>
+                      <Chev />
                     </button>
                   </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-        <div>
-          <section className={t.glass} aria-labelledby="week">
-            <h2 id="week">This week</h2>
-            {coming.length === 0 ? (
-              <Empty
-                title="A quiet week"
-                line="Sessions and classes for the next seven days show up here."
-              />
-            ) : (
-              <ul className={t.rows}>
-                {coming.slice(0, 8).map((s) => (
-                  <SessionRow key={s.id} s={s} onGo={onGo} now={now} />
-                ))}
-              </ul>
-            )}
-            {coming.length > 0 && (
-              <button type="button" className={t.plain} onClick={() => onGo({ page: "schedule" })}>
-                Whole week
-              </button>
-            )}
-          </section>
-        </div>
+                ) : null;
+              })}
+              {slipping.map((st) => (
+                <li key={`s${st.id}`}>
+                  <button
+                    type="button"
+                    className={t.row}
+                    onClick={() => onGo({ student: st.clerkId })}
+                  >
+                    <Face name={st.name} />
+                    <span className={t.rowText}>
+                      <b>{st.name}</b>
+                      <span>{st.track === "cohort" ? "Class" : "Private"}</span>
+                    </span>
+                    <span className={t.rowEnd}>
+                      <span className={t.tag} data-tone="warn">
+                        {SLIP_WORDS[st.slip!]}
+                      </span>
+                      <Chev />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className={t.glass} aria-labelledby="glance">
+          <h2 id="glance">
+            Students
+            <small>{data.students.length}</small>
+          </h2>
+          <div className={t.facts}>
+            <div className={t.fact} data-tone="good">
+              <b>{onTrack}</b>
+              <span>on track</span>
+            </div>
+            <div className={t.fact} data-tone={slipping.length ? "warn" : undefined}>
+              <b>{slipping.length}</b>
+              <span>slipping</span>
+            </div>
+            <div className={t.fact} data-tone={late ? "warn" : "accent"}>
+              <b>{late}</b>
+              <span>homework late</span>
+            </div>
+          </div>
+          <button type="button" className={t.plain} onClick={() => onGo({ page: "students" })}>
+            All students
+          </button>
+        </section>
       </div>
     </div>
   );

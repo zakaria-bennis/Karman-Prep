@@ -72,109 +72,105 @@ export default function Code() {
     <div className={t.page}>
       <Head title="Code" />
       <div className={t.split}>
-        <div>
-          <section className={t.glass} aria-labelledby="code">
-            <h2 id="code">Your code</h2>
-            {seats.code ? (
-              <>
-                <p className={t.code} aria-label={`Your code is ${seats.code.split("").join(" ")}`}>
-                  {seats.code}
-                </p>
-                <p className={t.mute} style={{ padding: "0 4px" }}>
-                  Students tap your link, or type the code in Settings.
-                </p>
-                <div className={t.actions}>
-                  <button type="button" className={t.go} onClick={copy}>
-                    {copied ? "Link copied" : "Share link"}
+        <section className={t.glass} aria-labelledby="code">
+          <h2 id="code">Your code</h2>
+          {seats.code ? (
+            <>
+              <p className={t.code} aria-label={`Your code is ${seats.code.split("").join(" ")}`}>
+                {seats.code}
+              </p>
+              <p className={t.mute} style={{ padding: "0 4px" }}>
+                Students tap your link, or type the code in Settings.
+              </p>
+              <div className={t.actions}>
+                <button type="button" className={t.go} onClick={copy}>
+                  {copied ? "Link copied" : "Share link"}
+                </button>
+                {!readOnly && seats.active && (
+                  <button type="button" className={t.soft} onClick={() => setAsk("code")}>
+                    New code
                   </button>
-                  {!readOnly && seats.active && (
-                    <button type="button" className={t.soft} onClick={() => setAsk("code")}>
-                      New code
+                )}
+              </div>
+            </>
+          ) : (
+            <Empty
+              art={<Mark name="code" size={44} />}
+              title="No code yet"
+              line="Your code appears here once the tutor plan is active."
+            />
+          )}
+        </section>
+        <section className={t.glass} aria-labelledby="seats">
+          <h2 id="seats">
+            Seats
+            <small>
+              {seats.used} of {seats.limit}
+            </small>
+          </h2>
+          <div
+            className={t.meter}
+            role="img"
+            aria-label={`${seats.used} of ${seats.limit} seats used`}
+          >
+            <i style={{ width: `${seats.limit ? (seats.used / seats.limit) * 100 : 0}%` }} />
+          </div>
+          <p className={t.mute} style={{ padding: "0 4px" }}>
+            {left} {left === 1 ? "seat" : "seats"} left
+          </p>
+          {students.length > 0 && (
+            <ul className={t.rows}>
+              {students.map((s) => (
+                <li key={s.id} className={t.row}>
+                  <Face name={s.name} />
+                  <span className={t.rowText}>
+                    <b>{s.name}</b>
+                  </span>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className={t.plain}
+                      onClick={() => setAsk({ id: s.id, name: s.first })}
+                    >
+                      Remove
                     </button>
                   )}
-                </div>
-              </>
-            ) : (
-              <Empty
-                art={<Mark name="code" size={44} />}
-                title="No code yet"
-                line="Your code appears here once the tutor plan is active."
-              />
-            )}
-          </section>
-          <section className={t.glass} aria-labelledby="seats">
-            <h2 id="seats">
-              Seats
-              <small>
-                {seats.used} of {seats.limit}
-              </small>
-            </h2>
-            <div
-              className={t.meter}
-              role="img"
-              aria-label={`${seats.used} of ${seats.limit} seats used`}
-            >
-              <i style={{ width: `${seats.limit ? (seats.used / seats.limit) * 100 : 0}%` }} />
-            </div>
-            <p className={t.mute} style={{ padding: "0 4px" }}>
-              {left} {left === 1 ? "seat" : "seats"} left
-            </p>
-            {students.length > 0 && (
-              <ul className={t.rows}>
-                {students.map((s) => (
-                  <li key={s.id} className={t.row}>
-                    <Face name={s.name} />
-                    <span className={t.rowText}>
-                      <b>{s.name}</b>
-                    </span>
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        className={t.plain}
-                        onClick={() => setAsk({ id: s.id, name: s.first })}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-        <div>
-          <section className={t.glass} aria-labelledby="plan">
-            <h2 id="plan">Plan</h2>
-            <p style={{ padding: "0 4px", fontWeight: 600 }}>
-              {TUTOR_AFFILIATE_PLAN.name}, {formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month
-            </p>
-            <p className={t.mute} style={{ padding: "0 4px" }}>
-              {planLine(seats.status, seats.active, seats.renews)}
-            </p>
-            {!readOnly && (
-              <div className={t.actions}>
-                {seats.status ? (
-                  <button
-                    type="button"
-                    className={t.soft}
-                    disabled={busy === "bill"}
-                    onClick={async () => {
-                      const res = await run("bill", openBillingPortalAction);
-                      if (res.ok && res.url) window.location.assign(res.url);
-                    }}
-                  >
-                    {busy === "bill" ? "Opening" : "Billing"}
-                  </button>
-                ) : null}
-              </div>
-            )}
-          </section>
-          {error && (
-            <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
-              {error}
-            </p>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </section>
+        <section className={t.glass} aria-labelledby="plan">
+          <h2 id="plan">Plan</h2>
+          <p style={{ padding: "0 4px", fontWeight: 600 }}>
+            {TUTOR_AFFILIATE_PLAN.name}, {formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month
+          </p>
+          <p className={t.mute} style={{ padding: "0 4px" }}>
+            {planLine(seats.status, seats.active, seats.renews)}
+          </p>
+          {!readOnly && (
+            <div className={t.actions}>
+              {seats.status ? (
+                <button
+                  type="button"
+                  className={t.soft}
+                  disabled={busy === "bill"}
+                  onClick={async () => {
+                    const res = await run("bill", openBillingPortalAction);
+                    if (res.ok && res.url) window.location.assign(res.url);
+                  }}
+                >
+                  {busy === "bill" ? "Opening" : "Billing"}
+                </button>
+              ) : null}
+            </div>
+          )}
+        </section>
+        {error && (
+          <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
+            {error}
+          </p>
+        )}
       </div>
 
       <Sheet

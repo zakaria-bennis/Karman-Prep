@@ -51,142 +51,138 @@ export default function Account({
     <div className={t.page}>
       <Head title="Account" />
       <div className={t.split}>
-        <div>
-          <section className={t.glass} aria-label="You">
-            <div className={t.row}>
-              <Face name={data.first} size={44} />
+        <section className={t.glass} aria-label="You">
+          <div className={t.row}>
+            <Face name={data.first} size={44} />
+            <span className={t.rowText}>
+              <b>{data.name}</b>
+              <span>{staff ? "Karman tutor" : "Tutor plan"}</span>
+            </span>
+          </div>
+          <div className={t.row} style={{ justifyContent: "space-between" }}>
+            <b>Look</b>
+            <Seg
+              label="Look"
+              value={dark ? "dark" : "light"}
+              onChange={(v) => onDark(v === "dark")}
+              options={[
+                { id: "light", name: "Light" },
+                { id: "dark", name: "Dark" },
+              ]}
+            />
+          </div>
+          {staff && (
+            <button type="button" className={t.row} onClick={() => onGo({ page: "pay" })}>
               <span className={t.rowText}>
-                <b>{data.name}</b>
-                <span>{staff ? "Karman tutor" : "Tutor plan"}</span>
+                <b>Pay</b>
               </span>
-            </div>
-            <div className={t.row} style={{ justifyContent: "space-between" }}>
-              <b>Look</b>
-              <Seg
-                label="Look"
-                value={dark ? "dark" : "light"}
-                onChange={(v) => onDark(v === "dark")}
-                options={[
-                  { id: "light", name: "Light" },
-                  { id: "dark", name: "Dark" },
-                ]}
-              />
-            </div>
-            {staff && (
-              <button type="button" className={t.row} onClick={() => onGo({ page: "pay" })}>
+              <Chev />
+            </button>
+          )}
+        </section>
+        {staff && (
+          <section className={t.glass} aria-labelledby="booking">
+            <h2 id="booking">Booking calendar</h2>
+            {!acct ? (
+              <div className={t.skeleton} style={{ height: 48 }} />
+            ) : !acct.cal.connected ? (
+              <>
+                <p className={t.mute} style={{ padding: "0 4px" }}>
+                  Students book the times open on your Cal.com calendar.
+                </p>
+                <a className={t.go} href="/api/cal/oauth/start">
+                  Connect Cal.com
+                </a>
+              </>
+            ) : acct.cal.types.length > 0 ? (
+              <>
+                <p className={t.mute} style={{ padding: "0 4px" }}>
+                  Which event is the Karman session?
+                </p>
+                {acct.cal.types.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    className={t.pick}
+                    disabled={busy !== null}
+                    onClick={async () => {
+                      setBusy("cal");
+                      await pickCalEventTypeAction({ eventTypeId: e.id }).catch(() =>
+                        setError("That didn't save. Try again.")
+                      );
+                      setBusy(null);
+                      const r = await actionAccount();
+                      if (r.ok) setAcct(r.value);
+                    }}
+                  >
+                    <span className={t.rowText}>
+                      <b>{e.title}</b>
+                    </span>
+                  </button>
+                ))}
+              </>
+            ) : (
+              <div className={t.row}>
                 <span className={t.rowText}>
-                  <b>Pay</b>
+                  <b>Connected</b>
+                  <span>{acct.cal.title ?? "Cal.com"}</span>
                 </span>
-                <Chev />
-              </button>
+                <span className={t.tag} data-tone="good">
+                  Open for booking
+                </span>
+              </div>
             )}
           </section>
-          {staff && (
-            <section className={t.glass} aria-labelledby="booking">
-              <h2 id="booking">Booking calendar</h2>
-              {!acct ? (
-                <div className={t.skeleton} style={{ height: 48 }} />
-              ) : !acct.cal.connected ? (
-                <>
-                  <p className={t.mute} style={{ padding: "0 4px" }}>
-                    Students book the times open on your Cal.com calendar.
-                  </p>
-                  <a className={t.go} href="/api/cal/oauth/start">
-                    Connect Cal.com
-                  </a>
-                </>
-              ) : acct.cal.types.length > 0 ? (
-                <>
-                  <p className={t.mute} style={{ padding: "0 4px" }}>
-                    Which event is the Karman session?
-                  </p>
-                  {acct.cal.types.map((e) => (
-                    <button
-                      key={e.id}
-                      type="button"
-                      className={t.pick}
-                      disabled={busy !== null}
-                      onClick={async () => {
-                        setBusy("cal");
-                        await pickCalEventTypeAction({ eventTypeId: e.id }).catch(() =>
-                          setError("That didn't save. Try again.")
-                        );
-                        setBusy(null);
-                        const r = await actionAccount();
-                        if (r.ok) setAcct(r.value);
-                      }}
-                    >
-                      <span className={t.rowText}>
-                        <b>{e.title}</b>
-                      </span>
-                    </button>
-                  ))}
-                </>
-              ) : (
-                <div className={t.row}>
-                  <span className={t.rowText}>
-                    <b>Connected</b>
-                    <span>{acct.cal.title ?? "Cal.com"}</span>
-                  </span>
-                  <span className={t.tag} data-tone="good">
-                    Open for booking
-                  </span>
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-        <div>
-          {staff && (
-            <section className={t.glass} aria-labelledby="payouts">
-              <h2 id="payouts">Payouts</h2>
-              {!acct ? (
-                <div className={t.skeleton} style={{ height: 48 }} />
-              ) : acct.payouts.enabled ? (
+        )}
+        {staff && (
+          <section className={t.glass} aria-labelledby="payouts">
+            <h2 id="payouts">Payouts</h2>
+            {!acct ? (
+              <div className={t.skeleton} style={{ height: 48 }} />
+            ) : acct.payouts.enabled ? (
+              <button
+                type="button"
+                className={t.soft}
+                disabled={busy !== null}
+                onClick={() => open("dash", actionGetExpressDashboardLink)}
+              >
+                {busy === "dash" ? "Opening" : "Open Stripe"}
+              </button>
+            ) : (
+              <>
+                <p className={t.mute} style={{ padding: "0 4px" }}>
+                  Pay goes to your bank through Stripe.
+                </p>
                 <button
                   type="button"
-                  className={t.soft}
-                  disabled={busy !== null}
-                  onClick={() => open("dash", actionGetExpressDashboardLink)}
+                  className={t.go}
+                  disabled={busy !== null || data.readOnly}
+                  onClick={() => open("start", actionStartOnboarding)}
                 >
-                  {busy === "dash" ? "Opening" : "Open Stripe"}
+                  {busy === "start"
+                    ? "Opening"
+                    : acct.payouts.account
+                      ? "Finish setup"
+                      : "Set up payouts"}
                 </button>
-              ) : (
-                <>
-                  <p className={t.mute} style={{ padding: "0 4px" }}>
-                    Pay goes to your bank through Stripe.
-                  </p>
-                  <button
-                    type="button"
-                    className={t.go}
-                    disabled={busy !== null || data.readOnly}
-                    onClick={() => open("start", actionStartOnboarding)}
-                  >
-                    {busy === "start"
-                      ? "Opening"
-                      : acct.payouts.account
-                        ? "Finish setup"
-                        : "Set up payouts"}
-                  </button>
-                </>
-              )}
-            </section>
-          )}
-          {error && (
-            <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
-              {error}
-            </p>
-          )}
-          <button
-            type="button"
-            className={t.soft}
-            disabled={leaving}
-            onClick={signOut}
-            style={{ justifySelf: "start" }}
-          >
-            {leaving ? "Signing out" : "Sign out"}
-          </button>
-        </div>
+              </>
+            )}
+          </section>
+        )}
+        {error && (
+          <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
+            {error}
+          </p>
+        )}
+        <button
+          type="button"
+          className={t.soft}
+          disabled={leaving}
+          onClick={signOut}
+          style={{ justifySelf: "start" }}
+        >
+          {leaving ? "Signing out" : "Sign out"}
+        </button>
       </div>
     </div>
   );
