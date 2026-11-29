@@ -95,7 +95,7 @@ export function Schedule() {
         />
       ) : (
         <Piece title="Next session" className={styles.wide}>
-          <Empty>Nothing booked yet.</Empty>
+          <Empty>Nothing booked</Empty>
         </Piece>
       )}
 
@@ -174,9 +174,7 @@ export function Schedule() {
             ))}
           </ul>
         ) : (
-          <Empty>
-            {tab === "upcoming" ? "Booked sessions appear here." : "Past sessions appear here."}
-          </Empty>
+          <Empty>{tab === "upcoming" ? "Nothing booked" : "None yet"}</Empty>
         )}
       </Piece>
     </div>

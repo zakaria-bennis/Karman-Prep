@@ -76,7 +76,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
             name: "Start score",
             value: "Missing",
             state: "warn",
-            say: "Upload the SAT score report, or take the placement exam.",
+            say: "No starting score yet",
           }
   );
 
@@ -94,8 +94,8 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       value: `${attended} of ${input.held.length}`,
       state: "missed",
       say: cohort
-        ? `${missedClasses} classes missed. The guarantee allows ${allowed}.`
-        : `${missedClasses === 1 ? "A session was" : `${missedClasses} sessions were`} missed.`,
+        ? `${missedClasses} classes missed, ${allowed} allowed`
+        : `${missedClasses === 1 ? "1 session" : `${missedClasses} sessions`} missed`,
     });
   } else {
     const left = allowed - missedClasses;
@@ -104,7 +104,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       name: classesName,
       value: `${attended} of ${input.held.length}`,
       state: cohort && left === 0 ? "warn" : "ok",
-      say: cohort && left === 0 && missedClasses > 0 ? "No more classes can be missed." : "",
+      say: cohort && left === 0 && missedClasses > 0 ? "No more classes can be missed" : "",
     });
   }
 
@@ -117,7 +117,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       name: "Weekly tests",
       value: tests.thisWeek ? "1 taken" : "None yet",
       state: tests.thisWeek ? "ok" : "later",
-      say: input.firstAt && !tests.thisWeek ? "The first is due this week." : "",
+      say: input.firstAt && !tests.thisWeek ? "First test due this week" : "",
     });
   } else {
     const taken = tests.weeks - tests.missedWeeks;
@@ -133,12 +133,12 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
             : "ok",
       say:
         tests.missedWeeks > lateAllowed
-          ? `${tests.missedWeeks === 1 ? "A week" : `${tests.missedWeeks} weeks`} went without a test.`
+          ? `${tests.missedWeeks === 1 ? "1 week" : `${tests.missedWeeks} weeks`} with no test`
           : tests.missedWeeks > 0
-            ? "One week was missed. Take a test this week to make it up."
+            ? "1 week missed: test this week to make it up"
             : tests.thisWeek
               ? ""
-              : "This week's test is due by Saturday.",
+              : "This week's test due Saturday",
     });
   }
 
@@ -154,11 +154,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       value: `${pct}%`,
       state: pct >= GUARANTEE.practicePct ? "ok" : "warn",
       say:
-        pct >= GUARANTEE.practicePct
-          ? ""
-          : `${GUARANTEE.practicePct}% is needed. ${input.due.length - done} assigned ${
-              input.due.length - done === 1 ? "piece is" : "pieces are"
-            } not done.`,
+        pct >= GUARANTEE.practicePct ? "" : `Practice at ${pct}%, ${GUARANTEE.practicePct}% needed`,
     });
   }
 

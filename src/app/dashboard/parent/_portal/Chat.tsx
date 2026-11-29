@@ -69,7 +69,7 @@ export function Chat() {
               ))}
             </ul>
           ) : (
-            <Empty>After each session, the tutor&rsquo;s note for you appears here.</Empty>
+            <Empty>The tutor&rsquo;s note after each session</Empty>
           )}
         </Piece>
       )}
@@ -97,11 +97,11 @@ export function Chat() {
           ) : (
             <Empty>
               {child.tutor
-                ? `When ${child.firstName} and ${child.tutor} message, you can read it here.`
-                : `Once ${child.firstName} has a tutor, their chat appears here.`}
+                ? `${child.firstName} and ${child.tutor}'s messages`
+                : "Starts when a tutor is matched"}
             </Empty>
           )}
-          <p className={styles.small}>{child.firstName} knows you can read this chat.</p>
+          <p className={styles.small}>{child.firstName} knows you can read this</p>
         </Piece>
       )}
 
@@ -131,7 +131,7 @@ export function Chat() {
               })}
             </ol>
           ) : (
-            <Empty>Write to the tutor and the team. We answer within a day.</Empty>
+            <Empty>We answer within a day</Empty>
           )}
           <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
             Write

@@ -3,7 +3,9 @@
  * from the student portal (shell.module.css on the wrapper, library.module.css for the glass pieces,
  * the level colours and the sliding pills); this file lays out the parent's pages on them.
  * One inset (--pad, 12), corners 16 outside and 10 inside, text 13, 16 and 20, the serif for the one
- * large number on a piece. Meaning is a soft tint across a whole piece, never a coloured edge.
+ * large number on a piece. Meaning is carried by a colored mark and word (--tone-*), never by a tint
+ * or an edge. The pieces are the student glass made thicker, so small colored text stays at 4.5 to 1
+ * or better over the brightest sky (measured on the real pixels, dark and light).
  */
 .portal {
   --pad: 12px;
@@ -16,9 +18,17 @@
   --up: #0a7a52;
   --down: #b3261e;
   --ruby: #b3261e;
-  --soft: rgb(29 26 34 / 0.7);
+  --soft: rgb(29 26 34 / 0.78);
   --track: rgb(29 26 34 / 0.12);
   --amber: #8a5f00;
+  --tone-good: #056440;
+  --tone-warn: #774c00;
+  --tone-bad: #a3150f;
+  --tone-calm: rgb(29 26 34 / 0.78);
+  --piece-glass: rgb(255 251 244 / 0.74);
+  --lv1: #86d0ac;
+  --lv2: #38a47b;
+  --lv3: #0a5a43;
   --near: #2449b8;
   --sheet: rgb(255 251 244 / 0.84);
 }
@@ -32,9 +42,17 @@
   --up: #8fe6c3;
   --down: #ff9d92;
   --ruby: #ff9d92;
-  --soft: rgb(246 241 231 / 0.74);
+  --soft: rgb(246 241 231 / 0.82);
   --track: rgb(255 255 255 / 0.14);
   --amber: #e7cf9a;
+  --tone-good: #7aeab8;
+  --tone-warn: #ffd47a;
+  --tone-bad: #ffaca2;
+  --tone-calm: rgb(246 241 231 / 0.84);
+  --piece-glass: rgb(14 16 34 / 0.7);
+  --lv1: #9be0c0;
+  --lv2: #45b48a;
+  --lv3: #1d8a68;
   --near: #e7cf9a;
   --sheet: rgb(20 22 42 / 0.86);
 }
@@ -116,7 +134,7 @@
 .whose {
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--glass);
+  background: var(--piece-glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
   box-shadow: inset 0 0 0 1px var(--glass-edge);
@@ -178,23 +196,12 @@
 
 /* ---- pieces of glass ---- */
 .piece {
+  --glass: var(--piece-glass);
   display: grid;
   align-content: start;
   gap: 10px;
   padding: calc(var(--pad) + 4px);
   min-width: 0;
-}
-
-.piece[data-tint="good"] {
-  background: linear-gradient(var(--good), var(--good)), var(--glass);
-}
-
-.piece[data-tint="warn"] {
-  background: linear-gradient(var(--warn), var(--warn)), var(--glass);
-}
-
-.piece[data-tint="bad"] {
-  background: linear-gradient(var(--bad), var(--bad)), var(--glass);
 }
 
 .head {
@@ -395,98 +402,6 @@
   transition: transform 0.9s var(--out);
 }
 
-/* ---- Home ---- */
-.home {
-  display: grid;
-  gap: var(--pad);
-}
-
-.answer {
-  gap: 18px;
-}
-
-.verdict {
-  font: 400 44px/1.02 var(--font-serif);
-  letter-spacing: -0.015em;
-}
-
-.story {
-  display: grid;
-  gap: 6px;
-  margin-top: 12px;
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-.story li {
-  max-width: 52ch;
-}
-
-.portal .flag {
-  justify-self: start;
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-weight: 600;
-  text-align: left;
-}
-
-.answerText {
-  display: grid;
-  align-content: start;
-}
-
-.answerSide {
-  display: grid;
-  gap: 8px;
-  align-content: end;
-}
-
-.seven {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  height: 108px;
-}
-
-.sevenDay {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.sevenDay b {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--soft);
-}
-
-.sevenTrack {
-  position: relative;
-  width: 100%;
-  max-width: 26px;
-  height: 100%;
-  border-radius: 8px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.sevenTrack i {
-  position: absolute;
-  inset: 0;
-  border-radius: 8px;
-  background: var(--go);
-  transform-origin: bottom;
-}
-
-.sevenTrack i[data-zero] {
-  opacity: 0;
-}
-
 .score {
   display: flex;
   align-items: baseline;
@@ -522,13 +437,27 @@
   font-weight: 600;
 }
 
-.portal .dayLink {
-  justify-self: start;
-  margin-top: 10px;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
+/* the brand is the whole word "Karman", never a lone K: on the closed rail it is set small and
+   centered (the tutor portal's treatment) */
+@media (min-width: 960px) and (hover: hover) {
+  .portal nav:not([data-open]) [aria-label="Karman"] {
+    justify-content: center;
+    padding-left: 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .portal nav [aria-label="Karman"] i {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* every page sits centered, its title above it at the same left edge */
+.crumbs,
+.page {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
 }

@@ -1,9 +1,9 @@
 "use client";
 
 // Progress, for a parent: is it working? The student's own score graph (ProgressGraph.tsx, the one
-// the founder approved), with the guarantee's target as a dashed line across it, then the exams in
-// plain words, the 72 skills by level, and the skills the last exam says to work on next. Counts
-// and levels only: never a question or an answer.
+// the founder approved), with the guarantee's target as a dashed line and the days to the SAT, then
+// two equal pieces: the 72 skills by level with what is being worked on, and the exams. Counts and
+// levels only: never a question or an answer.
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
@@ -41,13 +41,14 @@ function Score() {
   const [wanted, setWanted] = useState<SpanKey | null>(null);
   const [at, setAt] = useState<number | null>(null);
   const score = scoreOf(student);
+  const sat = satIn(child.testDate);
   if (!all.length)
     return (
       <Piece title="Predicted score" className={styles.wide}>
         <Empty>
           {score.first !== null
-            ? `${child.firstName}'s first full-length exam: ${score.first}. A second one starts the graph.`
-            : `The graph starts after ${child.firstName}'s first two full-length exams.`}
+            ? `First exam: ${score.first}. The graph starts after the second.`
+            : "The graph starts after two full exams"}
         </Empty>
       </Piece>
     );
@@ -72,6 +73,7 @@ function Score() {
             {Math.abs(moved)}{" "}
             {at === null ? span.said : `since ${short(dayDate(student, points[0].day))}`}
           </p>
+          {sat && <p className={styles.satIn}>{sat}</p>}
         </div>
         <div className={`${lib.filter} ${styles.series}`} role="group" aria-label="Section">
           {SERIES.map((s) => (
@@ -153,7 +155,7 @@ function Exams() {
           })}
         </ul>
       ) : (
-        <Empty>Each full-length practice exam appears here with its score.</Empty>
+        <Empty>Each full exam shows here with its score</Empty>
       )}
     </Piece>
   );
@@ -221,32 +223,22 @@ function Skills() {
   );
 }
 
-function TestDay() {
-  const child = useChild();
-  const m = child.testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+/** "SAT in 6 days", or nothing when no date is set or it has passed. */
+function satIn(testDate: string | null | undefined): string | null {
+  const m = testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
   const on = new Date(+m[1], +m[2] - 1, +m[3]);
   const days = Math.round((on.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
   if (days < 0) return null;
-  return (
-    <Piece title="SAT" className={styles.sat}>
-      <p className={styles.big}>
-        {days === 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days`}
-      </p>
-      <p className={styles.small}>
-        {on.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-      </p>
-    </Piece>
-  );
+  return days === 0 ? "SAT today" : days === 1 ? "SAT tomorrow" : `SAT in ${days} days`;
 }
 
 export function Progress() {
   return (
     <div className={`${lib.library} ${styles.grid}`}>
       <Score />
-      <TestDay />
-      <Exams />
       <Skills />
+      <Exams />
     </div>
   );
 }
