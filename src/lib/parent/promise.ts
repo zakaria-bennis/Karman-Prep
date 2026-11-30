@@ -7,14 +7,16 @@
  * GUARANTEE.private.requirements for Private 10 and 20). How each is counted:
  *   classes   Cohort: held classes less the ones marked missed (no_show), out of the program's
  *             total; at most total less GUARANTEE.minClassesAttended may be missed. Private: every
- *             session, so none may be missed. A class with no attendance record is not counted as
- *             missed: attendance comes from Zoom and the tutor.
- *   tests     one full-length exam each week from the first class or session. The Cohort may take
- *             one a week late (GUARANTEE.lateTestsAllowed); Private may not.
+ *             session, so none may be missed. A cohort student's absence is the tutor's mark in
+ *             class_attendance (withClassAttendance); a class with no mark is not counted as missed.
+ *   tests     one full-length exam each week from the first class or session, counted at the exam's
+ *             real finish time (weeklyTestTimes). Diagnostics and the placement exam are not weekly
+ *             tests. The Cohort may take one a week late (GUARANTEE.lateTestsAllowed); Private may not.
  *   practice  homework due so far, done, at least GUARANTEE.practicePct percent.
  *   baseline  the starting score: a score report in, or the placement exam finished.
  */
 import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { isPlacement } from "@/lib/exams/placement";
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -192,4 +194,35 @@ export function weeklyTests(input: Pick<PromiseInput, "firstAt" | "exams" | "now
   let missedWeeks = 0;
   for (let w = 0; w < weeks; w++) if (!taken.has(w)) missedWeeks++;
   return { weeks, missedWeeks, thisWeek: taken.has(weeks) };
+}
+
+/** The weekly tests, each at its real finish time: the twenty full-length exams (exam_sittings, not the
+ *  placement exam) and the older full-length tests taken as quiz runs. Diagnostics are left out. */
+export function weeklyTestTimes(
+  sittings: readonly { form: number; completed_at: string | null }[],
+  runs: readonly { kind: string; completed_at: string | null }[]
+): { at: string }[] {
+  return [
+    ...sittings.filter((x) => x.completed_at && !isPlacement(x.form)).map((x) => x.completed_at!),
+    ...runs.filter((r) => r.completed_at && r.kind === "full-test").map((r) => r.completed_at!),
+  ]
+    .sort()
+    .map((at) => ({ at }));
+}
+
+/** A cohort class the tutor marked the student absent from counts as missed (class_attendance); the
+ *  class's own status is about the class, not this student. */
+export function withClassAttendance<T extends { id: string; status: string }>(
+  held: readonly T[],
+  marks: readonly { session_id: string; present: boolean }[]
+): T[] {
+  const absent = new Set(marks.filter((m) => !m.present).map((m) => m.session_id));
+  const present = new Set(marks.filter((m) => m.present).map((m) => m.session_id));
+  return held.map((h) =>
+    absent.has(h.id)
+      ? { ...h, status: "no_show" }
+      : present.has(h.id) && h.status === "no_show"
+        ? { ...h, status: "completed" }
+        : h
+  );
 }

@@ -5,6 +5,7 @@
  *
  * The pure parts live here too: the week in three lines and the one-word answer at the top of Home.
  */
+import { dayKey } from "@/lib/student/streak";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import type { FamilyMessage } from "./messages-model";
@@ -13,6 +14,16 @@ import type { PromiseStatus } from "./promise";
 import type { DailyEmailChoice } from "./daily-email-schedule";
 import type { InviteStatus } from "./student-invite-model";
 import type { DailyReport } from "./daily-report-build";
+
+/** The weekdays (0 is Sunday) of the last seven days, today last, as the practice log counts days:
+ *  Central-time calendar days (src/lib/student/streak.ts, dayKey), whatever the parent's clock says. */
+export function lastSevenWeekdays(nowMs: number): number[] {
+  const noon = Date.parse(`${dayKey(nowMs)}T12:00:00Z`);
+  return Array.from({ length: 7 }, (_, i) => new Date(noon - (6 - i) * 86_400_000).getUTCDay());
+}
+
+/** Said when an admin viewing as a parent tries to change something: viewing changes nothing. */
+export const VIEWING_AS = "You're viewing as this parent, so nothing can be changed here.";
 
 export const MAX_PARENTS = 4;
 

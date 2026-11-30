@@ -17,9 +17,15 @@ import { DAILY_EMAIL_TIMES, isTimeZone } from "@/lib/parent/daily-email-schedule
 import { saveDailyEmailChoice, saveParentTimeZone } from "@/lib/parent/daily-email-settings";
 import { claimWithCode } from "@/lib/parent/invites";
 import { LINK_CODE_PATTERN, normalizeLinkCode } from "@/lib/parent/parent-invite-model";
-import { postFamilyMessage, saveAlertPrefs } from "@/lib/parent/messages";
-import { KIND_LABEL, NEEDS_SESSION, sendMessageInput } from "@/lib/parent/messages-model";
+import { parentMessagesToday, postFamilyMessage, saveAlertPrefs } from "@/lib/parent/messages";
+import {
+  assistantMayRead,
+  KIND_LABEL,
+  NEEDS_SESSION,
+  sendMessageInput,
+} from "@/lib/parent/messages-model";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
+import { VIEWING_AS } from "@/lib/parent/view";
 import { untypedAdmin } from "@/lib/school/db";
 import { claudeAssistant } from "@/lib/message-assistant/claude";
 import { isAssistantOn, readFamily } from "@/lib/message-assistant/server";
@@ -29,6 +35,10 @@ export type Result = { ok: true; text: string; url?: string } | { ok: false; tex
 
 const AGAIN = "That didn't save. Try again in a minute.";
 const studentId = z.string().uuid();
+
+/** An admin viewing as this parent changes nothing (review S5), as in the student and tutor portals. */
+const viewingAs = (ctx: ParentContext): Result | null =>
+  ctx.viewingAs ? { ok: false, text: VIEWING_AS } : null;
 
 /** The parent's own student, or null. Admins may act only for students linked to them. */
 function ownChild(ctx: ParentContext, id: unknown) {
@@ -40,6 +50,8 @@ function ownChild(ctx: ParentContext, id: unknown) {
 /** Opens Stripe's customer portal for the family: card, invoices and cancelling. */
 export async function openBillingAction(id: string): Promise<Result> {
   const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
   const child = ownChild(ctx, id);
   if (!child) return { ok: false, text: "That student isn't connected to you." };
   const supabase = createAdminClient();
@@ -88,6 +100,8 @@ const linkCode = z
  *  limited (src/lib/parent/invites.ts). */
 export async function linkWithCodeAction(code: string): Promise<Result> {
   const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
   if (ctx.isAdmin) return { ok: false, text: "An admin account can't be linked to a student." };
   const parsed = linkCode.safeParse(String(code ?? ""));
   if (!parsed.success)
@@ -119,6 +133,8 @@ const dailyEmail = z.object({
 /** When the daily email arrives and in which time zone, or off. */
 export async function saveDailyEmailAction(input: { time: string; zone: string }): Promise<Result> {
   const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
   const parsed = dailyEmail.safeParse(input);
   if (!parsed.success) return { ok: false, text: "Pick a time and a time zone from the lists." };
   try {
@@ -141,6 +157,8 @@ export async function saveAlertsAction(input: {
   missedSession: boolean;
 }): Promise<Result> {
   const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
   const parsed = alerts.safeParse(input);
   if (!parsed.success) return { ok: false, text: AGAIN };
   try {
@@ -160,6 +178,8 @@ export async function sendMessageAction(input: {
   body: string;
 }): Promise<Result> {
   const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
   const parsed = sendMessageInput.safeParse({ ...input, sessionId: input.sessionId ?? "" });
   if (!parsed.success)
     return { ok: false, text: parsed.error.issues[0]?.message ?? "Check the message." };
@@ -198,13 +218,17 @@ export async function sendMessageAction(input: {
   }
   // The team's assistant reads the new message after the response is sent. It only sorts and
   // drafts for the team; it never writes to the family.
+  // It is a paid call, so it reads at most ASSISTANT_READS_PER_DAY times a day for one parent.
   if (isAssistantOn()) {
     const parentUserId = ctx.viewer.userId;
-    after(() =>
-      readFamily(parentUserId, child.id, { client: claudeAssistant() }).catch((e: unknown) =>
-        console.error("[assistant] read after a parent message failed", e)
-      )
-    );
+    after(async () => {
+      try {
+        if (!assistantMayRead(await parentMessagesToday(parentUserId))) return;
+        await readFamily(parentUserId, child.id, { client: claudeAssistant() });
+      } catch (e: unknown) {
+        console.error("[assistant] read after a parent message failed", e);
+      }
+    });
   }
   return {
     ok: true,

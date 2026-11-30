@@ -266,3 +266,21 @@ describe("disconnecting", () => {
     expect(await disconnectParentStudent("mom", "kid", db)).toBe(false);
   });
 });
+
+describe("connected parents, read by another parent (review: other parents' details)", () => {
+  it("never shows another parent's email, only their name or Parent", async () => {
+    await acceptStudentInvite(await invite("mom"), STUDENT, db, now);
+    await acceptStudentInvite(await invite("dad"), STUDENT, db, now);
+    const dad = tables.users.find((u) => u.id === "dad")!;
+    dad.first_name = null;
+    dad.last_name = null;
+    const seen = await connectedParents("kid", db, { parentUserId: "mom" });
+    expect(seen.find((p) => p.id === "dad")?.name).toBe("Parent");
+    expect(JSON.stringify(seen)).not.toContain(String(dad.email));
+    // the parent sees their own email, and the student still sees everyone's
+    expect(
+      (await connectedParents("kid", db, { parentUserId: "dad" })).find((p) => p.id === "dad")?.name
+    ).toBe(dad.email);
+    expect((await connectedParents("kid", db)).find((p) => p.id === "dad")?.name).toBe(dad.email);
+  });
+});

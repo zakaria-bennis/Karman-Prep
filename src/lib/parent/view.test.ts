@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { duration, scoreOf, verdictOf, weekOf, weekStory } from "./view";
+import { duration, lastSevenWeekdays, scoreOf, verdictOf, weekOf, weekStory } from "./view";
 
 const log = (days: [number, number, number][]) =>
   days.map(([day, questions, minutes]) => ({
@@ -76,5 +76,14 @@ describe("the week", () => {
     expect(verdictOf({ student, promise })).toBe("attention");
     expect(verdictOf({ student, promise: null })).toBe("on-track");
     expect(verdictOf({ student: { ...student, exams: [], log: [] }, promise: null })).toBe("new");
+  });
+});
+
+describe("lastSevenWeekdays (review: the week strip's day letters)", () => {
+  it("names the days as the log counts them, in Central time", () => {
+    // Sunday 9 pm in Chicago is already Monday in UTC: today is still Sunday
+    expect(lastSevenWeekdays(Date.parse("2026-11-30T03:00:00Z"))).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    // Monday noon in Chicago
+    expect(lastSevenWeekdays(Date.parse("2026-11-30T18:00:00Z"))).toEqual([2, 3, 4, 5, 6, 0, 1]);
   });
 });

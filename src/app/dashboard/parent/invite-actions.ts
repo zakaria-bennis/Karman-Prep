@@ -8,6 +8,7 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { studentInvitePath } from "@/lib/parent/student-invite-model";
 import { requireParentContext } from "@/lib/parent/server";
+import { VIEWING_AS } from "@/lib/parent/view";
 import {
   cancelStudentInvite,
   createStudentInvite,
@@ -26,7 +27,8 @@ const NOT_PARENT = "Only a parent account can send this link.";
 export async function makeStudentInviteAction(): Promise<MakeLinkResult> {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) return { ok: false, error: NOT_PARENT };
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  if (isImpersonating) return { ok: false, error: VIEWING_AS };
   if ((await resolveEffectiveRole(clerkId)) !== "parent") return { ok: false, error: NOT_PARENT };
   const { data: me } = await untypedAdmin()
     .from("users")
@@ -50,6 +52,7 @@ export type InviteResult = { ok: boolean; text: string };
 
 export async function cancelStudentInviteAction(id: string): Promise<InviteResult> {
   const ctx = await requireParentContext();
+  if (ctx.viewingAs) return { ok: false, text: VIEWING_AS };
   const parsed = idSchema.safeParse({ id });
   if (!parsed.success) return { ok: false, text: "That link couldn't be found." };
   const done = await cancelStudentInvite(ctx.viewer.userId, parsed.data.id);
@@ -60,6 +63,7 @@ export async function cancelStudentInviteAction(id: string): Promise<InviteResul
 
 export async function disconnectStudentAction(id: string): Promise<InviteResult> {
   const ctx = await requireParentContext();
+  if (ctx.viewingAs) return { ok: false, text: VIEWING_AS };
   const parsed = idSchema.safeParse({ id });
   if (!parsed.success) return { ok: false, text: "That student couldn't be found." };
   const child = ctx.children.find((c) => c.id === parsed.data.id);

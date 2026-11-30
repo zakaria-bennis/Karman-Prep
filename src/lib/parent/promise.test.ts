@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isPromisePlan, promiseStatus, weeklyTests, type PromiseInput } from "./promise";
+import {
+  isPromisePlan,
+  promiseStatus,
+  weeklyTestTimes,
+  weeklyTests,
+  withClassAttendance,
+  type PromiseInput,
+} from "./promise";
 
 const DAY = 86_400_000;
 const NOW = Date.parse("2027-02-10T18:00:00Z");
@@ -127,5 +134,62 @@ describe("isPromisePlan", () => {
       false,
       false,
     ]);
+  });
+});
+
+describe("weeklyTestTimes (review B2)", () => {
+  it("keeps the real finish times and counts full-length exams only", () => {
+    const times = weeklyTestTimes(
+      [
+        { form: 3, completed_at: "2027-02-06T15:10:00Z" },
+        { form: 99, completed_at: "2027-01-20T15:10:00Z" }, // the placement exam
+        { form: 4, completed_at: null }, // not finished
+      ],
+      [
+        { kind: "full-test", completed_at: "2027-01-30T19:00:00Z" },
+        { kind: "diagnostic", completed_at: "2027-01-31T19:00:00Z" },
+      ]
+    );
+    expect(times).toEqual([{ at: "2027-01-30T19:00:00Z" }, { at: "2027-02-06T15:10:00Z" }]);
+  });
+
+  it("gives the same answer in the morning and the evening of the same day", () => {
+    // first session Saturday 10:00; the weekly test that Saturday at 14:00
+    const firstAt = "2027-02-06T16:00:00Z";
+    const exams = weeklyTestTimes([{ form: 1, completed_at: "2027-02-06T20:00:00Z" }], []);
+    const at = (iso: string) =>
+      promiseStatus({ ...base, plan: "private-10", firstAt, exams, now: Date.parse(iso) });
+    const morning = at("2027-02-14T15:00:00Z");
+    const evening = at("2027-02-14T23:30:00Z");
+    expect(req(morning, "tests").value).toBe("1 of 1");
+    expect(req(evening, "tests").value).toBe("1 of 1");
+    expect(morning.state).toBe(evening.state);
+  });
+});
+
+describe("withClassAttendance (review B3)", () => {
+  const held = [
+    { id: "c1", startsAt: ago(20), status: "completed" },
+    { id: "c2", startsAt: ago(13), status: "completed" },
+    { id: "c3", startsAt: ago(6), status: "completed" },
+  ];
+
+  it("counts a class the tutor marked absent as missed", () => {
+    const marked = withClassAttendance(held, [
+      { session_id: "c1", present: false },
+      { session_id: "c2", present: true },
+    ]);
+    expect(marked.map((h) => h.status)).toEqual(["no_show", "completed", "completed"]);
+  });
+
+  it("reaches the tracker: three absences lose the cohort guarantee", () => {
+    const marks = held.map((h) => ({ session_id: h.id, present: false }));
+    const s = promiseStatus({ ...base, firstAt: ago(20), held: withClassAttendance(held, marks) });
+    expect(req(s, "classes").value).toBe("0 of 3");
+    expect(s.state).toBe("lost");
+  });
+
+  it("leaves a class with no mark as it was", () => {
+    expect(withClassAttendance(held, [])).toEqual(held);
   });
 });

@@ -19,7 +19,7 @@ import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
-import { isPromisePlan, promiseStatus } from "./promise";
+import { isPromisePlan, promiseStatus, weeklyTestTimes, withClassAttendance } from "./promise";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
 import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone } from "./daily-report";
@@ -90,7 +90,7 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
   const db = untypedAdmin();
   const studentCtx = await studentContextFor(child.clerkId);
   if (!studentCtx) return null;
-  const [data, sessions, notes, thread, chat, parents] = await Promise.all([
+  const [data, sessions, notes, thread, chat, parents, tests, marks] = await Promise.all([
     loadPortalData(studentCtx),
     quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions"),
     quiet(tutorNotes(db, child.id), [], "tutor notes"),
@@ -98,7 +98,9 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
       ? []
       : quiet(loadFamilyThread(ctx.viewer.userId, child.id, db), [], "family thread"),
     quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat"),
-    quiet(connectedParents(child.id, db), [], "parents"),
+    quiet(connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }), [], "parents"),
+    quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
+    quiet(attendanceOf(db, child.id), [], "class attendance"),
   ]);
   const planId = data.planId as PlanId;
   const guaranteed = isPromisePlan(planId);
@@ -115,9 +117,6 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     blank: s.blank,
     log: s.log?.map((d) => ({ ...d, correct: 0 })),
   };
-  const examDates = s.exams.map((e) => ({
-    at: new Date(nowMs - (s.days - e.day) * 86_400_000).toISOString(),
-  }));
 
   const toView = (x: (typeof sessions.upcoming)[number]): SessionView => ({
     id: x.id,
@@ -149,11 +148,14 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     ? promiseStatus({
         plan: planId,
         now: nowMs,
-        held: past
-          .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
-          .map((x) => ({ startsAt: x.startsAt, status: x.status })),
+        held: withClassAttendance(
+          past
+            .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
+            .map((x) => ({ id: x.id, startsAt: x.startsAt, status: x.status })),
+          planId === "cohort" ? marks : []
+        ),
         firstAt,
-        exams: examDates,
+        exams: tests,
         due: (homework ?? []).filter((w) => w.from <= 0).map((w) => ({ done: w.state === "done" })),
         baseline: data.entry ? data.entry.done : null,
       })
@@ -201,6 +203,42 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
 }
 
 /** Notes the tutor wrote for the family after each session, newest first. */
+/** Every finished full-length exam with its real finish time (promise.ts, weeklyTestTimes). */
+async function weeklyTestsOf(db: Db, clerkId: string) {
+  const [sittings, runs] = await Promise.all([
+    db
+      .from("exam_sittings")
+      .select("form, completed_at")
+      .eq("student_id", clerkId)
+      .not("completed_at", "is", null)
+      .limit(200),
+    db
+      .from("quiz_runs")
+      .select("kind, completed_at")
+      .eq("student_id", clerkId)
+      .eq("kind", "full-test")
+      .not("completed_at", "is", null)
+      .limit(200),
+  ]);
+  if (sittings.error) throw sittings.error;
+  if (runs.error) throw runs.error;
+  return weeklyTestTimes(
+    (sittings.data ?? []) as { form: number; completed_at: string | null }[],
+    (runs.data ?? []) as { kind: string; completed_at: string | null }[]
+  );
+}
+
+/** The tutor's present or absent mark for each cohort class (class_attendance). */
+async function attendanceOf(db: Db, studentUserId: string) {
+  const { data, error } = await db
+    .from("class_attendance")
+    .select("session_id, present")
+    .eq("student_user_id", studentUserId)
+    .limit(500);
+  if (error) throw error;
+  return (data ?? []) as { session_id: string; present: boolean }[];
+}
+
 async function tutorNotes(db: Db, studentUserId: string) {
   const { data, error } = await db
     .from("parent_session_notes")
