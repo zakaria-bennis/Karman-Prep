@@ -188,17 +188,44 @@ export async function accessFor(service: LinkService, tutorUserId: string): Prom
   if (!raw) return null;
   const tokens = JSON.parse(raw) as Tokens;
   if (tokens.access && tokens.expires && tokens.expires > Date.now()) return tokens.access;
+  const column = COLUMN[service];
+  const stored = row[column];
   try {
     const fresh = await tokenCall(service, {
       grant_type: "refresh_token",
       refresh_token: tokens.refresh,
     });
+    // saved only over the tokens this refresh started from, so two refreshes at once cannot leave
+    // the older (now dead) refresh token stored
     await db()
       .from("tutor_settings")
-      .update({ [COLUMN[service]]: seal(JSON.stringify(fresh)) })
-      .eq("tutor_user_id", tutorUserId);
+      .update({ [column]: seal(JSON.stringify(fresh)) })
+      .eq("tutor_user_id", tutorUserId)
+      .eq(column, stored);
     return fresh.access ?? null;
-  } catch {
+  } catch (err) {
+    // another refresh may have won: use what it stored
+    const { data: again } = await db()
+      .from("tutor_settings")
+      .select(column)
+      .eq("tutor_user_id", tutorUserId)
+      .maybeSingle();
+    const now = (again as Record<string, string | null> | null)?.[column] ?? null;
+    if (now && now !== stored) {
+      const won = JSON.parse(unseal(now) ?? "{}") as Partial<Tokens>;
+      if (won.access && won.expires && won.expires > Date.now()) return won.access;
+    }
+    // the company refused the refresh token: show the account as not connected, not "connected"
+    if (now === stored && err instanceof Error && /^token 4\d\d$/.test(err.message))
+      await db()
+        .from("tutor_settings")
+        .update(
+          service === "zoom"
+            ? { zoom_oauth_enc: null, zoom_connected_at: null }
+            : { mail_token_enc: null, mail_provider: null, mail_address: null }
+        )
+        .eq("tutor_user_id", tutorUserId)
+        .eq(column, stored);
     return null;
   }
 }

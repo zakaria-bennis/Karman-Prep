@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASSES_TO_SPARE, buildBrief, noteDue, slipOf, type BriefAnswer } from "./rules";
+import { CLASSES_TO_SPARE, buildBrief, noteDue, slipOf, trackFor, type BriefAnswer } from "./rules";
 
 const NOW = Date.parse("2026-11-30T15:00:00Z");
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
@@ -92,5 +92,16 @@ describe("noteDue", () => {
   it("counts down the 24 hours, then goes negative", () => {
     expect(noteDue(new Date(NOW - 3_600_000).toISOString(), false, NOW)).toBe(23 * 3_600_000);
     expect(noteDue(ago(2), false, NOW)! < 0).toBe(true);
+  });
+});
+
+describe("trackFor", () => {
+  it("keeps a Private student Private when they are also in a class", () => {
+    expect(trackFor("staff", true, "cohort-1")).toBe("private");
+  });
+  it("puts a class member with no Private sessions in Cohort, and an affiliate's students on code", () => {
+    expect(trackFor("staff", false, "cohort-1")).toBe("cohort");
+    expect(trackFor("staff", false, null)).toBe("private");
+    expect(trackFor("affiliate", true, "cohort-1")).toBe("code");
   });
 });

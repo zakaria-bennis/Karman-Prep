@@ -66,6 +66,9 @@ export async function actionSendStatus(
   if (!booking) return { ok: false, error: NOT_YOURS };
   if (Date.parse(booking.start) > Date.now())
     return { ok: false, error: "The status goes out once the session has begun." };
+  // a status makes the session payable, so only for a session that took place
+  if (booking.status === "cancelled" || booking.status === "no_show")
+    return { ok: false, error: "This session didn't take place, so it has no status." };
   const { subject, text, via } = parsed.data;
   const res = await sendStatus(caller, parsed.data.bookingId, booking, { subject, text }, via);
   return res.ok ? { ok: true, value: res.sent } : res;

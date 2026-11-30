@@ -90,10 +90,16 @@ export async function leadsClass(caller: TutorCaller, cohortId: string): Promise
 export async function ownsBooking(
   caller: TutorCaller,
   bookingId: string
-): Promise<{ studentId: string; start: string; end: string; minutes: number } | null> {
+): Promise<{
+  studentId: string;
+  start: string;
+  end: string;
+  minutes: number;
+  status: string;
+} | null> {
   const { data } = await createAdminClient()
     .from("bookings")
-    .select("tutor_id, student_id, scheduled_start, scheduled_end, duration_minutes")
+    .select("tutor_id, student_id, scheduled_start, scheduled_end, duration_minutes, status")
     .eq("id", bookingId)
     .maybeSingle();
   const b = data as {
@@ -102,6 +108,7 @@ export async function ownsBooking(
     scheduled_start: string;
     scheduled_end: string;
     duration_minutes: number | null;
+    status: string | null;
   } | null;
   if (!b) return null;
   if (caller.role !== "admin" && b.tutor_id !== caller.userId) return null;
@@ -110,6 +117,7 @@ export async function ownsBooking(
     start: b.scheduled_start,
     end: b.scheduled_end,
     minutes: b.duration_minutes ?? 60,
+    status: b.status ?? "scheduled",
   };
 }
 

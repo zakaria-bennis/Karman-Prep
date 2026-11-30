@@ -11,6 +11,7 @@ import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
+import { allPages, chunks, dayIn } from "./paged";
 import { predictedFromRange } from "@/lib/student/progress";
 import { slipOf } from "./rules";
 import type {
@@ -55,7 +56,8 @@ export async function glance(
   trackOf: (p: Person) => { track: Track; cohortId: string | null },
   nowMs: number,
   absences: Map<string, number>,
-  nextAt: Map<string, string>
+  nextAt: Map<string, string>,
+  zone = "America/Chicago"
 ): Promise<RosterStudent[]> {
   if (people.length === 0) return [];
   const d = db();
@@ -63,68 +65,78 @@ export async function glance(
   const userIds = people.map((p) => p.id);
   const since60 = new Date(nowMs - 60 * DAY).toISOString();
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
-  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const today = dayIn(zone, nowMs);
+  // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
   const [runs, sittings, homework, flags] = await Promise.all([
-    rows<{
+    allPages<{
       id: string;
       student_id: string;
       kind: string;
       scope: string | null;
       completed_at: string | null;
       result: { predicted?: { total: number } } | null;
-    }>(
+    }>((from, to) =>
       d
         .from("quiz_runs")
         .select("id, student_id, kind, scope, completed_at, result")
         .in("student_id", clerkIds)
         .gte("started_at", since60)
-        .limit(5000)
+        .order("id")
+        .range(from, to)
     ),
-    rows<{ student_id: string; completed_at: string; result: { total: number } | null }>(
-      d
-        .from("exam_sittings")
-        .select("student_id, completed_at, result")
-        .in("student_id", clerkIds)
-        .not("completed_at", "is", null)
-        .order("completed_at", { ascending: true })
-        .limit(2000)
+    allPages<{ student_id: string; completed_at: string; result: { total: number } | null }>(
+      (from, to) =>
+        d
+          .from("exam_sittings")
+          .select("student_id, completed_at, result")
+          .in("student_id", clerkIds)
+          .not("completed_at", "is", null)
+          .order("completed_at", { ascending: true })
+          .range(from, to)
     ),
-    rows<{
+    allPages<{
       student_user_id: string;
       status: string;
       due_on: string | null;
       kind: string;
       target_id: string | null;
       created_at: string;
-    }>(
+    }>((from, to) =>
       d
         .from("tutor_homework")
         .select("student_user_id, status, due_on, kind, target_id, created_at")
         .in("student_user_id", userIds)
         .neq("status", "cancelled")
-        .limit(5000)
+        .order("created_at")
+        .range(from, to)
     ),
-    rows<{ student_id: string }>(
+    allPages<{ student_id: string }>((from, to) =>
       d
         .from("flagged_questions")
         .select("student_id")
         .in("student_id", clerkIds)
         .eq("resolved", false)
         .neq("node_id", "problem-report")
-        .limit(5000)
+        .order("student_id")
+        .range(from, to)
     ),
   ]);
   const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
-  const answers = runs.length
-    ? await rows<{ run_id: string; answered_at: string }>(
-        d
-          .from("quiz_run_responses")
-          .select("run_id, answered_at")
-          .in("run_id", [...runOwner.keys()])
-          .gte("answered_at", since60)
-          .limit(20000)
+  const answers = (
+    await Promise.all(
+      chunks([...runOwner.keys()]).map((ids) =>
+        allPages<{ run_id: string; answered_at: string }>((from, to) =>
+          d
+            .from("quiz_run_responses")
+            .select("run_id, answered_at")
+            .in("run_id", ids)
+            .gte("answered_at", since60)
+            .order("answered_at")
+            .range(from, to)
+        )
       )
-    : [];
+    )
+  ).flat();
   const week = new Map<string, number>();
   const last = new Map<string, string>();
   for (const a of answers) {
@@ -403,7 +415,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     },
     nowMs,
     absences,
-    nextAt
+    nextAt,
+    caller.zone
   );
   const classes: TutorClass[] = scope.cohorts.map((c) => ({
     id: c.id,
@@ -468,7 +481,8 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
     () => ({ track: "code", cohortId: null }),
     nowMs,
     new Map(),
-    new Map()
+    new Map(),
+    caller.zone
   );
   return {
     kind: "affiliate",

@@ -4,7 +4,7 @@
 //   Subject   "<FirstName> Status (M/D)", the session's date, no year, no leading zeros
 //   Body      plain text, no greeting:
 //               Session Duration
-//               <Weekday, Month D>, <h–h PM> <Zone> (<length>)
+//               <Weekday, Month D>, <h-h PM> <Zone> (<length>)
 //               Session Summary
 //               two short paragraphs, third person, past tense, naming topics and strategies,
 //               never question numbers or passages; the last sentence says what remains the
@@ -72,12 +72,12 @@ const parts = (iso: string, zone: string) => {
 const clock = (p: ReturnType<typeof parts>) =>
   p.minute === "00" ? p.hour : `${p.hour}:${p.minute}`;
 
-/** "7–8 PM Pacific", "11 AM–12 PM Eastern", "4:30–5:30 PM Central". */
+/** "7-8 PM Pacific", "11 AM-12 PM Eastern", "4:30-5:30 PM Central". */
 export function timeRange(start: string, end: string, zone: string): string {
   const a = parts(start, zone);
   const b = parts(end, zone);
   const from = a.ampm === b.ampm ? clock(a) : `${clock(a)} ${a.ampm}`;
-  return `${from}–${clock(b)} ${b.ampm} ${a.zoneName}`;
+  return `${from}-${clock(b)} ${b.ampm} ${a.zoneName}`;
 }
 
 /** "1 hour", "90 minutes", "2 hours". */

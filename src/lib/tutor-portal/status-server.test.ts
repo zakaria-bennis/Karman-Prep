@@ -8,6 +8,8 @@ const db = vi.hoisted(() => ({
   inserts: [] as { table: string; row: unknown }[],
   updates: [] as { table: string; row: unknown }[],
   sent: false,
+  session: "sess-1" as string | null,
+  status: "completed",
   parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -19,7 +21,7 @@ vi.mock("@/lib/supabase/server", () => ({
       chain.maybeSingle = async () => ({
         data:
           table === "bookings"
-            ? { recap_email_sent: db.sent, session_id: null }
+            ? { recap_email_sent: db.sent, session_id: db.session, status: db.status }
             : table === "users"
               ? { hourly_rate: 50 }
               : null,
@@ -81,6 +83,8 @@ beforeEach(() => {
   db.inserts = [];
   db.updates = [];
   db.sent = false;
+  db.session = "sess-1";
+  db.status = "completed";
   mail.send.mockReset().mockResolvedValue({ data: { id: "msg-1" }, error: null });
 });
 
@@ -127,6 +131,30 @@ describe("sendStatus", () => {
         replyTo: "dana@example.com",
       })
     );
+  });
+
+  it("refuses a cancelled or no-show session, which would make it payable", async () => {
+    for (const gone of ["cancelled", "no_show"]) {
+      db.status = gone;
+      expect(await sendStatus(caller, "b1", booking, status, ["portal"])).toEqual({
+        ok: false,
+        error: "This session didn't take place, so it has no status.",
+      });
+    }
+    expect(db.inserts).toHaveLength(0);
+    expect(db.updates).toHaveLength(0);
+  });
+
+  it("refuses a session with no pay record before writing anything", async () => {
+    db.session = null;
+    expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(false);
+    expect(db.inserts).toHaveLength(0);
+  });
+
+  it("marks the session's pay record pending once the status goes out", async () => {
+    await sendStatus(caller, "b1", booking, status, ["portal"]);
+    const pay = db.updates.find((u) => u.table === "sessions")!.row as Record<string, unknown>;
+    expect(pay).toMatchObject({ payout_status: "pending", recap_email_sent: true });
   });
 
   it("never sends a session's status twice", async () => {

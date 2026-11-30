@@ -10,7 +10,8 @@ import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
 import { examGlance, missedSkills, startPlan, type PlanItem } from "./brief";
-import { buildBrief, noteDue, type BriefAnswer } from "./rules";
+import { dayIn } from "./paged";
+import { buildBrief, noteDue, trackFor, type BriefAnswer } from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import type { HomeworkRow, StudentView, Track } from "./types";
 
@@ -88,6 +89,8 @@ export async function loadStudentView(
             )
             .eq("student_id", userId)
             .eq("tutor_id", caller.userId)
+            // Private sessions only; a class's sessions are read from the class below
+            .is("cohort_id", null)
             .neq("status", "cancelled")
             .order("scheduled_start")
         )
@@ -123,10 +126,15 @@ export async function loadStudentView(
         .limit(500)
     ),
     rows<{ body: string; created_at: string }>(
-      d
-        .from("parent_session_notes")
-        .select("body, created_at")
-        .eq("student_user_id", userId)
+      // an affiliate tutor sees only their own notes, never a Karman tutor's to the parents
+      (caller.kind === "affiliate"
+        ? d
+            .from("parent_session_notes")
+            .select("body, created_at")
+            .eq("student_user_id", userId)
+            .eq("tutor_user_id", caller.userId)
+        : d.from("parent_session_notes").select("body, created_at").eq("student_user_id", userId)
+      )
         .order("created_at", { ascending: false })
         .limit(6)
     ),
@@ -158,7 +166,7 @@ export async function loadStudentView(
     ),
   ]);
 
-  const track: Track = caller.kind === "affiliate" ? "code" : membership ? "cohort" : "private";
+  const track: Track = trackFor(caller.kind, bookings.length > 0, membership);
   const student = summary.data.student;
   const today = dayKey(nowMs);
   const dayIndex = (iso: string) => student.days - between(dayKey(iso), today);
@@ -238,7 +246,7 @@ export async function loadStudentView(
     weakest: summary.weakest,
   });
 
-  const todayIso = new Date(nowMs).toISOString().slice(0, 10);
+  const todayIso = dayIn(caller.zone, nowMs);
   const work: HomeworkRow[] = homework.map((h) => {
     const doneAt = h.status === "completed" ? h.completed_at : finishedAt(h, runs);
     return {

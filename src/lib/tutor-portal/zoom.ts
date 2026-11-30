@@ -84,27 +84,38 @@ export async function zoomSetup(tutorUserId: string): Promise<ZoomFacts | null> 
   return { user, settings, recentTranscript };
 }
 
-/** The meeting recorded closest to a session's start (within an hour), from the tutor's
- *  recordings that day. For sessions held on a personal meeting link. */
-export function nearest(meetings: readonly Meeting[], startIso: string): Meeting | null {
-  const at = Date.parse(startIso);
-  let best: Meeting | null = null;
-  let gap = 60 * 60_000;
-  for (const m of meetings) {
-    const d = Math.abs(Date.parse(m.start_time ?? "") - at);
-    if (d <= gap) {
-      gap = d;
-      best = m;
-    }
-  }
-  return best;
+/** Whether a recording started inside a session's own time: from 15 minutes before it begins to
+ *  10 minutes before it ends. Back to back sessions on one personal link never share a recording
+ *  (the 4:00 recording starts before the 5:00 session's window opens). */
+export function inWindow(recordingStart: string, session: { start: string; end: string }): boolean {
+  const at = Date.parse(recordingStart);
+  const from = Date.parse(session.start) - 15 * 60_000;
+  const to = Date.parse(session.end) - 10 * 60_000;
+  return !Number.isNaN(at) && at >= from && at <= Math.max(to, from);
+}
+
+/** The session's recording, for sessions held on a personal meeting link: the one inside its
+ *  window, closest to its start. */
+export function recordingFor(
+  meetings: readonly Meeting[],
+  session: { start: string; end: string }
+): Meeting | null {
+  const at = Date.parse(session.start);
+  return (
+    meetings
+      .filter((m) => m.start_time && inWindow(m.start_time, session))
+      .sort(
+        (a, b) =>
+          Math.abs(Date.parse(a.start_time!) - at) - Math.abs(Date.parse(b.start_time!) - at)
+      )[0] ?? null
+  );
 }
 
 /** The word-for-word transcript of a session's Zoom meeting, or null when there is none yet. */
 export async function zoomTranscript(
   tutorUserId: string,
-  session: { start: string; meetingId: string | null }
-): Promise<string | null> {
+  session: { start: string; end: string; meetingId: string | null }
+): Promise<{ text: string; meeting: string | null } | null> {
   const access = await accessFor("zoom", tutorUserId);
   if (!access) return null;
   let meeting: Meeting | null = null;
@@ -119,7 +130,7 @@ export async function zoomTranscript(
       access,
       `/users/me/recordings?from=${day(at - 86_400_000)}&to=${day(at + 86_400_000)}`
     );
-    meeting = nearest(list?.meetings ?? [], session.start);
+    meeting = recordingFor(list?.meetings ?? [], session);
   }
   const file = meeting?.recording_files?.find(
     (f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing"
@@ -128,7 +139,9 @@ export async function zoomTranscript(
   const res = await fetch(file.download_url, { headers: { authorization: `Bearer ${access}` } });
   if (!res.ok) return null;
   const text = transcriptText(parseTranscript(await res.text()));
-  return text.length >= 20 ? text : null;
+  return text.length >= 20
+    ? { text, meeting: meeting?.uuid ?? (meeting?.id ? String(meeting.id) : null) }
+    : null;
 }
 
 /** Fetches a session's Zoom transcript and keeps it as the session's transcript (private to the
@@ -136,7 +149,7 @@ export async function zoomTranscript(
 export async function pullZoomTranscript(
   tutorUserId: string,
   bookingId: string,
-  booking: { studentId: string; start: string }
+  booking: { studentId: string; start: string; end: string }
 ): Promise<boolean> {
   if (!linkReady("zoom")) return false;
   const d = db();
@@ -151,22 +164,27 @@ export async function pullZoomTranscript(
   ]);
   if ((have ?? []).length > 0) return true;
   const meetingId = (b as { zoom_meeting_id: string | null } | null)?.zoom_meeting_id ?? null;
-  const text = await zoomTranscript(tutorUserId, { start: booking.start, meetingId }).catch(
-    () => null
-  );
-  if (!text) return false;
+  const got = await zoomTranscript(tutorUserId, {
+    start: booking.start,
+    end: booking.end,
+    meetingId,
+  }).catch(() => null);
+  if (!got) return false;
+  // one recording belongs to one session: the meeting is kept with the transcript, and a second
+  // session claiming the same recording is refused by the unique index
   const { error } = await d.from("session_transcripts").insert({
     tutor_user_id: tutorUserId,
     student_user_id: booking.studentId,
     booking_id: bookingId,
     source: "zoom",
-    body: text.slice(0, 200_000),
+    zoom_meeting_uuid: got.meeting,
+    body: got.text.slice(0, 200_000),
   });
   return !error;
 }
 
-/** Zoom's webhook says a transcript is ready: find the tutor by their Zoom user id and the
- *  session that started within an hour of the meeting, then pull the transcript. */
+/** Zoom's webhook says a transcript is ready: find the tutor by their Zoom user id and the one
+ *  session whose window the meeting started in, then pull the transcript. */
 export async function onTranscriptReady(event: {
   hostId: string;
   startTime: string;
@@ -182,20 +200,21 @@ export async function onTranscriptReady(event: {
   if (!tutorUserId || Number.isNaN(at)) return false;
   const { data } = await d
     .from("bookings")
-    .select("id, student_id, scheduled_start")
+    .select("id, student_id, scheduled_start, scheduled_end, status")
     .eq("tutor_id", tutorUserId)
     .gte("scheduled_start", new Date(at - 60 * 60_000).toISOString())
     .lte("scheduled_start", new Date(at + 60 * 60_000).toISOString())
-    .neq("status", "cancelled");
-  const rows = (data ?? []) as { id: string; student_id: string; scheduled_start: string }[];
-  const match = nearest(
-    rows.map((r) => ({ id: r.id, start_time: r.scheduled_start })),
-    event.startTime
+    .not("status", "in", "(cancelled,no_show)");
+  type Row = { id: string; student_id: string; scheduled_start: string; scheduled_end: string };
+  const rows = ((data ?? []) as Row[]).filter((r) =>
+    inWindow(event.startTime, { start: r.scheduled_start, end: r.scheduled_end })
   );
-  const row = rows.find((r) => r.id === match?.id);
-  if (!row) return false;
+  // only a single match is trusted; two sessions both fitting means it can't be told apart
+  if (rows.length !== 1) return false;
+  const row = rows[0];
   return pullZoomTranscript(tutorUserId, row.id, {
     studentId: row.student_id,
     start: row.scheduled_start,
+    end: row.scheduled_end,
   });
 }

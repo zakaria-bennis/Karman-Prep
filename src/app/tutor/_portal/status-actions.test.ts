@@ -80,7 +80,7 @@ const tutor: TutorCaller = {
 const status = {
   bookingId: ID,
   subject: "Maya Status (11/28)",
-  text: "Session Duration\n\nSaturday, November 28, 7–8 PM Pacific (1 hour)\n\nSession Summary ...",
+  text: "Session Duration\n\nSaturday, November 28, 7-8 PM Pacific (1 hour)\n\nSession Summary ...",
   via: ["portal", "chat"] as ("portal" | "chat")[],
 };
 const plan = { studentClerkId: "s1", items: [{ skill: "Probability", why: "x", covered: false }] };
@@ -177,8 +177,26 @@ describe("refusals", () => {
       start: new Date(Date.now() + 3_600_000).toISOString(),
       end: new Date(Date.now() + 7_200_000).toISOString(),
       minutes: 60,
+      status: "completed",
     });
     expect((await actionSendStatus(status)).ok).toBe(false);
+    nothingWritten();
+  });
+
+  it("refuses a status for a cancelled or no-show session", async () => {
+    for (const gone of ["cancelled", "no_show"]) {
+      vi.mocked(ownsBooking).mockResolvedValue({
+        studentId: ID,
+        start: "2026-11-01T00:00:00Z",
+        end: "2026-11-01T01:00:00Z",
+        minutes: 60,
+        status: gone,
+      });
+      expect(await actionSendStatus(status)).toEqual({
+        ok: false,
+        error: "This session didn't take place, so it has no status.",
+      });
+    }
     nothingWritten();
   });
 
@@ -195,6 +213,7 @@ describe("refusals", () => {
       start: "2026-11-01T00:00:00Z",
       end: "2026-11-01T01:00:00Z",
       minutes: 60,
+      status: "completed",
     });
     vi.mocked(mayTeach).mockResolvedValue(true);
     const results = await Promise.all([
@@ -228,6 +247,7 @@ describe("transcripts", () => {
     start: "2026-11-01T00:00:00Z",
     end: "2026-11-01T01:00:00Z",
     minutes: 60,
+    status: "completed",
   };
 
   it("keeps a dropped Zoom file word for word, with who said what and when", async () => {
@@ -281,6 +301,7 @@ describe("the send paths", () => {
       start: "2026-11-01T00:00:00Z",
       end: "2026-11-01T01:00:00Z",
       minutes: 60,
+      status: "completed",
     });
     vi.mocked(sendStatus).mockResolvedValue({ ok: true, sent: ["portal", "chat"] });
     expect(await actionSendStatus(status)).toEqual({ ok: true, value: ["portal", "chat"] });
@@ -299,6 +320,7 @@ describe("the send paths", () => {
       start: "2026-11-01T00:00:00Z",
       end: "2026-11-01T01:00:00Z",
       minutes: 60,
+      status: "completed",
     });
     vi.mocked(zoomMeeting).mockResolvedValue(null);
     // no booking row and no settings row in the mock: nothing to open yet
