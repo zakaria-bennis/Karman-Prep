@@ -72,26 +72,27 @@ export function Guarantee() {
 
   return (
     <div className={styles.grid}>
-      <Piece title="Status" className={styles.module}>
+      <Piece
+        label="Status"
+        title={
+          <span className={styles.titled}>
+            Status
+            <Pill tone={tone}>{STATE_WORD[p.state]}</Pill>
+          </span>
+        }
+        className={styles.module}
+      >
         {g.needed && g.baseline !== null && g.target !== null ? (
           <>
-            <div className={styles.lede}>
-              <Stat hero value={`+${g.gained}`} unit={`of +${g.needed}`} label="Points" />
-              <Pill tone={tone}>{STATE_WORD[p.state]}</Pill>
-            </div>
+            <Stat hero value={`+${g.gained}`} unit={`of +${g.needed}`} label="Points" />
             <ScoreRoad start={g.baseline} now={g.baseline + g.gained} target={g.target} />
           </>
         ) : (
-          <>
-            <div className={styles.lede}>
-              <Pill tone={tone}>{STATE_WORD[p.state]}</Pill>
-            </div>
-            <p className={styles.foot}>
-              {g.none
-                ? `From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`
-                : "The target comes from the starting score"}
-            </p>
-          </>
+          <p className={styles.foot}>
+            {g.none
+              ? `From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`
+              : "The target comes from the starting score"}
+          </p>
         )}
         {p.missing.length > 0 && (
           <ul className={styles.alerts}>

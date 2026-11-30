@@ -141,3 +141,38 @@ loading, action, prop or route changed.
 - Not checked: admin screens on a phone and in light mode (the dev server stopped twice; they were
   photographed on desktop dark only). Before pictures are missing for admin Leads and Settings and for
   the tutor's student page.
+
+## Round two (same day, after the merge into `claude/overnight-1129`)
+
+The orchestrating session merged this branch and sent six points from the desktop dark home screens.
+
+1. **Tutor "1 Issue" badge.** It was a hydration warning that only shows with reduced motion on: the
+   menu buttons had a press gesture on the server and none in the browser. Fixed in the tutor, school
+   and student shells (`whileTap` is always set; the scale is 1 when motion is off). Tutor and parent
+   consoles are now clean in every view.
+2. **One green.** The kit's ring and "good" pill use the level green (they used a second, vivid green).
+   The tutor's "Zoom link" button is the kit's mint.
+3. **One wordmark.** `src/components/portal-kit/Wordmark.tsx` draws KARMAN in all five portals. The
+   three copies of the "whole word on the closed rail" rule (parent, school, tutor) are deleted; the
+   admin's separate lettering is gone.
+4. **Admin Today.** Money is the big number and, only when above zero, one red pill for failed
+   payments; the rest is behind "Open Money". Sign-ups lost its list of the newest four people (still
+   behind "Everyone new"), so Sign-ups and Sessions are the same height and neither is a blank panel.
+5. **Parent Home.** The state pill sits beside the heading in This week, Score and the Guarantee's
+   Status. Each module spreads its content evenly.
+6. **No outlines on empty figures.** The bar, the empty day bar and the ring track are a soft fill of
+   the ink, as the student portal's own free-questions bar and homework ring are. Filled day bars lost
+   their hairline too. Not changed: the level ring, the level band and the "Not started" square. Those
+   are the student Library's own classes and do use a hairline there; changing them would change the
+   approved student screens.
+
+Also: every bar in a row of day bars now stands on the same floor, and long rows keep their first and
+last labels inside the panel.
+
+Student files touched in this round: `Shell.tsx` only (the press gesture, and the wordmark now comes
+from the shared component with the same markup). No student CSS changed.
+
+Checked: admin Today and Money on phone and desktop, dark and light (no console errors, no sideways
+scroll); parent and school changed screens in all four views; tutor Today, a student and Pay in all
+four views before the wordmark change. Not re-shot after the wordmark change: tutor (the dev server
+stopped again); the parent and school rails use the same component and show it correctly.

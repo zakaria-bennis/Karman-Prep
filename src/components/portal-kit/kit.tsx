@@ -139,6 +139,7 @@ export function DayBars({ bars, label, tall }: { bars: DayBar[]; label: string; 
     <ul
       className={kit.bars}
       data-tall={tall || undefined}
+      data-many={bars.length > 10 || undefined}
       style={vars({ "--n": bars.length })}
       aria-label={label}
     >

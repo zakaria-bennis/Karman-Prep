@@ -13,7 +13,7 @@ import { scoreOf, verdictOf, weekOf, VERDICT, type Verdict } from "@/lib/parent/
 import { Empty, NextSession, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { STATE_TONE, STATE_WORD, alertsOf } from "./Guarantee";
-import { ScoreRoad, SkillRing, WeekBars, type Tone } from "./figures";
+import { ScoreRoad, SkillRing, StateMark, WeekBars, type Tone } from "./figures";
 import styles from "./styles";
 
 const VERDICT_TONE: Record<Verdict, Tone> = {
@@ -27,13 +27,15 @@ function Module({
   title,
   action,
   children,
+  label,
 }: {
-  title: string;
+  title: ReactNode;
   action?: ReactNode;
   children: ReactNode;
+  label?: string;
 }) {
   return (
-    <Piece title={title} action={action} className={styles.module}>
+    <Piece title={title} action={action} label={label} className={styles.module}>
       {children}
     </Piece>
   );
@@ -69,17 +71,29 @@ export function Home() {
   return (
     <div className={styles.modules}>
       <Module
-        title="This week"
+        label="This week"
+        title={
+          <span className={styles.titled}>
+            This week
+            <Pill tone={VERDICT_TONE[verdict]}>{VERDICT[verdict]}</Pill>
+          </span>
+        }
         action={child.daily ? <More onClick={() => go("day")}>Today</More> : undefined}
       >
-        <div className={styles.lede}>
-          <Stat hero value={week.days} unit="of 7 days" label="Practiced" />
-          <Pill tone={VERDICT_TONE[verdict]}>{VERDICT[verdict]}</Pill>
-        </div>
+        <Stat hero value={week.days} unit="of 7 days" label="Practiced" />
         <WeekBars child={child} />
       </Module>
 
-      <Module title="Score" action={<More onClick={() => go("progress")}>Progress</More>}>
+      <Module
+        label="Score"
+        title={
+          <span className={styles.titled}>
+            Score
+            {p ? <Pill tone={STATE_TONE[p.state]}>{STATE_WORD[p.state]}</Pill> : null}
+          </span>
+        }
+        action={<More onClick={() => go("progress")}>Progress</More>}
+      >
         {score.now !== null && score.first !== null ? (
           <>
             <Stat
@@ -114,7 +128,7 @@ export function Home() {
         )}
         {p ? (
           <button type="button" className={styles.promiseLine} onClick={() => go("guarantee")}>
-            <Pill tone={STATE_TONE[p.state]}>{STATE_WORD[p.state]}</Pill>
+            {alert ? <StateMark tone={alert.tone} size={18} /> : null}
             <span>{alert ? alert.say : "Guarantee"}</span>
             {ARROW}
           </button>

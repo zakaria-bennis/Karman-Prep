@@ -20,20 +20,15 @@
 .module {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 14px;
 }
 
-/* the last thing in a module (its bars, its button, its line) sits on the floor of the glass */
-.module > :last-child {
-  margin-top: auto;
-}
-
-/* a state and the number it is about, on one line */
-.lede {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+/* a module's name with its state beside it */
+.titled {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .change {
@@ -69,7 +64,7 @@
   font-weight: 600;
 }
 
-/* the guarantee, in one line under the score: its state, what it needs, and the way in */
+/* the guarantee, in one line under the score: what it needs, and the way in */
 .promiseLine {
   display: flex;
   align-items: center;
@@ -84,7 +79,7 @@
   cursor: pointer;
 }
 
-.promiseLine > span:nth-child(2) {
+.promiseLine > span {
   flex: 1;
   min-width: 0;
 }

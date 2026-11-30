@@ -371,8 +371,8 @@ a.row:active {
 
 /* the session's own green door, once it is close */
 .tutor .join {
-  background: #22c36b;
-  color: #062414;
+  background: var(--go);
+  color: var(--on-go);
 }
 
 /* ---- the brief ---- */
@@ -897,23 +897,6 @@ a.row:active {
   white-space: pre-line;
   font-weight: 500;
   line-height: 1.45;
-}
-
-/* The brand is the whole word "Karman", never a lone K: on the closed rail it is set small and
-   centered; the open rail sets it as the student portal does. */
-@media (min-width: 960px) and (hover: hover) {
-  .tutor nav:not([data-open]) [aria-label="Karman"] {
-    justify-content: center;
-    padding-left: 0;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-  }
-
-  .tutor nav [aria-label="Karman"] i {
-    opacity: 1;
-    filter: none;
-    transform: none;
-  }
 }
 
 /* buttons that sit on the sky beside the page's name are the title's own glass, so they read on

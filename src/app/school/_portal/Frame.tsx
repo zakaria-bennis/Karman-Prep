@@ -6,6 +6,7 @@
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
+import { Wordmark } from "@/components/portal-kit/Wordmark";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -186,9 +187,7 @@ export default function Frame({
             onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
             onBlur={() => setOpen(false)}
           >
-            <span className={shell.brand} aria-label="Karman">
-              K<i>arman</i>
-            </span>
+            <Wordmark whole />
             <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
               <motion.li
                 className={shell.lens}
@@ -208,7 +207,7 @@ export default function Frame({
                 const here = i === at;
                 return (
                   <li key={item.href} data-item className={s.slot}>
-                    <motion.div whileTap={still ? undefined : { scale: 0.9 }} transition={POP}>
+                    <motion.div whileTap={{ scale: still ? 1 : 0.9 }} transition={POP}>
                       <Link
                         href={item.href}
                         className={shell.item}

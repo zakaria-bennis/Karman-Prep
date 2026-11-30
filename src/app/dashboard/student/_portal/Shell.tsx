@@ -10,6 +10,7 @@
 //   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
+import { Wordmark } from "@/components/portal-kit/Wordmark";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import {
@@ -359,9 +360,7 @@ function Shell() {
         onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
         onBlur={() => setOpen(false)}
       >
-        <span className={styles.brand} aria-label="Karman">
-          K<i>arman</i>
-        </span>
+        <Wordmark />
         <ul
           ref={list}
           className={styles.items}
@@ -408,7 +407,7 @@ function Shell() {
                   aria-label={LABEL[item]}
                   aria-expanded={pressed}
                   tabIndex={out ? -1 : undefined}
-                  whileTap={still ? undefined : { scale: 0.9 }}
+                  whileTap={{ scale: still ? 1 : 0.9 }}
                   transition={POP}
                   onClick={() => (item === "more" ? turn() : go(item))}
                   onPointerEnter={(e) => {

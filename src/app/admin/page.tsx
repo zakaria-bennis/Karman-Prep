@@ -3,6 +3,7 @@
 // Each figure is one number with its list one tap away; the full list of new people is in People.
 // ============================================================
 
+import Link from "next/link";
 import type { Metadata } from "next";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadToday } from "@/lib/admin/portal/today";
@@ -48,7 +49,6 @@ export default async function TodayPage() {
   // the three most pressing are the figures; anything past them is a quiet line underneath
   const first = needs.slice(0, 3);
   const rest = needs.slice(3);
-  const newest = t.feed.filter((f) => f.kind === "signup").slice(0, 4);
   const m = t.money;
 
   return (
@@ -89,30 +89,13 @@ export default async function TodayPage() {
           note={`${m.sales7} ${m.sales7 === 1 ? "sale" : "sales"}`}
           href="/admin/money?tab=ledger"
         />
-        <Facts
-          items={[
-            { label: "In today", value: money(m.inToday), href: "/admin/money?tab=ledger" },
-            {
-              label: "Due this week",
-              value: m.dueNext7.amount
-                ? `${show(m.dueNext7.count)}, ${money(m.dueNext7.amount)}`
-                : show(m.dueNext7.count),
-              href: "/admin/money?tab=due",
-            },
-            {
-              label: "Refunds, 30 days",
-              value: m.refunds30
-                ? `${show(m.refunds30)}, ${money(m.refundsTotal30)}`
-                : show(m.refunds30),
-              href: "/admin/money?tab=ledger",
-            },
-            {
-              label: "Failed, 30 days",
-              value: m.failed30 ? <Chip tone="bad">{show(m.failed30)}</Chip> : show(m.failed30),
-              href: "/admin/money?tab=ledger",
-            },
-          ]}
-        />
+        {m.failed30 > 0 && (
+          <Link href="/admin/money?tab=ledger" className={ui.note}>
+            <Chip tone="bad">
+              {show(m.failed30)} failed {m.failed30 === 1 ? "payment" : "payments"}
+            </Chip>
+          </Link>
+        )}
       </Pane>
 
       <Pane title="Sign-ups" more={["/admin/people?sort=new", "Everyone new"]}>
@@ -121,19 +104,6 @@ export default async function TodayPage() {
           <Figure label="Last 7 days" value={show(t.signups.week)} />
         </Figures>
         <BarChart bars={t.signups.byDay} label="Sign-ups each day, the last 14 days" />
-        {newest.length > 0 && (
-          <Rows label="Newest people">
-            {newest.map((f, i) => (
-              <Row
-                key={`${f.at}-${i}`}
-                href={f.href}
-                title={f.title}
-                detail={f.detail}
-                end={<span className={ui.note}>{when(f.at, now)}</span>}
-              />
-            ))}
-          </Rows>
-        )}
       </Pane>
 
       <Pane title="Sessions" more={["/admin/private", "Open Private"]}>

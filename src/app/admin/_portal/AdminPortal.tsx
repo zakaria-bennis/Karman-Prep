@@ -5,6 +5,7 @@
 // on it; on the phone a bar of five at the bottom whose last item, More, opens the other places.
 // The menu's material is the student shell's own CSS (shell.module.css), imported, not copied.
 // Dark is the default, like the student portal (founder, 2026-11-18).
+import { Wordmark } from "@/components/portal-kit/Wordmark";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -185,15 +186,9 @@ export default function AdminPortal({
         onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
         onBlur={() => setOpen(false)}
       >
-        {/* the word, never a letter mark (founder, 2026-11-25): small in the closed rail, full when open */}
-        <Link
-          href="/admin"
-          className={`${shell.brand} ${fr.brand}`}
-          data-wide={wide || undefined}
-          aria-label="Karman admin"
-        >
-          <span className={fr.brandSmall}>Karman</span>
-          <span className={fr.brandBig}>Karman</span>
+        {/* the same wordmark as every other portal; here it also leads back to Today */}
+        <Link href="/admin" className={fr.home} aria-label="Karman admin">
+          <Wordmark whole />
         </Link>
         <ul ref={list} className={shell.items}>
           <motion.li

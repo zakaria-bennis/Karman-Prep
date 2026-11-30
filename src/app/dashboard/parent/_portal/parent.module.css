@@ -365,23 +365,6 @@
   font-weight: 600;
 }
 
-/* the brand is the whole word "Karman", never a lone K: on the closed rail it is set small and
-   centered (the tutor portal's treatment) */
-@media (min-width: 960px) and (hover: hover) {
-  .portal nav:not([data-open]) [aria-label="Karman"] {
-    justify-content: center;
-    padding-left: 0;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-  }
-
-  .portal nav [aria-label="Karman"] i {
-    opacity: 1;
-    filter: none;
-    transform: none;
-  }
-}
-
 /* every page sits centered, its title above it at the same left edge */
 .crumbs,
 .page {

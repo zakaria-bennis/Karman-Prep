@@ -5,6 +5,7 @@
 // desktop that opens on hover, a bar of five on a phone) with the lit lens that springs to the page.
 //   ?child=<id>   which student is open (a parent may have several)
 //   ?page=        home | progress | guarantee | chat | schedule | account
+import { Wordmark } from "@/components/portal-kit/Wordmark";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import { useRouter } from "next/navigation";
 import {
@@ -211,9 +212,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
           onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
           onBlur={() => setOpen(false)}
         >
-          <span className={shell.brand} aria-label="Karman">
-            K<i>arman</i>
-          </span>
+          <Wordmark whole />
           <ul ref={list} className={`${shell.items} ${styles.items}`}>
             <motion.li
               className={shell.lens}

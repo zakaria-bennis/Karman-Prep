@@ -41,7 +41,7 @@ export function Piece({
   className = "",
   label,
 }: {
-  title?: string;
+  title?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;

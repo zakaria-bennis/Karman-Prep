@@ -11,7 +11,9 @@
   --up: var(--p3);
   --down: #c0392b;
   --warm: #b8620c;
-  --mixed: #22c36b;
+  /* an empty bar or ring: a soft fill of the ink, never an outline (the student portal's own
+     free-questions bar and homework ring) */
+  --track: color-mix(in srgb, var(--ink) 10%, transparent);
   --soft: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 
@@ -45,7 +47,7 @@
   line-height: 1.2;
 }
 
-/* ---- the bar: 12 tall, squared corners, a hairline edge, one green ---- */
+/* ---- the bar: 12 tall, squared corners, a soft track, one green ---- */
 .meter {
   position: relative;
   display: block;
@@ -53,7 +55,7 @@
   height: 12px;
   border-radius: 4px;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--sq-edge);
+  background: var(--track);
 }
 
 .meter > i {
@@ -198,14 +200,14 @@
 }
 
 .ringTrack {
-  stroke: var(--hover);
+  stroke: var(--track);
 }
 
 .ringFill {
-  stroke: var(--mixed);
+  stroke: var(--p2);
   stroke-dasharray: 1;
   stroke-dashoffset: calc(1 - var(--v));
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mixed) 70%, transparent));
+  filter: drop-shadow(0 0 6px var(--pglow));
   animation: sweep 0.7s var(--out) both;
 }
 
@@ -277,7 +279,6 @@
 
 .bars b {
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .bars i {
@@ -287,30 +288,39 @@
   min-height: 4%;
   border-radius: 6px 6px 3px 3px;
   background: var(--p1);
-  box-shadow: 0 0 0 1px var(--sq-edge);
   transform-origin: 50% 100%;
   animation: rise 0.45s var(--out) both;
 }
 
+/* a day with nothing: a low soft stub, so the row still reads as seven days */
 .bars i[data-none] {
-  min-height: 3px;
-  background: var(--p0);
+  min-height: 6px;
+  background: var(--track);
 }
 
 .bars li[data-top] i {
   background: var(--p3);
 }
 
-/* a bar with no name under it (every other week on a phone) still keeps its line, so every bar
-   stands on the same floor */
+/* the number over a bar and the name under it each keep one fixed line, written or not, so every
+   bar stands on the same floor; the first and last names stay inside the panel */
+.bars b,
 .bars span {
-  min-height: 1.3em;
-  opacity: 0.78;
+  height: 18px;
+  line-height: 18px;
   white-space: nowrap;
 }
 
-.bars b {
-  min-height: 1.3em;
+.bars span {
+  opacity: 0.78;
+}
+
+.bars[data-many] li:first-child > span {
+  justify-self: start;
+}
+
+.bars[data-many] li:last-child > :is(span, b) {
+  justify-self: end;
 }
 
 .bars[data-tall] {
@@ -392,7 +402,7 @@
 }
 
 .pill[data-tone="good"] {
-  --kind: var(--mixed);
+  --kind: var(--p2);
 }
 
 .pill[data-tone="warn"] {
