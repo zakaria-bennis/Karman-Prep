@@ -10,7 +10,7 @@
 //   3. Sum gross amount + tutor_hours
 //   4. Apply 2.5% application fee for instant; 0% for standard
 //   5. Insert a payout_requests row
-//   6. Mark bookings payout_status='requested', set payout_request_id
+//   6. Claim the sessions still 'pending' (a concurrent request claims none and stops)
 //   7. Stripe Transfer platform → connected account (gross)
 //   8. Stripe Payout connected account → bank/card
 //      (net amount; instant via debit card)
@@ -22,6 +22,7 @@
 // ============================================================
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -48,7 +49,12 @@ export interface PayoutResult {
   arrival_estimate: string;
 }
 
-export async function actionRequestPayout(method: PayoutMethod): Promise<PayoutResult> {
+const methodSchema = z.enum(["instant", "standard"]);
+
+export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutResult> {
+  const parsed = methodSchema.safeParse(input);
+  if (!parsed.success) throw new Error("bad_method");
+  const method = parsed.data;
   const { userId: clerkId } = await safeAuth();
   if (!clerkId) throw new Error("not_signed_in");
 
@@ -122,12 +128,18 @@ export async function actionRequestPayout(method: PayoutMethod): Promise<PayoutR
   }
   const requestId = requestRow.id as string;
 
-  // 6. Mark sessions as 'requested' so the same session can't be
-  //    double-paid by a concurrent click.
-  await supabase
+  // 6. Claim the sessions: only those still 'pending' move to 'requested'. A second request at the
+  //    same moment claims none of them (or fewer), so it stops here and moves no money.
+  const { data: claimed } = await supabase
     .from("sessions")
     .update({ payout_status: "requested", payout_request_id: requestId })
-    .in("id", sessionIds);
+    .in("id", sessionIds)
+    .eq("payout_status", "pending")
+    .select("id");
+  if ((claimed ?? []).length !== sessionIds.length) {
+    await rollback(supabase, requestId, sessionIds, new Error("already being paid"));
+    throw new Error("payout_in_progress");
+  }
 
   // 7. Transfer platform → connected account (gross dollars).
   let transferId: string;
@@ -135,11 +147,12 @@ export async function actionRequestPayout(method: PayoutMethod): Promise<PayoutR
     transferId = await transferToConnectedAccount({
       amount: gross,
       connectedAccountId: caller.stripe_connect_account_id as string,
-      description: `KarmanPrep tutor earnings — ${eligible.length} session${eligible.length === 1 ? "" : "s"}`,
+      description: `KarmanPrep tutor earnings: ${eligible.length} session${eligible.length === 1 ? "" : "s"}`,
       metadata: {
         request_id: requestId,
         tutor_user_id: caller.id as string,
       },
+      idempotencyKey: `tutor-transfer-${requestId}`,
     });
   } catch (err) {
     await rollback(supabase, requestId, sessionIds, err);
@@ -155,11 +168,12 @@ export async function actionRequestPayout(method: PayoutMethod): Promise<PayoutR
       amount: net,
       connectedAccountId: caller.stripe_connect_account_id as string,
       method,
-      description: `KarmanPrep payout — ${eligible.length} session${eligible.length === 1 ? "" : "s"}`,
+      description: `KarmanPrep payout: ${eligible.length} session${eligible.length === 1 ? "" : "s"}`,
       metadata: {
         request_id: requestId,
         platform: "karmanprep",
       },
+      idempotencyKey: `tutor-payout-${requestId}`,
     });
   } catch (err) {
     // The transfer already moved money to the connected account.
@@ -208,17 +222,17 @@ export async function actionRequestPayout(method: PayoutMethod): Promise<PayoutR
     await resend.emails.send({
       from: FROM,
       to: caller.email!,
-      subject: `Payout sent — $${net.toFixed(2)}`,
+      subject: `Payout sent: $${net.toFixed(2)}`,
       html: `<p>Hi ${tutorName},</p>
 <p>Your KarmanPrep payout of <strong>$${net.toFixed(2)}</strong> is on its way${
         method === "instant"
           ? ", and should reach your debit card within 30 minutes"
           : " by ACH, and usually arrives in 1 to 2 business days"
       }.</p>
-<p>${eligible.length} session${eligible.length === 1 ? "" : "s"} · ${totalHours.toFixed(2)} hours · ${
-        method === "instant" ? `$${fee.toFixed(2)} fee` : "no fee"
-      } · gross $${gross.toFixed(2)}</p>
-<p>—<br/>KarmanPrep</p>`,
+<p>${eligible.length} session${eligible.length === 1 ? "" : "s"}, ${totalHours.toFixed(2)} hours, ${
+        method === "instant" ? `a $${fee.toFixed(2)} fee` : "no fee"
+      }, $${gross.toFixed(2)} before fees.</p>
+<p>KarmanPrep</p>`,
     });
   } catch (err) {
     console.warn("[payouts] notification email failed (non-fatal):", err);
@@ -257,10 +271,12 @@ async function rollback(
       notes: `rolled back: ${errMessage(err)}`,
     })
     .eq("id", requestId);
+  // only the sessions this request claimed go back; another request's claim is left alone
   await supabase
     .from("sessions")
     .update({ payout_status: "pending", payout_request_id: null })
-    .in("id", sessionIds);
+    .in("id", sessionIds)
+    .eq("payout_request_id", requestId);
 }
 
 function errMessage(err: unknown): string {

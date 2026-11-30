@@ -157,3 +157,16 @@ export function noteDue(endIso: string, sent: boolean, nowMs: number): number | 
   if (sent || end > nowMs) return null;
   return end + NOTE_HOURS * 3_600_000 - nowMs;
 }
+
+/** Which way a tutor teaches a student. A student with Private sessions with this tutor is Private,
+ *  even when also in a class (so the tutor is still asked for each session's status, and paid);
+ *  otherwise a class member is Cohort. An affiliate tutor's students are by code. */
+export function trackFor(
+  kind: "staff" | "affiliate",
+  privateWithMe: boolean,
+  cohortId: string | null
+): "private" | "cohort" | "code" {
+  if (kind === "affiliate") return "code";
+  if (privateWithMe) return "private";
+  return cohortId ? "cohort" : "private";
+}

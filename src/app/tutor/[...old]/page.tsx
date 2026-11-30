@@ -3,6 +3,7 @@
 // src/lib/tutor-portal/old-links.ts.
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
+import { ownsBooking, tutorCaller } from "@/lib/tutor-portal/access";
 import { oldLink } from "@/lib/tutor-portal/old-links";
 
 export const dynamic = "force-dynamic";
@@ -12,13 +13,17 @@ export default async function OldTutorLink({ params }: { params: Promise<{ old: 
   const to = oldLink(old);
   if (!to) notFound();
   if (to.kind === "url") redirect(to.url);
-  // a session's note: find whose session it is, then open its note
+  // a session's note: only the session's own tutor (or an admin) is sent on to it; anyone else
+  // lands on their own portal, learning nothing about whose session it was
+  const caller = await tutorCaller();
+  const mine = caller ? await ownsBooking(caller, to.bookingId) : null;
+  if (!mine) redirect("/tutor");
   const { data } = await createAdminClient()
-    .from("bookings")
-    .select("student:users!bookings_student_id_fkey(clerk_id)")
-    .eq("id", to.bookingId)
+    .from("users")
+    .select("clerk_id")
+    .eq("id", mine.studentId)
     .maybeSingle();
-  const student = (data as { student: { clerk_id: string } | null } | null)?.student?.clerk_id;
+  const student = (data as { clerk_id: string } | null)?.clerk_id;
   redirect(
     student
       ? `/tutor?student=${encodeURIComponent(student)}&session=${encodeURIComponent(to.bookingId)}&note=1`

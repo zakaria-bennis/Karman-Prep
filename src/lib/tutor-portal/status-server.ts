@@ -210,7 +210,7 @@ async function polish(text: string, transcript: string, first: string): Promise<
       "The last sentence says what remains the priority.",
       "Plain text only, no headings, no bullets. Use only what the transcript supports.",
     ].join(" "),
-    user: `The draft summary from the portal's records:\n${rest.slice(0, rest.indexOf("\n\nNext Steps"))}\n\nThe session's transcript or notes:\n${transcript.slice(0, 60_000)}`,
+    user: `The draft summary from the portal's records:\n${rest.slice(0, rest.indexOf("\n\nNext Steps"))}\n\nThe session's transcript or notes:\n${transcript.slice(0, 30_000)}`,
   });
   if (!out) return null;
   const paragraphs = out.split(/\n\s*\n/).filter(Boolean);
@@ -225,7 +225,8 @@ async function modelChoice(
   first: string,
   transcript: string | null
 ): Promise<number[] | null> {
-  if (candidates.length < 2) return null;
+  // only with a transcript to read: without one the rules' order stands, and nothing is spent
+  if (candidates.length < 2 || !transcript) return null;
   const out = await askModel({
     maxTokens: 60,
     system: [
@@ -235,7 +236,7 @@ async function modelChoice(
     ].join(" "),
     user: [
       candidates.map((c, i) => `${i}. ${c.skill}: ${c.why}`).join("\n"),
-      transcript ? `\nThe session's transcript or notes:\n${transcript.slice(0, 30_000)}` : "",
+      `\nThe session's transcript or notes:\n${transcript.slice(0, 20_000)}`,
     ].join("\n"),
   });
   try {
@@ -258,11 +259,23 @@ export async function sendStatus(
   const d = db();
   const { data: state } = await d
     .from("bookings")
-    .select("recap_email_sent, session_id")
+    .select("recap_email_sent, session_id, status")
     .eq("id", bookingId)
     .maybeSingle();
-  if ((state as { recap_email_sent: boolean | null } | null)?.recap_email_sent)
-    return { ok: false, error: "This session's status already went out." };
+  const st = state as {
+    recap_email_sent: boolean | null;
+    session_id: string | null;
+    status: string | null;
+  } | null;
+  if (st?.recap_email_sent) return { ok: false, error: "This session's status already went out." };
+  // a status makes the session payable: only for one that took place and has its pay record
+  if (st?.status === "cancelled" || st?.status === "no_show")
+    return { ok: false, error: "This session didn't take place, so it has no status." };
+  if (!st?.session_id)
+    return {
+      ok: false,
+      error: "This session has no pay record yet, so its status can't go out. Tell Karman.",
+    };
   const now = new Date().toISOString();
   const [parents, rate] = await Promise.all([
     parentsOf(booking.studentId),
@@ -366,14 +379,14 @@ export async function sendStatus(
     recap_sent_at: now,
     tutor_hours: pay.paidHours,
   };
-  await d.from("bookings").update(fields).eq("id", bookingId);
-  const sessionId = (state as { session_id: string | null } | null)?.session_id;
-  if (sessionId)
-    await d
+  const [{ error: bookingError }, { error: sessionError }] = await Promise.all([
+    d.from("bookings").update(fields).eq("id", bookingId),
+    d
       .from("sessions")
       .update({ ...fields, payout_status: "pending", payout_amount: pay.payoutAmount })
-      .eq("id", sessionId)
-      .eq("recap_email_sent", false);
+      .eq("id", st.session_id)
+      .eq("recap_email_sent", false),
+  ]);
   await d.from("status_email_log").insert({
     booking_id: bookingId,
     tutor_user_id: caller.userId,
@@ -385,5 +398,10 @@ export async function sendStatus(
     error_message: emailError,
     sent_at: now,
   });
+  if (bookingError || sessionError)
+    return {
+      ok: false,
+      error: "The status went out, but the session wasn't marked for pay. Tell Karman.",
+    };
   return { ok: true, sent };
 }

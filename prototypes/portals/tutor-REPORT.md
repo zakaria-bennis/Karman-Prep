@@ -415,3 +415,59 @@ Lines:
 `prototypes/shots/tutor-2026-11-30/` (Today and Students, phone and desktop, dark and light; a student's page on desktop and phone, and session mode on desktop, all dark). The rail shows the word KARMAN, never a lone K.
 Scripts to walk it again: `scripts/dev/tutor-walk.mjs`, `tutor-probe.mjs`, `tutor-flow.mjs`
 (set `KP_CHROME` to Playwright's headless shell).
+
+## Review fixes (2026-11-30, from OVERNIGHT-REVIEW-2026-11-30.md)
+
+Every tutor finding, fixed with a test:
+
+- **S1, the Zoom webhook:** every request, the URL validation included, must carry a valid
+  `x-zm-signature` before anything is answered, and only a short plain token (letters, digits, dash,
+  underscore, 8 to 64) is hashed. `src/lib/tutor-portal/zoom-webhook.ts` (`answerWebhook`),
+  `src/app/api/tutor/zoom/webhook/route.ts`; test `zoom-webhook.test.ts`.
+- **S2, double payout:** sessions are claimed with a conditional update (`payout_status = pending`)
+  and a row count check; a second request at the same moment claims none and moves no money, and
+  only its own claims are rolled back. Stripe gets idempotency keys from the request id
+  (`src/lib/integrations/stripe/connect.ts` takes an optional key).
+  `src/app/tutor/_portal/payout-actions.ts`; test `payout-actions.test.ts`.
+- **S2, statuses on sessions that didn't happen:** a status for a cancelled or no-show session is
+  refused, in the action and again in `sendStatus`. `status-actions.ts`, `status-server.ts`,
+  `access.ts` (`ownsBooking` returns the status); tests in `status-actions.test.ts`,
+  `status-server.test.ts`.
+- **P4:** the payout method is checked with Zod. Test `payout-actions.test.ts`.
+- **P5:** the old session-note link sends only the session's own tutor (or an admin) on to it.
+  `src/app/tutor/[...old]/page.tsx`; test `page.test.ts` beside it.
+- **B4, tutor roster:** quiz runs, exams, homework, flags and answers are read a page at a time past
+  the 1,000-row cap, answers in chunks of run ids. `src/lib/tutor-portal/paged.ts`, `load.ts`;
+  test `paged.test.ts`.
+- **B5, a transcript on the wrong student:** a recording counts only if it started inside the
+  session's own time (15 minutes before it to 10 minutes before its end); the webhook trusts only
+  a single matching session; the Zoom meeting is kept with the transcript, and one meeting can
+  belong to one session only (migration `20261130300400_session_transcripts_zoom_meeting.sql`,
+  not yet applied locally because Docker was off). `zoom.ts`; test `zoom.test.ts`.
+- **B6, London time:** "today", "late" and "due" follow the tutor's time zone in the roster and the
+  student page. `paged.ts` (`dayIn`), `load.ts`, `student.ts`; test `paged.test.ts`.
+- **B11, Private students also in a class:** a student with Private sessions with this tutor stays
+  Private (so statuses are asked for and paid); the Private bookings read leaves out class
+  bookings. `rules.ts` (`trackFor`), `student.ts`; test `rules.test.ts`.
+- **B12, sessions going unpaid:** a status needs the session's pay record before anything is
+  written, and a failed pay update is reported to the tutor instead of passing silently.
+  `status-server.ts`; tests in `status-server.test.ts`.
+- **B13, Zoom silently disconnecting:** a refresh saves only over the tokens it started from; when
+  another refresh won, its tokens are used; when Zoom refuses the refresh token the account shows
+  as not connected. A network failure leaves it connected. `links.ts`; test `links.test.ts`.
+- **Affiliate tutors reading Karman tutors' notes:** an affiliate sees only their own notes.
+  `student.ts`.
+- **Model cost:** homework picking calls the model only when there is a transcript, and the
+  transcript sent is capped at 20,000 characters (30,000 for the summary), down from 90,000 in all.
+  `status-server.ts`.
+- **R4, long dashes:** the status time range reads "7-8 PM"; the payout email and Stripe
+  descriptions lost their long dashes and middle dots. `status.ts`, `payout-actions.ts`.
+
+Not changed, and why:
+
+- **R2, the 2.5% instant payout fee** stays in `payout-actions.ts`. It is Stripe's cost passed on,
+  not a price or claim Karman offers, so `offer.ts` is not its home; say if you want it there.
+- **R5, the tutor stylesheet's size** is left to the portal consistency session, which owns visuals.
+- **Not tutor code, but the same flaw as S1:** Karman's own Zoom webhook
+  (`src/app/api/webhooks/zoom/route.ts`) also answers URL validation before checking the
+  signature. It is outside this branch's scope; worth the same fix.

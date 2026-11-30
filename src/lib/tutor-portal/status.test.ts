@@ -17,12 +17,12 @@ const LA = "America/Los_Angeles";
 
 describe("the header", () => {
   it("reads in the family's time zone, with an en dash and the length", () => {
-    expect(timeRange(start, end, LA)).toBe("7–8 PM Pacific");
+    expect(timeRange(start, end, LA)).toBe("7-8 PM Pacific");
     expect(timeRange("2026-11-29T16:00:00Z", "2026-11-29T17:00:00Z", "America/New_York")).toBe(
-      "11 AM–12 PM Eastern"
+      "11 AM-12 PM Eastern"
     );
     expect(timeRange("2026-11-29T22:30:00Z", "2026-11-29T23:30:00Z", "America/Chicago")).toBe(
-      "4:30–5:30 PM Central"
+      "4:30-5:30 PM Central"
     );
     expect(lengthWords(start, end)).toBe("1 hour");
     expect(lengthWords(start, "2026-11-29T04:30:00Z")).toBe("90 minutes");
@@ -49,7 +49,7 @@ describe("draftStatus", () => {
   const lines = status.text.split("\n");
   it("follows the founder's layout", () => {
     expect(lines[0]).toBe("Session Duration");
-    expect(lines[2]).toBe("Saturday, November 28, 7–8 PM Pacific (1 hour)");
+    expect(lines[2]).toBe("Saturday, November 28, 7-8 PM Pacific (1 hour)");
     expect(lines[4]).toBe("Session Summary");
     expect(lines).toContain("Next Steps");
     expect(lines.slice(-2)).toEqual(["Best regards,", "Dana Reyes"]);
@@ -70,7 +70,7 @@ describe("draftStatus", () => {
       "For homework, Maya was assigned practice sets on Circles and Boundaries in the Karman portal."
     );
     expect(status.text).toContain(
-      "The next session is scheduled for Saturday, December 5, from 7–8 PM Pacific."
+      "The next session is scheduled for Saturday, December 5, from 7-8 PM Pacific."
     );
   });
   it("still reads with nothing planned, set or booked", () => {

@@ -30,3 +30,52 @@ export function signatureOk(input: {
   const given = Buffer.from(signature);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
+
+/** Zoom's validation tokens are short and plain; anything else (such as "v0:<time>:<body>", which
+ *  would make the answer a valid signature for a forged event) is refused. */
+const PLAIN_TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
+
+export type WebhookAnswer =
+  | { status: number; body: Record<string, unknown>; transcript?: undefined }
+  | { status: 200; body: { received: true }; transcript: { hostId: string; startTime: string } };
+
+/** Every request is checked against its signature first, the URL validation included; only then is
+ *  it answered. A ready transcript is handed back for the route to fetch after answering. */
+export function answerWebhook(input: {
+  secret: string;
+  raw: string;
+  signature: string | null;
+  timestamp: string | null;
+  nowMs?: number;
+}): WebhookAnswer {
+  const { secret, raw } = input;
+  if (!signatureOk({ ...input, body: raw }))
+    return { status: 401, body: { error: "Invalid signature" } };
+  let event: {
+    event?: string;
+    payload?: { plainToken?: unknown; object?: { host_id?: unknown; start_time?: unknown } };
+  };
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return { status: 400, body: { error: "Invalid JSON" } };
+  }
+  if (event.event === "endpoint.url_validation") {
+    const token = event.payload?.plainToken;
+    return typeof token === "string" && PLAIN_TOKEN.test(token)
+      ? { status: 200, body: validationAnswer(token, secret) }
+      : { status: 400, body: { error: "Bad plainToken" } };
+  }
+  const o = event.payload?.object;
+  if (
+    event.event === "recording.transcript_completed" &&
+    typeof o?.host_id === "string" &&
+    typeof o.start_time === "string"
+  )
+    return {
+      status: 200,
+      body: { received: true },
+      transcript: { hostId: o.host_id, startTime: o.start_time },
+    };
+  return { status: 200, body: { received: true } };
+}
