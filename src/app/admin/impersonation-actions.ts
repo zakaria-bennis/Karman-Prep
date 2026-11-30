@@ -29,6 +29,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { untypedAdmin } from "@/lib/school/db";
 import {
   fetchUserRole,
   IMPERSONATE_COOKIE,
@@ -59,12 +60,15 @@ async function record(
       .select("id")
       .eq("clerk_id", adminClerkId)
       .maybeSingle();
-    const { error } = await db.from("admin_view_as_log").insert({
-      admin_user_id: (admin?.id as string | undefined) ?? null,
-      target_user_id: target.userId ?? null,
-      target_role: target.role ?? null,
-      event,
-    });
+    // admin_view_as_log is newer than the generated types, so it is written through the untyped client
+    const { error } = await untypedAdmin()
+      .from("admin_view_as_log")
+      .insert({
+        admin_user_id: (admin?.id as string | undefined) ?? null,
+        target_user_id: target.userId ?? null,
+        target_role: target.role ?? null,
+        event,
+      });
     if (error) console.error("[view-as] could not record", event, error.message);
     return !error;
   } catch (err) {

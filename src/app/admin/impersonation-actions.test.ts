@@ -26,23 +26,26 @@ vi.mock("@/lib/supabase/queries/admin", () => ({
   IMPERSONATE_COOKIE: "kp-as-role",
   IMPERSONATE_USER_COOKIE: "kp-as-user",
 }));
+const client = vi.hoisted(() => ({ make: null as null | (() => unknown) }));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => client.make!() }));
 vi.mock("@/lib/supabase/server", () => ({
-  createAdminClient: () => ({
-    from: (table: string) => {
-      const chain: Record<string, unknown> = {};
-      for (const k of ["select", "eq"]) chain[k] = () => chain;
-      chain.maybeSingle = async () =>
-        table === "users"
-          ? { data: { id: "11111111-1111-4111-8111-111111111111", role: "student" }, error: null }
-          : { data: null, error: null };
-      chain.insert = async (row: Record<string, unknown>) => {
-        s.inserts.push({ table, row });
-        return { error: s.insertFails ? { message: "down" } : null };
-      };
-      return chain;
-    },
-  }),
+  createAdminClient: () => client.make!(),
 }));
+client.make = () => ({
+  from: (table: string) => {
+    const chain: Record<string, unknown> = {};
+    for (const k of ["select", "eq"]) chain[k] = () => chain;
+    chain.maybeSingle = async () =>
+      table === "users"
+        ? { data: { id: "11111111-1111-4111-8111-111111111111", role: "student" }, error: null }
+        : { data: null, error: null };
+    chain.insert = async (row: Record<string, unknown>) => {
+      s.inserts.push({ table, row });
+      return { error: s.insertFails ? { message: "down" } : null };
+    };
+    return chain;
+  },
+});
 
 import {
   actionClearImpersonation,
