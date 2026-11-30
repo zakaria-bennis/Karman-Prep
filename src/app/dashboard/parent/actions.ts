@@ -10,6 +10,7 @@ import { z } from "zod";
 import {
   createTestCustomer,
   customerPortalUrl,
+  isPayer,
   isPlaceholderCustomer,
   mayCreateTestCustomer,
 } from "@/lib/billing-portal/stripe";
@@ -47,7 +48,11 @@ function ownChild(ctx: ParentContext, id: unknown) {
   return ctx.children.find((c) => c.id === parsed.data) ?? null;
 }
 
-/** Opens Stripe's customer portal for the family: card, invoices and cancelling. */
+const NOT_PAYER =
+  "Billing opens only for the person who paid. Ask them, or write to us in Messages.";
+
+/** Opens Stripe's customer portal (card, invoices, cancelling) for the parent who paid, and for no
+ *  other linked parent. */
 export async function openBillingAction(id: string): Promise<Result> {
   const ctx = await requireParentContext();
   const refused = viewingAs(ctx);
@@ -81,6 +86,7 @@ export async function openBillingAction(id: string): Promise<Result> {
         .eq("stripe_customer_id", placeholder);
       if (error) throw error;
     }
+    if (!(await isPayer(customerId, ctx.viewer))) return { ok: false, text: NOT_PAYER };
     const url = await customerPortalUrl(customerId, `/dashboard/parent?child=${child.id}`);
     return { ok: true, text: "Opening Stripe", url };
   } catch (error) {

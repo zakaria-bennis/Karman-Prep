@@ -19,6 +19,8 @@ const saveAlertPrefs = vi.fn();
 const disconnectParentStudent = vi.fn();
 const cancelStudentInvite = vi.fn();
 const from = vi.fn();
+const isPayer = vi.fn();
+const customerPortalUrl = vi.fn();
 
 const after = vi.fn();
 const parentMessagesToday = vi.fn(async () => 1);
@@ -45,7 +47,8 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from }) })
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from }) }));
 vi.mock("@/lib/billing-portal/stripe", () => ({
   createTestCustomer: vi.fn(),
-  customerPortalUrl: vi.fn(),
+  customerPortalUrl,
+  isPayer,
   isPlaceholderCustomer: () => false,
   mayCreateTestCustomer: () => false,
 }));
@@ -119,6 +122,30 @@ describe("openBillingAction", () => {
   it("refuses an id that is not an id", async () => {
     expect((await actions.openBillingAction("'; drop table users")).ok).toBe(false);
     expect(from).not.toHaveBeenCalled();
+  });
+
+  const withCustomer = () =>
+    from.mockReturnValue({
+      select: () => ({
+        eq: () => ({ order: async () => ({ data: [{ stripe_customer_id: "cus_1" }] }) }),
+      }),
+    });
+
+  it("refuses a linked parent who did not pay, and opens nothing", async () => {
+    withCustomer();
+    isPayer.mockResolvedValue(false);
+    const r = await actions.openBillingAction(LINKED);
+    expect(r.ok).toBe(false);
+    expect(isPayer).toHaveBeenCalledWith("cus_1", ctx.viewer);
+    expect(customerPortalUrl).not.toHaveBeenCalled();
+  });
+
+  it("opens billing for the parent who paid", async () => {
+    withCustomer();
+    isPayer.mockResolvedValue(true);
+    customerPortalUrl.mockResolvedValue("https://billing.stripe.test/x");
+    const r = await actions.openBillingAction(LINKED);
+    expect(r).toEqual({ ok: true, text: "Opening Stripe", url: "https://billing.stripe.test/x" });
   });
 });
 
