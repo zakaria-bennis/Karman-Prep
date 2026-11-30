@@ -18,6 +18,7 @@ import type { QuizQuestionWithChoices } from "@/types/quiz";
 import SourcePdfFilter from "@/components/admin/SourcePdfFilter";
 import PreviewClient from "./PreviewClient";
 import type { PreviewQuestionWithLineage } from "./types";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Question Preview | Karman" };
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ interface PageProps {
 }
 
 export default async function AdminQuestionPreviewPage({ searchParams }: PageProps) {
+  await adminPage();
   const { userId } = await safeAuth();
   if (!userId) redirect("/sign-in");
   const isAdmin = await requireRole(userId, ["admin"]);

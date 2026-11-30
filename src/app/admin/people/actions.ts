@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
+import { exactly } from "@/lib/db/exact-email";
 
 export type PersonActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -95,7 +96,7 @@ export async function linkFamily(input: unknown): Promise<PersonActionResult> {
     const db = adb();
     const [{ data: me }, { data: other }] = await Promise.all([
       db.from("users").select("id, role").eq("id", userId).maybeSingle(),
-      db.from("users").select("id, role, first_name").ilike("email", email).maybeSingle(),
+      db.from("users").select("id, role, first_name").ilike("email", exactly(email)).maybeSingle(),
     ]);
     if (!me) throw new Refused("That person was not found.");
     if (!other) throw new Refused("Nobody has an account with that email yet.");

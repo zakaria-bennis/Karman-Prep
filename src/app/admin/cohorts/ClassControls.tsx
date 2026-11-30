@@ -8,13 +8,28 @@ import ui from "../_portal/admin.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
 import { addByEmail, bringBack, createClass, setSetupDone } from "./class-actions";
 
-export function NewClass({ tutors }: { tutors: Array<{ id: string; name: string }> }) {
+/** "Sat, Mar 13, 2027" for an official SAT date (a plain date, read at noon so no time zone moves it). */
+const satWords = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+export function NewClass({
+  tutors,
+  satDates,
+}: {
+  tutors: Array<{ id: string; name: string }>;
+  satDates: string[];
+}) {
   const router = useRouter();
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [tutorId, setTutorId] = useState(tutors[0]?.id ?? "");
-  const [startsOn, setStartsOn] = useState("");
+  const [satDate, setSatDate] = useState(satDates[0] ?? "");
   const [seats, setSeats] = useState(6);
   return (
     <>
@@ -27,7 +42,7 @@ export function NewClass({ tutors }: { tutors: Array<{ id: string; name: string 
           onSubmit={(e) => {
             e.preventDefault();
             run(
-              () => createClass({ name, tutorId, startsOn, seats }),
+              () => createClass({ name, tutorId, satDate, seats }),
               (r) => {
                 if (r.ok) {
                   setOpen(false);
@@ -63,13 +78,20 @@ export function NewClass({ tutors }: { tutors: Array<{ id: string; name: string 
             </select>
           </label>
           <label className={ui.field}>
-            <span>First class</span>
-            <input
-              className={ui.input}
-              type="date"
-              value={startsOn}
-              onChange={(e) => setStartsOn(e.target.value)}
-            />
+            <span>SAT date</span>
+            <select
+              className={ui.select}
+              value={satDate}
+              onChange={(e) => setSatDate(e.target.value)}
+              disabled={satDates.length === 0}
+            >
+              {satDates.length === 0 && <option value="">No SAT dates ahead yet</option>}
+              {satDates.map((d) => (
+                <option key={d} value={d}>
+                  {satWords(d)}
+                </option>
+              ))}
+            </select>
           </label>
           <label className={ui.field}>
             <span>Seats</span>

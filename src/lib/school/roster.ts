@@ -8,6 +8,7 @@ import "server-only";
  */
 import { buildProgressGlance, type PracticeAnswer } from "@/lib/progress-glance/levels";
 import type { SkillLevel } from "@/components/portal/skill-levels";
+import { readAll } from "@/lib/db/read-all";
 import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
@@ -64,6 +65,14 @@ export interface SchoolRead {
 
 const DAY = 86_400_000;
 
+type Run = { student_id: string; kind: string; scope: string | null; completed_at: string };
+type Exam = {
+  student_id: string;
+  started_at: string;
+  completed_at: string | null;
+  result: { total?: unknown } | null;
+};
+
 type UserRow = {
   id: string;
   clerk_id: string;
@@ -80,16 +89,26 @@ export async function loadClasses(
   if (!classes.length) return { classes: [], answers: new Map() };
   const supabase = untypedAdmin();
   const ids = classes.map((c) => c.id);
-  const [seatRes, assignRes] = await Promise.all([
-    supabase
-      .from("school_seats")
-      .select(
-        "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name, email)"
-      )
-      .eq("school_id", schoolId)
-      .in("class_id", ids)
-      .is("removed_at", null)
-      .order("joined_at", { ascending: true }),
+  type SeatRow = {
+    id: string;
+    class_id: string;
+    joined_at: string;
+    student: UserRow | UserRow[] | null;
+  };
+  const [seatRows, assignRes] = await Promise.all([
+    readAll<SeatRow>((from, to) =>
+      supabase
+        .from("school_seats")
+        .select(
+          "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name, email)"
+        )
+        .eq("school_id", schoolId)
+        .in("class_id", ids)
+        .is("removed_at", null)
+        .order("joined_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
     supabase
       .from("school_assignments")
       .select("id, class_id, kind, target_id, title, due_on, created_at")
@@ -97,75 +116,72 @@ export async function loadClasses(
       .is("cancelled_at", null)
       .order("due_on", { ascending: true }),
   ]);
-  if (seatRes.error) throw seatRes.error;
   if (assignRes.error) throw assignRes.error;
-  type SeatRow = {
-    id: string;
-    class_id: string;
-    joined_at: string;
-    student: UserRow | UserRow[] | null;
-  };
-  const seats = ((seatRes.data ?? []) as SeatRow[]).flatMap((s) => {
+  const seats = seatRows.flatMap((s) => {
     const u = Array.isArray(s.student) ? s.student[0] : s.student;
     return u ? [{ seatId: s.id, classId: s.class_id, joinedAt: s.joined_at, user: u }] : [];
   });
   const people = new Map(seats.map((s) => [s.user.id, s.user]));
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
-  const none = Promise.resolve({ data: [], error: null });
-  const [activity, finishedRes, runRes, examRes, nudgeRes] = await Promise.all([
+  // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
+  const [activity, finishedRows, runRows, examRows, nudges] = await Promise.all([
     loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
     clerkIds.length
-      ? supabase
-          .from("catalog_practice_sessions")
-          .select("student_id, skill_id, completed_at")
-          .in("student_id", clerkIds)
-          .not("completed_at", "is", null)
-      : none,
+      ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
+          supabase
+            .from("catalog_practice_sessions")
+            .select("student_id, skill_id, completed_at")
+            .in("student_id", clerkIds)
+            .not("completed_at", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to)
+        )
+      : [],
     clerkIds.length
-      ? supabase
-          .from("quiz_runs")
-          .select("student_id, kind, scope, completed_at")
-          .in("student_id", clerkIds)
-          .in("kind", ["practice-set", "domain-quiz"])
-          .not("completed_at", "is", null)
-      : none,
+      ? readAll<Run>((from, to) =>
+          supabase
+            .from("quiz_runs")
+            .select("student_id, kind, scope, completed_at")
+            .in("student_id", clerkIds)
+            .in("kind", ["practice-set", "domain-quiz"])
+            .not("completed_at", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to)
+        )
+      : [],
     clerkIds.length
-      ? supabase
-          .from("exam_sittings")
-          .select("student_id, started_at, completed_at, result")
-          .in("student_id", clerkIds)
-      : none,
+      ? readAll<Exam>((from, to) =>
+          supabase
+            .from("exam_sittings")
+            .select("student_id, started_at, completed_at, result")
+            .in("student_id", clerkIds)
+            .order("id", { ascending: true })
+            .range(from, to)
+        )
+      : [],
     userIds.length
-      ? supabase
-          .from("school_nudges")
-          .select("student_user_id, created_at")
-          .eq("school_id", schoolId)
-          .in("student_user_id", userIds)
-          .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
-      : none,
+      ? readAll<{ student_user_id: string; created_at: string }>((from, to) =>
+          supabase
+            .from("school_nudges")
+            .select("student_user_id, created_at")
+            .eq("school_id", schoolId)
+            .in("student_user_id", userIds)
+            .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
+            .order("id", { ascending: true })
+            .range(from, to)
+        ).catch(() => [])
+      : [],
   ]);
-  if (finishedRes.error) throw finishedRes.error;
-  if (runRes.error) throw runRes.error;
-  if (examRes.error) throw examRes.error;
-  // the nudges table is new (20261130100000): read without it until it is applied
-  const nudges = nudgeRes.error ? [] : (nudgeRes.data ?? []);
+  // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
   const finishedBy = new Map<string, FinishedPractice[]>();
   const push = (id: string, rows: FinishedPractice[]) =>
     finishedBy.set(id, [...(finishedBy.get(id) ?? []), ...rows]);
-  for (const f of (finishedRes.data ?? []) as (FinishedPractice & { student_id: string })[])
-    push(f.student_id, [f]);
-  type Run = { student_id: string; kind: string; scope: string | null; completed_at: string };
-  for (const r of (runRes.data ?? []) as Run[]) push(r.student_id, finishedRuns([r]));
-  type Exam = {
-    student_id: string;
-    started_at: string;
-    completed_at: string | null;
-    result: { total?: unknown } | null;
-  };
+  for (const f of finishedRows) push(f.student_id, [f]);
+  for (const r of runRows) push(r.student_id, finishedRuns([r]));
   const examsBy = new Map<string, ExamSitting[]>();
-  for (const e of (examRes.data ?? []) as Exam[]) {
+  for (const e of examRows) {
     const total = typeof e.result?.total === "number" ? e.result.total : null;
     examsBy.set(e.student_id, [
       ...(examsBy.get(e.student_id) ?? []),
@@ -182,7 +198,7 @@ export async function loadClasses(
       )
     );
   const nudgedBy = new Map<string, string>();
-  for (const n of nudges as { student_user_id: string; created_at: string }[])
+  for (const n of nudges)
     if ((nudgedBy.get(n.student_user_id) ?? "") < n.created_at)
       nudgedBy.set(n.student_user_id, n.created_at);
 
@@ -244,26 +260,34 @@ export async function loadClasses(
 
 /** Active seats per class, for the class list. */
 export async function seatCounts(schoolId: string): Promise<Map<string, number>> {
-  const { data, error } = await untypedAdmin()
-    .from("school_seats")
-    .select("class_id")
-    .eq("school_id", schoolId)
-    .is("removed_at", null);
-  if (error) throw error;
+  const rows = await readAll<{ class_id: string }>((from, to) =>
+    untypedAdmin()
+      .from("school_seats")
+      .select("class_id")
+      .eq("school_id", schoolId)
+      .is("removed_at", null)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   const out = new Map<string, number>();
-  for (const r of (data ?? []) as { class_id: string }[])
-    out.set(r.class_id, (out.get(r.class_id) ?? 0) + 1);
+  for (const r of rows) out.set(r.class_id, (out.get(r.class_id) ?? 0) + 1);
   return out;
 }
 
-/** Distinct seated students across the school: the number the renewal bills. */
+/**
+ * Distinct seated students across the school: the number the renewal bills (seat-sync.ts, billing.ts).
+ * Reads every seat, past Supabase's 1,000-row stop. A failed read throws, never counts as 0, so the
+ * Stripe sync is skipped rather than sent a wrong number.
+ */
 export async function schoolStudentCount(schoolId: string): Promise<number> {
-  const { data, error } = await untypedAdmin()
-    .from("school_seats")
-    .select("student_user_id")
-    .eq("school_id", schoolId)
-    .is("removed_at", null);
-  if (error) throw error;
-  return new Set(((data ?? []) as { student_user_id: string }[]).map((r) => r.student_user_id))
-    .size;
+  const rows = await readAll<{ student_user_id: string }>((from, to) =>
+    untypedAdmin()
+      .from("school_seats")
+      .select("student_user_id")
+      .eq("school_id", schoolId)
+      .is("removed_at", null)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
+  return new Set(rows.map((r) => r.student_user_id)).size;
 }

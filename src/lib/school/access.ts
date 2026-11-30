@@ -4,9 +4,11 @@ import "server-only";
  * Admins see every class of their school; teachers see the classes they teach.
  * Karman admins (users.role 'admin') may open any school for support.
  */
+import { clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 
 export interface SchoolViewer {
@@ -29,7 +31,12 @@ export interface SchoolContext {
   viewer: SchoolViewer;
   school: SchoolRecord;
   role: "admin" | "teacher";
+  /** A Karman admin viewing as this member: they may look, never change anything. */
+  readOnly: boolean;
 }
+
+/** What every school write answers while a Karman admin is only viewing as someone. */
+export const VIEWING_AS = "You're viewing as someone else, so nothing can be changed.";
 
 export interface ClassRecord {
   id: string;
@@ -45,7 +52,7 @@ export interface ClassRecord {
 export async function loadSchoolContext(): Promise<SchoolContext | null> {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) return null;
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
   const supabase = untypedAdmin();
   const { data: user } = await supabase
     .from("users")
@@ -63,8 +70,10 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
     .limit(1)
     .maybeSingle();
   if (!membership) {
-    // an open invite to this email becomes a membership the first time they open the portal
-    if (await acceptInvite(user.id as string, (user.email as string | null) ?? null))
+    // an open invite to this person's verified email becomes a membership the first time they open
+    // the portal; never while an admin is only viewing as them
+    if (isImpersonating) return null;
+    if (await acceptInvite(user.id as string, await verifiedEmailOf(clerkId)))
       return loadSchoolContext();
     return null;
   }
@@ -95,26 +104,64 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
       stripeSubscriptionId: s.stripe_subscription_id,
     },
     role: (membership as { role: "admin" | "teacher" }).role,
+    readOnly: isImpersonating,
   };
 }
 
+type ClerkEmailOwner = {
+  primaryEmailAddressId: string | null;
+  emailAddresses: { id: string; emailAddress: string; verification: { status: string } | null }[];
+};
+
+/** The account's primary email, only once Clerk has verified it; otherwise null. */
+export function verifiedPrimaryEmail(user: ClerkEmailOwner | null | undefined): string | null {
+  const primary = user?.emailAddresses.find((e) => e.id === user.primaryEmailAddressId);
+  return primary?.verification?.status === "verified" ? primary.emailAddress : null;
+}
+
+/** The verified primary email of a Clerk account, read from Clerk itself. Null if unreadable. */
+async function verifiedEmailOf(clerkId: string): Promise<string | null> {
+  try {
+    const clerk = await clerkClient();
+    return verifiedPrimaryEmail(await clerk.users.getUser(clerkId));
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Takes up the oldest open invite for this email: adds the member and marks the invite taken. Returns
+ * Takes up the oldest open, unexpired invite for this (verified) email: claims the invite first, so
+ * only one request can take it and never once it is revoked or expired, then adds the member. Returns
  * whether a membership was added. A missing invites table (migration not applied) reads as none.
  */
-async function acceptInvite(userId: string, email: string | null): Promise<boolean> {
+export async function acceptInvite(
+  userId: string,
+  email: string | null,
+  now: Date = new Date()
+): Promise<boolean> {
   if (!email) return false;
   const supabase = untypedAdmin();
+  const at = now.toISOString();
   const { data: invite, error } = await supabase
     .from("school_invites")
     .select("id, school_id, role")
-    .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+    .ilike("email", exactly(email))
     .is("accepted_at", null)
     .is("revoked_at", null)
+    .gt("expires_at", at)
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
   if (error || !invite) return false;
+  const { data: claimed, error: claimError } = await supabase
+    .from("school_invites")
+    .update({ accepted_at: at, accepted_user_id: userId })
+    .eq("id", invite.id)
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .gt("expires_at", at)
+    .select("id");
+  if (claimError || claimed?.length !== 1) return false;
   const { error: memberError } = await supabase
     .from("school_members")
     .upsert(
@@ -123,12 +170,14 @@ async function acceptInvite(userId: string, email: string | null): Promise<boole
     );
   if (memberError) {
     console.error("[school] invite could not be taken up", memberError.message);
+    // give the invite back, so the next visit can try again
+    await supabase
+      .from("school_invites")
+      .update({ accepted_at: null, accepted_user_id: null })
+      .eq("id", invite.id)
+      .eq("accepted_user_id", userId);
     return false;
   }
-  await supabase
-    .from("school_invites")
-    .update({ accepted_at: new Date().toISOString(), accepted_user_id: userId })
-    .eq("id", invite.id);
   return true;
 }
 

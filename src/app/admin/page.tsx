@@ -82,19 +82,27 @@ export default async function TodayPage() {
       </Pane>
 
       <Pane title="Money" more={["/admin/money", "Open Money"]}>
-        <Figure
-          hero
-          label="Last 7 days"
-          value={money(m.in7)}
-          note={`${m.sales7} ${m.sales7 === 1 ? "sale" : "sales"}`}
-          href="/admin/money?tab=ledger"
-        />
-        {m.failed30 > 0 && (
-          <Link href="/admin/money?tab=ledger" className={ui.note}>
-            <Chip tone="bad">
-              {show(m.failed30)} failed {m.failed30 === 1 ? "payment" : "payments"}
-            </Chip>
-          </Link>
+        {!m ? (
+          <Empty title="The money could not be read">
+            Nothing here is $0 by mistake. Reload the page in a minute.
+          </Empty>
+        ) : (
+          <>
+            <Figure
+              hero
+              label="Last 7 days"
+              value={money(m.in7)}
+              note={`${m.sales7} ${m.sales7 === 1 ? "sale" : "sales"}`}
+              href="/admin/money?tab=ledger"
+            />
+            {m.failed30 > 0 && (
+              <Link href="/admin/money?tab=ledger" className={ui.note}>
+                <Chip tone="bad">
+                  {show(m.failed30)} failed {m.failed30 === 1 ? "payment" : "payments"}
+                </Chip>
+              </Link>
+            )}
+          </>
         )}
       </Pane>
 

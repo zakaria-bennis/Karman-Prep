@@ -85,7 +85,7 @@ const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
   [
     "createClass",
     () =>
-      createClass({ name: "January 1200 to 1400", tutorId: U1, startsOn: "2027-01-04", seats: 6 }),
+      createClass({ name: "January 1200 to 1400", tutorId: U1, satDate: "2027-03-13", seats: 6 }),
   ],
   ["setSetupDone", () => setSetupDone({ cohortId: C1, done: true })],
   ["bringBack", () => bringBack({ cohortId: C1 })],
@@ -132,7 +132,7 @@ describe("inputs are checked before anything else", () => {
   });
   it("createClass refuses more seats than the offer sells", async () => {
     expect(
-      (await createClass({ name: "Big class", tutorId: U1, startsOn: "2027-01-04", seats: 30 })).ok
+      (await createClass({ name: "Big class", tutorId: U1, satDate: "2027-03-13", seats: 30 })).ok
     ).toBe(false);
   });
 });
@@ -216,5 +216,46 @@ describe("what the actions do for an admin", () => {
     expect(db.ops.find((o) => o.table === "crm_notes")?.payload).toMatchObject({
       contact_key: "ava@example.com",
     });
+  });
+  it("createClass refuses a date that is not an official SAT date", async () => {
+    db.answer = (op) => (op.table === "sat_dates" ? { data: null } : { data: { id: C1 } });
+    const r = await createClass({
+      name: "March class",
+      tutorId: U1,
+      satDate: "2027-03-10",
+      seats: 6,
+    });
+    expect(r).toEqual({ ok: false, error: "That is not an official SAT date." });
+    expect(db.ops.filter((o) => o.action === "insert")).toEqual([]);
+  });
+  it("createClass refuses an SAT date that has passed", async () => {
+    const r = await createClass({
+      name: "Old class",
+      tutorId: U1,
+      satDate: "2020-03-14",
+      seats: 6,
+    });
+    expect(r).toEqual({ ok: false, error: "That SAT date has passed." });
+  });
+  it("createClass saves the picked official SAT date as the class's SAT date", async () => {
+    db.answer = (op) =>
+      op.table === "sat_dates" ? { data: { test_date: "2027-03-13" } } : { data: { id: C1 } };
+    const r = await createClass({
+      name: "March class",
+      tutorId: U1,
+      satDate: "2027-03-13",
+      seats: 6,
+    });
+    expect(r).toMatchObject({ ok: true, id: C1 });
+    expect(db.ops.find((o) => o.table === "cohorts")?.payload).toMatchObject({
+      sat_date: "2027-03-13",
+      max_size: 6,
+    });
+  });
+  it("addByEmail matches the email exactly: _ is not a wildcard", async () => {
+    db.answer = () => ({ data: null });
+    expect((await addByEmail({ cohortId: C1, email: "a_b@example.com" })).ok).toBe(false);
+    const look = db.ops.find((o) => o.table === "users");
+    expect(look?.filters).toContainEqual(["ilike", "email", "a\\_b@example.com"]);
   });
 });

@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { listClasses, seatsToPlace, tutorsList } from "@/lib/admin/portal/classes";
+import { listClasses, satDatesAhead, seatsToPlace, tutorsList } from "@/lib/admin/portal/classes";
 import {
   Chip,
   Empty,
@@ -28,10 +28,11 @@ export const dynamic = "force-dynamic";
 export default async function ClassesPage() {
   await adminPage();
   const now = Date.now();
-  const [classes, toPlace, tutors] = await Promise.all([
+  const [classes, toPlace, tutors, satDates] = await Promise.all([
     listClasses(now),
     seatsToPlace(),
     tutorsList(),
+    satDatesAhead(now),
   ]);
   const live = classes.filter((c) => !c.archived && c.status !== "completed");
   const seats = live.reduce((t, c) => t + c.seats, 0);
@@ -41,7 +42,7 @@ export default async function ClassesPage() {
 
   return (
     <div className={ui.stack}>
-      <Pane title="Seats" action={<NewClass tutors={tutors} />}>
+      <Pane title="Seats" action={<NewClass tutors={tutors} satDates={satDates} />}>
         <Figures n={4}>
           <Figure label="Filled" value={outOf(filled, seats)} note="In open classes" />
           <Figure label="Open seats" value={show(seats - filled)} />

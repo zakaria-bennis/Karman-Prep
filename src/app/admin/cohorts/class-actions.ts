@@ -8,6 +8,7 @@ import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { placeInClass } from "../people/actions";
+import { exactly } from "@/lib/db/exact-email";
 
 type Result = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 
@@ -27,7 +28,7 @@ async function guarded(fn: () => Promise<Result>): Promise<Result> {
 const createSchema = z.object({
   name: z.string().trim().min(3, "Name the class.").max(80, "Keep the name short."),
   tutorId: z.string().uuid("Pick a tutor."),
-  startsOn: z.iso.date("Pick the first class's date."),
+  satDate: z.iso.date("Pick the SAT date."),
   seats: z
     .number()
     .int()
@@ -35,17 +36,26 @@ const createSchema = z.object({
     .max(MARCH_PROGRAM.paidSeats, `At most ${MARCH_PROGRAM.paidSeats} seats.`),
 });
 
-/** A new cohort class: forming until it starts. Small-group tier, the size the offer sells. */
+/** A new cohort class: forming until it starts. Small-group tier, the size the offer sells. A class
+ *  is tied to the official SAT it prepares for, so the date must be one in sat_dates, still ahead. */
 export async function createClass(input: unknown): Promise<Result> {
   const v = createSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
   return guarded(async () => {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+    if (v.data.satDate < today) return { ok: false, error: "That SAT date has passed." };
+    const { data: official } = await adb()
+      .from("sat_dates")
+      .select("test_date")
+      .eq("test_date", v.data.satDate)
+      .maybeSingle();
+    if (!official) return { ok: false, error: "That is not an official SAT date." };
     const { data, error } = await adb()
       .from("cohorts")
       .insert({
         name: v.data.name,
         tier: "small_group",
-        sat_date: v.data.startsOn,
+        sat_date: v.data.satDate,
         tutor_user_id: v.data.tutorId,
         max_size: v.data.seats,
         status: "forming",
@@ -101,7 +111,7 @@ export async function addByEmail(input: unknown): Promise<Result> {
   const { data } = await adb()
     .from("users")
     .select("id")
-    .ilike("email", v.data.email)
+    .ilike("email", exactly(v.data.email))
     .maybeSingle();
   if (!data) return { ok: false, error: "No account has that email yet." };
   return placeInClass({ userId: data.id, cohortId: v.data.cohortId });
