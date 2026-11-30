@@ -16,6 +16,8 @@
 // `resolveEffectiveClerkId` read. Only the REAL admin role can
 // call these.
 //
+// Every start and stop is recorded in admin_view_as_log (who viewed whom, when).
+//
 // Impersonation is intentionally READ-ONLY: server actions
 // (mutations) keep using the real `auth().userId`, so any click
 // the admin makes while impersonated writes to the admin's own
@@ -35,11 +37,40 @@ import {
 } from "@/lib/supabase/queries/admin";
 import { impersonateUserInputSchema, setImpersonationInputSchema } from "./schemas";
 
-async function guardRealAdmin() {
+async function guardRealAdmin(): Promise<string> {
   const { userId } = await safeAuth();
   if (!userId) throw new Error("Not authenticated");
   const real = await fetchUserRole(userId);
   if (real !== "admin") throw new Error("Admin role required");
+  return userId;
+}
+
+/** Writes who viewed whom (admin_view_as_log). Viewing as someone does not start unless it is
+ *  recorded; stopping always goes ahead, and a failed record of it is only logged. */
+async function record(
+  adminClerkId: string,
+  event: "start" | "stop",
+  target: { userId?: string | null; role?: string | null }
+): Promise<boolean> {
+  try {
+    const db = createAdminClient();
+    const { data: admin } = await db
+      .from("users")
+      .select("id")
+      .eq("clerk_id", adminClerkId)
+      .maybeSingle();
+    const { error } = await db.from("admin_view_as_log").insert({
+      admin_user_id: (admin?.id as string | undefined) ?? null,
+      target_user_id: target.userId ?? null,
+      target_role: target.role ?? null,
+      event,
+    });
+    if (error) console.error("[view-as] could not record", event, error.message);
+    return !error;
+  } catch (err) {
+    console.error("[view-as] could not record", event, err);
+    return false;
+  }
 }
 
 type ImpersonateRole = Exclude<AppRole, "admin">;
@@ -60,7 +91,9 @@ const COOKIE_OPTS = {
 
 export async function actionSetImpersonation(role: ImpersonateRole) {
   setImpersonationInputSchema.parse({ role });
-  await guardRealAdmin();
+  const admin = await guardRealAdmin();
+  if (!(await record(admin, "start", { role })))
+    throw new Error("Viewing as someone could not be recorded, so it did not start.");
   const store = await cookies();
   store.set(IMPERSONATE_COOKIE, role, COOKIE_OPTS);
   // Clear any granular impersonation so the two modes don't stack.
@@ -74,7 +107,7 @@ export async function actionSetImpersonation(role: ImpersonateRole) {
  *  cookie (so reads return the target's rows). */
 export async function actionImpersonateUser(userId: string) {
   impersonateUserInputSchema.parse({ userId });
-  await guardRealAdmin();
+  const admin = await guardRealAdmin();
 
   const supabase = createAdminClient();
   const { data: target } = await supabase
@@ -86,6 +119,8 @@ export async function actionImpersonateUser(userId: string) {
   if (target.role === "admin") throw new Error("Cannot impersonate another admin");
 
   const role = target.role as ImpersonateRole;
+  if (!(await record(admin, "start", { userId: target.id as string, role })))
+    throw new Error("Viewing as someone could not be recorded, so it did not start.");
   const store = await cookies();
   store.set(IMPERSONATE_COOKIE, role, COOKIE_OPTS);
   store.set(IMPERSONATE_USER_COOKIE, target.id as string, COOKIE_OPTS);
@@ -93,8 +128,12 @@ export async function actionImpersonateUser(userId: string) {
 }
 
 export async function actionClearImpersonation() {
-  await guardRealAdmin();
+  const admin = await guardRealAdmin();
   const store = await cookies();
+  await record(admin, "stop", {
+    userId: store.get(IMPERSONATE_USER_COOKIE)?.value ?? null,
+    role: store.get(IMPERSONATE_COOKIE)?.value ?? null,
+  });
   store.delete(IMPERSONATE_COOKIE);
   store.delete(IMPERSONATE_USER_COOKIE);
   redirect("/admin/people");

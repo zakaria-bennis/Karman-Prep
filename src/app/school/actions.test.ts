@@ -16,11 +16,12 @@ const THEIRS = "22222222-2222-4222-8222-222222222222";
 const OTHER_USER = "33333333-3333-4333-8333-333333333333";
 const ME = "44444444-4444-4444-8444-444444444444";
 
-const state = { role: "teacher" as "teacher" | "admin" };
+const state = { role: "teacher" as "teacher" | "admin", readOnly: false };
 const ctx = () => ({
   viewer: { userId: ME, clerkId: "dev_seed_me", firstName: "Thomas", email: "t@karman.local" },
   school: { id: "school-1", name: "Lakeview", freeUntil: "2027-08-31", billingStatus: "free_year" },
   role: state.role,
+  readOnly: state.readOnly,
 });
 const myClass = {
   id: MINE,
@@ -31,7 +32,9 @@ const myClass = {
   createdAt: "",
 };
 
+const VIEWING_AS = "You're viewing as someone else, so nothing can be changed.";
 vi.mock("@/lib/school/access", () => ({
+  VIEWING_AS,
   requireSchoolContext: vi.fn(async () => ctx()),
   classForMember: vi.fn(async (_c: unknown, id: string) => (id === MINE ? myClass : null)),
   visibleClasses: vi.fn(async () => [myClass]),
@@ -43,7 +46,7 @@ const rows: Record<string, unknown> = {};
 function query(table: string) {
   const q: Record<string, unknown> = {};
   const chain = () => q;
-  for (const m of ["select", "eq", "in", "is", "gte", "not", "order", "limit", "ilike"])
+  for (const m of ["select", "eq", "in", "is", "gte", "lte", "not", "order", "limit", "ilike"])
     q[m] = chain;
   for (const op of ["insert", "update", "delete", "upsert"])
     q[op] = () => {
@@ -76,6 +79,7 @@ const admin = await import("./admin-actions");
 
 beforeEach(() => {
   state.role = "teacher";
+  state.readOnly = false;
   writes.length = 0;
   for (const k of Object.keys(rows)) delete rows[k];
 });
@@ -220,5 +224,71 @@ describe("admin actions stay inside the school", () => {
   });
   it("sends an admin to Stripe", async () => {
     await expect(admin.startRenewal()).rejects.toThrow("NEXT_REDIRECT");
+  });
+});
+
+describe("nothing changes while a Karman admin is viewing as a member", () => {
+  const REFUSED = { ok: false, message: VIEWING_AS };
+  const soon = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  it.each(["teacher", "admin"] as const)("as a %s, every action refuses", async (role) => {
+    state.role = role;
+    state.readOnly = true;
+    rows.school_seats = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: null,
+    };
+    rows.school_assignments = { id: OTHER_USER, class_id: MINE, title: "x", due_on: soon };
+    expect(await actions.createClass({ name: "Period 4" })).toEqual(REFUSED);
+    expect(await actions.renameClass({ classId: MINE, name: "New" })).toEqual(REFUSED);
+    expect(await actions.archiveClass({ classId: MINE })).toEqual(REFUSED);
+    expect(await actions.newJoinCode({ classId: MINE })).toEqual(REFUSED);
+    expect(
+      await actions.assignWork({
+        classIds: [MINE],
+        kind: "skill_practice",
+        targetId: "m-linear-functions",
+        dueOn: soon,
+      })
+    ).toEqual(REFUSED);
+    expect(await actions.cancelAssignment({ assignmentId: OTHER_USER })).toEqual(REFUSED);
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual(REFUSED);
+    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual(REFUSED);
+    if (role === "admin") {
+      expect(await admin.inviteMember({ email: "a@b.org", role: "teacher" })).toEqual(REFUSED);
+      expect(await admin.revokeInvite({ inviteId: OTHER_USER })).toEqual(REFUSED);
+      expect(await admin.removeMember({ userId: OTHER_USER })).toEqual(REFUSED);
+      expect(await admin.changeRole({ userId: OTHER_USER, role: "admin" })).toEqual(REFUSED);
+      expect(await admin.handClass({ classId: MINE, teacherUserId: OTHER_USER })).toEqual(REFUSED);
+      expect(await admin.startRenewal()).toEqual(REFUSED);
+      expect(await admin.openBilling()).toEqual(REFUSED);
+      expect(await admin.confirmRenewal("cs_test_abc")).toBe(false);
+    }
+    expect(writes).toEqual([]);
+  });
+});
+
+describe("invites", () => {
+  beforeEach(() => {
+    state.role = "admin";
+  });
+  it("closes an expired invite to the same email before sending a new one", async () => {
+    const r = await admin.inviteMember({ email: "new@school.org", role: "teacher" });
+    expect(r.ok).toBe(true);
+    expect(writes).toEqual([
+      { table: "school_invites", op: "update" },
+      { table: "school_invites", op: "insert" },
+    ]);
+  });
+  it("removing a teacher also closes any invite still open for them", async () => {
+    rows.users = { email: "gone@school.org" };
+    const r = await admin.removeMember({ userId: OTHER_USER });
+    expect(r.ok).toBe(true);
+    expect(writes).toEqual([
+      { table: "school_classes", op: "update" },
+      { table: "school_members", op: "delete" },
+      { table: "school_invites", op: "update" },
+    ]);
   });
 });

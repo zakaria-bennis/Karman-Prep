@@ -3,12 +3,17 @@
  * The school portal's teacher actions: classes, join codes, homework, students and nudges. Every input
  * is checked with Zod and every write re-checks on the server that the signed-in member may act on
  * that class (a teacher their own classes, an admin every class of their school:
- * src/lib/school/access.ts). Each returns a short result the screen shows; nothing redirects.
+ * src/lib/school/access.ts), and refuses while a Karman admin is only viewing as the member. Each returns a short result the screen shows; nothing redirects.
  * The admin's actions (teachers, hand-overs, billing) are in admin-actions.ts.
  */
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { classForMember, requireSchoolContext, visibleClasses } from "@/lib/school/access";
+import {
+  VIEWING_AS,
+  classForMember,
+  requireSchoolContext,
+  visibleClasses,
+} from "@/lib/school/access";
 import { untypedAdmin } from "@/lib/school/db";
 import { sendNudgeEmail } from "@/lib/school/email";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
@@ -50,6 +55,7 @@ const nameSchema = z
 
 export async function createClass(input: { name: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const parsed = nameSchema.safeParse(input?.name);
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   try {
@@ -64,6 +70,7 @@ export async function createClass(input: { name: string }): Promise<Result> {
 
 export async function renameClass(input: { classId: string; name: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const name = nameSchema.safeParse(input?.name);
   if (!id.success) return fail("That class was not found.");
@@ -81,6 +88,7 @@ export async function renameClass(input: { classId: string; name: string }): Pro
 
 export async function archiveClass(input: { classId: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
   if (!cls) return fail("That class was not found.");
@@ -102,6 +110,7 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
 
 export async function newJoinCode(input: { classId: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
   if (!cls) return fail("That class was not found.");
@@ -133,6 +142,7 @@ const assignSchema = z
 /** Assigns one piece of work to one or more classes at once. */
 export async function assignWork(input: z.input<typeof assignSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const parsed = assignSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
   const { classIds, kind, dueOn } = parsed.data;
@@ -191,6 +201,7 @@ async function assignmentFor(
 
 export async function cancelAssignment(input: { assignmentId: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.assignmentId);
   const a = id.success ? await assignmentFor(ctx, id.data) : null;
   if (!a) return fail("That assignment was not found.");
@@ -205,6 +216,7 @@ export async function cancelAssignment(input: { assignmentId: string }): Promise
 
 export async function removeStudent(input: { seatId: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.seatId);
   if (!id.success) return fail("That student was not found.");
   const supabase = untypedAdmin();
@@ -257,6 +269,7 @@ const NUDGE_GAP_MS = 20 * 60 * 60 * 1000;
  */
 export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
   const parsed = nudgeSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check who to nudge.");
   const cls = await classForMember(ctx, parsed.data.classId);

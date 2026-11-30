@@ -10,7 +10,21 @@
 -- Rows already on the 72, Domain quizzes, full-length tests and any id not in the list are left
 -- as they are. Safe to run twice. The app reads old and new ids alike, so it works before and
 -- after this runs.
+--
+-- Before anything is rewritten, the old id and title of exactly the rows this changes are copied to
+-- school_assignments_skills72_backup, so a teacher's own title can be put back if needed. The copy
+-- and the rewrite are one statement, so they see the same rows.
 -- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.school_assignments_skills72_backup (
+  id uuid PRIMARY KEY,
+  target_id text NOT NULL,
+  title text,
+  backed_up_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.school_assignments_skills72_backup ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.school_assignments_skills72_backup FROM anon, authenticated;
 
 WITH map (old_id, new_id, name) AS (
   VALUES
@@ -130,6 +144,14 @@ WITH map (old_id, new_id, name) AS (
   ('rw-skill-words-in-context', 'rw-precise-word-choice', 'Words in context: precise word'),
   ('rw-skill-words-in-context--meaning', 'rw-advanced-vocabulary', 'Words in context: advanced vocabulary'),
   ('rw-skill-words-in-context--precise', 'rw-precise-word-choice', 'Words in context: precise word')
+),
+backup AS (
+  INSERT INTO public.school_assignments_skills72_backup (id, target_id, title)
+  SELECT a.id, a.target_id, a.title
+  FROM public.school_assignments AS a
+  JOIN map ON map.old_id = a.target_id
+  WHERE a.kind = 'skill_practice'
+  ON CONFLICT (id) DO NOTHING
 )
 UPDATE public.school_assignments AS a
 SET target_id = map.new_id,

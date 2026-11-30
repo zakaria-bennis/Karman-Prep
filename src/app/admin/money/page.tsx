@@ -5,7 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { loadRevenueInput } from "@/lib/admin/money/load";
+import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { buildRevenue } from "@/lib/admin/money/metrics";
 import { PERIODS, type PeriodId } from "@/lib/admin/money/types";
 import {
@@ -25,7 +25,7 @@ import {
   signed,
   ui,
 } from "../_portal/ui";
-import { Due, Growth, Ledger } from "./tabs";
+import { Due, Growth, Ledger, MoneyNotRead } from "./tabs";
 import SnapshotButton from "./SnapshotButton";
 
 export const metadata: Metadata = { title: "Money | Karman admin" };
@@ -86,7 +86,8 @@ export default async function MoneyPage({
 }
 
 async function Overview({ period, now }: { period: PeriodId; now: number }) {
-  const input = await loadRevenueInput(now);
+  const input = await loadRevenueOrNull(now);
+  if (!input) return <MoneyNotRead />;
   const data = buildRevenue(input, now);
   const p = data.periods[period];
   const k = p.kpis;

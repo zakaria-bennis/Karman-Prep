@@ -82,37 +82,45 @@ export default async function TodayPage() {
       </Pane>
 
       <Pane title="Money" more={["/admin/money", "Open Money"]}>
-        <Figure
-          hero
-          label="Last 7 days"
-          value={money(m.in7)}
-          note={`${m.sales7} ${m.sales7 === 1 ? "sale" : "sales"}`}
-          href="/admin/money?tab=ledger"
-        />
-        <Facts
-          items={[
-            { label: "In today", value: money(m.inToday), href: "/admin/money?tab=ledger" },
-            {
-              label: "Due this week",
-              value: m.dueNext7.amount
-                ? `${show(m.dueNext7.count)}, ${money(m.dueNext7.amount)}`
-                : show(m.dueNext7.count),
-              href: "/admin/money?tab=due",
-            },
-            {
-              label: "Refunds, 30 days",
-              value: m.refunds30
-                ? `${show(m.refunds30)}, ${money(m.refundsTotal30)}`
-                : show(m.refunds30),
-              href: "/admin/money?tab=ledger",
-            },
-            {
-              label: "Failed, 30 days",
-              value: m.failed30 ? <Chip tone="bad">{show(m.failed30)}</Chip> : show(m.failed30),
-              href: "/admin/money?tab=ledger",
-            },
-          ]}
-        />
+        {!m ? (
+          <Empty title="The money could not be read">
+            Nothing here is $0 by mistake. Reload the page in a minute.
+          </Empty>
+        ) : (
+          <>
+            <Figure
+              hero
+              label="Last 7 days"
+              value={money(m.in7)}
+              note={`${m.sales7} ${m.sales7 === 1 ? "sale" : "sales"}`}
+              href="/admin/money?tab=ledger"
+            />
+            <Facts
+              items={[
+                { label: "In today", value: money(m.inToday), href: "/admin/money?tab=ledger" },
+                {
+                  label: "Due this week",
+                  value: m.dueNext7.amount
+                    ? `${show(m.dueNext7.count)}, ${money(m.dueNext7.amount)}`
+                    : show(m.dueNext7.count),
+                  href: "/admin/money?tab=due",
+                },
+                {
+                  label: "Refunds, 30 days",
+                  value: m.refunds30
+                    ? `${show(m.refunds30)}, ${money(m.refundsTotal30)}`
+                    : show(m.refunds30),
+                  href: "/admin/money?tab=ledger",
+                },
+                {
+                  label: "Failed, 30 days",
+                  value: m.failed30 ? <Chip tone="bad">{show(m.failed30)}</Chip> : show(m.failed30),
+                  href: "/admin/money?tab=ledger",
+                },
+              ]}
+            />
+          </>
+        )}
       </Pane>
 
       <Pane title="Sign-ups" more={["/admin/people?sort=new", "Everyone new"]}>

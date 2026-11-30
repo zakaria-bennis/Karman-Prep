@@ -6,6 +6,7 @@ import "server-only";
  * questions students reported.
  */
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
+import { readAll } from "@/lib/db/read-all";
 import { adb, rows } from "./db";
 
 export const TARGET_SKILL = 210;
@@ -64,9 +65,14 @@ export async function loadSkillCounts(): Promise<SkillCount[]> {
     rows<{ skill_id: string; origin: string; questions: number }>(
       db.from("skill72_origin_counts").select("skill_id, origin, questions")
     ),
-    rows<{ skill_id: string | null; verdict: string }>(
-      db.from("generated_question_reviews").select("skill_id, verdict").limit(100_000)
-    ),
+    // every decision, past Supabase's 1,000-row cap (a capped read undercounted, review finding B4)
+    readAll<{ skill_id: string | null; verdict: string }>((f, t) =>
+      db
+        .from("generated_question_reviews")
+        .select("question_id, skill_id, verdict")
+        .order("question_id")
+        .range(f, t)
+    ).catch(() => []),
   ]);
   const by = new Map<string, SkillCount>(
     SKILLS72.map((s) => [
@@ -174,17 +180,22 @@ export const BATCH = 20;
 export async function nextToReview(skillId: string, level: number | null): Promise<string[]> {
   if (!skill72(skillId)) return [];
   const db = adb();
-  const done = new Set(
-    (
-      await rows<{ question_id: string }>(
-        db
-          .from("generated_question_reviews")
-          .select("question_id")
-          .eq("skill_id", skillId)
-          .limit(100_000)
-      )
-    ).map((r) => r.question_id)
-  );
+  // every decision in the skill, past the 1,000-row cap; if they cannot be read, offer nothing rather
+  // than bring back questions already decided (review finding B4)
+  let decided: Array<{ question_id: string }>;
+  try {
+    decided = await readAll<{ question_id: string }>((f, t) =>
+      db
+        .from("generated_question_reviews")
+        .select("question_id")
+        .eq("skill_id", skillId)
+        .order("question_id")
+        .range(f, t)
+    );
+  } catch {
+    return [];
+  }
+  const done = new Set(decided.map((r) => r.question_id));
   const out: string[] = [];
   for (let from = 0; from < 40_000 && out.length < BATCH; from += 500) {
     let q = db

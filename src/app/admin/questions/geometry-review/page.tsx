@@ -21,6 +21,7 @@ import {
   type GeometryReviewRow,
   type GeometryData,
 } from "@/lib/supabase/queries/quiz/geometry";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Geometry review | Karman" };
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function GeometryReviewPage({
 }: {
   searchParams: Promise<{ kind?: string }>;
 }) {
+  await adminPage();
   const { userId } = await safeAuth();
   if (!userId) redirect("/auth/sign-in");
   if (!(await requireRole(userId, ["admin"]))) redirect("/");

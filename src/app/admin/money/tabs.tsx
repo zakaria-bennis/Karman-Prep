@@ -1,6 +1,6 @@
 // Money's other tabs: the ledger (every payment, newest first), what is due, and growth over time.
 import { installmentDates, ledger } from "@/lib/admin/money/ledger";
-import { loadRevenueInput } from "@/lib/admin/money/load";
+import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
 import { loadAnalytics } from "@/lib/analytics/load";
 import { PLAN_LABEL } from "@/lib/admin/plans";
@@ -63,8 +63,20 @@ const ALERT: Record<string, [string, Tone]> = {
   failed: ["Failed", "bad"],
 };
 
+/** Shown in place of money figures when a read failed, so a failure never reads as $0. */
+export function MoneyNotRead() {
+  return (
+    <Pane title="Money">
+      <Empty title="The money could not be read">
+        Nothing here is $0 by mistake. Reload the page in a minute.
+      </Empty>
+    </Pane>
+  );
+}
+
 export async function Ledger({ now }: { now: number }) {
-  const input = await loadRevenueInput(now);
+  const input = await loadRevenueOrNull(now);
+  if (!input) return <MoneyNotRead />;
   const charges = ledger(input.subs, input.purchases, now)
     .filter((c) => c.at > now - 180 * DAY)
     .reverse()
@@ -149,7 +161,8 @@ export async function Ledger({ now }: { now: number }) {
 }
 
 export async function Due({ now }: { now: number }) {
-  const input = await loadRevenueInput(now);
+  const input = await loadRevenueOrNull(now);
+  if (!input) return <MoneyNotRead />;
   const subs = await rows<{
     user_id: string;
     plan_id: string | null;

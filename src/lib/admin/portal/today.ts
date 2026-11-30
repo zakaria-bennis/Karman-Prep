@@ -6,7 +6,7 @@ import "server-only";
  * alert's own words from 2026-11-30.
  */
 import { installmentDates, ledger } from "@/lib/admin/money/ledger";
-import { loadRevenueInput } from "@/lib/admin/money/load";
+import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { adb, DAY, fullName, rows } from "./db";
 
@@ -19,6 +19,7 @@ export interface FeedItem {
 }
 
 export interface TodayData {
+  /** null when the money could not be read (never shown as $0) */
   money: {
     inToday: number;
     in7: number;
@@ -27,7 +28,7 @@ export interface TodayData {
     refundsTotal30: number;
     failed30: number;
     dueNext7: { count: number; amount: number };
-  };
+  } | null;
   signups: { today: number; week: number; byDay: Array<{ label: string; value: number }> };
   calls: { today: number; week: number; next: FeedItem[] };
   feed: FeedItem[];
@@ -71,7 +72,7 @@ export async function loadToday(now = Date.now()): Promise<TodayData> {
   const since14 = new Date(now - 14 * DAY).toISOString();
   const today = dayKey(now);
   const [input, alerts, users, bookings, leads] = await Promise.all([
-    loadRevenueInput(now),
+    loadRevenueOrNull(now),
     rows<Alert>(
       db
         .from("webhook_events")
@@ -117,40 +118,57 @@ export async function loadToday(now = Date.now()): Promise<TodayData> {
     ),
   ]);
 
-  /* money in: the ledger's charges today and in the last 7 days */
-  const charges = ledger(input.subs, input.purchases, now);
-  const inToday = charges.filter((c) => dayKey(c.at) === today).reduce((t, c) => t + c.amount, 0);
-  const in7 = charges.filter((c) => c.at > now - 7 * DAY).reduce((t, c) => t + c.amount, 0);
-  const sales7 = charges.filter((c) => c.at > now - 7 * DAY && c.kind !== "renewal").length;
-  const recentRefunds = input.refunds.filter((r) => Date.parse(r.issuedAt) > now - 30 * DAY);
+  /* money: null when a read failed, so Today says so instead of showing $0 */
+  const moneyOf = async (): Promise<TodayData["money"]> => {
+    /* money in: the ledger's charges today and in the last 7 days */
+    if (!input) return null;
+    const charges = ledger(input.subs, input.purchases, now);
+    const inToday = charges.filter((c) => dayKey(c.at) === today).reduce((t, c) => t + c.amount, 0);
+    const in7 = charges.filter((c) => c.at > now - 7 * DAY).reduce((t, c) => t + c.amount, 0);
+    const sales7 = charges.filter((c) => c.at > now - 7 * DAY && c.kind !== "renewal").length;
+    const recentRefunds = input.refunds.filter((r) => Date.parse(r.issuedAt) > now - 30 * DAY);
 
-  /* due in the next 7 days: renewals ending their period, and cohort installments */
-  const dueSubs = (
-    await rows<{
-      plan_id: string | null;
-      billing_term: string | null;
-      current_period_end: string | null;
-      status: string;
-    }>(
-      db
-        .from("subscriptions")
-        .select("plan_id, billing_term, current_period_end, status")
-        .in("status", ["active", "past_due"])
-        .gte("current_period_end", new Date(now).toISOString())
-        .lte("current_period_end", new Date(now + 7 * DAY).toISOString())
-    )
-  ).length;
-  let dueCount = dueSubs;
-  let dueAmount = 0;
-  for (const p of input.purchases) {
-    if (p.planId !== "cohort" || p.payment !== "installments") continue;
-    for (const d of installmentDates(Date.parse(p.createdAt))) {
-      if (d >= now && d <= now + 7 * DAY) {
-        dueCount += 1;
-        dueAmount += MARCH_PROGRAM.installments.amount;
+    /* due in the next 7 days: renewals ending their period, and cohort installments */
+    const dueSubs = (
+      await rows<{
+        plan_id: string | null;
+        billing_term: string | null;
+        current_period_end: string | null;
+        status: string;
+      }>(
+        db
+          .from("subscriptions")
+          .select("plan_id, billing_term, current_period_end, status")
+          .in("status", ["active", "past_due"])
+          .gte("current_period_end", new Date(now).toISOString())
+          .lte("current_period_end", new Date(now + 7 * DAY).toISOString())
+      )
+    ).length;
+    let dueCount = dueSubs;
+    let dueAmount = 0;
+    for (const p of input.purchases) {
+      if (p.planId !== "cohort" || p.payment !== "installments") continue;
+      for (const d of installmentDates(Date.parse(p.createdAt))) {
+        if (d >= now && d <= now + 7 * DAY) {
+          dueCount += 1;
+          dueAmount += MARCH_PROGRAM.installments.amount;
+        }
       }
     }
-  }
+
+    return {
+      inToday,
+      in7,
+      sales7,
+      refunds30: recentRefunds.length,
+      refundsTotal30: recentRefunds.reduce((t, r) => t + r.amountCents / 100, 0),
+      failed30: alerts.filter(
+        (a) => alertKind(a.event_type, a.raw_payload?.subject ?? "") === "failed"
+      ).length,
+      dueNext7: { count: dueCount, amount: dueAmount },
+    };
+  };
+  const money = await moneyOf();
 
   /* sign-ups by day, the last 14 */
   const byDay: Array<{ label: string; value: number }> = [];
@@ -218,17 +236,7 @@ export async function loadToday(now = Date.now()): Promise<TodayData> {
     .slice(0, 14);
 
   return {
-    money: {
-      inToday,
-      in7,
-      sales7,
-      refunds30: recentRefunds.length,
-      refundsTotal30: recentRefunds.reduce((t, r) => t + r.amountCents / 100, 0),
-      failed30: alerts.filter(
-        (a) => alertKind(a.event_type, a.raw_payload?.subject ?? "") === "failed"
-      ).length,
-      dueNext7: { count: dueCount, amount: dueAmount },
-    },
+    money,
     signups: {
       today: users.filter((u) => dayKey(Date.parse(u.created_at)) === today).length,
       week: users.filter((u) => Date.parse(u.created_at) > now - 7 * DAY).length,

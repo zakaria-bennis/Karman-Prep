@@ -39,3 +39,22 @@ describe("adminPage", () => {
     await expect(adminPage()).rejects.toThrow("redirect:/auth/sign-in");
   });
 });
+
+describe("every admin page checks for itself (review finding S4)", () => {
+  it("calls adminPage() first thing in every page under src/app/admin", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { globSync } = await import("node:fs");
+    const pages = globSync("src/app/admin/**/page.tsx");
+    expect(pages.length).toBeGreaterThan(30);
+    const missing = pages.filter((p) => {
+      const src = readFileSync(p, "utf8");
+      const body = src.slice(src.indexOf("export default async function"));
+      // the first statement of the page's body is the check
+      const first = body.slice(body.indexOf(") {") + 3).trimStart();
+      return (
+        !src.includes("export default async function") || !first.startsWith("await adminPage();")
+      );
+    });
+    expect(missing).toEqual([]);
+  });
+});

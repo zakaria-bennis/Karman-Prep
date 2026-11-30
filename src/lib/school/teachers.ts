@@ -73,6 +73,8 @@ export async function loadInvites(schoolId: string): Promise<OpenInvite[]> {
     .eq("school_id", schoolId)
     .is("accepted_at", null)
     .is("revoked_at", null)
+    // an expired invite can no longer be taken up, so it is not listed as waiting
+    .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false });
   if (error) {
     console.warn("[school] invites could not be read", error.message);

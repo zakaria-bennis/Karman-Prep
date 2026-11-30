@@ -36,7 +36,7 @@ import { generatedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
-import { loadSkill72Counts } from "@/lib/bank/skills72-read";
+import { libraryQuestionCount, loadSkill72Counts } from "@/lib/bank/skills72-read";
 import { generatedHidden } from "@/lib/generator/switch";
 import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
@@ -144,7 +144,9 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       name,
       {
         level: bridgedLevel(name, levels),
-        questions: tagged.get(name) ?? bridgedQuestions(name, subSkillQuestionCount),
+        questions: libraryQuestionCount(tagged, name, () =>
+          bridgedQuestions(name, subSkillQuestionCount)
+        ),
       },
     ])
   );

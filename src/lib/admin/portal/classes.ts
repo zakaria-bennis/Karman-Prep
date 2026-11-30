@@ -316,3 +316,18 @@ export async function tutorsList(): Promise<Array<{ id: string; name: string }>>
     )
   ).map((t) => ({ id: t.id, name: fullName(t) }));
 }
+
+/** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */
+export async function satDatesAhead(now = Date.now()): Promise<string[]> {
+  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  return (
+    await rows<{ test_date: string }>(
+      adb()
+        .from("sat_dates")
+        .select("test_date")
+        .gte("test_date", today)
+        .order("test_date")
+        .limit(20)
+    )
+  ).map((d) => d.test_date);
+}

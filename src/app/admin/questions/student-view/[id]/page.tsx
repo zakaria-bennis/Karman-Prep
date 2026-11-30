@@ -6,6 +6,7 @@ import {
   PrivateStudentViewError,
   readPrivateStudentView,
 } from "@/lib/question-bank/private-student-view";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -21,6 +22,7 @@ export default async function PrivateStudentViewPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await adminPage();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   let preview;
   try {

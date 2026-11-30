@@ -7,6 +7,7 @@ import { subSkillOfQuestion } from "@/lib/subskills/map";
  */
 import { clampLevel, type SkillLevel } from "@/components/portal/skill-levels";
 import { decayedLevel } from "@/lib/levels/rules";
+import { readAll } from "@/lib/db/read-all";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import type { PracticeAnswer } from "./levels";
 
@@ -33,21 +34,28 @@ export async function loadSavedLevels(
 ): Promise<Map<string, Map<string, SkillLevel>>> {
   const out = new Map<string, Map<string, SkillLevel>>();
   if (!studentClerkIds.length) return out;
-  const { data, error } = await supabase
-    .from("student_skill_levels")
-    .select("student_id, skill_id, level, last_practiced_at")
-    .in("student_id", [...studentClerkIds])
-    .limit(20000);
-  if (error) {
-    console.error("[progress] saved skill levels could not be read", error.message);
-    return out;
-  }
-  for (const row of (data ?? []) as {
+  type Row = {
     student_id: string;
     skill_id: string;
     level: number;
     last_practiced_at: string | null;
-  }[]) {
+  };
+  let data: Row[];
+  try {
+    data = await readAll<Row>((from, to) =>
+      supabase
+        .from("student_skill_levels")
+        .select("student_id, skill_id, level, last_practiced_at")
+        .in("student_id", [...studentClerkIds])
+        .order("student_id", { ascending: true })
+        .order("skill_id", { ascending: true })
+        .range(from, to)
+    );
+  } catch (error) {
+    console.error("[progress] saved skill levels could not be read", (error as Error)?.message);
+    return out;
+  }
+  for (const row of data) {
     const bySkill = out.get(row.student_id) ?? new Map<string, SkillLevel>();
     out.set(row.student_id, bySkill);
     bySkill.set(row.skill_id, decayedLevel(clampLevel(row.level), row.last_practiced_at, now));
@@ -96,33 +104,38 @@ async function addCatalogPractice(
   add: AddAnswer,
   finished: Finished
 ) {
-  const { data: sessions, error } = await supabase
-    .from("catalog_practice_sessions")
-    .select("id, student_id, skill_id, completed_at")
-    .in("student_id", [...studentClerkIds]);
-  if (error) throw error;
-  const sessionRows = (sessions ?? []) as {
+  const sessionRows = await readAll<{
     id: string;
     student_id: string;
     skill_id: string;
     completed_at: string | null;
-  }[];
+  }>((from, to) =>
+    supabase
+      .from("catalog_practice_sessions")
+      .select("id, student_id, skill_id, completed_at")
+      .in("student_id", [...studentClerkIds])
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   const byId = new Map(sessionRows.map((s) => [s.id, s]));
   for (const s of sessionRows) finished(s.student_id, s.completed_at);
   const ids = sessionRows.map((s) => s.id);
   for (let i = 0; i < ids.length; i += 200) {
-    const { data: responses, error: responseError } = await supabase
-      .from("catalog_practice_responses")
-      .select("session_id, question_id, is_correct, answered_at, response_time_seconds")
-      .in("session_id", ids.slice(i, i + 200));
-    if (responseError) throw responseError;
-    for (const r of (responses ?? []) as {
+    const responses = await readAll<{
       session_id: string;
       question_id: string | null;
       is_correct: boolean;
       answered_at: string;
       response_time_seconds: number | null;
-    }[]) {
+    }>((from, to) =>
+      supabase
+        .from("catalog_practice_responses")
+        .select("session_id, question_id, is_correct, answered_at, response_time_seconds")
+        .in("session_id", ids.slice(i, i + 200))
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    for (const r of responses) {
       const session = byId.get(r.session_id);
       if (!session) continue;
       add(
@@ -146,29 +159,35 @@ async function addQuizRuns(
   add: AddAnswer,
   finished: Finished
 ) {
-  const { data: runs, error } = await supabase
-    .from("quiz_runs")
-    .select("id, student_id, completed_at")
-    .in("student_id", [...studentClerkIds]);
-  if (error) throw error;
-  const runRows = (runs ?? []) as { id: string; student_id: string; completed_at: string | null }[];
+  const runRows = await readAll<{ id: string; student_id: string; completed_at: string | null }>(
+    (from, to) =>
+      supabase
+        .from("quiz_runs")
+        .select("id, student_id, completed_at")
+        .in("student_id", [...studentClerkIds])
+        .order("id", { ascending: true })
+        .range(from, to)
+  );
   const byId = new Map(runRows.map((r) => [r.id, r]));
   for (const r of runRows) finished(r.student_id, r.completed_at);
   const ids = runRows.map((r) => r.id);
   for (let i = 0; i < ids.length; i += 200) {
-    const { data: responses, error: responseError } = await supabase
-      .from("quiz_run_responses")
-      .select("run_id, question_id, skill_id, is_correct, answered_at, response_time_seconds")
-      .in("run_id", ids.slice(i, i + 200));
-    if (responseError) throw responseError;
-    for (const r of (responses ?? []) as {
+    const responses = await readAll<{
       run_id: string;
       question_id: string;
       skill_id: string;
       is_correct: boolean;
       answered_at: string;
       response_time_seconds: number | null;
-    }[]) {
+    }>((from, to) =>
+      supabase
+        .from("quiz_run_responses")
+        .select("run_id, question_id, skill_id, is_correct, answered_at, response_time_seconds")
+        .in("run_id", ids.slice(i, i + 200))
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    for (const r of responses) {
       const run = byId.get(r.run_id);
       if (!run) continue;
       add(

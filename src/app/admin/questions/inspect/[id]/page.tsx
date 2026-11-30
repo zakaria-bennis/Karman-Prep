@@ -21,6 +21,7 @@ import { selectQuestionForInspection } from "@/lib/supabase/queries/quiz/finding
 import { selectQuestionHistory } from "@/lib/supabase/queries/quiz/history";
 import { selectSourceLineageForQuestion } from "@/lib/supabase/queries/quiz/source-lineage";
 import InspectorDetailClient from "./InspectorDetailClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -29,6 +30,7 @@ interface PageProps {
 export const metadata: Metadata = { title: "Inspector — Question detail | Karman" };
 
 export default async function InspectorDetailPage({ params }: PageProps) {
+  await adminPage();
   const { id } = await params;
   const data = await selectQuestionForInspection(id);
   if (!data) notFound();

@@ -11,10 +11,37 @@
 import "server-only";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
+import { ReadFailed, readAll } from "@/lib/db/read-all";
 import type { RawPurchase, RawRefund, RawSub } from "./ledger";
 import type { RawBooking, RawSchool, RevenueInput } from "./metrics";
 
 const DAY = 86_400_000;
+
+type SubRow = {
+  user_id: string;
+  plan_id: string;
+  billing_term: string;
+  status: string;
+  created_at: string;
+  canceled_at: string | null;
+  trial_end: string | null;
+};
+type GrantRow = {
+  user_id: string;
+  plan_id: string;
+  source: string;
+  created_at: string;
+  expires_at: string | null;
+};
+type RefundRow = { amount_cents: number; issued_at: string; reason: string | null };
+type BookingRow = {
+  plan_tier: string;
+  tutor_id: string;
+  student_id: string;
+  duration_minutes: number | null;
+  scheduled_start: string;
+};
+type SchoolRow = { id: string; name: string; free_until: string; billing_status: string };
 
 type UserRow = {
   id: string;
@@ -34,54 +61,62 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   const nowIso = new Date(now).toISOString();
   const since = new Date(now - 400 * DAY).toISOString();
 
-  const [subsRes, grantsRes, refundsRes, bookingsRes, snapsRes, schoolsRes, seatsRes, studentsRes] =
+  // Every list is read in full (readAll pages past Supabase's 1,000-row cap) and a failed read throws
+  // ReadFailed, so the pages say the money could not be read instead of showing $0.
+  const [subRows, grants, refundRows, bookingRows, snapsRes, schoolRows, seatRows, students] =
     await Promise.all([
-      db
-        .from("subscriptions")
-        .select("user_id, plan_id, billing_term, status, created_at, canceled_at, trial_end"),
-      db
-        .from("plan_grants")
-        .select("user_id, plan_id, source, created_at, expires_at")
-        .is("revoked_at", null),
-      db.from("refunds").select("amount_cents, issued_at, reason"),
-      db
-        .from("bookings")
-        .select("plan_tier, tutor_id, student_id, duration_minutes, scheduled_start, status")
-        .gte("scheduled_start", since)
-        .in("status", ["scheduled", "completed"]),
+      readAll<SubRow>((f, t) =>
+        db
+          .from("subscriptions")
+          .select("id, user_id, plan_id, billing_term, status, created_at, canceled_at, trial_end")
+          .order("id")
+          .range(f, t)
+      ),
+      readAll<GrantRow>((f, t) =>
+        db
+          .from("plan_grants")
+          .select("id, user_id, plan_id, source, created_at, expires_at")
+          .is("revoked_at", null)
+          .order("id")
+          .range(f, t)
+      ),
+      readAll<RefundRow>((f, t) =>
+        db.from("refunds").select("id, amount_cents, issued_at, reason").order("id").range(f, t)
+      ),
+      readAll<BookingRow>((f, t) =>
+        db
+          .from("bookings")
+          .select("id, plan_tier, tutor_id, student_id, duration_minutes, scheduled_start, status")
+          .gte("scheduled_start", since)
+          .in("status", ["scheduled", "completed"])
+          .order("id")
+          .range(f, t)
+      ),
       db
         .from("revenue_snapshots")
         .select("captured_at, mrr_cents")
         .order("captured_at", { ascending: false })
         .limit(400),
-      schoolDb.from("schools").select("id, name, free_until, billing_status"),
-      schoolDb.from("school_seats").select("school_id").is("removed_at", null),
-      db.from("users").select("clerk_id").eq("role", "student"),
+      readAll<SchoolRow>((f, t) =>
+        schoolDb
+          .from("schools")
+          .select("id, name, free_until, billing_status")
+          .order("id")
+          .range(f, t)
+      ),
+      readAll<{ school_id: string }>((f, t) =>
+        schoolDb
+          .from("school_seats")
+          .select("id, school_id")
+          .is("removed_at", null)
+          .order("id")
+          .range(f, t)
+      ),
+      readAll<{ clerk_id: string }>((f, t) =>
+        db.from("users").select("id, clerk_id").eq("role", "student").order("id").range(f, t)
+      ),
     ]);
-
-  const subRows = (subsRes.data ?? []) as Array<{
-    user_id: string;
-    plan_id: string;
-    billing_term: string;
-    status: string;
-    created_at: string;
-    canceled_at: string | null;
-    trial_end: string | null;
-  }>;
-  const grants = (grantsRes.data ?? []) as Array<{
-    user_id: string;
-    plan_id: string;
-    source: string;
-    created_at: string;
-    expires_at: string | null;
-  }>;
-  const bookingRows = (bookingsRes.data ?? []) as Array<{
-    plan_tier: string;
-    tutor_id: string;
-    student_id: string;
-    duration_minutes: number | null;
-    scheduled_start: string;
-  }>;
+  if (snapsRes.error) throw new ReadFailed(snapsRes.error.message);
 
   // Names: past-due subscribers (for the dunning list), tutors and booked students.
   const pastDue = subRows.filter((s) => s.status === "past_due").map((s) => s.user_id);
@@ -122,13 +157,11 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
       payment: null,
     }));
 
-  const refunds: RawRefund[] = (
-    (refundsRes.data ?? []) as Array<{
-      amount_cents: number;
-      issued_at: string;
-      reason: string | null;
-    }>
-  ).map((r) => ({ amountCents: r.amount_cents ?? 0, issuedAt: r.issued_at, reason: r.reason }));
+  const refunds: RawRefund[] = refundRows.map((r) => ({
+    amountCents: r.amount_cents ?? 0,
+    issuedAt: r.issued_at,
+    reason: r.reason,
+  }));
 
   const bookings: RawBooking[] = bookingRows.map((b) => ({
     tutorId: b.tutor_id,
@@ -140,17 +173,10 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   }));
 
   const seatsBySchool = new Map<string, number>();
-  for (const s of (seatsRes.data ?? []) as Array<{ school_id: string }>) {
+  for (const s of seatRows) {
     seatsBySchool.set(s.school_id, (seatsBySchool.get(s.school_id) ?? 0) + 1);
   }
-  const schools: RawSchool[] = (
-    (schoolsRes.data ?? []) as Array<{
-      id: string;
-      name: string;
-      free_until: string;
-      billing_status: string;
-    }>
-  )
+  const schools: RawSchool[] = schoolRows
     .filter((s) => s.billing_status !== "canceled")
     .map((s) => ({
       name: s.name,
@@ -167,7 +193,6 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
       .map((s) => s.user_id),
     ...grants.filter(open).map((g) => g.user_id),
   ]);
-  const students = (studentsRes.data ?? []) as Array<{ clerk_id: string }>;
   const freeStudents = students.filter((s) => !onAPlan.has(s.clerk_id)).length;
   const sponsoredStudents = new Set(
     grants.filter((g) => g.source === "tutor-affiliate" && open(g)).map((g) => g.user_id)
@@ -187,4 +212,18 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     sponsoredStudents,
     snapshots,
   };
+}
+
+/** loadRevenueInput, or null when a read failed: the pages then say the money could not be read
+ *  rather than show $0. Any other error still throws. */
+export async function loadRevenueOrNull(now: number): Promise<RevenueInput | null> {
+  try {
+    return await loadRevenueInput(now);
+  } catch (err) {
+    if (err instanceof ReadFailed) {
+      console.error("[admin/money] a read failed", err.message);
+      return null;
+    }
+    throw err;
+  }
 }
