@@ -332,10 +332,13 @@ export async function disconnectParentStudent(
   return Boolean(data?.length);
 }
 
-/** The parents a student is connected to, for the student's Settings. */
+/** The parents a student is connected to, for the student's Settings and the parent portal. */
 export async function connectedParents(
   studentUserId: string,
-  db: Db = untypedAdmin()
+  db: Db = untypedAdmin(),
+  /** Read for another parent (the parent portal): a parent with no name shows as "Parent", never by
+   *  their email, except to themself. The student, who approved each one, sees the email. */
+  viewer?: { parentUserId: string }
 ): Promise<{ id: string; name: string }[]> {
   const { data, error } = await db
     .from("parent_student_links")
@@ -353,6 +356,8 @@ export async function connectedParents(
   };
   return ((data ?? []) as { parent: P | P[] | null }[]).flatMap((r) => {
     const p = Array.isArray(r.parent) ? r.parent[0] : r.parent;
-    return p ? [{ id: p.id, name: nameOf(p) || p.email || "Parent" }] : [];
+    if (!p) return [];
+    const email = !viewer || viewer.parentUserId === p.id ? p.email : null;
+    return [{ id: p.id, name: nameOf(p) || email || "Parent" }];
   });
 }

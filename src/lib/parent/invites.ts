@@ -295,7 +295,9 @@ export async function claimsWaiting(
 export async function codeAttemptGate(
   adultUserId: string,
   db: Db = untypedAdmin(),
-  now = new Date()
+  now = new Date(),
+  /** Tries already written for the request asking (claimWithCode writes its own first). */
+  own = 0
 ): Promise<"ok" | "account" | "sitewide"> {
   const [mine, all] = await Promise.all([
     db
@@ -310,26 +312,37 @@ export async function codeAttemptGate(
   ]);
   if (mine.error) throw mine.error;
   if (all.error) throw all.error;
-  return decideCodeAttempt(mine.count ?? 0, all.count ?? 0);
+  return decideCodeAttempt((mine.count ?? 0) - own, (all.count ?? 0) - own);
 }
 
-/** Types a code, within the limits. A code that doesn't claim anything counts as a wrong try. */
+/** Types a code, within the limits. A code that doesn't claim anything counts as a wrong try.
+ *  The try is written down BEFORE the limits are read (review P8): tries sent all at once then see
+ *  each other, so no burst gets past the account's limit. A try the limits refuse, or a right code,
+ *  is taken back off the count, so only wrong codes that were really tried count, and one account's
+ *  refused burst cannot fill the site-wide count. */
 export async function claimWithCode(
   code: string,
   adultUserId: string,
   db: Db = untypedAdmin(),
   now = new Date()
 ): Promise<ClaimView | { outcome: "limit" | "busy"; studentFirstName: null }> {
-  const gate = await codeAttemptGate(adultUserId, db, now);
-  if (gate !== "ok")
+  const attemptId = crypto.randomUUID();
+  const { error } = await db
+    .from("parent_code_attempts")
+    .insert({ id: attemptId, user_id: adultUserId, created_at: now.toISOString() });
+  if (error) throw error;
+  const takeBack = async () => {
+    const { error: undo } = await db.from("parent_code_attempts").delete().eq("id", attemptId);
+    if (undo) throw undo;
+  };
+  // the counts include this try, so the gate is asked about the tries before it
+  const gate = await codeAttemptGate(adultUserId, db, now, 1);
+  if (gate !== "ok") {
+    await takeBack();
     return { outcome: gate === "account" ? "limit" : "busy", studentFirstName: null };
-  const result = await claimInvite({ code }, adultUserId, db, now);
-  if (result.outcome !== "claimed" && result.outcome !== "yours") {
-    const { error } = await db
-      .from("parent_code_attempts")
-      .insert({ user_id: adultUserId, created_at: now.toISOString() });
-    if (error) throw error;
   }
+  const result = await claimInvite({ code }, adultUserId, db, now);
+  if (result.outcome === "claimed" || result.outcome === "yours") await takeBack();
   return result;
 }
 

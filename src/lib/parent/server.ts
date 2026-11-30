@@ -32,6 +32,8 @@ export interface Child {
 export interface ParentContext {
   viewer: { userId: string; clerkId: string; firstName: string | null; email: string | null };
   isAdmin: boolean;
+  /** An admin looking through this parent's eyes (admin "view as"): the portal shows, never changes. */
+  viewingAs: boolean;
   children: Child[];
 }
 
@@ -51,7 +53,7 @@ function childFrom(u: {
 export async function requireParentContext(): Promise<ParentContext> {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) redirect("/auth/sign-in");
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
   const role = await resolveEffectiveRole(clerkId);
   if (role !== "parent" && role !== "admin") redirect("/dashboard/student");
   const supabase = untypedAdmin();
@@ -88,6 +90,7 @@ export async function requireParentContext(): Promise<ParentContext> {
       email: (me.email as string | null) ?? null,
     },
     isAdmin: role === "admin",
+    viewingAs: isImpersonating,
     children,
   };
 }
