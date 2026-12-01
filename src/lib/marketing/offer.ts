@@ -53,11 +53,16 @@ export const QUESTION_BANK = {
   /** What each self-study plan holds (founder, 2026-11-13): Practice is a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice
    *  question. Counted in production on 2026-11-22 by the Exams stream: 5,000 in the set and 2,467 more
-   *  live practice questions (the 2,940 held for the 20 exams are in neither). The site rounds down. The
-   *  plan gate reads the set (usesPracticeSet in src/lib/plans). */
+   *  live practice questions (the 2,940 held for the 20 exams are in neither). Counted again on
+   *  2026-11-29 (live, publish-ready, original, pool 'practice'): 4,897 of the 5,000 are live; 6,711 at
+   *  levels 1 to 6 and 609 at level 7, so Pro has 2,423 more than the live set. Generated questions are
+   *  hidden by the admin switch. The site rounds down. The plan gate reads the set (usesPracticeSet in
+   *  src/lib/plans) and never serves level 7 to it (servedMaxDifficulty). */
   practiceCount: 5000,
   proExtraCount: 2400,
-  /** Full-length practice tests in each plan (founder, 2026-11-13). The app does not yet enforce these. */
+  /** Full-length exams in each plan (founder, 2026-11-13, again 2026-11-29): the first 5 or 20 in exam
+   *  order, the placement exam outside the count. Enforced where a sitting starts (src/lib/plans/catalog.ts
+   *  fullLengthTestLimit, src/lib/exams/plan-exams.ts). */
   practiceTests: 5,
   proTests: 20,
 } as const;

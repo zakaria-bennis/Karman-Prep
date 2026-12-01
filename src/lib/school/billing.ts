@@ -16,7 +16,8 @@ import {
 import { untypedAdmin } from "@/lib/school/db";
 import type { SchoolContext } from "./access";
 import { schoolStudentCount } from "./roster";
-import { SCHOOL_TERMS, trialEndFor } from "./terms";
+import { SCHOOL_PLAN } from "@/lib/marketing/offer";
+import { trialEndFor } from "./terms";
 
 async function schoolCustomer(ctx: SchoolContext): Promise<string> {
   if (ctx.school.stripeCustomerId && !isPlaceholderCustomer(ctx.school.stripeCustomerId)) {
@@ -51,7 +52,7 @@ export async function renewalCheckoutUrl(ctx: SchoolContext): Promise<string> {
         quantity: students,
         price_data: {
           currency: "usd",
-          unit_amount: SCHOOL_TERMS.pricePerStudentPerYear * 100,
+          unit_amount: SCHOOL_PLAN.pricePerStudentPerYear * 100,
           recurring: { interval: "year" },
           product_data: { name: "Karman for schools, one student for one year" },
         },

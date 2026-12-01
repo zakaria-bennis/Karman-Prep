@@ -61,6 +61,9 @@ const STAND_IN = new Set([
 export const panesOf = (stat: StatKey, student: Student, real = false): string[] =>
   panesFor(stat, student).filter((pane) => !real || !STAND_IN.has(pane));
 
+/** "1 day", "3 days". */
+const daysOf = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
 const panesFor = (stat: StatKey, student: Student): string[] =>
   ({
     time: ["By domain", "By weekday"],
@@ -450,8 +453,8 @@ export default function Details({
       </Pane>
       <Pane title="Streaks">
         <div className={styles.facts}>
-          <Fact value={`${streak(logs)} days`} label="Current" />
-          <Fact value={`${longestStreak(logs)} days`} label="Longest" />
+          <Fact value={daysOf(streak(logs))} label="Current" />
+          <Fact value={daysOf(longestStreak(logs))} label="Longest" />
         </div>
         <Fact value={`${best.name}s`} label="Best weekday" />
       </Pane>

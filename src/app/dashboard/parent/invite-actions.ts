@@ -4,11 +4,11 @@
  * The parent is always the signed-in account, read from the session, never from the form. The rules
  * and the threat model are in src/lib/parent/student-invites.ts.
  */
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { studentInvitePath } from "@/lib/parent/student-invite-model";
 import { requireParentContext } from "@/lib/parent/server";
+import { VIEWING_AS } from "@/lib/parent/view";
 import {
   cancelStudentInvite,
   createStudentInvite,
@@ -27,7 +27,8 @@ const NOT_PARENT = "Only a parent account can send this link.";
 export async function makeStudentInviteAction(): Promise<MakeLinkResult> {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) return { ok: false, error: NOT_PARENT };
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  if (isImpersonating) return { ok: false, error: VIEWING_AS };
   if ((await resolveEffectiveRole(clerkId)) !== "parent") return { ok: false, error: NOT_PARENT };
   const { data: me } = await untypedAdmin()
     .from("users")
@@ -45,30 +46,28 @@ export async function makeStudentInviteAction(): Promise<MakeLinkResult> {
   }
 }
 
-const LINK_PAGE = "/dashboard/parent/link";
 const idSchema = z.object({ id: z.string().uuid() });
 
-function back(key: "done" | "error", message: string): never {
-  redirect(`${LINK_PAGE}?${key}=${encodeURIComponent(message)}`);
-}
+export type InviteResult = { ok: boolean; text: string };
 
-export async function cancelStudentInviteAction(formData: FormData) {
+export async function cancelStudentInviteAction(id: string): Promise<InviteResult> {
   const ctx = await requireParentContext();
-  const parsed = idSchema.safeParse({ id: formData.get("id") });
-  if (!parsed.success) back("error", "That link couldn't be found.");
+  if (ctx.viewingAs) return { ok: false, text: VIEWING_AS };
+  const parsed = idSchema.safeParse({ id });
+  if (!parsed.success) return { ok: false, text: "That link couldn't be found." };
   const done = await cancelStudentInvite(ctx.viewer.userId, parsed.data.id);
-  back(
-    done ? "done" : "error",
-    done ? "Link cancelled. It no longer works." : "That link was already closed."
-  );
+  return done
+    ? { ok: true, text: "Link cancelled. It no longer works." }
+    : { ok: false, text: "That link was already closed." };
 }
 
-export async function disconnectStudentAction(formData: FormData) {
+export async function disconnectStudentAction(id: string): Promise<InviteResult> {
   const ctx = await requireParentContext();
-  const parsed = idSchema.safeParse({ id: formData.get("id") });
-  if (!parsed.success) back("error", "That student couldn't be found.");
+  if (ctx.viewingAs) return { ok: false, text: VIEWING_AS };
+  const parsed = idSchema.safeParse({ id });
+  if (!parsed.success) return { ok: false, text: "That student couldn't be found." };
   const child = ctx.children.find((c) => c.id === parsed.data.id);
-  if (!child) back("error", "That student isn't connected to you.");
+  if (!child) return { ok: false, text: "That student isn't connected to you." };
   await disconnectParentStudent(ctx.viewer.userId, child.id);
-  back("done", `Disconnected from ${child.firstName}.`);
+  return { ok: true, text: `Disconnected from ${child.firstName}.` };
 }

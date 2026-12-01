@@ -48,7 +48,7 @@ const PERSONAS = [
   {
     key: "tutor",
     email: "dev-seed-tutor@karman.local",
-    pages: ["/tutor", "/tutor/schedule"],
+    pages: ["/tutor", "/tutor?page=schedule"],
   },
 ] as const;
 

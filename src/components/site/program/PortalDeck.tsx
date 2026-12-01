@@ -34,8 +34,8 @@ export interface DeckWords {
   initials: string;
 }
 
-/* how full each sample skill's bar is, beside its level word */
-const FILL = [1, 0.82, 0.64, 0.48, 0.9];
+/* how full a sample skill's bar is: a third for each level it has climbed, as the portal's pips */
+const FILL: Record<string, number> = { Learning: 1 / 3, Understanding: 2 / 3, Proficient: 1 };
 
 const still = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -98,7 +98,7 @@ export default function PortalDeck({ w }: { w: DeckWords }) {
     </ul>,
     <ul key="sk" className="pd-skills">
       {w.skills.map(([skill, level], i) => (
-        <li key={skill} style={{ "--v": FILL[i], "--i": i } as React.CSSProperties}>
+        <li key={skill} style={{ "--v": FILL[level] ?? 0, "--i": i } as React.CSSProperties}>
           <b>{skill}</b>
           <span>
             <i />

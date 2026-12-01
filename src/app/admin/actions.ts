@@ -13,6 +13,7 @@
 
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -356,6 +357,10 @@ export async function actionAcceptAllBank(): Promise<{
   };
 }
 
+// The inputs of the actions below, checked before anything else (review finding P6).
+const Id = z.string().uuid();
+const Ids = z.array(Id).max(500);
+
 // ── Preview-validation actions (rejected_questions recovery bin) ──
 //
 // Used by /admin/questions/preview's Reject button (soft delete)
@@ -367,6 +372,8 @@ export async function actionSoftRejectQuestion(
   questionId: string,
   reason?: string
 ): Promise<{ rejected: boolean }> {
+  Id.parse(questionId);
+  z.string().max(2000).optional().parse(reason);
   const userId = await guardAdmin();
   const result = await softRejectQuestion(questionId, {
     rejectedByUserId: userId,
@@ -381,6 +388,7 @@ export async function actionSoftRejectQuestion(
 export async function actionRestoreRejectedQuestion(
   rejectedId: string
 ): Promise<{ restored: boolean; restoredQuestionId?: string }> {
+  Id.parse(rejectedId);
   await guardAdmin();
   const result = await restoreRejectedQuestion(rejectedId);
   revalidatePath("/admin/questions/preview");
@@ -392,6 +400,7 @@ export async function actionRestoreRejectedQuestion(
 export async function actionHardDeleteRejectedQuestion(
   rejectedId: string
 ): Promise<{ deleted: boolean }> {
+  Id.parse(rejectedId);
   await guardAdmin();
   const result = await hardDeleteRejectedQuestion(rejectedId);
   revalidatePath("/admin/questions/rejected");
@@ -403,6 +412,7 @@ export async function actionHardDeleteRejectedQuestion(
  *  which leaves node_id alone; if the question was already ok this
  *  is a no-op write of the same status. */
 export async function actionApproveQuestion(questionId: string): Promise<{ approved: boolean }> {
+  Id.parse(questionId);
   await guardAdmin();
   await acceptFlaggedQuestion(questionId, {});
   revalidatePath("/admin/questions/preview");
@@ -419,6 +429,8 @@ export async function actionFlagQuestion(
   questionId: string,
   note: string
 ): Promise<{ flagged: boolean }> {
+  Id.parse(questionId);
+  z.string().max(2000).parse(note);
   await guardAdmin();
   const trimmed = note.trim();
   if (!trimmed) throw new Error("Flag note is required.");
@@ -447,6 +459,7 @@ export async function actionBulkApproveQuestions(questionIds: string[]): Promise
   errored: number;
   errors: Array<{ questionId: string; message: string }>;
 }> {
+  Ids.parse(questionIds);
   await guardAdmin();
   let approved = 0;
   const errors: Array<{ questionId: string; message: string }> = [];
@@ -470,6 +483,7 @@ export async function actionBulkSoftRejectQuestions(questionIds: string[]): Prom
   errored: number;
   errors: Array<{ questionId: string; message: string }>;
 }> {
+  Ids.parse(questionIds);
   const userId = await guardAdmin();
   let rejected = 0;
   const errors: Array<{ questionId: string; message: string }> = [];
@@ -494,6 +508,7 @@ export async function actionBulkSoftRejectQuestions(questionIds: string[]): Prom
  *  render an [edited] chip. Lazy — called when the admin navigates
  *  to a new question, not on initial page load. */
 export async function actionGetChangedFieldsSet(questionId: string): Promise<string[]> {
+  Id.parse(questionId);
   await guardAdmin();
   const set = await selectChangedFieldsSet(questionId);
   return Array.from(set);
@@ -515,6 +530,8 @@ export async function actionGetFieldHistory(
     after: string;
   }>
 > {
+  Id.parse(questionId);
+  z.string().min(1).max(100).parse(fieldKey);
   await guardAdmin();
   return selectFieldHistory(questionId, fieldKey);
 }

@@ -1,0 +1,155 @@
+"use client";
+
+// One question in the student's own quiz screen, with a small card for its facts and its flags.
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { modeFor } from "@/lib/quiz/mode";
+import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import ui from "../../_portal/admin.module.css";
+import rv from "../review/review.module.css";
+import { Toast, useAction } from "../../_portal/client";
+import { flagQuestion, resolveFlag } from "../actions";
+
+export default function QuestionPreview({
+  question,
+  review,
+  facts,
+  flags,
+  reasons,
+}: {
+  question: StudentQuizQuestion;
+  review: StudentQuizReview;
+  facts: string[];
+  flags: Array<{ id: string; label: string; note: string | null }>;
+  reasons: ReadonlyArray<{ value: string; label: string }>;
+}) {
+  const router = useRouter();
+  const mode = useMemo(() => modeFor("skill", { hasTutor: false }), []);
+  const [shown, setShown] = useState<Record<string, StudentQuizReview>>({});
+  const [flagging, setFlagging] = useState(false);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  const { run, pending, said } = useAction();
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-quiz-up", "");
+    return () => root.removeAttribute("data-quiz-up");
+  }, []);
+  return (
+    <>
+      <QuizShell
+        mode={mode}
+        questions={[question]}
+        total={1}
+        attemptKey={`admin-question-${question.id}`}
+        index={0}
+        section={question.subject === "math" ? "Math" : "Reading and Writing"}
+        topic=""
+        reviews={shown}
+        hasCalculator={question.subject === "math"}
+        onNavigate={() => {}}
+        onSubmit={(id, answer) =>
+          setShown({
+            [id]: {
+              ...review,
+              studentAnswer: answer,
+              isCorrect: answer.trim() === (review.correct_answer ?? "").trim(),
+            },
+          })
+        }
+        onExit={() => (window.history.length > 1 ? router.back() : router.push("/admin/bank"))}
+        onFinish={() => {}}
+      />
+      <aside className={rv.card} aria-label="About this question" style={{ cursor: "default" }}>
+        <div className={rv.where}>
+          <b>{facts[0]}</b>
+          <small>{facts.slice(1).join(", ")}</small>
+        </div>
+        {flags.map((f) => (
+          <div key={f.id} className={rv.top}>
+            <div className={rv.where}>
+              <b>{f.label}</b>
+              {f.note && <small>{f.note}</small>}
+            </div>
+            <button
+              type="button"
+              className={ui.btn}
+              data-kind="small"
+              disabled={pending}
+              onClick={() =>
+                run(async () => {
+                  const r = await resolveFlag({ flagId: f.id, questionId: question.id });
+                  return r.ok ? { ok: true, message: "Flag closed." } : r;
+                })
+              }
+            >
+              Done
+            </button>
+          </div>
+        ))}
+        {flagging ? (
+          <form
+            className={ui.stack}
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(
+                async () => {
+                  const r = await flagQuestion({ questionId: question.id, reason, note });
+                  return r.ok ? { ok: true, message: "Flagged." } : r;
+                },
+                (r) => {
+                  if (r.ok) {
+                    setFlagging(false);
+                    setNote("");
+                  }
+                }
+              );
+            }}
+          >
+            <select
+              className={ui.select}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              aria-label="What is wrong"
+              required
+            >
+              <option value="" disabled>
+                What is wrong
+              </option>
+              {reasons.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <textarea
+              className={ui.textarea}
+              rows={2}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Where, and what"
+              aria-label="Note"
+              maxLength={2000}
+            />
+            <button className={ui.btn} data-kind="main" disabled={pending || !reason}>
+              Flag it
+            </button>
+          </form>
+        ) : (
+          <div className={rv.small}>
+            {!shown[question.id] && (
+              <button type="button" onClick={() => setShown({ [question.id]: review })}>
+                Show answer
+              </button>
+            )}
+            <button type="button" onClick={() => setFlagging(true)}>
+              Flag for fixing
+            </button>
+          </div>
+        )}
+        <Toast said={said} />
+      </aside>
+    </>
+  );
+}

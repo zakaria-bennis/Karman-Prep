@@ -110,30 +110,30 @@ describe("redeeming a tutor code", () => {
     expect(grantFor(deps, student.id)).toBeNull();
   });
 
-  it("admits the 50th student and turns away the 51st", async () => {
+  it("admits the 40th student and turns away the 41st", async () => {
     const { deps, affiliate } = setup();
-    const students = addStudents(deps, 51);
-    for (const student of students.slice(0, 50)) {
+    const students = addStudents(deps, 41);
+    for (const student of students.slice(0, 40)) {
       expect((await join(deps, student.clerkId)).ok).toBe(true);
     }
-    expect(await join(deps, students[50].clerkId)).toEqual({
+    expect(await join(deps, students[40].clerkId)).toEqual({
       ok: false,
       reason: "full",
       tutorName: "Maya R.",
     });
-    expect((await deps.store.liveLinksForAffiliate(affiliate.id)).length).toBe(50);
-    expect(deps.activeGrants.size).toBe(50);
+    expect((await deps.store.liveLinksForAffiliate(affiliate.id)).length).toBe(40);
+    expect(deps.activeGrants.size).toBe(40);
   });
 
   it("frees a seat and the grant when a student leaves", async () => {
     const { deps } = setup();
-    const students = addStudents(deps, 51);
-    for (const student of students.slice(0, 50)) await join(deps, student.clerkId);
+    const students = addStudents(deps, 41);
+    for (const student of students.slice(0, 40)) await join(deps, student.clerkId);
     expect(await leaveAffiliateTutor(deps, { studentClerkId: students[0].clerkId }, NOW)).toEqual({
       ok: true,
     });
     expect(grantFor(deps, students[0].id)).toBeNull();
-    expect((await join(deps, students[50].clerkId)).ok).toBe(true);
+    expect((await join(deps, students[40].clerkId)).ok).toBe(true);
   });
 
   it("reports a seat race lost at the database as full", async () => {
@@ -399,7 +399,7 @@ describe("activating the $199 plan", () => {
     expect(user.role).toBe("affiliate_tutor");
     const overview = await getAffiliateOverview(deps, "new_tutor");
     expect(overview).toMatchObject({ access: "active", code: "AAAA-BBBB" });
-    expect(overview?.seats).toEqual({ used: 0, limit: 50, remaining: 50, full: false });
+    expect(overview?.seats).toEqual({ used: 0, limit: 40, remaining: 40, full: false });
   });
 
   it("is safe to run twice", async () => {

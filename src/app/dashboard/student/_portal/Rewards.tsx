@@ -301,7 +301,7 @@ export default function Rewards({
                     { name: "Earned today", value: real.today.toLocaleString("en-US") },
                     { name: "Best day", value: real.bestDay.toLocaleString("en-US") },
                     { name: "Boxes opened", value: String(owned.length) },
-                    { name: "Longest streak", value: `${best} days` },
+                    { name: "Longest streak", value: `${best} ${best === 1 ? "day" : "days"}` },
                     { name: "Top multiplier", value: times(real.multiplier.top) },
                   ]
                 : RECORDS

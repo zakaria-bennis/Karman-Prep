@@ -1,0 +1,282 @@
+/* ---- Account ---- */
+.account {
+  display: grid;
+  gap: var(--pad);
+  max-width: 720px;
+}
+
+.pillState {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+}
+
+.payments {
+  display: grid;
+}
+
+.payments li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border-top: 1px solid var(--track);
+}
+
+.payments li > span,
+.payments li > b {
+  display: grid;
+  gap: 2px;
+}
+
+.payments small {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.payments b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stack {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.selects label,
+.code label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.selects select {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font: 600 15px/1 var(--font-sans);
+}
+
+.code {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---- no student yet ---- */
+.first {
+  display: grid;
+  gap: var(--pad);
+  justify-items: center;
+  width: 100%;
+  padding-top: 4vh;
+}
+
+.first > * {
+  width: 100%;
+  max-width: 540px;
+}
+
+.firstPiece {
+  gap: 14px;
+  padding: 28px 24px 24px;
+  justify-items: start;
+}
+
+.firstTitle {
+  font: 400 40px/1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+.joined {
+  width: 200px;
+  height: 75px;
+  overflow: visible;
+}
+
+.joined path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.joined circle {
+  fill: var(--near);
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 10px var(--near));
+}
+
+.joined circle[data-far] {
+  fill: var(--go);
+  filter: drop-shadow(0 0 10px var(--go));
+}
+
+/* ---- the message sheet ---- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: rgb(8 10 24 / 0.28);
+}
+
+@media (min-width: 720px) {
+  .scrim {
+    align-items: center;
+  }
+}
+
+.sheet {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+}
+
+.sheetTo {
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips > button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.78;
+  transition:
+    opacity 0.15s,
+    transform 0.15s var(--out);
+}
+
+.chips > button[aria-checked="true"] {
+  opacity: 1;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.chips > button:active {
+  transform: scale(0.95);
+}
+
+.field textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font: 500 16px/1.45 var(--font-sans);
+  resize: vertical;
+}
+
+.field textarea::placeholder {
+  color: var(--soft);
+}
+
+.sheetError {
+  color: var(--ruby);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sheetRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---- the small note that says a thing was saved or sent ---- */
+.note {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px);
+  translate: -50% 0;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+  box-shadow: var(--lift);
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .note {
+    bottom: 24px;
+  }
+}
+
+/* Account sits at the left with the page's title, like the parent's other pages */
+.account.account {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.accountCol {
+  display: grid;
+  gap: var(--pad);
+  align-content: start;
+  min-width: 0;
+}
+
+/* two even columns on a wide screen: who and what is paid for, then how updates arrive */
+@media (min-width: 1100px) {
+  .account.account {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.account :is(.payments, .stack, .selects) {
+  padding-bottom: 10px;
+}
+
+.account [role="radiogroup"] {
+  min-width: 156px;
+}

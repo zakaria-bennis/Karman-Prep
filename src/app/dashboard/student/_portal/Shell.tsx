@@ -10,6 +10,7 @@
 //   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
+import { Wordmark } from "@/components/portal-kit/Wordmark";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import {
@@ -51,7 +52,7 @@ import { useSkillLink, type Found } from "./skillLink";
 import { STATS, type StatKey } from "./progressStats";
 import { LEVELS as LEVEL_NAMES } from "./skills72";
 import SkillPage, { type OpenSkill } from "./SkillPage";
-import { LABEL, ON_BAR, PLANS, type Page, type Plan } from "./plans";
+import { LABEL, ON_BAR, PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
@@ -106,24 +107,26 @@ function Shell() {
   const { openSoon, notYet } = useMenuIntent(setOpen, held);
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
-  const away = tuckedIn(plan);
+  /* a Practice student seated in a school class has a Homework tab for their teachers' work */
+  const planMenu = menuOf(plan, real?.school ?? false);
+  const away = tuckedIn(planMenu);
   /* with nothing tucked away, More would hold the profile picture alone, so the picture takes
      More's place and the bar never turns (founder, 2026-11-18) */
   const bar: readonly Page[] =
-    away.length > 0 ? PLANS[plan].bar : PLANS[plan].bar.map((p) => (p === "more" ? "account" : p));
-  const items: readonly Page[] = rail ? PLANS[plan].rail : away.length > 0 ? strip(bar, away) : bar;
+    away.length > 0 ? planMenu.bar : planMenu.bar.map((p) => (p === "more" ? "account" : p));
+  const items: readonly Page[] = rail ? planMenu.rail : away.length > 0 ? strip(bar, away) : bar;
   const seen: readonly Page[] = rail ? items : away.length > 0 ? inView(bar, away, turned) : bar;
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   const [page, setPage] = useState<Page>(() => {
     // Settings is the Account page (older links say ?page=settings)
     const asked = (q.get("page") === "settings" ? "account" : q.get("page")) as Page | null;
-    // a Practice-menu student's teacher or tutor homework opens from its link (?page=homework)
+    // a Practice-menu student's tutor homework opens from its link (?page=homework)
     const has: readonly Page[] = [
-      ...PLANS[plan].rail,
+      ...planMenu.rail,
       "account",
       ...(real?.homework ? (["homework"] as const) : []),
     ];
-    return asked && has.includes(asked) ? asked : PLANS[plan].home;
+    return asked && has.includes(asked) ? asked : planMenu.home;
   });
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
@@ -208,7 +211,7 @@ function Shell() {
   const placed = useRef(false);
   /* the bar's width, and from it where every picture of the strip sits (moreBar.ts) */
   const barW = useBarWidth(list, rail);
-  const first = PLANS[plan].bar.length;
+  const first = planMenu.bar.length;
   const second = away.length > 0 ? away.length + 2 : 1;
   const places = useMemo(() => slots(first, second, barW, turned), [first, second, barW, turned]);
   const delays = useMemo(() => waits(first, second, turned), [first, second, turned]);
@@ -302,7 +305,7 @@ function Shell() {
   const choosePlan = (next: Plan) => {
     setPlan(next);
     setTurned(false);
-    setPage(PLANS[next].home);
+    setPage(menuOf(next, real?.school ?? false).home);
   };
   const wide = rail && (open || held || menu);
 
@@ -357,9 +360,7 @@ function Shell() {
         onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
         onBlur={() => setOpen(false)}
       >
-        <span className={styles.brand} aria-label="Karman">
-          K<i>arman</i>
-        </span>
+        <Wordmark />
         <ul
           ref={list}
           className={styles.items}
@@ -406,7 +407,7 @@ function Shell() {
                   aria-label={LABEL[item]}
                   aria-expanded={pressed}
                   tabIndex={out ? -1 : undefined}
-                  whileTap={still ? undefined : { scale: 0.9 }}
+                  whileTap={{ scale: still ? 1 : 0.9 }}
                   transition={POP}
                   onClick={() => (item === "more" ? turn() : go(item))}
                   onPointerEnter={(e) => {
@@ -539,11 +540,9 @@ function Shell() {
         </div>
         {!welcome && !entering && <StreakSaverAsk />}
         {page === "library" && !section && <LibraryHero onPick={setSection} />}
-        {PLANS[plan].home === "library" &&
-          page === "library" &&
-          !section &&
-          !welcome &&
-          !entering && <LibraryChallenge intro={intro} />}
+        {planMenu.home === "library" && page === "library" && !section && !welcome && !entering && (
+          <LibraryChallenge intro={intro} />
+        )}
         {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
         {page === "library" && section && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>

@@ -166,6 +166,18 @@ describe("guessing codes", () => {
     expect((await claimWithCode("ZZZZZZZZ", "stranger", db, now)).outcome).toBe("missing");
   });
 
+  it("lets no burst of wrong codes sent at once past the account's limit (review P8)", async () => {
+    const limit = PARENT_INVITE_LIMITS.wrongCodesPerAccount;
+    const outcomes = await Promise.all(
+      Array.from({ length: limit + 6 }, () => claimWithCode("ZZZZZZZZ", "stranger", db, now))
+    );
+    const tried = outcomes.filter((o) => o.outcome === "missing").length;
+    expect(tried).toBeLessThanOrEqual(limit);
+    expect(outcomes.filter((o) => o.outcome === "limit").length).toBe(limit + 6 - tried);
+    // refused tries are not left on the count, so they cannot fill the site-wide pause
+    expect(tables.parent_code_attempts).toHaveLength(tried);
+  });
+
   it("does not count a right code as a wrong try", async () => {
     const made = await invite();
     await claimWithCode(made.code, "mom", db, now);

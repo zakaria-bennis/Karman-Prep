@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { PLAN_ENTITLEMENTS, type PlanId } from "@/lib/plans/catalog";
-import { quizAccessFor } from "./plan-gate";
+import { assertNotProOnly, quizAccessFor } from "./plan-gate";
+import { HARDEST_MESSAGE, PlanLimitError } from "./plan-limit";
 
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
@@ -9,10 +10,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 const plan = (id: PlanId) => ({ entitlements: PLAN_ENTITLEMENTS[id] });
-const used = (questionsAnswered: number, fullLengthTestsCompleted = 0) => ({
-  questionsAnswered,
-  fullLengthTestsCompleted,
-});
+const used = (questionsAnswered: number) => ({ questionsAnswered });
 
 describe("quiz access comes from src/lib/plans", () => {
   it("opens the core pool to Free, Practice and school seats, and every question to Pro plans", () => {
@@ -33,17 +31,34 @@ describe("quiz access comes from src/lib/plans", () => {
     expect(quizAccessFor(plan("pro")).questionsLeft).toBeNull();
   });
 
-  it("lets Free start one full-length test until one is finished", () => {
-    expect(quizAccessFor(plan("free"), used(0, 0)).canStartFullTest).toBe(true);
-    expect(quizAccessFor(plan("free"), used(0, 1)).canStartFullTest).toBe(false);
+  it("reads only the Practice set on Free, Practice and school seats", () => {
+    for (const id of ["free", "practice", "school"] as const)
+      expect(quizAccessFor(plan(id), used(0)).practiceSet).toBe(true);
+    expect(quizAccessFor(plan("pro")).practiceSet).toBe(false);
+  });
+});
+
+describe("an empty set on a core plan", () => {
+  it("shows the Pro lock when Pro's pool has questions there", async () => {
+    const proHas = vi.fn(async () => true);
+    await expect(assertNotProOnly({ practiceSet: true }, proHas)).rejects.toThrow(PlanLimitError);
+    await expect(assertNotProOnly({ practiceSet: true }, proHas)).rejects.toThrow(HARDEST_MESSAGE);
   });
 
-  it("refuses Free a full-length test when usage could not be read", () => {
-    expect(quizAccessFor(plan("free")).canStartFullTest).toBe(false);
+  it("says nothing of Pro when Pro has nothing there either, or the read fails", async () => {
+    await expect(assertNotProOnly({ practiceSet: true }, async () => false)).resolves.toBe(
+      undefined
+    );
+    await expect(
+      assertNotProOnly({ practiceSet: true }, async () => {
+        throw new Error("down");
+      })
+    ).resolves.toBe(undefined);
   });
 
-  it("never limits full-length tests on paid plans", () => {
-    expect(quizAccessFor(plan("practice")).canStartFullTest).toBe(true);
-    expect(quizAccessFor(plan("cohort")).canStartFullTest).toBe(true);
+  it("never asks on a Pro-level plan", async () => {
+    const proHas = vi.fn(async () => true);
+    await assertNotProOnly({ practiceSet: false }, proHas);
+    expect(proHas).not.toHaveBeenCalled();
   });
 });

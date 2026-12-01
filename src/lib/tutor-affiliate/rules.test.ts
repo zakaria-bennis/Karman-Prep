@@ -86,8 +86,8 @@ describe("affiliate codes", () => {
 });
 
 describe("seat summary", () => {
-  it("caps every tutor at 50 seats", () => {
-    expect(AFFILIATE_SEAT_LIMIT).toBe(50);
+  it("caps every tutor at the 40 seats the tutors page promises", () => {
+    expect(AFFILIATE_SEAT_LIMIT).toBe(40);
     expect(seatSummary(12, 50)).toEqual({ used: 12, limit: 50, remaining: 38, full: false });
     expect(seatSummary(50, 50)).toEqual({ used: 50, limit: 50, remaining: 0, full: true });
   });

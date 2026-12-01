@@ -36,7 +36,10 @@ import { generatedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
-import { loadSkill72Counts } from "@/lib/bank/skills72-read";
+import { libraryQuestionCount, loadSkill72Counts } from "@/lib/bank/skills72-read";
+import { generatedHidden } from "@/lib/generator/switch";
+import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
+import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { knownSatDates } from "@/lib/sat-dates-static";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
@@ -122,8 +125,16 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
         .not("completed_at", "is", null)
         .limit(200)
     ),
-    // live questions behind each of the 72, from the bank's real tags (Bank stream, 2026-11-22)
-    loadSkill72Counts(db),
+    // the questions this student can reach behind each of the 72, from the bank's real tags: never a
+    // hidden generated one, and on a core plan only the Practice set at levels 1 to 6
+    generatedHidden().then((hideGenerated) => {
+      const practiceSet = usesPracticeSet(ctx.plan);
+      return loadSkill72Counts(db, {
+        hideGenerated,
+        practiceSet,
+        maxLevel: servedMaxDifficulty(MAX_DIFFICULTY, practiceSet),
+      });
+    }),
   ]);
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];
@@ -133,7 +144,9 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       name,
       {
         level: bridgedLevel(name, levels),
-        questions: tagged.get(name) ?? bridgedQuestions(name, subSkillQuestionCount),
+        questions: libraryQuestionCount(tagged, name, () =>
+          bridgedQuestions(name, subSkillQuestionCount)
+        ),
       },
     ])
   );
@@ -202,9 +215,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       () => [] as string[]
     );
   const run = streaks([...new Set([...challenges.map((c) => c.day), ...saved])].sort(), today);
-  const limited =
-    ctx.plan.entitlements.questionLimit !== null ||
-    ctx.plan.entitlements.fullLengthTestLimit !== null;
+  const limited = ctx.plan.entitlements.questionLimit !== null;
   const [calendar, challengeToday, names, usage, satDates, settings] = await Promise.all([
     ctx.showCalendar ? loadCalendar(ctx, nowMs).catch(() => null) : null,
     challengeAnsweredCount(ctx.clerkId, utcDayKey(new Date(nowMs))).catch(() => 0),
@@ -239,10 +250,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       ),
   ]);
   // a Free student whose usage could not be read is shown nothing locked; the server still counts
-  const access = quizAccessFor(
-    ctx.plan,
-    limited ? (usage ?? { questionsAnswered: 0, fullLengthTestsCompleted: 0 }) : undefined
-  );
+  const access = quizAccessFor(ctx.plan, limited ? (usage ?? { questionsAnswered: 0 }) : undefined);
   // both challenge questions, on every plan
   const done = {
     dailyDone: doneToday(daily, nowMs),
@@ -294,6 +302,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     skills,
     student: { ...student, sittings },
     homework,
+    school: ctx.inSchool,
     streak: run.current,
     bestStreak: run.longest,
     schedule,

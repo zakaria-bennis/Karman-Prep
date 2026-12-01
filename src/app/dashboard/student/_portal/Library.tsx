@@ -20,6 +20,10 @@ import { LEVELS, SECTIONS, type Domain, type Section, type Skill } from "./skill
 import { useOriginCount, useSkills } from "./portalData";
 import { buzz, tick } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
+import { Pips, ringOf } from "@/components/portal-kit/levels";
+
+// the pips and the ring are drawn in the portals' shared kit; the Library hands them on as before
+export { Pips, ringOf };
 
 export { SECTIONS, type Section };
 const TOP = LEVELS.length - 1;
@@ -40,42 +44,6 @@ type Filter = keyof typeof FILTERS;
 
 const SLIDE = { type: "spring", stiffness: 520, damping: 34, mass: 1 } as const;
 const STILL = { duration: 0 } as const;
-
-/** A ring cut clean by level: Proficient first, then down the levels. Where two levels meet there is a
- *  hairline in the same colour as the ring's edge. */
-export function ringOf(counts: number[]): string {
-  const total = counts.reduce((a, b) => a + b, 0) || 1;
-  const line = 1.4;
-  let at = 0;
-  const stops: string[] = [];
-  [3, 2, 1, 0].forEach((level) => {
-    if (!counts[level]) return;
-    const end = at + (counts[level] / total) * 360;
-    stops.push(
-      `var(--sq-edge) ${at}deg ${at + line}deg`,
-      `var(--p${level}) ${at + line}deg ${end}deg`
-    );
-    at = end;
-  });
-  return `conic-gradient(from 0deg, ${stops.join(", ")})`;
-}
-
-/** A skill's level as three bars, one for each level it climbs. A filled bar glows and shimmers. */
-export function Pips({ level }: { level: number }) {
-  return (
-    <span
-      className={styles.pips}
-      data-level={level}
-      role="img"
-      aria-label={LEVELS[level]}
-      title={LEVELS[level]}
-    >
-      {[1, 2, 3].map((n) => (
-        <i key={n} data-on={level >= n || undefined} />
-      ))}
-    </span>
-  );
-}
 
 /** A skill's question count. An admin sees it split into original and generated (founder, 2026-11-22). */
 function Qty({ name, questions }: { name: string; questions: number }) {

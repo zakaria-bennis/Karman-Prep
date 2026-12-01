@@ -1,0 +1,333 @@
+import "server-only";
+/*
+ * Classes (cohorts): seats, students placed by score, attendance from the live classes' Zoom records,
+ * and who is at risk on the guarantee (GUARANTEE in offer.ts: 16 of 18 classes, one make-up allowed).
+ */
+import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
+import { predictedScore } from "@/lib/progress-glance/levels";
+import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { adb, fullName, rows } from "./db";
+
+/** Classes a student may miss and keep the guarantee: 18 less 16, plus the one make-up. */
+export const MISSES_ALLOWED =
+  MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended + GUARANTEE.classMakeUpsAllowed;
+
+export type Risk = "fine" | "watch" | "lost" | "unknown";
+
+/** Where a student stands on attendance: lost past the allowance, watch one short of it. */
+export function attendanceRisk(missed: number | null): Risk {
+  if (missed === null) return "unknown";
+  if (missed > MISSES_ALLOWED) return "lost";
+  if (missed >= MISSES_ALLOWED) return "watch";
+  return "fine";
+}
+
+/** The score band a start belongs in: MARCH_PROGRAM.scoreBands ("1000 to 1200", ...). */
+export function bandOf(score: number | null): string | null {
+  if (score === null) return null;
+  for (const band of MARCH_PROGRAM.scoreBands) {
+    const [lo, hi] = band.split(" to ").map(Number);
+    if (score >= lo && score < hi) return band;
+  }
+  return score >= 1400 ? MARCH_PROGRAM.scoreBands.at(-1)! : MARCH_PROGRAM.scoreBands[0];
+}
+
+/** A class's band read from its name ("Fall Cohort 1200 to 1400"), if it has one. */
+export function bandInName(name: string): string | null {
+  return MARCH_PROGRAM.scoreBands.find((b) => name.includes(b)) ?? null;
+}
+
+export interface ClassRow {
+  id: string;
+  name: string;
+  status: string;
+  archived: boolean;
+  seats: number;
+  filled: number;
+  tutor: string | null;
+  band: string | null;
+  startsOn: string | null;
+  held: number;
+  total: number;
+}
+
+type C = {
+  id: string;
+  name: string;
+  status: string;
+  max_size: number | null;
+  tutor_user_id: string | null;
+  sat_date: string | null;
+  archived_at: string | null;
+  created_at: string;
+};
+
+export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
+  const db = adb();
+  const [classes, members, sessions] = await Promise.all([
+    rows<C>(
+      db
+        .from("cohorts")
+        .select("id, name, status, max_size, tutor_user_id, sat_date, archived_at, created_at")
+        .order("created_at", { ascending: false })
+    ),
+    rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
+    rows<{ cohort_id: string; scheduled_start: string; status: string }>(
+      db.from("sessions").select("cohort_id, scheduled_start, status").not("cohort_id", "is", null)
+    ),
+  ]);
+  const tutorIds = [
+    ...new Set(classes.map((c) => c.tutor_user_id).filter((x): x is string => !!x)),
+  ];
+  const tutors = new Map(
+    (tutorIds.length
+      ? await rows<{
+          id: string;
+          first_name: string | null;
+          last_name: string | null;
+          email: string | null;
+        }>(db.from("users").select("id, first_name, last_name, email").in("id", tutorIds))
+      : []
+    ).map((t) => [t.id, fullName(t)])
+  );
+  return classes.map((c) => {
+    const mine = sessions.filter((s) => s.cohort_id === c.id && s.status !== "cancelled");
+    return {
+      id: c.id,
+      name: c.name,
+      status: c.status,
+      archived: !!c.archived_at,
+      seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
+      filled: members.filter((m) => m.cohort_id === c.id).length,
+      tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
+      band: bandInName(c.name),
+      startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,
+      held: mine.filter((s) => Date.parse(s.scheduled_start) < now).length,
+      total: mine.length,
+    };
+  });
+}
+
+export interface ToPlace {
+  id: string;
+  who: string;
+  parent: string | null;
+  startScore: number | null;
+  band: string | null;
+  paidAt: string | null;
+  userId: string | null;
+  payment: string | null;
+}
+
+/** Paid cohort seats not yet placed in a class, with the band their starting score points to. */
+export async function seatsToPlace(): Promise<ToPlace[]> {
+  const db = adb();
+  const res = await rows<{
+    id: string;
+    student_first_name: string | null;
+    parent_name: string | null;
+    parent_email: string | null;
+    start_score: number | null;
+    paid_at: string | null;
+    clerk_user_id: string | null;
+    payment_option: string | null;
+  }>(
+    db
+      .from("seat_reservations")
+      .select(
+        "id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option"
+      )
+      .eq("status", "paid")
+      .order("paid_at")
+  );
+  const clerks = res.map((r) => r.clerk_user_id).filter((x): x is string => !!x);
+  const users = new Map(
+    (clerks.length
+      ? await rows<{
+          id: string;
+          clerk_id: string;
+          first_name: string | null;
+          last_name: string | null;
+          email: string | null;
+        }>(
+          db
+            .from("users")
+            .select("id, clerk_id, first_name, last_name, email")
+            .in("clerk_id", clerks)
+        )
+      : []
+    ).map((u) => [u.clerk_id, u])
+  );
+  return res.map((r) => {
+    const u = r.clerk_user_id ? users.get(r.clerk_user_id) : undefined;
+    return {
+      id: r.id,
+      who: u ? fullName(u) : (r.student_first_name ?? "A student"),
+      parent: r.parent_name ?? r.parent_email,
+      startScore: r.start_score,
+      band: bandOf(r.start_score),
+      paidAt: r.paid_at,
+      userId: u?.id ?? null,
+      payment: r.payment_option,
+    };
+  });
+}
+
+export interface ClassMember {
+  id: string;
+  name: string;
+  email: string | null;
+  joinedAt: string;
+  predicted: number | null;
+  attended: number | null;
+  missed: number | null;
+  risk: Risk;
+  guarantee: GuaranteeStatus | null;
+}
+
+export interface ClassDetail {
+  row: ClassRow;
+  tutorId: string | null;
+  setupDone: boolean;
+  members: ClassMember[];
+  sessions: Array<{ id: string; at: string; status: string; present: number | null }>;
+  homework: Array<{ id: string; title: string; due: string | null }>;
+}
+
+export async function loadClass(id: string, now = Date.now()): Promise<ClassDetail | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const db = adb();
+  const [c] = await rows<C & { setup_completed_at: string | null }>(
+    db.from("cohorts").select("*").eq("id", id).limit(1)
+  );
+  if (!c) return null;
+  const [all, members, sessions, homework] = await Promise.all([
+    listClasses(now),
+    rows<{ user_id: string; joined_at: string }>(
+      db.from("cohort_members").select("user_id, joined_at").eq("cohort_id", id).is("left_at", null)
+    ),
+    rows<{
+      id: string;
+      scheduled_start: string;
+      status: string;
+      zoom_attended_emails: string[] | null;
+    }>(
+      db
+        .from("sessions")
+        .select("id, scheduled_start, status, zoom_attended_emails")
+        .eq("cohort_id", id)
+        .order("scheduled_start")
+    ),
+    rows<{ id: string; title: string; due_at: string | null }>(
+      db
+        .from("cohort_homework")
+        .select("id, title, due_at")
+        .eq("cohort_id", id)
+        .order("due_at", { ascending: false })
+        .limit(20)
+    ),
+  ]);
+  const ids = members.map((m) => m.user_id);
+  const [users, scores, official] = await Promise.all([
+    ids.length
+      ? rows<{
+          id: string;
+          first_name: string | null;
+          last_name: string | null;
+          email: string | null;
+        }>(db.from("users").select("id, first_name, last_name, email").in("id", ids))
+      : Promise.resolve([]),
+    loadScoreHistory(ids, db).catch(
+      () => new Map<string, { takenAt: string; low: number; high: number }[]>()
+    ),
+    ids.length
+      ? rows<{ student_user_id: string; total: number; test_date: string }>(
+          db
+            .from("official_sat_scores")
+            .select("student_user_id, total, test_date")
+            .in("student_user_id", ids)
+            .order("test_date")
+        )
+      : Promise.resolve([]),
+  ]);
+  const held = sessions.filter(
+    (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
+  );
+  const recorded = held.filter((s) => Array.isArray(s.zoom_attended_emails));
+  const byId = new Map(users.map((u) => [u.id, u]));
+  const row = all.find((r) => r.id === id)!;
+  return {
+    row,
+    tutorId: c.tutor_user_id,
+    setupDone: !!c.setup_completed_at,
+    members: members.map((m) => {
+      const u = byId.get(m.user_id);
+      const email = u?.email?.toLowerCase() ?? null;
+      const attended =
+        recorded.length && email
+          ? recorded.filter((s) =>
+              (s.zoom_attended_emails ?? []).some((e) => e.toLowerCase() === email)
+            ).length
+          : null;
+      const missed = attended === null ? null : recorded.length - attended;
+      const history = (scores.get(m.user_id) ?? []).map((s) => ({
+        score: predictedScore(s.low, s.high),
+      }));
+      const off = official
+        .filter((o) => o.student_user_id === m.user_id)
+        .map((o) => ({ score: o.total }));
+      return {
+        id: m.user_id,
+        name: fullName(u),
+        email: u?.email ?? null,
+        joinedAt: m.joined_at,
+        predicted: history.at(-1)?.score ?? null,
+        attended,
+        missed,
+        risk: attendanceRisk(missed),
+        guarantee: guaranteeFor("cohort", off.length ? off : history),
+      };
+    }),
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      at: s.scheduled_start,
+      status: s.status,
+      present: Array.isArray(s.zoom_attended_emails) ? s.zoom_attended_emails.length : null,
+    })),
+    homework: homework.map((h) => ({ id: h.id, title: h.title, due: h.due_at })),
+  };
+}
+
+/** Tutors who can teach a class. */
+export async function tutorsList(): Promise<Array<{ id: string; name: string }>> {
+  return (
+    await rows<{
+      id: string;
+      first_name: string | null;
+      last_name: string | null;
+      email: string | null;
+    }>(
+      adb()
+        .from("users")
+        .select("id, first_name, last_name, email")
+        .in("role", ["tutor", "admin"])
+        .order("first_name")
+    )
+  ).map((t) => ({ id: t.id, name: fullName(t) }));
+}
+
+/** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */
+export async function satDatesAhead(now = Date.now()): Promise<string[]> {
+  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  return (
+    await rows<{ test_date: string }>(
+      adb()
+        .from("sat_dates")
+        .select("test_date")
+        .gte("test_date", today)
+        .order("test_date")
+        .limit(20)
+    )
+  ).map((d) => d.test_date);
+}

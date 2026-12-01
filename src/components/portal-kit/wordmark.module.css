@@ -1,0 +1,19 @@
+/*
+ * The brand is the whole word "Karman", never a lone K (founder, 2026-11-25): on the closed rail it is
+ * set small and centered; the open rail sets it as the student shell does. The class is doubled so it
+ * outranks the shell's own rules for the brand, whatever order the sheets load in.
+ */
+@media (min-width: 960px) and (hover: hover) {
+  nav:not([data-open]) .whole.whole {
+    justify-content: center;
+    padding-left: 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  nav .whole.whole i {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}

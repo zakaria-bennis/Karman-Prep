@@ -21,6 +21,7 @@ import { isSubscriptionPlan } from "@/lib/integrations/stripe/prices";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { ONE_TIME_PLAN_IDS, SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
+import { exactly } from "@/lib/db/exact-email";
 
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
@@ -67,7 +68,7 @@ export async function guestPurchase(sessionId: string): Promise<GuestPurchase> {
     const { data } = await createAdminClient()
       .from("users")
       .select("id")
-      .ilike("email", email)
+      .ilike("email", exactly(email))
       .limit(1);
     hasAccount = !!data?.length;
   }

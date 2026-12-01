@@ -24,6 +24,7 @@ import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { createAdminClient } from "@/lib/supabase/server";
 import { assignedSetHref, practiceHref } from "./course";
+import { finishedAt, isSkill72Target, skill72Href } from "@/lib/tutor-portal/homework-done";
 import {
   COHORT_LATE_DAYS,
   FULL_LENGTH,
@@ -280,10 +281,29 @@ export async function loadStudentHomework(
 
   const items: StudentHomeworkItem[] = [];
 
+  // Tutor homework on one of the 72 is done once its skill set is finished (tutor portal, 2026-11-30).
+  const sets72 = tutorRows.some((r) => isSkill72Target(str(r.target_id)))
+    ? await rows(
+        client
+          .from("quiz_runs")
+          .select("scope, completed_at")
+          .eq("student_id", ids.clerkId)
+          .like("scope", "set72:%")
+          .not("completed_at", "is", null)
+          .limit(500)
+      )
+    : [];
   for (const r of tutorRows) {
     const kind = str(r.kind);
     const target = str(r.target_id);
-    const done = r.status === "completed";
+    const finished =
+      r.status === "assigned"
+        ? finishedAt(
+            { kind: kind ?? "", target_id: target, created_at: str(r.created_at) ?? "" },
+            sets72 as { scope: string | null; completed_at: string | null }[]
+          )
+        : null;
+    const done = r.status === "completed" || finished !== null;
     // A full-length test opens the exam list, which starts the next exam (src/app/learn/tests).
     let href = "/learn/tests";
     let size: StudentHomeworkItem["size"] = {
@@ -292,7 +312,11 @@ export async function loadStudentHomework(
     };
     let result: HomeworkResult | null = null;
     if (kind === "skill_practice") {
-      href = target ? practiceHref(target) : "/dashboard/student?page=library";
+      href = isSkill72Target(target)
+        ? skill72Href(target)
+        : target
+          ? practiceHref(target)
+          : "/dashboard/student?page=library";
       size = { questions: PRACTICE_SET_QUESTIONS };
       if (done) {
         const from = str(r.created_at) ?? "";
@@ -321,7 +345,7 @@ export async function loadStudentHomework(
       href,
       note: str(r.note),
       from: nameById.get(r.assigned_by_user_id as string) ?? null,
-      completedAt: str(r.completed_at),
+      completedAt: str(r.completed_at) ?? finished,
       result,
     });
   }

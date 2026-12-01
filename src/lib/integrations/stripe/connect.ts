@@ -161,6 +161,8 @@ export interface TransferInput {
   /** Description shown in Stripe dashboard. */
   description: string;
   metadata?: Record<string, string>;
+  /** Stripe idempotency key: a retried or doubled call moves money once. */
+  idempotencyKey?: string;
 }
 
 /** Transfer from platform balance → connected account.
@@ -168,13 +170,16 @@ export interface TransferInput {
  *  account's Stripe balance; a separate payout call moves
  *  it to their bank/card. */
 export async function transferToConnectedAccount(input: TransferInput): Promise<string> {
-  const tr = await stripe().transfers.create({
-    amount: Math.round(input.amount * 100),
-    currency: "usd",
-    destination: input.connectedAccountId,
-    description: input.description,
-    ...(input.metadata ? { metadata: input.metadata } : {}),
-  });
+  const tr = await stripe().transfers.create(
+    {
+      amount: Math.round(input.amount * 100),
+      currency: "usd",
+      destination: input.connectedAccountId,
+      description: input.description,
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+    },
+    input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined
+  );
   return tr.id;
 }
 
@@ -187,6 +192,8 @@ export interface PayoutInput {
   method: "instant" | "standard";
   description: string;
   metadata?: Record<string, string>;
+  /** Stripe idempotency key: a retried or doubled call pays out once. */
+  idempotencyKey?: string;
 }
 
 /** Step 2 of a payout. Moves the connected account's Stripe
@@ -201,7 +208,10 @@ export async function createPayoutFromConnectedAccount(input: PayoutInput): Prom
       description: input.description,
       ...(input.metadata ? { metadata: input.metadata } : {}),
     },
-    { stripeAccount: input.connectedAccountId }
+    {
+      stripeAccount: input.connectedAccountId,
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+    }
   );
   return po.id;
 }

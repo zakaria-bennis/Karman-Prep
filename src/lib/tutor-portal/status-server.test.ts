@@ -1,0 +1,169 @@
+// The status's send paths: always the parent portal (its notes and the daily email's tutor note)
+// and the session's record; Messages when chosen; Karman's email with the tutor as reply-to; and
+// never twice.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+const db = vi.hoisted(() => ({
+  inserts: [] as { table: string; row: unknown }[],
+  updates: [] as { table: string; row: unknown }[],
+  sent: false,
+  session: "sess-1" as string | null,
+  status: "completed",
+  parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => {
+      const chain: Record<string, unknown> = {};
+      const self = () => chain;
+      for (const k of ["select", "eq", "neq", "order", "limit"]) chain[k] = vi.fn(self);
+      chain.maybeSingle = async () => ({
+        data:
+          table === "bookings"
+            ? { recap_email_sent: db.sent, session_id: db.session, status: db.status }
+            : table === "users"
+              ? { hourly_rate: 50 }
+              : null,
+        error: null,
+      });
+      chain.then = (ok: (v: unknown) => unknown) =>
+        Promise.resolve({
+          data: table === "parent_student_links" ? db.parents : [],
+          error: null,
+        }).then(ok);
+      chain.insert = (row: unknown) => {
+        db.inserts.push({ table, row });
+        return Promise.resolve({ error: null });
+      };
+      chain.update = (row: unknown) => {
+        db.updates.push({ table, row });
+        return chain;
+      };
+      return chain;
+    },
+  }),
+}));
+const mail = vi.hoisted(() => ({ send: vi.fn() }));
+vi.mock("@/lib/integrations/resend/client", () => ({
+  EMAIL_ON: true,
+  FROM: "hello@karmanprep.com",
+  resend: { emails: { send: mail.send } },
+}));
+vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
+vi.mock("./student", () => ({ loadStudentView: vi.fn() }));
+vi.mock("@anthropic-ai/sdk", () => ({ default: vi.fn() }));
+
+import { sendStatus } from "./status-server";
+
+const caller = {
+  clerkId: "t",
+  userId: "tutor-1",
+  role: "tutor" as const,
+  kind: "staff" as const,
+  first: "Dana",
+  name: "Dana Reyes",
+  email: "dana@example.com",
+  readOnly: false,
+  zone: "America/Chicago",
+};
+const booking = {
+  studentId: "student-1",
+  start: "2026-11-28T00:00:00Z",
+  end: "2026-11-28T01:00:00Z",
+  minutes: 60,
+};
+const status = {
+  subject: "Maya Status (11/27)",
+  text: "Session Duration\n\n...\n\nBuilding consistency in Probability remains the priority going forward.",
+};
+const tables = () => db.inserts.map((i) => i.table);
+
+beforeEach(() => {
+  db.inserts = [];
+  db.updates = [];
+  db.sent = false;
+  db.session = "sess-1";
+  db.status = "completed";
+  mail.send.mockReset().mockResolvedValue({ data: { id: "msg-1" }, error: null });
+});
+
+describe("sendStatus", () => {
+  it("always reaches the parent portal and the session's record", async () => {
+    const r = await sendStatus(caller, "b1", booking, status, ["portal"]);
+    expect(r).toEqual({ ok: true, sent: ["portal"] });
+    expect(tables()).toEqual(
+      expect.arrayContaining(["parent_session_notes", "tutor_notes", "status_email_log"])
+    );
+    expect(tables()).not.toContain("family_messages");
+    expect(mail.send).not.toHaveBeenCalled();
+    const recap = db.updates.find((u) => u.table === "bookings")!.row as Record<string, unknown>;
+    expect(recap.recap_email_sent).toBe(true);
+    expect((recap.status_draft as Record<string, string>).subjects_to_cover_next_session).toBe(
+      "Probability"
+    );
+  });
+
+  it("posts to each parent's Messages when chat is chosen", async () => {
+    const r = await sendStatus(caller, "b1", booking, status, ["portal", "chat"]);
+    expect(r).toEqual({ ok: true, sent: ["portal", "chat"] });
+    const chat = db.inserts.find((i) => i.table === "family_messages")!.row as Record<
+      string,
+      unknown
+    >[];
+    expect(chat[0]).toMatchObject({
+      parent_user_id: "p1",
+      author_role: "staff",
+      kind: "message",
+      session_ref: "b1",
+    });
+    expect(String(chat[0].body)).toMatch(/^Maya Status \(11\/27\)\n\nSession Duration/);
+  });
+
+  it("emails from Karman with the tutor's address to reply to", async () => {
+    const r = await sendStatus(caller, "b1", booking, status, ["portal", "email"]);
+    expect(r).toEqual({ ok: true, sent: ["portal", "email"] });
+    expect(mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["parent@example.com"],
+        subject: status.subject,
+        text: status.text,
+        replyTo: "dana@example.com",
+      })
+    );
+  });
+
+  it("refuses a cancelled or no-show session, which would make it payable", async () => {
+    for (const gone of ["cancelled", "no_show"]) {
+      db.status = gone;
+      expect(await sendStatus(caller, "b1", booking, status, ["portal"])).toEqual({
+        ok: false,
+        error: "This session didn't take place, so it has no status.",
+      });
+    }
+    expect(db.inserts).toHaveLength(0);
+    expect(db.updates).toHaveLength(0);
+  });
+
+  it("refuses a session with no pay record before writing anything", async () => {
+    db.session = null;
+    expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(false);
+    expect(db.inserts).toHaveLength(0);
+  });
+
+  it("marks the session's pay record pending once the status goes out", async () => {
+    await sendStatus(caller, "b1", booking, status, ["portal"]);
+    const pay = db.updates.find((u) => u.table === "sessions")!.row as Record<string, unknown>;
+    expect(pay).toMatchObject({ payout_status: "pending", recap_email_sent: true });
+  });
+
+  it("never sends a session's status twice", async () => {
+    db.sent = true;
+    expect(await sendStatus(caller, "b1", booking, status, ["portal", "email"])).toEqual({
+      ok: false,
+      error: "This session's status already went out.",
+    });
+    expect(db.inserts).toHaveLength(0);
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+});

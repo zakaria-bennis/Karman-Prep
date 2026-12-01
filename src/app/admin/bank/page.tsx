@@ -1,278 +1,257 @@
-// ============================================================
-// /admin/bank — read-only view of the question bank: counts by
-// domain and skill (core = difficulty 1 to 5, mastery = 6 and 7),
-// a search by id, id start or stem text, and the open flags for
-// the import team. Nothing on this page writes to the bank.
-// ============================================================
-
+// /admin/bank: the question bank against its target. Real practice questions in each of the eight
+// domains (a domain opens its skills, level by level), against 210 a skill and 30 a level (computed live from the bank; the
+// 2026-11-29 count is in prototypes/SKILL-COUNTS-2026-11-29.md). The review queue and the reports are
+// one tap away. Read only: nothing here writes to the bank.
+import type { Metadata } from "next";
 import Link from "next/link";
+import { searchBank } from "@/lib/admin/bank";
+import { adminPage } from "@/lib/admin/portal/guard";
 import {
-  WbPage,
-  WbPill,
-  WbSearch,
-  WbSection,
-  WbStats,
-  WbTable,
-  formatDate,
-  type WbColumn,
-} from "@/components/admin/workbench";
+  TARGET_LEVEL,
+  TARGET_SKILL,
+  loadReports,
+  loadSkillCounts,
+  shortfall,
+} from "@/lib/admin/portal/bank";
+import { skill72 } from "@/lib/skills/ids72";
+import SearchBox from "../_portal/SearchBox";
 import {
-  SEARCH_LIMIT,
-  difficultyBand,
-  domainLabel,
-  flagReasonLabel,
-  humanize,
-  listOpenFlags,
-  loadBankSummary,
-  planSearch,
-  publishTone,
-  searchBank,
-  shortId,
-  skillLabel,
-  type DomainCount,
-  type ImportFlag,
-  type SearchHit,
-  type SkillCount,
-} from "@/lib/admin/bank";
+  Chip,
+  Empty,
+  Facts,
+  Figure,
+  Figures,
+  Meter,
+  Pane,
+  Row,
+  Rows,
+  Sub,
+  outOf,
+  show,
+  ui,
+} from "../_portal/ui";
+import t from "./bank.module.css";
 
+export const metadata: Metadata = { title: "Questions | Karman admin" };
 export const dynamic = "force-dynamic";
 
-const TOOLS = [
-  { href: "/admin/questions/dashboard", label: "Dashboard" },
-  { href: "/admin/questions/review", label: "Review" },
-  { href: "/admin/questions/preview", label: "Preview" },
-  { href: "/admin/questions/import", label: "Import" },
-  { href: "/admin/curriculum", label: "Curriculum" },
-];
+const SECTIONS = [
+  ["all", "Both"],
+  ["math", "Math"],
+  ["rw", "Reading and Writing"],
+] as const;
 
-const n = (value: number) => value.toLocaleString("en-US");
-
-function Difficulty({ level }: { level: number | null }) {
-  const band = difficultyBand(level);
-  if (level === null) return <span>—</span>;
-  return (
-    <span>
-      {level}{" "}
-      <WbPill tone={band === "mastery" ? "info" : "neutral"}>
-        {band === "mastery" ? "Mastery" : band === "core" ? "Core" : "Unrated"}
-      </WbPill>
-    </span>
-  );
-}
-
-const domainColumns: WbColumn<DomainCount>[] = [
-  { key: "domain", label: "Domain", cell: (row) => row.label },
-  { key: "core", label: "Core", numeric: true, cell: (row) => n(row.core) },
-  { key: "mastery", label: "Mastery", numeric: true, cell: (row) => n(row.mastery) },
-  {
-    key: "total",
-    label: "Total",
-    numeric: true,
-    cell: (row) => n(row.core + row.mastery + row.unrated),
-  },
-];
-
-const skillColumns: WbColumn<SkillCount>[] = [
-  { key: "skill", label: "Skill", cell: (row) => row.label },
-  { key: "domain", label: "Domain", cell: (row) => row.domainLabel },
-  { key: "core", label: "Core", numeric: true, cell: (row) => n(row.core) },
-  { key: "mastery", label: "Mastery", numeric: true, cell: (row) => n(row.mastery) },
-  {
-    key: "total",
-    label: "Total",
-    numeric: true,
-    cell: (row) => n(row.core + row.mastery + row.unrated),
-  },
-];
-
-const hitColumns: WbColumn<SearchHit>[] = [
-  {
-    key: "id",
-    label: "Question",
-    cell: (row) => <Link href={`/admin/bank/${row.id}`}>{shortId(row.id)}</Link>,
-  },
-  { key: "stem", label: "Stem", cell: (row) => row.stem || "No stem text" },
-  { key: "skill", label: "Skill", cell: (row) => skillLabel(row.skillId) },
-  { key: "domain", label: "Domain", cell: (row) => domainLabel(row.domain) },
-  { key: "level", label: "Difficulty", cell: (row) => <Difficulty level={row.level} /> },
-  {
-    key: "status",
-    label: "Status",
-    cell: (row) =>
-      row.archived ? (
-        <WbPill tone="neutral">Archived</WbPill>
-      ) : (
-        <WbPill tone={publishTone(row.publishStatus)}>
-          {row.publishStatus ? humanize(row.publishStatus) : "No status"}
-        </WbPill>
-      ),
-  },
-];
-
-const flagColumns: WbColumn<ImportFlag>[] = [
-  {
-    key: "question",
-    label: "Question",
-    cell: (row) => <Link href={`/admin/bank/${row.questionId}`}>{shortId(row.questionId)}</Link>,
-  },
-  { key: "reason", label: "Reason", cell: (row) => flagReasonLabel(row.reason) },
-  {
-    key: "note",
-    label: "Note",
-    cell: (row) =>
-      !row.note ? "No note" : row.note.length > 160 ? `${row.note.slice(0, 159)}…` : row.note,
-  },
-  { key: "created", label: "Flagged", cell: (row) => formatDate(row.createdAt) },
-];
-
-export default async function QuestionBankPage({
+export default async function BankPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
-  const q = (Array.isArray(params.q) ? params.q[0] : params.q)?.trim() ?? "";
-  const plan = planSearch(q);
-  const canSearch = Boolean(plan.id || plan.range || plan.text);
-
-  let loaded;
-  try {
-    const [summary, open, search] = await Promise.all([
-      loadBankSummary(),
-      listOpenFlags(),
-      canSearch ? searchBank(q) : Promise.resolve(null),
-    ]);
-    loaded = { summary, open, search };
-  } catch (err) {
-    console.error("[admin/bank]", err);
-    loaded = null;
-  }
-
-  const tools = (
-    <p className="wb-note">
-      Other question tools:{" "}
-      {TOOLS.map((tool, i) => (
-        <span key={tool.href}>
-          {i > 0 && ", "}
-          <Link href={tool.href}>{tool.label}</Link>
-        </span>
-      ))}
-      .
-    </p>
-  );
-
-  if (!loaded) {
-    return (
-      <WbPage title="Question bank" summary="Read-only. Flags go to the import team.">
-        <p role="alert" className="wb-alert">
-          The question bank could not be loaded. Reload the page to try again.
-        </p>
-        {tools}
-      </WbPage>
-    );
-  }
-
-  const { summary, open, search } = loaded;
+  await adminPage();
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const section =
+    typeof sp.section === "string" && ["math", "rw"].includes(sp.section) ? sp.section : "all";
+  const [counts, reports, search] = await Promise.all([
+    loadSkillCounts(),
+    loadReports(),
+    q ? searchBank(q).catch(() => ({ hits: [], more: false })) : Promise.resolve(null),
+  ]);
+  const practice = counts.reduce((n, c) => n + c.practice, 0);
+  const exams = counts.reduce((n, c) => n + c.exams, 0);
+  const atTarget = counts.filter((c) => c.practice >= TARGET_SKILL).length;
+  const under100 = counts.filter((c) => c.practice < 100).length;
+  const allLevels = counts.filter((c) => c.levels.every((n) => n >= TARGET_LEVEL)).length;
+  const generated = counts.reduce((n, c) => n + c.generated, 0);
+  const reviewed = counts.reduce((n, c) => n + c.reviewed, 0);
+  const needed = counts.reduce((n, c) => n + shortfall(c), 0);
+  const shown = counts
+    .filter(
+      (c) => section === "all" || (section === "math" ? c.section === "Math" : c.section !== "Math")
+    )
+    .sort((a, b) => a.practice - b.practice);
+  // the eight domains, each a line with its bar toward 210 a skill; a domain opens its skills
+  const domains = [...new Set(shown.map((c) => c.domain))]
+    .map((name) => {
+      const skills = shown.filter((c) => c.domain === name);
+      return {
+        name,
+        skills,
+        practice: skills.reduce((n, c) => n + c.practice, 0),
+        target: skills.length * TARGET_SKILL,
+      };
+    })
+    .sort((a, b) => a.practice / a.target - b.practice / b.target);
 
   return (
-    <WbPage title="Question bank" summary="Read-only. Flags go to the import team.">
-      {tools}
-      <WbStats
-        items={[
-          { label: "Questions (not archived)", value: n(summary.total) },
-          { label: "Core, difficulty 1 to 5", value: n(summary.core) },
-          { label: "Mastery, difficulty 6 and 7", value: n(summary.mastery) },
-          { label: "No skill tag", value: n(summary.untagged) },
-          { label: "Archived", value: n(summary.archived) },
-          { label: "Open flags", value: n(open.total) },
-        ]}
-      />
-      {summary.partial && (
-        <p role="alert" className="wb-alert">
-          Some rows did not load, so these counts may be low. Reload the page to try again.
-        </p>
-      )}
-      {summary.unrated > 0 && (
-        <p className="wb-note">
-          {n(summary.unrated)} questions have no difficulty from 1 to 7. They count in the totals
-          only.
-        </p>
-      )}
+    <div className={ui.stack}>
+      <Pane
+        title="The bank"
+        action={
+          <Link className={ui.btn} data-kind="main" href="/admin/bank/review">
+            Review generated
+          </Link>
+        }
+      >
+        <Figures n={4}>
+          <Figure
+            label="For practice"
+            value={show(practice)}
+            note={`${show(exams)} held for exams`}
+          />
+          <Figure
+            label="Skills at 210"
+            value={outOf(atTarget, 72)}
+            note={`${allLevels} with 30 at every level`}
+            tone={atTarget === 72 ? "good" : undefined}
+          />
+          <Figure label="Still needed" value={show(needed)} note="To reach 30 at every level" />
+          <Figure
+            label="Under 100"
+            value={show(under100)}
+            note="Skills"
+            tone={under100 ? "warn" : "good"}
+          />
+        </Figures>
+        <Facts
+          items={[
+            {
+              label: "Generated",
+              value: `${show(generated)}, ${show(reviewed)} read`,
+              href: "/admin/bank/review",
+            },
+            {
+              label: "Reported",
+              value: reports.length ? (
+                <Chip tone="warn">{show(reports.length)}</Chip>
+              ) : (
+                show(reports.length)
+              ),
+              href: "/admin/bank/reports",
+            },
+          ]}
+        />
+      </Pane>
 
-      <WbSearch
-        label="Search questions"
-        placeholder="Id, start of an id, or words from the stem"
-        value={q}
-        action="/admin/bank"
-      />
-
-      {q && (
-        <WbSection title="Search results">
-          {!canSearch ? (
-            <p className="wb-note">Type at least 2 characters to search.</p>
+      <Pane title="Find a question">
+        <SearchBox placeholder="Words from the question, or its id" label="Search questions" />
+        {search &&
+          (search.hits.length === 0 ? (
+            <Empty title="No question matches">
+              Try fewer words, or the first characters of its id.
+            </Empty>
           ) : (
-            <>
-              <WbTable
-                caption={`Questions matching ${q}`}
-                columns={hitColumns}
-                rows={search?.hits ?? []}
-                rowKey={(row) => row.id}
-                empty={
-                  <>
-                    <b>No questions match &ldquo;{q}&rdquo;.</b>
-                    <span>Try a shorter id or fewer words.</span>
-                  </>
-                }
-              />
-              {search?.more && (
-                <p className="wb-note">
-                  Showing the first {SEARCH_LIMIT}. Add more words or id characters to narrow it.
-                </p>
-              )}
-            </>
-          )}
-        </WbSection>
-      )}
+            <Rows label="Questions found">
+              {search.hits.map((h) => (
+                <Row
+                  key={h.id}
+                  href={`/admin/bank/${h.id}`}
+                  title={h.stem || "No text"}
+                  detail={[
+                    h.skillId ? (skill72(h.skillId)?.name ?? h.skillId) : null,
+                    h.level ? `Level ${h.level}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  end={h.archived ? <Chip>Archived</Chip> : undefined}
+                />
+              ))}
+            </Rows>
+          ))}
+      </Pane>
 
-      <WbSection title="Open flags">
-        <WbTable
-          caption="Open flags for the import team"
-          columns={flagColumns}
-          rows={open.flags}
-          rowKey={(row) => row.id}
-          empty={
-            <>
-              <b>No open flags.</b>
-              <span>Flag a question from its page and it shows up here.</span>
-            </>
-          }
-        />
-        {open.total > open.flags.length && (
-          <p className="wb-note">
-            Showing the newest {open.flags.length} of {n(open.total)}.
-          </p>
-        )}
-      </WbSection>
-
-      <WbSection title="By domain">
-        <WbTable
-          caption="Questions by domain"
-          columns={domainColumns}
-          rows={summary.domains}
-          rowKey={(row) => row.id ?? "none"}
-          empty={<b>No questions yet.</b>}
-        />
-      </WbSection>
-
-      <WbSection title="By skill">
-        <WbTable
-          caption="Questions by skill"
-          columns={skillColumns}
-          rows={summary.skills}
-          rowKey={(row) => row.id ?? "none"}
-          empty={<b>No questions yet.</b>}
-        />
-      </WbSection>
-    </WbPage>
+      <Pane
+        title="Domains"
+        action={
+          <nav className={ui.seg} aria-label="Section">
+            {SECTIONS.map(([k, label]) => (
+              <Link
+                key={k}
+                href={k === "all" ? "/admin/bank" : `/admin/bank?section=${k}`}
+                aria-current={section === k ? "page" : undefined}
+                scroll={false}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        }
+      >
+        <p className={ui.note}>
+          Fewest first. Open a domain for its skills; a level is in full ink once it has{" "}
+          {TARGET_LEVEL}.
+        </p>
+        {domains.map((d) => (
+          <Sub
+            key={d.name}
+            domain
+            summary={
+              <>
+                <b>{d.name}</b>
+                <Meter
+                  value={d.practice / d.target}
+                  label={`${outOf(d.practice, d.target)} practice questions`}
+                />
+              </>
+            }
+            end={outOf(d.practice, d.target)}
+          >
+            <div className={ui.tableWrap}>
+              <table className={`${ui.table} ${t.levels}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">Skill</th>
+                    <th scope="col" data-num>
+                      Practice
+                    </th>
+                    {[1, 2, 3, 4, 5, 6, 7].map((l) => (
+                      <th key={l} scope="col" data-num>
+                        L{l}
+                      </th>
+                    ))}
+                    <th scope="col" data-num>
+                      Exams
+                    </th>
+                    <th scope="col" data-num>
+                      Generated
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.skills.map((c) => (
+                    <tr key={c.id}>
+                      <th scope="row">
+                        <span className={t.skill}>{c.name}</span>
+                        <Meter
+                          value={c.practice / TARGET_SKILL}
+                          label={outOf(c.practice, TARGET_SKILL)}
+                        />
+                      </th>
+                      <td data-num>
+                        <b>{c.practice}</b>
+                      </td>
+                      {c.levels.map((n, i) => (
+                        <td key={i} data-num data-short={n < TARGET_LEVEL || undefined}>
+                          {n}
+                        </td>
+                      ))}
+                      <td data-num>{c.exams}</td>
+                      <td data-num>
+                        {c.generated ? (
+                          <Link className={ui.link} href={`/admin/bank/review?skill=${c.id}`}>
+                            {c.generated.toLocaleString("en-US")}
+                          </Link>
+                        ) : (
+                          0
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Sub>
+        ))}
+      </Pane>
+    </div>
   );
 }

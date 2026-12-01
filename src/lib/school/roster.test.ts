@@ -1,0 +1,129 @@
+// The school's numbers read every row, past Supabase's 1,000-row stop: the seat count sent to Stripe,
+// the seats per class and the finished homework. A failed seat read throws, never counts as 0.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+type Row = Record<string, unknown>;
+const tables: Record<string, Row[]> = {};
+const failing = new Set<string>();
+/** Like Supabase: a read without a range stops at 1,000 rows, with no error. */
+function query(table: string) {
+  let rows = [...(tables[table] ?? [])];
+  let range: [number, number] | null = null;
+  const q: Record<string, unknown> = {};
+  q.select = () => q;
+  q.eq = (c: string, v: unknown) => {
+    rows = rows.filter((r) => r[c] === v);
+    return q;
+  };
+  q.in = (c: string, vs: unknown[]) => {
+    rows = rows.filter((r) => vs.includes(r[c]));
+    return q;
+  };
+  q.is = (c: string, v: unknown) => {
+    rows = rows.filter((r) => (r[c] ?? null) === v);
+    return q;
+  };
+  q.not = (c: string, _op: string, v: unknown) => {
+    rows = rows.filter((r) => (r[c] ?? null) !== v);
+    return q;
+  };
+  for (const m of ["gte", "order", "limit"]) q[m] = () => q;
+  q.range = (from: number, to: number) => {
+    range = [from, to];
+    return q;
+  };
+  q.then = (ok: (v: unknown) => unknown) =>
+    Promise.resolve(
+      failing.has(table)
+        ? { data: null, error: new Error(`${table} down`) }
+        : { data: range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, 1000), error: null }
+    ).then(ok);
+  return q;
+}
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query }) }));
+vi.mock("@/lib/progress-glance/server", async (actual) => ({
+  ...(await actual<typeof import("@/lib/progress-glance/server")>()),
+  loadPracticeActivity: vi.fn(async () => new Map()),
+}));
+// how many finished pieces reached the homework check, by assignment
+vi.mock("./homework", async (actual) => ({
+  ...(await actual<typeof import("./homework")>()),
+  completionFor: vi.fn((_a: unknown, finished: unknown[]) => String(finished.length)),
+}));
+
+const { loadClasses, schoolStudentCount, seatCounts } = await import("./roster");
+
+const seat = (i: number, student: string, cls = "c1") => ({
+  id: `seat-${i}`,
+  school_id: "s1",
+  class_id: cls,
+  student_user_id: student,
+  removed_at: null,
+});
+
+beforeEach(() => {
+  for (const k of Object.keys(tables)) delete tables[k];
+  failing.clear();
+});
+
+describe("the seat count sent to Stripe", () => {
+  it("counts every distinct seated student past 1,000 seats", async () => {
+    // 1,500 seats: 1,200 students, 300 of them in a second class too
+    tables.school_seats = [
+      ...Array.from({ length: 1200 }, (_, i) => seat(i, `u${i}`)),
+      ...Array.from({ length: 300 }, (_, i) => seat(1200 + i, `u${i}`, "c2")),
+    ];
+    expect(await schoolStudentCount("s1")).toBe(1200);
+    const perClass = await seatCounts("s1");
+    expect(perClass.get("c1")).toBe(1200);
+    expect(perClass.get("c2")).toBe(300);
+  });
+
+  it("throws when the seats cannot be read, so the sync is skipped", async () => {
+    failing.add("school_seats");
+    await expect(schoolStudentCount("s1")).rejects.toThrow("school_seats down");
+  });
+});
+
+describe("finished homework", () => {
+  it("sees every finished practice of the class, past 1,000", async () => {
+    tables.school_seats = [
+      {
+        ...seat(1, "u1"),
+        joined_at: "2026-11-01T00:00:00Z",
+        student: { id: "u1", clerk_id: "k1", first_name: "A", last_name: "B", email: null },
+      },
+    ];
+    tables.school_assignments = [
+      {
+        id: "a1",
+        class_id: "c1",
+        kind: "skill_practice",
+        target_id: "m-linear-functions",
+        title: "Linear functions",
+        due_on: "2026-12-10",
+        created_at: "2026-11-01T00:00:00Z",
+        cancelled_at: null,
+      },
+    ];
+    tables.catalog_practice_sessions = Array.from({ length: 1500 }, (_, i) => ({
+      id: `p${i}`,
+      student_id: "k1",
+      skill_id: "m-linear-functions",
+      completed_at: "2026-11-05T00:00:00Z",
+    }));
+    failing.add("school_nudges"); // the nudges table may not be installed yet
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    const read = await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"));
+    expect(read.classes[0].students[0].done.a1).toBe("1500");
+  });
+});

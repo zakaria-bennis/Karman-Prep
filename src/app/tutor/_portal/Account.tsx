@@ -1,0 +1,209 @@
+"use client";
+
+// Account: light or dark, and for a Karman tutor the things set up once: the booking calendar
+// students book from (Cal.com), where pay goes (Stripe), and their own Zoom, email and notetaker
+// (AccountLinks.tsx). On a phone this is the profile picture
+// at the end of the bar, so Pay is reached from here too.
+import { useEffect, useState } from "react";
+import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
+import { Pill } from "@/components/portal-kit/kit";
+import { Chev, Head, Seg } from "./Bits";
+import { actionAccount, type AccountState } from "./actions";
+import { AccountLinks } from "./AccountLinks";
+import { pickCalEventTypeAction } from "./booking-actions";
+import { actionGetExpressDashboardLink, actionStartOnboarding } from "./payment-actions";
+import type { Go } from "./go";
+import { Face, useTutor } from "./tutorData";
+import t from "./tutor.module.css";
+
+export default function Account({
+  dark,
+  onDark,
+  onGo,
+}: {
+  dark: boolean;
+  onDark: (dark: boolean) => void;
+  onGo: Go;
+}) {
+  const data = useTutor();
+  const { signOut, leaving } = useSignOut();
+  const [acct, setAcct] = useState<AccountState | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const staff = data.kind === "staff";
+  const [tab, setTab] = useState<"you" | "links">("you");
+  // back from linking Zoom or an email account: open on the links
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("linked")) setTab("links");
+  }, []);
+  useEffect(() => {
+    if (!staff) return;
+    actionAccount().then(
+      (r) => r.ok && setAcct(r.value),
+      () => undefined
+    );
+  }, [staff]);
+
+  const open = async (key: string, job: () => Promise<{ url: string }>) => {
+    setBusy(key);
+    setError(null);
+    try {
+      window.location.assign((await job()).url);
+    } catch {
+      setError("Stripe didn't open. Try again in a moment.");
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className={t.page}>
+      <Head title="Account" />
+      {staff && (
+        <Seg
+          label="Show"
+          options={[
+            { id: "you", name: "You" },
+            { id: "links", name: "Zoom, email and notes" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      )}
+      {tab === "you" && (
+        <div className={t.split}>
+          <section className={t.glass} aria-label="You">
+            <div className={t.row}>
+              <Face name={data.first} size={44} />
+              <span className={t.rowText}>
+                <b>{data.name}</b>
+                <span>{staff ? "Karman tutor" : "Tutor plan"}</span>
+              </span>
+            </div>
+            <div className={t.row} style={{ justifyContent: "space-between" }}>
+              <b>Look</b>
+              <Seg
+                label="Look"
+                value={dark ? "dark" : "light"}
+                onChange={(v) => onDark(v === "dark")}
+                options={[
+                  { id: "light", name: "Light" },
+                  { id: "dark", name: "Dark" },
+                ]}
+              />
+            </div>
+            {staff && (
+              <button type="button" className={t.row} onClick={() => onGo({ page: "pay" })}>
+                <span className={t.rowText}>
+                  <b>Pay</b>
+                </span>
+                <Chev />
+              </button>
+            )}
+          </section>
+          {staff && (
+            <section className={t.glass} aria-labelledby="booking">
+              <h2 id="booking">Booking calendar</h2>
+              {!acct ? (
+                <div className={t.skeleton} style={{ height: 48 }} />
+              ) : !acct.cal.connected ? (
+                <>
+                  <p className={t.mute} style={{ padding: "0 4px" }}>
+                    Students book the times open on your Cal.com calendar.
+                  </p>
+                  <a className={t.go} href="/api/cal/oauth/start">
+                    Connect Cal.com
+                  </a>
+                </>
+              ) : acct.cal.types.length > 0 ? (
+                <>
+                  <p className={t.mute} style={{ padding: "0 4px" }}>
+                    Which event is the Karman session?
+                  </p>
+                  {acct.cal.types.map((e) => (
+                    <button
+                      key={e.id}
+                      type="button"
+                      className={t.pick}
+                      disabled={busy !== null}
+                      onClick={async () => {
+                        setBusy("cal");
+                        await pickCalEventTypeAction({ eventTypeId: e.id }).catch(() =>
+                          setError("That didn't save. Try again.")
+                        );
+                        setBusy(null);
+                        const r = await actionAccount();
+                        if (r.ok) setAcct(r.value);
+                      }}
+                    >
+                      <span className={t.rowText}>
+                        <b>{e.title}</b>
+                      </span>
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <div className={t.row}>
+                  <span className={t.rowText}>
+                    <b>Connected</b>
+                    <span>{acct.cal.title ?? "Cal.com"}</span>
+                  </span>
+                  <Pill tone="good">Open for booking</Pill>
+                </div>
+              )}
+            </section>
+          )}
+          {staff && (
+            <section className={t.glass} aria-labelledby="payouts">
+              <h2 id="payouts">Payouts</h2>
+              {!acct ? (
+                <div className={t.skeleton} style={{ height: 48 }} />
+              ) : acct.payouts.enabled ? (
+                <button
+                  type="button"
+                  className={t.soft}
+                  disabled={busy !== null}
+                  onClick={() => open("dash", actionGetExpressDashboardLink)}
+                >
+                  {busy === "dash" ? "Opening" : "Open Stripe"}
+                </button>
+              ) : (
+                <>
+                  <p className={t.mute} style={{ padding: "0 4px" }}>
+                    Pay goes to your bank through Stripe.
+                  </p>
+                  <button
+                    type="button"
+                    className={t.go}
+                    disabled={busy !== null || data.readOnly}
+                    onClick={() => open("start", actionStartOnboarding)}
+                  >
+                    {busy === "start"
+                      ? "Opening"
+                      : acct.payouts.account
+                        ? "Finish setup"
+                        : "Set up payouts"}
+                  </button>
+                </>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+      {tab === "links" && <AccountLinks />}
+      {error && (
+        <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
+          {error}
+        </p>
+      )}
+      <button
+        type="button"
+        className={t.soft}
+        disabled={leaving}
+        onClick={signOut}
+        style={{ justifySelf: "start" }}
+      >
+        {leaving ? "Signing out" : "Sign out"}
+      </button>
+    </div>
+  );
+}

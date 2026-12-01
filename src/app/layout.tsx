@@ -19,6 +19,7 @@ import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import ReplayConsentBanner from "@/components/consent/ReplayConsentBanner";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import { IMPERSONATE_COOKIE, IMPERSONATE_USER_COOKIE } from "@/lib/supabase/queries/admin";
+import { viewAsFor } from "@/lib/auth/real-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveConsentState } from "@/lib/consent/server";
 import "./globals.css";
@@ -148,8 +149,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // a banner site-wide so the admin can always exit impersonation,
   // even from inside a portal they don't normally control.
   const cookieStore = await cookies();
-  const impersonatedRole = cookieStore.get(IMPERSONATE_COOKIE)?.value ?? null;
-  const impersonatedUserId = cookieStore.get(IMPERSONATE_USER_COOKIE)?.value ?? null;
+  // the cookies count only for a real admin (they can be set by hand)
+  const { role: impersonatedRole, userId: impersonatedUserId } = await viewAsFor({
+    role: cookieStore.get(IMPERSONATE_COOKIE)?.value ?? null,
+    userId: cookieStore.get(IMPERSONATE_USER_COOKIE)?.value ?? null,
+  });
   const consentState = await resolveConsentState();
 
   let impersonatedUserName: string | null = null;

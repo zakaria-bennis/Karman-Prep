@@ -1,0 +1,640 @@
+/*
+ * The admin portal's own pieces, on the student portal's glass (shell.module.css sets --glass, --frost,
+ * --lift, --ink, --lens, --hover). Every figure (bar, bars by day, big number, pill, panel, empty
+ * state) is the shared kit's (src/components/portal-kit); what is here is the page frame, rows,
+ * buttons, fields, tables, folds, sheets and the one line chart. Meaning is carried by a pill, a
+ * number's color or a bar, never by a tinted card or a colored edge (founder, 2026-11-28).
+ */
+.admin {
+  --pad: 12px;
+  --r-piece: 16px;
+  --r-in: 10px;
+  --row: 48px;
+  --good-ink: #1d6b48;
+  --bad-ink: #a5321f;
+  --bad-tint: rgb(200 85 61 / 0.16);
+  --soft: color-mix(in srgb, var(--ink) 66%, transparent);
+  --faint: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+:global([data-kp-mode="dark"]) .admin {
+  --good-ink: #8fe6c3;
+  --bad-ink: #ffa08f;
+  --bad-tint: rgb(255 120 100 / 0.14);
+}
+
+.admin ::selection {
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+
+.admin h2,
+.admin h3,
+.admin p,
+.admin ul,
+.admin ol,
+.admin dl,
+.admin dd {
+  margin: 0;
+}
+
+.admin ul,
+.admin ol {
+  padding: 0;
+  list-style: none;
+}
+
+.admin a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin input,
+.admin select,
+.admin textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- layout: one column on a phone, two equal columns on desktop, rows of equal height ---- */
+.page {
+  min-width: 0;
+}
+
+.stack {
+  display: grid;
+  gap: var(--pad);
+  align-content: start;
+  min-width: 0;
+}
+
+.cols {
+  display: grid;
+  gap: var(--pad);
+  min-width: 0;
+}
+
+.cols > * {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cols > .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* up to three short lists side by side inside one pane; stacked on a phone */
+.trio {
+  display: grid;
+  gap: var(--pad);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .trio {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: calc(var(--pad) * 2);
+  }
+}
+
+/* a pane with an id (a place a link lands on) */
+.anchor {
+  display: grid;
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+
+/* the older tools sit on one sheet of glass, in their own look */
+.workshop.workshop {
+  min-width: 0;
+  padding: calc(var(--pad) * 1.5);
+}
+
+.link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 4px;
+  transition: color 0.2s var(--out);
+}
+
+.link:hover {
+  color: var(--ink);
+}
+
+.note {
+  font-size: 14px;
+  color: var(--soft);
+  line-height: 1.45;
+}
+
+/* a small heading over a list inside a pane */
+.sub3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+/* ---- the kit's figures, placed: four across falls to two on a phone; a figure that links ---- */
+@media (max-width: 699px) {
+  .figs > * {
+    --n: 2 !important;
+  }
+}
+
+.figNote {
+  display: block;
+}
+
+.figLink {
+  display: block;
+  margin: -8px;
+  padding: 8px;
+  border-radius: var(--r-in);
+  transition: background 0.18s var(--out);
+}
+
+.figLink:hover {
+  background: var(--hover);
+}
+
+/* ---- a piece folded shut until asked for: its name, a chevron, and what it holds ---- */
+.fold.fold {
+  min-width: 0;
+  padding: 0 calc(var(--pad) + 4px);
+}
+
+.fold > summary,
+.sub > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold > summary {
+  min-height: 56px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.fold > summary > span,
+.sub > summary > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.fold > summary small {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.fold > summary::-webkit-details-marker,
+.sub > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary svg,
+.sub > summary svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.28s var(--out);
+}
+
+.fold[open] > summary svg,
+.sub[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.foldBody {
+  display: grid;
+  gap: var(--pad);
+  min-width: 0;
+  padding-bottom: 16px;
+}
+
+/* a fold inside a pane: a quiet line that opens the rest of a list */
+.sub > summary {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.sub > summary b {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sub > summary small {
+  flex: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub > summary:hover {
+  color: var(--ink);
+}
+
+/* a domain on the Questions page: its name, its bar toward the target, its count */
+.domain > summary > span {
+  display: grid;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold > summary svg,
+  .sub > summary svg {
+    transition: none;
+  }
+}
+
+/* ---- rows ---- */
+.rows {
+  display: grid;
+  gap: 2px;
+  margin: 0 calc(var(--pad) * -0.5);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row);
+  padding: 8px calc(var(--pad) * 0.5 + 4px);
+  border-radius: var(--r-in);
+  transition: background 0.18s var(--out);
+}
+
+a.row:hover,
+button.row:hover {
+  background: var(--hover);
+}
+
+button.row {
+  width: 100%;
+  text-align: left;
+}
+
+.rowMain {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.rowMain b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* a row's note wraps to a second line rather than losing its end */
+.rowMain small {
+  font-size: 13px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.rowEnd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.avatar[data-role="parent"] {
+  background: rgb(79 127 196 / 0.22);
+}
+.avatar[data-role="tutor"] {
+  background: rgb(42 157 154 / 0.22);
+}
+.avatar[data-role="admin"] {
+  background: rgb(227 162 26 / 0.2);
+}
+
+/* ---- pills side by side ---- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- buttons: the kit's shape (44 tall, corner 22, 16/600). One main action a screen, the rest
+   quiet. The class is doubled because the shell resets every button inside it. ---- */
+.btn.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font: 600 16px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--out),
+    filter 0.2s var(--out),
+    background 0.2s var(--out),
+    opacity 0.2s;
+}
+
+.btn.btn:hover {
+  background: var(--hover);
+}
+
+.btn.btn:active {
+  transform: scale(0.96);
+}
+
+.btn.btn[data-kind="main"] {
+  background: var(--go);
+  box-shadow: none;
+  color: var(--on-go);
+}
+
+.btn.btn[data-kind="main"]:hover {
+  filter: brightness(1.08);
+}
+
+.btn.btn[data-kind="danger"] {
+  background: var(--bad-tint);
+  box-shadow: none;
+  color: var(--bad-ink);
+}
+
+.btn.btn[data-kind="small"] {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.btn.btn:disabled,
+.btn.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--p2);
+  outline-offset: 3px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- segmented choice (tabs, filters): glass on glass for the chosen one ---- */
+/* the choices wrap to a second line on a narrow screen rather than hiding past the edge */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--hover);
+}
+
+.seg::-webkit-scrollbar {
+  display: none;
+}
+
+.seg > * {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.2s var(--out);
+}
+
+.seg > [aria-current="page"],
+.seg > [aria-pressed="true"],
+.seg > [aria-selected="true"] {
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+}
+
+.seg small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* ---- tables: column heads; on a phone each row becomes a small stack ---- */
+.tableWrap {
+  overflow-x: auto;
+  margin: 0 calc(var(--pad) * -0.5);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+.table th {
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--soft);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 9px 8px;
+  border-top: 1px solid var(--faint);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tr:hover td {
+  background: var(--hover);
+}
+
+.table td[data-num],
+.table th[data-num] {
+  text-align: right;
+}
+
+/* ---- fields ---- */
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > span {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--soft);
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  font-size: 16px;
+  outline: none;
+  transition: box-shadow 0.2s var(--out);
+}
+
+.textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--soft);
+}
+
+.select option {
+  color: #1d1a22;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search svg {
+  position: absolute;
+  left: 14px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.search .input {
+  padding-left: 42px;
+}
+
+.error {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bad-ink);
+}
+
+/* ---- a person's page ---- */
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.who .avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+}
+
+.who.who h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.whoMain {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* quiet facts: a small name over its value */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px 16px;
+}
+
+.facts dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.facts dd {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.facts dd a {
+  font-size: inherit;
+  color: inherit;
+}

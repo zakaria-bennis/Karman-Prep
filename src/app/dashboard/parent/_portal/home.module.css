@@ -1,0 +1,183 @@
+/*
+ * Home: four even modules, two by two from a tablet up, one column on a phone. The figures are the
+ * portals' shared kit (src/components/portal-kit); this file only lays them out. Meaning is carried
+ * by a pill, a mark or the bar's own color, on plain glass (never a tinted card or an edge).
+ */
+.modules {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+@media (min-width: 720px) {
+  .modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* a module's name with its state beside it */
+.titled {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.change {
+  font: 700 16px/1 var(--font-sans);
+  letter-spacing: 0;
+}
+
+.change[data-tone="good"] {
+  color: var(--tone-good);
+}
+
+.change[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.foot {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* what needs the parent: a mark and a few words, the words in ink */
+.alerts {
+  display: grid;
+  gap: 6px;
+}
+
+.alerts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* the guarantee, in one line under the score: what it needs, and the way in */
+.promiseLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 13px/1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.promiseLine > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.promiseLine svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+.promiseLine:hover svg {
+  transform: translateX(3px);
+}
+
+/* the tutor's module: the next session's photo, then the latest note */
+.module > .next {
+  flex: none;
+  min-height: 132px;
+}
+
+.note2 p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* ---- the state mark ---- */
+.stateMark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stateMark[data-tone="good"] {
+  color: var(--tone-good);
+}
+
+.stateMark[data-tone="warn"] {
+  color: var(--tone-warn);
+}
+
+.stateMark[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.stateMark[data-tone="calm"] {
+  color: var(--soft);
+}
+
+.stateMark circle {
+  fill: currentColor;
+  fill-opacity: 0.18;
+  stroke: none;
+}
+
+/* ---- the road from start to target: the shared bar over its two ends ---- */
+.road {
+  display: grid;
+  gap: 8px;
+}
+
+.roadEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.roadEnds b {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the Library's ring beside its key ---- */
+.skillRing {
+  margin-block: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promiseLine svg {
+    transition: none;
+  }
+}

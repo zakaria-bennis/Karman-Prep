@@ -28,6 +28,7 @@ import {
   selectQualityDashboardData,
   type QualityDashboardData,
 } from "@/lib/supabase/queries/quiz/findings";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Quality Dashboard | Karman" };
 
@@ -48,6 +49,7 @@ type DomainRow = QualityDashboardData["by_domain"][number];
 const CELL = { minWidth: 0, overflowWrap: "anywhere" } as const;
 
 export default async function QualityDashboardPage() {
+  await adminPage();
   const data = await selectQualityDashboardData();
 
   const cleanPct =

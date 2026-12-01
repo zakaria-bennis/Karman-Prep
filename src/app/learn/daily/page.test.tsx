@@ -10,8 +10,8 @@ vi.mock("@/components/learn/LiveLearning", () => ({
   default: () => <div>Unscheduled live learning</div>,
 }));
 vi.mock("@/components/vocabulary/DailyWordLab", () => ({ default: () => <div>Word puzzle</div> }));
-vi.mock("@/components/vocabulary/WordPartFlashcards", () => ({
-  default: () => <div>Word part cards</div>,
+vi.mock("@/components/vocabulary/Flashcards", () => ({
+  default: () => <div>Flashcards</div>,
 }));
 import Page from "./page";
 beforeEach(() => {
@@ -30,7 +30,7 @@ it("loads both daily slots using one day and mounts the committed features", asy
   for (const text of [
     "Daily question slots",
     "Word puzzle",
-    "Word part cards",
+    "Flashcards",
     "Unscheduled live learning",
   ])
     expect(screen.getByText(text)).toBeInTheDocument();

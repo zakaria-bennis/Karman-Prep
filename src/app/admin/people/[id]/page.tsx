@@ -1,0 +1,463 @@
+// /admin/people/[id]: one person in five modules. Who they are (with the main action), Progress with
+// the guarantee, Money (plan and payments), Work (homework, class, sessions), and a folded More
+// (family, students, notes, and the rare actions).
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { fetchHomeworkForStudent } from "@/lib/admin/students";
+import { adminPage } from "@/lib/admin/portal/guard";
+import { loadPerson, openClasses, roleWord } from "@/lib/admin/portal/people";
+import { PLAN_LABEL } from "@/lib/admin/plans";
+import {
+  Avatar,
+  Chip,
+  Empty,
+  Facts,
+  Figure,
+  Figures,
+  Fold,
+  Meter,
+  Pane,
+  Row,
+  Rows,
+  day,
+  money,
+  outOf,
+  show,
+  ui,
+  when,
+} from "../../_portal/ui";
+import {
+  ClassControls,
+  FamilyControls,
+  MoreControls,
+  NoteForm,
+  PlanControls,
+  SeeAs,
+  UnlinkButton,
+} from "./PersonControls";
+
+export const metadata: Metadata = { title: "Person | Karman admin" };
+export const dynamic = "force-dynamic";
+
+const KIND: Record<string, string> = {
+  renewal: "Renewal",
+  one_time: "Purchase",
+  deposit: "Deposit",
+  installment: "Installment",
+  booked: "Purchase",
+};
+
+const SOURCE: Record<string, string> = {
+  subscription: "Paid by subscription",
+  purchase: "Bought",
+  school: "School seat",
+  "tutor-affiliate": "Tutor's code",
+  admin: "Given by you",
+  none: "No paid plan",
+};
+
+/** A session's stored state in the words the other portals use. */
+const SESSION_WORD: Record<string, string> = {
+  scheduled: "Booked",
+  completed: "Done",
+  cancelled: "Canceled",
+  no_show: "Missed",
+};
+
+export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
+  await adminPage();
+  const { id } = await params;
+  const p = await loadPerson(id);
+  if (!p) notFound();
+  const now = Date.now();
+  const student = p.role === "student";
+  const [classes, homework] = await Promise.all([
+    student ? openClasses() : Promise.resolve([]),
+    student
+      ? fetchHomeworkForStudent({ id: p.id, clerkId: p.clerkId }).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const paid = p.charges.reduce((t, c) => t + c.amount, 0);
+  const refunded = p.refunds.reduce((t, r) => t + r.amount, 0);
+  const g = p.guarantee;
+  const sub = p.subscriptions.find((s) => s.status === "active" || s.status === "past_due") ?? null;
+  const comps = p.grants.filter((gr) => gr.source === "admin" && !gr.revokedAt);
+
+  const facts = [
+    { label: "Email", value: p.email ?? "None" },
+    { label: "Joined", value: day(p.createdAt) },
+    ...(student
+      ? [
+          { label: "Last practice", value: p.lastActive ? when(p.lastActive, now) : "Not yet" },
+          { label: "SAT date", value: p.satDate ? day(p.satDate) : "Not set" },
+          { label: "Goal", value: p.goal ?? "Not set" },
+        ]
+      : []),
+  ];
+  const noPayments = p.charges.length + p.refunds.length + p.hourPurchases.length === 0;
+  const hasWork = student || p.sessions.length > 0;
+  const hasFamily = p.role === "student" || p.role === "parent";
+  const moreHint = [
+    hasFamily ? "Family" : null,
+    p.students.length > 0 ? "Students" : null,
+    "Notes",
+    "Role",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <div className={ui.stack}>
+      <Link
+        href="/admin/people"
+        className={ui.btn}
+        data-kind="small"
+        style={{ justifySelf: "start" }}
+      >
+        <svg
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M10 3.5 5.5 8l4.5 4.5" />
+        </svg>
+        People
+      </Link>
+
+      <div className={ui.cols}>
+        <Pane label={p.name} wide>
+          <div className={ui.who}>
+            <Avatar name={p.name} role={p.role} />
+            <div className={ui.whoMain}>
+              <h2>{p.name}</h2>
+              <div className={ui.chips}>
+                <Chip>{roleWord(p.role)}</Chip>
+                {student && <Chip>{p.planLabel}</Chip>}
+                {student && !p.onboarded && <Chip tone="warn">Not onboarded</Chip>}
+              </div>
+            </div>
+            {p.role !== "admin" && <SeeAs userId={p.id} />}
+          </div>
+          <Facts items={facts} />
+        </Pane>
+
+        {student && (
+          <Pane
+            title="Progress"
+            action={
+              g ? (
+                <Chip tone={g.met ? "good" : undefined}>
+                  {g.met ? "Done" : g.none ? "No target" : "Not yet"}
+                </Chip>
+              ) : undefined
+            }
+          >
+            <Figures n={3}>
+              <Figure
+                label="Predicted"
+                value={show(p.score.current)}
+                note={p.score.first ? `Started at ${p.score.first}` : "No test yet"}
+              />
+              <Figure label="Questions" value={show(p.answered)} note="Answered" />
+              <Figure
+                label="Official SAT"
+                value={p.official.length ? p.official.at(-1)!.total : "–"}
+                note={p.official.length ? day(p.official.at(-1)!.date) : "None on file"}
+              />
+            </Figures>
+            {g &&
+              (g.baseline === null ? (
+                <p className={ui.note}>
+                  No starting score yet. It is set by an official SAT or the placement exam.
+                </p>
+              ) : g.none || !g.needed ? (
+                <p className={ui.note}>
+                  Started at {g.baseline}: no points target. The promise is a higher score.
+                </p>
+              ) : (
+                <>
+                  <Meter
+                    value={g.gained / g.needed}
+                    label={`${outOf(g.gained, g.needed)} points gained`}
+                  />
+                  <p className={ui.note}>
+                    Guarantee: {outOf(g.gained, g.needed)} points. Started at {g.baseline}, target{" "}
+                    {show(g.target)}.
+                  </p>
+                </>
+              ))}
+          </Pane>
+        )}
+
+        <Pane title="Money" wide={!student}>
+          {student && (
+            <>
+              <Rows>
+                <Row
+                  title={p.planLabel}
+                  detail={SOURCE[p.plan.source] ?? p.plan.source}
+                  end={
+                    sub?.currentPeriodEnd ? (
+                      <span className={ui.note}>Renews {day(sub.currentPeriodEnd)}</span>
+                    ) : p.plan.grant?.expiresAt ? (
+                      <span className={ui.note}>Ends {day(p.plan.grant.expiresAt)}</span>
+                    ) : undefined
+                  }
+                />
+                {p.grants
+                  .filter((gr) => gr.id !== p.plan.grant?.id)
+                  .map((gr) => (
+                    <Row
+                      key={gr.id}
+                      title={gr.planId ? PLAN_LABEL[gr.planId] : "Plan"}
+                      detail={SOURCE[gr.source] ?? gr.source}
+                      end={
+                        <Chip>
+                          {gr.revokedAt
+                            ? "Ended"
+                            : gr.expiresAt && Date.parse(gr.expiresAt) < now
+                              ? "Expired"
+                              : "Also"}
+                        </Chip>
+                      }
+                    />
+                  ))}
+              </Rows>
+              <PlanControls
+                userId={p.id}
+                comps={comps.map((c) => ({
+                  id: c.id,
+                  label: c.planId ? PLAN_LABEL[c.planId] : "Plan",
+                }))}
+                subscription={
+                  sub && (sub.planId === "practice" || sub.planId === "pro")
+                    ? {
+                        id: sub.id,
+                        planId: sub.planId,
+                        term: sub.billingTerm === "quarter" ? "quarter" : "month",
+                      }
+                    : null
+                }
+              />
+            </>
+          )}
+          {noPayments ? (
+            student ? (
+              <p className={ui.note}>No payments yet.</p>
+            ) : (
+              <Empty title="No payments">Purchases, renewals and refunds show here.</Empty>
+            )
+          ) : (
+            <>
+              <Figures n={2}>
+                <Figure label="Paid" value={money(paid)} />
+                <Figure
+                  label="Refunded"
+                  value={money(refunded)}
+                  tone={refunded ? "warn" : undefined}
+                />
+              </Figures>
+              <Rows label="Payments" max={4}>
+                {p.charges.slice(0, 12).map((c, i) => (
+                  <Row
+                    key={`c${i}`}
+                    title={`${PLAN_LABEL[c.planId as keyof typeof PLAN_LABEL] ?? c.planId}, ${KIND[c.kind] ?? c.kind}`}
+                    detail={day(new Date(c.at).toISOString())}
+                    end={money(c.amount)}
+                  />
+                ))}
+                {p.hourPurchases.map((h, i) => (
+                  <Row
+                    key={`h${i}`}
+                    title={`${h.hours} extra hours`}
+                    detail={day(h.at)}
+                    end={money(h.amount)}
+                  />
+                ))}
+                {p.refunds.map((r, i) => (
+                  <Row
+                    key={`r${i}`}
+                    title="Refund"
+                    detail={r.reason ?? day(r.issuedAt)}
+                    end={`−${money(r.amount)}`}
+                  />
+                ))}
+              </Rows>
+            </>
+          )}
+        </Pane>
+
+        {hasWork && (
+          <Pane title="Work" wide>
+            <div className={ui.trio}>
+              {student && (
+                <div className={ui.stack}>
+                  <h3 className={ui.sub3}>Homework</h3>
+                  {homework && homework.items.length > 0 ? (
+                    <Rows label="Homework" max={4}>
+                      {homework.items.slice(0, 12).map((h) => (
+                        <Row
+                          key={h.key}
+                          title={h.title}
+                          detail={h.dueOn ? `Due ${day(h.dueOn)}` : (h.detail ?? undefined)}
+                          end={
+                            <Chip
+                              tone={
+                                h.tone === "ok"
+                                  ? "good"
+                                  : h.tone === "fail"
+                                    ? "bad"
+                                    : h.tone === "warn"
+                                      ? "warn"
+                                      : undefined
+                              }
+                            >
+                              {h.status}
+                            </Chip>
+                          }
+                        />
+                      ))}
+                    </Rows>
+                  ) : (
+                    <p className={ui.note}>None set.</p>
+                  )}
+                </div>
+              )}
+              {student && (
+                <div className={ui.stack}>
+                  <h3 className={ui.sub3}>Class</h3>
+                  {p.cohort || p.tutor ? (
+                    <Rows>
+                      {p.cohort && (
+                        <Row
+                          href={`/admin/cohorts/${p.cohort.id}`}
+                          title={p.cohort.name}
+                          detail={`Since ${day(p.cohort.joinedAt)}`}
+                        />
+                      )}
+                      {p.tutor && (
+                        <Row
+                          href={`/admin/people/${p.tutor.id}`}
+                          title={p.tutor.name}
+                          detail="Tutor"
+                        />
+                      )}
+                    </Rows>
+                  ) : null}
+                  {!p.cohort && <p className={ui.note}>Not in a class.</p>}
+                  <ClassControls userId={p.id} current={p.cohort?.id ?? null} classes={classes} />
+                </div>
+              )}
+              <div className={ui.stack}>
+                <h3 className={ui.sub3}>Sessions</h3>
+                {p.sessions.length > 0 ? (
+                  <Rows label="Sessions" max={4}>
+                    {p.sessions.slice(0, 8).map((s) => (
+                      <Row
+                        key={s.id}
+                        title={when(s.at, now)}
+                        detail={s.minutes ? `${s.minutes} minutes` : undefined}
+                        end={
+                          <Chip
+                            tone={
+                              s.status === "completed"
+                                ? "good"
+                                : s.status === "cancelled"
+                                  ? "bad"
+                                  : undefined
+                            }
+                          >
+                            {SESSION_WORD[s.status] ?? s.status}
+                          </Chip>
+                        }
+                      />
+                    ))}
+                  </Rows>
+                ) : (
+                  <p className={ui.note}>None booked.</p>
+                )}
+              </div>
+            </div>
+          </Pane>
+        )}
+
+        <Fold title="More" hint={moreHint} wide>
+          <div className={ui.trio}>
+            {(hasFamily || p.students.length > 0) && (
+              <div className={ui.stack}>
+                {hasFamily && (
+                  <>
+                    <h3 className={ui.sub3}>Family</h3>
+                    {p.family.length === 0 ? (
+                      <p className={ui.note}>
+                        {student ? "No parent linked." : "No student linked."}
+                      </p>
+                    ) : (
+                      <Rows label="Family">
+                        {p.family.map((f) => (
+                          <Row
+                            key={f.id}
+                            lead={<Avatar name={f.name} role={f.role} />}
+                            title={
+                              <Link className={ui.link} href={`/admin/people/${f.id}`}>
+                                {f.name}
+                              </Link>
+                            }
+                            detail={f.email ?? roleWord(f.role)}
+                            end={
+                              <UnlinkButton
+                                parentId={student ? f.id : p.id}
+                                studentId={student ? p.id : f.id}
+                              />
+                            }
+                          />
+                        ))}
+                      </Rows>
+                    )}
+                    <FamilyControls userId={p.id} other={student ? "parent" : "student"} />
+                  </>
+                )}
+                {p.students.length > 0 && (
+                  <>
+                    <h3 className={ui.sub3}>Students</h3>
+                    <Rows label="Students">
+                      {p.students.map((s) => (
+                        <Row
+                          key={s.id}
+                          href={`/admin/people/${s.id}`}
+                          lead={<Avatar name={s.name} />}
+                          title={s.name}
+                        />
+                      ))}
+                    </Rows>
+                  </>
+                )}
+              </div>
+            )}
+            <div className={ui.stack}>
+              <h3 className={ui.sub3}>Notes</h3>
+              <NoteForm userId={p.id} />
+              {p.notes.length > 0 && (
+                <Rows label="Notes" max={4}>
+                  {p.notes.map((n) => (
+                    <Row key={n.id} title={n.body} detail={`${n.author}, ${when(n.at, now)}`} />
+                  ))}
+                </Rows>
+              )}
+            </div>
+            <div className={ui.stack}>
+              <h3 className={ui.sub3}>Role</h3>
+              <MoreControls userId={p.id} role={p.role} student={student} retakes={p.retakes} />
+            </div>
+          </div>
+        </Fold>
+      </div>
+    </div>
+  );
+}

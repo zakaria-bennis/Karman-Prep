@@ -5,10 +5,12 @@ import Link from "next/link";
 import { WbPage } from "@/components/admin/workbench";
 import BankImportClient from "./BankImportClient";
 import PdfPipelineUploadClient from "./PdfPipelineUploadClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Question import | Karman" };
 
-export default function QuestionImportPage() {
+export default async function QuestionImportPage() {
+  await adminPage();
   return (
     <WbPage
       title="Question import"

@@ -1,0 +1,30 @@
+// Starts linking a tutor's own Gmail, Outlook or Zoom (src/lib/tutor-portal/links.ts). Only a
+// signed-in Karman tutor, and only when Karman has registered that app; the state is a random
+// value kept in a short-lived cookie and checked on the way back.
+import { randomBytes } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { tutorCaller } from "@/lib/tutor-portal/access";
+import { authorizeUrl, linkReady, type LinkService } from "@/lib/tutor-portal/links";
+
+const SERVICES = new Set<LinkService>(["google", "microsoft", "zoom"]);
+
+export async function GET(req: NextRequest, ctx: { params: Promise<{ service: string }> }) {
+  const { service } = await ctx.params;
+  const back = new URL("/tutor?page=account", req.url);
+  if (!SERVICES.has(service as LinkService)) return NextResponse.redirect(back);
+  const caller = await tutorCaller();
+  if (!caller || caller.readOnly || caller.kind !== "staff") return NextResponse.redirect(back);
+  if (!linkReady(service as LinkService)) return NextResponse.redirect(back);
+  const state = randomBytes(18).toString("base64url");
+  const url = authorizeUrl(service as LinkService, req.nextUrl.origin, state);
+  if (!url) return NextResponse.redirect(back);
+  const res = NextResponse.redirect(url);
+  res.cookies.set("kp-link-state", `${service}.${state}`, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    maxAge: 600,
+    path: "/api/tutor/link",
+  });
+  return res;
+}
