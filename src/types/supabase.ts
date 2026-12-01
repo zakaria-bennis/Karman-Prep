@@ -2085,6 +2085,7 @@ export type Database = {
           difficulty_level: number;
           display_order: number | null;
           domain: string | null;
+          explanation_figure: Json | null;
           explanation_per_choice: Json | null;
           explanation_text: string;
           flag_count: number | null;
@@ -2180,6 +2181,7 @@ export type Database = {
           difficulty_level?: number;
           display_order?: number | null;
           domain?: string | null;
+          explanation_figure?: Json | null;
           explanation_per_choice?: Json | null;
           explanation_text: string;
           flag_count?: number | null;
@@ -2274,6 +2276,7 @@ export type Database = {
           difficulty_level?: number;
           display_order?: number | null;
           domain?: string | null;
+          explanation_figure?: Json | null;
           explanation_per_choice?: Json | null;
           explanation_text?: string;
           flag_count?: number | null;

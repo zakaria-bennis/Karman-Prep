@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
-import { toStudentQuizQuestion } from "@/lib/student-quiz-payload";
+import { explanationFigureField, toStudentQuizQuestion } from "@/lib/student-quiz-payload";
 import {
   catalogQuestionPayloadHash,
   readCatalogQuestionScope,
@@ -28,7 +28,7 @@ export type CatalogDeliverySnapshot = {
   };
   review: Pick<
     StudentQuizReview,
-    "explanation_text" | "explanation_per_choice" | "desmos_strategy"
+    "explanation_text" | "explanation_per_choice" | "desmos_strategy" | "explanation_figure"
   >;
   evidence: {
     sourceVersion: string | null;
@@ -70,6 +70,7 @@ export function buildCatalogDeliverySnapshot(
       explanation_text: question.explanation_text,
       explanation_per_choice: question.explanation_per_choice,
       desmos_strategy: question.desmos_strategy,
+      ...explanationFigureField(question),
     },
     evidence: {
       sourceVersion:

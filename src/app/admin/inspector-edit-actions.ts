@@ -23,6 +23,7 @@ import type { Database } from "@/types/supabase";
 import type { Json } from "@/types/supabase";
 import type { QuestionTableData } from "@/types/question-table";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
+import { parseExplanationFigure } from "@/lib/figures/explanation-figure";
 import { inspectedQuestionEditSchema } from "./schemas";
 
 async function guardAdmin(): Promise<string> {
@@ -70,6 +71,9 @@ export interface InspectedQuestionEdit {
   /** Per-choice explanations — packed into the explanation_per_choice
    *  JSONB column. Each letter optional; pass an explicit "" to clear. */
   explanations_per_choice?: { A?: string; B?: string; C?: string; D?: string };
+  /** The explanation's own figure: a FigureSpec or an ordered list of them (the format of
+   *  figure_spec), validated by explanationFigureSchema. Null removes it. */
+  explanation_figure?: unknown;
   /** Curriculum concept slug (one of the 89 in src/data/curriculum). */
   concept_slug?: string;
 }
@@ -116,6 +120,11 @@ export async function actionUpdateInspectedQuestion(
   if (input.numeric_tolerance !== undefined) patch.numeric_tolerance = input.numeric_tolerance;
   if (input.correct_answer !== undefined) patch.correct_answer = input.correct_answer;
   if (input.concept_slug !== undefined) patch.concept_slug = input.concept_slug;
+  if (input.explanation_figure !== undefined) {
+    const figure = parseExplanationFigure(input.explanation_figure);
+    if (!figure.ok) throw new Error(`Explanation figure is invalid: ${figure.errors.join("; ")}`);
+    patch.explanation_figure = figure.value as unknown as Json;
+  }
   if (input.explanations_per_choice !== undefined) {
     // Drop empty strings so the JSONB stores null per-letter rather
     // than empty entries (the existing data convention).
@@ -257,6 +266,8 @@ export async function actionRestoreQuestionVersion(input: {
     difficulty_level: target.difficulty_level ?? undefined,
     explanation_text: target.explanation_text,
     explanation_per_choice: target.explanation_per_choice,
+    // Snapshots saved before this field existed do not name it: leave the row's own value.
+    ...("explanation_figure" in target ? { explanation_figure: target.explanation_figure } : {}),
     hint: target.hint,
     desmos_strategy: target.desmos_strategy,
     image_alt: target.image_alt,
