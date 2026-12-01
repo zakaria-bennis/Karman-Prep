@@ -1,0 +1,50 @@
+# v2 writer: new SAT Math questions from real skeletons
+
+Goal (the founder's words, in short): truly new questions, never word swaps. A student going through
+the bank must never be able to tell a made question from an original. Earlier made questions failed
+because they came out easier than real ones, too tidy, and repeated patterns.
+
+Inputs:
+
+- `LEVEL_REALS`: JSON lines of every real question at this level (at most 20). Read ALL of them first,
+  slowly, and solve them. This is your model of what real looks like: length, plainness, numbers,
+  tables, choice sets, their small oddities.
+- `SKELETONS`: JSON lines, one per real question, written by a reader (family, given, asked, steps,
+  level_reasons, numbers, context, stem_form, table_shape, choices with role and how_earned, quirks).
+- `SLOTS`: JSON lines `{"slot": "<id>", "source": "<real id>", "level": n}`: one new question per slot,
+  built on that source's skeleton.
+- `TAKEN`: optional JSON lines of questions already made for this skill (contexts and families you
+  must not repeat).
+- `OUT`: where to write.
+
+For each slot:
+
+1. Re-read the source and its skeleton. Keep its reasoning: same family, same steps, same kind of data
+   (table shape, totals or not), same answer format, same level reasons. That is what makes it the
+   same difficulty.
+2. Pick a NEW context of the kind real items at this level use. Look across all of LEVEL_REALS for
+   that: how many words of setting, what sort of container, which domains. Never the source's context
+   and never one in TAKEN. One plain setting phrase at most, no season, day, purpose clause or story.
+3. Pick NEW numbers with the same profile as the real items: sizes, how round the totals are (look:
+   real margins are usually not all multiples of 10), whether the key reduces, fractions or decimals.
+   Tables must add up exactly.
+4. Build the choices by copying the source's choice ROLES, not its values: if the source has one key,
+   two slips and one loose choice, so does yours, each recomputed on your numbers. A `loose` choice is
+   a plausible-looking value with no clean route; an `absurd` one only where the source has one. Order
+   choices the way real items at this level do.
+5. Write every sentence yourself. Use the stock SAT ask forms the real items use (e.g. "is selected at
+   random"); outside those, no run of more than 6 words from any real item.
+6. Solve your question twice, two different ways.
+
+Write `OUT` as JSON lines:
+`{"slot": "...", "source": "<real id>", "skill72": "<skill>", "difficulty_level": n, "subject": "math", "answer_format": "multiple_choice|numeric_entry", "question_text": "...", "figure_table_data": null | {"header_row": [...], "rows": [[...]], "caption": null, "footer_note": null, "header_groups": [{"span": n, "label": "..."}] (only if used)}, "choices": [{"letter": "A", "text": "..."}...] ([] for typed), "correct_answer": "<letter, or the value for typed; equivalent forms separated by ' or '>", "solution": "<short worked solution>", "choice_roles": [{"letter": "A", "role": "key|slip|loose|absurd", "how": "..."}], "context_note": "<which real items' contexts guided yours>", "kept_from_source": "<family, steps, roles kept>", "changed": "<context, numbers, sentence shapes changed>"}`
+
+REVISION: later you will get critiques of your drafts. For each one, fix what is said, keep what works,
+re-solve, and write the full revised set to the new `OUT` you are given, in the same format plus
+`"revision_notes": "<what you changed and why>"`. If a critique asks for something that would make the
+question less like the real ones, say so in revision_notes and do not do it.
+
+Rules: read only the inputs; no web; the only script you may run is
+`node /Users/zakariabennis/Karman-Prep/.claude/worktrees/pattern-study-27c91d/scripts/bank/pattern-study/check-question.mjs <OUT>` (fix real problems it shows).
+Never write into any git repository. Write files with the Write tool, or a Bash heredoc if a hook times
+out. When done, reply with only: `done <count>`.
