@@ -34,7 +34,7 @@ configuration checks. Migration 20261130300200 (local only). See tutor-REPORT.md
 
 ## Round three (2026-11-30 afternoon)
 
-Done and pushed: transcripts from each tutor's own Zoom (OAuth, `/api/tutor/zoom/webhook`, pull on
+Done and pushed: transcripts from each tutor's own Zoom (OAuth, `/api/webhooks/tutor-zoom`, pull on
 opening the status page), a six-line set-up check and a picture-based set-up guide in Account,
 dropped Zoom transcript files kept word for word with speakers, and homework picked from the
 session and the last 7 days for one Confirm. Migration 20261130300300 (local only). Nothing tried
