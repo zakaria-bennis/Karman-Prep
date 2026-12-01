@@ -73,7 +73,7 @@ function addNote(
   if (strike > 0) {
     const f = Math.min(l.f * 2.5, 4200);
     const knock = { at: l.at, dur: 0.012, gain: l.gain * strike, from: f, to: f, q: 0.8 };
-    addNoise(out, rate, knock, (s) => (1 - s) ** 3, seed);
+    addNoise(out, rate, knock, (s) => Math.min(1, s * 20) * (1 - s) ** 3, seed);
   }
   const attack = Math.max(0.002, l.attack ?? 0.004);
   const glide = l.glide ?? 1;
@@ -138,7 +138,14 @@ export function render(layers: Layer[], rate: number, peakDb: number): Float32Ar
     else if (l.kind === "air")
       addNoise(out, rate, { ...l, q: l.q ?? 0.9 }, (s) => Math.sin(Math.PI * s) ** 2, 7 + i);
     else
-      addNoise(out, rate, { ...l, from: l.f, to: l.f, q: l.q ?? 1.2 }, (s) => (1 - s) ** 3, 5 + i);
+      // swells in over its first twentieth, so even a click starts from silence
+      addNoise(
+        out,
+        rate,
+        { ...l, from: l.f, to: l.f, q: l.q ?? 1.2 },
+        (s) => Math.min(1, s * 20) * (1 - s) ** 3,
+        5 + i
+      );
   });
   let peak = 0;
   for (const v of out) peak = Math.max(peak, Math.abs(v));
