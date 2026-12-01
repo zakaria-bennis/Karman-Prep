@@ -42,7 +42,7 @@ import {
 } from "./scheduleData";
 import { hasTutor, isLive, isReal, satDayOf, schedule, tutorFirst } from "./scheduleStore";
 import { LEVELS } from "./skills72";
-import { chosen, tick } from "./sound";
+import { success, tap } from "@/lib/sound";
 import page from "./schedule.module.css";
 import styles from "./scheduleBook.module.css";
 
@@ -182,7 +182,7 @@ export default function Book({
   // the celebration waits for the booking to go through; a refusal is said by the store
   const send = async () => {
     if (start === null || busy) return;
-    chosen();
+    success();
     setBusy(true);
     const ok = moving
       ? await schedule.move(moving.id, start, now)
@@ -275,7 +275,7 @@ export default function Book({
                       data-sky={own ? skyOf(own.start) : undefined}
                       aria-label={`${dateLong(cell)}${open > 0 ? `, ${open} open` : ", nothing open"}${own ? `, your session at ${clock(own.start)}` : ""}${satHere ? ", your SAT" : ""}`}
                       onClick={(e) => {
-                        tick();
+                        tap();
                         press(e.currentTarget.querySelector("[data-face]"));
                         setPicked(cell);
                         setTime(null);
@@ -300,7 +300,7 @@ export default function Book({
                     aria-pressed={m === minutes}
                     disabled={left < m / 60}
                     onClick={(e) => {
-                      tick();
+                      tap();
                       press(e.currentTarget);
                       setMinutes(m);
                       setTime(null);
@@ -328,7 +328,7 @@ export default function Book({
                       data-sky={skyOf(t)}
                       aria-label={open ? clock(t) : `${clock(t)}, not available`}
                       onClick={(e) => {
-                        tick();
+                        tap();
                         press(e.currentTarget);
                         setTime(t);
                       }}
@@ -362,7 +362,7 @@ export default function Book({
                         aria-pressed={on}
                         data-kind={subject}
                         onClick={(e) => {
-                          tick();
+                          tap();
                           press(e.currentTarget);
                           setFocus(on ? focus.filter((f) => f !== skill) : [...focus, skill]);
                         }}

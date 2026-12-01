@@ -16,7 +16,7 @@ import { PANES, type FolderKey, type PaneProps } from "./SettingsPanes";
 import { Icon } from "./settingsControls";
 import { useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import { useSignOut } from "./useSignOut";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
@@ -107,7 +107,7 @@ export default function Settings({
                 type="button"
                 aria-current={rail && shown === key ? "true" : undefined}
                 onClick={() => {
-                  tick();
+                  tap();
                   setOpen(key);
                   if (!rail) window.scrollTo({ top: 0 });
                 }}
@@ -123,7 +123,7 @@ export default function Settings({
         type="button"
         className={`${lib.glass} ${styles.out}`}
         disabled={leaving}
-        onClick={() => (tick(), signOut())}
+        onClick={() => (tap(), signOut())}
       >
         {leaving ? "Signing out" : "Sign out"}
       </button>

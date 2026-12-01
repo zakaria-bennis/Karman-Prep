@@ -19,7 +19,7 @@ import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMo
 import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
 import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { tick } from "@/app/dashboard/student/_portal/sound";
+import { tap } from "@/lib/sound";
 import { useStill } from "@/lib/painting/useStill";
 // the kit before anything that loads the admin styles, so they come after its glass and tokens
 import { glass, kitRoot } from "@/components/portal-kit/kit";
@@ -228,7 +228,7 @@ export default function AdminPortal({
                     className={shell.item}
                     aria-expanded={more}
                     aria-current={lit === "more" ? "page" : undefined}
-                    onClick={() => (tick(), setMore((m) => !m))}
+                    onClick={() => (tap(), setMore((m) => !m))}
                   >
                     {inner}
                   </button>
@@ -237,7 +237,7 @@ export default function AdminPortal({
                     href={hrefOf(item)}
                     className={shell.item}
                     aria-current={item === here ? "page" : undefined}
-                    onClick={() => tick()}
+                    onClick={() => tap()}
                   >
                     {inner}
                   </Link>
@@ -315,7 +315,7 @@ export default function AdminPortal({
                   href={m.href}
                   className={fr.moreItem}
                   aria-current={m.place === here ? "page" : undefined}
-                  onClick={() => tick()}
+                  onClick={() => tap()}
                 >
                   <span className={shell.art}>
                     <AdminIcon place={m.place} />

@@ -43,6 +43,7 @@ import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
 import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
+import { tab } from "@/lib/sound";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
 import { inView, slots, strip, waits } from "./moreBar";
@@ -280,7 +281,10 @@ function Shell() {
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
   const go = (item: Page) => {
-    if (item !== page) speedStart("tab_switch");
+    if (item !== page) {
+      speedStart("tab_switch");
+      tab();
+    }
     setPage(item);
     setViaProgress(false);
     setSkill(null);

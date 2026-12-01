@@ -35,7 +35,7 @@ import {
 import { blink, live } from "./foxLife";
 import { lightFox, type FoxState } from "./foxLight";
 import { FOXFIRE, GOLD, ICE, WARM, WHITE, stageFx, type Fx, type Light } from "./stageFx";
-import { gather, swish } from "./stageSound";
+import { sweep } from "@/lib/sound";
 import t from "./tailsStage.module.css";
 
 function stateOf(level: number): FoxState {
@@ -288,7 +288,8 @@ export function TailsStage({
     }
 
     const GATHER = from === 0 ? 0.55 : 0.75;
-    line.add(() => gather(GATHER + 0.1), start);
+    // light gathering: the sweep, slowed to last as long as the gathering does
+    line.add(() => sweep(0.32 / (GATHER + 0.1)), start);
     // light drawn in toward the root of the tails while he crouches
     const pull = { k: 0 };
     line
@@ -354,7 +355,7 @@ export function TailsStage({
       const at = out + 0.05 + (i - before) * gap;
       const end = LAYOUT[to][i];
       line
-        .add(() => swish(i - before), at)
+        .add(() => sweep(1.15 + 0.07 * (i - before)), at)
         .fromTo(
           s.tails[i],
           { a: end.a * 0.15, s: 0.2, o: 0 },

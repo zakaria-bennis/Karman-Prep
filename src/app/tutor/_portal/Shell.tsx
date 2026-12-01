@@ -29,7 +29,7 @@ import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffect
 import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
+import { tap } from "@/lib/sound";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import type { TutorData } from "@/lib/tutor-portal/types";
@@ -285,7 +285,7 @@ function Shell({ data }: { data: TutorData }) {
                 whileTap={{ scale: still ? 1 : 0.9 }}
                 transition={POP}
                 onClick={() => {
-                  tick();
+                  tap();
                   go({ page: item });
                 }}
               >

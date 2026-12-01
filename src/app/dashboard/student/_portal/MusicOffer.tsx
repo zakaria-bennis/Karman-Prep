@@ -13,7 +13,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import styles from "./musicOffer.module.css";
-import { ping, tick } from "./sound";
+import { notice, tap } from "@/lib/sound";
 import { setSetting } from "./settingsStore";
 import { useStill } from "@/lib/painting/useStill";
 import { isLate } from "@/lib/portal/sunset";
@@ -79,12 +79,12 @@ export default function MusicOffer({ force = false }: { force?: boolean }) {
     // "Turn it on" really turns the focus music on (Settings: Sounds and music)
     setSetting("music", true);
     setStage("on");
-    ping();
+    notice();
   };
   const refuse = () => {
     keep({ on: false, refused: read().refused + 1 });
     setStage("away");
-    tick();
+    tap();
   };
   // Escape sends it away, as the cross does
   useEffect(() => {

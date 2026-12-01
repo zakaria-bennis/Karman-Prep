@@ -22,7 +22,7 @@ import Details, { Only, panesOf } from "./ProgressDetails";
 import page from "./progressDetails.module.css";
 import { Graph, Spans, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
 import { STATS, ledger, minSec, wayOf, type StatKey } from "./progressStats";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import { usePortalData } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -76,7 +76,7 @@ export default function ProgressStat({
   const swap = (go: () => void) => {
     go();
     setAt(null);
-    tick();
+    tap();
   };
 
   return (
@@ -94,7 +94,7 @@ export default function ProgressStat({
               aria-pressed={shown === name}
               onClick={() => {
                 setShown(name);
-                tick();
+                tap();
               }}
             >
               {shown === name && (

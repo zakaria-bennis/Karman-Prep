@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { initialRewards, rewardFor, rewardReducer } from "@/lib/quiz/rewards";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
+import { play } from "@/lib/sound";
 
 /** How long Next waits after a miss graded in front of the student. */
 export const NEXT_HOLD_MS = 3000;
@@ -99,7 +99,8 @@ export function useNotice(ms: number) {
 }
 
 /** Small wins: folded from the graded answers in order, so a repeated review never counts twice.
- *  A right answer graded in front of the student is heard once. */
+ *  An answer graded in front of the student is heard once: rising when right, a soft step down
+ *  when not. */
 export function useRewards(
   questions: StudentQuizQuestion[],
   index: number,
@@ -125,8 +126,8 @@ export function useRewards(
   useEffect(() => {
     if (!instant || !q || !review || played.current.has(q.id)) return;
     played.current.add(q.id);
-    if (review.isCorrect)
-      playRewardSound(rewardFor(rewards).tier === "streak5" ? "correctStreak" : "correct");
+    if (!review.isCorrect) play("wrong");
+    else play(rewardFor(rewards).tier === "streak5" ? "correctStreak" : "correct");
   }, [instant, q, review, rewards]);
   return rewards;
 }

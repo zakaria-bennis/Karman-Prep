@@ -17,7 +17,7 @@ import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
 import { askUpgrade } from "./upgradeStore";
 import styles from "./practice.module.css";
-import { buzz, chosen, tick } from "./sound";
+import { buzz, success, tap } from "@/lib/sound";
 import { UpcomingWorkshops } from "./Workshops";
 import { openEndless, openFlashcards, openTrial, openWordline } from "./endless";
 import { DailyStart } from "./DailyStart";
@@ -417,11 +417,11 @@ export function GoButton({
       onClick={() => {
         if (loading) return;
         setLoading(true);
-        tick();
+        tap();
         buzz(10);
         timer.current = setTimeout(() => {
           setLoading(false);
-          chosen();
+          success();
           onDone?.();
         }, 450);
       }}
@@ -465,7 +465,7 @@ function FreeLeft({ left }: { left: number }) {
       className={styles.freeLeft}
       data-out={left === 0 || undefined}
       onClick={() => {
-        tick();
+        tap();
         askUpgrade(left === 0 ? "questions" : "plan");
       }}
     >
@@ -592,7 +592,7 @@ export function Modes({
               type="button"
               className={styles.lockedWorkshops}
               onClick={() => {
-                tick();
+                tap();
                 askUpgrade("workshops");
               }}
             >
@@ -610,7 +610,7 @@ export function Modes({
               type="button"
               className={styles.mode}
               onClick={() => {
-                tick();
+                tap();
                 // Free's 100 questions used up: what asks new questions opens the Upgrade sheet
                 const out = gate !== null && isLocked("questions", gate.planId, gate.access);
                 if (mode.icon === "endless" && section)
@@ -648,7 +648,7 @@ export function TrialButton({ kind, name }: { kind: "skill" | "domain"; name: st
       type="button"
       className={styles.mode}
       onClick={() => {
-        tick();
+        tap();
         openTrial({ kind, name });
       }}
     >
@@ -675,7 +675,7 @@ export function EndlessButton({ kind, name }: { kind: "skill" | "domain"; name: 
       type="button"
       className={styles.mode}
       onClick={() => {
-        tick();
+        tap();
         openEndless({ kind, name });
       }}
     >

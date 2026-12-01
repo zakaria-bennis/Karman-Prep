@@ -26,7 +26,7 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { buzz, notice, tap } from "@/lib/sound";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { kit, kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
@@ -138,7 +138,7 @@ export default function Frame({
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, text, tone }]);
-    if (tone === "ok") ping();
+    if (tone === "ok") notice();
     else buzz(20);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
   }, []);
@@ -213,7 +213,7 @@ export default function Frame({
                         className={shell.item}
                         aria-current={lit === item ? "page" : undefined}
                         aria-label={item.label}
-                        onClick={() => tick()}
+                        onClick={() => tap()}
                       >
                         <motion.span
                           className={shell.art}

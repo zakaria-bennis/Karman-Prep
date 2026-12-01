@@ -7,7 +7,7 @@
 // Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { climb, landed } from "@/app/dashboard/student/_portal/sound";
+import { count, landed } from "@/lib/sound";
 import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
@@ -41,7 +41,7 @@ function useRise(target: number) {
         // a tick about twelve times a second, rising with the number
         if (now - ticked > 80) {
           ticked = now;
-          climb(eased);
+          count(eased);
         }
         frame = requestAnimationFrame(step);
       } else {

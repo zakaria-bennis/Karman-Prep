@@ -16,7 +16,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -51,7 +51,7 @@ export function Toggle({
       onPointerLeave={() => setHeld(false)}
       onPointerCancel={() => setHeld(false)}
       onClick={() => {
-        tick();
+        tap();
         onChange(!on);
       }}
     >
@@ -201,7 +201,7 @@ export function Seg<T extends string | number>({
           aria-checked={option.value === value}
           onClick={() => {
             if (option.value === value) return;
-            tick();
+            tap();
             onChange(option.value);
           }}
         >
@@ -283,7 +283,7 @@ export function Pick<T extends string>({
           role="radio"
           aria-checked={option.value === value}
           onClick={() => {
-            tick();
+            tap();
             onChange(option.value);
           }}
         >

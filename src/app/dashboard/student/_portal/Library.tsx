@@ -18,7 +18,7 @@ import { WorkshopBanner } from "./Workshops";
 import type { OpenSkill } from "./SkillPage";
 import { LEVELS, SECTIONS, type Domain, type Section, type Skill } from "./skills72";
 import { useOriginCount, useSkills } from "./portalData";
-import { buzz, tick } from "./sound";
+import { buzz, tap } from "@/lib/sound";
 import { useStill } from "@/lib/painting/useStill";
 import { Pips, ringOf } from "@/components/portal-kit/levels";
 
@@ -174,7 +174,7 @@ export default function Library({
               aria-pressed={page === name}
               onClick={() => {
                 setPage(name);
-                tick();
+                tap();
               }}
             >
               {page === name && (
@@ -211,7 +211,7 @@ export default function Library({
               <Key
                 skills={all}
                 onLevel={(level) => {
-                  tick();
+                  tap();
                   onDomain(LEVELS[level]);
                 }}
               />
@@ -243,7 +243,7 @@ export default function Library({
                     className={styles.domain}
                     data-first={first || undefined}
                     onClick={() => {
-                      tick();
+                      tap();
                       buzz(8);
                       onDomain(domain.name);
                     }}
@@ -311,7 +311,7 @@ export function DomainPage({
             aria-pressed={filter === key}
             onClick={() => {
               setFilter(key);
-              tick();
+              tap();
             }}
           >
             {filter === key && (
@@ -334,7 +334,7 @@ export function DomainPage({
                 type="button"
                 className={styles.skill}
                 onClick={() => {
-                  tick();
+                  tap();
                   buzz(8);
                   onOpen({
                     name: skill.name,
@@ -398,7 +398,7 @@ export function LevelPage({
                   type="button"
                   className={styles.skill}
                   onClick={() => {
-                    tick();
+                    tap();
                     buzz(8);
                     onOpen({
                       name: skill.name,

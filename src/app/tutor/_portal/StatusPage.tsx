@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
-import { ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { notice, tap } from "@/lib/sound";
 import { Empty } from "./Bits";
 import { actionAssign } from "./actions";
 import { actionDraftStatus, actionSendStatus } from "./status-actions";
@@ -77,7 +77,7 @@ export default function StatusPage({
     );
 
   const toggle = (c: Channel) => {
-    tick();
+    tap();
     setVia((v) => {
       const next = new Set(v);
       if (next.has(c)) next.delete(c);
@@ -97,7 +97,7 @@ export default function StatusPage({
     const res = await actionSendStatus({ bookingId, subject, text, via: channels });
     setBusy(null);
     if (!res.ok) return setSaid(res.error);
-    ping();
+    notice();
     setSent(res.value);
     if (draft.autoHomework && draft.picks.length > 0) {
       const a = await actionAssign({
@@ -112,7 +112,7 @@ export default function StatusPage({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(`${subject}\n\n${text}`);
-      tick();
+      tap();
       setSaid("Copied. Paste it into a text or an email.");
     } catch {
       setSaid("Copying isn't allowed here. Select the text and copy it.");

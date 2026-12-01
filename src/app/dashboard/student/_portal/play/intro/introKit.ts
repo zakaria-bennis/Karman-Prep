@@ -2,13 +2,15 @@
 // What the last-question transitions share (Intro.tsx): the glass's crack, the quiz drawn onto a
 // canvas for three.js to carry, the quiz taken off the screen once it is drawn, specks of light, and
 // a full-screen three.js stage in screen pixels.
-/** A few bright high notes at once, like glass giving way. */
+import { outlet } from "@/lib/sound/engine";
+
+/** A few bright high notes at once, like glass giving way. Played through the portal's sound
+ *  engine, so the student's sound settings are obeyed. */
 export function crack() {
+  const speaker = outlet();
+  if (!speaker) return;
   try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
+    const { ctx, out } = speaker;
     const now = ctx.currentTime;
     for (let i = 0; i < 7; i++) {
       const osc = ctx.createOscillator();
@@ -17,9 +19,9 @@ export function crack() {
       osc.frequency.value = 2200 + Math.random() * 3200;
       const at = now + i * 0.018 + Math.random() * 0.02;
       amp.gain.setValueAtTime(0.0001, now);
-      amp.gain.setValueAtTime(0.05, at);
+      amp.gain.setValueAtTime(0.03, at);
       amp.gain.exponentialRampToValueAtTime(0.0001, at + 0.25 + Math.random() * 0.2);
-      osc.connect(amp).connect(ctx.destination);
+      osc.connect(amp).connect(out);
       osc.start(now);
       osc.stop(at + 0.5);
     }

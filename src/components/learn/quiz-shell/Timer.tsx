@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { QuizClock } from "@/lib/quiz/mode";
+import { play } from "@/lib/sound";
 import {
   announcementFor,
   forceShow,
@@ -66,7 +67,10 @@ export function Timer({
     if (last !== null) {
       const message = announcementFor(last, seconds);
       if (message) setSaid(message);
+      // the last five minutes begin: heard once, and never when a quiz opens already inside them
+      if (!forceShow(last) && forceShow(seconds)) play("timeWarning");
     }
+    if (seconds <= 0 && !expired.current && last !== null && last > 0) play("examEnd");
     if (seconds <= 0 && !expired.current) {
       expired.current = true;
       onExpire?.();

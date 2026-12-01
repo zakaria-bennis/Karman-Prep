@@ -31,7 +31,7 @@ import {
 import { useStill } from "@/lib/painting/useStill";
 import go from "./play/go.module.css";
 import lib from "./library.module.css";
-import { ping, rustle, tick } from "./sound";
+import { flip as flipSound, notice, tap } from "@/lib/sound";
 import styles from "./flashcards.module.css";
 
 const KIND = { prefix: "Prefix", root: "Root", suffix: "Suffix" } as const;
@@ -162,7 +162,7 @@ export function FlashcardsPage() {
 
   const flip = useCallback(() => {
     if (!card) return;
-    rustle();
+    flipSound();
     setFlipped((f) => !f);
   }, [card]);
 
@@ -172,8 +172,8 @@ export function FlashcardsPage() {
       const next = mark(review, card.id, how, Date.now());
       setReview(next);
       saveReview(next);
-      if (how === "know") ping();
-      else tick();
+      if (how === "know") notice();
+      else tap();
       setQueue((q) => (how === "learning" ? [...q.slice(1), q[0]] : q.slice(1)));
       setFlipped(false);
       cardRef.current?.focus({ preventScroll: true });
@@ -197,7 +197,7 @@ export function FlashcardsPage() {
   }, [flip, decide]);
 
   const choose = (next: DeckId) => {
-    tick();
+    tap();
     setDeck(next);
     setAll(false);
   };
@@ -266,7 +266,7 @@ export function FlashcardsPage() {
               type="button"
               className={`${go.go} ${styles.know}`}
               onClick={() => {
-                tick();
+                tap();
                 setAll(true);
               }}
             >
@@ -298,7 +298,7 @@ export function FlashcardsPage() {
           <select
             value={filterValue}
             onChange={(e) => {
-              tick();
+              tap();
               setFilterValue(e.target.value);
               setAll(false);
               if (deck === "grammar") setDeck("word");

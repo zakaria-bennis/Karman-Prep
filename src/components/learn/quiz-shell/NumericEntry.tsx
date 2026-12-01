@@ -2,7 +2,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { keyClick } from "@/lib/quiz/key-click";
+import { play } from "@/lib/sound";
 import styles from "./pane.module.css";
 
 /** Where a phone's keys are put: low on the screen, just above the bottom bar (QuizShell). */
@@ -85,7 +85,7 @@ export function NumericEntry({
     if (locked) return;
     // a press is felt where the device can buzz (Android) and heard everywhere (a soft click)
     navigator.vibrate?.(8);
-    keyClick();
+    play("key");
     onChange(key === "back" ? value.slice(0, -1) : cleanAnswer(value + key));
   };
   // "7/2" as it is typed: an optional minus, the top, the bar, the bottom

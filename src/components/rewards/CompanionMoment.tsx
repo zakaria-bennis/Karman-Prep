@@ -13,7 +13,7 @@ import { joinLine } from "@/lib/rewards/economy";
 import { Pet, type PetHandle } from "./companion/Pet";
 import { Rays } from "./RewardBox";
 import { stillNow, touchNow } from "./motion";
-import { SFX } from "./sfx";
+import { play } from "@/lib/sound";
 import s from "./rewards.module.css";
 
 export function CompanionMoment({
@@ -32,7 +32,7 @@ export function CompanionMoment({
   const words = joinLine(animal).split(" ");
 
   useEffect(() => {
-    SFX.companion();
+    play("companion");
     const still = stillNow();
     const cheer = window.setTimeout(() => pet.current?.cheer(), still ? 0 : 950);
     const leave = still ? 0 : window.setTimeout(() => done.current(), 4600);

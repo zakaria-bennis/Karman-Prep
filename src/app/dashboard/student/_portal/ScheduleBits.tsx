@@ -36,7 +36,7 @@ import {
   type Sky,
 } from "./scheduleData";
 import { isReal, schedule, tutorFirst, type Sync } from "./scheduleStore";
-import { chosen, tick } from "./sound";
+import { success, tap } from "@/lib/sound";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import past from "./schedulePast.module.css";
@@ -70,7 +70,7 @@ export function Changes({
           type="button"
           className={styles.danger}
           onClick={() => {
-            tick();
+            tap();
             void schedule.cancel(session.id, now);
           }}
         >
@@ -88,7 +88,7 @@ export function Changes({
         className={styles.move}
         disabled={!change.move}
         onClick={(e) => {
-          tick();
+          tap();
           press(e.currentTarget);
           onMove(session);
         }}
@@ -211,7 +211,7 @@ export function Next({
               className={styles.join}
               disabled={door !== "open"}
               onClick={() => {
-                chosen();
+                success();
                 // the meeting itself, in its own tab (a Zoom link, once the tutor's and the
                 // admin's portals set one on the session)
                 const meeting = meetingOf(session);
@@ -355,7 +355,7 @@ export function Hours({
         type="button"
         className={hrs.plus}
         onClick={(e) => {
-          tick();
+          tap();
           press(e.currentTarget);
           onBuy();
         }}
@@ -427,7 +427,7 @@ export function Past({
               type="button"
               aria-label={playing ? "Pause the recording" : "Play the recording"}
               onClick={() => {
-                tick();
+                tap();
                 setPlaying(!playing);
               }}
             >
@@ -569,7 +569,7 @@ export function SyncOffer({ sync }: { sync: Sync }) {
     });
   };
   const answer = (choice: "apple" | "google" | "later") => {
-    tick();
+    tap();
     if (choice === "later") return away(() => schedule.sync("later"));
     setSaid(choice);
     window.setTimeout(() => away(() => schedule.sync(choice)), 1700);

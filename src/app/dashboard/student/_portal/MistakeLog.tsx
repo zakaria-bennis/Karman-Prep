@@ -52,7 +52,7 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import { useSkills } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -147,7 +147,7 @@ export default function MistakeLog({
     place >= 0 && around[place + by]
       ? () => {
           setOpenQuestion(around[place + by].id);
-          tick();
+          tap();
         }
       : undefined;
 
@@ -192,7 +192,7 @@ export default function MistakeLog({
   const pick = (go: () => void) => {
     if (!deep) left.current = window.scrollY;
     go();
-    tick();
+    tap();
     if (!rail) window.scrollTo({ top: 0 });
   };
   useEffect(() => {
@@ -226,7 +226,7 @@ export default function MistakeLog({
                   onClick={() => {
                     setLens(name);
                     fresh();
-                    tick();
+                    tap();
                   }}
                 >
                   {lens === name && (
@@ -269,7 +269,7 @@ export default function MistakeLog({
                     onClick={() => {
                       setSift(NO_SIFT);
                       fresh();
-                      tick();
+                      tap();
                     }}
                   >
                     Show everything
@@ -362,7 +362,7 @@ export default function MistakeLog({
                 className={styles.more}
                 onClick={() => {
                   setMany(many + STEP);
-                  tick();
+                  tap();
                 }}
               >
                 Show earlier

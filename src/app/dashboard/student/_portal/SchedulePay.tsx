@@ -27,7 +27,7 @@ import {
 import { Buddy } from "./HomeworkBuddy";
 import { calm } from "./homeworkMotion";
 import { confetti, press, useCount } from "./scheduleMotion";
-import { chosen, tick } from "./sound";
+import { success, tap } from "@/lib/sound";
 import styles from "./schedulePay.module.css";
 
 type Card = { id: string; brand: string; last4: string };
@@ -163,7 +163,7 @@ export default function Pay({
       return setBad("The payment did not go through. Nothing was charged.");
     }
     ready = null;
-    chosen();
+    success();
     setGot(body.hours);
     setState("done");
     paid.current(body.hours);
@@ -312,7 +312,7 @@ export default function Pay({
   };
   const pick = (hours: number) => {
     const next = Math.min(HOURS_MAX, Math.max(1, hours));
-    tick();
+    tap();
     setBad("");
     setCount(next);
     want.current = next;

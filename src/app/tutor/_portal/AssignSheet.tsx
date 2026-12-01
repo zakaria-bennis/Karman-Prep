@@ -5,7 +5,7 @@
 // the student's Homework as a skill set and ticks itself off when they finish it.
 import { useEffect, useMemo, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { notice, tap } from "@/lib/sound";
 import { LEVELS } from "@/components/portal-kit/levels";
 import { Seg, Sheet } from "./Bits";
 import type { Done } from "./actions";
@@ -75,7 +75,7 @@ export function AssignSheet({
     : [];
   const flip = (id: string) => {
     setError(null);
-    tick();
+    tap();
     setPicked((p) =>
       p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX ? p : [...p, id]
     );
@@ -120,7 +120,7 @@ export function AssignSheet({
       setError(res.error);
       return;
     }
-    ping();
+    notice();
     setSent(res.value);
     onDone();
   };

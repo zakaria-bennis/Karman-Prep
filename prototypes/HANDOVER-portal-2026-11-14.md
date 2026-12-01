@@ -1357,7 +1357,7 @@ sent a long list (memory: `feedback_quiz_engine_nov17.md`, every point in his wo
 - **Send to the calculator** is beside every math answer that can be sent, quiet until the
   pointer is on that answer.
 - **Typed fractions** show stacked (top over bottom) as they are typed. Each key gives a soft
-  click (`src/lib/quiz/key-click.ts`, our own sound, silent when Sounds is off).
+  click (the `key` sound in `src/lib/sound/catalog.ts`, our own sound, silent when Sounds is off).
 - **Calculator:** on a desktop it docks at the left and pushes the question right (it already
   did); its default width is now **half** the screen (`DOCK_DEFAULT_SHARE`). On a phone it
   covers the screen but for a small margin and rises from the bottom. Escape closes it from

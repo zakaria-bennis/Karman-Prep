@@ -2,30 +2,22 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import SoundControl from "./SoundControl";
-import { setSoundEnabled, soundEnabled } from "@/lib/sound-preference";
-import { getSound, playSound, preloadSounds } from "@/lib/sounds";
+import { quizSoundsEnabled, setQuizSounds } from "@/lib/sound";
 
 afterEach(() => {
   cleanup();
-  setSoundEnabled(false);
+  setQuizSounds(true);
 });
 
-describe("explicit sound preference", () => {
-  it("never returns or preloads a playable sound before opt-in", () => {
-    expect(soundEnabled()).toBe(false);
-    preloadSounds();
-    playSound("error");
-    expect(getSound("nodeComplete")).toBeNull();
-  });
-  it("provides a named, reversible toggle shared by visible controls", () => {
+describe("the quiz sounds switch outside the quiz", () => {
+  it("is a named, reversible toggle", () => {
     render(<SoundControl />);
-    const toggle = screen.getByRole("button", { name: /Practice sounds/ });
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(toggle);
-    expect(soundEnabled()).toBe(true);
+    const toggle = screen.getByRole("button", { name: /Quiz sounds/ });
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(toggle);
-    expect(soundEnabled()).toBe(false);
-    expect(getSound("nodeClick")).toBeNull();
+    expect(quizSoundsEnabled()).toBe(false);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(quizSoundsEnabled()).toBe(true);
   });
 });

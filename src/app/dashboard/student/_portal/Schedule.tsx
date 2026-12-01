@@ -27,7 +27,7 @@ import Pay, { warm } from "./SchedulePay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
 import { clock, doorOf, hours, skyOf, type Pack, type Session } from "./scheduleData";
 import { schedule, split, useSchedule } from "./scheduleStore";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import rows from "./scheduleList.module.css";
@@ -256,7 +256,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
               role="tab"
               aria-selected={tab === t}
               onClick={(e) => {
-                tick();
+                tap();
                 press(e.currentTarget);
                 setTab(t);
                 setOpenRow(null);
@@ -289,7 +289,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
                     : pane.kind === "past" && pane.id === session.id
                 }
                 onPress={() => {
-                  tick();
+                  tap();
                   if (tab === "past") return show({ kind: "past", id: session.id });
                   setOpenRow(openRow === session.id ? null : session.id);
                 }}

@@ -43,7 +43,7 @@ import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
 import { DAY, TODAY } from "./progressData";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import { useStill } from "@/lib/painting/useStill";
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
@@ -153,7 +153,7 @@ function Work({
             aria-expanded={open}
             onClick={() => {
               setOpen(!open);
-              tick();
+              tap();
             }}
           >
             Completed <b>{done.length}</b>
@@ -256,7 +256,7 @@ export default function Homework({
   const go = (to: number) => {
     from.current = to > at ? 1 : -1;
     setAt(Math.max(FIRST, Math.min(LAST, to)));
-    tick();
+    tap();
   };
   // stepping to another day or week, or switching between them, brings the pieces in from the side
   useEffect(() => {
@@ -376,7 +376,7 @@ export default function Homework({
                 onClick={() => {
                   from.current = w ? 1 : -1;
                   setWhole(w);
-                  tick();
+                  tap();
                 }}
               >
                 {whole === w && (
@@ -411,7 +411,7 @@ export default function Homework({
                     from.current = -1;
                     setAt(d.from);
                     setWhole(false);
-                    tick();
+                    tap();
                   }}
                 >
                   <b>

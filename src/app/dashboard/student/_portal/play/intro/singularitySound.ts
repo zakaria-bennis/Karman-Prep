@@ -7,6 +7,8 @@
 //   1.31          one tiny high ping in the silence
 //   1.38          the explosion: a deep boom with weight, a crack of air, a long airy tail, then a
 //                 bright chord and sparkles of glass as the ending appears
+import { outlet } from "@/lib/sound/engine";
+
 /** The singularity opens and the jump begins. */
 export const OPEN = 0.3;
 /** It starts to fall in on itself. */
@@ -45,15 +47,20 @@ function room(ctx: BaseAudioContext, seconds = 2.4) {
   return conv;
 }
 
-/** Plays the whole sound on `ctx`, starting at `at` (its own clock). */
-export function singularitySound(ctx: BaseAudioContext, at = ctx.currentTime) {
+/** Plays the whole sound on `ctx`, starting at `at` (its own clock), into `to` (the speakers when
+ *  left out). */
+export function singularitySound(
+  ctx: BaseAudioContext,
+  at = ctx.currentTime,
+  to: AudioNode = ctx.destination
+) {
   const out = ctx.createDynamicsCompressor();
   out.threshold.value = -14;
   out.ratio.value = 4;
-  // the whole of it a little under full scale, so the boom never clips
+  // well under full scale, so the boom sits with the portal's other sounds and never clips
   const master = ctx.createGain();
-  master.gain.value = 0.5;
-  out.connect(master).connect(ctx.destination);
+  master.gain.value = 0.25;
+  out.connect(master).connect(to);
   const dry = ctx.createGain();
   dry.gain.value = 0.9;
   dry.connect(out);
@@ -262,15 +269,12 @@ export function singularitySound(ctx: BaseAudioContext, at = ctx.currentTime) {
   }
 }
 
-/** Plays it now, in the page, if the browser can. */
+/** Plays it now, in the page, when the student's sound settings allow it (src/lib/sound). */
 export function playSingularity() {
+  const speaker = outlet();
+  if (!speaker) return;
   try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    singularitySound(ctx);
-    window.setTimeout(() => void ctx.close(), 6000);
+    singularitySound(speaker.ctx, speaker.ctx.currentTime, speaker.out);
   } catch {
     /* no sound where the browser has none */
   }

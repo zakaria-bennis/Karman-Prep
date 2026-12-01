@@ -10,7 +10,7 @@ import type { Hero, Side, Stage } from "./heroes/stage";
 import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
-import { buzz, chosen, ping, rustle, whoosh } from "./sound";
+import { buzz, flip, notice, success, sweep } from "@/lib/sound";
 import { useStill } from "@/lib/painting/useStill";
 
 export default function LibraryHero({ onPick }: { onPick: (section: Section) => void }) {
@@ -73,8 +73,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     const now = live.current;
     if (!now || leaving.current) return;
     now.run(() => now.hero.hover(side));
-    if (side === 0) rustle();
-    if (side === 1) ping();
+    if (side === 0) flip();
+    if (side === 1) notice();
   };
 
   const choose = (side: Side) => {
@@ -83,8 +83,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     if (!now || still) return onPick(SECTIONS[side]);
     leaving.current = true;
     setLeavingNow(true);
-    whoosh();
-    chosen();
+    sweep();
+    success();
     buzz(14);
     now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
   };
