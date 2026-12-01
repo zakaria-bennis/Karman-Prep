@@ -19,7 +19,6 @@ const MONTH_SECONDS = 60 * 60 * 24 * 30;
 /** Addresses called by other services, never by a visitor's browser. Each one checks its own secret. */
 const MACHINE_PATHS = [
   /^\/api\/stripe\/webhook$/,
-  /^\/api\/tutor\/zoom\/webhook$/,
   /^\/api\/webhooks(\/|$)/,
   /^\/api\/cron(\/|$)/,
   /^\/api\/calendar\/feed\//,

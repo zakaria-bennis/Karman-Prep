@@ -14,7 +14,7 @@ status; homework is chosen automatically and the tutor only confirms it.
 
 1. **Zoom transcript pull.** A tutor connects their own Zoom once (user-level OAuth). Tokens are
    kept on the server, encrypted, and never reach a browser. After a session the transcript
-   arrives two ways: Zoom calls `/api/tutor/zoom/webhook` when it is ready
+   arrives two ways: Zoom calls `/api/webhooks/tutor-zoom` when it is ready
    (`recording.transcript_completed`), and opening the status page fetches it if it is not kept
    yet. Either way it is kept as the session's transcript (tutor and admins only) and the status
    is drafted from it. Sessions on a personal meeting link are matched by start time (the
@@ -111,7 +111,7 @@ Not confirmed (pages truncated or not readable), so check on the first real conn
      set-up check
    - "Create a meeting" (`meeting:write:meeting`), so Start can make a meeting per session
 4. Features, Event Subscriptions: add one. Event: Recording, **"Recording transcript files have
-   completed"**. Endpoint URL: `https://karmanprep.com/api/tutor/zoom/webhook`. Copy its Secret
+   completed"**. Endpoint URL: `https://karmanprep.com/api/webhooks/tutor-zoom`. Copy its Secret
    Token. Zoom checks the address when you save; the site answers it.
 5. Add four secrets with `npx wrangler secret put`: `ZOOM_OAUTH_CLIENT_ID`,
    `ZOOM_OAUTH_CLIENT_SECRET`, `ZOOM_OAUTH_WEBHOOK_SECRET` (the Secret Token) and
@@ -130,7 +130,7 @@ Not confirmed (pages truncated or not readable), so check on the first real conn
 
 ### Tutor files changed in round three (for the portal consistency session)
 
-- `src/app/api/tutor/zoom/webhook/route.ts`
+- `src/app/api/webhooks/tutor-zoom/route.ts`
 - `src/app/tutor/_portal/AccountLinks.tsx`
 - `src/app/tutor/_portal/SetupGuide.tsx`
 - `src/app/tutor/_portal/StatusPage.tsx`
@@ -423,7 +423,7 @@ Every tutor finding, fixed with a test:
 - **S1, the Zoom webhook:** every request, the URL validation included, must carry a valid
   `x-zm-signature` before anything is answered, and only a short plain token (letters, digits, dash,
   underscore, 8 to 64) is hashed. `src/lib/tutor-portal/zoom-webhook.ts` (`answerWebhook`),
-  `src/app/api/tutor/zoom/webhook/route.ts`; test `zoom-webhook.test.ts`.
+  `src/app/api/webhooks/tutor-zoom/route.ts`; test `zoom-webhook.test.ts`.
 - **S2, double payout:** sessions are claimed with a conditional update (`payout_status = pending`)
   and a row count check; a second request at the same moment claims none and moves no money, and
   only its own claims are rolled back. Stripe gets idempotency keys from the request id

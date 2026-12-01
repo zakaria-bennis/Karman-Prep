@@ -1,4 +1,4 @@
-// POST /api/tutor/zoom/webhook: Zoom says a tutor's session transcript is ready.
+// POST /api/webhooks/tutor-zoom: Zoom says a tutor's session transcript is ready.
 //
 // For the tutors' Zoom app (each tutor's own account, src/lib/tutor-portal/zoom.ts), not Karman's
 // own Zoom account, whose events go to /api/webhooks/zoom. Every request, Zoom's URL validation
