@@ -140,12 +140,14 @@
   border-width: 1.5px;
 }
 
-/* Endless: the dots ride in a strip ten dots wide at most; older ones are a scroll back, and a
-   soft fade at an edge says there are more that way. The strip's padding is room for a dot's
-   glow, ring and burst inside its own edges. */
+/* Endless: bare dots, one at the start and one more with each question, ten in the row at most.
+   Past ten the new dot comes in at the end and the oldest slides out through a soft fade; older
+   ones are a scroll back. The strip's padding is room for a dot's glow, ring and burst, and for
+   the fade. */
 .strip {
   --dot: 22px;
   --gap: 7px;
+  --pad: 16px;
   position: relative;
   display: flex;
   flex: 0 1 auto;
@@ -153,12 +155,10 @@
   gap: var(--gap);
   min-width: 0;
   /* one dot long at the start, a dot longer with each question, ten at most */
-  width: calc(var(--n, 10) * (var(--dot) + var(--gap)) - var(--gap) + 20px);
+  width: calc(var(--n, 10) * (var(--dot) + var(--gap)) - var(--gap) + 2 * var(--pad));
   box-sizing: border-box;
-  margin: 0 2px;
-  padding: 9px 10px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
+  margin: 0;
+  padding: 9px var(--pad);
   transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
   overflow-x: auto;
   overflow-y: hidden;
@@ -170,25 +170,25 @@
   display: none;
 }
 .strip[data-more="before"] {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 26px);
-  mask-image: linear-gradient(to right, transparent, #000 26px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 calc(var(--pad) + 4px));
+  mask-image: linear-gradient(to right, transparent, #000 calc(var(--pad) + 4px));
 }
 .strip[data-more="after"] {
-  -webkit-mask-image: linear-gradient(to left, transparent, #000 26px);
-  mask-image: linear-gradient(to left, transparent, #000 26px);
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 calc(var(--pad) + 4px));
+  mask-image: linear-gradient(to left, transparent, #000 calc(var(--pad) + 4px));
 }
 .strip[data-more="both"] {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent,
-    #000 26px,
-    #000 calc(100% - 26px),
+    #000 calc(var(--pad) + 4px),
+    #000 calc(100% - var(--pad) - 4px),
     transparent
   );
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 26px,
+    #000 calc(var(--pad) + 4px),
     #000 calc(100% - 26px),
     transparent
   );
@@ -196,9 +196,7 @@
 [data-layout="compact"] .strip {
   --dot: 15px;
   --gap: 3px;
-  width: calc(var(--n, 10) * (var(--dot) + var(--gap)) - var(--gap) + 14px);
-  margin: 0;
-  padding: 9px 7px;
+  --pad: 8px;
 }
 .dots[data-still] .strip {
   transition: none;
@@ -208,7 +206,7 @@
     transition: none;
   }
 }
-/* in the track a filled dot's glow is drawn in, so it stays inside the glass */
+/* in the strip a filled dot's glow is drawn in, so the strip's edges do not cut it */
 .strip .dot[data-state="correct"],
 .strip .dot[data-state="wrong"] {
   box-shadow: 0 0 6px 0 var(--glow, transparent);

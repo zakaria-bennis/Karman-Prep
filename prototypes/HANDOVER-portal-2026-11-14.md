@@ -1754,12 +1754,13 @@ which is which). Branch `claude/quiz-tools`.
   in front is the ink itself. Above them, a word and a count to look for (All, Unanswered or
   Missed, Marked, Saved); choosing one dims the rest in place. A phone gets a sheet with a handle.
   "Check your work" uses the same tiles.
-- **Endless bar** (`Rewards.tsx`, `rewards.module.css`): the dots ride in a track of glass that
-  is one dot long at the start and grows with the run to ten; older ones scroll back and the
-  count opens the selector. Endless mode itself (hearts, its start page, the server's picking by
+- **Endless bar** (`Rewards.tsx`, `rewards.module.css`): bare dots, no track (his pick, 2026-12-01). One dot
+  at the start, one more with each question up to ten; past ten the new dot comes in on the
+  right and the oldest fades out on the left. Older ones scroll back and the count opens the
+  selector. Endless mode itself (hearts, its start page, the server's picking by
   skill, domain and section) was already live from the 2026-11-22 build; nothing there changed.
-- **Open picks:** the selector's look and the endless bar's look (two alternatives each, as
-  pictures). The quiz's test page has an Endless demo now (`?set=instant&endless=1`).
+- **His picks (2026-12-01):** the selector's tiles as built, and the bare dots for the endless
+  bar. The other looks are deleted. The quiz's test page has an Endless demo now (`?set=instant&endless=1`).
 - **Not done here:** the calculator (another session), the Playwright quiz specs were brought in
   line with the new controls but not run (this Mac has no matching Playwright browsers).
 
