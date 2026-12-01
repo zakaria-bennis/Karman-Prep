@@ -80,7 +80,7 @@ const SECTIONS = [
       `Private sessions must be cancelled with at least ${G.private.cancelHours} hours' notice. A later cancellation or a no-show counts as a used session of the package.`,
       `${P10.name} is scheduled at one session a week. ${P20.name} has no weekly limit. A session beyond the package is $${G.private.extraSessionPrice.toFixed(2)}.`,
       "Three or more no-shows within a single month may result in account review and temporary suspension of session scheduling privileges.",
-      "Session recordings: live cohort classes may be recorded for the students in that cohort. Private sessions are not recorded without explicit consent from both the student and tutor.",
+      "Session recordings: live cohort classes and private sessions are held on Zoom and are recorded. Zoom tells everyone in the session that recording is on. By joining a session, the student, and a parent or guardian for a student under 18, agree to the recording. Karman uses recordings and their transcripts to write session notes, plan homework and review tutoring quality.",
       "Karman reserves the right to substitute an equivalent tutor if your scheduled tutor is unavailable, with advance notice where possible.",
     ],
   },
