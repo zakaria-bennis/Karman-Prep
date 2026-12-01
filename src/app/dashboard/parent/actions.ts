@@ -25,6 +25,7 @@ import {
   NEEDS_SESSION,
   sendMessageInput,
 } from "@/lib/parent/messages-model";
+import { paidBy } from "@/lib/parent/seats";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
 import { untypedAdmin } from "@/lib/school/db";
@@ -91,6 +92,30 @@ export async function openBillingAction(id: string): Promise<Result> {
     return { ok: true, text: "Opening Stripe", url };
   } catch (error) {
     console.error("[parent] billing portal failed", error);
+    return { ok: false, text: "Stripe couldn't open billing. Try again in a minute." };
+  }
+}
+
+/** Billing for a paid Cohort seat, for the account that paid for it. It needs no connection to the
+ *  student (review S7): the payment is the parent's own, whatever the student answers. */
+export async function openSeatBillingAction(id: string): Promise<Result> {
+  const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  const parsed = z.string().uuid().safeParse(id);
+  if (!parsed.success) return { ok: false, text: NOT_PAYER };
+  const { data } = await untypedAdmin()
+    .from("seat_reservations")
+    .select("stripe_customer_id, details")
+    .eq("id", parsed.data)
+    .in("status", ["paid", "placed"])
+    .maybeSingle();
+  if (!data || !paidBy(data, ctx.viewer.clerkId)) return { ok: false, text: NOT_PAYER };
+  try {
+    const url = await customerPortalUrl(data.stripe_customer_id as string, "/dashboard/parent");
+    return { ok: true, text: "Opening Stripe", url };
+  } catch (error) {
+    console.error("[parent] seat billing portal failed", error);
     return { ok: false, text: "Stripe couldn't open billing. Try again in a minute." };
   }
 }

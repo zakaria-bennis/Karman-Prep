@@ -18,10 +18,10 @@ import {
   actionAnswerParentClaim,
   actionConnectedParents,
   actionDisconnectParent,
+  actionParentClaims,
   actionParentInviteLink,
-  actionParentInviteState,
 } from "@/lib/portal/settings-actions";
-import type { StudentInviteState } from "@/lib/parent/invites";
+import type { StudentClaim } from "@/lib/parent/invites";
 import { redeemMessage } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
@@ -95,21 +95,22 @@ function Parents({ round }: { round: number }) {
 }
 
 /** Invite a parent: a fresh link and code, sent from the student's own email. The code shows only
- *  right after it is made (the database keeps a hash). An adult who opens the invite waits here
- *  for the student's yes, with their name and email shown, before they can see anything. */
+ *  right after it is made (the database keeps a hash). An adult who opens the invite, or a parent on
+ *  the student's paid seat, waits here for the student's yes, with their name and email shown,
+ *  before they can see anything. */
 function Parent({ onChange }: { onChange: () => void }) {
   const real = usePortalData() !== null;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
   const [code, setCode] = useState<string | null>(null);
-  const [invite, setInvite] = useState<StudentInviteState | null>(null);
+  const [claims, setClaims] = useState<StudentClaim[]>([]);
   const [round, setRound] = useState(0);
   useEffect(() => {
     if (!real) return;
     let live = true;
-    actionParentInviteState()
-      .then((r) => live && r.ok && setInvite(r.invite))
+    actionParentClaims()
+      .then((r) => live && r.ok && setClaims(r.claims))
       .catch(() => {});
     return () => {
       live = false;
@@ -140,17 +141,17 @@ function Parent({ onChange }: { onChange: () => void }) {
       text: "Your email app opened with the invite. Send it from there. When your parent opens it, come back here to confirm them.",
     });
   };
-  const answer = async (yes: boolean) => {
-    if (!invite || busy) return;
+  const answer = async (claim: StudentClaim, yes: boolean) => {
+    if (busy) return;
     setBusy(true);
     const r = await actionAnswerParentClaim({
-      inviteId: invite.inviteId,
+      inviteId: claim.inviteId,
       answer: yes ? "yes" : "no",
     }).catch(() => null);
     setBusy(false);
     if (!r || !r.ok)
       return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
-    const name = invite.claim?.name ?? "They";
+    const name = claim.name;
     setSaid({
       tone: "done",
       text: yes ? `${name} can now see your progress.` : `${name} wasn't connected.`,
@@ -161,19 +162,16 @@ function Parent({ onChange }: { onChange: () => void }) {
   };
   return (
     <Group title="Invite a parent">
-      {invite?.claim && (
-        <>
-          <Row
-            name={`${invite.claim.name} opened your invite`}
-            note={invite.claim.email ?? undefined}
-          />
+      {claims.map((claim) => (
+        <div key={claim.inviteId}>
+          <Row name={`${claim.name} wants to connect`} note={claim.email ?? undefined} />
           <Say>Connect so they can see your progress? Only say yes if you know them.</Say>
           <div className={styles.pair}>
             <button
               type="button"
               className={styles.soft}
               disabled={busy}
-              onClick={() => void answer(false)}
+              onClick={() => void answer(claim, false)}
             >
               Don&rsquo;t connect
             </button>
@@ -181,13 +179,13 @@ function Parent({ onChange }: { onChange: () => void }) {
               type="button"
               className={styles.go}
               disabled={busy}
-              onClick={() => void answer(true)}
+              onClick={() => void answer(claim, true)}
             >
               Connect
             </button>
           </div>
-        </>
-      )}
+        </div>
+      ))}
       <form className={styles.inline} onSubmit={(e) => void send(e)}>
         <label className={styles.field}>
           <span>Parent&rsquo;s email</span>

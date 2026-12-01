@@ -74,8 +74,9 @@ export async function welcomeFamily(r: Reservation) {
     r.filled_by === "student"
       ? `1. Answer a few quick questions, then open the portal. The seat is already on the account: ${link}`
       : `1. Answer a few quick questions about ${r.student_first_name}. At the end you get ${r.student_first_name}'s own link to send. ${r.student_first_name} opens it to set up the student account, and it works once, for one account: ${link}`,
-    `2. Open your parent portal. It shows attendance, homework, practice test scores and where the guarantee stands: ${portal}`,
-    "3. Add a second parent, if you like: forward them the parent portal link above. It opens for two parent accounts, yours and theirs.",
+    `2. Open your parent portal: ${portal}`,
+    `   Once ${r.student_first_name} has an account and says yes to you in their Settings, it shows attendance, homework, practice test scores and where the guarantee stands.`,
+    `3. Add a second parent, if you like: forward them the parent portal link above. It opens for two parent accounts, yours and theirs. ${r.student_first_name} says yes to each one.`,
     `4. Before the first class, upload ${r.student_first_name}'s official SAT score report (the PDF from the College Board account) in the portal, or email it to ${GUARANTEE.claimEmail}. No SAT yet? ${r.student_first_name} takes the placement exam in the portal instead. Either one sets the starting score for the guarantee.`,
     "",
     r.payment_option === "installments"
@@ -108,7 +109,8 @@ export async function tellParents(r: Reservation) {
         `${r.student_first_name} has set up the student account, and the seat is attached to it.`,
         "",
         `Your parent portal: ${appUrl()}/reserve/parent?p=${r.parent_token}`,
-        `It shows ${r.student_first_name}'s attendance, homework, practice test scores and where the guarantee stands.`,
+        `${r.student_first_name} decides who sees their progress. Ask ${r.student_first_name} to open ${appUrl()}/join and tap Connect next to your name.`,
+        `After that, your portal shows ${r.student_first_name}'s attendance, homework, practice test scores and where the guarantee stands.`,
         "To add a second parent, forward them that link. It opens for two parent accounts.",
         "",
         "Reply to this email with any question. A person answers.",

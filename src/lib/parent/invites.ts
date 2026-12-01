@@ -8,7 +8,7 @@ import "server-only";
  * for the parent link")
  *   1. The student makes an invite in Settings: a link (/join/parent/<token>) and an 8-letter code,
  *      sent from their own email. The database keeps only SHA-256 hashes of both, with an expiry
- *      (14 days). A new invite cancels the student's older open ones.
+ *      (14 days). A new invite cancels the student's older ones that nobody has opened yet.
  *   2. An adult opens the link, or types the code in the parent portal, signed in. That only
  *      claims the invite for that adult: nothing is linked, and the adult sees nothing of the
  *      student.
@@ -16,6 +16,9 @@ import "server-only";
  *      the two in one transaction (confirm_parent_invite in
  *      supabase/migrations/20261128130000_parent_invites_hashed_confirmed.sql); no closes the
  *      invite. Either side can disconnect later.
+ *   4. A parent on a paid Cohort seat (src/lib/reserve) is not linked by the payment (review S7,
+ *      2026-12-01). askToConnect puts them at step 3 directly: the same row, already claimed by
+ *      that parent, with a link and code nobody holds. The student answers it like any other.
  *
  * Threat model. The parent portal shows a child's results, so nobody becomes a child's parent
  * without the child agreeing to that named adult, in their own account.
@@ -30,8 +33,8 @@ import "server-only";
  *                                  still sees the guesser's name and email and must say yes.
  *   A leaked or forwarded link     Same: the stranger only claims it, and the student sees who.
  *     or code                      The first claim holds; a second adult is told someone else
- *                                  opened it, without being told who. The student can say no and
- *                                  make a new invite, which cancels the old one.
+ *                                  opened it, without being told who. The student says no, which
+ *                                  closes it, and can make a new invite.
  *   Reuse after use                One use: yes, no and cancel each close the invite. The SQL
  *                                  function locks the row, so two confirms cannot both link.
  *   A link that never expires      14 days, checked again in the transaction.
@@ -40,7 +43,11 @@ import "server-only";
  *                                  invite must belong to the signed-in student.
  *   A student silently             Confirming only adds a parent; a student has at most 4 and
  *     re-parented                  sees each in Settings, with Disconnect.
- *   Flooding                       5 invites per student in any 24 hours; only the newest works.
+ *   Flooding                       5 invites per student in any 24 hours; only the newest link
+ *                                  and code work.
+ *   A parent who paid for a seat   Paying links nobody. The parent waits like any other adult, sees
+ *                                  nothing of the student, and is asked for once: after a no, or a
+ *                                  disconnect, the seat never asks for that adult again.
  *   A leaked database or log       Only hashes are stored, and a CHECK refuses raw values. A code's
  *                                  hash could be reversed by trying every code (40 bits); doing so
  *                                  only gets a claim, which the student still has to approve.
@@ -119,11 +126,13 @@ export async function createInvite(
     now
   );
   if (!decision.ok) return decision;
-  // only the newest invite works: the older open ones (claimed or not) are cancelled
+  // only the newest link and code work: the older ones nobody opened are cancelled. An adult who
+  // already waits for an answer keeps waiting until the student says yes or no.
   const { error: revokeError } = await db
     .from("parent_invites")
     .update({ revoked_at: now.toISOString() })
     .eq("student_user_id", studentUserId)
+    .is("claimed_by_user_id", null)
     .is("accepted_at", null)
     .is("declined_at", null)
     .is("revoked_at", null);
@@ -147,19 +156,19 @@ export async function createInvite(
 
 // ---------------------------------------------------------------- what the student sees
 
-export interface StudentInviteState {
+export interface StudentClaim {
   inviteId: string;
-  expiresAt: string;
-  /** The adult who opened it, waiting for the student's yes or no. */
-  claim: { name: string; email: string | null } | null;
+  /** The adult who waits for the student's yes or no. */
+  name: string;
+  email: string | null;
 }
 
-/** The student's newest open invite, and who claimed it. Null when none is open. */
-export async function studentInviteState(
+/** Every adult waiting for this student's answer, longest wait first. */
+export async function claimsToAnswer(
   studentUserId: string,
   db: Db = untypedAdmin(),
   now = new Date()
-): Promise<StudentInviteState | null> {
+): Promise<StudentClaim[]> {
   const { data, error } = await db
     .from("parent_invites")
     .select(
@@ -170,22 +179,70 @@ export async function studentInviteState(
     .is("declined_at", null)
     .is("revoked_at", null)
     .gt("expires_at", now.toISOString())
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .order("created_at", { ascending: true });
   if (error) throw error;
-  if (!data) return null;
-  const raw = (data as { adult: Person | Person[] | null }).adult;
-  const adult = Array.isArray(raw) ? raw[0] : raw;
-  const row = toRow(data as RawRow);
-  return {
-    inviteId: row.id,
-    expiresAt: row.expiresAt,
-    claim:
-      row.claimedByUserId && adult
-        ? { name: nameOf(adult) || "Someone", email: adult.email ?? null }
-        : null,
-  };
+  return ((data ?? []) as (RawRow & { adult: Person | Person[] | null })[]).flatMap((r) => {
+    const adult = Array.isArray(r.adult) ? r.adult[0] : r.adult;
+    if (!r.claimed_by_user_id || !adult) return [];
+    return [{ inviteId: r.id, name: nameOf(adult) || "Someone", email: adult.email ?? null }];
+  });
+}
+
+// ---------------------------------------------------------------- a seat's parent asks
+
+export type AskOutcome =
+  /** The parent now waits for the student's yes. */
+  | "asked"
+  /** They were already waiting. */
+  | "waiting"
+  | "linked"
+  /** The student said no to this adult before, or disconnected them: not asked again. */
+  | "answered"
+  | "role";
+
+/** A parent on a paid seat asks its student to connect (src/lib/reserve). Links nothing: it makes
+ *  an invite already claimed by that parent, which the student answers in Settings. Nobody holds
+ *  its link or code, so it can only be answered, never opened. */
+export async function askToConnect(
+  studentUserId: string,
+  parentUserId: string,
+  db: Db = untypedAdmin(),
+  now = new Date()
+): Promise<AskOutcome> {
+  if (studentUserId === parentUserId) return "role";
+  const [people, link, before] = await Promise.all([
+    db.from("users").select("id, role").in("id", [studentUserId, parentUserId]),
+    db
+      .from("parent_student_links")
+      .select("parent_user_id")
+      .eq("student_user_id", studentUserId)
+      .eq("parent_user_id", parentUserId),
+    db
+      .from("parent_invites")
+      .select(COLUMNS)
+      .eq("student_user_id", studentUserId)
+      .eq("claimed_by_user_id", parentUserId),
+  ]);
+  for (const r of [people, link, before]) if (r.error) throw r.error;
+  const roleOf = (id: string) =>
+    ((people.data ?? []) as { id: string; role: string | null }[]).find((u) => u.id === id)?.role;
+  if (roleOf(studentUserId) !== "student" || roleOf(parentUserId) !== "parent") return "role";
+  if (link.data?.length) return "linked";
+  const rows = ((before.data ?? []) as RawRow[]).map(toRow);
+  if (rows.some((r) => r.acceptedAt || r.declinedAt)) return "answered";
+  if (rows.some((r) => !r.revokedAt && new Date(r.expiresAt).getTime() > now.getTime()))
+    return "waiting";
+  const { error } = await db.from("parent_invites").insert({
+    student_user_id: studentUserId,
+    token_hash: await hashInviteToken(newInviteToken()),
+    code_hash: await hashInviteToken(newInviteToken()),
+    created_at: now.toISOString(),
+    expires_at: new Date(now.getTime() + PARENT_INVITE_LIMITS.ttlDays * DAY_MS).toISOString(),
+    claimed_by_user_id: parentUserId,
+    claimed_at: now.toISOString(),
+  });
+  if (error) throw error;
+  return "asked";
 }
 
 // ---------------------------------------------------------------- an adult opens it

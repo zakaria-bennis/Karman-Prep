@@ -6,7 +6,9 @@
 //   2. checkoutReservation: the cohort and the way of paying are added, and our payment page opens.
 //   3. settleReservation: marks the seat paid, attaches it to the buyer's account at once (a student's
 //      account gets the seat and the plan; a parent's account becomes the seat's parent account), and
-//      sends the family their next steps.
+//      sends the family their next steps. Paying never connects a parent to the student's account
+//      (review S7, 2026-12-01): the parent asks, and the student says yes or no in their Settings
+//      (askToConnect in src/lib/parent/invites.ts). The seat, the plan and the payment wait on neither.
 //      saveRegistration: right after paying, the family answers the few questions that get the student
 //      started (score, goal, what is hardest, class times). Asked after payment on purpose.
 //   4. claimReservation: when a parent bought the seat, the student opens their own link and makes
@@ -290,7 +292,8 @@ export async function settleReservation(
 
 /** The seat goes to the account that paid for it, the moment it is paid: a student's account takes the
  *  seat and its plan; a parent's account becomes the seat's parent account (the student still gets
- *  their own link). Never fails the payment: the links in the email do the same job by hand. */
+ *  their own link, and is asked before that parent sees anything of theirs). Never fails the payment:
+ *  the links in the email do the same job by hand. */
 async function attachBuyer(r: Reservation) {
   const buyer = buyerOf(r);
   if (!buyer) return;
@@ -495,35 +498,36 @@ const userIdOf = async (clerkId: string) =>
   (await createAdminClient().from("users").select("id").eq("clerk_id", clerkId).maybeSingle()).data
     ?.id ?? null;
 
-/** Joins a parent account to a student account in the parent portal (the same table an invite fills). */
-async function linkParent(parentUserId: string, studentUserId: string) {
-  const { untypedAdmin } = await import("@/lib/school/db");
-  const { error } = await untypedAdmin()
-    .from("parent_student_links")
-    .upsert(
-      { parent_user_id: parentUserId, student_user_id: studentUserId },
-      { onConflict: "parent_user_id,student_user_id", ignoreDuplicates: true }
-    );
-  if (error) throw error;
+/** A seat's parent asks its student to connect. Links nothing and shows the parent nothing: the
+ *  student answers in Settings. Never fails the seat. */
+async function askStudent(studentUserId: string, parentUserId: string) {
+  try {
+    const { askToConnect } = await import("@/lib/parent/invites");
+    const outcome = await askToConnect(studentUserId, parentUserId);
+    console.log(`[reserve] parent asked to connect: ${outcome}`);
+  } catch (e) {
+    console.error("[reserve] asking the student to connect failed", e);
+  }
 }
 
-/** Once the student's account holds the seat: the parents who already have their portal are joined to
- *  it. Never fails the claim. */
-async function linkParents(r: Reservation, clerkUserId: string) {
+/** Once the student's account holds the seat: each parent already on the seat asks to connect.
+ *  Never fails the claim. */
+async function askForParents(r: Reservation, clerkUserId: string) {
   try {
     const studentId = await ensureUserRow(clerkUserId);
     if (!studentId) return;
     for (const parent of r.parent_clerk_ids) {
       const parentId = await userIdOf(parent);
-      if (parentId) await linkParent(parentId, studentId);
+      if (parentId) await askStudent(studentId, parentId);
     }
   } catch (e) {
-    console.error("[reserve] linking the parents failed", e);
+    console.error("[reserve] asking for the parents failed", e);
   }
 }
 
 /** The parents' link (/reserve/parent): turns a new account into a parent account, keeps it on the seat
- *  (two at most), and joins it to the student once the student's account exists. */
+ *  (two at most), and, once the student's account exists, asks the student to connect. The link can be
+ *  forwarded, so holding it proves nothing about the student: only the student's yes connects them. */
 export async function joinAsParent(
   parentToken: string,
   clerkUserId: string
@@ -548,7 +552,7 @@ export async function joinAsParent(
     if (error) throw error;
   }
   const studentId = r.clerk_user_id ? await userIdOf(r.clerk_user_id) : null;
-  if (studentId) await linkParent(parent.userId, studentId);
+  if (studentId) await askStudent(studentId, parent.userId);
   return "joined";
 }
 
@@ -621,7 +625,7 @@ export async function claimReservation(
     checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
   });
   await rememberOnAccount(r, clerkUserId);
-  await linkParents(r, clerkUserId);
+  await askForParents(r, clerkUserId);
   await later(async () => {
     // a student who reserved for themselves needs no "your student's account is ready" email
     if (buyerOf(r) !== clerkUserId) await tellParents(r);

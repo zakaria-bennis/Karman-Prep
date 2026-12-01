@@ -15,8 +15,8 @@ import {
   confirmInvite,
   createInvite,
   declineInvite,
-  studentInviteState,
-  type StudentInviteState,
+  claimsToAnswer,
+  type StudentClaim,
 } from "@/lib/parent/invites";
 import { formatLinkCode, PARENT_INVITE_LIMITS } from "@/lib/parent/parent-invite-model";
 import { connectedParents, disconnectParentStudent } from "@/lib/parent/student-invites";
@@ -179,17 +179,18 @@ export async function actionParentInviteLink(): Promise<
   }
 }
 
-/** The student's open invite: when it ends, and the adult who opened it and waits for a yes. */
-export async function actionParentInviteState(): Promise<
-  { ok: true; invite: StudentInviteState | null } | Failure
+/** The adults waiting for this student's yes or no: those who opened the student's invite, and a
+ *  parent on the student's paid seat. */
+export async function actionParentClaims(): Promise<
+  { ok: true; claims: StudentClaim[] } | Failure
 > {
   const who = await viewedStudent();
   if (!who.ok) return who;
   try {
-    return { ok: true, invite: await studentInviteState(who.student.id) };
+    return { ok: true, claims: await claimsToAnswer(who.student.id) };
   } catch (e) {
-    console.error("[account] parent invite read failed:", e instanceof Error ? e.message : e);
-    return { ok: false, error: "Your invite didn't load. Try again in a moment." };
+    console.error("[account] parent claims read failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "Your invites didn't load. Try again in a moment." };
   }
 }
 
