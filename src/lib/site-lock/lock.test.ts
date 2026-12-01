@@ -40,6 +40,7 @@ describe("site lock", () => {
   it("lets webhooks, cron and calendar feeds through without a cookie", async () => {
     for (const path of [
       "/api/stripe/webhook",
+      "/api/tutor/zoom/webhook",
       "/api/webhooks/cal",
       "/api/cron/daily",
       "/api/calendar/feed/abc123",
