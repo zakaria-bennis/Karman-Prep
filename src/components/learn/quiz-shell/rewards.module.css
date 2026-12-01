@@ -193,10 +193,30 @@
     transparent
   );
 }
+/* A phone holds all ten beside the hearts, Back and the button: smaller dots, closer together. */
 [data-layout="compact"] .strip {
-  --dot: 15px;
-  --gap: 3px;
-  --pad: 8px;
+  --dot: 10px;
+  --gap: 2px;
+  --pad: 3px;
+  flex: none;
+}
+[data-layout="compact"] .dots[data-endless] {
+  padding: 0;
+}
+[data-layout="compact"] .dots[data-endless] .hearts {
+  margin-right: 1px;
+}
+[data-layout="compact"] .strip .dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-width: 1.25px;
+}
+[data-layout="compact"] .strip .dot svg {
+  width: 6px;
+  height: 6px;
+}
+[data-layout="compact"] .strip .dot[data-state="current"] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--quiz-text) 28%, transparent);
 }
 .dots[data-still] .strip {
   transition: none;
