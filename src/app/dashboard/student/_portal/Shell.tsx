@@ -61,6 +61,7 @@ import { Me, Unread, useChatPlan } from "./shellBits";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
 import { useMenuIntent } from "./useMenuIntent";
 import { useEscapeStat, useMode, useRail } from "./useShellEffects";
+import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
 import { Sticker, type StickerName } from "./stickers";
@@ -134,6 +135,7 @@ function Shell() {
   const kept = useSettings();
   const skills = useSkills();
   useSettingsEffects(kept);
+  useGlassTint(kept.glass, real?.rewards.passes);
   const inSkill = page === "library" && skill !== null;
   const [domain, setDomain] = useState<string | null>(null);
   const [student, setStudent] = useState<StudentKey>("weeks9");
