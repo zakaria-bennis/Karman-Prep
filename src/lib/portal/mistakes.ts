@@ -63,7 +63,12 @@ export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
   const choices = [...(q.answer_choices ?? [])].sort((a, b) => a.letter.localeCompare(b.letter));
   const correct = snap.answer.correctAnswer;
   const why = tidyMath(snap.review.explanation_text ?? "");
-  const figure = figureOf(q, choices);
+  const figure = {
+    ...figureOf(q, choices),
+    ...(snap.review.explanation_figure != null
+      ? { whyFigure: snap.review.explanation_figure }
+      : {}),
+  };
   if (choices.length === 0)
     return { prompt, choices: [], answer: -1, why, typed: { given, correct }, ...figure };
   return {
@@ -287,7 +292,7 @@ function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
   return {
     student: { ...q, answer_choices: q.answer_choices ?? [] },
     answer: { correctAnswer: q.correct_answer },
-    review: { explanation_text: q.explanation_text },
+    review: { explanation_text: q.explanation_text, explanation_figure: q.explanation_figure },
   } as unknown as CatalogDeliverySnapshot;
 }
 

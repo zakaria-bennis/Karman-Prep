@@ -15,7 +15,7 @@ import {
   reviewedNumericAnswers,
 } from "@/lib/question-bank/numeric-answer-set";
 import { readCatalogQuestionScope } from "@/lib/question-bank/catalog-question-scope";
-import { toStudentQuizQuestion } from "@/lib/student-quiz-payload";
+import { explanationFigureField, toStudentQuizQuestion } from "@/lib/student-quiz-payload";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { EngineItem } from "@/lib/sat-engine/params";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -86,6 +86,7 @@ function snapshotFromRow(row: Row, evidence: unknown): CatalogDeliverySnapshot {
       explanation_text: row.explanation_text,
       explanation_per_choice: row.explanation_per_choice,
       desmos_strategy: row.desmos_strategy,
+      ...explanationFigureField(row),
     },
     evidence: {
       sourceVersion: null,

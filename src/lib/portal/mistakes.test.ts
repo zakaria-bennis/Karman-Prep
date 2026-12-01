@@ -57,6 +57,16 @@ describe("sampleOf: the figure a missed question carries into the Mistake Log", 
     expect(sample.figure?.figure_table_data).toEqual(table);
   });
 
+  it("carries the explanation's own figure, and nothing when there is none", () => {
+    const with_ = snap({}, words);
+    (with_.review as { explanation_figure?: unknown }).explanation_figure = scatter;
+    const sample = sampleOf(with_, "A");
+    expect(sample.whyFigure).toEqual(scatter);
+    // the explanation's figure is not the question's
+    expect(sample.figure).toBeUndefined();
+    expect("whyFigure" in sampleOf(snap({}, words), "A")).toBe(false);
+  });
+
   it("carries nothing for a question with no figure to draw", () => {
     expect(sampleOf(snap({}, words), "A").figure).toBeUndefined();
     // a kind with nothing behind it draws nothing, as in the quiz
