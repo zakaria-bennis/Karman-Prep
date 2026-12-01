@@ -22,7 +22,7 @@ import { Coin } from "@/components/portal/Coin";
 import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { prefersStill } from "@/lib/painting/motion";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
+import { play } from "@/lib/sound";
 import { CoinBurst } from "./CoinBurst";
 import { FlowStage, Go } from "./FlowStage";
 import { SHOWN_LEVELS, clockOf, minutesFor, shownLevel } from "./shown-level";
@@ -305,7 +305,10 @@ export function SetEnd({
   }, [step]);
   // what each stage sets going
   useEffect(() => {
-    if (step === 0) return count(score.current, right, 1.5);
+    if (step === 0) {
+      play("setComplete");
+      return count(score.current, right, 1.5);
+    }
     if (step === 1) {
       const timer = window.setTimeout(() => setBurst((n) => n + 1), 350);
       return () => window.clearTimeout(timer);
@@ -313,7 +316,7 @@ export function SetEnd({
     if (step === 2 && up) {
       const undo = confetti(stage.current, 1.7);
       // one sound for the one real moment: a level gained, as the bar gets there
-      const timer = window.setTimeout(() => playRewardSound("levelUp"), 1700);
+      const timer = window.setTimeout(() => play("levelUp"), 1700);
       return () => (undo?.(), window.clearTimeout(timer));
     }
     if (step === SUMMARY) {

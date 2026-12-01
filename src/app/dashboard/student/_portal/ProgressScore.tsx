@@ -42,7 +42,7 @@ import {
   type StudentKey,
   BEFORE_EXAM,
 } from "./progressData";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import { usePortalData, useStudent } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
@@ -143,7 +143,7 @@ function Waiting({
             type="button"
             className={styles.sooner}
             onClick={() => {
-              tick();
+              tap();
               exams();
             }}
           >
@@ -205,7 +205,7 @@ export default function ProgressScore({
   const choose = (next: Series) => {
     setSeries(next);
     setAt(null);
-    tick();
+    tap();
   };
 
   return (

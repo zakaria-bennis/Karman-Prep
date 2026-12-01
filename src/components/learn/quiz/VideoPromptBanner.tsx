@@ -7,7 +7,7 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
-import { playSound } from "@/lib/sounds";
+import { play } from "@/lib/sound";
 
 export function VideoPromptBanner({
   videoUrl,
@@ -17,7 +17,7 @@ export function VideoPromptBanner({
   onDismiss: () => void;
 }) {
   useEffect(() => {
-    playSound("error");
+    play("notice");
   }, []);
   return (
     <motion.div

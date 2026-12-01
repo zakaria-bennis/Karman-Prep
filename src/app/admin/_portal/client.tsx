@@ -5,7 +5,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
-import { ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { notice, tap } from "@/lib/sound";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
@@ -30,7 +30,7 @@ export function useAction() {
         const r = await fn();
         setSaid(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
         if (r.ok) {
-          ping();
+          notice();
           router.refresh();
         }
         after?.(r);
@@ -89,7 +89,7 @@ export function Confirm({
       data-kind={asking ? "danger" : kind}
       disabled={disabled}
       onClick={() => {
-        tick();
+        tap();
         if (asking) {
           setAsking(false);
           onConfirm();

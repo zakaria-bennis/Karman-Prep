@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { quizSoundsEnabled, setQuizSounds, subscribeQuizSounds } from "@/lib/quiz/reward-sound";
+import { quizSoundsEnabled, setQuizSounds, subscribeQuizSounds } from "@/lib/sound";
 import { preferenceKey, savePreference, useQuizAnimations } from "../quiz/QuizTools";
 import styles from "./more.module.css";
 import shell from "./quiz-shell.module.css";

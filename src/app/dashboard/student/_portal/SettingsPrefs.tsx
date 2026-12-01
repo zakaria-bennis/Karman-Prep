@@ -10,7 +10,7 @@ import { TRACK_NAMES } from "./music";
 import { Chevron, Group, Icon, Pick, Row, Seg, Slider, Toggle } from "./settingsControls";
 import type { PaneProps } from "./SettingsPanes";
 import { TEXT_NAMES, TRACKS, clock, setSetting, useSettings } from "./settingsStore";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 import styles from "./settings.module.css";
 
 export function Sound() {
@@ -56,7 +56,7 @@ export function Sound() {
               min={0}
               max={100}
               step={5}
-              onChange={(v) => (setSetting("soundVolume", v), tick())}
+              onChange={(v) => (setSetting("soundVolume", v), tap())}
               low={<Icon name="quiet" size={20} />}
               high={<Icon name="sound" size={20} />}
             />
@@ -224,7 +224,7 @@ export function Quiz() {
           type="button"
           className={styles.fold}
           aria-expanded={keys}
-          onClick={() => (tick(), setKeys(!keys))}
+          onClick={() => (tap(), setKeys(!keys))}
         >
           <b>Keyboard shortcuts</b>
           <Chevron />

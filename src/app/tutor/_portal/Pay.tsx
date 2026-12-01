@@ -4,7 +4,7 @@
 // tutor's rate. Payouts are set up in Account.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ping } from "@/app/dashboard/student/_portal/sound";
+import { notice } from "@/lib/sound";
 import { actionRequestPayout } from "./payout-actions";
 import { DayBars, Stat, Stats } from "@/components/portal-kit/kit";
 import { useTutor } from "./tutorData";
@@ -76,7 +76,7 @@ export default function Pay() {
                 setSaid(null);
                 try {
                   const r = await actionRequestPayout("standard");
-                  ping();
+                  notice();
                   setSaid(`${money(r.net_amount)} is on its way. ${r.arrival_estimate}`);
                   router.refresh();
                 } catch (e) {

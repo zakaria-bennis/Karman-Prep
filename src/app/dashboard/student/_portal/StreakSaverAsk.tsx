@@ -12,7 +12,7 @@ import lib from "./library.module.css";
 import { Icon } from "./practice";
 import { usePortalData } from "./portalData";
 import go from "./play/go.module.css";
-import { chosen, tick } from "./sound";
+import { success, tap } from "@/lib/sound";
 import s from "./streakSaver.module.css";
 
 const askedKey = (day: string) => `kp-saver-asked:${day}`;
@@ -66,7 +66,7 @@ export function StreakSaverAsk() {
     setOffer(null);
   };
   const keep = () => {
-    chosen();
+    success();
     setState("busy");
     actionSpendSaver()
       .then((r) => {
@@ -128,7 +128,7 @@ export function StreakSaverAsk() {
               className={s.later}
               disabled={state === "busy"}
               onClick={() => {
-                tick();
+                tap();
                 close();
               }}
             >

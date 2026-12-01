@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ClassView } from "@/lib/tutor-portal/class";
 import { Pill } from "@/components/portal-kit/kit";
 import { CLASSES_TO_SPARE, SLIP_WORDS } from "@/lib/tutor-portal/rules";
-import { tick } from "@/app/dashboard/student/_portal/sound";
+import { tap } from "@/lib/sound";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionAssignClass, actionClassView, actionMarkAttendance } from "./actions";
 import { AssignSheet } from "./AssignSheet";
@@ -67,7 +67,7 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
 
   const mark = async (studentUserId: string, present: boolean) => {
     if (!chosen) return;
-    tick();
+    tap();
     setSaveError(null);
     // shown at once; put back if the server says no
     const before = view;

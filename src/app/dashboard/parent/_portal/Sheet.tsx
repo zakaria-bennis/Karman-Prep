@@ -7,7 +7,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { ping } from "@/app/dashboard/student/_portal/sound";
+import { notice } from "@/lib/sound";
 import { KIND_LABEL, NEEDS_SESSION, type MessageKind } from "@/lib/parent/messages-model";
 import { sendMessageAction } from "../actions";
 import { dayWord, timeOf } from "./bits";
@@ -65,7 +65,7 @@ export function Sheet({ ask, onClose }: { ask: Ask | null; onClose: () => void }
         body,
       }).catch(() => ({ ok: false as const, text: "That didn't send. Try again in a minute." }));
       if (!r.ok) return setError(r.text);
-      ping();
+      notice();
       setBody("");
       onClose();
       say(r.text);

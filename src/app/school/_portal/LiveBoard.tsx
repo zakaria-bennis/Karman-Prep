@@ -7,7 +7,7 @@
 import { LayoutGroup, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { chosen } from "@/app/dashboard/student/_portal/sound";
+import { success } from "@/lib/sound";
 import { span } from "@/components/portal-kit/format";
 import { Panel, Pill, type Tone } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
@@ -41,7 +41,7 @@ export default function LiveBoard({ rows, big }: { rows: BoardRow[]; big?: boole
   }, [router]);
   // a small chord when someone finishes while the board is up
   useEffect(() => {
-    if (done > seen) chosen();
+    if (done > seen) success();
     setSeen(done);
   }, [done, seen]);
   return (

@@ -29,7 +29,7 @@ import {
   SUBJECT_COLORS,
 } from "@/data/curriculum";
 import { markNodeComplete } from "@/app/learn/actions";
-import { playSound } from "@/lib/sounds";
+import { play } from "@/lib/sound";
 
 interface NeighborNode extends CurriculumNode {
   status: NodeStatus;
@@ -95,8 +95,8 @@ export default function NodeDetail({
         const result = await markNodeComplete(node.id, subject);
         setUnlockedTopics(result.newNodes);
         setJustCompleted(true);
-        playSound("nodeComplete");
-        if (result.unlockedCount > 0) playSound("tierUnlock");
+        play("success");
+        if (result.unlockedCount > 0) play("levelUp", { delay: 0.45 });
       } catch (err) {
         console.error(err);
       }

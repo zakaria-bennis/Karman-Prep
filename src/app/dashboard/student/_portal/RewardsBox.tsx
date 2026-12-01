@@ -21,7 +21,7 @@ import { Dressed, type Accessory, type Outfit } from "./accessories";
 import styles from "./rewards.module.css";
 import box from "./rewardsBox.module.css";
 import { BOX_PRICE } from "./rewardsData";
-import { chosen, tick, whoosh } from "./sound";
+import { success, sweep, tap } from "@/lib/sound";
 import { useStill } from "@/lib/painting/useStill";
 
 /** The gradients the box's faces and ribbons are filled with. */
@@ -236,7 +236,7 @@ export default function MysteryBox({
     const done = setTimeout(
       () => {
         setStage("open");
-        chosen();
+        success();
       },
       still ? 0 : 520
     );
@@ -381,7 +381,7 @@ export default function MysteryBox({
                 className={styles.primary}
                 onClick={() => {
                   setStage("closed");
-                  tick();
+                  tap();
                 }}
               >
                 Keep for later
@@ -392,7 +392,7 @@ export default function MysteryBox({
                 onClick={() => {
                   onWear(prize);
                   setStage("closed");
-                  tick();
+                  tap();
                 }}
               >
                 Wear it
@@ -412,7 +412,7 @@ export default function MysteryBox({
                   onClick={() => {
                     setPrize(onOpen());
                     setStage("shaking");
-                    whoosh();
+                    sweep();
                   }}
                 >
                   Open

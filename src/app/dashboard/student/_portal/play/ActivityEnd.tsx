@@ -26,6 +26,7 @@ import { Frame, Go, Mood, Others, ringColor, toneOf, useCoins } from "./endParts
 import { TailsMark } from "./fox/TailsStage";
 import { Intro, type IntroKind } from "./intro/Intro";
 import { unfold } from "./intro/unfold";
+import { play } from "@/lib/sound";
 import { LevelUp } from "./LevelUp";
 import "./moods.css";
 import o from "./activityEnd.module.css";
@@ -184,9 +185,13 @@ export function ActivityEnd({
   const next = nextFor(view, share, actions);
   const final = ringColor(share);
 
-  // with no transition, the player may take its quiz away at once
+  // with no transition, the player may take its quiz away at once, and the ending is heard
+  // arriving (a transition brings its own sound)
   useEffect(() => {
-    if (!transition) onGone?.();
+    if (!transition) {
+      onGone?.();
+      play("setComplete");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -247,6 +252,12 @@ export function ActivityEnd({
   }, [begun]);
 
   // a good result: once home, the character celebrates and confetti bursts out of its ring
+  // a streak kept alive is heard as its flame settles in
+  const kept = (view.activity === "daily" || view.activity === "challenge") && !!view.streak;
+  useEffect(() => {
+    if (home && kept && !prefersStill()) play("streak");
+  }, [home, kept]);
+
   useEffect(() => {
     if (!home || (tone !== "strong" && tone !== "perfect")) return;
     return confetti(hero.current, 0.15, tone === "perfect" ? 90 : 60);

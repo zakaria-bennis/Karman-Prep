@@ -14,7 +14,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import type { Section } from "./skills72";
-import { chosen, tick } from "./sound";
+import { success, tap } from "@/lib/sound";
 import styles from "./workshops.module.css";
 import { usePortalData } from "./portalData";
 import { actionSetEventSpot } from "@/components/student-portal/calendar/actions";
@@ -116,8 +116,8 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
           aria-pressed={inIt}
           onClick={() => {
             setIn(!inIt);
-            if (inIt) tick();
-            else chosen();
+            if (inIt) tap();
+            else success();
             if (workshop.real)
               void actionSetEventSpot({ eventId: workshop.id, save: !inIt }).then((r) => {
                 if (r.ok) return setIn(r.saved);
@@ -181,7 +181,7 @@ export function UpcomingWorkshops() {
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
-          tick();
+          tap();
         }}
       >
         See upcoming workshops

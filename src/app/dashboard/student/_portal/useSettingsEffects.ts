@@ -7,7 +7,7 @@ import { actionSavePrefs } from "@/lib/portal/settings-actions";
 import { playMusic, setMusicVolume, stopMusic } from "./music";
 import { usePortalData } from "./portalData";
 import { flushSettings, saveSettingsWith, setSetting, type Settings } from "./settingsStore";
-import { setSound, setSoundKinds, setSoundVolume } from "./sound";
+import { setSound, setSoundKinds, setSoundVolume } from "@/lib/sound";
 
 const STARTED = "kp-music-night";
 
@@ -39,8 +39,8 @@ export function useSettingsEffects(s: Settings) {
 
   useEffect(() => setSound(s.sounds), [s.sounds]);
   useEffect(
-    () => setSoundKinds({ keys: s.soundKeys, rewards: s.soundRewards }),
-    [s.soundKeys, s.soundRewards]
+    () => setSoundKinds({ answers: s.soundAnswers, keys: s.soundKeys, rewards: s.soundRewards }),
+    [s.soundAnswers, s.soundKeys, s.soundRewards]
   );
   useEffect(() => setSoundVolume(s.soundVolume), [s.soundVolume]);
 

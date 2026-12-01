@@ -2,7 +2,7 @@
 // A small celebration when work is assigned: a burst of colored pieces from the middle of the screen
 // and the portal's three rising notes. Nothing moves for anyone who asked for less motion.
 import { useEffect, useState } from "react";
-import { chosen } from "@/app/dashboard/student/_portal/sound";
+import { success } from "@/lib/sound";
 import c from "./celebrate.module.css";
 
 const EVENT = "kp-school-celebrate";
@@ -16,7 +16,7 @@ export function Celebration() {
   const [round, setRound] = useState(0);
   useEffect(() => {
     const go = () => {
-      chosen();
+      success();
       setRound((r) => r + 1);
     };
     window.addEventListener(EVENT, go);

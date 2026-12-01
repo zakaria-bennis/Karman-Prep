@@ -11,18 +11,9 @@
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
 import { Wordmark } from "@/components/portal-kit/Wordmark";
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useSearchParams } from "next/navigation";
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalFlight from "@/components/portal/PortalFlight";
@@ -43,6 +34,7 @@ import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
 import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
+import { tab } from "@/lib/sound";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
 import { inView, slots, strip, waits } from "./moreBar";
@@ -66,6 +58,7 @@ import type { FaceKind } from "./characters";
 import { Sticker, type StickerName } from "./stickers";
 
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL, TURN } from "./shellMotion";
+import { useLens } from "./useLens";
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
 
@@ -198,17 +191,10 @@ function Shell() {
   useMode(dark);
   useRail(setRail);
 
-  /* ---- the lens: the lit piece of glass under the current item. It is moved by a spring, so a new
-     press, or a finger that grabs it, redirects it from wherever it is. ---- */
   const list = useRef<HTMLUListElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const w = useMotionValue(64);
-  const left = useTransform([x, w], ([c, width]: number[]) => c - width / 2);
   const [menu, setMenu] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const [hoverY, setHoverY] = useState(0);
-  const placed = useRef(false);
   /* the bar's width, and from it where every picture of the strip sits (moreBar.ts) */
   const barW = useBarWidth(list, rail);
   const first = planMenu.bar.length;
@@ -222,50 +208,8 @@ function Shell() {
     setTurnedAt(barW);
     setTurned(!turned);
   };
-  const spot = useCallback(
-    (i: number) => {
-      if (!rail) {
-        const s = places[i] ?? { x: 0, w: 64 };
-        return { x: s.x + s.w / 2, y: 0, w: s.w };
-      }
-      const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[i];
-      if (!li) return { x: 0, y: 0, w: 64 };
-      return { x: 0, y: li.offsetTop, w: li.offsetWidth };
-    },
-    [rail, places]
-  );
-  /* what the lens last saw, so it knows a turn of the bar from a new page or a new width */
-  const was = useRef({ turned, barW });
-  const send = useCallback(
-    (i: number, velocity = 0) => {
-      const to = spot(i);
-      const swung = was.current.turned !== turned;
-      if (was.current.barW !== barW) placed.current = false;
-      was.current = { turned, barW };
-      const how =
-        still || !placed.current
-          ? STILL
-          : swung
-            ? { ...TURN, delay: 0.03 }
-            : { ...SLIDE, velocity };
-      animate(x, to.x, how);
-      animate(y, to.y, how);
-      animate(w, to.w, how);
-      placed.current = true;
-    },
-    [spot, still, x, y, w, turned, barW]
-  );
-  useLayoutEffect(() => {
-    send(at);
-  }, [at, send, items]);
-  useEffect(() => {
-    const again = () => {
-      placed.current = false;
-      send(at);
-    };
-    window.addEventListener("resize", again);
-    return () => window.removeEventListener("resize", again);
-  }, [at, send]);
+  /* the lit glass under the current item (useLens.ts) */
+  const { x, y, w, left, send } = useLens({ list, rail, places, turned, barW, still, at, items });
 
   const nearest = (px: number) => {
     const mid = (i: number) => places[i].x + places[i].w / 2;
@@ -280,7 +224,10 @@ function Shell() {
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
   const go = (item: Page) => {
-    if (item !== page) speedStart("tab_switch");
+    if (item !== page) {
+      speedStart("tab_switch");
+      tab();
+    }
     setPage(item);
     setViaProgress(false);
     setSkill(null);

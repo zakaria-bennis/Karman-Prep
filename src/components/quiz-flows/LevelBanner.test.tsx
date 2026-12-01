@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { LevelChanges } from "./LevelBanner";
 
 const playRewardSound = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/quiz/reward-sound", () => ({ playRewardSound }));
+vi.mock("@/lib/sound", () => ({ play: playRewardSound }));
 vi.mock("@/components/portal", () => ({
   Fox: () => null,
   levelName: (n: number) => ["Not started", "Learning", "Practiced", "Mastered"][n] ?? "",

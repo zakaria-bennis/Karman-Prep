@@ -1,0 +1,116 @@
+/* /dev/sounds: a plain list to listen through. */
+.page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 7rem;
+  color: #f2efe9;
+  background: #14161c;
+  min-height: 100dvh;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+.page h1 {
+  font-size: 2rem;
+  margin: 0 0 0.25rem;
+}
+.page h2 {
+  font-size: 1.25rem;
+  margin: 2.5rem 0 0;
+}
+.page h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.25rem;
+}
+.page ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.lead,
+.about,
+.row p {
+  margin: 0;
+  color: #b9b4aa;
+}
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #1e2129;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid #2a2e38;
+}
+.row > div {
+  flex: 1;
+  min-width: 0;
+}
+.play {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: #e9c46a;
+  color: #14161c;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.play:active {
+  transform: scale(0.94);
+}
+.play:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.facts {
+  flex: none;
+  color: #8f8a80;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.takes ul {
+  margin-top: 0;
+}
+.log {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.625rem 1rem;
+  background: #1e2129;
+  color: #b9b4aa;
+  font-size: 0.875rem;
+}
+.log b {
+  color: #f2efe9;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 30rem) {
+  .facts {
+    display: none;
+  }
+}

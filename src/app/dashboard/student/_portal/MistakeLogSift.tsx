@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MODES_MANY, type Mode, type Sift } from "./mistakeLogData";
 import styles from "./mistakeLog.module.css";
 import { SECTIONS, SKILLS } from "./skills72";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 
 const flip = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
@@ -42,7 +42,7 @@ function Choice({
       data-strong={strong || undefined}
       onClick={() => {
         onPick();
-        tick();
+        tap();
       }}
     >
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
@@ -90,7 +90,7 @@ export function Sifts({ sift, onSift }: { sift: Sift; onSift: (next: Sift) => vo
         aria-expanded={open === key}
         onClick={() => {
           setOpen(open === key ? null : key);
-          tick();
+          tap();
         }}
       >
         <span>{label}</span>
@@ -200,7 +200,7 @@ export function Sifts({ sift, onSift }: { sift: Sift; onSift: (next: Sift) => vo
                       aria-expanded={isOpen}
                       onClick={() => {
                         setUnfolded(isOpen ? null : domain.name);
-                        tick();
+                        tap();
                       }}
                     >
                       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">

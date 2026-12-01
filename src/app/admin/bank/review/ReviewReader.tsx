@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { useStill } from "@/lib/painting/useStill";
-import { buzz, ping, rustle, tick } from "@/app/dashboard/student/_portal/sound";
+import { buzz, flip, notice, tap } from "@/lib/sound";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
@@ -111,8 +111,8 @@ export default function ReviewReader({
           buzz(20);
           return;
         }
-        if (verdict === "approved") ping();
-        else rustle();
+        if (verdict === "approved") notice();
+        else flip();
         const done = { ...decided, [id]: verdict };
         setDecided(done);
         setLast(id);
@@ -128,7 +128,7 @@ export default function ReviewReader({
     start(async () => {
       const r = await undoDecision({ questionId: id });
       if (!r.ok) return setError(r.error);
-      tick();
+      tap();
       setDecided((d) => {
         const n = { ...d };
         delete n[id];

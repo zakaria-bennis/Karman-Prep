@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { figureLeadsText } from "@/lib/figures/figure-order";
 import { sectionStart } from "@/lib/quiz/workspace";
+import { play } from "@/lib/sound";
 import { showsDots } from "@/lib/quiz/rewards";
 import { toOriginal } from "@/lib/quiz/shuffle";
 import { track } from "@/lib/analytics/client";
@@ -149,6 +150,7 @@ export function QuizShell(props: QuizShellProps) {
   const answerWith = (value: string | null) => {
     if (!q || locked) return;
     const own = toOriginal(shuffled, value);
+    if (own !== null && own !== s.workspaces[q.id]?.answer) play("pick");
     s.act({ type: "answer", value: own });
     props.onSelectAnswer?.(q.id, own);
   };

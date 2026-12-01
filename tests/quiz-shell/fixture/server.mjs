@@ -24,7 +24,6 @@ const server = await createServer({
         find: "@/app/appearance/actions",
         replacement: path.join(calculatorFixture, "platform.tsx"),
       },
-      { find: "@/lib/sounds", replacement: path.join(fixture, "sounds.ts") },
       { find: "@sentry/nextjs", replacement: path.join(calculatorFixture, "platform.tsx") },
       { find: "next/navigation", replacement: path.join(calculatorFixture, "platform.tsx") },
       { find: "next/link", replacement: path.join(calculatorFixture, "link.tsx") },

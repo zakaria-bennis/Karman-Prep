@@ -30,7 +30,7 @@ import {
 } from "./progressData";
 import { Spans, spanFor, type SpanKey } from "./ProgressGraph";
 import { STATS, STAT_ORDER, clock, ledger, wayOf, type Stat, type StatKey } from "./progressStats";
-import { tick } from "./sound";
+import { tap } from "@/lib/sound";
 
 /** A number's small stock line over the span shown, with a fill that fades out under it. */
 export function Spark({
@@ -112,7 +112,7 @@ export function Stats({
                 type="button"
                 className={styles.stat}
                 onClick={() => {
-                  tick();
+                  tap();
                   onStat(key);
                 }}
               >
@@ -203,7 +203,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   const canNext = month < months[0];
   const turn = (by: number) => {
     setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
-    tick();
+    tap();
   };
   /** A date in the month shown, counted as a day of the student's log (it may lie outside it). */
   const dayOf = (date: number) =>
@@ -247,7 +247,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
           aria-expanded={listing}
           onClick={() => {
             setListing(!listing);
-            tick();
+            tap();
           }}
         >
           <h2>{monthName(month)}</h2>
@@ -264,7 +264,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
           onClick={() => {
             setMonth(thisMonth);
             setPicked(student.days);
-            tick();
+            tap();
           }}
         >
           Today
@@ -293,7 +293,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
                   onClick={() => {
                     setMonth(m);
                     setListing(false);
-                    tick();
+                    tap();
                   }}
                 >
                   {monthName(m)}
@@ -343,7 +343,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
               disabled={day < 0}
               onClick={() => {
                 setPicked(day);
-                tick();
+                tap();
               }}
             >
               {date}

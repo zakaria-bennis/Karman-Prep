@@ -8,8 +8,8 @@ import type { StudentQuizReview } from "@/types/quiz";
 import { longSet } from "../../../../tests/quiz-shell/fixture/questions";
 
 const sounds = vi.hoisted(() => ({ playSound: vi.fn(), enabled: true }));
-vi.mock("@/lib/quiz/reward-sound", () => ({
-  playRewardSound: (name: string) => sounds.enabled && sounds.playSound(name),
+vi.mock("@/lib/sound", () => ({
+  play: (name: string) => sounds.enabled && sounds.playSound(name),
   quizSoundsEnabled: () => sounds.enabled,
   setQuizSounds: (v: boolean) => (sounds.enabled = v),
   subscribeQuizSounds: () => () => undefined,
@@ -63,12 +63,13 @@ describe("bottom-bar reward", () => {
     expect(text).not.toContain("+15");
     expect(text).not.toContain("points");
   });
-  it("says exactly Not quite for a wrong answer, with no jingle", () => {
+  it("says exactly Not quite for a wrong answer, with its own soft sound", () => {
     shell({ reviews: { n1: graded(0, false) } });
     expect(screen.getByRole("status", { name: "Answer result" }).textContent).toContain(
       "Not quite"
     );
-    expect(sounds.playSound).not.toHaveBeenCalled();
+    expect(sounds.playSound).toHaveBeenCalledWith("wrong");
+    expect(sounds.playSound).not.toHaveBeenCalledWith("correct");
   });
   it("never appears when grading waits until the end or in review", () => {
     shell({

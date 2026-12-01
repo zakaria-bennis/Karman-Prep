@@ -3,14 +3,14 @@
 // new level, and the fox reacts. It sits under the question; nothing covers the question.
 import { useEffect, type CSSProperties } from "react";
 import { Fox, levelName } from "@/components/portal";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
+import { play } from "@/lib/sound";
 import s from "./flows.module.css";
 
 export type LevelChange = { skill: string; from: number; to: number };
 
 export function LevelBanner({ change, sound = true }: { change: LevelChange; sound?: boolean }) {
   useEffect(() => {
-    if (sound && change.to >= 2) playRewardSound("levelUp");
+    if (sound && change.to >= 2) play("levelUp");
   }, [change.to, sound]);
   return (
     <div className={s.levelBanner} role="status">

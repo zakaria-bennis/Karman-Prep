@@ -15,6 +15,7 @@ import {
 } from "@/app/learn/exam-actions";
 import type { SittingView, StartInfo } from "@/lib/exams/service";
 import { ExamBreak } from "./ExamBreak";
+import { play } from "@/lib/sound";
 import { ExamEnding } from "./ExamEnding";
 import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
@@ -134,7 +135,10 @@ export function ExamFlow({
           info={start}
           busy={busy}
           error={error}
-          onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
+          onStart={() => {
+            play("examStart");
+            void take(() => actionExamStart({ form, timeZone: browserZone() }));
+          }}
         />
       )}
       {error && view && <p className={`${s.pane} ${s.narrow} ${s.error}`}>{error}</p>}

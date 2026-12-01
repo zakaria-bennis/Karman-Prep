@@ -16,7 +16,7 @@ import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { confetti } from "@/components/quiz-flows/stage-motion";
 import { prefersStill } from "@/lib/painting/motion";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
+import { play } from "@/lib/sound";
 import { LEVELS } from "../skills72";
 import type { Level } from "./end-view";
 import { TailsStage } from "./fox/TailsStage";
@@ -73,7 +73,7 @@ export function LevelUp({
     const card = pane.current;
     if (!card) return;
     setLevel(to);
-    playRewardSound("levelUp");
+    play("levelUp");
     undo.current.push(confetti(card.parentElement, 0, [50, 90, 150][step - 1] ?? 50));
     gsap.fromTo(
       card,

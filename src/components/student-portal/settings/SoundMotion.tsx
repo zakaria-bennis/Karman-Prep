@@ -4,7 +4,7 @@
  * Settings, Sound and motion. Three switches, each remembered on this device:
  * - Background music: the portal theme (src/lib/audio/theme-music.ts), on by default. The click
  *   is the gesture browsers need, so it starts or stops the music at once.
- * - Quiz sounds: the quiz's reward jingles (src/lib/quiz/reward-sound.ts), on by default.
+ * - Quiz sounds: the quiz's sounds (src/lib/sound/quiz-switch.ts), on by default.
  *   Left out for parents (`quizSounds={false}`), who never take a quiz.
  * - Reduce motion: holds the painting still and turns off the shell's springs and slides
  *   (src/lib/painting/motion.ts). Locked on when the device already asks for less motion.
@@ -17,7 +17,7 @@ import {
   stopThemeMusic,
   subscribeThemeMusic,
 } from "@/lib/audio/theme-music";
-import { quizSoundsEnabled, setQuizSounds, subscribeQuizSounds } from "@/lib/quiz/reward-sound";
+import { quizSoundsEnabled, setQuizSounds, subscribeQuizSounds } from "@/lib/sound";
 import { MOTION_KEY, setStillChosen, stillChosen } from "@/lib/painting/motion";
 import s from "./settings.module.css";
 
