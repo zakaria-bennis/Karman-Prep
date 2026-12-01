@@ -13,6 +13,7 @@ import { fetchUserRole, resolveEffectiveClerkId } from "@/lib/supabase/queries/a
 import { createAdminClient } from "@/lib/supabase/server";
 import { BOX_PRICE, PASSES, PASSES_COMING_SOON } from "@/app/dashboard/student/_portal/rewardsData";
 import { nextPrize } from "./box-order";
+import { DEFAULT_TINT, TINT_IDS, TINT_PRICE, tintPassKey } from "./glass-tints";
 import { loadRewardRow } from "./rewards";
 
 export type SpendResult =
@@ -92,6 +93,18 @@ export async function actionBuyPass(input: { name: string }): Promise<SpendResul
   const clerkId = await student();
   if (!clerkId) return { ok: false, error: "Sign in as a student to spend coins." };
   return spend(clerkId, pass.price, { pass: name, passMax: pass.bank });
+}
+
+/** Buys a glass tint (glass-tints.ts): held like a pass, one at most, at the one price kept there.
+ *  Picking it is a Settings choice, saved with the others. */
+export async function actionBuyTint(input: { id: string }): Promise<SpendResult> {
+  const parsed = z.object({ id: z.enum(TINT_IDS) }).safeParse(input);
+  if (!parsed.success || parsed.data.id === DEFAULT_TINT)
+    return { ok: false, error: "No such glass." };
+  const clerkId = await student();
+  if (!clerkId) return { ok: false, error: "Sign in as a student to spend coins." };
+  const r = await spend(clerkId, TINT_PRICE, { pass: tintPassKey(parsed.data.id), passMax: 1 });
+  return !r.ok && r.error === SAY.max ? { ...r, error: SAY.owned } : r;
 }
 
 /** What the character has on: only things the student has won. Writes only the face and outfit,

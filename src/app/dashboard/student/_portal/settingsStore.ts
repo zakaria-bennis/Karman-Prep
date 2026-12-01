@@ -53,6 +53,7 @@ export const DEFAULTS: Settings = {
   remindDaily: false,
   dailyAt: 960,
   theme: "dark",
+  glass: "frost",
   name: "Maya Okafor",
   photo: null,
 };

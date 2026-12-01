@@ -13,6 +13,8 @@
 //                keeping a streak through a missed day, and a second chance after a miss inside a
 //                skill set (bought here ahead of time, used there). Each may be bought once in
 //                its own stretch of time, and up to three kept.
+//   Glass        tints of the quiz's frosted glass, under the passes: owned ones are picked in a
+//                tap, the others bought for coins (RewardsGlass.tsx).
 //   Characters   the 16, each with its own name under its square and a little story, each unlocked
 //                by its own challenge. One still locked shows its face grayed out, with a ring round
 //                its square for how far along it is; the three hardest are black shapes named "???".
@@ -20,7 +22,7 @@
 // With room, the three pieces stand side by side on one screen. On a phone each is a page of its own,
 // under a slim line that always shows the coins held.
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
-// Themes and skins were here in the first version and are off the page while he rethinks them.
+// Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Face } from "./characters";
@@ -31,6 +33,7 @@ import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories
 import type { Trail } from "./MistakeLog";
 import { getEquipped, setEquipped } from "./equipped";
 import MysteryBox, { Coin } from "./RewardsBox";
+import RewardsGlass from "./RewardsGlass";
 import { PassIcon } from "./RewardsPassIcon";
 import Wardrobe from "./Wardrobe";
 import {
@@ -393,6 +396,9 @@ export default function Rewards({
                 })}
               </ul>
             </div>
+          )}
+          {show("Passes") && (
+            <RewardsGlass coins={coins} onCoins={setCoins} passes={held} real={!!real} />
           )}
         </section>
       )}
