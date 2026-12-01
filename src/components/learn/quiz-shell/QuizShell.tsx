@@ -543,7 +543,6 @@ export function QuizShell(props: QuizShellProps) {
             section={props.section}
             squares={squares}
             index={index}
-            markForReview={mode.markForReview}
             math={math}
             onClose={() => setDialog(null)}
             onJump={(i) => {

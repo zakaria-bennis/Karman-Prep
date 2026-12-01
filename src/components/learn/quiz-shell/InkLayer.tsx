@@ -5,9 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toAnchored, toPane } from "@/lib/quiz/ink/anchor";
 import { enclosedBadge } from "@/lib/quiz/ink/closed-stroke";
 import { canvasScale, capStroke, simplifyStroke } from "@/lib/quiz/ink/document";
-import { segmentDistance } from "@/lib/quiz/ink/erase";
+import { strokesUnder, TwoFingerTap } from "@/lib/quiz/ink/gestures";
 import { nextRoutingState, route, TapClassifier, type PointerKind } from "@/lib/quiz/ink/routing";
-import type { InkPoint, InkStroke } from "@/lib/quiz/ink/types";
+import type { InkPoint } from "@/lib/quiz/ink/types";
 import styles from "./ink.module.css";
 import { createDomLayout, hitTest } from "./dom-anchors";
 import { usePencil } from "./pencil-context";
@@ -22,6 +22,9 @@ type Live = {
   points: InkPoint[];
   hit: ReturnType<typeof hitTest>;
   classifier: TapClassifier;
+  /** Eraser: where every stroke lay when the eraser came down, and how far it has been read. */
+  placed: { id: number; points: { x: number; y: number }[] }[];
+  read: number;
 };
 
 function widthAt(p: InkPoint): number {
@@ -44,6 +47,23 @@ function paint(
     ctx.fill();
     return;
   }
+  if (!src.some((p) => p.p !== undefined)) {
+    // a mouse or a finger: one even line, rounded through the midpoints of its samples, so a
+    // quick curve never shows its corners
+    ctx.lineWidth = BASE_WIDTH;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++)
+      ctx.quadraticCurveTo(
+        pts[i].x,
+        pts[i].y,
+        (pts[i].x + pts[i + 1].x) / 2,
+        (pts[i].y + pts[i + 1].y) / 2
+      );
+    ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    ctx.stroke();
+    return;
+  }
   for (let i = 1; i < pts.length; i++) {
     ctx.lineWidth = widthAt(src[i]);
     ctx.beginPath();
@@ -60,6 +80,10 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
   const live = useRef<HTMLCanvasElement>(null);
   const current = useRef<Live | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
+  const twoTap = useRef(new TwoFingerTap());
+  /** Strokes the eraser has passed over in the drag still going: gone from sight at once, and
+   *  taken out of the drawing as one step when the eraser lifts. */
+  const hidden = useRef(new Set<number>());
   const ctxRef = useRef(pencil);
   ctxRef.current = pencil;
   const [tick, setTick] = useState(0);
@@ -89,21 +113,23 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
     };
   }, []);
 
-  // Draw finished ink.
-  useLayoutEffect(() => {
+  // Draw finished ink. `resize` also fits the canvases to the pane (which wipes them).
+  const redraw = (resize: boolean) => {
     const el = paneEl();
     const canvas = finished.current;
     const top = live.current;
+    const pencil = ctxRef.current;
     if (!el || !canvas || !top || !pencil) return;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     const dpr = canvasScale(w, h, window.devicePixelRatio || 1);
-    for (const c of [canvas, top]) {
-      c.width = Math.round(w * dpr);
-      c.height = Math.round(h * dpr);
-      c.style.width = `${w}px`;
-      c.style.height = `${h}px`;
-    }
+    if (resize)
+      for (const c of [canvas, top]) {
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+        c.style.width = `${w}px`;
+        c.style.height = `${h}px`;
+      }
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -114,6 +140,7 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
     let first = "";
     let lastPen = "";
     for (const s of pencil.ink.strokes) {
+      if (hidden.current.has(s.id)) continue;
       const placed = toPane(s, layout);
       if (!placed) continue;
       if (!count)
@@ -127,6 +154,12 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
         ? old
         : { strokes: count, first, lastPen }
     );
+  };
+  const redrawRef = useRef(redraw);
+  redrawRef.current = redraw;
+  useLayoutEffect(() => {
+    hidden.current.clear();
+    redraw(true);
   }, [pencil?.ink, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pointer handling lives on the pane so the content underneath keeps its own events.
@@ -151,6 +184,31 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       const c = live.current;
       c?.getContext("2d")?.clearRect(0, 0, c.width, c.height);
     };
+    /** The eraser itself: a soft ring where it is. */
+    const ring = (pt: InkPoint) => {
+      const c = liveCtx();
+      clearLive();
+      c.beginPath();
+      c.arc(pt.x, pt.y, ERASE_RADIUS, 0, Math.PI * 2);
+      c.fillStyle = colour(1);
+      c.strokeStyle = colour(1);
+      c.lineWidth = 1.5;
+      c.globalAlpha = 0.14;
+      c.fill();
+      c.globalAlpha = 0.6;
+      c.stroke();
+      c.globalAlpha = 1;
+    };
+    /** Strokes under the eraser's newest stretch go out of sight straight away. */
+    const eraseAlong = (s: Live) => {
+      const path = s.points.slice(Math.max(0, s.read - 1));
+      s.read = s.points.length;
+      const left = s.placed.filter((x) => !hidden.current.has(x.id));
+      const hit = strokesUnder(left, path, ERASE_RADIUS);
+      if (!hit.length) return;
+      for (const id of hit) hidden.current.add(id);
+      redrawRef.current(false);
+    };
     const suppressNextClick = () => {
       const stop = (ev: Event) => {
         ev.stopPropagation();
@@ -164,7 +222,10 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       const p = ctxRef.current;
       if (!p || (!e.isPrimary && e.pointerType !== "touch")) return;
       const kind = e.pointerType as PointerKind;
-      if (kind === "touch") touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (kind === "touch") {
+        touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        twoTap.current.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+      }
       if ((e.target as Element).closest("input, textarea, select, [contenteditable]")) return;
       const sample = {
         kind,
@@ -175,8 +236,13 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       };
       p.routing.current = nextRoutingState(p.routing.current, sample);
       if (kind === "touch" && touches.current.size > 1) {
-        // A second finger: this is a scroll, never a stroke.
+        // A second finger: this is a scroll (or a tap to undo), never a stroke.
+        if (current.current) p.setDrawing(false);
         current.current = null;
+        if (hidden.current.size) {
+          hidden.current.clear();
+          redrawRef.current(false);
+        }
         clearLive();
         return;
       }
@@ -185,13 +251,26 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       el.setPointerCapture?.(e.pointerId);
       const classifier = new TapClassifier();
       classifier.down(e.clientX, e.clientY, e.timeStamp);
+      const erasing = p.tool === "eraser";
+      const layout = erasing ? createDomLayout(el) : null;
       current.current = {
         id: e.pointerId,
         kind,
         points: [local(e)],
         hit: hitTest(el, e.target as Element, e.clientX, e.clientY),
         classifier,
+        placed: layout
+          ? p.ink.strokes.flatMap((st) => {
+              const points = toPane(st, layout);
+              return points ? [{ id: st.id, points }] : [];
+            })
+          : [],
+        read: 0,
       };
+      if (erasing) {
+        eraseAlong(current.current);
+        ring(current.current.points[0]);
+      }
       if (kind === "pen") p.routing.current = { ...p.routing.current, activePenId: e.pointerId };
       p.setDrawing(true);
     }
@@ -202,6 +281,7 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       if (e.pointerType === "touch" && touches.current.has(e.pointerId)) {
         const prev = touches.current.get(e.pointerId)!;
         touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        twoTap.current.move(e.pointerId, e.clientX, e.clientY);
         if (touches.current.size > 1 && p.pencilOn && !p.routing.current.penSeen && scroller) {
           scroller.scrollTop -= (e.clientY - prev.y) / touches.current.size;
           return;
@@ -209,7 +289,16 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       }
       const s = current.current;
       if (!s || s.id !== e.pointerId) {
-        if (e.pointerType === "pen" && e.buttons === 0 && !current.current) {
+        if (
+          p.pencilOn &&
+          p.tool === "eraser" &&
+          e.pointerType !== "touch" &&
+          e.buttons === 0 &&
+          !current.current
+        ) {
+          // the eraser shows where it is before it comes down
+          ring(local(e));
+        } else if (e.pointerType === "pen" && e.buttons === 0 && !current.current) {
           // Pencil hover: preview where ink will land.
           const c = liveCtx();
           clearLive();
@@ -226,33 +315,49 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       const events = e.getCoalescedEvents?.() ?? [e];
       for (const ev of events.length ? events : [e]) s.points.push(local(ev));
       const kind = s.classifier.move(e.clientX, e.clientY);
-      if (kind === "stroke") {
+      if (p.tool === "eraser") {
+        // what the eraser touches goes as it passes, not when it lifts
+        eraseAlong(s);
+        ring(s.points[s.points.length - 1]);
+      } else if (kind === "stroke") {
         const c = liveCtx();
         clearLive();
         const predicted = (e.getPredictedEvents?.() ?? []).map(local);
         const pts = [...s.points, ...predicted];
-        if (p.tool === "eraser") {
-          c.globalAlpha = 0.35;
-          paint(
-            c,
-            pts,
-            pts.map(() => ({ x: 0, y: 0 })),
-            colour(1)
-          );
-          c.globalAlpha = 1;
-        } else paint(c, pts, pts, colour(p.pen));
+        paint(c, pts, pts, colour(p.pen));
       }
     }
 
     function up(e: PointerEvent) {
       touches.current.delete(e.pointerId);
       const p = ctxRef.current;
+      if (e.pointerType === "touch") {
+        if (e.type === "pointercancel") twoTap.current.cancel();
+        // two fingers tapped together take back the last stroke
+        else if (twoTap.current.up(e.pointerId, e.timeStamp) && p?.pencilOn) p.undo();
+      }
       const s = current.current;
       if (!p || !s || s.id !== e.pointerId) return;
       current.current = null;
       clearLive();
       if (s.kind === "pen") p.routing.current = { ...p.routing.current, activePenId: null };
       p.setDrawing(false);
+      if (p.tool === "eraser") {
+        if (e.type !== "pointercancel") eraseAlong(s);
+        const removed = p.ink.strokes.filter((x) => hidden.current.has(x.id));
+        if (e.type === "pointercancel" || !removed.length) {
+          hidden.current.clear();
+          redrawRef.current(false);
+          // a tap of the eraser on nothing is still a tap on what is underneath
+          if (e.type === "pointercancel" || s.classifier.up(e.timeStamp) !== "tap") return;
+        } else {
+          suppressNextClick();
+          if (s.kind !== "touch") ring(local(e));
+          // one step: Undo puts back everything this pass of the eraser took
+          p.apply({ kind: "erase", removed });
+          return;
+        }
+      }
       if (e.type === "pointercancel") return;
       if (s.classifier.up(e.timeStamp) === "tap") {
         // A tap activates what is underneath. Mouse and finger taps click natively.
@@ -265,22 +370,8 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
         return;
       }
       suppressNextClick();
+      if (p.tool === "eraser") return;
       const layout = createDomLayout(el);
-      if (p.tool === "eraser") {
-        const removed: InkStroke[] = [];
-        for (const stroke of p.ink.strokes) {
-          const placed = toPane(stroke, layout);
-          if (!placed) continue;
-          const hit = s.points.some((q) =>
-            placed.some(
-              (pt, i) => segmentDistance(q, placed[Math.max(0, i - 1)], pt) <= ERASE_RADIUS
-            )
-          );
-          if (hit) removed.push(stroke);
-        }
-        if (removed.length) p.apply({ kind: "erase", removed });
-        return;
-      }
       const points = simplifyStroke(capStroke(s.points));
       const anchored = toAnchored(s.hit, layout, points);
       strokeSerial = Math.max(strokeSerial + 1, ...p.ink.strokes.map((x) => x.id + 1));
@@ -318,7 +409,7 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
-    const leave = (e: PointerEvent) => e.pointerType === "pen" && !current.current && clearLive();
+    const leave = (e: PointerEvent) => e.pointerType !== "touch" && !current.current && clearLive();
     el.addEventListener("pointerleave", leave);
     el.addEventListener("touchstart", touchStart, { passive: false });
     return () => {

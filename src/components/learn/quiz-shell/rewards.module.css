@@ -140,21 +140,26 @@
   border-width: 1.5px;
 }
 
-/* Endless: the dots ride in a strip ten dots wide at most; older ones are a scroll back, and a
-   soft fade at an edge says there are more that way. The strip's padding is room for a dot's
-   glow, ring and burst inside its own edges. */
+/* Endless: bare dots, one at the start and one more with each question, ten in the row at most.
+   Past ten the new dot comes in at the end and the oldest slides out through a soft fade; older
+   ones are a scroll back. The strip's padding is room for a dot's glow, ring and burst, and for
+   the fade. */
 .strip {
   --dot: 22px;
   --gap: 7px;
+  --pad: 16px;
   position: relative;
   display: flex;
   flex: 0 1 auto;
   align-items: center;
   gap: var(--gap);
   min-width: 0;
-  max-width: calc(10 * var(--dot) + 9 * var(--gap) + 20px);
-  margin: 0 -3px;
-  padding: 13px 10px;
+  /* one dot long at the start, a dot longer with each question, ten at most */
+  width: calc(var(--n, 10) * (var(--dot) + var(--gap)) - var(--gap) + 2 * var(--pad));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px var(--pad);
+  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -165,34 +170,72 @@
   display: none;
 }
 .strip[data-more="before"] {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 26px);
-  mask-image: linear-gradient(to right, transparent, #000 26px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 calc(var(--pad) + 4px));
+  mask-image: linear-gradient(to right, transparent, #000 calc(var(--pad) + 4px));
 }
 .strip[data-more="after"] {
-  -webkit-mask-image: linear-gradient(to left, transparent, #000 26px);
-  mask-image: linear-gradient(to left, transparent, #000 26px);
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 calc(var(--pad) + 4px));
+  mask-image: linear-gradient(to left, transparent, #000 calc(var(--pad) + 4px));
 }
 .strip[data-more="both"] {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent,
-    #000 26px,
-    #000 calc(100% - 26px),
+    #000 calc(var(--pad) + 4px),
+    #000 calc(100% - var(--pad) - 4px),
     transparent
   );
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 26px,
+    #000 calc(var(--pad) + 4px),
     #000 calc(100% - 26px),
     transparent
   );
 }
+/* A phone holds all ten beside the hearts, Back and the button: smaller dots, closer together. */
 [data-layout="compact"] .strip {
-  --dot: 15px;
-  --gap: 3px;
-  margin: 0;
-  padding: 13px 6px;
+  --dot: 10px;
+  --gap: 2px;
+  --pad: 3px;
+  flex: none;
+}
+[data-layout="compact"] .dots[data-endless] {
+  padding: 0;
+}
+[data-layout="compact"] .dots[data-endless] .hearts {
+  margin-right: 1px;
+}
+[data-layout="compact"] .strip .dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-width: 1.25px;
+}
+[data-layout="compact"] .strip .dot svg {
+  width: 6px;
+  height: 6px;
+}
+[data-layout="compact"] .strip .dot[data-state="current"] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--quiz-text) 28%, transparent);
+}
+.dots[data-still] .strip {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip {
+    transition: none;
+  }
+}
+/* in the strip a filled dot's glow is drawn in, so the strip's edges do not cut it */
+.strip .dot[data-state="correct"],
+.strip .dot[data-state="wrong"] {
+  box-shadow: 0 0 6px 0 var(--glow, transparent);
+}
+.strip .dot[data-state="correct"] {
+  --glow: color-mix(in srgb, var(--quiz-correct) 60%, transparent);
+}
+.strip .dot[data-state="wrong"] {
+  --glow: color-mix(in srgb, var(--quiz-wrong) 55%, transparent);
 }
 
 /* The hearts: a warm red that is rosy by day and brighter by night, each with a small glow of
