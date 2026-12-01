@@ -26,7 +26,7 @@ import { loadDailyReport, parentTimeZone } from "./daily-report";
 import { hasDailyReport } from "./daily-report-build";
 import { claimsWaiting } from "./invites";
 import { connectedParents, listStudentInvites } from "./student-invites";
-import { waitingSeats } from "./seats";
+import { parentSeats } from "./seats";
 import { sessionsFor, type Child, type ParentContext } from "./server";
 import type { ChatLine, ChildView, ParentView, Payment, SessionView } from "./view";
 
@@ -54,7 +54,14 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const [childView, seats, dailyTime, zone, alerts, invites, waiting, day] = await Promise.all([
     child ? loadChild(ctx, child, now) : null,
-    quiet(waitingSeats(ctx.viewer.clerkId), [], "seats"),
+    quiet(
+      parentSeats(
+        ctx.viewer,
+        ctx.children.map((c) => c.clerkId)
+      ),
+      [],
+      "seats"
+    ),
     quiet(readDailyEmailChoice(me), null, "daily email time"),
     quiet(parentTimeZone(db, me), null, "time zone"),
     quiet(readAlertPrefs(me), { lateHomework: true, missedSession: true }, "alerts"),
@@ -68,7 +75,12 @@ export async function loadParentView(
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },
     children: ctx.children.map((c) => ({ id: c.id, firstName: c.firstName, name: c.name })),
     child: childView,
-    seats: seats.map((s) => ({ name: s.studentFirstName, path: s.claimPath })),
+    seats: seats.map((s) => ({
+      name: s.studentFirstName,
+      path: s.claimPath,
+      asked: s.asked,
+      billingId: s.billingId,
+    })),
     settings: { dailyTime, zone: safeTimeZone(zone), alerts },
     invites: invites.map((i) => ({
       id: i.id,

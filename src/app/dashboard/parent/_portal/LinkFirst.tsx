@@ -2,16 +2,18 @@
 
 // A parent with no student linked yet lands here: one clear way in. Send the student a link (the
 // phone's share sheet; they make their account, connect it to this one and take the free test), or
-// type the code from the student's own invite. A paid Cohort seat whose student has no account yet
-// is shown first, with its own link to send. The linking rules and their abuse limits are in
-// src/lib/parent (student-invites.ts, invites.ts), unchanged.
+// type the code from the student's own invite. A paid Cohort seat whose student is not connected
+// yet is shown first: its own link to send while the student has no account, then that the student
+// has been asked (paying connects nobody; the student says yes in their Settings), and billing for
+// the parent who paid. The linking rules and their abuse limits are in src/lib/parent
+// (student-invites.ts, invites.ts).
 import { motion } from "framer-motion";
 import { useState, useTransition } from "react";
 import { ping } from "@/app/dashboard/student/_portal/sound";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
-import { linkWithCodeAction } from "../actions";
+import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { Piece } from "./bits";
 import { useParent } from "./context";
 import styles from "./styles";
@@ -120,13 +122,51 @@ export function CodeForm() {
   );
 }
 
-function SeatLink({ name, path }: { name: string | null; path: string }) {
+/** Card and invoices for the parent who paid, whether or not the student has connected. */
+function SeatBilling({ id }: { id: string }) {
+  const { say } = useParent();
+  const [opening, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className={styles.quiet}
+      disabled={opening}
+      onClick={() =>
+        start(async () => {
+          const r = await openSeatBillingAction(id).catch(() => null);
+          if (r?.ok && r.url) window.location.assign(r.url);
+          else say(r?.text ?? "Stripe couldn't open billing. Try again in a minute.", false);
+        })
+      }
+    >
+      {opening ? "Opening" : "Card and invoices"}
+    </button>
+  );
+}
+
+type Seat = { name: string | null; path: string | null; asked: boolean; billingId: string | null };
+
+function SeatLink({ seat }: { seat: Seat }) {
   const W = FINDER_PARENT.plan;
   const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
+  const { name, path } = seat;
   const who = name ?? "your student";
+  if (!path)
+    return (
+      <Piece title={name ? `${name}'s seat` : "Seat"}>
+        <p className={styles.lead}>
+          {seat.asked
+            ? `Paid. Waiting for ${who} to connect you. They tap Connect in their Settings, under Parent, tutor and class.`
+            : `Paid. ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
+        </p>
+        {seat.billingId && <SeatBilling id={seat.billingId} />}
+      </Piece>
+    );
   return (
     <Piece title={name ? `${name}'s seat` : "Seat"}>
-      <p className={styles.lead}>Paid. This page fills in once {who} opens their link.</p>
+      <p className={styles.lead}>
+        Paid. Send {who} their link. Once they have an account and connect you, this page fills in.
+      </p>
       <button
         type="button"
         className={styles.go}
@@ -152,6 +192,7 @@ function SeatLink({ name, path }: { name: string | null; path: string }) {
           {state === "sent" ? "Sent." : "Link copied."}
         </p>
       )}
+      {seat.billingId && <SeatBilling id={seat.billingId} />}
     </Piece>
   );
 }
@@ -160,11 +201,12 @@ export function LinkFirst() {
   const { data, refresh } = useParent();
   const W = FINDER_PARENT.plan;
   const { state, send } = useSendStudentLink(W.message);
-  const waiting = data.invites.filter((i) => i.status === "waiting").length + data.waiting.length;
+  // links this parent sent; a student who was asked on a paid seat is not a link (the seat says so)
+  const waiting = data.invites.filter((i) => i.status === "waiting").length;
   return (
     <div className={styles.first}>
-      {data.seats.map((s) => (
-        <SeatLink key={s.path} name={s.name} path={s.path} />
+      {data.seats.map((s, i) => (
+        <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />
       ))}
       <Piece className={styles.firstPiece} label="Link your student">
         <Joined />

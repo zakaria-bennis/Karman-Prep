@@ -112,8 +112,10 @@ export interface ParentView {
   parent: { firstName: string | null; email: string | null; isAdmin: boolean };
   children: ChildLite[];
   child: ChildView | null;
-  /** Paid Cohort seats whose student has no account yet. */
-  seats: { name: string | null; path: string }[];
+  /** Paid Cohort seats this parent is on whose student is not connected to them: the student's
+   *  link while they have no account (`path`), then whether they have been asked and not answered.
+   *  `billingId` is set only for the parent who paid. Nothing of the student's work. */
+  seats: { name: string | null; path: string | null; asked: boolean; billingId: string | null }[];
   settings: {
     dailyTime: DailyEmailChoice;
     zone: string;
