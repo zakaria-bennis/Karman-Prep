@@ -17,6 +17,7 @@ import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
 import { MODES, type Asked, type Session } from "./mistakeLogData";
+import calc from "./mistakeLogCalculator.module.css";
 import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
 import { tick } from "./sound";
@@ -403,6 +404,7 @@ export function QuestionView({
   onMark,
   onStep,
   onSkill,
+  calculator,
 }: {
   student: Student;
   q: Asked;
@@ -415,6 +417,8 @@ export function QuestionView({
   /** Goes to the question before or after this one in the list it was opened from, if there is one. */
   onStep: { before?: () => void; after?: () => void };
   onSkill: (found: Found) => void;
+  /** Takes the place where a bookmarked question's kept calculator puts its button. */
+  calculator?: (slot: HTMLElement | null) => void;
 }) {
   const made = useGenerated(q.questionId ?? "");
   const { sample } = q;
@@ -432,6 +436,7 @@ export function QuestionView({
           </p>
         </div>
         <div className={styles.tools}>
+          <span ref={calculator} className={calc.calc} />
           {flags && (
             <button
               type="button"

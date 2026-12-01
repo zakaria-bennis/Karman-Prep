@@ -15,7 +15,7 @@ const DESMOS: Readonly<Record<RowErrorCode, string>> = {
   "relation-chain": "Cannot mix inequalities and equations in a chain of comparisons.",
   "relation-side": "You need something on both sides of the '{n}' symbol.",
   "too-many-nodes": "This row is too long to evaluate. Split it into smaller definitions.",
-  "too-deep": "This row is nested too deeply.",
+  "too-deep": "Too many layers here. Split it into two rows.",
   "sim-side": "You need something on both sides of the '{n}' symbol.",
   "function-parentheses": "'{n}' is a function. Try using parentheses.",
   "argument-parentheses": "Use parentheses around the argument of '{n}'.",
@@ -162,7 +162,7 @@ const FIXED: Record<string, string> = {
   "Table entries must be simple expressions. Function definitions are not allowed.":
     "A table cell can't define a function.",
   "Table entries must be simple expressions. This type of expression is not allowed.":
-    "A table cell must be a simple expression.",
+    "Can't read this cell. Check for a typo.",
   "Table header cannot be a point.": "A column header can't be a point.",
   "Table headers must be simple expressions. Equations are not allowed.":
     "A column header can't be an equation.",
@@ -175,8 +175,8 @@ const FIXED: Record<string, string> = {
   "Table headers must be simple expressions. Function definitions are not allowed.":
     "A column header can't define a function.",
   "Table headers must be simple expressions. This type of expression is not allowed.":
-    "A column header must be a simple expression.",
-  "There's an error in the provided data.": "Some of the data has errors.",
+    "Can't read this header. Use a name like x₁.",
+  "There's an error in the provided data.": "Fix the cells marked in the table first.",
   "Logarithmic regressions only work if the first column is all positive numbers.":
     "A log fit needs a positive first column.",
   "Invalid slider min. Try using any number.": "The slider min must be a number.",
@@ -188,7 +188,8 @@ const FIXED: Record<string, string> = {
     "Rename these columns to export the model.",
   "Try adding an equals sign to turn this into an equation.":
     "Add an equals sign to make an equation.",
-  "Too many variables, I don't know what to do with this.": "Too many unknown variables.",
+  "Too many variables, I don't know what to do with this.":
+    "Too many unknown letters. Give one a value.",
 };
 const quoted = (s: string) => [...s.matchAll(/'([^']*)'/g)].map((m) => m[1]);
 

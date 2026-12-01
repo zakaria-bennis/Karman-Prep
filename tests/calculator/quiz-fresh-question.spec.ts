@@ -2,10 +2,11 @@
 // tables, the default view, closed labels, an empty undo history, the keypad on its main page),
 // while the student's settings, the window's place and size and the open state carry over; the
 // settings that describe a question's graph view (locked viewport, axis labels and steps) reset.
-// Going back to a question also starts clean. Runs on desktop and phone projects.
+// Founder, 2026-12-01: every question keeps its own calculator, so going back to a question finds
+// its work again, and so does a reload. Runs on desktop and phone projects.
 
 import { expect, test, type Page } from "@playwright/test";
-import { frame, openCalculator, phoneSized, press, row, rowItem, trigger } from "./quiz-helpers";
+import { frame, openCalculator, press, row, rowItem, trigger } from "./quiz-helpers";
 
 const host = (page: Page) => page.locator("[data-calculator-host]");
 const keypad = (page: Page) => host(page).getByRole("region", { name: "Keypad" });
@@ -98,14 +99,14 @@ async function dirty(page: Page, isMobile: boolean) {
   );
 }
 
-/**
- * Moves to another question. A wide window stays open across the move (the open state carries);
- * full screen on a phone is modal, so the student closes it, moves and opens it again there.
- */
-/** The quiz closes the calculator with the question (founder, 2026-11-08): move, then reopen. */
+/** The quiz closes the calculator with the question (founder, 2026-11-08), so a move is: put
+ * the calculator away with its button, change question, open it again there. */
 async function move(page: Page, button: "Next" | "Back") {
+  if (await frame(page).isVisible()) await trigger(page).click();
+  await expect(frame(page)).toBeHidden();
   await press(page, button);
   await trigger(page).click();
+  await expect(rowItem(page)).toBeVisible();
 }
 
 async function expectClean(page: Page) {
@@ -134,7 +135,28 @@ async function expectClean(page: Page) {
   await expect(abc).toHaveAttribute("aria-pressed", "false");
 }
 
-test("Next gives a clean calculator with the settings kept; Previous back to a used question is clean too", async ({
+/** Question 1 as `dirty` left it: its rows, slider, table and view. */
+async function expectKept(page: Page) {
+  await expect(rowItem(page)).toBeVisible();
+  await expect
+    .poll(async () => {
+      const s = await snapshot(page);
+      return [s.rows, s.viewport, s.lockViewport, s.axes.map((a) => a.label)];
+    })
+    .toEqual([
+      [
+        { type: "expression", latex: "y=x^{2}-2" },
+        { type: "expression", latex: "a=5" },
+        { type: "table", latex: "" },
+      ],
+      [-5, 5],
+      true,
+      ["time", "h"],
+    ]);
+  await expect(host(page).getByRole("slider")).toHaveCount(1);
+}
+
+test("Next gives a clean calculator with the settings kept; Back to a used question finds its work again, and so does a reload (founder, 2026-12-01)", async ({
   page,
   isMobile,
 }) => {
@@ -145,9 +167,25 @@ test("Next gives a clean calculator with the settings kept; Previous back to a u
   await expectClean(page);
   await expect(frame(page)).toHaveAttribute("data-mode", mode!); // it reopens where it was
 
-  await dirty(page, isMobile);
   await move(page, "Back");
-  await expectClean(page); // not bookmarked, so no memory (quiz-glass-features covers a bookmark)
+  await expectKept(page);
+  await move(page, "Next");
+  await expectClean(page); // nothing was typed on question 2, so nothing was kept for it
+});
+
+test("a reload keeps the question's calculator: it is in the tab's storage, and nowhere else", async ({
+  page,
+}) => {
+  await openCalculator(page, "diagnostic");
+  await row(page).focus();
+  await page.keyboard.type("y=3x");
+  await page.reload();
+  const stored = await page.evaluate(() => [
+    sessionStorage.getItem("karman.calculator.kept"),
+    localStorage.getItem("karman.calculator.saved"),
+  ]);
+  expect(stored[0]).toContain("y=3x");
+  expect(stored[1]).toBeNull(); // not bookmarked: nothing outlives the tab
 });
 
 test("a calculator closed on one question opens clean on the next, by keyboard", async ({
@@ -156,15 +194,14 @@ test("a calculator closed on one question opens clean on the next, by keyboard",
   await openCalculator(page, "diagnostic");
   await row(page).focus();
   await page.keyboard.type("y=3x");
-  await page.getByRole("button", { name: "Close calculator", exact: true }).focus();
+  // The quiz's calculator has no X on a phone or docked (founder, 2026-11-17): the Calculator
+  // button closes it. A floating window keeps its title bar and its Close button.
+  const close = page.getByRole("button", { name: "Close calculator", exact: true });
+  await ((await close.isVisible()) ? close : trigger(page)).focus();
   await page.keyboard.press("Enter");
   await expect(frame(page)).toBeHidden();
   await press(page, "Next");
-  if (phoneSized(page)) {
-    await trigger(page).focus();
-  } else {
-    await page.getByRole("button", { name: "Toggle Karman calculator", exact: true }).focus();
-  }
+  await trigger(page).focus();
   await page.keyboard.press("Enter");
   await expect(rowItem(page)).toBeVisible();
   await expect
