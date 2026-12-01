@@ -4,7 +4,7 @@
 import nav from "./nav.module.css";
 import styles from "./quiz-shell.module.css";
 import { ShortcutsList } from "./MoreMenu";
-import { NavigatorDialog, NavigatorGrid, type SquareInfo } from "./Navigator";
+import { NavigatorDialog, NavigatorGrid, QuestionPicker, type SquareInfo } from "./Navigator";
 import { ReferenceSheet } from "./ReferenceSheet";
 
 export type ShellDialog = "nav" | "reference" | "shortcuts" | "exit" | null;
@@ -15,7 +15,6 @@ export function ShellDialogs({
   section,
   squares,
   index,
-  markForReview,
   math,
   onClose,
   onJump,
@@ -26,7 +25,6 @@ export function ShellDialogs({
   section: string;
   squares: SquareInfo[];
   index: number;
-  markForReview: boolean;
   math: boolean;
   onClose(): void;
   onJump(index: number): void;
@@ -35,12 +33,7 @@ export function ShellDialogs({
   if (dialog === "nav")
     return (
       <NavigatorDialog compact={compact} title={section} onClose={onClose}>
-        <NavigatorGrid squares={squares} current={index} onJump={onJump} />
-        {markForReview && (
-          <div className={nav.legend}>
-            <span>Tag: marked for review</span>
-          </div>
-        )}
+        <QuestionPicker squares={squares} current={index} onJump={onJump} />
       </NavigatorDialog>
     );
   if (dialog === "reference")

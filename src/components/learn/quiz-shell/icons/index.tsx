@@ -188,11 +188,33 @@ export function RedoIcon(p: IconProps) {
   );
 }
 
-export function ClearIcon(p: IconProps) {
+/** A bin: what removes a highlight. */
+export function TrashIcon(p: IconProps) {
   return (
     <Svg {...p}>
-      <path d="M4 7h16M4 12h10M4 17h6" />
-      <path d="M15 15l5 5M20 15l-5 5" />
+      <path d="M4.5 7h15M9.500 7V4.800h5V7" />
+      <path d="M6.500 7l.800 11.200a1.500 1.500 0 0 0 1.500 1.300h6.400a1.500 1.500 0 0 0 1.500-1.300L17.500 7" />
+      <path d="M10.200 11v5M13.800 11v5" />
+    </Svg>
+  );
+}
+
+/** A slip of paper with a turned corner: a note on a highlight. */
+export function NoteIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M5 5.500a1.500 1.500 0 0 1 1.500-1.500h11A1.500 1.500 0 0 1 19 5.500V14l-5 5H6.500A1.500 1.500 0 0 1 5 17.500z" />
+      <path d="M19 14h-3.500a1.500 1.500 0 0 0-1.500 1.500V19" />
+      <path d="M8.500 8.500h7M8.500 12h4" />
+    </Svg>
+  );
+}
+
+/** A plain cross: closes a sheet. (CrossIcon is the wrong-answer mark, and draws itself.) */
+export function CloseIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />
     </Svg>
   );
 }

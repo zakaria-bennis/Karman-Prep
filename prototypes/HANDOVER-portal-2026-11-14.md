@@ -1730,3 +1730,36 @@ tutor and admin portals stay until their new versions exist). On branch
   Each needs a page in the new look.
 - **Still made up:** characters' unlock progress on Rewards, strategy quizzes, flashcards and Word
   Line (no pages yet), recordings and notes on past sessions.
+
+## Quiz tools (2026-12-01): built, awaiting his verdict
+
+Four items from his open list (memory: `project_quiz_engine_open_items.md`). Each already existed
+in a first form; each was redesigned in the quiz's glass. Pictures, recordings and the two
+alternatives for each open pick are in `prototypes/shots/quiz-tools-2026-12-01/` (its README says
+which is which). Branch `claude/quiz-tools`.
+
+- **Pen** (`PencilStrip.tsx`, `InkLayer.tsx`, `src/lib/quiz/ink/gestures.ts`): the tools are one
+  small pane of glass in a row of their own. Pen or Eraser (a lens slides between them), the five
+  inks side by side so a color is one press, then Undo and Redo. With the eraser in hand the inks
+  give way to Clear all. The eraser shows as a soft ring and takes strokes as it passes, not when
+  it lifts; one pass is one Undo. A mouse or finger line is rounded through its points. Two
+  fingers tapped together undo (phones and iPads).
+- **Highlighter** (`HighlightMenu.tsx`, `AnnotationLayer.tsx`): pressing a highlight opens one
+  pane: its three colors, Note, Remove. A note is kept as it is typed (no Save); pressing anywhere
+  else puts the pane away. A highlight with a note carries a small slip at its end, and resting
+  the pointer on it shows the note. From the keyboard: Tab reaches each highlight, Enter opens
+  it, Delete removes it.
+- **Question selector** (`Navigator.tsx`, `nav.module.css`): tiles of glass. Unanswered is
+  see-through, answered is filled, right and wrong are a soft tint across the tile, the question
+  in front is the ink itself. Above them, a word and a count to look for (All, Unanswered or
+  Missed, Marked, Saved); choosing one dims the rest in place. A phone gets a sheet with a handle.
+  "Check your work" uses the same tiles.
+- **Endless bar** (`Rewards.tsx`, `rewards.module.css`): the dots ride in a track of glass that
+  is one dot long at the start and grows with the run to ten; older ones scroll back and the
+  count opens the selector. Endless mode itself (hearts, its start page, the server's picking by
+  skill, domain and section) was already live from the 2026-11-22 build; nothing there changed.
+- **Open picks:** the selector's look and the endless bar's look (two alternatives each, as
+  pictures). The quiz's test page has an Endless demo now (`?set=instant&endless=1`).
+- **Not done here:** the calculator (another session), the Playwright quiz specs were brought in
+  line with the new controls but not run (this Mac has no matching Playwright browsers).
+
