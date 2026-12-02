@@ -22,6 +22,7 @@ import {
   type PlanState,
 } from "@/lib/portal/settings-rules";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
+import { noticeOf } from "@/lib/checkout/notices";
 import type { Plan } from "./plans";
 import { usePortalData } from "./portalData";
 import { hours, hoursText } from "./scheduleData";
@@ -83,7 +84,8 @@ export function PlanPane({ plan, onGo }: PaneProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [term, setTerm] = useState<BillingTerm>(choice?.term ?? "month");
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  // a refused purchase lands here saying why (?said=, src/lib/checkout/notices.ts)
+  const [said, setSaid] = useState<string | null>(() => noticeOf(q.get("said")));
 
   useEffect(() => {
     if (!real) return;
@@ -237,7 +239,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
       {said && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
-      {state && (state.hasBilling || planId !== "free") && (
+      {state && (state.hasBilling || planId !== "free" || !!state.receipts?.length) && (
         <Group title="Billing">
           {state.receipts?.map((r) => (
             <Row key={r.id} name={r.label} note={dayOf(r.at)}>

@@ -187,7 +187,13 @@ export const POST = withWebhookInstrumentation(
           });
           // Private includes all of Pro: the renewing plan ends now that the hours are paid. A cancel
           // Stripe refuses throws, so this event comes again (the grant above is idempotent).
-          if (pack) await endReplacedPlans(meta.data.userId, session.id);
+          if (pack)
+            await endReplacedPlans(meta.data.userId, {
+              id: session.id,
+              created: session.created,
+              planId: meta.data.planId,
+              paymentIntent: session.payment_intent,
+            });
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank);
           // The cohort's instalment plan: the deposit is in; schedule the three payments.

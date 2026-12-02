@@ -17,7 +17,8 @@ const getPlan = vi.hoisted(() => vi.fn());
 /** Who is on the Cohort, and which renewing plans a package would end. */
 const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
-  ending: [] as string[],
+  /** students whose SAT date on the profile has passed */
+  pastSat: new Set<string>(),
 }));
 
 vi.mock("./client", () => client);
@@ -29,11 +30,8 @@ vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
-  COHORT_NO_HOURS: "Private hours aren't offered with the Cohort.",
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
-  plansEnding: async () => rules.ending,
-  endedLine: (names: string[]) =>
-    names.length ? `Your ${names.join(" and ")} plan has ended.` : null,
+  packageWouldCount: async (clerkId: string) => !rules.pastSat.has(clerkId),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -84,7 +82,7 @@ beforeEach(() => {
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
   getPlan.mockResolvedValue({ sources: [] });
   rules.cohort = new Set();
-  rules.ending = [];
+  rules.pastSat = new Set();
 });
 
 describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
@@ -109,7 +107,7 @@ describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
     db.links = [{ student: ANA }];
     expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
       ok: false,
-      redirect: "/dashboard/parent?page=account",
+      redirect: "/dashboard/parent?page=account&said=cohort-hours",
     });
     db.links = [{ student: ANA }, { student: BEN }];
     expect(
@@ -126,16 +124,36 @@ describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
     expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({ userId: "user_ben" });
   });
 
-  it("puts the line about the plan it ends on the receipt", async () => {
+  it("HIGH 2: refuses a package that would not count, asking for the SAT date first", async () => {
     db.me = { id: "u1", role: "student" };
-    rules.ending = ["Pro"];
+    rules.pastSat = new Set(["user_1"]);
+    expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/student?page=account&folder=plan&said=sat-date",
+    });
+    db.me = { id: "parent-uuid", role: "parent" };
+    db.links = [{ student: BEN }];
+    rules.pastSat = new Set(["user_ben"]);
+    expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/parent?page=account&said=sat-date",
+    });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("refuses an admin, whose package would land on their own account", async () => {
+    db.me = { id: "admin-uuid", role: "admin" };
+    expect(await startCheckout("user_admin", { plan: "private-20" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/parent?page=account&said=admin-view",
+    });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("writes no line about ending a plan onto the receipt before anything has ended", async () => {
+    db.me = { id: "u1", role: "student" };
     await startCheckout("user_1", { plan: "private-10" });
-    expect(client.createPlanPaySession.mock.calls[0][0].receiptNote).toBe(
-      "Your Pro plan has ended."
-    );
-    rules.ending = [];
-    await startCheckout("user_1", { plan: "private-10" });
-    expect(client.createPlanPaySession.mock.calls[1][0].receiptNote).toBeNull();
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("receiptNote");
   });
 });
 

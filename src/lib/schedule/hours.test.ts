@@ -7,7 +7,12 @@ const { create, retrieve, update, list, upsert } = vi.hoisted(() => ({
   list: vi.fn(),
   upsert: vi.fn(),
 }));
+const cohort = vi.hoisted(() => ({ ids: new Set<string>(), alert: vi.fn(async () => {}) }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  holdsCohort: async (clerkId: string) => cohort.ids.has(clerkId),
+}));
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: cohort.alert }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { paymentIntents: { create, retrieve, update }, paymentMethods: { list } },
   getOrCreateCustomer: vi.fn(async () => ({ id: "cus_1" })),
@@ -180,6 +185,21 @@ describe("a finished payment", () => {
     retrieve.mockResolvedValue(intent({ status: "requires_action" }));
     expect(await hoursPaid("pi_1", "user_1")).toBeNull();
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("MEDIUM 4: adds no hours to a Cohort student, and tells the founder to refund", async () => {
+    cohort.ids = new Set(["user_1"]);
+    expect(await recordHoursPayment(intent() as never)).toBe("refused: a Cohort seat");
+    expect(upsert).not.toHaveBeenCalled();
+    expect(cohort.alert).toHaveBeenCalledWith(
+      "cohort-hours:pi_1",
+      "cohort-package",
+      expect.anything()
+    );
+    // the alert could not be sent: the webhook is answered 500 and Stripe resends
+    cohort.alert.mockRejectedValueOnce(new Error("Synthetic email failure"));
+    await expect(recordHoursPayment(intent() as never)).rejects.toThrow();
+    cohort.ids = new Set();
   });
 
   it("is not believed when the amount paid is not what those hours cost", async () => {

@@ -19,17 +19,21 @@ const rules = vi.hoisted(() => ({
   order: [] as string[],
   endReplacedPlans: vi.fn(),
   alert: vi.fn(async () => {}),
+  pastSat: new Set<string>(),
 }));
 
 vi.mock("@/lib/integrations/stripe/client", () => client);
 vi.mock("@/lib/plans", () => grants);
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
-vi.mock("@/lib/billing/alerts", () => ({ alertOnce: rules.alert }));
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
-  plansEnding: async () => [],
-  endedLine: (names: string[]) =>
-    names.length ? `Your ${names.join(" and ")} plan has ended.` : null,
+  packageWouldCount: async (clerkId: string) => !rules.pastSat.has(clerkId),
+  firstNameOf: async () => "Kim",
+  endedLine: (names: string[], student: string | null = null) =>
+    names.length
+      ? `${student ? `${student}'s` : "Your"} ${names.join(" and ")} plan has ended.`
+      : null,
   endReplacedPlans: rules.endReplacedPlans,
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -80,6 +84,8 @@ beforeEach(() => {
   client.stripe.checkout.sessions.retrieve.mockResolvedValue(session());
   client.createPlanPaySession.mockResolvedValue({ client_secret: "secret_tap" });
   rules.cohort = new Set();
+  rules.pastSat = new Set();
+  rules.alert.mockResolvedValue(undefined);
   rules.ended = [];
   rules.order = [];
   grants.recordPurchaseGrant.mockImplementation(async () => {
@@ -244,7 +250,10 @@ describe("Private hours end a Practice or Pro plan (founder, 2026-12-02)", () =>
       ended: "Your Pro plan has ended.",
     });
     expect(rules.order).toEqual(["grant", "cancel"]);
-    expect(rules.endReplacedPlans).toHaveBeenCalledWith("user_1", ID);
+    expect(rules.endReplacedPlans).toHaveBeenCalledWith(
+      "user_1",
+      expect.objectContaining({ id: ID, planId: "private-20" })
+    );
   });
 
   it("never ends a plan for a checkout that is not paid yet", async () => {
@@ -264,12 +273,41 @@ describe("Private hours end a Practice or Pro plan (founder, 2026-12-02)", () =>
     expect(grants.recordPurchaseGrant).toHaveBeenCalled();
   });
 
-  it("gives a Cohort seat no hours: the page does not open, and a paid one is flagged to refund", async () => {
+  it("says it to a parent with the student's name", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      pack({
+        status: "complete",
+        payment_status: "paid",
+        customer_details: { phone: null },
+        metadata: { userId: "user_kid", planId: "private-10", term: "once", buyerId: "user_mom" },
+      })
+    );
+    rules.ended = ["Pro"];
+    expect(await confirmPlanPaid("user_mom", ID)).toMatchObject({
+      ended: "Kim's Pro plan has ended.",
+    });
+  });
+
+  it("does not open for a package that would not count, and says why", async () => {
+    rules.pastSat = new Set(["user_1"]);
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "closed",
+      said: "sat-date",
+      back: "/dashboard/student?page=account&folder=plan",
+    });
+  });
+
+  it("MEDIUM 3: gives a Cohort seat no hours: the page does not open, and a paid one says no hours and a refund", async () => {
     rules.cohort = new Set(["user_1"]);
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
-    expect(await planPayment("user_1", ID, APP)).toBeNull();
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "closed",
+      said: "cohort-hours",
+    });
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
-    expect(await confirmPlanPaid("user_1", ID)).toBe(false);
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "refused" });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "refused" });
     expect(grants.recordPurchaseGrant).not.toHaveBeenCalled();
     expect(rules.endReplacedPlans).not.toHaveBeenCalled();
     expect(rules.alert).toHaveBeenCalledWith(

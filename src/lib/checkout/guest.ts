@@ -12,6 +12,8 @@
 // Stripe shows no unclaimed guest payment. Server only.
 // ============================================================
 
+import { endReplacedPlans, holdsCohort } from "@/lib/checkout/package-rules";
+import { alertUntilSent } from "@/lib/billing/alerts";
 import type Stripe from "stripe";
 import { z } from "zod";
 import { trackServer } from "@/lib/analytics/server";
@@ -82,7 +84,7 @@ export async function guestPurchase(sessionId: string): Promise<GuestPurchase> {
 export async function claimGuestPurchase(
   sessionId: string,
   userId: string
-): Promise<"ok" | "taken" | "missing"> {
+): Promise<"ok" | "taken" | "missing" | "cohort"> {
   const found = await paidGuestSession(sessionId);
   if (!found) return "missing";
   const { session, meta } = found;
@@ -118,11 +120,28 @@ export async function claimGuestPurchase(
       metadata: { userId, planId: meta.planId, term: meta.term },
     });
   } else {
-    await recordPurchaseGrant({
-      userId,
-      planId: meta.planId as (typeof ONE_TIME_PLAN_IDS)[number],
-      checkoutSessionId: session.id,
-    });
+    const planId = meta.planId as (typeof ONE_TIME_PLAN_IDS)[number];
+    const pack = planId === "private-10" || planId === "private-20";
+    // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
+    if (pack && (await holdsCohort(userId))) {
+      await alertUntilSent(`cohort-package:${session.id}`, "cohort-package", {
+        subject: "Private hours paid for a Cohort student: refund",
+        lines: [
+          "Cohort students cannot buy Private hours, so none were added.",
+          `Refund checkout ${session.id} in Stripe.`,
+        ],
+      });
+      return "cohort";
+    }
+    await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
+    // Private includes all of Pro: the student's Practice or Pro plan ends (package-rules.ts)
+    if (pack)
+      await endReplacedPlans(userId, {
+        id: session.id,
+        created: session.created,
+        planId,
+        paymentIntent: session.payment_intent,
+      });
   }
   // The customer is this account's from now on (Manage plan, the next purchase).
   await stripe.customers.update(customerId, { metadata: { userId } });

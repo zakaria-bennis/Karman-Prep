@@ -59,6 +59,13 @@ local server.
    themselves show a use-by 12 months after purchase. After that the student is on Free, because the
    Pro plan was cancelled. Nothing renews it.
 
+6. **Refunding a Private package** takes the hours and the Private plan back, but the Practice or Pro
+   plan it cancelled stays cancelled, so the student lands on Free. Restarting their plan is a
+   separate step.
+7. **A package that would not count is not sold.** Private counts until the SAT date on the profile.
+   If that date has passed, checkout says to set the next SAT date first. If it ever happens
+   anyway, Pro is kept and you get an alert.
+
 ## His two rulings (2026-12-02)
 
 "As soon as they get Private, they are auto-canceled from Pro. Make sure that's seamless so they don't
@@ -70,6 +77,14 @@ other students. The server refuses too: checkout start, the payment page (it doe
 webhook (no hours on a Cohort seat; the founder gets one alert to refund it, which only a race could
 cause). The ranking fix stays as a safety net: if a Cohort student ever holds a package too, they
 still show as Cohort. Live database on 2026-12-02 (read only): 0 accounts hold both.
+
+**What the review added (2026-12-02):** the cancel runs once per checkout and touches only a plan that
+started before the purchase, so an old paid link reopened months later can never cancel a Pro bought
+since. Nothing is cancelled when the hours were refunded, disputed or taken back, or when the package
+does not count. A subscription Stripe does not know is treated as ended. The refund alert for a Cohort
+payment is kept until it is really sent. Extra Schedule hours and a guest purchase claimed by a Cohort
+account are refused too. The Cohort check also sees a paused or revoked seat, a class membership and a
+paid reservation.
 
 **Private ends Practice or Pro, with no gap.** Only after the package is confirmed paid (the payment
 page or the webhook, whichever is first; both are safe to repeat), the hours are granted first and

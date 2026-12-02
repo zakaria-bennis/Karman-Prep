@@ -270,7 +270,6 @@ export async function createPlanPaySession({
   buyerId,
   returnUrl,
   tap = false,
-  receiptNote = null,
 }: {
   customerId: string;
   spec: StripePriceSpec;
@@ -281,8 +280,6 @@ export async function createPlanPaySession({
   /** Where Stripe sends the buyer back to after a step that left the site (a bank's own check). */
   returnUrl: string;
   tap?: boolean;
-  /** A package only: a line Stripe prints on the receipt (the renewing plan it ends). */
-  receiptNote?: string | null;
 }) {
   const price = await getCheckoutPrice(spec);
   const metadata = {
@@ -314,7 +311,6 @@ export async function createPlanPaySession({
     payment_method_options: { card: { setup_future_usage: "on_session" } },
     payment_intent_data: {
       metadata: { userId, planId: spec.planId, ...(buyerId ? { buyerId } : {}) },
-      ...(receiptNote ? { description: receiptNote } : {}),
     },
   });
 }

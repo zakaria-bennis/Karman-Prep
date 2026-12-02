@@ -8,6 +8,16 @@ const stripe = vi.hoisted(() => ({
 const upsert = vi.hoisted(() => vi.fn());
 const usersWithEmail = vi.hoisted(() => ({ rows: [] as { id: string }[] }));
 const recordPurchaseGrant = vi.hoisted(() => vi.fn());
+const rules = vi.hoisted(() => ({
+  cohort: new Set<string>(),
+  endReplacedPlans: vi.fn(async () => [] as string[]),
+  alert: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  endReplacedPlans: rules.endReplacedPlans,
+}));
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
 
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
 vi.mock("@/lib/integrations/resend/client", () => ({
@@ -50,6 +60,7 @@ const paid = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   usersWithEmail.rows = [];
+  rules.cohort = new Set();
   upsert.mockResolvedValue({ error: null });
 });
 
@@ -125,6 +136,32 @@ describe("finishing a purchase paid before having an account", () => {
       checkoutSessionId: ID,
     });
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("ends the claiming student's Practice or Pro plan after granting a package", async () => {
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-20", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(rules.endReplacedPlans).toHaveBeenCalledWith(
+      "user_1",
+      expect.objectContaining({ id: ID, planId: "private-20" })
+    );
+  });
+
+  it("MEDIUM 4: gives a Cohort account no hours from a guest package, and flags it to refund", async () => {
+    rules.cohort = new Set(["user_1"]);
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("cohort");
+    expect(recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(rules.endReplacedPlans).not.toHaveBeenCalled();
+    expect(rules.alert).toHaveBeenCalledWith(
+      `cohort-package:${ID}`,
+      "cohort-package",
+      expect.anything()
+    );
   });
 
   it("refuses a link that is not a paid guest purchase", async () => {

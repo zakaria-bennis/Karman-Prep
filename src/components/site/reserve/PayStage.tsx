@@ -15,6 +15,7 @@
 // on both, and whichever is paid settles it (settle).
 // The moment a payment is made the page shows "paid" itself (Paid.tsx): no wait, no page in between.
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
@@ -176,6 +177,7 @@ export default function PayStage(p: PayStageProps) {
     amount: string;
     phone: string;
     ended: string | null;
+    refused: boolean;
   } | null>(null);
 
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
@@ -194,6 +196,7 @@ export default function PayStage(p: PayStageProps) {
       amount: money(session.total.total.minorUnitsAmount),
       phone: settled.phone ? showPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
+      refused: settled.state === "refused",
     });
   };
 
@@ -363,6 +366,7 @@ export default function PayStage(p: PayStageProps) {
         state={done.state}
         phone={done.phone}
         ended={done.ended}
+        refused={done.refused ? CHECKOUT_NOTICES["cohort-refund"] : null}
       />
     );
 

@@ -10,6 +10,7 @@
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
 //   Look       light or dark; sign out
+import { noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Group, Row, Seg, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -57,7 +58,7 @@ function WhoFor() {
   const pkg = useBuy();
   // a Cohort student is not offered Private hours (founder, 2026-12-02)
   const open = data.children.filter((c) => !c.cohort);
-  if (!pkg || open.length < 2) return null;
+  if (!pkg || open.length < 2 || data.parent.isAdmin) return null;
   return (
     <Group title="Who are the hours for?">
       {open.map((c) => (
@@ -75,7 +76,7 @@ const money = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
 function Plan() {
-  const { child, say } = useParent();
+  const { child, say, data } = useParent();
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
@@ -91,8 +92,10 @@ function Plan() {
           note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
         />
       )}
-      {/* a Cohort student is not offered Private hours (founder, 2026-12-02) */}
+      {/* a Cohort student is not offered Private hours (founder, 2026-12-02); an admin looking
+          through a family's eyes buys nothing */}
       {child.planId !== "cohort" &&
+        !data.parent.isAdmin &&
         PRIVATE_PACKAGES.map((p) => (
           <Row
             key={p.id}
@@ -366,11 +369,18 @@ function Look() {
   );
 }
 
+/** Why a purchase was refused, when checkout sent the parent back here (?said=). */
+function Said() {
+  const said = noticeOf(useSearchParams().get("said"));
+  return said ? <p className={styles.small}>{said}</p> : null;
+}
+
 export function Account() {
   const { child, data } = useParent();
   return (
     <div className={`${lib.library} ${settings.settings} ${styles.account}`}>
       <div className={styles.accountCol}>
+        <Said />
         {/* a paid seat whose student is not connected: with no student at all, Home shows it */}
         <WhoFor />
         {child && data.seats.map((s, i) => <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />)}

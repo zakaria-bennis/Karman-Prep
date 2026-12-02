@@ -15,6 +15,8 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { hoursPaid, hoursSalesOpen, openHoursPayment, setHours } from "@/lib/schedule/hours";
 import { hoursBodySchema, hoursChangeBodySchema } from "@/lib/schedule/hours-shared";
 import { createAdminClient } from "@/lib/supabase/server";
+import { holdsCohort } from "@/lib/checkout/package-rules";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 
 const shut = () => NextResponse.json({ error: "Buying hours is not open yet." }, { status: 503 });
 
@@ -38,6 +40,9 @@ export async function POST(req: NextRequest) {
       { error: "Hours go on your student's account. Buy them from Account in the parent portal." },
       { status: 409 }
     );
+  // a Cohort student cannot buy one-on-one hours (founder, 2026-12-02)
+  if (await holdsCohort(userId).catch(() => true))
+    return NextResponse.json({ error: CHECKOUT_NOTICES["cohort-hours"] }, { status: 409 });
 
   try {
     const { intent, card } = await openHoursPayment({

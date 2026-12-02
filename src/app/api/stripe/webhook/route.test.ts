@@ -272,7 +272,10 @@ describe("Private hours (founder, 2026-12-02)", () => {
     setEvent("checkout.session.completed", packFor("synthetic"));
     expect((await POST(request())).status).toBe(200);
     expect(m.order).toEqual(["grant", "cancel"]);
-    expect(m.endPlans).toHaveBeenCalledWith("synthetic", "cs_fixture");
+    expect(m.endPlans).toHaveBeenCalledWith(
+      "synthetic",
+      expect.objectContaining({ id: "cs_fixture", planId: "private-10" })
+    );
   });
 
   it("asks Stripe to send the event again when the cancel fails; the hours stay granted", async () => {
@@ -288,6 +291,14 @@ describe("Private hours (founder, 2026-12-02)", () => {
     setEvent("checkout.session.completed", { ...packFor("synthetic"), payment_status: "unpaid" });
     await POST(request());
     expect(m.endPlans).not.toHaveBeenCalled();
+  });
+
+  it("MEDIUM 3: answers 500 so Stripe resends when the refund alert could not be sent", async () => {
+    m.cohort = new Set(["synthetic_cohort"]);
+    m.cohortAlert.mockRejectedValueOnce(new Error("Synthetic email failure"));
+    setEvent("checkout.session.completed", packFor("synthetic_cohort"));
+    expect((await POST(request())).status).toBe(500);
+    expect(m.grant).not.toHaveBeenCalled();
   });
 
   it("grants no hours to a Cohort student, and flags the payment to refund", async () => {

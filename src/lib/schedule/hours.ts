@@ -7,6 +7,8 @@ import "server-only";
 //   button. Every payment for hours keeps its card for next time.
 //   A paid purchase is kept once in private_hour_purchases, whether the page or Stripe's webhook
 //   reports it first.
+import { holdsCohort } from "@/lib/checkout/package-rules";
+import { alertUntilSent } from "@/lib/billing/alerts";
 import type Stripe from "stripe";
 import { getOrCreateCustomer, stripe } from "@/lib/integrations/stripe/client";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -98,6 +100,18 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (!user) return "no such user";
+  // never hours on a Cohort seat (founder, 2026-12-02): refused before payment, so only a race can
+  // get here; the founder is told, to refund it (throws until told, so the webhook retries)
+  if (await holdsCohort(clerkId)) {
+    await alertUntilSent(`cohort-hours:${intent.id}`, "cohort-package", {
+      subject: "Private hours paid for a Cohort student: refund",
+      lines: [
+        "Cohort students cannot buy Private hours, so none were added.",
+        `Refund payment ${intent.id} in Stripe.`,
+      ],
+    });
+    return "refused: a Cohort seat";
+  }
   const { error } = await supa.from("private_hour_purchases").upsert(
     {
       user_id: user.id,

@@ -7,7 +7,8 @@
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
-import { tellFounder } from "@/lib/reserve/notify";
+import { captured, tellFounder } from "@/lib/reserve/notify";
+import { FROM, resend } from "@/lib/integrations/resend/client";
 import type { AlertText, Buyer } from "./alert-text";
 
 const SOURCE = "billing-alert";
@@ -59,4 +60,52 @@ export async function buyerOf(clerkId: string | null, phone: string | null = nul
   } catch {
     return none;
   }
+}
+
+/**
+ * An alert that must reach the founder (money to refund, a plan left running): the record is written
+ * first, unsent, and marked sent only once the email went. A send that fails throws, so the webhook
+ * that called it is retried and the alert goes out then; one already sent is not sent again. The
+ * record shows on the admin portal's Today either way.
+ */
+export async function alertUntilSent(key: string, kind: string, text: AlertText): Promise<void> {
+  const db = createAdminClient();
+  const { data: found, error: readError } = await db
+    .from("webhook_events")
+    .select("processed")
+    .eq("source", SOURCE)
+    .eq("external_event_id", key)
+    .maybeSingle();
+  if (readError) throw new Error(`the alert record could not be read: ${readError.message}`);
+  if ((found as { processed?: boolean } | null)?.processed) return;
+  if (!found) {
+    const { error } = await db.from("webhook_events").insert({
+      source: SOURCE,
+      external_event_id: key,
+      event_type: kind,
+      raw_payload: { key, kind, subject: text.subject, lines: text.lines },
+      processed: false,
+    });
+    if (error && error.code !== TAKEN)
+      throw new Error(`the alert could not be recorded: ${error.message}`);
+  }
+  if (!(await captured(text.subject, text.lines).catch(() => false))) {
+    const to = process.env.ADMIN_NOTIFICATION_EMAIL;
+    // with no address set up there is no one to email: the record on Today is the alert
+    if (to && process.env.RESEND_API_KEY) {
+      const sent = await resend.emails.send({
+        from: FROM,
+        to,
+        subject: text.subject,
+        text: text.lines.join("\n"),
+      });
+      const failed = (sent as { error?: { message?: string } | null })?.error;
+      if (failed) throw new Error(`the alert email failed: ${failed.message ?? "unknown"}`);
+    }
+  }
+  await db
+    .from("webhook_events")
+    .update({ processed: true, processed_at: new Date().toISOString() })
+    .eq("source", SOURCE)
+    .eq("external_event_id", key);
 }
