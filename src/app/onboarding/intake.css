@@ -151,6 +151,14 @@
   line-height: 1.2;
   text-wrap: balance;
 }
+/* at night the words are ivory, and the moment can sit over a bright sunset (measured 1.3:1 on 2026-12-02):
+   a soft dusk halo behind the letters, as the footer's word has, keeps them readable over any sky */
+.ks.lit[data-mode="dark"] .ob-moment .ob-say {
+  text-shadow:
+    0 1px 2px rgb(8 10 30 / 0.7),
+    0 0 14px rgb(8 10 30 / 0.65),
+    0 2px 36px rgb(8 10 30 / 0.6);
+}
 /* the card each question sits on: frosted, following the mode */
 .ks .ob-card {
   padding: clamp(20px, 3vw, 32px);

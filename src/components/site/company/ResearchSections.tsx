@@ -120,7 +120,7 @@ export default function ResearchSections() {
                 <div className="rs-say">
                   <h3>{name}</h3>
                   <p className="rs-line">{line}</p>
-                  <p className="rs-why">{why[k]}</p>
+                  <p className="rs-reason">{why[k]}</p>
                 </div>
                 <div className="rs-studies">
                   <p className="rs-label">{f["studies label"]}</p>

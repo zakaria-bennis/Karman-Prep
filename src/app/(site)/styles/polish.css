@@ -311,3 +311,25 @@
 .ks.still-motion :is(.sc, .pg-bill, .gua-cards, .pl)::before {
   animation: none;
 }
+
+/* Reading text on a phone is at least 16 px (founder's phone-first rule, 2026-11-11; Apple's body size is
+   17 pt and NN/g's teen studies warn against small text). Measured on 2026-12-02: 40 to 65% of the words on
+   most pages were 14.5 to 15.5 px. Labels, chips, figures and the footer's fine print keep their size. */
+@media (max-width: 760px) {
+  .ks
+    :is(
+      .pg-small,
+      .pg-terms li,
+      .pd-skills li,
+      .au-aside,
+      .au-plan p,
+      .au-proof li,
+      .rs-study p,
+      .gq-note,
+      .pz-promise,
+      .hero .proof,
+      .ft .col a
+    ) {
+    font-size: 16px;
+  }
+}

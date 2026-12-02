@@ -506,7 +506,8 @@
   line-height: 1.45;
   color: color-mix(in srgb, var(--i) 82%, transparent);
 }
-.ks .rs-why {
+/* named apart from the reserve form's .rs-why, which loads later and shrank these to 14.5 px */
+.ks .rs-reason {
   margin: 4px 0 0;
   font-size: clamp(16.5px, 1.35vw, 19px);
   font-weight: 800;
