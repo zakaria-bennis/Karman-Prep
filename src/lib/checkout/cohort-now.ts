@@ -36,6 +36,7 @@ import { stripe } from "@/lib/integrations/stripe/client";
 import { exactly } from "@/lib/db/exact-email";
 import { bankFailed } from "@/lib/billing/rules";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { cohortEnded } from "./cohort-ended";
 
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
@@ -64,24 +65,6 @@ const must = <T>(r: Read<T>, what: string): T | null => {
   if (r.error) throw new Error(`${what} could not be read: ${r.error.message}`);
   return r.data;
 };
-
-/** A cohort that has finished: closed or archived by an admin, marked completed, or its SAT past. */
-export function cohortEnded(
-  c: {
-    status?: string | null;
-    sat_date?: string | null;
-    ended_at?: string | null;
-    archived_at?: string | null;
-  },
-  today: string
-): boolean {
-  return (
-    !!c.ended_at ||
-    !!c.archived_at ||
-    c.status === "completed" ||
-    (!!c.sat_date && c.sat_date.slice(0, 10) < today)
-  );
-}
 
 /** A reserved seat's cohort has ended: its program's last day has passed. A seat for a cohort not yet
  *  settled ("undecided", or one this code does not know) has not. */

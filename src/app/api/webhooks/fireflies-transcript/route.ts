@@ -235,7 +235,7 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
   let draft: StatusDraft | null = null;
   let draftError: string | null = null;
   try {
-    const isGroup = booking.plan_tier === "small_group" || booking.plan_tier === "group";
+    const isGroup = booking.plan_tier === "small_group";
     draft = await generateStatusDraft(transcriptText, {
       sessionType: isGroup ? "group" : "individual",
       studentName: isGroup ? undefined : studentDisplayName(booking),

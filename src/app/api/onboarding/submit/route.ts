@@ -1,16 +1,17 @@
 // ============================================================
 // POST /api/onboarding/submit
 //
-// Receives the questionnaire payload, persists the answers, runs
-// the placement + tutor-matching algorithm, sets
-// onboarding_completed_at, and returns the resulting cohort /
-// tutor info to the client for confirmation.
+// Receives the questionnaire payload, persists the answers, matches
+// a Private student with a tutor, sets onboarding_completed_at, and
+// returns the result to the client for confirmation. A Cohort
+// student is never placed here: the founder places each one in a
+// class from admin (Classes, "To place"), and the student waits on
+// "Matching you with a tutor" until then.
 //
 // Required fields per tier:
 //   ALL                 hs_year, and the test: test_type (SAT or PSAT) with
 //                       sat_test_date (null = not registered yet)
 //   Private + Elite     available_days, available_times, time_zone
-// A cohort student without an SAT date is flagged for an admin to place.
 // Other fields are optional. Optional fields with a value are
 // validated for shape (range, enum) but not for presence.
 // ============================================================
@@ -20,7 +21,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getActiveSubscription, getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
-import { assignTutorOneToOne, placeInCohort } from "@/lib/onboarding/placement";
+import { assignTutorOneToOne } from "@/lib/onboarding/placement";
 import { onboardingPayloadSchema } from "../schemas";
 
 export async function POST(req: NextRequest) {
@@ -104,35 +105,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Failed to save answers" }, { status: 500 });
   }
 
-  // Run placement / matching based on tier. Failures (throw OR
-  // no-available-tutor) flag the user for admin follow-up rather
-  // than silently leaving them un-placed. The student dashboard
-  // shows a "we're matching you with a tutor" banner; the admin
-  // gets an email so they can pair the student manually within
-  // ~24h (audit #10).
+  // A Private student is matched with a tutor here. A failure (a throw
+  // or no tutor free) flags the student for admin follow-up rather than
+  // leaving them unmatched: the dashboard shows "Matching you with a
+  // tutor" and the admin gets an email (audit #10). A Cohort student
+  // waits for the founder, who sees them under Classes, "To place".
   let placementSummary: Record<string, unknown> = {};
   let placementFailed = false;
   let placementFailureReason: string | null = null;
   try {
-    if (
-      (sub.tier === "group" || sub.tier === "small_group") &&
-      (testType !== "sat" || !body.satTestDate)
-    ) {
-      // Cohorts are grouped by SAT date. Without one, an admin places the student by hand.
-      placementSummary = { warning: "No SAT date yet — admin will place in a cohort" };
-      placementFailed = true;
-      placementFailureReason = `No SAT date given (test: ${testType}, tier=${sub.tier})`;
-    } else if (sub.tier === "group" || sub.tier === "small_group") {
-      const r = await placeInCohort({
-        studentUuid,
-        tier: sub.tier,
-        satTestDate: body.satTestDate as string,
-      });
-      placementSummary = {
-        cohortId: r.cohortId,
-        cohortName: r.cohortName,
-        cohortCreated: r.created,
-      };
+    if (sub.tier === "small_group") {
+      placementSummary = { waiting: true };
     } else if (sub.tier === "private" || sub.tier === "elite") {
       const r = await assignTutorOneToOne({
         studentUuid,

@@ -7,6 +7,8 @@ import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { adb, fullName, rows } from "./db";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
@@ -117,8 +119,16 @@ export interface ToPlace {
   payment: string | null;
 }
 
-/** Paid cohort seats not yet placed in a class, with the band their starting score points to. */
+/** Cohort students waiting for a class: paid seat reservations not yet placed, with the band their
+ *  starting score points to, then Cohort plans with no reservation behind them (a signed-in
+ *  checkout, an admin grant) whose student is in no class that is still running. Nothing places a
+ *  Cohort student by itself: the founder does, from here. */
 export async function seatsToPlace(): Promise<ToPlace[]> {
+  const [seats, grants] = await Promise.all([paidSeatsToPlace(), grantsToPlace()]);
+  return [...seats, ...grants];
+}
+
+async function paidSeatsToPlace(): Promise<ToPlace[]> {
   const db = adb();
   const res = await rows<{
     id: string;
@@ -169,6 +179,90 @@ export async function seatsToPlace(): Promise<ToPlace[]> {
       payment: r.payment_option,
     };
   });
+}
+
+/** Cohort plans in force with no seat reservation and no class still running. */
+async function grantsToPlace(now = new Date()): Promise<ToPlace[]> {
+  const db = adb();
+  const [grants, seats] = await Promise.all([
+    rows<{ id: string; user_id: string; source: string; created_at: string }>(
+      db
+        .from("plan_grants")
+        .select("id, user_id, source, created_at")
+        .eq("plan_id", "cohort")
+        .is("revoked_at", null)
+        .order("created_at")
+    ),
+    // a reserved seat is listed (paid) or placed (placed) by its reservation
+    rows<{ clerk_user_id: string | null }>(
+      db
+        .from("seat_reservations")
+        .select("clerk_user_id")
+        .in("status", ["paid", "clearing", "placed"])
+        .not("clerk_user_id", "is", null)
+    ),
+  ]);
+  const reserved = new Set(seats.map((s) => s.clerk_user_id));
+  const first = new Map<string, (typeof grants)[number]>();
+  for (const g of grants)
+    if (!reserved.has(g.user_id) && !first.has(g.user_id)) first.set(g.user_id, g);
+  if (!first.size) return [];
+  const users = await rows<{
+    id: string;
+    clerk_id: string;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    sat_test_date: string | null;
+  }>(
+    db
+      .from("users")
+      .select("id, clerk_id, first_name, last_name, email, sat_test_date")
+      .in("clerk_id", [...first.keys()])
+  );
+  // a purchase counts until the SAT date on the profile (purchase-access.ts)
+  const open = users.filter((u) =>
+    isPurchaseAccessOpen(u.sat_test_date?.slice(0, 10) ?? null, now)
+  );
+  if (!open.length) return [];
+  const members = await rows<{ user_id: string; cohort: unknown }>(
+    db
+      .from("cohort_members")
+      .select(
+        "user_id, cohort:cohorts!cohort_members_cohort_id_fkey (status, sat_date, ended_at, archived_at)"
+      )
+      .in(
+        "user_id",
+        open.map((u) => u.id)
+      )
+      .is("left_at", null)
+  );
+  const today = now.toISOString().slice(0, 10);
+  const placed = new Set(
+    members
+      .filter((m) => {
+        const c = (Array.isArray(m.cohort) ? m.cohort[0] : m.cohort) as
+          | Parameters<typeof cohortEnded>[0]
+          | null;
+        return !c || !cohortEnded(c, today);
+      })
+      .map((m) => m.user_id)
+  );
+  return open
+    .filter((u) => !placed.has(u.id))
+    .map((u) => {
+      const g = first.get(u.clerk_id)!;
+      return {
+        id: `grant:${g.id}`,
+        who: fullName(u),
+        parent: null,
+        startScore: null,
+        band: null,
+        paidAt: g.source === "purchase" ? g.created_at : null,
+        userId: u.id,
+        payment: g.source,
+      };
+    });
 }
 
 export interface ClassMember {

@@ -40,7 +40,7 @@ export type { SatDateOption };
 
 interface Props {
   firstName: string;
-  tier: "group" | "small_group" | "private" | "elite";
+  tier: "small_group" | "private" | "elite";
   satDates: SatDateOption[];
   /** Today (YYYY-MM-DD), the earliest PSAT date. */
   today: string;

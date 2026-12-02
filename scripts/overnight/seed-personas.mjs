@@ -264,11 +264,11 @@ const PLAN_MODEL = {
   affiliate: ["tutor-affiliate", "month"],
 };
 const TIER_MODEL = {
-  cohort: "group",
+  cohort: "small_group",
   private: "private",
-  mate1: "group",
-  mate2: "group",
-  mate3: "group",
+  mate1: "small_group",
+  mate2: "small_group",
+  mate3: "small_group",
 };
 
 async function main() {
@@ -376,7 +376,7 @@ async function main() {
   // David: 9-week cohort (18 sessions, Tue and Thu, 60 min, at most 6 students)
   const cohortId = await ensureCohort({
     name: "Fall Cohort 1200 to 1400",
-    tier: "group",
+    tier: "small_group",
     sat_date: "2026-12-05",
     tutor_user_id: id.david,
     max_size: 6,
@@ -528,7 +528,7 @@ async function main() {
     "return=minimal"
   );
 
-  // Affiliate tutor (Priya) and her three students; teacher (Thomas) and a class
+  // Affiliate tutor (Priya) and her three students
   let affiliateCode = null;
   if (hasTable("tutor_affiliates")) {
     // Deleting the affiliate row also removes its codes and redemptions.
@@ -566,27 +566,10 @@ async function main() {
       "return=minimal"
     );
   }
-  const classId = await ensureCohort({
-    name: "Lincoln High Period 3 SAT",
-    tier: "group",
-    sat_date: "2027-03-13",
-    tutor_user_id: id.teacher,
-    max_size: 30,
-    status: "active",
-    current_topic: "Information and ideas",
-    setup_completed_at: daysAgo(45),
-  });
-  await post(
-    "cohort_members",
-    [id.school1, id.school2, id.school3, id.school4].map((u) => ({
-      cohort_id: classId,
-      user_id: u,
-      joined_at: daysAgo(44),
-    })),
-    "return=minimal"
-  );
+  // Thomas's school class lives in school_classes (supabase/seeds/overnight/parent-school.sql and
+  // school-portal.sql), never in cohorts: cohorts are the paid Cohort's classes only
   console.log(
-    `  ✓ Priya (${affiliateRole}${affiliateCode ? `, code ${affiliateCode}` : ""}): 3 students · Thomas (${teacherRole}): class of 4`
+    `  ✓ Priya (${affiliateRole}${affiliateCode ? `, code ${affiliateCode}` : ""}): 3 students · Thomas (${teacherRole})`
   );
 
   // Progress and history for every student

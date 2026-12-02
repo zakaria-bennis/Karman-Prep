@@ -82,18 +82,18 @@ page compile slowly while the machine is busy.
 Every account is fake and its `clerk_id` starts with `dev_seed_`. Emails end in
 `@karman.local`.
 
-| Role             | `DEV_IMPERSONATE_CLERK_ID`  | Name           | What they have                                                                                                                        |
-| ---------------- | --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Free student     | `dev_seed_student_free`     | Noah Kim       | No plan. One diagnostic, a little progress.                                                                                           |
-| Practice student | `dev_seed_student_practice` | Ava Patel      | Practice, monthly. About half way through.                                                                                            |
-| Pro student      | `dev_seed_student_pro`      | Liam Chen      | Pro, 3 months. Far along. The default account.                                                                                        |
-| Cohort student   | `dev_seed_student_cohort`   | Sofia Garcia   | In David's "Fall Cohort 1200 to 1400": 4 students, 18 sessions on Tuesdays and Thursdays (8 done), 3 homework items.                  |
-| Private student  | `dev_seed_student_private`  | Maya Johnson   | Private 10 with David: 10 sessions (8 done, 2 booked), 10 tokens, David's notes.                                                      |
-| Parent           | `dev_seed_parent_maya`      | Rachel Johnson | Parent of Maya.                                                                                                                       |
-| Tutor            | `dev_seed_tutor_david`      | David Cole     | Teaches the cohort and Maya. Payouts set up.                                                                                          |
-| Affiliate tutor  | `dev_seed_affiliate_tutor`  | Priya Shah     | Code `PRYA-K7M2`, redeemed by Ethan Brooks, Chloe Nguyen and Marcus Lee (`dev_seed_affiliate_student_1` to `_3`).                     |
-| School teacher   | `dev_seed_teacher`          | Thomas Wright  | Class "Lincoln High Period 3 SAT": Isabella Rossi, Jamal Carter, Hannah Schultz, Diego Morales (`dev_seed_school_student_1` to `_4`). |
-| Admin            | `dev_seed_admin`            | Dev Admin      | Admin.                                                                                                                                |
+| Role             | `DEV_IMPERSONATE_CLERK_ID`  | Name           | What they have                                                                                                                                                                                                    |
+| ---------------- | --------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free student     | `dev_seed_student_free`     | Noah Kim       | No plan. One diagnostic, a little progress.                                                                                                                                                                       |
+| Practice student | `dev_seed_student_practice` | Ava Patel      | Practice, monthly. About half way through.                                                                                                                                                                        |
+| Pro student      | `dev_seed_student_pro`      | Liam Chen      | Pro, 3 months. Far along. The default account.                                                                                                                                                                    |
+| Cohort student   | `dev_seed_student_cohort`   | Sofia Garcia   | In David's "Fall Cohort 1200 to 1400": 4 students, 18 sessions on Tuesdays and Thursdays (8 done), 3 homework items.                                                                                              |
+| Private student  | `dev_seed_student_private`  | Maya Johnson   | Private 10 with David: 10 sessions (8 done, 2 booked), 10 tokens, David's notes.                                                                                                                                  |
+| Parent           | `dev_seed_parent_maya`      | Rachel Johnson | Parent of Maya.                                                                                                                                                                                                   |
+| Tutor            | `dev_seed_tutor_david`      | David Cole     | Teaches the cohort and Maya. Payouts set up.                                                                                                                                                                      |
+| Affiliate tutor  | `dev_seed_affiliate_tutor`  | Priya Shah     | Code `PRYA-K7M2`, redeemed by Ethan Brooks, Chloe Nguyen and Marcus Lee (`dev_seed_affiliate_student_1` to `_3`).                                                                                                 |
+| School teacher   | `dev_seed_teacher`          | Thomas Wright  | School students Isabella Rossi, Jamal Carter, Hannah Schultz, Diego Morales (`dev_seed_school_student_1` to `_4`); school classes come from `supabase/seeds/overnight/parent-school.sql` and `school-portal.sql`. |
+| Admin            | `dev_seed_admin`            | Dev Admin      | Admin.                                                                                                                                                                                                            |
 
 Every student also has a diagnostic or two, progress on learn nodes, quiz attempts
 answered on real questions from the bank (97 in all) and notifications. Cohort mates:
