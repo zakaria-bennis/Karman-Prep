@@ -145,7 +145,7 @@ export function TrialStart({ run }: { run: EndlessRun }) {
           <div className={styles.hello}>
             <h2>{run.name}</h2>
             <p>
-              {KIND[run.kind]} time trial · Round {standing.round}
+              {KIND[run.kind]} time trial, round {standing.round}
             </p>
           </div>
         </section>

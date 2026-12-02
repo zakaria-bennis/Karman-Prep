@@ -12,11 +12,13 @@ import { examName } from "@/lib/exams/placement";
 import s from "./exam.module.css";
 
 // (founder, 2026-11-28: the checklist comes already ticked; his words for both lists)
+/** Not said to a student who is taking the exam on their phone (exam.module.css hides it there). */
+const PHONE = "Put your phone away";
 const CHECKLIST = [
   "A quiet place for about 2½ hours",
   "Device charged with a steady connection",
   "Scratch paper and a pencil",
-  "Put your phone away",
+  PHONE,
   "Calculator and reference sheet are built into the exam",
 ];
 
@@ -119,7 +121,7 @@ export function ExamStart({
           <h2 className={s.label}>Checklist</h2>
           <ul className={s.checks}>
             {CHECKLIST.map((line) => (
-              <li key={line}>
+              <li key={line} data-phone={line === PHONE || undefined}>
                 <label className={s.check}>
                   <input type="checkbox" defaultChecked />
                   <span>{line}</span>

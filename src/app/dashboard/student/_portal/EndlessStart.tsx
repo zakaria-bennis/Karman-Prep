@@ -80,7 +80,10 @@ function EndlessPage({ run }: { run: EndlessRun }) {
   const real = usePortalData() !== null;
   const scope = scopeOf(run);
   const button = useRef<HTMLButtonElement>(null);
-  const { layer, play } = usePlay();
+  // a run that just closed may have set a new best: read it again (walk, 2026-12-01: "No run yet"
+  // stayed on the page under a run that had ended on "New best")
+  const [runs, setRuns] = useState(0);
+  const { layer, play } = usePlay(undefined, () => setRuns((n) => n + 1));
   const [best, setBest] = useState<{ run: number; when: string | null } | null>(
     real ? null : { run: BEST, when: BEST_WHEN }
   );
@@ -100,7 +103,7 @@ function EndlessPage({ run }: { run: EndlessRun }) {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [real, run.kind, run.name]);
+  }, [real, run.kind, run.name, runs]);
   const start = () =>
     real && scope
       ? play({ kind: "endless", scope }, button.current)

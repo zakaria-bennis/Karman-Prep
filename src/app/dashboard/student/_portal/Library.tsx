@@ -51,8 +51,8 @@ function Qty({ name, questions }: { name: string; questions: number }) {
   if (!origin) return <span className={styles.qty}>{questions} questions</span>;
   return (
     <span className={styles.qty} title="Admin only: students see one count">
-      {origin.original.toLocaleString("en-US")} original ·{" "}
-      {origin.generated.toLocaleString("en-US")} generated
+      {origin.original.toLocaleString("en-US")} original, {origin.generated.toLocaleString("en-US")}{" "}
+      generated
     </span>
   );
 }

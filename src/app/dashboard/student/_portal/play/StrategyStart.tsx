@@ -72,7 +72,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
           <Compass size={150} swing={!!quiz} />
         </span>
         <p className={s.kicker} data-rise>
-          Strategy quiz · {skill?.name ?? "Skill"}
+          Strategy quiz, {skill?.name ?? "Skill"}
         </p>
         <h1 data-rise>{name ?? (quiz === null ? " " : "Strategy")}</h1>
         {quiz === null ? (

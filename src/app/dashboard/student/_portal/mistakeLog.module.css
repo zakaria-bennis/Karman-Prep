@@ -615,6 +615,27 @@
   background: var(--up);
 }
 
+/* Under a finger the squares are bigger and each takes the gap around it: 34px to aim at, the most a
+   row of twenty-seven allows. At 18px a thumb opened the neighbor (walk, 2026-12-01). */
+@media (pointer: coarse) {
+  .strip {
+    gap: 6px;
+  }
+
+  .strip button {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+  }
+
+  .strip button::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
+}
+
 @media (hover: hover) {
   .strip button:hover {
     transform: scale(1.25);

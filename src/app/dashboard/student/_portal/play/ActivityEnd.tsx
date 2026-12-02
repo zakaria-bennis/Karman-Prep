@@ -327,7 +327,7 @@ export function ActivityEnd({
             )}
             {view.activity === "trial" && view.trial && (
               <p className={o.sub} data-about>
-                Round {view.trial.round} at {view.trial.multiplier.toFixed(2)}× · next{" "}
+                Round {view.trial.round} at {view.trial.multiplier.toFixed(2)}×, next{" "}
                 {view.trial.next.toFixed(2)}×
               </p>
             )}
@@ -361,8 +361,8 @@ export function ActivityEnd({
                 aria-hidden="true"
               />
               <small className={o.barsKey}>
-                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)} ·{" "}
-                {Math.round(view.trial.accuracy * 100)}% right · line: the SAT&rsquo;s pace
+                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)},{" "}
+                {Math.round(view.trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
               </small>
             </div>
           ) : many ? (
@@ -382,7 +382,7 @@ export function ActivityEnd({
                     <b>
                       {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
                       {a.skill && view.activity !== "set" && (
-                        <small> {a.review ? `Review · ${a.skill}` : a.skill}</small>
+                        <small> {a.review ? `Review, ${a.skill}` : a.skill}</small>
                       )}
                     </b>
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
