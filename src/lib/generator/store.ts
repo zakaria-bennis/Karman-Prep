@@ -24,7 +24,7 @@ import { placementFor, type Placement } from "./placement";
 
 export const GENERATED_SCHEMA = "KARMAN_GENERATED_V1";
 
-export type GeneratorKind = "math-template" | "rw-helper";
+export type GeneratorKind = "math-template" | "rw-helper" | "math-v2";
 
 /** One generated question in the form the loader stores, Math or Reading and Writing. */
 export interface StorableQuestion {

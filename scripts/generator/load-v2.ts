@@ -1,0 +1,319 @@
+#!/usr/bin/env tsx
+/*
+ * Load generation-v2 questions (made from real skeletons, then passed by the three graders) into the
+ * question bank, HIDDEN. Founder, 2026-12-02: "If it's able to pass all three, they can go live without
+ * me having to read them ... [generated questions] by default turned off until I actually turn them on
+ * myself." So every row goes in as origin 'generated', pool 'practice', import_status 'needs_review'
+ * (is_live false), and nothing here ever turns one on. The founder turns them on in the admin tools.
+ *
+ *   # dry run (the default): builds every row, checks it, writes a report, writes nothing to the bank
+ *   npx tsx scripts/generator/load-v2.ts --target production --dir <work>/v2 --batch v2-2026-12-02
+ *   # apply: needs the sha256 the dry run printed, so it writes exactly what the dry run showed
+ *   npx tsx scripts/generator/load-v2.ts --target production --dir <work>/v2 --batch v2-2026-12-02 --apply <sha>
+ *   # undo a batch (dry run unless --apply-remove)
+ *   npx tsx scripts/generator/load-v2.ts --target production --remove-batch v2-2026-12-02 [--apply-remove]
+ *
+ * Input (outside the repo, it holds question text): <dir>/<skill>/grades/grades.jsonl, the graders'
+ * verdicts; only items with kept = true and three stored verdicts load. Each item's row stores the
+ * three verdicts and its real source id in generator.checks.
+ * Before writing it backs up the batch and the current counts to <backup-root>/<batch>/. It refuses on:
+ * a stable id already stored, a duplicate fingerprint, a key not among the choices, a missing verdict,
+ * or a figure the app cannot draw. After writing it reads every row back and refuses (deleting the
+ * batch) unless each is generated, practice, and NOT live. Each row is sealed and given its evidence
+ * and 72-skill binding as the generator loader does; the student-pool gate is run on a turned-on copy
+ * so the report says whether each would be admitted once the founder turns it on.
+ */
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { buildCatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { HIDE } from "@/lib/generator/persist";
+import {
+  batchManifestSha,
+  evidenceFor,
+  fingerprint,
+  rowsFor,
+  sealOf,
+  type StorableQuestion,
+} from "@/lib/generator/store";
+import type { QuizQuestionWithChoices } from "@/types/quiz";
+
+const BACKUP_ROOT = "/Users/zakariabennis/Karman-Prep-wt/generator-backups";
+const SKILLS = [
+  "m-probability",
+  "m-circles",
+  "m-rational-expressions",
+  "m-studies-and-experiments",
+  "m-radians",
+];
+
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(`--${name}`);
+const arg = (name: string, fallback?: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+};
+
+function readEnv(file: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (m) out[m[1]] = m[2].trim().replace(/^["']|["']$/g, "");
+  }
+  return out;
+}
+
+function client(target: string): SupabaseClient {
+  if (target !== "production") throw new Error("--target production is the only target");
+  // --env <file>: the env file with the service key (default: .env.local in the current folder)
+  const env = readEnv(arg("env", join(process.cwd(), ".env.local"))!);
+  const url = env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Supabase URL or service key missing");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+const rd = (f: string) =>
+  existsSync(f)
+    ? readFileSync(f, "utf8")
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l))
+    : [];
+
+type Grade = {
+  slot: string;
+  file: string;
+  level: number;
+  source: string | null;
+  similarity: { verdict: string; closest?: string; closest_id?: string };
+  identifiability: { verdict: string };
+  difficulty: { verdict: string; intended: number; leveler: number | null };
+  kept: boolean;
+};
+
+type Item = {
+  slot: string;
+  source?: string;
+  difficulty_level: number;
+  answer_format: "multiple_choice" | "numeric_entry";
+  question_text: string;
+  figure_table_data: { header_row?: string[]; rows: string[][] } | null;
+  choices: { letter: "A" | "B" | "C" | "D"; text: string }[];
+  correct_answer: string;
+  solution?: string;
+};
+
+/** The first accepted form of a typed key ("13/27 or .4814 or .4815" is stored as "13/27"), as the
+ *  bank stores real typed keys; the student-answer grader accepts equivalent decimals. */
+const typedKey = (k: string) => k.split(/\s+or\s+/)[0].trim();
+
+function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQuestion {
+  const problems: string[] = [];
+  if (!g.kept) problems.push("not kept by the graders");
+  for (const v of [g.similarity.verdict, g.identifiability.verdict, g.difficulty.verdict])
+    if (!v || v === "ungraded") problems.push("a verdict is missing");
+  const mc = it.answer_format === "multiple_choice";
+  if (mc && (it.choices.length !== 4 || !it.choices.some((c) => c.letter === it.correct_answer)))
+    problems.push("multiple choice needs four choices and a key among them");
+  if (!mc && it.choices.length) problems.push("a typed answer has choices");
+  if (problems.length) throw new Error(`${skill} ${it.slot}: ${problems.join("; ")}`);
+  const hash = createHash("sha256").update(it.question_text).digest("hex").slice(0, 8);
+  return {
+    stableId: `v2:${skill}:${it.slot}:${hash}`,
+    kind: "math-v2",
+    skill72: skill,
+    template: `v2:${skill}:${it.source ?? "new-design"}`,
+    seed: it.slot,
+    format: mc ? "mc" : "spr",
+    questionText: it.question_text,
+    figure: null,
+    choices: it.choices.map((c) => ({
+      letter: c.letter,
+      text: c.text,
+      correct: c.letter === it.correct_answer,
+    })),
+    key: mc ? it.correct_answer : typedKey(it.correct_answer),
+    explanation: it.solution ?? "",
+    hint: "",
+    difficulty: it.difficulty_level,
+    checks: {
+      batch,
+      source_id: it.source ?? null,
+      graders: {
+        similarity: g.similarity,
+        identifiability: g.identifiability.verdict,
+        difficulty: g.difficulty,
+      },
+    },
+  };
+}
+
+async function main() {
+  const db = client(arg("target", "")!);
+  const removing = arg("remove-batch");
+  if (removing) {
+    const { data, error } = await db
+      .from("quiz_questions")
+      .select("id")
+      .eq("origin", "generated")
+      .eq("generator->>batch", removing);
+    if (error) throw new Error(error.message);
+    console.log(`batch ${removing}: ${data!.length} rows`);
+    if (!flag("apply-remove")) return console.log("dry run: nothing removed");
+    const ids = data!.map((r) => r.id);
+    for (let i = 0; i < ids.length; i += 100) {
+      const r = await db
+        .from("quiz_questions")
+        .delete()
+        .in("id", ids.slice(i, i + 100));
+      if (r.error) throw new Error(r.error.message);
+    }
+    return console.log(`removed ${ids.length}`);
+  }
+  const dir = arg("dir");
+  const batch = arg("batch");
+  if (!dir || !batch) throw new Error("--dir and --batch are required");
+  // 1. Kept items, with their three verdicts
+  const plan: { skill: string; q: StorableQuestion; table: Item["figure_table_data"] }[] = [];
+  for (const skill of SKILLS) {
+    const grades = rd(join(dir, skill, "grades", "grades.jsonl")) as Grade[];
+    for (const g of grades.filter((x) => x.kept)) {
+      const it = (rd(join(dir, skill, g.file)) as Item[]).find((x) => x.slot === g.slot);
+      if (!it) throw new Error(`${skill} ${g.slot}: not found in ${g.file}`);
+      plan.push({ skill, q: toStorable(skill, it, g, batch), table: it.figure_table_data });
+    }
+  }
+  // 2. Refusals: duplicates inside the batch and against what is stored
+  const seenFp = new Set<string>();
+  for (const p of plan) {
+    const fp = fingerprint(p.q);
+    if (seenFp.has(fp)) throw new Error(`duplicate inside the batch: ${p.q.stableId}`);
+    seenFp.add(fp);
+  }
+  const stable = plan.map((p) => p.q.stableId);
+  for (let i = 0; i < stable.length; i += 100) {
+    const { data, error } = await db
+      .from("quiz_questions")
+      .select("id")
+      .eq("origin", "generated")
+      .in("generator->>stable_id", stable.slice(i, i + 100));
+    if (error) throw new Error(error.message);
+    if (data!.length) throw new Error(`${data!.length} stable ids are already stored`);
+  }
+  const manifest = batchManifestSha(
+    batch,
+    plan.map((p) => p.q)
+  );
+  const report = plan.map((p) => ({
+    stable_id: p.q.stableId,
+    skill72: p.skill,
+    level: p.q.difficulty,
+    format: p.q.format,
+    table: !!p.table,
+    source_id: (p.q.checks as { source_id: string | null }).source_id,
+    similarity: (p.q.checks as { graders: { similarity: { verdict: string } } }).graders.similarity
+      .verdict,
+  }));
+  const reportJson = JSON.stringify({ batch, manifest, rows: report }, null, 1);
+  const sha = createHash("sha256").update(reportJson).digest("hex");
+  const out = join(BACKUP_ROOT, batch);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "dry-run.json"), reportJson);
+  const by: Record<string, number> = {};
+  for (const r of report) by[r.skill72] = (by[r.skill72] || 0) + 1;
+  console.log(`batch ${batch}: ${plan.length} questions ${JSON.stringify(by)}`);
+  console.log(`report ${join(out, "dry-run.json")} sha256 ${sha}`);
+  if (!arg("apply")) return console.log("dry run: nothing written");
+  if (arg("apply") !== sha) throw new Error("--apply sha does not match this dry run; refusing");
+  // 3. Backup: the batch (with text, outside the repo) and the counts now
+  const before = await db
+    .from("quiz_questions")
+    .select("id", { count: "exact", head: true })
+    .eq("origin", "generated");
+  writeFileSync(
+    join(out, "backup-before.json"),
+    JSON.stringify({ generated_rows_before: before.count, plan }, null, 1)
+  );
+  // 4. Write, hidden from the first insert
+  const pend = plan.map((p) => ({
+    ...p,
+    ids: { question: randomUUID(), choices: p.q.choices.map(() => randomUUID()) },
+  }));
+  const rows = pend.map((p) => {
+    const r = rowsFor(p.q, batch, p.ids);
+    Object.assign(r.question, HIDE);
+    if (p.table) {
+      r.question.figure_kind = "table";
+      r.question.figure_table_data = {
+        header_row: p.table.header_row ?? null,
+        rows: p.table.rows,
+      };
+      r.question.figure_spec = null;
+    }
+    return r;
+  });
+  const qids = pend.map((p) => p.ids.question);
+  const undo = async () => {
+    for (let i = 0; i < qids.length; i += 100)
+      await db
+        .from("quiz_questions")
+        .delete()
+        .in("id", qids.slice(i, i + 100));
+  };
+  try {
+    let r = await db.from("quiz_questions").insert(rows.map((x) => x.question));
+    if (r.error) throw new Error(`quiz_questions: ${r.error.message}`);
+    const choices = rows.flatMap((x) => x.choices);
+    if (choices.length) {
+      r = await db.from("answer_choices").insert(choices);
+      if (r.error) throw new Error(`answer_choices: ${r.error.message}`);
+    }
+    const back = await db.from("quiz_questions").select("*, answer_choices(*)").in("id", qids);
+    if (back.error || !back.data) throw new Error(`read back: ${back.error?.message}`);
+    const byId = new Map((back.data as QuizQuestionWithChoices[]).map((row) => [row.id, row]));
+    const bad = qids.filter((id) => {
+      const row = byId.get(id) as unknown as Record<string, unknown> | undefined;
+      return !row || row.origin !== "generated" || row.pool !== "practice" || row.is_live !== false;
+    });
+    if (bad.length)
+      throw new Error(`${bad.length} rows did not read back generated, practice and hidden`);
+    const evidence = pend.map((p) => ({
+      id: randomUUID(),
+      question_id: p.ids.question,
+      raw_model_response: evidenceFor(p.q, batch, manifest, sealOf(byId.get(p.ids.question)!)),
+      review_required: false,
+      manual_correction_present: false,
+    }));
+    r = await db.from("answer_key_entries").insert(evidence);
+    if (r.error) throw new Error(`answer_key_entries: ${r.error.message}`);
+    r = await db.from("question_skills72").insert(rows.map((x) => x.binding));
+    if (r.error) throw new Error(`question_skills72: ${r.error.message}`);
+    // Would the student-pool gate admit each once turned on? Checked on a copy; nothing is turned on.
+    const gate = evidence.map((e) => {
+      const row = byId.get(e.question_id)!;
+      const on = { ...row, import_status: "ok", publish_status: "publish_ready", is_live: true };
+      try {
+        buildCatalogDeliverySnapshot(on as QuizQuestionWithChoices, e.raw_model_response);
+        return { id: e.question_id, gate: "would admit" };
+      } catch (err) {
+        return { id: e.question_id, gate: `would refuse: ${(err as Error).message}` };
+      }
+    });
+    writeFileSync(join(out, "applied.json"), JSON.stringify({ batch, ids: qids, gate }, null, 1));
+    const refused = gate.filter((g) => g.gate !== "would admit").length;
+    console.log(
+      `written ${qids.length}, all hidden; gate once turned on: ${qids.length - refused} admit, ${refused} refuse`
+    );
+  } catch (error) {
+    await undo();
+    throw error;
+  }
+}
+
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});

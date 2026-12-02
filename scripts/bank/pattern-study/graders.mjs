@@ -208,7 +208,20 @@ if (cmd === "sim-prep") {
       similarity,
       identifiability,
       difficulty,
-      kept: stopped.length === 0,
+      // kept only when all three PASS (founder: "If it's able to pass all three"); an unmeasured or
+      // ungraded item waits (pending), it is not kept
+      kept:
+        stopped.length === 0 &&
+        identifiability.verdict === "pass" &&
+        similarity.verdict !== "ungraded" &&
+        difficulty.verdict === "pass",
+      pending:
+        stopped.length === 0 &&
+        !(
+          identifiability.verdict === "pass" &&
+          similarity.verdict !== "ungraded" &&
+          difficulty.verdict === "pass"
+        ),
       stopped_by: stopped,
     });
   }
@@ -229,6 +242,7 @@ if (cmd === "sim-prep") {
     });
     b.n++;
     if (o.kept) b.kept++;
+    if (o.pending) b.pending = (b.pending || 0) + 1;
     if (o.stopped_by.some((s) => s.startsWith("similarity"))) b.sim++;
     if (o.stopped_by.includes("identifiability")) b.ident++;
     if (o.stopped_by.includes("difficulty")) b.diff++;
