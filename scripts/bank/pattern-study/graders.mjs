@@ -164,7 +164,9 @@ if (cmd === "sim-prep") {
     const similarity = !sv
       ? { verdict: "ungraded" }
       : { verdict: sv.verdict, closest: sv.closest, closest_id: sv.closest_id, why: sv.why };
-    const j = judged.get(q.slot) || [];
+    // --no-judge: the recognition check found the skill's reals memorable, so judge rounds measured
+    // memory, not writing; only student-eye counts for this skill.
+    const j = rest.includes("--no-judge") ? [] : judged.get(q.slot) || [];
     const e = eyes.get(q.slot) || [];
     const flagged = e.filter((x) => x.off);
     const caughtN = j.filter((x) => x.caught).length;
@@ -180,13 +182,14 @@ if (cmd === "sim-prep") {
           : "",
     };
     const lv = q.gate && q.gate.leveler ? q.gate.leveler.level : (q.level_read ?? null);
-    const target = q.level_note
-      ? Number((q.level_note.match(/target (\d)/) || [])[1])
-      : q.difficulty_level;
+    // graded at its current label; an item relabeled to the level the leveler read keeps a note of the
+    // original target
+    const target = q.difficulty_level;
     const difficulty = {
       verdict: lv == null ? "ungraded" : Math.abs(lv - target) <= 1 ? "pass" : "stopped",
       intended: target,
       leveler: lv,
+      relabeled_from: q.level_note ? Number((q.level_note.match(/target (\d)/) || [])[1]) : null,
     };
     const stopped = [];
     if (similarity.verdict === "near-copy") stopped.push("similarity");
