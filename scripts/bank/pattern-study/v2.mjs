@@ -13,7 +13,7 @@
 //           partd.mjs round (written.jsonl, parents.jsonl) and marks them judged
 //   tally   <pool>                                 pool counts by level and status
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
 
 const rd = (f) =>
@@ -208,11 +208,14 @@ if (cmd === "slots") {
   const fresh = pool.filter((p) => !p.judged && (!levels || levels.includes(p.difficulty_level)));
   if (fresh.length < k) throw new Error(`only ${fresh.length} fresh items`);
   fresh.sort((x, y) => h(dir + x.slot).localeCompare(h(dir + y.slot)));
+  // At most one item of ours per reasoning family in a round (three same-frame items of ours in one mix
+  // read as a template, j7). Family comes from the source's skeleton.
+  const skelF = join(dirname(realsF), "skeletons.jsonl");
+  const famOf = new Map(rd(skelF).map((s) => [s.id, s.family]));
+  const fam = (p) => p.family || famOf.get(p.source) || p.source;
   const take = [];
   const fams = new Set();
-  for (const p of fresh)
-    if (take.length < k && !fams.has(p.family + p.source))
-      (take.push(p), fams.add(p.family + p.source));
+  for (const p of fresh) if (take.length < k && !fams.has(fam(p))) (take.push(p), fams.add(fam(p)));
   for (const p of fresh) if (take.length < k && !take.includes(p)) take.push(p);
   mkdirSync(dir, { recursive: true });
   wr(join(dir, "written.jsonl"), take);

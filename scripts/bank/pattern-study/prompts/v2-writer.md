@@ -48,3 +48,20 @@ Rules: read only the inputs; no web; the only script you may run is
 `node /Users/zakariabennis/Karman-Prep/.claude/worktrees/pattern-study-27c91d/scripts/bank/pattern-study/check-question.mjs <OUT>` (fix real problems it shows).
 Never write into any git repository. Write files with the Write tool, or a Bash heredoc if a hook times
 out. When done, reply with only: `done <count>`.
+
+## Measured differences (labeled contrast, 2026-12-01, Probability)
+
+A reader compared 10 of our questions that a blind judge caught with 10 real ones, labeled, and counted:
+
+- Setting: 9 of our 10 used an everyday consumer, club or retail scene (club roster, shop stock, tickets,
+  shipping, pets); 2 of 10 reals did. Real settings are mostly a study, science or lab classification,
+  nature counts, physics data, an event venue, or test staples (dice, number lists, marbles). Use those
+  kinds; a commercial scene only rarely, and then in neutral words (classified, distribution, frequency).
+- Fraction choices reduced or computed: ours 3 of 7, reals 0 of 6. Write fraction choices as raw count
+  over count from the data, unreduced, unless your source shows reduced ones.
+- A large two-way table (more than 9 numbers, Total row and column) when the question uses only two of
+  them: ours 3 of 10, reals 0 of 10. Keep tables the size the question needs.
+- A wrong choice with no source in the numbers (a probability of 1, a denominator found nowhere):
+  ours 4 of 8, reals 0 of 6 in that sample. Keep a loose choice only where your source has one, and
+  even then build it from a number in the question.
+- Math notation: write fractions as \(\frac{a}{b}\), never $\dfrac{a}{b}$.

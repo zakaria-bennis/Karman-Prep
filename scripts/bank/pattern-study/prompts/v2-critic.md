@@ -34,3 +34,8 @@ and write a new OUT the same way.
 
 Rules: read only the inputs; no web; no scripts except a JSON parse check. Quote at most 6 words from
 any real item. Never write into any git repository. When done, reply with only: `done <count>`.
+
+Measured differences to check every draft against (labeled contrast of caught vs real, Probability,
+2026-12-01): everyday consumer/club/retail setting (ours 9/10, reals 2/10); reduced fraction choices
+(ours 3/7, reals 0/6); large two-way table used for two cells (ours 3/10, reals 0/10); a wrong choice
+built from no number in the question (ours 4/8, reals 0/6); fractions not as \(\frac{a}{b}\).
