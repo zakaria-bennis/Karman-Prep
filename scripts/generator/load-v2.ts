@@ -405,22 +405,26 @@ async function main() {
     (p.q.checks as { variant_family?: string | null }).variant_family ?? null;
   const fams = [...new Set(plan.map(famOf).filter((f): f is string => !!f))];
   const famCount = new Map<string, number>();
-  for (let i = 0; i < fams.length; i += 50) {
+  // Read every stored v2 row (all are loaded as needs_review) and count in code: a JSON filter on
+  // variant_family times out on the bank (2026-12-02). Paged: one select returns at most 1,000 rows.
+  // A row the founder later approves leaves needs_review; recheck this read before that happens.
+  const famSet = new Set(fams);
+  for (let from = 0; fams.length; from += 1000) {
     const { data, error } = await db
       .from("quiz_questions")
-      .select("difficulty_level, generator")
+      .select("id, difficulty_level, generator")
       .eq("origin", "generated")
-      .in("generator->checks->>variant_family", fams.slice(i, i + 50));
+      .eq("import_status", "needs_review")
+      .order("id")
+      .range(from, from + 999);
     if (error) throw new Error(`cap check: ${error.message}`);
     for (const r of data ?? []) {
       const c = (r.generator as { checks?: Checks }).checks;
-      const k = capKey(
-        c?.variant_family ?? "",
-        c?.graders?.similarity?.verdict,
-        r.difficulty_level
-      );
+      if (!c?.variant_family || !famSet.has(c.variant_family)) continue;
+      const k = capKey(c.variant_family, c.graders?.similarity?.verdict, r.difficulty_level);
       famCount.set(k, (famCount.get(k) ?? 0) + 1);
     }
+    if ((data ?? []).length < 1000) break;
   }
   for (const p of plan) {
     const f = famOf(p);
