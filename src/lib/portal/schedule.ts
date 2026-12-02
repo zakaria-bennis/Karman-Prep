@@ -12,7 +12,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
 import type { StudentContext } from "@/lib/student/context";
 import type { Account, Session } from "@/app/dashboard/student/_portal/scheduleData";
-import { isPack } from "@/lib/bookings/rules";
 import { loadStudentBookings, sessionFrom, type BookingRecord } from "@/lib/bookings/state";
 import { personalZoomLinkOf } from "@/lib/tutor-portal/zoom-links";
 
@@ -44,7 +43,7 @@ export async function loadSchedule(
   calendar: CalendarData | null,
   nowMs: number
 ): Promise<RealSchedule | null> {
-  const pack = isPack(ctx.plan.id) ? ctx.plan.id : null;
+  const pack = ctx.pack;
   if (!pack) return null;
   const mine = await loadStudentBookings(
     db,

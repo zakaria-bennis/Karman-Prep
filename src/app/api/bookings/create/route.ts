@@ -43,7 +43,7 @@ import {
   insertBooking,
 } from "@/lib/supabase/queries/bookings";
 import { assignTokenToBooking } from "@/lib/supabase/queries/tokens";
-import { BOOKING, checkBook, isPack, lengthOf, refusal, zoneOr } from "@/lib/bookings/rules";
+import { BOOKING, checkBook, lengthOf, refusal, zoneOr } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, othersOf, ownTutor, takeLock } from "@/lib/bookings/state";
 import { calSays, refuse, say, SAY } from "../replies";
 import { createBookingBodySchema } from "../schemas";
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   if (!userId) return say(401, SAY.signIn);
 
   const sub = await getActiveSubscription(userId);
-  const pack = sub && canSelfBook(sub.tier) && isPack(sub.planId) ? sub.planId : null;
+  const pack = sub && canSelfBook(sub.tier) ? sub.pack : null;
   if (!pack) return refuse(refusal("plan"));
 
   const parsed = createBookingBodySchema.safeParse(await req.json().catch(() => ({})));

@@ -35,6 +35,15 @@ export const BOOKING = {
 
 export const isPack = (value: unknown): value is Pack =>
   PRIVATE_PACKAGES.some((pkg) => pkg.id === value);
+/** The private package behind a student's plans (Private 20 before Private 10), or null. A Cohort
+ *  student who bought hours holds one too, so the Schedule and booking follow the hours, not the plan's
+ *  name. */
+export const packOf = (planIds: readonly string[]): Pack | null =>
+  planIds.includes("private-20")
+    ? "private-20"
+    : planIds.includes("private-10")
+      ? "private-10"
+      : null;
 export const packHours = (pack: Pack): number =>
   PRIVATE_PACKAGES.find((pkg) => pkg.id === pack)!.hours;
 /** Sessions a week the package allows, or null for no cap. */

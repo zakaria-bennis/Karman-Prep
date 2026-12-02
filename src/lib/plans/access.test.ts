@@ -103,6 +103,10 @@ describe("plan catalog", () => {
     expect(mostGenerous(["school", "free"])).toBe("school");
     expect(mostGenerous(["pro", "tutor-affiliate"])).toBe("tutor-affiliate");
     expect(mostGenerous(["practice", "cohort", "school"])).toBe("cohort");
+    // hours bought on top never relabel a Cohort student
+    expect(mostGenerous(["private-10", "cohort"])).toBe("cohort");
+    expect(mostGenerous(["private-20", "cohort"])).toBe("cohort");
+    expect(mostGenerous(["pro", "private-10"])).toBe("private-10");
   });
 
   it("merges plans into the union of their access", () => {

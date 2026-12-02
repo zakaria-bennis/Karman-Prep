@@ -82,7 +82,19 @@ export const SCHOOL_MENU: Menu = {
   home: "library",
 };
 
-/** The menu a student sees: their plan's, or the school one for a Practice student in a class. A
- *  Practice student with no school keeps the Practice menu. */
-export const menuOf = (plan: Plan, school = false): Menu =>
-  plan === "practice" && school ? SCHOOL_MENU : PLANS[plan];
+/** The Cohort menu for a Cohort student who also bought Private hours: the class's menu with the
+ *  Schedule after the Library on the desktop. On a phone the five stay the class's and the Schedule
+ *  opens from More. */
+export const COHORT_HOURS_MENU: Menu = {
+  ...PLANS.cohort,
+  rail: ["homework", "library", "schedule", "chat", "progress", "mistakes", "rewards"],
+};
+
+/** The menu a student sees: their plan's, the school one for a Practice student in a class, or the
+ *  Cohort one with a Schedule for a Cohort student who holds Private hours. */
+export const menuOf = (plan: Plan, school = false, hours = false): Menu =>
+  plan === "practice" && school
+    ? SCHOOL_MENU
+    : plan === "cohort" && hours
+      ? COHORT_HOURS_MENU
+      : PLANS[plan];

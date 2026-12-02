@@ -49,6 +49,25 @@ local server.
    are the hours for?", "Choose", "Private hours go on your student's account, so connect them first.",
    "Or book a call". Change any you like.
 2. **After paying, a parent lands on the parent portal's home**, not on the student's Account page.
-3. **A Cohort student who buys Private hours now shows "Private 10" as their plan** in both portals
-   (seen in the walk: Sofia, a Cohort student, after her parent bought Private 10). The plan shown is
-   the higher one. Should a Cohort student keep "Cohort" with the hours added beside it?
+3. **A Practice or Pro student who buys hours becomes a Private student** (the Private menu, label and
+   guarantee) while the hours last, and their Practice or Pro subscription keeps billing until they
+   cancel it. Recommendation: keep it so, and say on the pay page that Private includes everything
+   in Pro, so they can cancel the subscription if they like.
+
+## Hours on top of the Cohort
+
+The first walk found a Cohort student relabeled "Private 10" after buying hours: the plan shown was
+the "higher" one, and the Private menu replaced the class's (its chat became the tutor-only chat, the
+class reminders went, and the parent's guarantee switched to the Private one). Fixed: the Cohort now
+ranks ahead of the private packages, so the student stays Cohort in every portal (menu, class chat,
+homework, the nine weekly exams, the class guarantee) and simply has the hours as well:
+
+- **Student:** the Cohort menu plus Schedule (on the desktop after the Library; on a phone under
+  More), hours left in Account, booking and moving sessions from the hours.
+- **Parent:** the student still shows as Cohort with the class guarantee, plus the Schedule tab.
+- **Admin:** the student shows as Cohort; both purchases are listed.
+- **Onboarding:** a Cohort student who has not finished it is still placed in a class.
+- **Ops:** sessions are booked with the student's own tutor, so an admin must assign a 1:1 tutor to a
+  Cohort student who buys hours (a class tutor is not enough).
+
+A Private student who buys more keeps Private and shows the larger package's name.

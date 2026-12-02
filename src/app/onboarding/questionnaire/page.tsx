@@ -70,7 +70,7 @@ export default async function OnboardingQuestionnairePage() {
 
       <QuestionnaireClient
         firstName={firstName}
-        tier={sub.tier as "group" | "small_group" | "private" | "elite"}
+        tier={sub.place as "group" | "small_group" | "private" | "elite"}
         satDates={satDates}
         today={today}
       />

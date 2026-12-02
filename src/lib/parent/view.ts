@@ -95,6 +95,8 @@ export interface ChildView {
   homework: WorkView[] | null;
   upcoming: SessionView[];
   past: SessionView[];
+  /** The student's Private hours, or null without any: a Private student's, or the hours a Cohort
+   *  student bought on top of the class (whose plan stays the Cohort). Shows the Schedule. */
   hours: { total: number; used: number; booked: number; left: number } | null;
   notes: { id: string; from: string | null; body: string; at: string }[];
   tutor: string | null;

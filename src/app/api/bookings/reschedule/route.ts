@@ -39,14 +39,7 @@ import {
   getUserUuidByClerkId,
   updateBooking,
 } from "@/lib/supabase/queries/bookings";
-import {
-  checkMove,
-  isPack,
-  refusal,
-  zoneOr,
-  type ChangeAllowed,
-  type Pack,
-} from "@/lib/bookings/rules";
+import { checkMove, refusal, zoneOr, type ChangeAllowed, type Pack } from "@/lib/bookings/rules";
 import {
   dropLock,
   loadStudentBookings,
@@ -83,7 +76,7 @@ export async function POST(req: NextRequest) {
     // the Schedule is for Private sessions; anything else is moved by the tutor or the admin
     if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(userId);
-    pack = sub && isPack(sub.planId) ? sub.planId : null;
+    pack = sub?.pack ?? null;
     if (!pack) return refuse(refusal("plan"));
     const lock = await takeLock(db, booking.student_id);
     if (lock === "error") return say(500, SAY.broke);

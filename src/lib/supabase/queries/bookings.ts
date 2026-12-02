@@ -7,6 +7,7 @@
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
+import { packOf, type Pack } from "@/lib/bookings/rules";
 import { getPlan, type PlanId } from "@/lib/plans";
 
 /** The four delivery tiers (from `bookings.plan_tier` CHECK). */
@@ -45,8 +46,13 @@ export interface BookingRow {
 export interface ActiveSubscription {
   /** The most generous active plan (`src/lib/plans`). */
   planId: PlanId;
-  /** "private" for Private 10 and 20, "group" for the Cohort, null otherwise. */
+  /** "private" while the student holds Private hours, "group" for the Cohort, null otherwise: what the
+   *  student may book. */
   tier: BookingPlanTier | null;
+  /** The Private package whose hours they book, also for a Cohort student who bought hours. */
+  pack: Pack | null;
+  /** How onboarding places them: a Cohort student goes into a class even with hours on top. */
+  place: BookingPlanTier | null;
 }
 
 const PRIVATE_PLAN_IDS: readonly PlanId[] = ["private-10", "private-20"];
@@ -83,7 +89,13 @@ export async function getActiveSubscription(clerkId: string): Promise<ActiveSubs
     : plan.planIds.includes("cohort")
       ? "group"
       : null;
-  return { planId: plan.planId, tier };
+  const cohort = plan.planIds.includes("cohort");
+  return {
+    planId: plan.planId,
+    tier,
+    pack: packOf(plan.planIds),
+    place: cohort ? "group" : tier,
+  };
 }
 
 export async function findBookingById(id: string): Promise<BookingRow | null> {

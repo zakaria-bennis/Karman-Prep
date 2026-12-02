@@ -13,6 +13,7 @@ import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { countOpenHomework } from "./homework";
 import { getPlan } from "@/lib/plans";
+import { packOf, type Pack } from "@/lib/bookings/rules";
 import { showsCalendar, studentPlan, type StudentPlan } from "./plan-gate";
 import { dayKey, streaks } from "./streak";
 
@@ -29,6 +30,9 @@ export interface StudentContext {
   testDate: string | null;
   testType: TestType | null;
   plan: StudentPlan;
+  /** The Private package whose hours the student books: a Private student's own, or the hours a
+   *  Cohort student bought on top of the class (whose plan stays the Cohort). Null without hours. */
+  pack: Pack | null;
   subscription: Record<string, unknown> | null;
   streak: { current: number; longest: number };
   /** Days the student practiced (YYYY-MM-DD, Central time), for Progress. */
@@ -157,6 +161,7 @@ export async function studentContextFor(
     testDate: typeof row.sat_test_date === "string" ? row.sat_test_date : null,
     testType,
     plan,
+    pack: resolved ? packOf(resolved.planIds) : null,
     subscription: (sub ?? null) as Record<string, unknown> | null,
     streak: streaks(days, dayKey(Date.now())),
     practiceDays: days,
