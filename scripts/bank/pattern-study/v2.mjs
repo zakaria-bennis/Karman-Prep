@@ -6,7 +6,7 @@
 //   strip   <drafts> <out>                         blind copy for the solver (no key, solution, notes)
 //   level   <reals> <drafts> <anchors-out> <items-out> [--per 2]   inputs for the difficulty reader
 //   overlap <reals> <drafts>                       longest shared word run with any real item
-//   gate    <drafts> <solver-out> <leveler-out> <pass-out> [--pool pool.jsonl]
+//   gate    <drafts> <solver-out> <leveler-out> <pass-out> [--pool pool.jsonl] [--source-levels f]
 //           keeps drafts the blind solver gets right and the leveler puts within 1 of the target;
 //           with --pool, appends passes to the pool (each with its full record)
 //   mixin   <pool> <reals> <round-dir> [--k 5] [--levels 1,5]   takes k never-judged pool items into a
@@ -185,16 +185,28 @@ if (cmd === "slots") {
   const sol = new Map(rd(solF).map((s) => [s.n, s]));
   const lev = new Map(rd(levF).map((s) => [s.n, s]));
   const pass = [];
+  const srcLev = new Map(rd(opt("--source-levels", "")).map((x) => [x.source, x.level]));
   drafts.forEach((d, i) => {
     const s = sol.get(i + 1) || {};
     const l = lev.get(i + 1) || {};
     const solved = sameAnswer(s.answer, d.correct_answer) && !s.problem;
-    const leveled = Math.abs((l.level ?? 99) - d.difficulty_level) <= 1;
+    // --source-levels <file> (orchestrator, 2026-12-02): JSONL {source, level}, the leveler's blind read of
+    // the real source in the same run. A pure-math NUMBER VARIANT (no structural `change`) also passes
+    // when it reads within 1 of its own source; it stays stored at the source's bank label.
+    const srcRead = d.change ? null : (srcLev.get(d.source) ?? null);
+    const leveled =
+      Math.abs((l.level ?? 99) - d.difficulty_level) <= 1 ||
+      (srcRead != null && Math.abs((l.level ?? 99) - srcRead) <= 1);
     console.log(
       `${d.slot}\tsolver ${solved ? "ok" : `NO (${s.answer} vs ${d.correct_answer}${s.problem ? "; " + s.problem : ""})`}\tlevel target ${d.difficulty_level} read ${l.level} (sure ${l.sure})${leveled ? "" : "  OFF"}`
     );
     if (solved && leveled)
-      pass.push({ ...d, gate: { solver: s, leveler: l }, judged: null, status: "passed-gates" });
+      pass.push({
+        ...d,
+        gate: { solver: s, leveler: l, ...(srcRead != null ? { source_leveler: srcRead } : {}) },
+        judged: null,
+        status: "passed-gates",
+      });
   });
   wr(passOut, pass);
   if (a.includes("--pool"))
