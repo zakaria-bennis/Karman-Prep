@@ -23,7 +23,6 @@ import {
   type Recording,
 } from "@/lib/student/calendar";
 import type { StudentContext } from "@/lib/student/context";
-import { canUse } from "@/lib/student/plan-gate";
 
 export interface BookingTutor {
   uuid: string;
@@ -364,7 +363,8 @@ export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Pro
   }
 
   let tutor: BookingTutor | null = null;
-  if (canUse(ctx.plan, "live:private")) {
+  // anyone holding Private hours books with their 1:1 tutor, a Cohort student with hours too
+  if (ctx.pack) {
     tutor = await loadTutor(db, ctx.userId);
     if (tutor && tutor.eventTypeId === null && !ctx.isImpersonating) {
       await alertMissingTutorSetup(tutor, ctx.firstName);

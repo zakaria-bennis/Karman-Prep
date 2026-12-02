@@ -6,6 +6,7 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { adb, count, rows } from "./db";
+import { loadPrivate } from "./private";
 import type { AdminPlace } from "@/app/admin/_portal/nav";
 
 export interface Waiting {
@@ -25,6 +26,9 @@ export interface Waiting {
   newLeads: number | null;
   /** Paid seat reservations not yet placed in a class. */
   toPlace: number | null;
+  /** Students holding Private hours with no tutor yet (a Private student, or a Cohort student who
+   *  bought hours): they cannot book until one is assigned. Named on /admin/private. */
+  toAssign: number | null;
   /** Emails that gave up and webhooks that failed. */
   broken: number | null;
 }
@@ -78,6 +82,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     toPlace,
     failedEmails,
     failedHooks,
+    toAssign,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -131,6 +136,11 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .not("error_message", "is", null)
         .eq("processed", false)
     ),
+    // the same list the Private page shows under "Students waiting for a tutor"
+    loadPrivate(now).then(
+      (d) => d.waiting.length,
+      () => null
+    ),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -143,6 +153,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
     newLeads,
     toPlace,
+    toAssign,
     broken: add(failedEmails, failedHooks),
   };
 }
@@ -156,6 +167,7 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
     questions: n(w.reports),
     schools: n(w.schoolRequests),
     classes: n(w.toPlace),
+    private: n(w.toAssign),
     settings: n(w.chatFlags, w.broken),
   };
 }
