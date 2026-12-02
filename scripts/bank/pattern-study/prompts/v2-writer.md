@@ -130,6 +130,12 @@ Then rebuild the answer set from mistakes on YOUR numbers, as `grader-choices.md
 - no giveaway: the key must not be the only one of its form;
 - never the source's choices with new values swapped in.
 
+What stopped variants on the first pass (exponents round 1, 16 of 30): numbers that barely moved;
+the source's relation kept (same product, same total, same multiplier); the source's choices in the same
+order with the same key letter; a choice eliminable at a glance by its form; an odd extra coefficient
+added only to make the answer awkward. So: the numbers must move enough to change the working, and
+neither the choice order nor the relation between the numbers may mirror the source's.
+
 Two variants of one source (different slots) must differ from each other the same way. Typed answers:
 not guessable, not trivially round where the source's is not. Add `"mistakes": {"B": "...", ...}` to each
 output line.
