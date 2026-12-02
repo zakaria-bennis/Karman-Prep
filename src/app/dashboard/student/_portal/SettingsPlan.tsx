@@ -198,34 +198,37 @@ export function PlanPane({ plan, onGo }: PaneProps) {
 
       {said && <Say tone="problem">{said}</Say>}
 
-      <Group title="Billing">
-        {state?.hasBilling ? (
-          <Row name="Card, receipts and plan" note="On Stripe's secure page">
-            <button
-              type="button"
-              className={styles.soft}
-              disabled={busy}
-              onClick={() => void openBilling()}
-            >
-              {busy ? "Opening" : "Manage"}
-            </button>
+      {/* nothing to bill and no receipt to ask for on the Free plan */}
+      {(state?.hasBilling || plan !== "free") && (
+        <Group title="Billing">
+          {state?.hasBilling ? (
+            <Row name="Card, receipts and plan" note="On Stripe's secure page">
+              <button
+                type="button"
+                className={styles.soft}
+                disabled={busy}
+                onClick={() => void openBilling()}
+              >
+                {busy ? "Opening" : "Manage"}
+              </button>
+            </Row>
+          ) : (
+            <Row name="Receipts" note="Emailed when you paid">
+              <a
+                className={styles.soft}
+                href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}
+              >
+                Ask for a copy
+              </a>
+            </Row>
+          )}
+          <Row name="Every plan">
+            <Link className={styles.soft} href="/pricing">
+              Compare
+            </Link>
           </Row>
-        ) : (
-          <Row name="Receipts" note="Emailed when you paid">
-            <a
-              className={styles.soft}
-              href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}
-            >
-              Ask for a copy
-            </a>
-          </Row>
-        )}
-        <Row name="Every plan">
-          <Link className={styles.soft} href="/pricing">
-            Compare
-          </Link>
-        </Row>
-      </Group>
+        </Group>
+      )}
     </>
   );
 }

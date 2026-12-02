@@ -158,7 +158,7 @@ export function Lesson({ lesson }: { lesson: SkillLessonData }) {
           <span>
             <b>Strategy quiz</b>
             <small>
-              {lesson.strategy.name} · {lesson.quiz.length} questions
+              {lesson.strategy.name}, {lesson.quiz.length} questions
             </small>
           </span>
           <Icon name="go" size={20} />

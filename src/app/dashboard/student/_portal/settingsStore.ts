@@ -124,6 +124,15 @@ export const settings = () => load();
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
   now = { ...load(), [key]: value };
   keepCopy();
+  // A pick of light or dark is also this browser's choice for the screens outside the portal that
+  // read it (QuizWorld: the exam list, an exam, its result). They stayed dark after a student chose
+  // Light here (walk, 2026-12-01).
+  if (key === "theme")
+    try {
+      window.localStorage.setItem("karman-site-theme", String(value));
+    } catch {
+      // a private window may not keep it: those screens then follow the device
+    }
   if (saver && isPrefKey(key)) {
     queued = { ...queued, [key]: value };
     if (timer) clearTimeout(timer);

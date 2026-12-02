@@ -302,6 +302,7 @@ export function QuizShell(props: QuizShellProps) {
   const primary = (
     <PrimaryAction
       checking={checking}
+      unit={props.unit}
       grading={mode.grading}
       graded={!!review}
       answer={answer}
@@ -315,6 +316,7 @@ export function QuizShell(props: QuizShellProps) {
 
   const content = checking ? (
     <CheckPage
+      unit={props.unit}
       squares={squares}
       onJump={(i) => {
         setChecking(false);
@@ -541,6 +543,7 @@ export function QuizShell(props: QuizShellProps) {
             dialog={dialog}
             compact={layout === "compact"}
             section={props.section}
+            unit={props.unit}
             squares={squares}
             index={index}
             math={math}

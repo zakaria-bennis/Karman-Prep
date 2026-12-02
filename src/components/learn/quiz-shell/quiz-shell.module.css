@@ -605,7 +605,8 @@
   box-shadow: none;
 }
 /* After a miss Next waits three seconds: the button is there, dimmed, and fills from the left. */
-.primary[data-holding] {
+.primary[data-holding],
+.primary[data-busy] {
   opacity: 1;
   background: color-mix(in srgb, var(--quiz-go) 30%, transparent);
   color: var(--quiz-text);

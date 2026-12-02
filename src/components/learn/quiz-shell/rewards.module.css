@@ -110,6 +110,20 @@
 [data-layout="compact"] .count {
   display: none;
 }
+/* With a Hint button in the bar a phone has about 140px left for the run: ten dots fit at 12px, 2px
+   apart. At 15px the last one ran under the Hint's bulb (walk, 2026-12-01). */
+[data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-controls="quiz-hint"]) .dots {
+  gap: 2px;
+  padding: 0;
+}
+[data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-controls="quiz-hint"]) .dot {
+  width: 12px;
+  height: 12px;
+}
+[data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-controls="quiz-hint"]) .dot svg {
+  width: 7px;
+  height: 7px;
+}
 
 /* A question put right with a second chance: its red dot keeps its cross, and a ring of the
    right colour settles round it, like a stamp coming down. */

@@ -376,11 +376,15 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
               <dd>{clock(log.minutes)}</dd>
               <dt>invested</dt>
             </div>
-            <div>
-              {/* how many skills went up a level that day (a stand-in until levels are logged) */}
-              <dd>{improved}</dd>
-              <dt>{improved === 1 ? "skill improved" : "skills improved"}</dt>
-            </div>
+            {/* how many skills went up a level that day (a stand-in until levels are logged). Said
+                only when there is one: "0 skills improved" beside a day of answers reads as a
+                put-down. */}
+            {improved > 0 && (
+              <div>
+                <dd>{improved}</dd>
+                <dt>{improved === 1 ? "skill improved" : "skills improved"}</dt>
+              </div>
+            )}
           </dl>
         )}
         <p className={styles.examDay}>

@@ -28,6 +28,8 @@ export function ExamList({
   const [now, setNow] = useState(() => Date.now());
   /** A locked exam was tapped: show the upgrade prompt. */
   const [asked, setAsked] = useState(false);
+  /** An exam that waits its turn was tapped: say that exams go in order. */
+  const [told, setTold] = useState(false);
 
   const load = useCallback(async () => {
     const res = await actionExamList({ timeZone: browserZone() });
@@ -116,6 +118,13 @@ export function ExamList({
         <UpgradePrompt why="exam" offers={offers} />
       )}
 
+      {/* the words the server uses when an exam is opened out of turn (lib/exams/service.ts) */}
+      {told && data.next !== null && (
+        <p className={s.windowNote} role="status">
+          Exams go in order. Your next one is {examName(data.next, true)}.
+        </p>
+      )}
+
       <ol className={s.list} aria-label="Exams">
         {data.exams.map((exam) => {
           const body = (
@@ -155,6 +164,15 @@ export function ExamList({
                   className={s.exam}
                   data-status="later"
                   onClick={() => setAsked(true)}
+                >
+                  {body}
+                </button>
+              ) : exam.status === "later" ? (
+                <button
+                  type="button"
+                  className={s.exam}
+                  data-status={exam.status}
+                  onClick={() => setTold(true)}
                 >
                   {body}
                 </button>
