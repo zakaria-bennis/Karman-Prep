@@ -45,6 +45,7 @@ import {
   type StorableQuestion,
 } from "@/lib/generator/store";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { hasRawHtml } from "./raw-html";
 
 const BACKUP_ROOT = "/Users/zakariabennis/Karman-Prep-wt/generator-backups";
 // every skill folder in --dir that holds grades/grades.jsonl
@@ -136,10 +137,8 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
   if (family && family !== `vf:${it.source}`)
     problems.push(`its family ${family} does not match its source`);
   // raw HTML copied from a source (orchestrator, 2026-12-02: a copied <i>xy</i> reached a dry run)
-  const rawTag = /<\/?(i|b|u|em|strong|sup|sub|br|span|div|p|small|big)\b[^>]*>/i;
   const texts = [it.question_text, ...it.choices.map((c) => c.text), it.solution ?? ""];
-  if (texts.some((t) => rawTag.test(t)))
-    problems.push("raw HTML tag in the text, a choice or the solution");
+  if (texts.some(hasRawHtml)) problems.push("raw HTML tag in the text, a choice or the solution");
   const mc = it.answer_format === "multiple_choice";
   if (mc && (it.choices.length !== 4 || !it.choices.some((c) => c.letter === it.correct_answer)))
     problems.push("multiple choice needs four choices and a key among them");
