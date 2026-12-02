@@ -7,6 +7,7 @@
  * The newest sittings are sent until about MAX_QUESTIONS questions, so the page stays light.
  */
 import "server-only";
+import { servableOnly } from "@/lib/generator/gate";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -225,10 +226,13 @@ export async function loadSittings(
   const ids = [...missing];
   for (let i = 0; i < ids.length && i < 2000; i += 200) {
     const found = await safe<QuizQuestionWithChoices>(
-      db
-        .from("quiz_questions")
-        .select("*, answer_choices(*)")
-        .in("id", ids.slice(i, i + 200))
+      // the bank's copy only for a question the gate allows (src/lib/generator/gate.ts)
+      servableOnly(
+        db
+          .from("quiz_questions")
+          .select("*, answer_choices(*)")
+          .in("id", ids.slice(i, i + 200))
+      )
     );
     for (const q of found) bank.set(q.id, fromBank(q));
   }

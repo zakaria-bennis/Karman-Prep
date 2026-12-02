@@ -8,7 +8,6 @@ import {
 // the caller passes. Asking it for level 7 alone returns nothing before the database is touched.
 const db = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: db }));
-vi.mock("@/lib/generator/switch", () => ({ generatedHidden: async () => false }));
 import { fetchCatalogQuestionPool } from "./catalog-question-pool";
 
 /** A chainable stand-in for the Supabase client that records every filter on quiz_questions. */
@@ -54,6 +53,8 @@ describe("fetchCatalogQuestionPool on a core plan", () => {
     expect(filters).toContainEqual(["lte", ["difficulty_level", 6]]);
     expect(filters).toContainEqual(["filter", ["practice_plan", "eq", true]]);
     expect(filters).toContainEqual(["filter", ["pool", "eq", "practice"]]);
+    // the gate: never an ungraded generated question (src/lib/generator/gate.ts)
+    expect(filters).toContainEqual(["eq", ["servable", true]]);
   });
 
   it("reads up to level 7 for a Pro-level plan", async () => {
@@ -63,6 +64,7 @@ describe("fetchCatalogQuestionPool on a core plan", () => {
     await fetchCatalogQuestionPool(scope, "practice", { practiceSet: false });
     expect(filters).toContainEqual(["lte", ["difficulty_level", 7]]);
     expect(filters.some(([, args]) => args[0] === "practice_plan")).toBe(false);
+    expect(filters).toContainEqual(["eq", ["servable", true]]);
   });
 
   it("serves no level 7 question to a core plan read", async () => {

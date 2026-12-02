@@ -16,6 +16,7 @@
  * Pro gets everything else) is marked in quiz_questions.practice_plan (migration 20261122030000). The plan
  * gate adds `practicePlanOnly` for students on a core plan.
  */
+import { servableOnly } from "@/lib/generator/gate";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type QuestionPool = "practice" | "test" | "tryout";
@@ -53,10 +54,12 @@ export async function keepPracticeIds(ids: readonly string[]): Promise<string[]>
   const keep = new Set<string>();
   for (let offset = 0; offset < ids.length; offset += 200) {
     const { data, error } = await practiceOnly(
-      db
-        .from("quiz_questions")
-        .select("id")
-        .in("id", ids.slice(offset, offset + 200))
+      servableOnly(
+        db
+          .from("quiz_questions")
+          .select("id")
+          .in("id", ids.slice(offset, offset + 200))
+      )
     );
     if (error) throw new Error("Practice questions could not be checked");
     for (const row of data ?? []) keep.add(row.id);

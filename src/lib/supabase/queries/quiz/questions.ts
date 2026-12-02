@@ -3,6 +3,7 @@
 // Carved out of the old quiz.ts catch-all (audit M1).
 // ============================================================
 
+import { servableOnly } from "@/lib/generator/gate";
 import { createAdminClient } from "@/lib/supabase/server";
 import { uploadToR2, deleteFromR2, safeFilename } from "@/lib/storage/r2";
 import type {
@@ -61,7 +62,7 @@ export async function fetchQuestionsForNode(
   if (!opts.includeFlagged) {
     // Practice only: questions held for the full-length exams are never served here.
     query = practiceOnly(
-      query
+      servableOnly(query)
         .eq("is_live", true)
         .in("publish_status", ["publish_ready", "publish_ready_with_verified_repair"])
     );

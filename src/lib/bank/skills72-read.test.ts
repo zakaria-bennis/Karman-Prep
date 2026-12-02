@@ -56,7 +56,6 @@ describe("72-skill counts read", () => {
   it("reads one row per skill from the view and counts what the student can reach", async () => {
     const { db, from, select } = dbWith(VIEW_ROWS);
     const counts = await loadSkill72Counts(db, {
-      hideGenerated: true,
       practiceSet: true,
       maxLevel: 6,
     });
@@ -70,7 +69,6 @@ describe("72-skill counts read", () => {
   it("returns null when the read fails, so the caller shows its own counts", async () => {
     const { db } = dbWith(null, { message: "relation does not exist" });
     const counts = await loadSkill72Counts(db, {
-      hideGenerated: true,
       practiceSet: false,
       maxLevel: 7,
     });

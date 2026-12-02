@@ -1,55 +1,37 @@
 "use client";
 
-// Settings' controls: the generated-questions switch (a springy switch, left to right) and View as.
-import { motion } from "framer-motion";
-import { useState, useTransition } from "react";
-import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useStill } from "@/lib/painting/useStill";
+// Settings' controls: the release switch for graded generated questions, and View as.
+import { useTransition } from "react";
 import { actionSetImpersonation } from "../impersonation-actions";
-import { setHideGenerated } from "../generated/actions";
-import { Toast, useAction } from "../_portal/client";
+import { setGradedRelease } from "../generated/actions";
+import { Confirm, Toast, useAction } from "../_portal/client";
+import { show } from "../_portal/ui";
 import ui from "../_portal/admin.module.css";
-import st from "./settings.module.css";
 
-export function HideGeneratedSwitch({ hidden }: { hidden: boolean }) {
-  const still = useStill();
-  const [on, setOn] = useState(hidden);
+/** His release switch for graded generated questions, with the count it releases. Both ways ask for
+ *  a second press. Ungraded generated questions never reach students, whatever it says. */
+export function GradedRelease({ on, ready }: { on: boolean; ready: number }) {
   const { run, pending, said } = useAction();
-  const flip = () => {
-    const next = !on;
-    setOn(next);
-    run(
-      async () => {
-        const r = await setHideGenerated({ hidden: next });
-        return r.ok
-          ? {
-              ok: true,
-              message: next ? "Generated questions hidden." : "Generated questions shown.",
-            }
-          : r;
-      },
-      (r) => {
-        if (!r.ok) setOn(!next);
-      }
-    );
-  };
+  const flip = () =>
+    run(async () => {
+      const r = await setGradedRelease({ on: !on });
+      if (!r.ok) return r;
+      return {
+        ok: true,
+        message: on ? "Graded questions are off." : "Graded questions are on for students.",
+      };
+    });
   return (
-    <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        className={st.switch}
-        disabled={pending}
-        onClick={flip}
+    <span className={ui.actions}>
+      <Confirm
+        sure={on ? "Turn them off?" : `Show ${show(ready)} to students?`}
+        disabled={pending || (!on && ready === 0)}
+        onConfirm={flip}
       >
-        <span className={st.label}>Hide generated questions from students</span>
-        <span className={st.track} data-on={on || undefined}>
-          <motion.span className={st.knob} layout transition={still ? STILL : POP} />
-        </span>
-      </button>
+        {on ? "Turn off" : "Turn on"}
+      </Confirm>
       <Toast said={said} />
-    </>
+    </span>
   );
 }
 

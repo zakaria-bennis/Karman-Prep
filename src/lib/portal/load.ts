@@ -38,7 +38,6 @@ import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { libraryQuestionCount, loadSkill72Counts } from "@/lib/bank/skills72-read";
-import { generatedHidden } from "@/lib/generator/switch";
 import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { knownSatDates } from "@/lib/sat-dates-static";
@@ -127,15 +126,14 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
         .limit(200)
     ),
     // the questions this student can reach behind each of the 72, from the bank's real tags: never a
-    // hidden generated one, and on a core plan only the Practice set at levels 1 to 6
-    generatedHidden().then((hideGenerated) => {
+    // generated one the gate refuses, and on a core plan only the Practice set at levels 1 to 6
+    (() => {
       const practiceSet = usesPracticeSet(ctx.plan);
       return loadSkill72Counts(db, {
-        hideGenerated,
         practiceSet,
         maxLevel: servedMaxDifficulty(MAX_DIFFICULTY, practiceSet),
       });
-    }),
+    })(),
   ]);
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];

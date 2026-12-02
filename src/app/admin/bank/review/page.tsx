@@ -14,7 +14,7 @@ import {
   nextToReview,
   reviewTotals,
 } from "@/lib/admin/portal/bank";
-import { generatedHidden } from "@/lib/generator/switch";
+import { gradedShown } from "@/lib/generator/switch";
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
@@ -90,10 +90,10 @@ export default async function ReviewPage({
     );
   }
 
-  const [counts, totals, hidden] = await Promise.all([
+  const [counts, totals, graded] = await Promise.all([
     loadSkillCounts(),
     reviewTotals(),
-    generatedHidden(),
+    gradedShown(),
   ]);
   const withGenerated = counts
     .filter((c) => c.generated > 0)
@@ -108,8 +108,8 @@ export default async function ReviewPage({
           <Figure
             label="Generated"
             value={show(generated)}
-            note={hidden ? "Hidden from students" : "Students can see them"}
-            tone={hidden ? undefined : "warn"}
+            note={graded ? "Graded ones reach students" : "None reach students"}
+            tone={graded ? "warn" : undefined}
           />
           <Figure
             label="Approved"
@@ -176,12 +176,12 @@ export default async function ReviewPage({
         )}
       </Pane>
       <p className={ui.note}>
-        Your decisions are kept for you; they do not show or hide anything for students. The switch
-        in{" "}
+        Your decisions are kept for you; they do not show or hide anything for students. Only graded
+        questions can reach students, and only while the switch in{" "}
         <Link className={ui.link} href="/admin/settings">
           Settings
         </Link>{" "}
-        does that.
+        is on.
       </p>
     </div>
   );

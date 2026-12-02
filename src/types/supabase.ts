@@ -2122,6 +2122,7 @@ export type Database = {
           passage_a: string | null;
           passage_b: string | null;
           passage_intro: string | null;
+          release_tier: string | null;
           question_text: string;
           question_type: Database["public"]["Enums"]["question_type"];
           source_page: number | null;
@@ -2217,6 +2218,7 @@ export type Database = {
           passage_a?: string | null;
           passage_b?: string | null;
           passage_intro?: string | null;
+          release_tier?: string | null;
           question_text: string;
           question_type: Database["public"]["Enums"]["question_type"];
           source_page?: number | null;
@@ -2312,6 +2314,7 @@ export type Database = {
           passage_a?: string | null;
           passage_b?: string | null;
           passage_intro?: string | null;
+          release_tier?: string | null;
           question_text?: string;
           question_type?: Database["public"]["Enums"]["question_type"];
           source_page?: number | null;
