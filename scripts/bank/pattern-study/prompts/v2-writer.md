@@ -65,3 +65,20 @@ A reader compared 10 of our questions that a blind judge caught with 10 real one
   ours 4 of 8, reals 0 of 6 in that sample. Keep a loose choice only where your source has one, and
   even then build it from a number in the question.
 - Math notation: write fractions as \(\frac{a}{b}\), never $\dfrac{a}{b}$.
+
+## Choice sets (measured, labeled contrast of 10 caught vs 10 real, 2026-12-01)
+
+- At most TWO wrong choices are textbook slips. Every wrong choice a named slip: ours 4/10, reals 1/10.
+- The third wrong choice is either a number from the question echoed in the answer format (14 as
+  0.14, 0.04 as 4) or a fresh loose value of about the right size (77 beside 15 and 120): reals 9/10
+  have one of these, ours 3/10. Never copy a real item's loose values or its pattern (e.g. times 4 and
+  times 6).
+- A grid varies ONE part only: the numerator over a fixed total, or one numerator over each
+  denominator. Never cross both (ours 3/10, reals 0/10).
+- Fraction and whole-number choices run smallest to largest (reals always); decimal sets may be
+  unsorted.
+
+- Never an n/n choice (a probability of 1); never a clause that does no work in the solution (a student
+  flagged both one question at a time).
+- Typed keys: compute every listed decimal to six places before listing it. List the 4-digit truncation
+  and the 4-digit rounding only when they differ (108/689 = 0.156749: only .1567 is right).

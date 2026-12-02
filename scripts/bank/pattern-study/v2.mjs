@@ -205,14 +205,22 @@ if (cmd === "slots") {
   const k = +opt("--k", 5);
   const levels = opt("--levels", "") ? opt("--levels", "").split(",").map(Number) : null;
   const pool = rd(poolF);
-  const fresh = pool.filter((p) => !p.judged && (!levels || levels.includes(p.difficulty_level)));
+  // --slots a,b,c: take exactly these (screening rounds); --screen: mark screened, not judged, and
+  // never count the round toward the bar (screening judges are trained against, measurement is not)
+  const want = opt("--slots", "") ? opt("--slots", "").split(",") : null;
+  const screen = a.includes("--screen");
+  const fresh = want
+    ? want.map((s) => pool.find((p) => p.slot === s))
+    : pool.filter(
+        (p) => !p.judged && !p.screen_caught && (!levels || levels.includes(p.difficulty_level))
+      );
   if (fresh.length < k) throw new Error(`only ${fresh.length} fresh items`);
   fresh.sort((x, y) => h(dir + x.slot).localeCompare(h(dir + y.slot)));
   // At most one item of ours per reasoning family in a round (three same-frame items of ours in one mix
   // read as a template, j7). Family comes from the source's skeleton.
   const skelF = join(dirname(realsF), "skeletons.jsonl");
   const famOf = new Map(rd(skelF).map((s) => [s.id, s.family]));
-  const fam = (p) => p.family || famOf.get(p.source) || p.source;
+  const fam = (p) => p.cid || p.family || famOf.get(p.source) || p.source;
   const take = [];
   const fams = new Set();
   for (const p of fresh) if (take.length < k && !fams.has(fam(p))) (take.push(p), fams.add(fam(p)));
@@ -239,9 +247,39 @@ if (cmd === "slots") {
       }))
   );
   const round = dir.split("/").filter(Boolean).pop();
-  for (const p of pool) if (take.includes(p)) p.judged = round;
+  for (const p of pool)
+    if (take.includes(p)) {
+      if (screen) p.screened = [...(p.screened || []), round];
+      else p.judged = round;
+    }
   wr(poolF, pool);
   console.log(`round ${round}: ${take.map((t) => `${t.slot}(L${t.difficulty_level})`).join(" ")}`);
+} else if (cmd === "picked") {
+  // picked <pool> <round-dir>: after partd.mjs score, maps the judge's picks of ours to slots; in a
+  // screening round (--screen) marks them screen_caught in the pool.
+  const [poolF, dir] = a;
+  const key = JSON.parse(readFileSync(join(dir, "key.json"), "utf8"));
+  const items = JSON.parse(readFileSync(join(dir, "items.json"), "utf8"));
+  const judge = JSON.parse(readFileSync(join(dir, "judge.json"), "utf8"));
+  const written = rd(join(dir, "written.jsonl"));
+  const slotOf = (label) => {
+    const it = items.find((i) => i.label === label);
+    const w = written.find((x) => it.question.includes(String(x.question_text).slice(0, 40)));
+    return w ? w.slot : null;
+  };
+  const caught = judge.picks
+    .filter((p) => key.find((x) => x.label === p.label).src === "written")
+    .map((p) => slotOf(p.label));
+  const ranks = key
+    .filter((x) => x.src === "written")
+    .map((x) => `${slotOf(x.label)}@${judge.ranking.indexOf(x.label) + 1}`);
+  if (a.includes("--screen")) {
+    const pool = rd(poolF);
+    for (const p of pool)
+      if (caught.includes(p.slot)) p.screen_caught = dir.split("/").filter(Boolean).pop();
+    wr(poolF, pool);
+  }
+  console.log(`caught ${caught.length}: ${caught.join(" ")} | ranks ${ranks.join(" ")}`);
 } else if (cmd === "famcheck") {
   // famcheck <skill-dir> <round-dir>: after partd.mjs mix, says whether each item of ours shares a
   // family with a real in the same mix (results are reported separately for those mixes), and
