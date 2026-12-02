@@ -23,6 +23,11 @@ export async function scheduleCohortInstallments(
   if (!customer || !paymentIntentId) {
     throw new Error(`Cohort instalments ${session.id}: no customer or payment on the session`);
   }
+  // one schedule per checkout, however often Stripe's message arrives (its own idempotency key is
+  // forgotten after a day)
+  const existing = await stripe.subscriptionSchedules.list({ customer, limit: 20 });
+  const made = existing.data.find((s) => s.metadata?.checkout_session === session.id);
+  if (made) return made.id;
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
   const paymentMethod =
     typeof paymentIntent.payment_method === "string"
