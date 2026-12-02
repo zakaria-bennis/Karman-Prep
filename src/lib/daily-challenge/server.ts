@@ -7,6 +7,7 @@ import { evaluateQuizAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { rankDailySkills, selectDailyQuestionId, utcDayKey, type DailySubject } from "./selection";
+import { keepFor } from "./keep";
 
 export interface DailyQuestion {
   day: string;
@@ -25,16 +26,27 @@ export type DailySlot =
 export const CHALLENGE_MIN_DIFFICULTY = 5;
 export const CHALLENGE_MAX_DIFFICULTY = MAX_DIFFICULTY;
 
+type DailyPick = { question: QuizQuestionWithChoices; skillId: string };
+
+/** The day's pick is the same for every student, and finding it reads a whole skill's pool: 6 to 8
+ *  seconds on the walk of 2026-12-01, once to open the challenge and once more for each answer. It is
+ *  kept for ten minutes, so a question taken down during the day leaves within ten minutes. */
+const PICK_KEPT_MS = 10 * 60_000;
+const picks = keepFor<DailyPick>(PICK_KEPT_MS);
+
+const loadDailyQuestion = (subject: DailySubject, day: string): Promise<DailyPick | null> =>
+  picks.get(`${subject}:${day}`, () => findDailyQuestion(subject, day));
+
+/** For tests: forget the kept picks. */
+export const forgetDailyPicks = () => picks.clear();
+
 /**
  * Today's hard question for a subject, drawn from the live catalog pools.
  * Skills are tried in today's rotating order; the first with an eligible question from
  * difficulty 5 to 7 supplies it.
  * Eligibility is the same admission check practice uses.
  */
-async function loadDailyQuestion(
-  subject: DailySubject,
-  day: string
-): Promise<{ question: QuizQuestionWithChoices; skillId: string } | null> {
+async function findDailyQuestion(subject: DailySubject, day: string): Promise<DailyPick | null> {
   const minimumDifficulty = CHALLENGE_MIN_DIFFICULTY;
   const maxDifficulty = CHALLENGE_MAX_DIFFICULTY;
   for (const skillId of rankDailySkills(CATALOG_SKILLS, subject, day)) {

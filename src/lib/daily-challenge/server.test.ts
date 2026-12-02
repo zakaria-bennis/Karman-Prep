@@ -20,7 +20,7 @@ vi.mock("@/lib/catalog-practice/supabase-store", () => ({
   loadCatalogQuestionEvidence: mock.loadEvidence,
 }));
 
-import { loadDailySlot, reviewDailyAnswer } from "./server";
+import { forgetDailyPicks, loadDailySlot, reviewDailyAnswer } from "./server";
 
 function hard(id: string, difficulty = 6) {
   const question = {
@@ -39,6 +39,7 @@ function hard(id: string, difficulty = 6) {
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 beforeEach(() => {
+  forgetDailyPicks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   mock.pools.clear();
   mock.evidence.clear();
@@ -134,5 +135,16 @@ describe("daily challenge from the live catalog pools", () => {
     expect(await loadDailySlot("reading", new Date("2026-11-08T12:00:00Z"))).toEqual({
       state: "unavailable",
     });
+  });
+
+  it("keeps the day's pick, so answering does not read the pool again", async () => {
+    mock.pools.set(catalogSkillId, [hard(id(1))]);
+    const day = new Date("2026-12-01T15:00:00Z");
+    const first = await loadDailySlot("math", day);
+    expect(first.state).toBe("ready");
+    const reads = mock.pool.mock.calls.length;
+    expect(await loadDailySlot("math", day)).toEqual(first);
+    await reviewDailyAnswer("math", "2026-12-01", id(1), "A").catch(() => {});
+    expect(mock.pool.mock.calls.length).toBe(reads);
   });
 });
