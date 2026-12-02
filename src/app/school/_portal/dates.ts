@@ -1,8 +1,15 @@
-// Dates as a teacher says them. Server side, by the calendar day in UTC.
+// Dates as a teacher says them, by the calendar day in Central time, the day the rest of the product
+// keeps (src/lib/student/streak.ts). They were by the UTC day, which turns over at 6 pm Central: in the
+// evening, homework set for "Tomorrow" read "Due today", and work due today read as late (walk,
+// 2026-12-01).
 import { formatLongDate } from "@/lib/school/terms";
+import { dayKey } from "@/lib/student/streak";
 
 const DAY = 86_400_000;
-const dayOf = (t: number) => Math.floor(t / DAY);
+/** A calendar day ("2026-12-01") as a count of days, so two days can be subtracted. */
+const count = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / DAY);
+/** The Central calendar day a moment falls on, as a count of days. */
+const dayOf = (t: number) => count(dayKey(t));
 
 /** "Today", "Yesterday", "3 days ago", or "Oct 4"; "Not yet" when there is no date. */
 export function ago(iso: string | null, now: Date = new Date()): string {
@@ -22,7 +29,7 @@ export const short = (iso: string): string =>
 
 /** "Due today", "Due tomorrow", "Due Fri", "Due Dec 4", "Was due Dec 1". */
 export function due(dueOn: string, now: Date = new Date()): string {
-  const d = dayOf(Date.parse(`${dueOn}T00:00:00Z`)) - dayOf(now.getTime());
+  const d = count(dueOn) - dayOf(now.getTime());
   if (d < 0) return `Was due ${short(dueOn)}`;
   if (d === 0) return "Due today";
   if (d === 1) return "Due tomorrow";
@@ -31,9 +38,9 @@ export function due(dueOn: string, now: Date = new Date()): string {
   return `Due ${short(dueOn)}`;
 }
 
-export const today = (now: Date = new Date()) => now.toISOString().slice(0, 10);
+export const today = (now: Date = new Date()) => dayKey(now);
 export const inDays = (n: number, now: Date = new Date()) =>
-  new Date(now.getTime() + n * DAY).toISOString().slice(0, 10);
+  new Date((dayOf(now.getTime()) + n) * DAY).toISOString().slice(0, 10);
 
 /** As `ago`, inside a sentence: "today", "yesterday", "3 days ago", "Oct 4", "not yet". */
 export function agoIn(iso: string | null, now: Date = new Date()): string {
