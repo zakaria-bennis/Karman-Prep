@@ -155,6 +155,17 @@
   font-weight: 500;
 }
 
+/* a muted line that sits on the landscape, not in a card: its own glass, so it can be read */
+.loose {
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
 /* ---- rows ---- */
 .rows {
   display: grid;

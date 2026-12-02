@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
-import { sampleOf } from "./mistakes";
+import { modeOfRun, sampleOf } from "./mistakes";
 
 /** A frozen question as a session keeps it, with only what the Mistake Log reads. */
 function snap(student: Record<string, unknown>, choices: Record<string, unknown>[] = []) {
@@ -71,5 +71,19 @@ describe("sampleOf: the figure a missed question carries into the Mistake Log", 
     expect(sampleOf(snap({}, words), "A").figure).toBeUndefined();
     // a kind with nothing behind it draws nothing, as in the quiz
     expect(sampleOf(snap({ figure_kind: "image" }, words), "A").figure).toBeUndefined();
+  });
+});
+
+describe("what the log calls a quiz run", () => {
+  it("calls an endless run Endless mode, not a skill set", () => {
+    expect(modeOfRun("practice-set", { play: { mode: "endless" } })).toBe("endless");
+    expect(modeOfRun("practice-set", { play: { mode: "set" } })).toBe("skill");
+    expect(modeOfRun("practice-set", null)).toBe("skill");
+  });
+
+  it("keeps the other kinds, and leaves out a kind it does not know", () => {
+    expect(modeOfRun("daily-ten", null)).toBe("daily");
+    expect(modeOfRun("time-trial", null)).toBe("trial");
+    expect(modeOfRun("something-new", null)).toBeNull();
   });
 });

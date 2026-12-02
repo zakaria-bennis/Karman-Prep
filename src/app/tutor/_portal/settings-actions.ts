@@ -69,6 +69,8 @@ const zoomLinkSchema = z
   .max(300)
   .url()
   .refine((u) => {
+    // the refinement runs even when .url() has already failed, so the text may not parse
+    if (!URL.canParse(u)) return false;
     const url = new URL(u);
     return (
       url.protocol === "https:" && /(^|\.)zoom\.(us|com)$|(^|\.)zoomgov\.com$/.test(url.hostname)

@@ -49,9 +49,11 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           ]}
         />
       </Head>
-      <p className={t.mute} style={{ padding: "0 6px" }}>
+      <p className={`${t.mute} ${t.loose}`}>
         {inWeek.length === 0
-          ? "Nothing booked this week."
+          ? week === "next"
+            ? "Nothing booked next week."
+            : "Nothing booked this week."
           : `${inWeek.length} ${inWeek.length === 1 ? "session" : "sessions"}, ${Math.round(hours * 10) / 10} hours`}
       </p>
       <div className={t.week}>

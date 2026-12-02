@@ -26,7 +26,7 @@ import {
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { track } from "@/lib/analytics/client";
-import { FINDER, FINDER_PARENT, flownAt, gapLine, type Role } from "./_steps/shared";
+import { FINDER, FINDER_PARENT, flownAt, gapLine, goalStart, type Role } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
@@ -443,7 +443,7 @@ export default function OnboardingClient({
                     label={W.goal.field}
                     value={goal}
                     min={floor}
-                    start={Math.min(1600, floor + 150)}
+                    start={goalStart(noScore || !okScore(score, 400) ? null : Number(score))}
                     onChange={setGoal}
                   />
                 </>

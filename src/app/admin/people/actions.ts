@@ -183,6 +183,11 @@ export async function addNote(input: unknown): Promise<PersonActionResult> {
     if (!who) throw new Refused("That person was not found.");
     // the CRM's own key (lib/admin/crm): the lower-cased email, or user:<id> without one
     const key = who.email ? String(who.email).trim().toLowerCase() : `user:${userId}`;
+    // a note hangs off the person's contact row, which most people do not have yet
+    const { error: contactError } = await db
+      .from("crm_contacts")
+      .upsert({ contact_key: key }, { onConflict: "contact_key", ignoreDuplicates: true });
+    if (contactError) throw new Error(contactError.message);
     const { error } = await db
       .from("crm_notes")
       .insert({ contact_key: key, body, author_user_id: admin.userId });

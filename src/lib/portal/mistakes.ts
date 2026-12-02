@@ -29,6 +29,14 @@ const KIND_MODE: Record<string, Mode> = {
   "time-trial": "trial",
 };
 
+/** What a quiz run was, for the log. An endless run is saved as a practice set that carries
+ *  `form.play.mode: "endless"` (src/lib/play/server/play-runs.ts): the log calls it Endless mode,
+ *  not a skill set named after its first question (walk, 2026-12-01). Null: not shown in the log. */
+export function modeOfRun(kind: string, form: { play?: { mode?: string } } | null): Mode | null {
+  if (kind === "practice-set" && form?.play?.mode === "endless") return "endless";
+  return KIND_MODE[kind] ?? null;
+}
+
 type Answer = {
   question_id: string;
   student_answer: string;
@@ -153,7 +161,7 @@ export async function loadSittings(
     safe<{
       id: string;
       kind: string;
-      form: { title?: string } | null;
+      form: { title?: string; play?: { mode?: string } } | null;
       snapshots: CatalogDeliverySnapshot[];
       started_at: string;
       result: { predicted?: { total: number } } | null;
@@ -189,10 +197,10 @@ export async function loadSittings(
       catalogSkill: c.skill_id,
     })),
     ...runs
-      .filter((r) => KIND_MODE[r.kind])
+      .filter((r) => modeOfRun(r.kind, r.form))
       .map((r) => ({
         id: `r:${r.id}`,
-        mode: KIND_MODE[r.kind],
+        mode: modeOfRun(r.kind, r.form)!,
         name: r.kind === "domain-quiz" ? (r.form?.title ?? "") : "",
         startedAt: r.started_at,
         snapshots: r.snapshots ?? [],

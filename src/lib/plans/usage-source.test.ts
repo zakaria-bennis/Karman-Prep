@@ -100,14 +100,15 @@ describe("Free plan usage from the database", () => {
   const source = supabasePlanDataSource(fakeClient(TABLES));
 
   it("counts distinct questions across skill practice, node quizzes and quiz runs", async () => {
-    // q1-q3 from practice and node quizzes, q4 (Daily 10), q5 (set), q1 again (Domain quiz),
-    // q10 (Daily Challenge).
-    expect(await source.answeredQuestionCount(ME)).toBe(6);
+    // q1-q3 from practice and node quizzes, q4 (Daily 10), q5 (set), q1 again (Domain quiz).
+    // q10 (Daily Challenge) is free on every plan and is not counted.
+    expect(await source.answeredQuestionCount(ME)).toBe(5);
   });
 
   it("leaves the full-length tests, the diagnostic and other students out of the 100", async () => {
+    // the other student's practice-set answer counts; their Daily Challenge answer does not
     const other = await source.answeredQuestionCount(OTHER);
-    expect(other).toBe(2);
+    expect(other).toBe(1);
     const onlyTests = supabasePlanDataSource(
       fakeClient({
         quiz_runs: TABLES.quiz_runs.filter(
@@ -122,7 +123,7 @@ describe("Free plan usage from the database", () => {
   it("feeds Free's question count", async () => {
     const free = { entitlements: PLAN_ENTITLEMENTS.free };
     const usage = await getUsage(ME, source);
-    expect(usage).toEqual({ questionsAnswered: 6 });
+    expect(usage).toEqual({ questionsAnswered: 5 });
     expect(canAccess(free, "question:new", usage)).toBe(true);
   });
 });
