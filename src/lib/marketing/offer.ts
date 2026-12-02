@@ -426,6 +426,11 @@ export const GUARANTEE = {
   },
 } as const;
 
+/** Live classes a cohort student may miss and keep the guarantee: two (founder, 2026-12-02: "You
+ *  can't miss more than two"). A class made up at a workshop counts as attended, so the one make-up
+ *  never adds a third. Every screen and rule reads this; nothing else works the number out. */
+export const CLASSES_MAY_MISS = MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended;
+
 export type GuaranteeTrack = "cohort" | "private";
 export type GuaranteePlanId = keyof typeof GUARANTEE.trackOf;
 
