@@ -35,8 +35,14 @@ Verdict for each target, against the closest comparator:
   wording and frame kept, the numbers moved for real (not scaled, shifted or the same relation), and
   the answer set REBUILT: wrong choices come from mistakes worked on the new numbers, not the source's
   choices with values swapped in. It passes only if the CHOICES grader also passes it.
-  It is still a `near-copy` when the numbers barely move, keep the source's relation, or the answer set
-  is the source's pattern with new values. For a skill with a setting or prose (word problems, studies,
+  When is an answer set REBUILT (orchestrator, 2026-12-02)? When every value is computed on the new
+  numbers, the choice order and key letter differ from the source's AND from any sibling variant's (an
+  O comparator of the same source), and the numbers do not keep the source's relation. Reusing the same
+  mistake TYPES does not count against it: CHOICES demands them, and real variants of one stem share
+  their mistakes too. Guard across variants of one stem: key letters and trap positions spread, and
+  numbers far enough apart that a student who memorised one cannot answer another without working it.
+  It is still a `near-copy` when the numbers barely move, keep the source's relation, or the choice
+  order or key letter mirrors the source's or a sibling variant's. For a skill with a setting or prose (word problems, studies,
   Reading and Writing) never use `number-variant`: switching a couple of words fails there.
 
 Write `OUT` as JSON lines, one per target:
