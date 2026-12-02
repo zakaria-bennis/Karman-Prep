@@ -55,7 +55,13 @@ export default function Sheet({
     };
     window.addEventListener("keydown", key);
     const t = window.setTimeout(
-      () => box.current?.querySelector<HTMLElement>("[data-first], button")?.focus(),
+      // the field marked first, else the first button ("[data-first], button" as one selector took
+      // whichever came first on the page, which is always the Close button in the header)
+      () =>
+        (
+          box.current?.querySelector<HTMLElement>("[data-first]") ??
+          box.current?.querySelector<HTMLElement>("button")
+        )?.focus(),
       60
     );
     document.documentElement.style.overflow = "hidden";
