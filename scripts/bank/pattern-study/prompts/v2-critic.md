@@ -61,3 +61,12 @@ batch where several drafts crowd into one kind (three lab settings in seven draf
   flagged both one question at a time).
 - Typed keys: compute every listed decimal to six places before listing it. List the 4-digit truncation
   and the 4-digit rounding only when they differ (108/689 = 0.156749: only .1567 is right).
+
+## Judge tells (circles rounds, 2026-12-01)
+
+- Every given is used in the solution (a named center or point the work never needs reads as made).
+- No impossible choice (an arc longer than the circle, a probability above 1): every wrong value must be one a student could reach.
+- Plain letters in the reals' habit (A, B, C, O, P, Q); not unusual letters picked to look fresh.
+- No added condition whose only job is to make the setup well defined, unless the reals add one.
+- (rational rounds) Do not de-twin by stacking: a second simplification or an extra parameter added to a familiar real skeleton reads as made. Change one thing within the same step count, or drop the item.
+- (rational rounds) Wrong choices come from student errors, not from re-running the setup; numbers need not cancel to a clean result if the reals' do not.
