@@ -70,3 +70,4 @@ batch where several drafts crowd into one kind (three lab settings in seven draf
 - No added condition whose only job is to make the setup well defined, unless the reals add one.
 - (rational rounds) Do not de-twin by stacking: a second simplification or an extra parameter added to a familiar real skeleton reads as made. Change one thing within the same step count, or drop the item.
 - (rational rounds) Wrong choices come from student errors, not from re-running the setup; numbers need not cancel to a clean result if the reals' do not.
+- (studies rounds) No choice copies more than about 60% of its words as one run from any real choice; say stock ideas (random assignment, sample too small, no change needed) in your own sentence shape. Keep choices matched in length and tone: the key must not be the longest or the only hedged one.
