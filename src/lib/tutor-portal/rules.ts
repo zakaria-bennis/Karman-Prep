@@ -2,16 +2,13 @@
 //   slipOf       who is falling behind what the guarantee asks of them
 //   buildBrief   what a tutor reads before a session, built from the student's own work
 //   noteDue      how long is left to send a finished session's status
-import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { CLASSES_MAY_MISS, GUARANTEE } from "@/lib/marketing/offer";
 import type { Slip, Track } from "./types";
 
 const DAY = 86_400_000;
 
 /** No practice for this many days reads as gone quiet. */
 export const QUIET_DAYS = 5;
-
-/** Classes a cohort student may miss and still keep the guarantee. */
-export const CLASSES_TO_SPARE = MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended;
 
 /**
  * Why a student is slipping, the most serious first, or null.
@@ -29,7 +26,7 @@ export function slipOf(
   },
   nowMs: number
 ): Slip {
-  if (s.track === "cohort" && s.absences >= CLASSES_TO_SPARE) return "classes";
+  if (s.track === "cohort" && s.absences >= CLASSES_MAY_MISS) return "classes";
   if (s.homeworkDue >= 2 && (s.homeworkDone / s.homeworkDue) * 100 < GUARANTEE.practicePct)
     return "homework";
   if (!s.lastActive || nowMs - Date.parse(s.lastActive) > QUIET_DAYS * DAY) return "quiet";

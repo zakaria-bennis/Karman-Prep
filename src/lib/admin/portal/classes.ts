@@ -1,25 +1,22 @@
 import "server-only";
 /*
  * Classes (cohorts): seats, students placed by score, attendance from the live classes' Zoom records,
- * and who is at risk on the guarantee (GUARANTEE in offer.ts: 16 of 18 classes, one make-up allowed).
+ * and who is at risk on the guarantee (CLASSES_MAY_MISS in offer.ts).
  */
-import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { adb, fullName, rows } from "./db";
 
-/** Classes a student may miss and keep the guarantee: 18 less 16, plus the one make-up. */
-export const MISSES_ALLOWED =
-  MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended + GUARANTEE.classMakeUpsAllowed;
-
 export type Risk = "fine" | "watch" | "lost" | "unknown";
 
-/** Where a student stands on attendance: lost past the allowance, watch one short of it. */
+/** Where a student stands on attendance: lost past what they may miss (CLASSES_MAY_MISS), watch
+ *  once they have missed all of it. */
 export function attendanceRisk(missed: number | null): Risk {
   if (missed === null) return "unknown";
-  if (missed > MISSES_ALLOWED) return "lost";
-  if (missed >= MISSES_ALLOWED) return "watch";
+  if (missed > CLASSES_MAY_MISS) return "lost";
+  if (missed >= CLASSES_MAY_MISS) return "watch";
   return "fine";
 }
 
