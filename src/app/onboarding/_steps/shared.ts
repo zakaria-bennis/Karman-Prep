@@ -1,5 +1,13 @@
 export type Role = "student" | "parent";
 
+/** Where the goal wheel opens. With a score, a little above it. With none ("No SAT yet") the lowest
+ *  score on the wheel is 400, and 150 above that is no one's goal: the wheel opens in the middle of
+ *  the scale, where the score wheel opens too. */
+export const GOAL_STEP_UP = 150;
+export const GOAL_START_NO_SCORE = 1200;
+export const goalStart = (score: number | null): number =>
+  score === null ? GOAL_START_NO_SCORE : Math.min(1600, score + GOAL_STEP_UP);
+
 /** Every word of the plan-finder (/onboarding). Short and plain; no dashes. Each question is one a test
  *  prep company needs answered to place a student (founder, 2026-11-14), and each feeds the plan
  *  (lib/onboarding/recommend-plan.ts). */

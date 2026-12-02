@@ -5,6 +5,16 @@
 import styles from "./quiz-shell.module.css";
 import { ChevronIcon } from "./icons";
 
+/** Is the question in front of the student the run's last? An endless run hands the shell one
+ *  question more than it has answered, so by the count every question is "the last": there it is the
+ *  last only once every heart is gone (walk, 2026-12-01: the button said Finish after each answer
+ *  and then went on to the next question). */
+export const isLastQuestion = (
+  index: number,
+  total: number,
+  endless?: { hearts: number; lost: number }
+): boolean => (endless ? endless.lost >= endless.hearts : index + 1 >= total);
+
 export function PrimaryAction({
   checking,
   grading,
