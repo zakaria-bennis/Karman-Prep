@@ -7,7 +7,7 @@
  * (is_live false), and nothing here ever turns one on. The founder turns them on in the admin tools.
  *
  *   # dry run (the default): builds every row, checks it, writes a report, writes nothing to the bank
- *   npx tsx scripts/generator/load-v2.ts --target production --dir <work>/v2 --batch v2-2026-12-02
+ *   npx tsx scripts/generator/load-v2.ts --target production --dir <work>/v2 --batch v2-2026-12-02 [--skills a,b]
  *   # apply: needs the sha256 the dry run printed, so it writes exactly what the dry run showed
  *   npx tsx scripts/generator/load-v2.ts --target production --dir <work>/v2 --batch v2-2026-12-02 --apply <sha>
  *   # undo a batch (dry run unless --apply-remove)
@@ -261,7 +261,11 @@ async function main() {
   if (!dir || !batch) throw new Error("--dir and --batch are required");
   // 1. Kept items, with their three verdicts
   const plan: { skill: string; q: StorableQuestion; table: Item["figure_table_data"] }[] = [];
-  for (const skill of skillsIn(dir)) {
+  // --skills a,b: only these skill folders (two sessions share one work folder; each loads its own)
+  const only = arg("skills")
+    ?.split(",")
+    .map((x) => x.trim());
+  for (const skill of skillsIn(dir).filter((d) => !only || only.includes(d))) {
     const grades = rd(join(dir, skill, "grades", "grades.jsonl")) as Grade[];
     for (const g of grades.filter((x) => x.kept)) {
       const it = (rd(join(dir, skill, g.file)) as Item[]).find((x) => x.slot === g.slot);
