@@ -121,8 +121,18 @@ describe("a student's plan", () => {
     }
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
-    // A private package is one payment, and a parent may make it.
-    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+  });
+
+  it("never sells a private package to a parent's own account: the free call opens instead", async () => {
+    db.me = { id: "u1", role: "parent" };
+    for (const plan of ["private-10", "private-20"])
+      expect(await startCheckout("user_1", { plan })).toMatchObject({
+        ok: false,
+        status: 409,
+        redirect: `/call?plan=${plan}`,
+      });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
   it("is paid on our own payment page, not Stripe's", async () => {
@@ -142,9 +152,9 @@ describe("a student's plan", () => {
     });
   });
 
-  it("pays a private package on our own page too, for a student or a parent", async () => {
-    for (const role of ["student", "parent"]) {
-      db.me = { id: "u1", role };
+  it("pays a private package on our own page too, for a student or a brand-new account", async () => {
+    for (const role of ["student", null]) {
+      db.me = role ? { id: "u1", role } : null;
       for (const plan of ["private-10", "private-20"])
         expect(await startCheckout("user_1", { plan })).toEqual({
           ok: true,

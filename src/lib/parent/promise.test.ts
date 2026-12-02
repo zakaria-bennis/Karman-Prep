@@ -94,10 +94,23 @@ describe("promiseStatus", () => {
     expect(s.missing[0]).toBe("Practice at 50%, 90% needed");
   });
 
-  it("asks for the start score when it is missing", () => {
-    const s = promiseStatus({ ...base, baseline: false });
+  it("asks for the start score when it is missing once classes have begun", () => {
+    const s = promiseStatus({
+      ...base,
+      baseline: false,
+      firstAt: new Date(NOW - DAY).toISOString(),
+    });
     expect(req(s, "baseline").state).toBe("warn");
     expect(s.state).toBe("attention");
+  });
+
+  it("does not alarm a family that has just paid: the start score is due before the first class", () => {
+    for (const firstAt of [null, new Date(NOW + 30 * DAY).toISOString()]) {
+      const s = promiseStatus({ ...base, baseline: false, firstAt });
+      expect(req(s, "baseline")).toMatchObject({ state: "later", value: "Not yet" });
+      expect(s.state).toBe("starting");
+      expect(s.missing).toEqual([]);
+    }
   });
 
   it("lets a cohort take one test late but not a private student", () => {

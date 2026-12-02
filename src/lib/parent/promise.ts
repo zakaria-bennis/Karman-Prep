@@ -67,9 +67,11 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   const cohort = input.plan === "cohort";
   const reqs: Requirement[] = [];
 
-  // the starting score
+  // the starting score: asked for before the first class or session (the guarantee's own words), so
+  // a family that has just paid is not told something is wrong while there is still time
+  const started = Boolean(input.firstAt && Date.parse(input.firstAt) <= input.now);
   reqs.push(
-    input.baseline === null
+    input.baseline === null || (!input.baseline && !started)
       ? { key: "baseline", name: "Start score", value: "Not yet", state: "later", say: "" }
       : input.baseline
         ? { key: "baseline", name: "Start score", value: "In", state: "met", say: "" }
@@ -162,7 +164,6 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
 
   const lost = reqs.some((r) => r.state === "missed");
   const warned = reqs.some((r) => r.state === "warn");
-  const started = Boolean(input.firstAt && Date.parse(input.firstAt) <= input.now);
   const order: ReqState[] = ["missed", "warn"];
   const missing = order.flatMap((s) =>
     reqs.filter((r) => r.state === s && r.say).map((r) => r.say)

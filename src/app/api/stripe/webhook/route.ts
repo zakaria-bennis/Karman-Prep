@@ -155,7 +155,10 @@ export const POST = withWebhookInstrumentation(
           if (session.metadata?.reservationId) {
             const outcome = await settleReservation(session, bank);
             console.log(`[webhook] reservation ${session.metadata.reservationId}: ${outcome}`);
-            if (outcome === "paid" && session.metadata.term === "installments") {
+            // "already" too: the payment page marks the seat paid the moment the card goes through,
+            // usually before this message arrives, and the schedule is made only here. Making it
+            // twice is safe (one schedule per checkout, installment-schedule.ts).
+            if (outcome !== "missing" && session.metadata.term === "installments") {
               const scheduleId = await scheduleCohortInstallments(session);
               console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
             }

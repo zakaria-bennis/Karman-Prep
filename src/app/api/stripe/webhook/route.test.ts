@@ -9,6 +9,8 @@ const m = vi.hoisted(() => ({
   welcome: vi.fn(),
   grant: vi.fn(),
   hours: vi.fn(),
+  settle: vi.fn(),
+  schedule: vi.fn(async () => "sub_sched_fixture"),
   billing: {
     alertCheckoutSale: vi.fn(),
     onBankPaymentFailed: vi.fn(),
@@ -29,6 +31,13 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
+vi.mock("@/lib/reserve/service", () => ({
+  settleReservation: m.settle,
+  reservationExpired: vi.fn(),
+}));
+vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
+  scheduleCohortInstallments: m.schedule,
+}));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
@@ -295,4 +304,32 @@ it("applies the refund rule after the refund is recorded", async () => {
   setEvent("charge.refunded");
   expect((await POST(request())).status).toBe(200);
   expect(m.billing.onRefund).toHaveBeenCalledTimes(1);
+});
+
+// A reserved seat paid with the deposit. The payment page marks the seat paid the moment the card
+// goes through, usually before Stripe's message arrives; the three payments are scheduled only here.
+const depositSeat = () =>
+  session({
+    metadata: { reservationId: "r1", planId: "cohort", term: "installments", programId: "p" },
+  });
+it.each(["paid", "already"])(
+  "schedules a deposit seat's installments when the reservation is %s",
+  async (outcome) => {
+    m.settle.mockResolvedValue(outcome);
+    setEvent("checkout.session.completed", depositSeat());
+    expect((await POST(request())).status).toBe(200);
+    expect(m.schedule).toHaveBeenCalledTimes(1);
+  }
+);
+it("schedules nothing for a reservation it cannot find, or for a seat paid in full", async () => {
+  m.settle.mockResolvedValue("missing");
+  setEvent("checkout.session.completed", depositSeat());
+  await POST(request());
+  m.settle.mockResolvedValue("already");
+  setEvent(
+    "checkout.session.completed",
+    session({ metadata: { reservationId: "r1", planId: "cohort", term: "full" } })
+  );
+  await POST(request());
+  expect(m.schedule).not.toHaveBeenCalled();
 });

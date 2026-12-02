@@ -285,7 +285,7 @@ export async function settleReservation(
       ],
       r.parent_email
     );
-    await welcomeFamily(r);
+    await welcomeFamily(r, paid);
   });
   return "paid";
 }

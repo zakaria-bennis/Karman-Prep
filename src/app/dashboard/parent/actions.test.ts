@@ -150,6 +150,40 @@ describe("openBillingAction", () => {
   });
 });
 
+describe("openBillingAction for a Cohort seat (the plan has no subscription row)", () => {
+  /** No subscription; the student's seat was reserved by `buyer`. */
+  const seatOnly = (buyer: string) =>
+    from.mockImplementation((table: string) => {
+      const rows =
+        table === "seat_reservations"
+          ? [{ stripe_customer_id: "cus_seat", details: { buyer } }]
+          : [];
+      const q: Record<string, unknown> = {
+        then: (done: (r: { data: unknown[] }) => unknown) => done({ data: rows }),
+      };
+      for (const step of ["select", "eq", "in", "order", "limit"]) q[step] = () => q;
+      return q;
+    });
+
+  it("opens billing for the parent who reserved the seat, after the student connected", async () => {
+    seatOnly("c1");
+    customerPortalUrl.mockResolvedValue("https://billing.stripe.test/seat");
+    const r = await actions.openBillingAction(LINKED);
+    expect(r).toEqual({
+      ok: true,
+      text: "Opening Stripe",
+      url: "https://billing.stripe.test/seat",
+    });
+    expect(customerPortalUrl).toHaveBeenCalledWith("cus_seat", `/dashboard/parent?child=${LINKED}`);
+  });
+
+  it("refuses a connected parent who did not reserve it", async () => {
+    seatOnly("someone-else");
+    expect((await actions.openBillingAction(LINKED)).ok).toBe(false);
+    expect(customerPortalUrl).not.toHaveBeenCalled();
+  });
+});
+
 describe("linkWithCodeAction", () => {
   it("refuses an admin account", async () => {
     ctx.isAdmin = true;
