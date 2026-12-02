@@ -126,8 +126,15 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
     if (!v || v === "ungraded") problems.push("a verdict is missing");
   if (g.choices && g.choices.verdict !== "pass")
     problems.push("the choices grader did not pass it");
-  if (g.similarity.verdict === "number-variant" && (!g.variant_family || !g.choices))
-    problems.push("a number variant needs its family and a choices verdict");
+  if (g.similarity.verdict === "number-variant" && !g.choices)
+    problems.push("a number variant needs a choices verdict");
+  // every row built on a real stem carries its family (number variants and setting-skill variants
+  // alike, orchestrator 2026-12-02), so the player keeps siblings apart and the cap can count them;
+  // only a row the similarity grader called "new" goes without
+  const family =
+    it.source && g.similarity.verdict !== "new" ? (g.variant_family ?? `vf:${it.source}`) : null;
+  if (family && family !== `vf:${it.source}`)
+    problems.push(`its family ${family} does not match its source`);
   const mc = it.answer_format === "multiple_choice";
   if (mc && (it.choices.length !== 4 || !it.choices.some((c) => c.letter === it.correct_answer)))
     problems.push("multiple choice needs four choices and a key among them");
@@ -155,7 +162,7 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
     checks: {
       batch,
       source_id: it.source ?? null,
-      variant_family: g.variant_family ?? null,
+      variant_family: family,
       graders: {
         similarity: g.similarity,
         identifiability: g.identifiability.verdict,
@@ -223,18 +230,37 @@ async function removeIds(db: SupabaseClient, list: string[], label: string) {
   );
 }
 
+type Checks = {
+  variant_family?: string | null;
+  graders?: { similarity?: { verdict?: string } };
+};
+/** Cap key: number variants count per family per level; any other variant counts per family. */
+const capKey = (fam: string, verdict: string | undefined, level: number) =>
+  verdict === "number-variant" ? `nv|${fam}|${level}` : `v|${fam}`;
+
 /** Backfill variant_family = vf:<checks.source_id> on hidden generated v2 rows of the given skills that
  *  were loaded before the field existed. Dry run, then --apply-backfill <sha>; backup first; reads back. */
 async function backfillFamily(db: SupabaseClient, skills: string[], label: string) {
   const rows: { id: string; generator: Record<string, unknown> }[] = [];
   // the hidden generated set is small; JSON filters on the whole table time out, so filter here
-  const { data, error } = await db
-    .from("quiz_questions")
-    .select("id, generator")
-    .eq("origin", "generated")
-    .eq("is_live", false);
-  if (error) throw new Error(error.message);
-  for (const r of data ?? []) {
+  // every v2 row is loaded as needs_review; that filter keeps the read small (the bare origin and
+  // is_live filter times out over the older generated rows). Page through: one select returns at
+  // most 1,000 rows
+  const data: { id: string; generator: unknown }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await db
+      .from("quiz_questions")
+      .select("id, generator")
+      .eq("origin", "generated")
+      .eq("is_live", false)
+      .eq("import_status", "needs_review")
+      .order("id")
+      .range(from, from + 999);
+    if (page.error) throw new Error(page.error.message);
+    data.push(...(page.data ?? []));
+    if ((page.data ?? []).length < 1000) break;
+  }
+  for (const r of data) {
     const g = r.generator as {
       kind?: string;
       skill72?: string;
@@ -372,8 +398,9 @@ async function main() {
   const skipped = plan.filter((p) => stored.has(p.q.stableId)).map((p) => p.q.stableId);
   for (let i = plan.length - 1; i >= 0; i--) if (stored.has(plan[i].q.stableId)) plan.splice(i, 1);
   if (!plan.length) return console.log(`nothing new to load (${skipped.length} already stored)`);
-  // Cross-batch cap (orchestrator, 2026-12-02): at most 3 number variants of one real stem per level,
-  // counting rows already stored (any batch, either session) plus this batch.
+  // Cross-batch cap (orchestrator, 2026-12-02), counting rows already stored (any batch, either
+  // session) plus this batch: at most 3 number variants of one real stem per level (pure math), and
+  // at most 2 other rows of one real stem at any level (setting skills' variants).
   const famOf = (p: (typeof plan)[number]) =>
     (p.q.checks as { variant_family?: string | null }).variant_family ?? null;
   const fams = [...new Set(plan.map(famOf).filter((f): f is string => !!f))];
@@ -386,21 +413,25 @@ async function main() {
       .in("generator->checks->>variant_family", fams.slice(i, i + 50));
     if (error) throw new Error(`cap check: ${error.message}`);
     for (const r of data ?? []) {
-      const f = (r.generator as { checks?: { variant_family?: string } }).checks?.variant_family;
-      const k = `${f}|${r.difficulty_level}`;
+      const c = (r.generator as { checks?: Checks }).checks;
+      const k = capKey(
+        c?.variant_family ?? "",
+        c?.graders?.similarity?.verdict,
+        r.difficulty_level
+      );
       famCount.set(k, (famCount.get(k) ?? 0) + 1);
     }
   }
   for (const p of plan) {
     const f = famOf(p);
     if (!f) continue;
-    const k = `${f}|${p.q.difficulty}`;
+    const k = capKey(f, (p.q.checks as Checks).graders?.similarity?.verdict, p.q.difficulty);
     famCount.set(k, (famCount.get(k) ?? 0) + 1);
   }
-  const over = [...famCount].filter(([, n]) => n > 3);
+  const over = [...famCount].filter(([k, n]) => n > (k.startsWith("nv|") ? 3 : 2));
   if (over.length)
     throw new Error(
-      `refusing: more than 3 number variants of one stem at one level: ${over.map(([k, n]) => `${k} (${n})`).join(", ")}`
+      `refusing: over the cap (3 number variants of one stem per level, 2 other variants of one stem): ${over.map(([k, n]) => `${k} (${n})`).join(", ")}`
     );
   const seenFp = new Set<string>();
   for (const p of plan) {

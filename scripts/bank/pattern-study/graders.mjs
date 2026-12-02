@@ -294,8 +294,10 @@ if (cmd === "sim-prep") {
       identifiability,
       difficulty,
       choices,
-      // the player keeps a variant out of any set holding its source or a sibling variant
-      variant_family: numberVariant ? `vf:${q.source}` : null,
+      // the player keeps a variant out of any set holding its source or a sibling variant; setting
+      // skills' "variant" rows carry it too (orchestrator, 2026-12-02); only "new" rows go without
+      variant_family:
+        q.source && (numberVariant || similarity.verdict === "variant") ? `vf:${q.source}` : null,
       // kept only when all three PASS (founder: "If it's able to pass all three"); an unmeasured or
       // ungraded item waits (pending), it is not kept
       kept: stopped.length === 0 && allPass,
@@ -322,7 +324,7 @@ if (cmd === "sim-prep") {
     });
     b.n++;
     if (o.kept) b.kept++;
-    if (o.kept && o.variant_family) b.number_variant++;
+    if (o.kept && o.similarity.verdict === "number-variant") b.number_variant++;
     if (o.stopped_by.includes("choices")) b.choices++;
     if (o.pending) b.pending = (b.pending || 0) + 1;
     if (o.stopped_by.some((s) => s.startsWith("similarity"))) b.sim++;
