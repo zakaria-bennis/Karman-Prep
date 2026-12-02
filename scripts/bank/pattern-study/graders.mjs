@@ -227,10 +227,21 @@ if (cmd === "sim-prep") {
     // graded at its current label; an item relabeled to the level the leveler read keeps a note of the
     // original target
     const target = q.difficulty_level;
+    const srcLv =
+      pureMath && !q.change && q.gate && q.gate.source_leveler != null
+        ? q.gate.source_leveler
+        : null;
     const difficulty = {
-      verdict: lv == null ? "ungraded" : Math.abs(lv - target) <= 1 ? "pass" : "stopped",
+      verdict:
+        lv == null
+          ? "ungraded"
+          : Math.abs(lv - target) <= 1 || (srcLv != null && Math.abs(lv - srcLv) <= 1)
+            ? "pass"
+            : "stopped",
       intended: target,
       leveler: lv,
+      // pure-math number variants only: the leveler's blind read of the real source in the same run
+      source_leveler: srcLv,
       relabeled_from: q.level_note ? Number((q.level_note.match(/target (\d)/) || [])[1]) : null,
     };
     // CHOICES (pure math only): every wrong choice a named plausible mistake, one a trap for the
