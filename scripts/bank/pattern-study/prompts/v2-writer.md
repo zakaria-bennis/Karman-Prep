@@ -93,3 +93,22 @@ A reader compared 10 of our questions that a blind judge caught with 10 real one
 - (rational rounds) Wrong choices come from student errors, not from re-running the setup; numbers need not cancel to a clean result if the reals' do not.
 - (studies rounds) No choice copies more than about 60% of its words as one run from any real choice; say stock ideas (random assignment, sample too small, no change needed) in your own sentence shape. Keep choices matched in length and tone: the key must not be the longest or the only hedged one.
 - (studies rounds, measured 2026-12-01, new-design items caught 6/6) Match the reals' density: stems of about 90 to 130 words (reals 76 to 160, mean about 105; ours ran 61 to 97), with the concrete procedure real items give: how the subjects were chosen and from where, what was measured and how, over what period, and the finding stated with the measured quantity named. Choices about 12 to 15 words each (reals 13.6). Wrong choices are tempting design features named in the stem (the length of the period, the sample size, unequal group counts, where the subjects came from), never throwaways (an outcome detail, a question not asked). Use the reals' stock asks ("an appropriate conclusion", "prevents the results from being generalized", "largest population to which the results can be generalized"), not "best supported".
+
+## Structure change (rule a, orchestrator 2026-12-02)
+
+A slot may carry `"change"`: one structural change you must make against its source. A near-copy (same
+frame, same ask, new numbers) is now stopped everywhere, so the change is the point of the slot:
+
+- `ask`: a different ask from the same situation (the source gives A and asks B; you give A and ask C,
+  or give B and ask A);
+- `data_form`: the same idea given in a different form (sentence, equation, list, unit-circle point,
+  fraction of a turn, table);
+- `order`: the same steps in a different order (convert first, then combine; or combine, then convert);
+- `inverse`: the inverse question (from the answer back to the given);
+- `format`: multiple choice becomes typed, or typed becomes multiple choice, with the ask reworded to fit.
+
+Make that ONE change, honestly, and keep everything else at the source's level and register. Never
+stack (two changes at once, or an extra step bolted on to look different). The result must not be the
+frame of ANY real item in LEVEL_REALS either: if the change lands on another real's frame and ask, pick
+the other change type allowed by the slot's `alt`, or say so in `changed` and write the closest honest
+version. Add `"change_made": "<which type, in one sentence>"` to each output line.

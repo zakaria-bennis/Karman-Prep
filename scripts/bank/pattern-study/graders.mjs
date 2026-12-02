@@ -163,7 +163,13 @@ if (cmd === "sim-prep") {
     const sv = simV.get(q.slot);
     const similarity = !sv
       ? { verdict: "ungraded" }
-      : { verdict: sv.verdict, closest: sv.closest, closest_id: sv.closest_id, why: sv.why };
+      : {
+          verdict: sv.verdict,
+          closest: sv.closest,
+          closest_id: sv.closest_id,
+          same: sv.same || [],
+          why: sv.why,
+        };
     // --no-judge: the recognition check found the skill's reals memorable, so judge rounds measured
     // memory, not writing; only student-eye counts for this skill.
     const j = rest.includes("--no-judge") ? [] : judged.get(q.slot) || [];
@@ -223,6 +229,18 @@ if (cmd === "sim-prep") {
           difficulty.verdict === "pass"
         ),
       stopped_by: stopped,
+      // Second tier (orchestrator, 2026-12-02): a near-copy of its own source whose answer set is
+      // different, passing identifiability and difficulty, is stored as "number variant of <source>".
+      // Never counted as kept; usable only if the founder allows it, and then never served in a set
+      // with its source or another variant of it.
+      variant_tier:
+        similarity.verdict === "near-copy" &&
+        similarity.closest === "S" &&
+        !(sv?.same || []).includes("answers") &&
+        identifiability.verdict === "pass" &&
+        difficulty.verdict === "pass"
+          ? `number variant of ${q.source}`
+          : null,
     });
   }
   mkdirSync(g, { recursive: true });
@@ -242,6 +260,7 @@ if (cmd === "sim-prep") {
     });
     b.n++;
     if (o.kept) b.kept++;
+    if (o.variant_tier) b.variant_tier = (b.variant_tier || 0) + 1;
     if (o.pending) b.pending = (b.pending || 0) + 1;
     if (o.stopped_by.some((s) => s.startsWith("similarity"))) b.sim++;
     if (o.stopped_by.includes("identifiability")) b.ident++;
