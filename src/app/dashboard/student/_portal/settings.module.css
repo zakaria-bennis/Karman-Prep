@@ -6,7 +6,8 @@
  * through the page: .settings .soft.)
  */
 .settings {
-  --soft: color-mix(in srgb, var(--ink) 70%, transparent);
+  /* 84%: at 70% the field names measured 3.2 to 3.8:1 on the glass over a bright sky (2026-12-02) */
+  --soft: color-mix(in srgb, var(--ink) 84%, transparent);
   --line: color-mix(in srgb, var(--ink) 12%, transparent);
   --tray: color-mix(in srgb, var(--ink) 9%, transparent);
   --row: 56px;
@@ -178,7 +179,8 @@
 .settings .group h2 {
   margin: 0;
   padding: 12px 0 4px;
-  color: var(--soft);
+  /* a little stronger than --soft: at 13 px it measured 3.1:1 on the glass over a bright sky (2026-12-02) */
+  color: color-mix(in srgb, var(--ink) 92%, transparent);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.3;

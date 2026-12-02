@@ -457,6 +457,14 @@
   font-weight: 500;
 }
 
+/* on a phone the sentence that says what an empty area is for is read, not glanced at: 15 px
+   (phone-first rule; measured at 13 px on 2026-12-02) */
+@media (max-width: 699px) {
+  .none p {
+    font-size: 15px;
+  }
+}
+
 /* ---- the main button and its quiet partner ----
    The class is doubled on purpose: the student shell resets every button inside it
    (`.shell button`), and a single class would lose to that reset. */
