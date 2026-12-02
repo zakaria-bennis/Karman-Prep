@@ -28,14 +28,17 @@ describe("markRefusals", () => {
     };
     expect(markRefusals(row(setting))).toEqual([]);
   });
-  it("lets a row graded new go without a family, never without a source", () => {
+  it("lets a row graded new go without a source or a family", () => {
     const fresh = {
       source_id: "abc",
       variant_family: null,
       graders: { ...pass, similarity: { verdict: "new" } },
     };
     expect(markRefusals(row(fresh))).toEqual([]);
-    expect(markRefusals(row({ ...fresh, source_id: null }))).toContain("no source_id");
+    expect(markRefusals(row({ ...fresh, source_id: null }))).toEqual([]);
+    expect(markRefusals(row({ ...ok, source_id: null }))).toContain(
+      "no source_id and not graded new"
+    );
   });
   it("refuses anything short of all passes", () => {
     expect(markRefusals(row(ok, "original"))).toContain("not origin generated");

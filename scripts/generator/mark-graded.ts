@@ -7,9 +7,9 @@
  * the graders is marked 'graded' like any other.
  *
  * A row is refused (left unmarked and held) when it is not origin generated, when any stored grader
- * verdict is not a pass, when it has no source_id, or when it has no variant_family and its similarity
- * verdict is not "new". Dry run by default; --apply-mark <sha> of the dry run writes exactly that plan,
- * after a backup, and reads every row back.
+ * verdict is not a pass, or when it has no source_id or no variant_family and its similarity verdict
+ * is not "new" (a new design honestly has no source; orchestrator, 2026-12-02). Dry run by default;
+ * --apply-mark <sha> of the dry run writes exactly that plan, after a backup, and reads every row back.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -74,7 +74,7 @@ export function markRefusals(r: StoredRow): string[] {
   if (g.choices !== undefined && g.choices !== "pass") why.push(`choices ${g.choices}`);
   if (sim === "number-variant" && g.choices === undefined)
     why.push("number variant without a choices verdict");
-  if (!c.source_id) why.push("no source_id");
+  if (!c.source_id && sim !== "new") why.push("no source_id and not graded new");
   if (!c.variant_family && sim !== "new") why.push("no variant_family and not graded new");
   if (c.variant_family && c.source_id && c.variant_family !== `vf:${c.source_id}`)
     why.push("variant_family does not match source_id");
