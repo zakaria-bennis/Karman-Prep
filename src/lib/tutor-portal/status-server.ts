@@ -52,6 +52,8 @@ export interface StatusDraft extends Status {
   others: Pick[];
   /** Homework already overdue, which leaves room for fewer new sets. */
   overdue: number;
+  /** Homework set and not yet done. */
+  open: number;
   autoHomework: boolean;
   /** The kept transcript or notes, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
@@ -184,6 +186,7 @@ export async function buildStatusDraft(
     picks,
     others: candidates.filter((c) => !picks.includes(c)),
     overdue,
+    open: openHomework.length,
     autoHomework: view.autoHomework,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
     zoom: !!mine?.zoom_connected_at,
@@ -259,23 +262,34 @@ export async function sendStatus(
   const d = db();
   const { data: state } = await d
     .from("bookings")
-    .select("recap_email_sent, session_id, status")
+    .select("recap_email_sent, session_id, status, tutor_id")
     .eq("id", bookingId)
     .maybeSingle();
   const st = state as {
     recap_email_sent: boolean | null;
     session_id: string | null;
     status: string | null;
+    tutor_id: string | null;
   } | null;
   if (st?.recap_email_sent) return { ok: false, error: "This session's status already went out." };
   // a status makes the session payable: only for one that took place and has its pay record
   if (st?.status === "cancelled" || st?.status === "no_show")
     return { ok: false, error: "This session didn't take place, so it has no status." };
-  if (!st?.session_id)
-    return {
-      ok: false,
-      error: "This session has no pay record yet, so its status can't go out. Tell Karman.",
-    };
+  if (!st) return { ok: false, error: "That session wasn't found." };
+  // booking a Private session makes no pay record, so the first status makes it
+  if (!st.session_id) {
+    const made = crypto.randomUUID();
+    const { error: payError } = await d.from("sessions").insert({
+      id: made,
+      tutor_id: st.tutor_id ?? caller.userId,
+      scheduled_start: booking.start,
+      scheduled_end: booking.end,
+      status: "completed",
+    });
+    if (payError) return { ok: false, error: "This session's pay record wasn't made. Try again." };
+    await d.from("bookings").update({ session_id: made }).eq("id", bookingId);
+    st.session_id = made;
+  }
   const now = new Date().toISOString();
   const [parents, rate] = await Promise.all([
     parentsOf(booking.studentId),
