@@ -1,12 +1,25 @@
 // S2 and P4: a payout request checks its method, claims only sessions still pending (a second
-// request at the same moment moves no money), and gives Stripe an idempotency key.
+// request at the same moment moves no money), and gives Stripe an idempotency key. It pays only
+// what the admin approved (src/lib/tutor-pay/rules.ts).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   claimed: 2,
   updates: [] as { table: string; row: Record<string, unknown>; eqs: [string, unknown][] }[],
+  sessions: [] as Record<string, unknown>[],
+  needsApproval: true,
 }));
+/** A session whose status went out and whose pay the admin approved. */
+const approved = (id: string) => ({
+  id,
+  payout_amount: 50,
+  tutor_hours: 1,
+  payout_status: "pending",
+  pay_approved_at: "2026-12-01T09:00:00Z" as string | null,
+  pay_held_at: null as string | null,
+});
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => db.needsApproval }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "tutor_clerk" }) }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "x@y.z",
@@ -36,10 +49,7 @@ vi.mock("@/lib/supabase/server", () => ({
       });
       chain.then = (ok: (v: unknown) => unknown) =>
         Promise.resolve({
-          data: [
-            { id: "s1", payout_amount: 50, tutor_hours: 1 },
-            { id: "s2", payout_amount: 50, tutor_hours: 1 },
-          ],
+          data: db.sessions,
         }).then(ok);
       chain.insert = () => ({
         select: () => ({ single: async () => ({ data: { id: "req-1" }, error: null }) }),
@@ -48,7 +58,8 @@ vi.mock("@/lib/supabase/server", () => ({
         const u = { table, row, eqs: [] as [string, unknown][] };
         db.updates.push(u);
         const c: Record<string, unknown> = {};
-        c.in = () => c;
+        c.in = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
+        c.is = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.eq = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.select = async () => ({
           data: Array.from({ length: db.claimed }, (_, i) => ({ id: `s${i + 1}` })),
@@ -66,10 +77,43 @@ import { actionRequestPayout } from "./payout-actions";
 beforeEach(() => {
   db.claimed = 2;
   db.updates = [];
+  db.sessions = [approved("s1"), approved("s2")];
+  db.needsApproval = true;
   vi.clearAllMocks();
 });
 
 describe("actionRequestPayout", () => {
+  it("pays out only what the admin approved, never pay that waits or is on hold", async () => {
+    db.sessions = [
+      approved("s1"),
+      { ...approved("s2"), pay_approved_at: null },
+      { ...approved("s3"), pay_held_at: "2026-12-01T10:00:00Z" },
+    ];
+    db.claimed = 1;
+    const r = await actionRequestPayout("standard");
+    expect(r.gross_amount).toBe(50);
+    const claim = db.updates.find((u) => u.row.payout_status === "requested")!;
+    expect(claim.eqs).toContainEqual(["id", ["s1"]]);
+    expect(claim.eqs).toContainEqual(["pay_held_at", null]);
+  });
+
+  it("with approval switched off by the admin, pays what waits but never what is on hold", async () => {
+    db.needsApproval = false;
+    db.sessions = [
+      { ...approved("s1"), pay_approved_at: null },
+      { ...approved("s2"), pay_held_at: "2026-12-01T10:00:00Z" },
+    ];
+    db.claimed = 1;
+    const r = await actionRequestPayout("standard");
+    expect(r.gross_amount).toBe(50);
+  });
+
+  it("has nothing to pay when nothing is approved", async () => {
+    db.sessions = [{ ...approved("s1"), pay_approved_at: null }];
+    await expect(actionRequestPayout("standard")).rejects.toThrow();
+    expect(stripe.transferToConnectedAccount).not.toHaveBeenCalled();
+  });
+
   it("refuses a method that isn't instant or standard before anything else", async () => {
     await expect(actionRequestPayout("ach" as never)).rejects.toThrow("bad_method");
     expect(db.updates).toHaveLength(0);

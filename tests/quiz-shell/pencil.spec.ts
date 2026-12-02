@@ -175,8 +175,8 @@ test.describe("on every browser", () => {
   test("five pen colours; the choice carries to the next question", async ({ page }) => {
     await open(page, "set=end&q=math");
     await page.getByRole("button", { name: "Pencil" }).click();
-    await page.getByRole("button", { name: /^Pen colour/ }).click();
-    const swatches = page.getByRole("radio", { name: /^Colour \d$/ });
+    // the five inks are in the tray itself: a colour is one press
+    const swatches = page.getByRole("radiogroup", { name: "Pen color" }).getByRole("radio");
     await expect(swatches).toHaveCount(5);
     await swatches.nth(3).click();
     const stem = await stemBox(page);

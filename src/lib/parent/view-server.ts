@@ -6,14 +6,14 @@ import "server-only";
  * the Mistake Log, every answer and every question are left out before anything reaches the page.
  * Callers have checked the parent's link to the child (requireChild).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { holdsCohortCached } from "@/lib/checkout/cohort-now";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
 import { tutorOf } from "@/lib/chat/extras";
-import { isPlaceholderCustomer, mayCreateTestCustomer } from "@/lib/billing-portal/stripe";
+import { billingSource } from "./billing";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
@@ -71,9 +71,19 @@ export async function loadParentView(
       ? quiet(loadDailyReport(me, child, want.day ?? null, now), null, "daily report")
       : null,
   ]);
+  // which children are on the Cohort now: they are not offered Private hours. The same check checkout
+  // refuses with (cohort-now.ts), kept a minute per child; unsure means no offer, as checkout would
+  const cohorts = await Promise.all(
+    ctx.children.map((c) => holdsCohortCached(c.clerkId).catch(() => true))
+  );
   return {
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },
-    children: ctx.children.map((c) => ({ id: c.id, firstName: c.firstName, name: c.name })),
+    children: ctx.children.map((c, i) => ({
+      id: c.id,
+      firstName: c.firstName,
+      name: c.name,
+      cohort: cohorts[i] ?? false,
+    })),
     child: childView,
     seats: seats.map((s) => ({
       name: s.studentFirstName,
@@ -175,7 +185,7 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
   const history = [...s.exams].sort((a, b) => a.day - b.day).map((e) => ({ score: e.score }));
 
   const billing = await quiet(
-    billingOf(db, child, planId),
+    billingOf(db, child, planId, ctx.viewer),
     { status: null, canManage: false, payments: [] },
     "billing"
   );
@@ -339,19 +349,17 @@ const PLAN_LABEL: Record<string, string> = {
   invoice: "Plan",
 };
 
-/** The plan's state and the family's payments with their receipts, read live from Stripe. */
-async function billingOf(db: Db, child: Child, planId: PlanId): Promise<ChildView["billing"]> {
-  const { data: subs } = await (db as unknown as SupabaseClient)
-    .from("subscriptions")
-    .select("status, stripe_customer_id")
-    .eq("user_id", child.clerkId)
-    .order("created_at", { ascending: false });
-  const rows = (subs ?? []) as { status: string | null; stripe_customer_id: string | null }[];
-  const customerId = rows.find((r) => r.stripe_customer_id)?.stripe_customer_id ?? null;
-  const status = rows[0]?.status ?? null;
-  const canManage = !!customerId && (!isPlaceholderCustomer(customerId) || mayCreateTestCustomer());
+/** The plan's state and, for the parent who paid and nobody else, the payments with their receipts,
+ *  read live from Stripe (src/lib/parent/billing.ts). */
+async function billingOf(
+  db: Db,
+  child: Child,
+  planId: PlanId,
+  viewer: ParentContext["viewer"]
+): Promise<ChildView["billing"]> {
+  const { status, customerId, placeholder, payer } = await billingSource(db, child.clerkId, viewer);
   let payments: Payment[] = [];
-  if (customerId && !isPlaceholderCustomer(customerId) && process.env.STRIPE_SECRET_KEY) {
+  if (payer && customerId && !placeholder && process.env.STRIPE_SECRET_KEY) {
     const { stripe } = await import("@/lib/integrations/stripe/client");
     const list = await Promise.race([
       stripe.charges.list({ customer: customerId, limit: 24 }),
@@ -368,5 +376,17 @@ async function billingOf(db: Db, child: Child, planId: PlanId): Promise<ChildVie
         refunded: c.refunded,
       }));
   }
-  return { status, canManage, payments };
+  // Private packages the viewer paid for this student (package-receipts.ts): payer only
+  if (process.env.STRIPE_SECRET_KEY) {
+    const { packageReceipts } = await import("@/lib/checkout/package-receipts");
+    const extra = await Promise.race([
+      packageReceipts(db, child.clerkId, viewer.clerkId).catch(() => []),
+      new Promise<[]>((done) => setTimeout(() => done([]), 5000)),
+    ]);
+    const seen = new Set(payments.map((p) => p.id));
+    payments = [...payments, ...extra.filter((p) => !seen.has(p.id))].sort((a, b) =>
+      b.at.localeCompare(a.at)
+    );
+  }
+  return { status, canManage: payer, payments };
 }

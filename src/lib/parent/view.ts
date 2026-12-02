@@ -31,6 +31,8 @@ export interface ChildLite {
   id: string;
   firstName: string;
   name: string;
+  /** On the Cohort, so not offered Private hours (founder, 2026-12-02). */
+  cohort: boolean;
 }
 
 export interface SessionView {

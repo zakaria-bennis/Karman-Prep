@@ -246,6 +246,7 @@ function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPla
       }}
       index={index}
       section="Time trial"
+      unit="round"
       reviews={{}}
       saved={student.saved}
       hasCalculator={section.subject === "math"}

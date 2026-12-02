@@ -209,6 +209,10 @@ export interface QuizQuestion {
    *  or an ordered list of them when the question prints several figures (drawn stacked),
    *  unvalidated as stored. When set it is drawn instead of every field above. */
   figure_spec?: unknown;
+  /** quiz_questions.explanation_figure: the figure shown with the explanation, in figure_spec's
+   *  own format (one FigureSpec or an ordered list), unvalidated as stored. A student gets it
+   *  only with the review, never before answering. */
+  explanation_figure?: unknown;
 }
 
 /** Admin-supplied overrides for a node's textbook + video.
@@ -262,6 +266,7 @@ export type StudentQuizReview = Pick<
   | "explanation_text"
   | "explanation_per_choice"
   | "desmos_strategy"
+  | "explanation_figure"
 > & {
   isCorrect: boolean;
   studentAnswer: string;

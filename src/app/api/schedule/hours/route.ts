@@ -15,6 +15,8 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { hoursPaid, hoursSalesOpen, openHoursPayment, setHours } from "@/lib/schedule/hours";
 import { hoursBodySchema, hoursChangeBodySchema } from "@/lib/schedule/hours-shared";
 import { createAdminClient } from "@/lib/supabase/server";
+import { holdsCohort } from "@/lib/checkout/package-rules";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 
 const shut = () => NextResponse.json({ error: "Buying hours is not open yet." }, { status: 503 });
 
@@ -27,10 +29,20 @@ export async function POST(req: NextRequest) {
 
   const { data: user } = await createAdminClient()
     .from("users")
-    .select("email")
+    .select("email, role")
     .eq("clerk_id", userId)
     .maybeSingle();
   if (!user?.email) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+  // hours go on a student's account, never a parent's (a parent buys a package for a connected
+  // student: src/lib/checkout/for-student.ts)
+  if (user.role === "parent")
+    return NextResponse.json(
+      { error: "Hours go on your student's account. Buy them from Account in the parent portal." },
+      { status: 409 }
+    );
+  // a Cohort student cannot buy one-on-one hours (founder, 2026-12-02)
+  if (await holdsCohort(userId).catch(() => true))
+    return NextResponse.json({ error: CHECKOUT_NOTICES["cohort-hours"] }, { status: 409 });
 
   try {
     const { intent, card } = await openHoursPayment({
@@ -76,6 +88,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payment" }, { status: 400 });
   try {
     const paid = await hoursPaid(intentId, userId);
+    if (paid && "pending" in paid) return NextResponse.json({ paid: false, pending: true });
+    if (paid && "refused" in paid)
+      return NextResponse.json({ paid: false, refused: CHECKOUT_NOTICES["cohort-refund"] });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });
   } catch (error) {
     console.error("[api/schedule/hours] could not read a payment:", error);

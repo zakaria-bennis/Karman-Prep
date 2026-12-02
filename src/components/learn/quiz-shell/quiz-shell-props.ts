@@ -13,6 +13,9 @@ export type QuizShellProps = {
   attemptKey: string;
   index: number;
   section: string;
+  /** What one timed piece is called where the student is: a "module" of an exam, a "round" of a time
+   *  trial. It is said on the check page, its button and the way out ("Leave this module?"). */
+  unit?: "section" | "module" | "round";
   topic?: string;
   onNavigate(index: number): void;
   onSelectAnswer?(questionId: string, answer: string | null): void;

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   event: {} as { type: string; data: { object: unknown } },
   error: null as null | Error,
@@ -9,6 +9,12 @@ const m = vi.hoisted(() => ({
   welcome: vi.fn(),
   grant: vi.fn(),
   hours: vi.fn(),
+  settle: vi.fn(),
+  schedule: vi.fn(async () => "sub_sched_fixture"),
+  cohort: new Set<string>(),
+  order: [] as string[],
+  endPlans: vi.fn(),
+  cohortAlert: vi.fn(async () => {}),
   billing: {
     alertCheckoutSale: vi.fn(),
     onBankPaymentFailed: vi.fn(),
@@ -29,7 +35,19 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
+vi.mock("@/lib/reserve/service", () => ({
+  settleReservation: m.settle,
+  reservationExpired: vi.fn(),
+}));
+vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
+  scheduleCohortInstallments: m.schedule,
+}));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/checkout/package-rules", () => ({
+  holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
+  endReplacedPlans: m.endPlans,
+}));
+vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.cohortAlert }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     if (m.clientError) throw new Error("Synthetic client failure");
@@ -223,6 +241,75 @@ it.each(["private-10", "private-20"])("records a %s purchase grant", async (plan
   expect((await POST(request())).status).toBe(200);
   expect(m.grant).toHaveBeenCalledWith(expect.objectContaining({ planId }));
 });
+it("puts a package a parent paid for on the student's account, not the parent's", async () => {
+  setEvent(
+    "checkout.session.completed",
+    session({
+      metadata: { userId: "synthetic_kid", planId: "private-10", term: "once", buyerId: "mom" },
+    })
+  );
+  expect((await POST(request())).status).toBe(200);
+  expect(m.grant).toHaveBeenCalledWith({
+    userId: "synthetic_kid",
+    planId: "private-10",
+    checkoutSessionId: "cs_fixture",
+  });
+});
+describe("Private hours (founder, 2026-12-02)", () => {
+  const packFor = (userId: string) =>
+    session({ metadata: { userId, planId: "private-10", term: "once" } });
+  beforeEach(() => {
+    m.cohort = new Set();
+    m.order = [];
+    m.grant.mockImplementation(async () => void m.order.push("grant"));
+    m.endPlans.mockImplementation(async () => {
+      m.order.push("cancel");
+      return ["Pro"];
+    });
+  });
+
+  it("ends the student's Practice or Pro plan after the hours are granted, never before", async () => {
+    setEvent("checkout.session.completed", packFor("synthetic"));
+    expect((await POST(request())).status).toBe(200);
+    expect(m.order).toEqual(["grant", "cancel"]);
+    expect(m.endPlans).toHaveBeenCalledWith(
+      "synthetic",
+      expect.objectContaining({ id: "cs_fixture", planId: "private-10" })
+    );
+  });
+
+  it("asks Stripe to send the event again when the cancel fails; the hours stay granted", async () => {
+    setEvent("checkout.session.completed", packFor("synthetic"));
+    m.endPlans.mockRejectedValue(new Error("Synthetic Stripe failure"));
+    expect((await POST(request())).status).toBe(500);
+    expect(m.grant).toHaveBeenCalled();
+  });
+
+  it("ends no plan for a Cohort seat or a bank payment still on its way", async () => {
+    setEvent("checkout.session.completed", session());
+    await POST(request());
+    setEvent("checkout.session.completed", { ...packFor("synthetic"), payment_status: "unpaid" });
+    await POST(request());
+    expect(m.endPlans).not.toHaveBeenCalled();
+  });
+
+  it("MEDIUM 3: answers 500 so Stripe resends when the refund alert could not be sent", async () => {
+    m.cohort = new Set(["synthetic_cohort"]);
+    m.cohortAlert.mockRejectedValueOnce(new Error("Synthetic email failure"));
+    setEvent("checkout.session.completed", packFor("synthetic_cohort"));
+    expect((await POST(request())).status).toBe(500);
+    expect(m.grant).not.toHaveBeenCalled();
+  });
+
+  it("grants no hours to a Cohort student, and flags the payment to refund", async () => {
+    m.cohort = new Set(["synthetic_cohort"]);
+    setEvent("checkout.session.completed", packFor("synthetic_cohort"));
+    expect((await POST(request())).status).toBe(200);
+    expect(m.grant).not.toHaveBeenCalled();
+    expect(m.endPlans).not.toHaveBeenCalled();
+    expect(m.cohortAlert).toHaveBeenCalled();
+  });
+});
 it("returns retryable failure when the purchase grant cannot be saved", async () => {
   setEvent("checkout.session.completed", session());
   m.grant.mockRejectedValue(new Error("Synthetic grant failure"));
@@ -295,4 +382,32 @@ it("applies the refund rule after the refund is recorded", async () => {
   setEvent("charge.refunded");
   expect((await POST(request())).status).toBe(200);
   expect(m.billing.onRefund).toHaveBeenCalledTimes(1);
+});
+
+// A reserved seat paid with the deposit. The payment page marks the seat paid the moment the card
+// goes through, usually before Stripe's message arrives; the three payments are scheduled only here.
+const depositSeat = () =>
+  session({
+    metadata: { reservationId: "r1", planId: "cohort", term: "installments", programId: "p" },
+  });
+it.each(["paid", "already"])(
+  "schedules a deposit seat's installments when the reservation is %s",
+  async (outcome) => {
+    m.settle.mockResolvedValue(outcome);
+    setEvent("checkout.session.completed", depositSeat());
+    expect((await POST(request())).status).toBe(200);
+    expect(m.schedule).toHaveBeenCalledTimes(1);
+  }
+);
+it("schedules nothing for a reservation it cannot find, or for a seat paid in full", async () => {
+  m.settle.mockResolvedValue("missing");
+  setEvent("checkout.session.completed", depositSeat());
+  await POST(request());
+  m.settle.mockResolvedValue("already");
+  setEvent(
+    "checkout.session.completed",
+    session({ metadata: { reservationId: "r1", planId: "cohort", term: "full" } })
+  );
+  await POST(request());
+  expect(m.schedule).not.toHaveBeenCalled();
 });

@@ -472,10 +472,11 @@
   stroke-linejoin: round;
 }
 
-/* that day's three numbers, each over what it counts */
+/* that day's numbers (two or three), each over what it counts */
 .calendar .detail dl {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 8px;
   margin: 0;
 }

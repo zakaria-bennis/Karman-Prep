@@ -21,6 +21,8 @@ const querySchema = z.object({
   term: z.string().trim().max(10).optional(),
   cohortId: z.string().trim().max(60).optional(),
   payment: z.string().trim().max(20).optional(),
+  /** A parent's pick: the connected student a private package is for (users.id). */
+  forStudent: z.string().trim().max(40).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -31,12 +33,14 @@ export async function GET(req: NextRequest) {
     term: searchParams.get("term") ?? undefined,
     cohortId: searchParams.get("cohortId") ?? undefined,
     payment: searchParams.get("payment") ?? undefined,
+    forStudent: searchParams.get("for") ?? undefined,
   });
   const input = query.success ? query.data : {};
 
   // Back here after sign-up, with the same plan.
   const here = new URL("/checkout/start", origin);
-  for (const [key, value] of Object.entries(input)) if (value) here.searchParams.set(key, value);
+  for (const [key, value] of Object.entries(input))
+    if (value) here.searchParams.set(key === "forStudent" ? "for" : key, value);
 
   const { userId } = await safeAuth();
   if (!userId) {

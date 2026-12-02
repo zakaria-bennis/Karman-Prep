@@ -1,10 +1,11 @@
 // /admin/cohorts/[id]: one class. Its students with their score, attendance and where each stands on
-// the guarantee (16 of 18 classes, one make-up; offer.ts), its classes and its homework.
+// the guarantee (CLASSES_MAY_MISS in offer.ts), its classes and its homework.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { MISSES_ALLOWED, loadClass } from "@/lib/admin/portal/classes";
+import { loadClass } from "@/lib/admin/portal/classes";
+import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import {
   Avatar,
   Chip,
@@ -80,7 +81,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             label="Off track"
             value={show(atRisk)}
             tone={atRisk ? "warn" : undefined}
-            note={`More than ${MISSES_ALLOWED} missed loses it`}
+            note={`More than ${CLASSES_MAY_MISS} missed loses it`}
           />
           <Figure label="Tutor" value={row.tutor ?? "None"} />
         </Figures>

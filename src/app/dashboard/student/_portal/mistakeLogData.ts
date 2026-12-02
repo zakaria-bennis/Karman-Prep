@@ -26,6 +26,8 @@ export type Sample = {
   choices: string[];
   answer: number;
   why: string;
+  /** The explanation's own figure (a FigureSpec or a list, as stored): only when it has one. */
+  whyFigure?: unknown;
   /** A typed answer (no choices): what the student entered and what was right. */
   typed?: { given: string; correct: string };
   /** The question's figure and figure or table choices, drawn as the quiz draws them: only for a

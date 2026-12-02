@@ -10,6 +10,8 @@
   border-radius: 999px;
   background: var(--lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
+  /* full ink: in the softer grey it measured 3.5:1 (2026-12-02) */
+  color: var(--ink);
   font-size: 13px;
 }
 
@@ -73,7 +75,8 @@
   background: var(--lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
-  font: 600 15px/1 var(--font-sans);
+  /* 16 px: under it, Safari on an iPhone zooms the whole page when the list opens */
+  font: 600 16px/1 var(--font-sans);
 }
 
 .code {

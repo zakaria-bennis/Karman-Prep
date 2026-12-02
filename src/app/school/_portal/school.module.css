@@ -362,6 +362,17 @@ button.row:active {
     color 0.2s var(--out);
 }
 
+/* 36px to look at, 44px to press: the button takes the 4px above and below it */
+.frame .minor {
+  position: relative;
+}
+
+.frame .minor::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
 .frame .minor[data-tone="danger"] {
   color: var(--down);
 }

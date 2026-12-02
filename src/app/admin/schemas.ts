@@ -17,6 +17,7 @@ import { z } from "zod";
 import { isValidNodeId } from "@/lib/question-bank/taxonomy";
 import { COHORT_TIER_CAP } from "@/lib/scheduling/tiers";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
+import { explanationFigureSchema } from "@/lib/figures/explanation-figure";
 import type { QuestionTableData } from "@/types/question-table";
 
 /** A curriculum node id — must match a real node in the curriculum.
@@ -82,6 +83,7 @@ export const inspectedQuestionEditSchema = z.object({
   choices: z.partialRecord(answerLetterSchema, z.string().trim().min(1)).optional(),
   choice_tables: z.partialRecord(answerLetterSchema, choiceTableDataSchema.nullable()).optional(),
   explanations_per_choice: z.partialRecord(answerLetterSchema, z.string()).optional(),
+  explanation_figure: explanationFigureSchema.optional(),
   concept_slug: z.string().optional(),
 });
 

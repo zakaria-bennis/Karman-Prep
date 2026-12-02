@@ -161,7 +161,8 @@ export function ClassControls({
         <>
           <select
             className={ui.select}
-            style={{ width: "auto", flex: 1, minWidth: 0 }}
+            // a long class name must not push the button out of its column
+            style={{ width: 0, flex: 1, minWidth: 0 }}
             value={pick}
             onChange={(e) => setPick(e.target.value)}
             aria-label="Class"

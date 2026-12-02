@@ -157,7 +157,21 @@ export default function Pay({
   const finish = async () => {
     const id = opened.current?.intentId ?? "";
     const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`);
-    const body = (await res.json().catch(() => ({}))) as { paid?: boolean; hours?: number };
+    const body = (await res.json().catch(() => ({}))) as {
+      paid?: boolean;
+      hours?: number;
+      refused?: string;
+      pending?: boolean;
+    };
+    if (body.refused) {
+      setState("ready");
+      return setBad(body.refused);
+    }
+    // paid, but not settled yet: never "nothing was charged", never "hours added"
+    if (body.pending) {
+      setState("ready");
+      return setBad("Your payment went through. Your hours will show here in a few minutes.");
+    }
     if (!body.paid || !body.hours) {
       setState("ready");
       return setBad("The payment did not go through. Nothing was charged.");

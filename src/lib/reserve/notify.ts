@@ -59,9 +59,10 @@ export const describe = (r: Reservation) => [
   `Paying: ${r.payment_option === "installments" ? "deposit and three payments" : r.payment_option === "full" ? "in full" : "not chosen yet"}`,
 ];
 
-/** The family's next steps, by email. Plain text, so nothing typed into the form can run anywhere. */
-export async function welcomeFamily(r: Reservation) {
-  if (!process.env.RESEND_API_KEY) return;
+/** The family's next steps, by email. Plain text, so nothing typed into the form can run anywhere.
+ *  `paid` is what Stripe really took today ("$895" with a promotion code), when it is known. */
+export async function welcomeFamily(r: Reservation, paid: string | null = null) {
+  const subject = `${r.student_first_name}'s seat at Karman is reserved`;
   const link = `${appUrl()}/reserve/welcome?r=${r.claim_token}`;
   const portal = `${appUrl()}/reserve/parent?p=${r.parent_token}`;
   const lines = [
@@ -80,18 +81,15 @@ export async function welcomeFamily(r: Reservation) {
     `4. Before the first class, upload ${r.student_first_name}'s official SAT score report (the PDF from the College Board account) in the portal, or email it to ${GUARANTEE.claimEmail}. No SAT yet? ${r.student_first_name} takes the placement exam in the portal instead. Either one sets the starting score for the guarantee.`,
     "",
     r.payment_option === "installments"
-      ? `You paid the ${formatPrice(MP.depositAmount)} deposit today. The ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)} follow every two weeks, starting on the first class day.`
-      : `You paid ${formatPrice(MP.price)} in full.`,
+      ? `You paid the ${paid ?? formatPrice(MP.depositAmount)} deposit today. The ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)} follow every two weeks, starting on the first class day.`
+      : `You paid ${paid ?? formatPrice(MP.price)} in full.`,
     "",
     "Reply to this email with any question. A person answers.",
   ];
+  if (await captured(subject, lines, r.parent_email).catch(() => false)) return;
+  if (!process.env.RESEND_API_KEY) return;
   try {
-    await resend.emails.send({
-      from: FROM,
-      to: r.parent_email,
-      subject: `${r.student_first_name}'s seat at Karman is reserved`,
-      text: lines.join("\n"),
-    });
+    await resend.emails.send({ from: FROM, to: r.parent_email, subject, text: lines.join("\n") });
   } catch (e) {
     console.error("[reserve] family email failed", e);
   }
@@ -100,22 +98,20 @@ export async function welcomeFamily(r: Reservation) {
 /** The buyer is told by email that the student's account is ready. Never fails the claim. */
 export async function tellParents(r: Reservation) {
   try {
+    const subject = `${r.student_first_name}'s account is ready`;
+    const lines = [
+      `${r.student_first_name} has set up the student account, and the seat is attached to it.`,
+      "",
+      `Your parent portal: ${appUrl()}/reserve/parent?p=${r.parent_token}`,
+      `${r.student_first_name} decides who sees their progress. Ask ${r.student_first_name} to open ${appUrl()}/join and tap Connect next to your name.`,
+      `After that, your portal shows ${r.student_first_name}'s attendance, homework, practice test scores and where the guarantee stands.`,
+      "To add a second parent, forward them that link. It opens for two parent accounts.",
+      "",
+      "Reply to this email with any question. A person answers.",
+    ];
+    if (await captured(subject, lines, r.parent_email)) return;
     if (!process.env.RESEND_API_KEY) return;
-    await resend.emails.send({
-      from: FROM,
-      to: r.parent_email,
-      subject: `${r.student_first_name}'s account is ready`,
-      text: [
-        `${r.student_first_name} has set up the student account, and the seat is attached to it.`,
-        "",
-        `Your parent portal: ${appUrl()}/reserve/parent?p=${r.parent_token}`,
-        `${r.student_first_name} decides who sees their progress. Ask ${r.student_first_name} to open ${appUrl()}/join and tap Connect next to your name.`,
-        `After that, your portal shows ${r.student_first_name}'s attendance, homework, practice test scores and where the guarantee stands.`,
-        "To add a second parent, forward them that link. It opens for two parent accounts.",
-        "",
-        "Reply to this email with any question. A person answers.",
-      ].join("\n"),
-    });
+    await resend.emails.send({ from: FROM, to: r.parent_email, subject, text: lines.join("\n") });
   } catch (e) {
     console.error("[reserve] telling the parents failed", e);
   }

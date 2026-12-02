@@ -605,7 +605,8 @@
   box-shadow: none;
 }
 /* After a miss Next waits three seconds: the button is there, dimmed, and fills from the left. */
-.primary[data-holding] {
+.primary[data-holding],
+.primary[data-busy] {
   opacity: 1;
   background: color-mix(in srgb, var(--quiz-go) 30%, transparent);
   color: var(--quiz-text);
@@ -1292,6 +1293,10 @@
 }
 .compact .bottomBar .barButton[data-flow="row"] {
   padding: 0 6px 0 2px;
+}
+/* Endless on a phone: the button gives a little so all ten dots have room beside the hearts. */
+.compact .bottomBar:has([data-endless]) .primary {
+  padding: 0 8px 0 12px;
 }
 
 /* Where a phone's number keys sit: a strip of the bar's own glass, just above the bottom bar.

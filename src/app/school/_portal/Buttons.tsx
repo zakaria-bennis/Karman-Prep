@@ -151,7 +151,14 @@ export function NewClass({
         <Plus />
         {label}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="New class">
+      <Sheet
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setName("");
+        }}
+        title="New class"
+      >
         <form
           className={s.stack}
           onSubmit={(e) => {

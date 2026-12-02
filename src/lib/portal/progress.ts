@@ -28,6 +28,8 @@ export interface ProgressInput {
     math?: number;
     right?: number;
     asked?: number;
+    /** Its number in exam_forms, for an exam taken from the forms. */
+    form?: number;
   }[];
   /** Days (YYYY-MM-DD) with a finished Daily 10. */
   dailyDays: readonly string[];
@@ -102,11 +104,13 @@ export function buildStudent(input: ProgressInput): Student {
     if (!log[day]) continue;
     const exam: Exam = { day, score: e.total };
     if (e.rw !== undefined && e.math !== undefined) Object.assign(exam, { rw: e.rw, math: e.math });
+    if (e.form !== undefined) exam.form = e.form;
     // two on one day: the later one stands
     const same = examList.findIndex((x) => x.day === day);
     if (same >= 0) examList[same] = exam;
     else examList.push(exam);
     log[day].exam = examList.length;
+    log[day].examForm = e.form;
     log[day].questions += e.asked ?? 0;
     log[day].correct += e.right ?? 0;
   }

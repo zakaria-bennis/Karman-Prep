@@ -1,25 +1,22 @@
 import "server-only";
 /*
- * Classes (cohorts): seats, students placed by score, attendance from the live classes' Zoom records,
- * and who is at risk on the guarantee (GUARANTEE in offer.ts: 16 of 18 classes, one make-up allowed).
+ * Classes (cohorts): seats, students placed by score, attendance from the tutor's marks or the live
+ * classes' Zoom records, and who is at risk on the guarantee (CLASSES_MAY_MISS in offer.ts).
  */
-import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { adb, fullName, rows } from "./db";
 
-/** Classes a student may miss and keep the guarantee: 18 less 16, plus the one make-up. */
-export const MISSES_ALLOWED =
-  MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended + GUARANTEE.classMakeUpsAllowed;
-
 export type Risk = "fine" | "watch" | "lost" | "unknown";
 
-/** Where a student stands on attendance: lost past the allowance, watch one short of it. */
+/** Where a student stands on attendance: lost past what they may miss (CLASSES_MAY_MISS), watch
+ *  once they have missed all of it. */
 export function attendanceRisk(missed: number | null): Risk {
   if (missed === null) return "unknown";
-  if (missed > MISSES_ALLOWED) return "lost";
-  if (missed >= MISSES_ALLOWED) return "watch";
+  if (missed > CLASSES_MAY_MISS) return "lost";
+  if (missed >= CLASSES_MAY_MISS) return "watch";
   return "fine";
 }
 
@@ -254,7 +251,24 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
   const held = sessions.filter(
     (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
   );
-  const recorded = held.filter((s) => Array.isArray(s.zoom_attended_emails));
+  // the tutor's own marks in their portal come first; Zoom's record fills in where there are none
+  const marks = held.length
+    ? await rows<{ session_id: string; student_user_id: string; present: boolean }>(
+        db
+          .from("class_attendance")
+          .select("session_id, student_user_id, present")
+          .in(
+            "session_id",
+            held.map((s) => s.id)
+          )
+      )
+    : [];
+  const marked = new Map<string, Map<string, boolean>>();
+  for (const m of marks) {
+    if (!marked.has(m.session_id)) marked.set(m.session_id, new Map());
+    marked.get(m.session_id)!.set(m.student_user_id, m.present);
+  }
+  const recorded = held.filter((s) => marked.has(s.id) || Array.isArray(s.zoom_attended_emails));
   const byId = new Map(users.map((u) => [u.id, u]));
   const row = all.find((r) => r.id === id)!;
   return {
@@ -264,13 +278,15 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
     members: members.map((m) => {
       const u = byId.get(m.user_id);
       const email = u?.email?.toLowerCase() ?? null;
-      const attended =
-        recorded.length && email
-          ? recorded.filter((s) =>
-              (s.zoom_attended_emails ?? []).some((e) => e.toLowerCase() === email)
-            ).length
-          : null;
-      const missed = attended === null ? null : recorded.length - attended;
+      // per class: the tutor's mark, else Zoom's list, else not known (counts as neither)
+      const was = recorded.map((s) => {
+        const mark = marked.get(s.id)?.get(m.user_id);
+        if (mark !== undefined) return mark;
+        if (!Array.isArray(s.zoom_attended_emails) || !email) return null;
+        return s.zoom_attended_emails.some((e) => e.toLowerCase() === email);
+      });
+      const attended = recorded.length ? was.filter((w) => w === true).length : null;
+      const missed = recorded.length ? was.filter((w) => w === false).length : null;
       const history = (scores.get(m.user_id) ?? []).map((s) => ({
         score: predictedScore(s.low, s.high),
       }));
@@ -293,7 +309,11 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
       id: s.id,
       at: s.scheduled_start,
       status: s.status,
-      present: Array.isArray(s.zoom_attended_emails) ? s.zoom_attended_emails.length : null,
+      present: marked.has(s.id)
+        ? [...marked.get(s.id)!.values()].filter(Boolean).length
+        : Array.isArray(s.zoom_attended_emails)
+          ? s.zoom_attended_emails.length
+          : null,
     })),
     homework: homework.map((h) => ({ id: h.id, title: h.title, due: h.due_at })),
   };

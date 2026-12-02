@@ -1,5 +1,6 @@
+import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import { describe, expect, it } from "vitest";
-import { CLASSES_TO_SPARE, buildBrief, noteDue, slipOf, trackFor, type BriefAnswer } from "./rules";
+import { buildBrief, noteDue, slipOf, trackFor, type BriefAnswer } from "./rules";
 
 const NOW = Date.parse("2026-11-30T15:00:00Z");
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
@@ -23,7 +24,7 @@ describe("slipOf", () => {
     ).toBeNull();
   });
   it("puts missed classes first, and only for a cohort student", () => {
-    const missed = { ...base, lastActive: null, absences: CLASSES_TO_SPARE };
+    const missed = { ...base, lastActive: null, absences: CLASSES_MAY_MISS };
     expect(slipOf({ ...missed, track: "cohort" }, NOW)).toBe("classes");
     expect(slipOf(missed, NOW)).toBe("quiet");
   });

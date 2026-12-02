@@ -29,6 +29,7 @@ if (theme) {
 function Host() {
   const items = useMemo(() => {
     const length = Number(params.get("length") ?? 0);
+    if (params.get("endless") === "1") return longSet(length || 60);
     if (length) return longSet(length);
     const only = params.get("q");
     return only
@@ -45,15 +46,22 @@ function Host() {
     before: "developing";
     after: "proficient";
   }>(null);
+  // Endless: the run grows a question at a time, and three misses end it (as the portal's does).
+  const endless = params.get("endless") === "1";
+  const reached = Math.min(items.length, Object.keys(reviews).length + 1);
+  const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
   const mode = modeFor(host, { baseSeconds: 1920, hasTutor: params.get("tutor") === "1" });
   if (done) return <p data-fixture-done>Section submitted.</p>;
   return (
     <QuizShell
       mode={mode}
-      questions={items.map((f) => f.q)}
-      attemptKey={`fixture-${set}`}
+      questions={(endless ? items.slice(0, reached) : items).map((f) => f.q)}
+      endless={endless ? { hearts: 3, lost: Math.min(3, misses) } : undefined}
+      attemptKey={`fixture-${set}${endless ? "-endless" : ""}`}
       index={index}
-      section={items[index]?.q.subject === "reading" ? "Reading and Writing" : "Math"}
+      section={
+        endless ? "Endless" : items[index]?.q.subject === "reading" ? "Reading and Writing" : "Math"
+      }
       onNavigate={setIndex}
       onSubmit={(id, answer) => {
         const item = items.find((f) => f.q.id === id)!;
@@ -79,6 +87,8 @@ function Host() {
       onReportProblem={() => undefined}
       reviews={reviews}
       startedAtMs={Number(params.get("started") ?? Date.now())}
+      // world=0 leaves the live landscape out (quicker in a headless browser)
+      noWorld={params.get("world") === "0"}
       hasCalculator={params.get("calc") === "1"}
       accommodation={(params.get("acc") as "standard" | "double" | null) ?? "standard"}
     />
@@ -93,6 +103,7 @@ const DEMOS: [string, string][] = [
   ["Practice: typed answer", "?set=instant&q=numeric"],
   ["Practice set of 6: rewards, dots and streaks", "?set=instant&length=6"],
   ["Practice set of 2 that ends in a level up", "?set=instant&length=2&levelup=1"],
+  ["Endless: hearts, and dots that grow from one to ten", "?set=instant&endless=1"],
   ["Timed section of 6: mark for review and the check page", "?set=end&length=6"],
   ["Timed section at double time", "?set=end&length=6&acc=double"],
   ["Student with a tutor: Ask my tutor", "?set=instant&q=math&tutor=1"],
@@ -129,7 +140,8 @@ function Menu() {
   );
 }
 
-const showMenu = !params.has("set") && !params.has("q") && !params.has("length");
+const showMenu =
+  !params.has("set") && !params.has("q") && !params.has("length") && !params.has("endless");
 document.body.style.background = "var(--quiz-bg)";
 createRoot(document.getElementById("root")!).render(
   <ThemeProvider>{showMenu ? <Menu /> : <Host />}</ThemeProvider>

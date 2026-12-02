@@ -7,6 +7,7 @@
  * The newest sittings are sent until about MAX_QUESTIONS questions, so the page stays light.
  */
 import "server-only";
+import { servableOnly } from "@/lib/generator/gate";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -28,6 +29,14 @@ const KIND_MODE: Record<string, Mode> = {
   diagnostic: "exam",
   "time-trial": "trial",
 };
+
+/** What a quiz run was, for the log. An endless run is saved as a practice set that carries
+ *  `form.play.mode: "endless"` (src/lib/play/server/play-runs.ts): the log calls it Endless mode,
+ *  not a skill set named after its first question (walk, 2026-12-01). Null: not shown in the log. */
+export function modeOfRun(kind: string, form: { play?: { mode?: string } } | null): Mode | null {
+  if (kind === "practice-set" && form?.play?.mode === "endless") return "endless";
+  return KIND_MODE[kind] ?? null;
+}
 
 type Answer = {
   question_id: string;
@@ -63,7 +72,12 @@ export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
   const choices = [...(q.answer_choices ?? [])].sort((a, b) => a.letter.localeCompare(b.letter));
   const correct = snap.answer.correctAnswer;
   const why = tidyMath(snap.review.explanation_text ?? "");
-  const figure = figureOf(q, choices);
+  const figure = {
+    ...figureOf(q, choices),
+    ...(snap.review.explanation_figure != null
+      ? { whyFigure: snap.review.explanation_figure }
+      : {}),
+  };
   if (choices.length === 0)
     return { prompt, choices: [], answer: -1, why, typed: { given, correct }, ...figure };
   return {
@@ -148,7 +162,7 @@ export async function loadSittings(
     safe<{
       id: string;
       kind: string;
-      form: { title?: string } | null;
+      form: { title?: string; play?: { mode?: string } } | null;
       snapshots: CatalogDeliverySnapshot[];
       started_at: string;
       result: { predicted?: { total: number } } | null;
@@ -184,10 +198,10 @@ export async function loadSittings(
       catalogSkill: c.skill_id,
     })),
     ...runs
-      .filter((r) => KIND_MODE[r.kind])
+      .filter((r) => modeOfRun(r.kind, r.form))
       .map((r) => ({
         id: `r:${r.id}`,
-        mode: KIND_MODE[r.kind],
+        mode: modeOfRun(r.kind, r.form)!,
         name: r.kind === "domain-quiz" ? (r.form?.title ?? "") : "",
         startedAt: r.started_at,
         snapshots: r.snapshots ?? [],
@@ -212,10 +226,13 @@ export async function loadSittings(
   const ids = [...missing];
   for (let i = 0; i < ids.length && i < 2000; i += 200) {
     const found = await safe<QuizQuestionWithChoices>(
-      db
-        .from("quiz_questions")
-        .select("*, answer_choices(*)")
-        .in("id", ids.slice(i, i + 200))
+      // the bank's copy only for a question the gate allows (src/lib/generator/gate.ts)
+      servableOnly(
+        db
+          .from("quiz_questions")
+          .select("*, answer_choices(*)")
+          .in("id", ids.slice(i, i + 200))
+      )
     );
     for (const q of found) bank.set(q.id, fromBank(q));
   }
@@ -287,7 +304,7 @@ function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
   return {
     student: { ...q, answer_choices: q.answer_choices ?? [] },
     answer: { correctAnswer: q.correct_answer },
-    review: { explanation_text: q.explanation_text },
+    review: { explanation_text: q.explanation_text, explanation_figure: q.explanation_figure },
   } as unknown as CatalogDeliverySnapshot;
 }
 

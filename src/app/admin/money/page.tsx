@@ -25,6 +25,7 @@ import {
   signed,
   ui,
 } from "../_portal/ui";
+import TutorPay from "./TutorPay";
 import { Due, Growth, Ledger, MoneyNotRead } from "./tabs";
 import SnapshotButton from "./SnapshotButton";
 
@@ -36,6 +37,7 @@ const TABS = [
   ["ledger", "Ledger"],
   ["due", "Due"],
   ["growth", "Growth"],
+  ["pay", "Tutor pay"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -72,7 +74,9 @@ export default async function MoneyPage({
           </Link>
         ))}
       </nav>
-      {tab === "ledger" ? (
+      {tab === "pay" ? (
+        <TutorPay now={now} />
+      ) : tab === "ledger" ? (
         <Ledger now={now} />
       ) : tab === "due" ? (
         <Due now={now} />

@@ -7,6 +7,8 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
+import { useSearchParams } from "next/navigation";
+import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { motion } from "framer-motion";
 import { useState, useTransition } from "react";
 import { ping } from "@/app/dashboard/student/_portal/sound";
@@ -146,7 +148,9 @@ function SeatBilling({ id }: { id: string }) {
 
 type Seat = { name: string | null; path: string | null; asked: boolean; billingId: string | null };
 
-function SeatLink({ seat }: { seat: Seat }) {
+/** One paid seat whose student is not connected: its link to send, where it stands, and billing for
+ *  the parent who paid. Also on Account, for a parent who already follows another student. */
+export function SeatLink({ seat }: { seat: Seat }) {
   const W = FINDER_PARENT.plan;
   const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
   const { name, path } = seat;
@@ -203,6 +207,9 @@ export function LinkFirst() {
   const { state, send } = useSendStudentLink(W.message);
   // links this parent sent; a student who was asked on a paid seat is not a link (the seat says so)
   const waiting = data.invites.filter((i) => i.status === "waiting").length;
+  // sent here by checkout: a package is bought for a connected student (for-student.ts)
+  const asked = useSearchParams().get("buy");
+  const buying = PRIVATE_PACKAGES.some((p) => p.id === asked) ? asked : null;
   return (
     <div className={styles.first}>
       {data.seats.map((s, i) => (
@@ -215,6 +222,12 @@ export function LinkFirst() {
           Send them a link. They make their account, connect it to yours and take the free test.
           Then their week shows here.
         </p>
+        {buying && (
+          <p className={styles.small}>
+            Private hours go on your student&rsquo;s account, so connect them first.{" "}
+            <a href={`/call?plan=${buying}`}>Or book a call</a>
+          </p>
+        )}
         {data.parent.isAdmin ? (
           <p className={styles.small}>An admin account can&rsquo;t be linked to a student.</p>
         ) : (

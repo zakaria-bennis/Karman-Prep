@@ -28,7 +28,8 @@ import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
-import { dayKey, streaks } from "@/lib/student/streak";
+import { dayKey } from "@/lib/student/streak";
+import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
 import { loadSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
@@ -37,7 +38,6 @@ import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { libraryQuestionCount, loadSkill72Counts } from "@/lib/bank/skills72-read";
-import { generatedHidden } from "@/lib/generator/switch";
 import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { knownSatDates } from "@/lib/sat-dates-static";
@@ -117,24 +117,23 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       db.from("time_trial_runs").select("started_at").eq("student_id", ctx.clerkId).limit(2000)
     ),
     // The full-length exams (src/lib/exams): each finished one is a scored exam for the prediction.
-    rows<{ completed_at: string; result: ExamResult | null }>(
+    rows<{ completed_at: string; form: number; result: ExamResult | null }>(
       db
         .from("exam_sittings")
-        .select("completed_at, result")
+        .select("completed_at, form, result")
         .eq("student_id", ctx.clerkId)
         .not("completed_at", "is", null)
         .limit(200)
     ),
     // the questions this student can reach behind each of the 72, from the bank's real tags: never a
-    // hidden generated one, and on a core plan only the Practice set at levels 1 to 6
-    generatedHidden().then((hideGenerated) => {
+    // generated one the gate refuses, and on a core plan only the Practice set at levels 1 to 6
+    (() => {
       const practiceSet = usesPracticeSet(ctx.plan);
       return loadSkill72Counts(db, {
-        hideGenerated,
         practiceSet,
         maxLevel: servedMaxDifficulty(MAX_DIFFICULTY, practiceSet),
       });
-    }),
+    })(),
   ]);
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];
@@ -176,6 +175,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
         math: x.result!.math.score,
         right: x.result!.reading.right + x.result!.math.right,
         asked: x.result!.reading.scored + x.result!.math.scored,
+        form: x.form,
       })),
     ...diagnostics
       .filter((d) => !diagnosticRuns.has(Date.parse(d.taken_at)))
@@ -214,7 +214,11 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       (r) => ((r.data ?? []) as { day: string }[]).map((d) => d.day),
       () => [] as string[]
     );
-  const run = streaks([...new Set([...challenges.map((c) => c.day), ...saved])].sort(), today);
+  const run = challengeRun(
+    challenges.map((c) => c.day),
+    saved,
+    new Date(nowMs)
+  );
   const limited = ctx.plan.entitlements.questionLimit !== null;
   const [calendar, challengeToday, names, usage, satDates, settings] = await Promise.all([
     ctx.showCalendar ? loadCalendar(ctx, nowMs).catch(() => null) : null,

@@ -69,7 +69,11 @@ export async function alertCheckoutSale(session: Stripe.Checkout.Session, bank =
   const planId = session.metadata?.planId ?? "";
   const userId = session.metadata?.userId ?? null;
   if (!userId || !ALERTED.has(planId) || session.payment_status === "unpaid") return;
-  const buyer = await buyerOf(userId, session.customer_details?.phone ?? null);
+  // the parent who paid, when a parent bought for a student
+  const buyer = await buyerOf(
+    session.metadata?.buyerId ?? userId,
+    session.customer_details?.phone ?? null
+  );
   await alertOnce(
     `sale:${session.id}`,
     "sale",
@@ -273,7 +277,8 @@ export async function onRefund(charge: Stripe.Charge) {
     await stopInstallments(idOf(charge.customer), checkoutSession);
   const buyer = meta.reservationId
     ? await payerOf({ userId: null, reservationId: meta.reservationId }, null)
-    : await buyerOf(userId, charge.billing_details?.phone ?? null);
+    : // the parent who paid, when a parent bought a package for a student
+      await buyerOf(meta.buyerId ?? userId, charge.billing_details?.phone ?? null);
   await alertOnce(
     `refund:${charge.id}:${charge.amount_refunded}`,
     "refund",
