@@ -4,6 +4,8 @@
 //                                          (R) and nearest other item of ours (O): <skill-dir>/grades/sim-g<k>-in.json
 //   report     <skill-dir> <file>...      merges sim verdicts, judge rounds, student-eye and leveler into
 //                                          <skill-dir>/grades/grades.jsonl and prints the per-skill row
+//   ch-prep    <skill-dir> <file>...      CHOICES grader input (pure math): groups of 5 targets, each with
+//                                          its real source: <skill-dir>/grades/ch-<tag>-g<k>-in.json
 //   lv-prep    <skill-dir> <n>            held-out reals for a blind leveler check (anchors 2 per level from the rest)
 //   lv-score   <skill-dir>                how often the leveler lands within one level of the bank's label
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -11,6 +13,25 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 
 const [cmd, dir, ...rest] = process.argv.slice(2);
+// --tag t: prep files are named sim-<t>-g<k> / ch-<t>-g<k>, so a new batch never overwrites an old one
+const tag = rest.includes("--tag") ? rest[rest.indexOf("--tag") + 1] : null;
+const files = rest.filter((x, i) => !x.startsWith("--") && rest[i - 1] !== "--tag");
+// --pure-math (founder, 2026-12-02: "Math is just math"): a number variant of a real stem passes
+// similarity when its answer set is rebuilt and the CHOICES grader passes it; at most CAP number
+// variants per real stem per level. Skills with a setting or prose keep the strict rule.
+const pureMath = rest.includes("--pure-math");
+const CAP = 3;
+const outName = (kind, k) => `${kind}-${tag ? tag + "-" : ""}g${k}-in.json`;
+// every <kind>-...-out.jsonl in grades/, oldest first, so a later grading of a slot wins
+const readOuts = (g, kind) => {
+  const m = new Map();
+  if (!existsSync(g)) return m;
+  const fs = readdirSync(g)
+    .filter((f) => new RegExp(`^${kind}-.*-out\\.jsonl$`).test(f))
+    .sort((a, b) => statSync(join(g, a)).mtimeMs - statSync(join(g, b)).mtimeMs);
+  for (const f of fs) for (const v of rd(join(g, f))) m.set(v.slot, v);
+  return m;
+};
 const rd = (f) =>
   existsSync(f)
     ? readFileSync(f, "utf8")
@@ -63,10 +84,10 @@ const show = (q, tag, id) => ({
   choices: (q.choices || []).map((c) => `${c.letter}) ${c.text}`),
   answer: q.correct_answer,
 });
-const loadOurs = (files) => files.flatMap((f) => rd(join(dir, f)).map((q) => ({ ...q, _file: f })));
+const loadOurs = (fl) => fl.flatMap((f) => rd(join(dir, f)).map((q) => ({ ...q, _file: f })));
 
 if (cmd === "sim-prep") {
-  const ours = loadOurs(rest);
+  const ours = loadOurs(files);
   const reals = realsOf(dir);
   mkdirSync(join(dir, "grades"), { recursive: true });
   const targets = ours.map((t) => {
@@ -92,20 +113,35 @@ if (cmd === "sim-prep") {
   for (let i = 0; i < targets.length; i += 5) {
     k++;
     writeFileSync(
-      join(dir, "grades", `sim-g${k}-in.json`),
+      join(dir, "grades", outName("sim", k)),
       JSON.stringify(targets.slice(i, i + 5), null, 1)
     );
   }
   console.log(dir, "targets", targets.length, "groups", k);
+} else if (cmd === "ch-prep") {
+  const ours = loadOurs(files);
+  const reals = realsOf(dir);
+  mkdirSync(join(dir, "grades"), { recursive: true });
+  const t = ours.map((q) => {
+    const src = reals.find((r) => r.id === q.source);
+    return { target: show(q, "T", q.slot), source: src ? show(src, "S", src.id) : null };
+  });
+  let k = 0;
+  for (let i = 0; i < t.length; i += 5) {
+    k++;
+    writeFileSync(
+      join(dir, "grades", outName("ch", k)),
+      JSON.stringify(t.slice(i, i + 5), null, 1)
+    );
+  }
+  console.log(dir, "targets", t.length, "groups", k);
 } else if (cmd === "report") {
-  const ours = loadOurs(rest);
+  const ours = loadOurs(files);
   const reals = realsOf(dir);
   const g = join(dir, "grades");
   // SIMILARITY
-  const simV = new Map();
-  if (existsSync(g))
-    for (const f of readdirSync(g).filter((f) => /^sim-g\d+-out\.jsonl$/.test(f)))
-      for (const v of rd(join(g, f))) simV.set(v.slot, v);
+  const simV = readOuts(g, "sim");
+  const chV = readOuts(g, "ch");
   // IDENTIFIABILITY: every round dir with written.jsonl + judge.json, and every student-eye dir
   const judged = new Map();
   const roundDirs = [];
@@ -197,15 +233,40 @@ if (cmd === "sim-prep") {
       leveler: lv,
       relabeled_from: q.level_note ? Number((q.level_note.match(/target (\d)/) || [])[1]) : null,
     };
+    // CHOICES (pure math only): every wrong choice a named plausible mistake, one a trap for the
+    // commonest mistake, none absurd, not easier than the source's set
+    const cv = chV.get(q.slot);
+    const choices = !pureMath
+      ? null
+      : !cv
+        ? { verdict: "ungraded" }
+        : {
+            verdict: cv.verdict,
+            trap: cv.trap,
+            easier_than_source: !!cv.easier_than_source,
+            why: cv.why,
+          };
+    const numberVariant = pureMath && similarity.verdict === "number-variant";
     const stopped = [];
     if (similarity.verdict === "near-copy") stopped.push("similarity");
+    if (similarity.verdict === "number-variant" && !pureMath)
+      stopped.push("similarity (number variant: strict rule for this skill)");
+    if (choices && choices.verdict === "stopped") stopped.push("choices");
     if (identifiability.verdict === "stopped") stopped.push("identifiability");
     if (difficulty.verdict === "stopped") stopped.push("difficulty");
-    // cap: two of ours per real stem, counted among items not already stopped, in pool order
-    if (!stopped.length && q.source) {
-      perStem[q.source] = (perStem[q.source] || 0) + 1;
-      if (perStem[q.source] > 2) stopped.push("similarity (cap 2 per real stem)");
+    // cap: strict skills two of ours per real stem; pure math CAP number variants per stem per level
+    // (structure-changed items are not capped), counted among items not already stopped, in pool order
+    if (!stopped.length && q.source && (!pureMath || numberVariant)) {
+      const key = pureMath ? `${q.source}|${q.difficulty_level}` : q.source;
+      perStem[key] = (perStem[key] || 0) + 1;
+      const cap = pureMath ? CAP : 2;
+      if (perStem[key] > cap) stopped.push(`similarity (cap ${cap} per real stem)`);
     }
+    const allPass =
+      identifiability.verdict === "pass" &&
+      similarity.verdict !== "ungraded" &&
+      difficulty.verdict === "pass" &&
+      (!choices || choices.verdict === "pass");
     out.push({
       slot: q.slot,
       file: q._file,
@@ -214,33 +275,14 @@ if (cmd === "sim-prep") {
       similarity,
       identifiability,
       difficulty,
+      choices,
+      // the player keeps a variant out of any set holding its source or a sibling variant
+      variant_family: numberVariant ? `vf:${q.source}` : null,
       // kept only when all three PASS (founder: "If it's able to pass all three"); an unmeasured or
       // ungraded item waits (pending), it is not kept
-      kept:
-        stopped.length === 0 &&
-        identifiability.verdict === "pass" &&
-        similarity.verdict !== "ungraded" &&
-        difficulty.verdict === "pass",
-      pending:
-        stopped.length === 0 &&
-        !(
-          identifiability.verdict === "pass" &&
-          similarity.verdict !== "ungraded" &&
-          difficulty.verdict === "pass"
-        ),
+      kept: stopped.length === 0 && allPass,
+      pending: stopped.length === 0 && !allPass,
       stopped_by: stopped,
-      // Second tier (orchestrator, 2026-12-02): a near-copy of its own source whose answer set is
-      // different, passing identifiability and difficulty, is stored as "number variant of <source>".
-      // Never counted as kept; usable only if the founder allows it, and then never served in a set
-      // with its source or another variant of it.
-      variant_tier:
-        similarity.verdict === "near-copy" &&
-        similarity.closest === "S" &&
-        !(sv?.same || []).includes("answers") &&
-        identifiability.verdict === "pass" &&
-        difficulty.verdict === "pass"
-          ? `number variant of ${q.source}`
-          : null,
     });
   }
   mkdirSync(g, { recursive: true });
@@ -257,10 +299,13 @@ if (cmd === "sim-prep") {
       ungraded: 0,
       unmeasured: 0,
       variant: 0,
+      number_variant: 0,
+      choices: 0,
     });
     b.n++;
     if (o.kept) b.kept++;
-    if (o.variant_tier) b.variant_tier = (b.variant_tier || 0) + 1;
+    if (o.kept && o.variant_family) b.number_variant++;
+    if (o.stopped_by.includes("choices")) b.choices++;
     if (o.pending) b.pending = (b.pending || 0) + 1;
     if (o.stopped_by.some((s) => s.startsWith("similarity"))) b.sim++;
     if (o.stopped_by.includes("identifiability")) b.ident++;
@@ -346,4 +391,4 @@ if (cmd === "sim-prep") {
     dir,
     `leveler on ${out.length} held-out reals: within one ${w1}, exact ${ex}, read lower ${lower}`
   );
-} else throw new Error("commands: sim-prep, report, lv-prep, lv-score");
+} else throw new Error("commands: sim-prep, ch-prep, report, lv-prep, lv-score");

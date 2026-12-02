@@ -29,8 +29,18 @@ Verdict for each target, against the closest comparator:
   changes in a stock stem are fine), at most two of ours per real stem. A variant PASSES but is counted.
 - `new`: a different frame, data form, ask or setting from every comparator. PASSES.
 
+- `number-variant` (PURE-MATH skills only, when ITEMS says `"pure_math": true` or the brief says so;
+  founder, 2026-12-02: "Math is just math ... Pure math questions that keep a real question's wording
+  but have new numbers are actually good ... as long as they have proper answer choices"): the source's
+  wording and frame kept, the numbers moved for real (not scaled, shifted or the same relation), and
+  the answer set REBUILT: wrong choices come from mistakes worked on the new numbers, not the source's
+  choices with values swapped in. It passes only if the CHOICES grader also passes it.
+  It is still a `near-copy` when the numbers barely move, keep the source's relation, or the answer set
+  is the source's pattern with new values. For a skill with a setting or prose (word problems, studies,
+  Reading and Writing) never use `number-variant`: switching a couple of words fails there.
+
 Write `OUT` as JSON lines, one per target:
-`{"slot": "...", "verdict": "new|variant|near-copy", "closest": "S|R|O", "closest_id": "<id or slot>", "same": ["structure|numbers|setting|answers"], "why": "<one sentence>"}`
+`{"slot": "...", "verdict": "new|variant|number-variant|near-copy", "closest": "S|R|O", "closest_id": "<id or slot>", "same": ["structure|numbers|setting|answers"], "why": "<one sentence>"}`
 
 Be strict: if you are unsure between variant and near-copy, ask whether only words and numbers moved
 while the numbers pattern and the answer set stayed; if so, it is a near-copy.

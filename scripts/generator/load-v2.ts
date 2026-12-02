@@ -15,7 +15,8 @@
  *
  * Input (outside the repo, it holds question text): <dir>/<skill>/grades/grades.jsonl, the graders'
  * verdicts; only items with kept = true and three stored verdicts load. Each item's row stores the
- * three verdicts and its real source id in generator.checks.
+ * verdicts (three, plus CHOICES for pure math), its real source id and, for a number variant, its
+ * variant family in generator.checks.
  * Before writing it backs up the batch and the current counts to <backup-root>/<batch>/. It refuses on:
  * a stable id already stored, a duplicate fingerprint, a key not among the choices, a missing verdict,
  * or a figure the app cannot draw. After writing it reads every row back and refuses (deleting the
@@ -91,6 +92,10 @@ type Grade = {
   similarity: { verdict: string; closest?: string; closest_id?: string };
   identifiability: { verdict: string };
   difficulty: { verdict: string; intended: number; leveler: number | null };
+  /** pure-math skills only (founder, 2026-12-02): the fourth grader, on the answer set */
+  choices?: { verdict: string } | null;
+  /** a number variant's family (its real source), so the player never serves two of one family */
+  variant_family?: string | null;
   kept: boolean;
 };
 
@@ -115,6 +120,10 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
   if (!g.kept) problems.push("not kept by the graders");
   for (const v of [g.similarity.verdict, g.identifiability.verdict, g.difficulty.verdict])
     if (!v || v === "ungraded") problems.push("a verdict is missing");
+  if (g.choices && g.choices.verdict !== "pass")
+    problems.push("the choices grader did not pass it");
+  if (g.similarity.verdict === "number-variant" && (!g.variant_family || !g.choices))
+    problems.push("a number variant needs its family and a choices verdict");
   const mc = it.answer_format === "multiple_choice";
   if (mc && (it.choices.length !== 4 || !it.choices.some((c) => c.letter === it.correct_answer)))
     problems.push("multiple choice needs four choices and a key among them");
@@ -142,10 +151,12 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
     checks: {
       batch,
       source_id: it.source ?? null,
+      variant_family: g.variant_family ?? null,
       graders: {
         similarity: g.similarity,
         identifiability: g.identifiability.verdict,
         difficulty: g.difficulty,
+        ...(g.choices ? { choices: g.choices.verdict } : {}),
       },
     },
   };
