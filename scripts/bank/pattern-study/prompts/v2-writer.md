@@ -112,3 +112,24 @@ stack (two changes at once, or an extra step bolted on to look different). The r
 frame of ANY real item in LEVEL_REALS either: if the change lands on another real's frame and ask, pick
 the other change type allowed by the slot's `alt`, or say so in `changed` and write the closest honest
 version. Add `"change_made": "<which type, in one sentence>"` to each output line.
+
+## Pure-math number variants (founder, 2026-12-02)
+
+When the brief says `pure_math: true` and a slot has `"mode": "variant"`, write a NUMBER VARIANT of the
+source: keep its wording, notation and frame (steps 2 and 5 on new context and sentences do not apply),
+and change the numbers for real. Not scaled, not shifted by a constant, not keeping the source's
+relation between them, and with a key that is not the source's key. Keep the difficulty: the same steps,
+the same traps, numbers of the same size and awkwardness (if the source's answer is not round, yours is
+not).
+
+Then rebuild the answer set from mistakes on YOUR numbers, as `grader-choices.md` checks it:
+
+- every wrong choice is a named plausible mistake, and one is the trap for the commonest mistake;
+- at most one loose choice, only if the source's set has one, and plausible in size and form;
+- nothing absurd;
+- no giveaway: the key must not be the only one of its form;
+- never the source's choices with new values swapped in.
+
+Two variants of one source (different slots) must differ from each other the same way. Typed answers:
+not guessable, not trivially round where the source's is not. Add `"mistakes": {"B": "...", ...}` to each
+output line.
