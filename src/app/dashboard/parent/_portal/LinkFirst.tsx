@@ -146,7 +146,9 @@ function SeatBilling({ id }: { id: string }) {
 
 type Seat = { name: string | null; path: string | null; asked: boolean; billingId: string | null };
 
-function SeatLink({ seat }: { seat: Seat }) {
+/** One paid seat whose student is not connected: its link to send, where it stands, and billing for
+ *  the parent who paid. Also on Account, for a parent who already follows another student. */
+export function SeatLink({ seat }: { seat: Seat }) {
   const W = FINDER_PARENT.plan;
   const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
   const { name, path } = seat;

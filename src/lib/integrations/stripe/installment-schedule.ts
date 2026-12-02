@@ -2,14 +2,14 @@
 // After the cohort deposit is paid (checkout.session.completed with
 // metadata term "installments"), schedule the three $300 payments:
 // a Stripe subscription schedule on the saved card, starting on the
-// cohort's start date (or now, once it has started) and ending by
+// start date of the cohort the seat is in (or now, once it has started) and ending by
 // itself after the last of them (two weeks apart). Idempotent per checkout session.
 // ============================================================
 
 import type Stripe from "stripe";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { getCheckoutPrice, stripe } from "./client";
-import { cohortBillingAnchor } from "./cohort-installments";
+import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
 export async function scheduleCohortInstallments(
@@ -37,7 +37,9 @@ export async function scheduleCohortInstallments(
   const schedule = await stripe.subscriptionSchedules.create(
     {
       customer,
-      start_date: cohortBillingAnchor() ?? "now",
+      // the family's own cohort: a May or June seat is not charged on the March cohort's dates
+      start_date:
+        cohortBillingAnchor(new Date(), cohortStartDate(session.metadata?.programId)) ?? "now",
       end_behavior: "cancel",
       default_settings: { default_payment_method: paymentMethod },
       phases: [

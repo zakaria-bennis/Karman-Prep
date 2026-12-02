@@ -5,6 +5,7 @@ vi.mock("@/lib/student/context", () => ({ studentContextFor: vi.fn() }));
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: vi.fn() }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
 vi.mock("@/lib/billing-portal/stripe", () => ({
+  isPayer: vi.fn(),
   isPlaceholderCustomer: vi.fn(),
   mayCreateTestCustomer: vi.fn(),
 }));
