@@ -14,7 +14,7 @@
 // A student is never compared with other students here. Time is active time only.
 // Anything that changes on a press has its place kept, so nothing below it moves. Today and the day
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
-import { examName } from "@/lib/exams/placement";
+import { takenExamName } from "@/lib/exams/placement";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
@@ -384,7 +384,9 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
           </dl>
         )}
         <p className={styles.examDay}>
-          {log.exam > 0 ? examName(log.exam) : markOf(picked) === "month" && "30 days to your SAT"}
+          {log.exam > 0
+            ? takenExamName(log.examForm)
+            : markOf(picked) === "month" && "30 days to your SAT"}
         </p>
       </div>
     </section>

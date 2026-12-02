@@ -7,6 +7,7 @@ import "server-only";
  */
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { readAll } from "@/lib/db/read-all";
+import { loadOriginCounts } from "@/lib/generator/admin";
 import { adb, rows } from "./db";
 
 export const TARGET_SKILL = 210;
@@ -58,13 +59,44 @@ async function loadTagged(): Promise<Tagged[]> {
   return out;
 }
 
+type OriginCount = { skill_id: string; origin: string; questions: number };
+let originCache: { at: number; counts: OriginCount[] } | null = null;
+
+/** Generated and original questions per skill, kept for five minutes. The first read after a quiet
+ *  spell can run past the database's time limit and the next ones are quick, so it is tried three
+ *  times, then counted skill by skill. A read that still fails throws: these counts must never show as "no generated questions"
+ *  when they were not read. */
+async function originCounts(): Promise<OriginCount[]> {
+  if (originCache && Date.now() - originCache.at < 5 * 60_000) return originCache.counts;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await adb()
+      .from("skill72_origin_counts")
+      .select("skill_id, origin, questions");
+    if (!error && Array.isArray(data)) {
+      originCache = { at: Date.now(), counts: data as OriginCount[] };
+      return originCache.counts;
+    }
+  }
+  // the slower way round: skill by skill (src/lib/generator/admin.ts), which needs no long query
+  const byName = await loadOriginCounts(adb());
+  if (Object.keys(byName).length > 0) {
+    const counts = SKILLS72.flatMap((skill) => [
+      { skill_id: skill.id, origin: "generated", questions: byName[skill.name]?.generated ?? 0 },
+      { skill_id: skill.id, origin: "original", questions: byName[skill.name]?.original ?? 0 },
+    ]);
+    originCache = { at: Date.now(), counts };
+    return counts;
+  }
+  throw new Error("The question counts did not load");
+}
+
 export async function loadSkillCounts(): Promise<SkillCount[]> {
   const db = adb();
-  const [tagged, origin, reviews] = await Promise.all([
+  // the per-skill counts are read first and alone: read beside the forty pages of tagged questions
+  // below, they ran past the database's time limit every time (admin walk, 2026-12-01)
+  const origin = await originCounts();
+  const [tagged, reviews] = await Promise.all([
     loadTagged(),
-    rows<{ skill_id: string; origin: string; questions: number }>(
-      db.from("skill72_origin_counts").select("skill_id, origin, questions")
-    ),
     // every decision, past Supabase's 1,000-row cap (a capped read undercounted, review finding B4)
     readAll<{ skill_id: string | null; verdict: string }>((f, t) =>
       db

@@ -463,7 +463,7 @@ export default function PayStage(p: PayStageProps) {
             </p>
           ) : null}
         </div>
-        <ul className="co-in">
+        <ul className="co-incl">
           {p.includes.map((line) => (
             <li key={line}>{line}</li>
           ))}

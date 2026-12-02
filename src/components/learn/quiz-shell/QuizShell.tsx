@@ -20,7 +20,7 @@ import { LeadPane } from "./LeadPane";
 import { panePlan } from "./pane-plan";
 import { PencilContext } from "./pencil-context";
 import { PencilStrip } from "./PencilStrip";
-import { PrimaryAction } from "./PrimaryAction";
+import { isLastQuestion, PrimaryAction } from "./PrimaryAction";
 import { HintCard, useHint } from "./Hint";
 import { HintIcon } from "./icons";
 import { QuestionArea } from "./QuestionArea";
@@ -306,7 +306,7 @@ export function QuizShell(props: QuizShellProps) {
       graded={!!review}
       answer={answer}
       holding={holding}
-      last={last}
+      last={isLastQuestion(index, total, props.endless)}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => props.onSubmit?.(q.id, picked)}
       onNext={goNext}

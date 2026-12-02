@@ -64,7 +64,7 @@ export function BookingConfirmation({
       ) : null}
 
       <Text style={{ color: "#64748b", fontSize: 13, marginTop: 24 }}>
-        Calendar invite (.ics) attached — one click to add this to your calendar.
+        Calendar invite (.ics) attached. One click adds it to your calendar.
       </Text>
     </Layout>
   );

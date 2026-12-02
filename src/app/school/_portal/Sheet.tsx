@@ -25,11 +25,19 @@ export default function Sheet({
   const still = useCalm();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
+  // The latest onClose, read when Escape is pressed. It is a new function on every render of the
+  // page, so the effect below must not depend on it: it would run again on each keystroke in a field,
+  // hand focus back to the button behind and take it again 60 ms later (walk, 2026-12-01: quick
+  // typing lost its letters and Enter never reached the form).
+  const closing = useRef(onClose);
+  useEffect(() => {
+    closing.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closing.current();
       if (e.key !== "Tab" || !box.current) return;
       const f = box.current.querySelectorAll<HTMLElement>(
         'button:not([disabled]), [href], input:not([disabled]), select, [tabindex]:not([tabindex="-1"])'
@@ -47,7 +55,13 @@ export default function Sheet({
     };
     window.addEventListener("keydown", key);
     const t = window.setTimeout(
-      () => box.current?.querySelector<HTMLElement>("[data-first], button")?.focus(),
+      // the field marked first, else the first button ("[data-first], button" as one selector took
+      // whichever came first on the page, which is always the Close button in the header)
+      () =>
+        (
+          box.current?.querySelector<HTMLElement>("[data-first]") ??
+          box.current?.querySelector<HTMLElement>("button")
+        )?.focus(),
       60
     );
     document.documentElement.style.overflow = "hidden";
@@ -57,7 +71,7 @@ export default function Sheet({
       document.documentElement.style.overflow = "";
       before?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (typeof document === "undefined") return null;
   return createPortal(
     <AnimatePresence>

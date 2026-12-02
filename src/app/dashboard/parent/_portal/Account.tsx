@@ -2,6 +2,7 @@
 
 // Account: the parent's own things, made of the student Settings' springy controls
 // (settingsControls.tsx). Money first (the research's third pain was billing surprises):
+//   Seats      a paid Cohort seat whose student is not connected yet (LinkFirst's own card)
 //   Plan       the open child's plan, its state, Private hours, payments with receipts, and Stripe
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
@@ -22,7 +23,7 @@ import {
 import { MAX_PARENTS } from "@/lib/parent/view";
 import { openBillingAction, saveAlertsAction, saveDailyEmailAction } from "../actions";
 import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
-import { CodeForm } from "./LinkFirst";
+import { CodeForm, SeatLink } from "./LinkFirst";
 import { dateOf } from "./bits";
 import { useParent } from "./context";
 import styles from "./styles";
@@ -320,10 +321,12 @@ function Look() {
 }
 
 export function Account() {
-  const { child } = useParent();
+  const { child, data } = useParent();
   return (
     <div className={`${lib.library} ${settings.settings} ${styles.account}`}>
       <div className={styles.accountCol}>
+        {/* a paid seat whose student is not connected: with no student at all, Home shows it */}
+        {child && data.seats.map((s, i) => <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />)}
         {child && <Plan />}
         <Students />
         {child && <Parents />}

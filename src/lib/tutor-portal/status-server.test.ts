@@ -145,10 +145,14 @@ describe("sendStatus", () => {
     expect(db.updates).toHaveLength(0);
   });
 
-  it("refuses a session with no pay record before writing anything", async () => {
+  it("makes the pay record a newly booked Private session lacks, then sends", async () => {
     db.session = null;
-    expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(false);
-    expect(db.inserts).toHaveLength(0);
+    expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(true);
+    const made = db.inserts.find((i) => i.table === "sessions")!.row as Record<string, unknown>;
+    expect(made).toMatchObject({ scheduled_start: booking.start, status: "completed" });
+    expect(db.updates.find((u) => u.table === "bookings")!.row).toEqual({ session_id: made.id });
+    const pay = db.updates.find((u) => u.table === "sessions")!.row as Record<string, unknown>;
+    expect(pay).toMatchObject({ payout_status: "pending", recap_email_sent: true });
   });
 
   it("marks the session's pay record pending once the status goes out", async () => {

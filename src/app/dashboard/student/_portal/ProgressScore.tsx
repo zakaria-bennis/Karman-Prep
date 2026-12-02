@@ -46,6 +46,7 @@ import { tick } from "./sound";
 import { usePortalData, useStudent } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
+import { takenExamName } from "@/lib/exams/placement";
 
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
@@ -231,7 +232,7 @@ export default function ProgressScore({
             </p>
             {/* its place is always kept, so sliding across an exam never moves what is below */}
             <p className={styles.examNote} aria-live="polite">
-              {examOn > 0 && `Full-length exam ${examOn}`}
+              {examOn > 0 && takenExamName(student.exams[examOn - 1]?.form)}
             </p>
             <div className={styles.sections} role="group" aria-label="Score shown on the graph">
               {(["total", "rw", "math"] as const)
