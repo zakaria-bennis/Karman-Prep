@@ -16,6 +16,7 @@ import {
 } from "@/lib/question-bank/numeric-answer-set";
 import { readCatalogQuestionScope } from "@/lib/question-bank/catalog-question-scope";
 import { explanationFigureField, toStudentQuizQuestion } from "@/lib/student-quiz-payload";
+import { servableOnly } from "@/lib/generator/gate";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { EngineItem } from "@/lib/sat-engine/params";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -98,19 +99,23 @@ function snapshotFromRow(row: Row, evidence: unknown): CatalogDeliverySnapshot {
   };
 }
 
-/** Questions by id (any order in, a map out). Missing or archived rows are simply absent. */
+/** Questions by id (any order in, a map out). Missing or archived rows are simply absent. Through the
+ *  generated-question gate (src/lib/generator/gate.ts) unless an admin's preview asks for `gate: false`:
+ *  an exam's own questions are real ones, which the gate always lets through. */
 export async function loadExamQuestions(
-  ids: readonly string[]
+  ids: readonly string[],
+  { gate = true }: { gate?: boolean } = {}
 ): Promise<Map<string, ExamQuestion>> {
   const out = new Map<string, ExamQuestion>();
   if (!ids.length) return out;
   const db = createAdminClient();
   const rows: Row[] = [];
   for (let offset = 0; offset < ids.length; offset += 100) {
-    const { data, error } = await db
+    const read = db
       .from("quiz_questions")
       .select("*, answer_choices(*)")
       .in("id", ids.slice(offset, offset + 100));
+    const { data, error } = await (gate ? servableOnly(read) : read);
     if (error) throw new Error("Exam questions could not be loaded");
     rows.push(...((data ?? []) as unknown as Row[]));
   }

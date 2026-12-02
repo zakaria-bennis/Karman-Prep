@@ -47,7 +47,7 @@ export default async function EvalQuestionPage({
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
   const { id, show, qid } = p.data;
-  const found = (await loadExamQuestions([id])).get(id);
+  const found = (await loadExamQuestions([id], { gate: false })).get(id);
   if (!found) notFound();
   const solver = qid ? await solverRun(qid) : null;
   if (qid && !solver) notFound();

@@ -9,7 +9,6 @@ import { adminOrNull } from "@/lib/auth/admin-guard";
 import { createAdminClient } from "@/lib/supabase/server";
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 import { HIDE } from "./persist";
-import { generatedHidden } from "./switch";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -19,8 +18,6 @@ export type OriginCounts = Record<string, { original: number; generated: number 
 export interface GeneratedAdminView {
   /** Live practice questions behind each of the 72, by skill name. */
   counts: OriginCounts;
-  /** Whether the sitewide switch is hiding every generated question. */
-  hidden: boolean;
 }
 
 const COUNTS_FRESH_MS = 5 * 60_000;
@@ -81,8 +78,7 @@ export async function loadOriginCounts(client: SupabaseClient = db()): Promise<O
 /** The admin's view for the portal, or null when the viewer is not an admin. */
 export async function generatedAdminView(): Promise<GeneratedAdminView | null> {
   if (!(await adminOrNull())) return null;
-  const [counts, hidden] = await Promise.all([loadOriginCounts(), generatedHidden()]);
-  return { counts, hidden };
+  return { counts: await loadOriginCounts() };
 }
 
 /** Which of these questions are generated: for the admin's "Generated" mark. Empty for non-admins. */
