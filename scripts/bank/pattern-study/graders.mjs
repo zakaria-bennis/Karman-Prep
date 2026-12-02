@@ -15,7 +15,9 @@ import { createHash } from "node:crypto";
 const [cmd, dir, ...rest] = process.argv.slice(2);
 // --tag t: prep files are named sim-<t>-g<k> / ch-<t>-g<k>, so a new batch never overwrites an old one
 const tag = rest.includes("--tag") ? rest[rest.indexOf("--tag") + 1] : null;
-const files = rest.filter((x, i) => !x.startsWith("--") && rest[i - 1] !== "--tag");
+const files = rest.filter(
+  (x, i) => !x.startsWith("--") && rest[i - 1] !== "--tag" && rest[i - 1] !== "--only"
+);
 // --pure-math (founder, 2026-12-02: "Math is just math"): a number variant of a real stem passes
 // similarity when its answer set is rebuilt and the CHOICES grader passes it; at most CAP number
 // variants per real stem per level. Skills with a setting or prose keep the strict rule.
@@ -90,25 +92,29 @@ if (cmd === "sim-prep") {
   const ours = loadOurs(files);
   const reals = realsOf(dir);
   mkdirSync(join(dir, "grades"), { recursive: true });
-  const targets = ours.map((t) => {
-    const src = reals.find((r) => r.id === t.source);
-    const R = reals
-      .filter((r) => r.id !== t.source)
-      .map((r) => [sim(t, r), r])
-      .sort((a, b) => b[0] - a[0])[0];
-    const O = ours
-      .filter((o) => o.slot !== t.slot)
-      .map((o) => [sim(t, o), o])
-      .sort((a, b) => b[0] - a[0])[0];
-    return {
-      target: show(t, "T", t.slot),
-      comparators: [
-        src && show(src, "S", src.id),
-        R && show(R[1], "R", R[1].id),
-        O && show(O[1], "O", O[1].slot),
-      ].filter(Boolean),
-    };
-  });
+  // --only a,b: grade only these slots (comparators O still come from every file given)
+  const only = rest.includes("--only") ? rest[rest.indexOf("--only") + 1].split(",") : null;
+  const targets = ours
+    .filter((t) => !only || only.includes(t.slot))
+    .map((t) => {
+      const src = reals.find((r) => r.id === t.source);
+      const R = reals
+        .filter((r) => r.id !== t.source)
+        .map((r) => [sim(t, r), r])
+        .sort((a, b) => b[0] - a[0])[0];
+      const O = ours
+        .filter((o) => o.slot !== t.slot)
+        .map((o) => [sim(t, o), o])
+        .sort((a, b) => b[0] - a[0])[0];
+      return {
+        target: show(t, "T", t.slot),
+        comparators: [
+          src && show(src, "S", src.id),
+          R && show(R[1], "R", R[1].id),
+          O && show(O[1], "O", O[1].slot),
+        ].filter(Boolean),
+      };
+    });
   let k = 0;
   for (let i = 0; i < targets.length; i += 5) {
     k++;
