@@ -21,7 +21,14 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
             throw Object.assign(new Error("No such checkout"), { code: "resource_missing" });
           return {
             id,
-            payment_intent: { id: "pi_x", latest_charge: { amount_refunded: m.refundedOn[id] } },
+            payment_intent: {
+              id: "pi_x",
+              latest_charge: {
+                amount: 99500,
+                amount_refunded: m.refundedOn[id],
+                refunded: m.refundedOn[id] >= 99500,
+              },
+            },
           };
         },
       },
@@ -118,8 +125,24 @@ describe("refused: on the Cohort now", () => {
     }
   });
 
-  it("a class membership in a cohort that has not ended", async () => {
+  it("a class membership in a cohort that has not ended, behind a Cohort grant or a paid seat", async () => {
     m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort() }];
+    // a grant out of force (its SAT date passed on the profile) but not taken back
+    m.grants = [{ user_id: STUDENT, plan_id: "cohort", source: "admin", revoked_at: null }];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+
+  it("a partial refund keeps the seat: still paused", async () => {
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-11-20T00:00:00Z",
+      },
+    ];
+    m.refundedOn = { cs_seat: 10000 };
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 });
@@ -195,6 +218,16 @@ describe("may buy: not on the Cohort now", () => {
       m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort(over) }];
       expect(await holdsCohort(STUDENT, NOW)).toBe(false);
     }
+  });
+
+  it("MEDIUM: a class with no Cohort grant or seat behind it (old placement, overflow, a school class)", async () => {
+    m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort() }];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+    // a comp an admin ended is not behind it either
+    m.grants = [
+      { user_id: STUDENT, plan_id: "cohort", source: "admin", revoked_at: "2026-11-20T00:00:00Z" },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
   });
 
   it("a student who left the class", async () => {

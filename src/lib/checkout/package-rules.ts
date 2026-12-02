@@ -29,7 +29,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
 
-export { holdsCohort, holdsCohortCached } from "./cohort-now";
+export { holdsCohort } from "./cohort-now";
 
 /** Renewing plans a package replaces: Private includes all of them. */
 const REPLACED = new Set(["practice", "pro"]);

@@ -14,9 +14,13 @@ import "server-only";
  *   comp an admin ended (source "admin") is not a pause;
  * - or a seat reserved and paid (paid, clearing, placed) for a cohort that has not ended, a cohort
  *   not yet started included; a seat with no settled cohort counts too;
- * - or a class membership (left_at empty) in a cohort that has not ended.
- * Not on it: a refunded seat (its grant revoked and a refund recorded; its reservation cancelled), a
- * cohort whose dates have passed, or a membership in a finished cohort (nothing closes those).
+ * - or a class membership (left_at empty) in a cohort that has not ended, for a student who also
+ *   holds a Cohort grant not taken back (any source) or a paid seat. The cohorts table also holds
+ *   classes no one paid the Cohort for (the old onboarding placement, the seminar overflow, a local
+ *   seed's school class), so a membership alone is not the Cohort.
+ * Not on it: a refunded seat (its grant revoked and its own payment given back in full, or its
+ * reservation cancelled), a cohort whose dates have passed, a membership in a finished cohort (nothing
+ * closes those), or a membership with no Cohort grant or seat behind it.
  */
 import { getPlan } from "@/lib/plans";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
@@ -70,8 +74,8 @@ export function programEnded(programId: string | null, today: string): boolean {
   return !!end && end < today;
 }
 
-/** A Cohort purchase was refunded: its seat reservation was cancelled, or money went back on the
- *  charge of its checkout. A checkout Stripe does not know (a test row) counts as refunded. */
+/** A Cohort purchase was refunded: its seat reservation was cancelled, or the charge of its checkout
+ *  was given back in full (a partial refund keeps the seat: billing/rules.ts refundRule). A checkout Stripe does not know (a test row) counts as refunded. */
 async function refunded(sourceRef: string): Promise<boolean> {
   const db = createAdminClient();
   const reservation = sourceRef.startsWith("reservation:") ? sourceRef.slice(12) : null;
@@ -89,7 +93,11 @@ async function refunded(sourceRef: string): Promise<boolean> {
     });
     const pi = session.payment_intent;
     const charge = pi && typeof pi !== "string" ? pi.latest_charge : null;
-    return !!charge && typeof charge !== "string" && charge.amount_refunded > 0;
+    return (
+      !!charge &&
+      typeof charge !== "string" &&
+      (charge.refunded || charge.amount_refunded >= charge.amount)
+    );
   } catch (e) {
     const err = e as { code?: string; statusCode?: number };
     if (err?.code === "resource_missing" || err?.statusCode === 404) return true;
@@ -104,7 +112,7 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
   if (plan.planIds.includes("cohort")) return true;
   const today = now.toISOString().slice(0, 10);
   const db = createAdminClient();
-  const [user, seats, revoked] = await Promise.all([
+  const [user, seats, revoked, standing] = await Promise.all([
     db.from("users").select("id, sat_test_date").eq("clerk_id", studentClerkId).maybeSingle(),
     db
       .from("seat_reservations")
@@ -118,6 +126,13 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
       .eq("plan_id", "cohort")
       .eq("source", "purchase")
       .not("revoked_at", "is", null),
+    db
+      .from("plan_grants")
+      .select("id")
+      .eq("user_id", studentClerkId)
+      .eq("plan_id", "cohort")
+      .is("revoked_at", null)
+      .limit(1),
   ]);
   const seatRows = (must(seats as Read<{ program_id: string | null }[]>, "seat reservations") ??
     []) as { program_id: string | null }[];
@@ -131,6 +146,11 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
     if (isPurchaseAccessOpen(sat, now))
       for (const g of revokedRows) if (g.source_ref && !(await refunded(g.source_ref))) return true; // paused, still on it
   }
+  // a class counts only behind a Cohort grant not taken back or a paid seat (see the top of this file)
+  const backed =
+    seatRows.length > 0 ||
+    (must(standing as Read<{ id: string }[]>, "Cohort grants") ?? []).length > 0;
+  if (!backed) return false;
   const members = must(
     (await db
       .from("cohort_members")

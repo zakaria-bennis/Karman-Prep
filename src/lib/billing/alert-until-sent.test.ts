@@ -48,7 +48,7 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   resend: { emails: { send: m.send } },
 }));
 
-import { alertUntilSent } from "./alerts";
+import { alertUntilSent, emailBuyerUntilSent } from "./alerts";
 
 const text = { subject: "Synthetic alert", lines: ["Synthetic line."] };
 
@@ -98,5 +98,13 @@ describe("an alert that must reach the founder", () => {
     });
     await alertUntilSent("k1", "kind", text);
     expect(m.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("to a buyer: goes to their address once, kept apart from the founder's alerts", async () => {
+    await emailBuyerUntilSent("b1", "buyer@example.test", text);
+    await emailBuyerUntilSent("b1", "buyer@example.test", text);
+    expect(m.send).toHaveBeenCalledTimes(1);
+    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ to: "buyer@example.test" }));
+    expect(m.rows[0]).toMatchObject({ source: "buyer-notice", processed: true });
   });
 });

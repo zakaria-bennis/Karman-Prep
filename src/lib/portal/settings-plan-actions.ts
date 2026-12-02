@@ -52,7 +52,11 @@ export async function actionPlanState(
           ])
         : Promise.resolve([]),
       // the same check checkout refuses with; unsure means no offer (checkout would refuse too)
-      holdsCohort(who.student.clerkId).catch(() => true),
+      // Stripe can be read here (a paused seat's checkout): no longer than the receipts may take
+      Promise.race([
+        holdsCohort(who.student.clerkId).catch(() => true),
+        new Promise<boolean>((done) => setTimeout(() => done(true), 5000)),
+      ]),
     ]);
     const rows = (subs.data ?? []) as { status: string; stripe_customer_id: string | null }[];
     const source = resolved.sources.find((s) => s.planId === resolved.planId) ?? null;
