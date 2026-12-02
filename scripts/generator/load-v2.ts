@@ -17,6 +17,9 @@
  *   # remove single rows by stable id (dry run by default; backup first; --apply-remove <sha> of the dry
  *   # run); refuses any row that is live or not origin generated
  *   npx tsx scripts/generator/load-v2.ts --target production --remove-ids <id,id,...> --label <name> [--apply-remove <sha>]
+ *   # mark every stored row that passed all the graders release_tier 'graded' and lift its hold
+ *   # (mark-graded.ts; dry run by default; --apply-mark <sha>)
+ *   npx tsx scripts/generator/load-v2.ts --target production --mark-graded --label <name> [--apply-mark <sha>]
  *
  * Input (outside the repo, it holds question text): <dir>/<skill>/grades/grades.jsonl, the graders'
  * verdicts; only items with kept = true and three stored verdicts load. Each item's row stores the
@@ -45,6 +48,7 @@ import {
   type StorableQuestion,
 } from "@/lib/generator/store";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { markGraded, storedV2Rows } from "./mark-graded";
 import { hasRawHtml } from "./raw-html";
 
 const BACKUP_ROOT = "/Users/zakariabennis/Karman-Prep-wt/generator-backups";
@@ -337,6 +341,11 @@ async function main() {
     if (!skills?.length || !label) throw new Error("--backfill-family needs --skills and --label");
     return backfillFamily(db, skills, label);
   }
+  if (flag("mark-graded")) {
+    const label = arg("label");
+    if (!label) throw new Error("--mark-graded needs --label");
+    return markGraded(db, BACKUP_ROOT, label, arg("apply-mark"));
+  }
   const removeList = arg("remove-ids");
   if (removeList) {
     const label = arg("label");
@@ -409,26 +418,14 @@ async function main() {
     (p.q.checks as { variant_family?: string | null }).variant_family ?? null;
   const fams = [...new Set(plan.map(famOf).filter((f): f is string => !!f))];
   const famCount = new Map<string, number>();
-  // Read every stored v2 row (all are loaded as needs_review) and count in code: a JSON filter on
-  // variant_family times out on the bank (2026-12-02). Paged: one select returns at most 1,000 rows.
-  // A row the founder later approves leaves needs_review; recheck this read before that happens.
+  // Every stored v2 row, held or marked graded (storedV2Rows pages both partial indexes), counted in
+  // code: a JSON filter on variant_family times out on the bank (2026-12-02).
   const famSet = new Set(fams);
-  for (let from = 0; fams.length; from += 1000) {
-    const { data, error } = await db
-      .from("quiz_questions")
-      .select("id, difficulty_level, generator")
-      .eq("origin", "generated")
-      .eq("import_status", "needs_review")
-      .order("id")
-      .range(from, from + 999);
-    if (error) throw new Error(`cap check: ${error.message}`);
-    for (const r of data ?? []) {
-      const c = (r.generator as { checks?: Checks }).checks;
-      if (!c?.variant_family || !famSet.has(c.variant_family)) continue;
-      const k = capKey(c.variant_family, c.graders?.similarity?.verdict, r.difficulty_level);
-      famCount.set(k, (famCount.get(k) ?? 0) + 1);
-    }
-    if ((data ?? []).length < 1000) break;
+  for (const r of fams.length ? await storedV2Rows(db) : []) {
+    const c = (r.generator as { checks?: Checks }).checks;
+    if (!c?.variant_family || !famSet.has(c.variant_family)) continue;
+    const k = capKey(c.variant_family, c.graders?.similarity?.verdict, r.difficulty_level);
+    famCount.set(k, (famCount.get(k) ?? 0) + 1);
   }
   for (const p of plan) {
     const f = famOf(p);
