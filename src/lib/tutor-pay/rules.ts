@@ -1,0 +1,93 @@
+// Tutor pay: the rules, pure so they are unit-tested (rules.test.ts).
+//
+// The pay record of a session is its sessions row. What already existed before this file:
+//   - a tutor has one hourly rate (users.hourly_rate), the same for a Private session and a class;
+//   - sending a Private session's status sets payout_status 'pending' and fixes the amount
+//     (hours taught, in 15-minute steps, times the rate that day: src/lib/payouts/compute-amount.ts);
+//   - the tutor's own Pay out button moves the money through Stripe ('requested', then 'approved'
+//     while it is at Stripe, then 'paid' when it reaches their bank);
+//   - a class session has no status to send, so nothing ever makes its pay record. It shows here as
+//     "class", outside pay, until the founder says how classes are paid.
+// What this adds: the admin's approval and a hold (sessions.pay_approved_at, pay_held_at).
+import { z } from "zod";
+
+/**
+ * Whether a tutor's pay waits for the admin's approval before the tutor can pay it out.
+ * true:  a status makes pay "ready"; the tutor can pay out only what the admin has approved.
+ * false: a status makes pay payable at once, as it was before 2026-12-02.
+ * The founder has not said which he wants. This is the one line to change.
+ */
+export const PAY_NEEDS_APPROVAL: boolean = true;
+
+export type PayState =
+  /** No pay record: a class, or a Private session whose status has not gone out. */
+  | "none"
+  /** Pay record made, waiting on the admin. */
+  | "ready"
+  /** Approved: the tutor can pay it out. */
+  | "approved"
+  /** Put on hold by the admin. */
+  | "held"
+  /** The tutor pressed Pay out; the money is on its way through Stripe. */
+  | "sending"
+  /** In the tutor's bank. */
+  | "paid";
+
+export interface PayRecord {
+  payout_status: string | null;
+  pay_approved_at: string | null;
+  pay_held_at: string | null;
+}
+
+export function payStateOf(s: PayRecord, needsApproval = PAY_NEEDS_APPROVAL): PayState {
+  switch (s.payout_status) {
+    case "paid":
+      return "paid";
+    case "requested":
+    case "approved":
+      return "sending";
+    case "pending":
+      if (s.pay_held_at) return "held";
+      return s.pay_approved_at || !needsApproval ? "approved" : "ready";
+    default:
+      return "none";
+  }
+}
+
+/** The words for a state, as the admin reads them on a row. */
+export const PAY_WORDS: Record<PayState, string> = {
+  none: "Not in pay",
+  ready: "Ready",
+  approved: "Approved",
+  held: "On hold",
+  sending: "Sending",
+  paid: "Paid",
+};
+
+export interface PayTotals {
+  ready: number;
+  approved: number;
+  held: number;
+  sending: number;
+  paid: number;
+  /** Sessions waiting on the admin. */
+  waiting: number;
+}
+
+/** Dollars in each state, to the cent. */
+export function payTotals(rows: readonly { state: PayState; amount: number | null }[]): PayTotals {
+  const t: PayTotals = { ready: 0, approved: 0, held: 0, sending: 0, paid: 0, waiting: 0 };
+  for (const r of rows) {
+    if (r.state === "none") continue;
+    t[r.state] = Math.round((t[r.state] + (r.amount ?? 0)) * 100) / 100;
+    if (r.state === "ready") t.waiting += 1;
+  }
+  return t;
+}
+
+/** An hourly rate the admin may set: whole cents, from nothing to $500. */
+export const rateSchema = z
+  .number({ message: "Type the rate as a number." })
+  .min(0, "A rate can't be below zero.")
+  .max(500, "That rate looks too high. $500 an hour is the most.")
+  .refine((n) => Math.round(n * 100) === n * 100, "Use dollars and cents.");

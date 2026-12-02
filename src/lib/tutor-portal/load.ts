@@ -13,6 +13,7 @@ import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
 import { allPages, chunks, dayIn } from "./paged";
 import { predictedFromRange } from "@/lib/student/progress";
+import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
 import { slipOf } from "./rules";
 import type {
   FlaggedQuestion,
@@ -314,15 +315,16 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       .eq("id", caller.userId)
       .maybeSingle()
       .then((r) => (r.data as { hourly_rate: number | null } | null)?.hourly_rate ?? null),
-    // sessions whose note went out and are not yet paid: what Pay out sends (payout-actions.ts)
-    rows<{ payout_amount: number | null }>(
+    // sessions whose note went out, that the admin has approved, and are not yet paid: what Pay
+    // out sends (payout-actions.ts, src/lib/tutor-pay/rules.ts)
+    rows<PayRecord & { payout_amount: number | null }>(
       d
         .from("sessions")
-        .select("payout_amount")
+        .select("payout_amount, payout_status, pay_approved_at, pay_held_at")
         .eq("tutor_id", caller.userId)
         .eq("recap_email_sent", true)
         .eq("payout_status", "pending")
-    ),
+    ).then((all) => all.filter((s) => payStateOf(s) === "approved")),
   ]);
 
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));

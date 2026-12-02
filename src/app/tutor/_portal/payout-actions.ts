@@ -21,6 +21,7 @@
 // Auth: tutor self-serve only.
 // ============================================================
 
+import { payStateOf } from "@/lib/tutor-pay/rules";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -83,12 +84,15 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   }
 
   // 2. Eligible SESSIONS (per-session pay — group sessions count once)
-  const { data: eligible } = await supabase
+  //    With approval on, only the sessions the admin has approved, and none he has put on hold
+  //    (src/lib/tutor-pay/rules.ts).
+  const { data: pending } = await supabase
     .from("sessions")
-    .select("id, payout_amount, tutor_hours")
+    .select("id, payout_amount, tutor_hours, payout_status, pay_approved_at, pay_held_at")
     .eq("tutor_id", caller.id)
     .eq("recap_email_sent", true)
     .eq("payout_status", "pending");
+  const eligible = (pending ?? []).filter((s) => payStateOf(s) === "approved");
 
   if (!eligible || eligible.length === 0) {
     throw new Error("no_eligible_sessions");
@@ -135,6 +139,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     .update({ payout_status: "requested", payout_request_id: requestId })
     .in("id", sessionIds)
     .eq("payout_status", "pending")
+    // a hold the admin placed a moment ago stops this request too
+    .is("pay_held_at", null)
     .select("id");
   if ((claimed ?? []).length !== sessionIds.length) {
     await rollback(supabase, requestId, sessionIds, new Error("already being paid"));

@@ -2544,6 +2544,9 @@ export type Database = {
           id: string;
           payout_amount: number | null;
           payout_request_id: string | null;
+          pay_approved_at: string | null;
+          pay_approved_by_user_id: string | null;
+          pay_held_at: string | null;
           payout_status: string;
           recap_email_sent: boolean;
           recap_resend_message_ids: string[] | null;
@@ -2573,6 +2576,9 @@ export type Database = {
           id?: string;
           payout_amount?: number | null;
           payout_request_id?: string | null;
+          pay_approved_at?: string | null;
+          pay_approved_by_user_id?: string | null;
+          pay_held_at?: string | null;
           payout_status?: string;
           recap_email_sent?: boolean;
           recap_resend_message_ids?: string[] | null;
@@ -2602,6 +2608,9 @@ export type Database = {
           id?: string;
           payout_amount?: number | null;
           payout_request_id?: string | null;
+          pay_approved_at?: string | null;
+          pay_approved_by_user_id?: string | null;
+          pay_held_at?: string | null;
           payout_status?: string;
           recap_email_sent?: boolean;
           recap_resend_message_ids?: string[] | null;
