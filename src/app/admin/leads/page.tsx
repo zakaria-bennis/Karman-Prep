@@ -6,8 +6,10 @@ import Link from "next/link";
 import { loadCrm } from "@/lib/admin/crm/load";
 import { sourceLabel } from "@/lib/admin/crm/model";
 import { STAGES, STAGE_LABEL, type Stage } from "@/lib/admin/crm/types";
-import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { adb, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { inboxOf, waitingCount } from "@/lib/admin/portal/inbox";
+import { listFamilies } from "@/lib/parent/messages";
 import SearchBox from "../_portal/SearchBox";
 import {
   Avatar,
@@ -64,7 +66,7 @@ export default async function LeadsPage({
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const now = Date.now();
 
-  const [crm, triage, seats] = await Promise.all([
+  const [crm, triage, families, seats] = await Promise.all([
     loadCrm({ now: new Date(now) }).catch(() => ({
       contacts: [],
       owners: [],
@@ -85,6 +87,7 @@ export default async function LeadsPage({
         .order("updated_at", { ascending: false })
         .limit(100)
     ),
+    listFamilies(),
     tab === "seats"
       ? rows<{
           id: string;
@@ -116,21 +119,9 @@ export default async function LeadsPage({
     .filter((c) => (stageQ ? c.stage === stageQ : c.stage !== "enrolled" && c.stage !== "churned"))
     .filter((c) => !q || `${c.name} ${c.email ?? ""}`.toLowerCase().includes(q))
     .sort((a, b) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""));
-  const needsYou = triage.filter((t) => t.state === "needs_you");
-  const people = new Map<
-    string,
-    { first_name: string | null; last_name: string | null; email: string | null }
-  >();
-  const ids = [...new Set(triage.flatMap((t) => [t.parent_user_id, t.student_user_id]))];
-  if (tab === "messages" && ids.length)
-    for (const u of await rows<{
-      id: string;
-      first_name: string | null;
-      last_name: string | null;
-      email: string | null;
-    }>(adb().from("users").select("id, first_name, last_name, email").in("id", ids)))
-      people.set(u.id, u);
-
+  // every parent conversation, read by the assistant or not (src/lib/admin/portal/inbox.ts)
+  const inbox = inboxOf(families, triage);
+  const needsYou = waitingCount(inbox);
   return (
     <div className={ui.stack}>
       <Pane label="Leads">
@@ -145,10 +136,10 @@ export default async function LeadsPage({
           />
           <Figure
             label="Messages"
-            value={show(needsYou.length)}
+            value={show(needsYou)}
             note="Waiting on you"
             href="/admin/leads?tab=messages"
-            tone={needsYou.length ? "warn" : undefined}
+            tone={needsYou ? "warn" : undefined}
           />
         </Figures>
         <nav className={ui.seg} aria-label="Leads">
@@ -220,20 +211,20 @@ export default async function LeadsPage({
 
       {tab === "messages" && (
         <Pane title="Messages">
-          {triage.length === 0 ? (
+          {inbox.length === 0 ? (
             <Empty title="No messages yet">
               When a parent writes from their portal, the conversation shows here with a draft
               reply.
             </Empty>
           ) : (
             <Rows label="Parent conversations">
-              {triage.map((t) => (
+              {inbox.map((t) => (
                 <Row
-                  key={`${t.parent_user_id}-${t.student_user_id}`}
-                  href={`/admin/messages/${t.parent_user_id}/${t.student_user_id}`}
-                  lead={<Avatar name={fullName(people.get(t.parent_user_id))} role="parent" />}
-                  title={`${fullName(people.get(t.parent_user_id))}, about ${fullName(people.get(t.student_user_id))}`}
-                  detail={t.asking ?? t.summary ?? undefined}
+                  key={`${t.parentUserId}-${t.studentUserId}`}
+                  href={`/admin/messages/${t.parentUserId}/${t.studentUserId}`}
+                  lead={<Avatar name={t.parentName} role="parent" />}
+                  title={`${t.parentName}, about ${t.studentName}`}
+                  detail={t.detail ?? undefined}
                   end={
                     <>
                       <Chip
@@ -251,7 +242,7 @@ export default async function LeadsPage({
                             ? "Handled"
                             : "For you to know"}
                       </Chip>
-                      <span className={ui.note}>{when(t.updated_at, now)}</span>
+                      <span className={ui.note}>{when(t.at, now)}</span>
                     </>
                   }
                 />

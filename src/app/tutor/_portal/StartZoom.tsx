@@ -16,7 +16,11 @@ export function StartZoom({ bookingId }: { bookingId: string }) {
         className={`${t.go} ${t.join}`}
         onClick={async () => {
           const win = window.open("", "_blank");
-          const r = await actionStartLink({ bookingId });
+          // a dropped connection must not leave an empty tab open
+          const r = await actionStartLink({ bookingId }).catch(() => ({
+            ok: false as const,
+            error: "That didn't open. Check your connection and try again.",
+          }));
           if (r.ok && win) win.location.href = r.value;
           else {
             win?.close();

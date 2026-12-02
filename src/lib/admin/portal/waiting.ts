@@ -29,6 +29,40 @@ export interface Waiting {
   broken: number | null;
 }
 
+/** Parent conversations waiting on him: the ones the assistant marked "needs you", and any with an
+ *  open message the assistant has not read (it can be off, over its daily limit, or fail). The list
+ *  itself is built the same way in ./inbox.ts. Null when it cannot be read. */
+async function messagesWaiting(): Promise<number | null> {
+  const db = adb();
+  const [open, read] = await Promise.all([
+    db
+      .from("family_messages")
+      .select("parent_user_id, student_user_id, created_at")
+      .eq("author_role", "parent")
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(2000),
+    db
+      .from("family_message_triage")
+      .select("parent_user_id, student_user_id, state, updated_at")
+      .limit(2000),
+  ]);
+  if (open.error || read.error) return null;
+  type Key = { parent_user_id: string; student_user_id: string };
+  const key = (r: Key) => `${r.parent_user_id}:${r.student_user_id}`;
+  const readAt = new Map<string, string>();
+  const waiting = new Set<string>();
+  for (const t of (read.data ?? []) as (Key & { state: string; updated_at: string })[]) {
+    readAt.set(key(t), t.updated_at);
+    if (t.state === "needs_you") waiting.add(key(t));
+  }
+  for (const m of (open.data ?? []) as (Key & { created_at: string })[]) {
+    const at = readAt.get(key(m));
+    if (!at || m.created_at > at) waiting.add(key(m));
+  }
+  return waiting.size;
+}
+
 export async function loadWaiting(now = Date.now()): Promise<Waiting> {
   const db = adb();
   const since14 = new Date(now - 14 * 86_400_000).toISOString();
@@ -45,12 +79,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     failedEmails,
     failedHooks,
   ] = await Promise.all([
-    count(
-      db
-        .from("family_message_triage")
-        .select("*", { count: "exact", head: true })
-        .eq("state", "needs_you")
-    ),
+    messagesWaiting(),
     count(
       db
         .from("scholarship_claims")

@@ -161,6 +161,7 @@ export default function AdminPortal({
     <div
       className={`kp-shell ${portalFontVars} ${shell.shell} ${ui.admin}`}
       data-mode={dark ? "dark" : "light"}
+      data-admin-root=""
     >
       <PortalFlight />
       {rail && (
