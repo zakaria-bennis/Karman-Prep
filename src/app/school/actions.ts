@@ -309,7 +309,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   const about = a
     ? `${a.title} is due ${formatLongDate(a.due_on).replace(/, \d{4}$/, "")}.`
     : "Ten minutes of practice today keeps your skills moving.";
-  await Promise.all(
+  const sent = await Promise.all(
     go.map((r) => {
       const s = (Array.isArray(r.student) ? r.student[0] : r.student) as {
         first_name: string | null;
@@ -325,8 +325,13 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
         : Promise.resolve(false);
     })
   );
+  // A nudge is its email: one that did not go out reached nobody, so it is neither counted nor
+  // recorded (walk, 2026-12-01: the provider refused both emails and the screen said "Nudged 2
+  // students", which also kept those two from being nudged again for a day).
+  const reached = go.filter((_, i) => sent[i]);
+  if (!reached.length) return fail("The nudge could not be sent. Try again in a little while.");
   const { error: insertError } = await supabase.from("school_nudges").insert(
-    go.map((r) => ({
+    reached.map((r) => ({
       school_id: ctx.school.id,
       class_id: cls.id,
       assignment_id: a?.id ?? null,
@@ -336,9 +341,10 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   );
   if (insertError) console.error("[school] nudge not recorded", insertError.message);
   refresh();
-  const n = go.length;
+  const n = reached.length;
+  const missed = go.length - n;
   return {
     ok: true,
-    message: `Nudged ${n === 1 ? "1 student" : `${n} students`}.${skip.size ? ` ${skip.size} already had one today.` : ""}`,
+    message: `Nudged ${n === 1 ? "1 student" : `${n} students`}.${skip.size ? ` ${skip.size} already had one today.` : ""}${missed ? ` ${missed} could not be reached.` : ""}`,
   };
 }

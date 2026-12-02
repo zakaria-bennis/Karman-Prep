@@ -43,6 +43,8 @@ vi.mock("@/lib/school/access", () => ({
 /** Every write that reaches the database is recorded; reads answer from `rows`. */
 const writes: { table: string; op: string }[] = [];
 const rows: Record<string, unknown> = {};
+/** What a read of many rows answers, by table (nothing unless a test sets it). */
+const lists: Record<string, unknown[]> = {};
 function query(table: string) {
   const q: Record<string, unknown> = {};
   const chain = () => q;
@@ -55,7 +57,7 @@ function query(table: string) {
     };
   q.maybeSingle = async () => ({ data: rows[table] ?? null, error: null });
   q.single = async () => ({ data: rows[table] ?? null, error: null });
-  q.then = (ok: (v: unknown) => unknown) => ok({ data: [], error: null });
+  q.then = (ok: (v: unknown) => unknown) => ok({ data: lists[table] ?? [], error: null });
   return q;
 }
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query }) }));
@@ -82,6 +84,7 @@ beforeEach(() => {
   state.readOnly = false;
   writes.length = 0;
   for (const k of Object.keys(rows)) delete rows[k];
+  for (const k of Object.keys(lists)) delete lists[k];
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
@@ -290,5 +293,33 @@ describe("invites", () => {
       { table: "school_members", op: "delete" },
       { table: "school_invites", op: "update" },
     ]);
+  });
+});
+
+describe("a nudge is its email", () => {
+  const seat = (id: string, name: string) => ({
+    id,
+    student_user_id: id,
+    student: { first_name: name, email: `${name.toLowerCase()}@school.test` },
+  });
+  const TWO = [seat(OTHER_USER, "Kai"), seat(ME, "Kit")];
+
+  it("is not counted or recorded when no email went out", async () => {
+    lists.school_seats = TWO;
+    const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
+    expect(result).toEqual({
+      ok: false,
+      message: "The nudge could not be sent. Try again in a little while.",
+    });
+    expect(writes).toEqual([]);
+  });
+
+  it("counts and records only the students it reached", async () => {
+    lists.school_seats = TWO;
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
+    expect(result).toEqual({ ok: true, message: "Nudged 1 student. 1 could not be reached." });
+    expect(writes).toEqual([{ table: "school_nudges", op: "insert" }]);
   });
 });
