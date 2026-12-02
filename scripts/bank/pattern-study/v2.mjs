@@ -216,21 +216,55 @@ if (cmd === "slots") {
   const take = [];
   const fams = new Set();
   for (const p of fresh) if (take.length < k && !fams.has(fam(p))) (take.push(p), fams.add(fam(p)));
-  for (const p of fresh) if (take.length < k && !take.includes(p)) take.push(p);
+  if (take.length < k)
+    throw new Error(
+      `only ${take.length} fresh families; write more before judging (j10: twins in one mix)`
+    );
   mkdirSync(dir, { recursive: true });
   wr(join(dir, "written.jsonl"), take);
   const reals = new Map(rd(realsF).map((r) => [r.id, r]));
+  // Every real an item was derived from (its source, or a composed skeleton's closest reals) stays out
+  // of the mix: partd.mjs drops reals similar to any line of parents.jsonl.
+  const derived = (p) => [p.source, ...(p.derived_from || [])].filter(Boolean);
   wr(
     join(dir, "parents.jsonl"),
-    take.map((p) => {
-      const r = reals.get(p.source);
-      return { question: r.question_text, choices: (r.choices || []).map((c) => c.text) };
-    })
+    take
+      .flatMap(derived)
+      .map((id) => reals.get(id))
+      .filter(Boolean)
+      .map((r) => ({
+        id: r.id,
+        question: r.question_text,
+        choices: (r.choices || []).map((c) => c.text),
+      }))
   );
   const round = dir.split("/").filter(Boolean).pop();
   for (const p of pool) if (take.includes(p)) p.judged = round;
   wr(poolF, pool);
   console.log(`round ${round}: ${take.map((t) => `${t.slot}(L${t.difficulty_level})`).join(" ")}`);
+} else if (cmd === "famcheck") {
+  // famcheck <skill-dir> <round-dir>: after partd.mjs mix, says whether each item of ours shares a
+  // family with a real in the same mix (results are reported separately for those mixes), and
+  // confirms no real it was derived from is in the mix.
+  const [skillDir, dir] = a;
+  const famOf = new Map(rd(join(skillDir, "skeletons.jsonl")).map((s) => [s.id, s.family]));
+  const key = JSON.parse(readFileSync(join(dir, "key.json"), "utf8"));
+  const realIds = key.filter((x) => x.src === "real").map((x) => x.id);
+  const realFams = new Set(realIds.map((id) => famOf.get(id)));
+  const out = rd(join(dir, "written.jsonl")).map((p) => {
+    const fams = [p.source, ...(p.derived_from || [])].map((id) => famOf.get(id)).filter(Boolean);
+    const derivedIn = [p.source, ...(p.derived_from || [])].filter((id) => realIds.includes(id));
+    return {
+      slot: p.slot,
+      sameFamilyReal: fams.some((f) => realFams.has(f)),
+      derivedInMix: derivedIn,
+    };
+  });
+  writeFileSync(join(dir, "famcheck.json"), JSON.stringify(out, null, 1));
+  const n = out.filter((o) => o.sameFamilyReal).length;
+  console.log(
+    `${n} of ${out.length} of ours have a same-family real in the mix; derived reals in mix: ${out.flatMap((o) => o.derivedInMix).length}`
+  );
 } else if (cmd === "tally") {
   const pool = rd(a[0]);
   const t = {};

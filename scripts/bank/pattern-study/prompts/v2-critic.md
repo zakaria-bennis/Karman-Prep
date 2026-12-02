@@ -39,3 +39,8 @@ Measured differences to check every draft against (labeled contrast of caught vs
 2026-12-01): everyday consumer/club/retail setting (ours 9/10, reals 2/10); reduced fraction choices
 (ours 3/7, reals 0/6); large two-way table used for two cells (ours 3/10, reals 0/10); a wrong choice
 built from no number in the question (ours 4/8, reals 0/6); fractions not as \(\frac{a}{b}\).
+
+Near-copy means the same specific setting as a real item: the same objects, groups or labels (rock
+types, convention rooms A/B/C, a die). A KIND of setting that many reals share (a research study, a
+lab, a field count, an event venue) is what real items look like, not a near-copy. But do flag a
+batch where several drafts crowd into one kind (three lab settings in seven drafts).
