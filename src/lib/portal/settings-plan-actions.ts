@@ -19,6 +19,9 @@ import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { isDevAuthBypassActive, safeAuth } from "@/lib/auth/dev-auth";
 import type { PlanState } from "./settings-rules";
 import { emptySchema } from "./settings-schemas";
+import { packageReceipts } from "@/lib/checkout/package-receipts";
+import type { UntypedAdmin } from "@/lib/school/db";
+import { holdsCohort } from "@/lib/checkout/cohort-now";
 
 /** Renewing plans that still hold the student (start-checkout.ts refuses a second one). */
 const LIVE = new Set(["active", "trialing", "past_due", "incomplete"]);
@@ -30,13 +33,26 @@ export async function actionPlanState(
   const who = await viewedStudent();
   if (!who.ok) return who;
   try {
-    const [resolved, subs] = await Promise.all([
+    const [resolved, subs, receipts, onCohort] = await Promise.all([
       getPlan(who.student.clerkId),
       portalDb()
         .from("subscriptions")
         .select("status, stripe_customer_id")
         .eq("user_id", who.student.clerkId)
         .order("created_at", { ascending: false }),
+      // the packages this student paid for themself: payer only (package-receipts.ts)
+      process.env.STRIPE_SECRET_KEY
+        ? Promise.race([
+            packageReceipts(
+              portalDb() as unknown as UntypedAdmin,
+              who.student.clerkId,
+              who.student.clerkId
+            ).catch(() => []),
+            new Promise<[]>((done) => setTimeout(() => done([]), 5000)),
+          ])
+        : Promise.resolve([]),
+      // the same check checkout refuses with; unsure means no offer (checkout would refuse too)
+      holdsCohort(who.student.clerkId).catch(() => true),
     ]);
     const rows = (subs.data ?? []) as { status: string; stripe_customer_id: string | null }[];
     const source = resolved.sources.find((s) => s.planId === resolved.planId) ?? null;
@@ -48,6 +64,14 @@ export async function actionPlanState(
       status: source?.kind === "subscription" ? (rows[0]?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),
+      hoursOffered: !onCohort,
+      receipts: receipts.map(({ id, at, cents, label, receiptUrl }) => ({
+        id,
+        at,
+        cents,
+        label,
+        receiptUrl,
+      })),
       // the switch shows only to staff and stand-in accounts (tester.ts)
       testing: testerSwitchOn() && mayUseTesterSwitch(who.student.role, who.student.clerkId),
       testAccount: isDevAuthBypassActive() ? ((await safeAuth()).userId ?? null) : undefined,

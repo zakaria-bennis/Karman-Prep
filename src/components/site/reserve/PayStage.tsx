@@ -15,6 +15,7 @@
 // on both, and whichever is paid settles it (settle).
 // The moment a payment is made the page shows "paid" itself (Paid.tsx): no wait, no page in between.
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
@@ -116,7 +117,7 @@ export interface PayStageProps {
   flow: "reserve" | "plan";
   /** Called with Stripe's finished checkout the moment a payment is made: records it at once. The
    *  mobile number Stripe took with it comes back when the paid screen shows it. */
-  settle: (session: string) => Promise<{ state: string; phone?: string }>;
+  settle: (session: string) => Promise<{ state: string; phone?: string; ended?: string | null }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -175,6 +176,8 @@ export default function PayStage(p: PayStageProps) {
     state: "paid" | "clearing";
     amount: string;
     phone: string;
+    ended: string | null;
+    refused: boolean;
   } | null>(null);
 
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
@@ -192,6 +195,8 @@ export default function PayStage(p: PayStageProps) {
       state: settled.state === "clearing" ? "clearing" : "paid",
       amount: money(session.total.total.minorUnitsAmount),
       phone: settled.phone ? showPhone(settled.phone) : phone,
+      ended: "ended" in settled ? (settled.ended ?? null) : null,
+      refused: settled.state === "refused",
     });
   };
 
@@ -353,7 +358,17 @@ export default function PayStage(p: PayStageProps) {
     if (result?.type === "success") setBill(billOf(result.session));
   }
 
-  if (done) return <Paid {...p.paid} amount={done.amount} state={done.state} phone={done.phone} />;
+  if (done)
+    return (
+      <Paid
+        {...p.paid}
+        amount={done.amount}
+        state={done.state}
+        phone={done.phone}
+        ended={done.ended}
+        refused={done.refused ? CHECKOUT_NOTICES["cohort-refund"] : null}
+      />
+    );
 
   const total = bill ? money(bill.total) : p.amount;
   const cut = bill && bill.discount > 0 ? bill : null;

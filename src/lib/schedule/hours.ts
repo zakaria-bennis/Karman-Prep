@@ -7,6 +7,8 @@ import "server-only";
 //   button. Every payment for hours keeps its card for next time.
 //   A paid purchase is kept once in private_hour_purchases, whether the page or Stripe's webhook
 //   reports it first.
+import { holdsCohort } from "@/lib/checkout/package-rules";
+import { alertUntilSent } from "@/lib/billing/alerts";
 import type Stripe from "stripe";
 import { getOrCreateCustomer, stripe } from "@/lib/integrations/stripe/client";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -86,6 +88,9 @@ function bought(intent: Stripe.PaymentIntent): { hours: number; amountCents: num
   return { hours, amountCents: intent.amount_received };
 }
 
+/** What recordHoursPayment says when a Cohort seat paid for hours (none are added). */
+export const REFUSED_COHORT = "refused: a Cohort seat";
+
 /** Keeps one row for a paid purchase of hours. Safe to run twice. */
 export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<string> {
   const paid = bought(intent);
@@ -98,6 +103,18 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (!user) return "no such user";
+  // never hours on a Cohort seat (founder, 2026-12-02): refused before payment, so only a race can
+  // get here; the founder is told, to refund it (throws until told, so the webhook retries)
+  if (await holdsCohort(clerkId)) {
+    await alertUntilSent(`cohort-hours:${intent.id}`, "cohort-package", {
+      subject: "Private hours paid for a Cohort student: refund",
+      lines: [
+        "Cohort students cannot buy Private hours, so none were added.",
+        `Refund payment ${intent.id} in Stripe.`,
+      ],
+    });
+    return REFUSED_COHORT;
+  }
   const { error } = await supa.from("private_hour_purchases").upsert(
     {
       user_id: user.id,
@@ -116,14 +133,19 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
 export async function hoursPaid(
   intentId: string,
   clerkId: string
-): Promise<{ hours: number } | null> {
+): Promise<{ hours: number } | { refused: true } | { pending: true } | null> {
   const intent = await stripe.paymentIntents.retrieve(intentId);
   if (!mine(intent, clerkId)) return null;
   const paid = bought(intent);
   if (!paid) return null;
-  await recordHoursPayment(intent).catch((error: unknown) =>
-    // the table arrives with migration 20261117060000; the webhook keeps the purchase once it has
-    console.error("[schedule/hours] the purchase was paid but not kept yet:", error)
-  );
+  const kept = await recordHoursPayment(intent).catch((error: unknown) => {
+    // the webhook keeps the purchase (or refuses it) once this clears
+    console.error("[schedule/hours] the purchase was paid but not kept yet:", error);
+    return null;
+  });
+  // a Cohort seat gets no hours (founder, 2026-12-02): the page must not say they were added
+  if (kept === REFUSED_COHORT) return { refused: true };
+  // not settled here (a read or the alert failed): the page must not say hours were added either
+  if (kept !== `${paid.hours} hours`) return { pending: true };
   return { hours: paid.hours };
 }

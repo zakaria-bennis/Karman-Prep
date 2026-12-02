@@ -26,6 +26,10 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
+import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
+import { holdsCohort, packageWouldCount } from "@/lib/checkout/package-rules";
+import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
+import type { UntypedAdmin } from "@/lib/school/db";
 
 /** Subscription statuses that still hold a plan. A second renewing plan
  *  would bill twice, so those users change plan in the Stripe portal. */
@@ -62,7 +66,10 @@ async function emailFor(userId: string): Promise<string | null> {
 export function cancelPath(planId: string, role: string | null): string {
   if (planId === "tutor-affiliate")
     return role === "affiliate_tutor" ? "/tutor/billing" : "/for-tutors";
-  if (isPackage(planId)) return `/private-tutoring/start?plan=${planId}`;
+  if (isPackage(planId))
+    return role === "parent"
+      ? "/dashboard/parent?page=account"
+      : `/private-tutoring/start?plan=${planId}`;
   return role === "student" ? settingsHref("plan") : "/pricing";
 }
 
@@ -71,8 +78,9 @@ export function cancelPath(planId: string, role: string | null): string {
  * plan. Cohort seats are sold only to a student Karman already added to that cohort after the
  * call; someone with a live renewing plan is sent to Manage plan instead of paying twice. The tutor
  * plan is refused for an account that is a parent's or holds a student plan (it would pay and then
- * be refused), a parent buying Practice or Pro is sent to the parent portal, where a student is
- * added, and a parent buying a private package is sent to book the free placement call.
+ * be refused), and a parent buying Practice or Pro is sent to the parent portal, where a student is
+ * added. A parent buys a private package FOR a connected student: the hours land on the student's
+ * account and the parent pays (for-student.ts).
  */
 export async function startCheckout(userId: string, input: unknown): Promise<StartCheckoutResult> {
   const parsed = createCheckoutBodySchema.safeParse(input);
@@ -144,18 +152,44 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     };
   }
 
-  // A private package bought on a parent's account also reaches no student: the hours are written to
-  // the buyer's own account, and the parent portal shows none of it (found 2026-12-01, a parent paid
-  // $1,495 and saw nothing). Until a parent can buy for a named student, the parent books the free
-  // call, where the team places the student and takes the payment.
+  // A private package bought by a parent is for a connected student (founder, 2026-12-02): the hours
+  // land on the student's account, never the parent's (a parent once paid $1,495 onto their own
+  // account and saw nothing, 2026-12-01). With two or more the parent picks; with none, connects one.
+  // A Cohort seat cannot hold Private hours (founder, 2026-12-02): a parent is offered only their
+  // other students, and a Cohort student is refused.
+  const refuse = (said: CheckoutNotice, back: string) => ({
+    ok: false as const,
+    status: 409,
+    error: CHECKOUT_NOTICES[said],
+    redirect: withNotice(back, said),
+  });
+  const studentBack = "/dashboard/student?page=account&folder=plan";
+  const parentBack = "/dashboard/parent?page=account";
+  // an admin (looking at a family's portal, say) would buy a package onto their own account
+  if (role === "admin" && isPackage(spec.planId)) return refuse("admin-view", parentBack);
+  let student = userId;
   if (role === "parent" && isPackage(spec.planId)) {
-    return {
-      ok: false,
-      status: 409,
-      error: "A private package belongs to a student account. Book the free placement call.",
-      redirect: `/call?plan=${spec.planId}`,
-    };
+    const linked = await connectedStudents(supabase as unknown as UntypedAdmin, me!.id);
+    const cohort = new Set<string>();
+    for (const s of linked) if (await holdsCohort(s.clerkId)) cohort.add(s.id);
+    const asked = parsed.data.forStudent;
+    if ((asked && cohort.has(asked)) || (linked.length > 0 && cohort.size === linked.length))
+      return refuse("cohort-hours", parentBack);
+    const pick = pickStudent(
+      linked.filter((s) => !cohort.has(s.id)),
+      spec.planId,
+      asked
+    );
+    if (!pick.ok) return { ok: false, status: 409, error: pick.error, redirect: pick.redirect };
+    student = pick.clerkId;
+  } else if (isPackage(spec.planId) && (await holdsCohort(userId))) {
+    return refuse("cohort-hours", studentBack);
   }
+  // a package counts until the SAT date on the profile: one that would not count is not sold
+  if (isPackage(spec.planId) && !(await packageWouldCount(student)))
+    return student === userId
+      ? refuse("sat-date", studentBack)
+      : refuse("sat-date-parent", parentBack);
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
     return {
@@ -180,7 +214,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     const own = await createPlanPaySession({
       customerId,
       spec,
-      userId,
+      userId: student,
+      ...(student !== userId ? { buyerId: userId } : {}),
       returnUrl: planPayReturnUrl(appUrl),
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));
