@@ -235,7 +235,8 @@ if (cmd === "sim-prep") {
       verdict:
         lv == null
           ? "ungraded"
-          : Math.abs(lv - target) <= 1 || (srcLv != null && Math.abs(lv - srcLv) <= 1)
+          : (Math.abs(lv - target) <= 1 || (srcLv != null && Math.abs(lv - srcLv) <= 1)) &&
+              !(srcLv != null && lv <= srcLv - 2)
             ? "pass"
             : "stopped",
       intended: target,

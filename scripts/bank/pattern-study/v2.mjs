@@ -194,9 +194,11 @@ if (cmd === "slots") {
     // the real source in the same run. A pure-math NUMBER VARIANT (no structural `change`) also passes
     // when it reads within 1 of its own source; it stays stored at the source's bank label.
     const srcRead = d.change ? null : (srcLev.get(d.source) ?? null);
+    // a variant read 2 or more easier than its own source fails either way (orchestrator, 2026-12-02)
     const leveled =
-      Math.abs((l.level ?? 99) - d.difficulty_level) <= 1 ||
-      (srcRead != null && Math.abs((l.level ?? 99) - srcRead) <= 1);
+      (Math.abs((l.level ?? 99) - d.difficulty_level) <= 1 ||
+        (srcRead != null && Math.abs((l.level ?? 99) - srcRead) <= 1)) &&
+      !(srcRead != null && (l.level ?? 99) <= srcRead - 2);
     console.log(
       `${d.slot}\tsolver ${solved ? "ok" : `NO (${s.answer} vs ${d.correct_answer}${s.problem ? "; " + s.problem : ""})`}\tlevel target ${d.difficulty_level} read ${l.level} (sure ${l.sure})${leveled ? "" : "  OFF"}`
     );
