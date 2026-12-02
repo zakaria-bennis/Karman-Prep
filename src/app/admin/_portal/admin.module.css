@@ -654,3 +654,11 @@ button.row {
     inset: min(0px, calc(50% - 22px));
   }
 }
+
+/* a note: on a phone a grey sentence is 15 px; times and chips keep 13 px
+   (founder, 2026-12-02, from the UX audit) */
+@media (max-width: 699px) {
+  p.note {
+    font-size: 15px;
+  }
+}

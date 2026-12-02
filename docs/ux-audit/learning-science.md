@@ -119,6 +119,42 @@ Evidence labels: meta-analysis / controlled study (lab) / classroom or field RCT
 
 ---
 
+## 5b. Tutoring (read 2026-12-02, for the Research page's tutoring line)
+
+### Bloom (1984). The 2 sigma problem. _Educational Researcher_ 13(6), 4–16
+
+- Read in full (scanned copy): https://www.gwern.net/doc/psychology/1984-bloom.pdf
+- Two of Bloom's doctoral students (Anania, Burke) randomly assigned students to a regular class of about 30, the same
+  class with mastery learning (short tests, corrections, retests), or a tutor for one to three students with the
+  same tests and corrections. Four samples, grades 4, 5 and 8, probability and map-making, 11 lessons over 3 weeks.
+  The paper gives no student counts.
+- Tutored students averaged about 2 standard deviations above the regular class; mastery learning about 1.
+- Bloom's own caveats: tutoring is "too costly" at scale; the scores were "highly skewed", so the percentile reading
+  is rough.
+
+### VanLehn (2011). The relative effectiveness of human tutoring, intelligent tutoring systems, and other tutoring systems. _Educational Psychologist_ 46(4)
+
+- **Abstract only** (ERIC: https://eric.ed.gov/?id=EJ946764). Human tutoring against no tutoring: d = 0.79, "much
+  lower" than the believed 2.0.
+
+### Nickow, Oreopoulos & Quan (2020). The impressive effects of tutoring on PreK-12 learning. NBER Working Paper 27476
+
+- Read in full: https://www.nber.org/papers/w27476
+- 96 randomized trials, preK to grade 12, tutoring against untutored control groups: pooled effect 0.37 SD; about
+  0.25 SD in trials of more than 400 students. Larger with teacher or paraprofessional tutors, in earlier grades and
+  during the school day.
+- Evidence: meta-analysis of randomized trials; a working paper, not peer reviewed.
+
+### von Hippel (2024). Two-sigma tutoring: separating science fiction from science fact. _Education Next_
+
+- Read in full: https://www.educationnext.org/two-sigma-tutoring-separating-science-fiction-from-science-fact/
+- Bloom's 2 sigma was never reproduced: narrow tests on unfamiliar topics, tutoring bundled with mastery retesting
+  (about 1.1 SD of the gain), and tutoring in place of class time rather than added to it.
+
+**For the page:** the Research page now cites Nickow et al. (2020) with "learned more", not Bloom's "far better".
+
+---
+
 ## 6. Feedback
 
 ### Kluger & DeNisi (1996). The effects of feedback interventions on performance. _Psychological Bulletin_ 119(2), 254–284

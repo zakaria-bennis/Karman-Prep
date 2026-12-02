@@ -221,6 +221,7 @@
   }
 
   .levelRow,
+  .moves,
   .coinRow {
     grid-column: 1 / -1;
   }
@@ -345,8 +346,9 @@
   opacity: 0.8;
 }
 
-/* the Daily 10's skills that moved */
+/* the Daily 10's skills that moved, in the left pane above the coins */
 .moves {
+  justify-self: stretch;
   display: grid;
   gap: 6px;
   margin: 0;

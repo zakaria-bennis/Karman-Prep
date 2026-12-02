@@ -334,22 +334,14 @@
   animation-delay: 0.32s;
 }
 
-/* ---- the phone's bar: pictures only, and the middle one larger ---- */
-/* The page's title already says where the student is, so the bar carries no words (they are still
-   read out). The bar is fixed to the bottom of the screen and keeps clear of the browser's own bars
-   and the phone's home line. */
+/* ---- the phone's bar: each picture with its one-word name under it, the middle one larger ---- */
+/* A one-word name under each picture (founder, 2026-12-02, from the UX audit: menus of pictures alone
+   slow people down); the names are the ones a screen reader already read out. The bar is fixed to the
+   bottom of the screen and keeps clear of the browser's own bars and the phone's home line. */
 @media not ((min-width: 960px) and (hover: hover)) {
   .nav {
     --cell: 56px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .items .word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .items li[data-mid] .art {
@@ -923,15 +915,7 @@
   border-radius: 12px;
 }
 
-/* the strip between the screen's edge and the rail, so the far edge opens the menu too */
-.edge {
-  position: fixed;
-  z-index: 4;
-  inset: 0 auto 0 0;
-  width: 14px;
-}
-
-/* ---- with a mouse and room: a slim rail at the left that opens when the pointer is on it ---- */
+/* ---- with a mouse and room: a rail at the left that always shows its words (founder, 2026-12-02) ---- */
 @media (min-width: 960px) and (hover: hover) {
   .nav {
     --pad: 12px;
@@ -1058,32 +1042,11 @@
     opacity: 0.8;
   }
 
-  /* the words materialise as the rail opens, and go the way they came */
-  .nav .word,
-  .brand i {
-    opacity: 0;
-    filter: blur(6px);
-    transform: translateX(-6px);
-    transition:
-      opacity 0.18s var(--out),
-      filter 0.18s var(--out),
-      transform 0.18s var(--out);
-  }
-
-  .nav[data-open] .word,
-  .nav[data-open] .brand i {
-    opacity: 1;
-    filter: none;
-    transform: none;
-    transition-duration: 0.36s;
-    transition-delay: 0.05s;
-  }
-
-  /* the page starts one gap to the right of the closed rail; the open rail lies over it */
+  /* the page starts one gap to the right of the rail, which is always open */
   .main {
     gap: 16px;
-    max-width: 1680px;
-    padding: 0 16px 16px calc(12px + 72px + 16px);
+    max-width: 1840px;
+    padding: 0 16px 16px calc(12px + 232px + 16px);
   }
 
   .title {
@@ -1094,12 +1057,7 @@
     padding-top: 16px;
   }
 
-  .shell[data-mode="dark"] .nav:not([data-open]) {
-    --glass: rgb(14 16 34 / 0.46);
-    --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
-  }
-
-  /* opened over the page, the rail is thicker glass, so nothing under it shows through as clutter */
+  /* the rail is thicker glass than the page's, so its words read over any part of the scene */
   .nav[data-open] {
     --glass: rgb(255 251 244 / 0.74);
     --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
@@ -1160,8 +1118,6 @@
     animation: none;
   }
 
-  .nav .word,
-  .brand i,
   .art svg,
   .art [data-move] {
     transition: none;
@@ -1188,4 +1144,23 @@
 :global(html[data-quiz-up]) .nav,
 :global(html[data-quiz-up]) .edge {
   visibility: hidden;
+}
+
+/* the menu's names keep their size even where a portal's own button reset (".kp-shell :where(button)
+   { font: inherit }") loads after this sheet: on the tutor's phone bar they came out at 16 px and the
+   names touched (measured 2026-12-02) */
+.nav .item {
+  font-size: 10.5px;
+}
+
+@media (max-width: 379px) {
+  .nav .item {
+    font-size: 10px;
+  }
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .nav :is(.item, .who) {
+    font-size: 15px;
+  }
 }

@@ -16,9 +16,9 @@ export const STUDIES = [
   ["retrieval", "https://doi.org/10.1111/j.1467-9280.2006.01693.x"],
   ["spacing", "https://doi.org/10.1111/j.1467-9280.2008.02209.x"],
   ["review", "https://doi.org/10.1177/1529100612453266"],
-  ["mixed", "https://doi.org/10.1007/s11251-007-9015-8"],
+  ["mixed", "https://doi.org/10.1037/edu0000367"],
   ["feedback", "https://doi.org/10.3102/003465430298487"],
-  ["tutoring", "https://doi.org/10.3102/0013189X013006004"],
+  ["tutoring", "https://www.nber.org/papers/w27476"],
 ] as const;
 
 type StudyKey = (typeof STUDIES)[number][0];

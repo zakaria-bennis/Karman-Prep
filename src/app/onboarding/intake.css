@@ -159,6 +159,20 @@
     0 0 14px rgb(8 10 30 / 0.65),
     0 2px 36px rgb(8 10 30 / 0.6);
 }
+/* when the scene behind is daytime (the landscape says "dawn", "day" or "sunset" in data-light), the words
+   are dark, in either look, with a pale halo strong enough for the dark hills under them (founder,
+   2026-12-02, from the UX audit; dark words alone read 3.9:1 over the hills at dawn, 4.3:1 with a
+   lighter halo) */
+.ks.lit:not([data-mode="dark"]) .ob-moment .ob-say,
+.ks.lit[data-mode="dark"]:not([data-light="night"]) .ob-moment .ob-say {
+  color: rgb(29 26 34);
+  text-shadow:
+    0 0 2px rgb(255 250 240 / 0.95),
+    0 0 6px rgb(255 250 240 / 0.9),
+    0 0 14px rgb(255 250 240 / 0.8),
+    0 0 28px rgb(255 250 240 / 0.65),
+    0 2px 44px rgb(255 250 240 / 0.5);
+}
 /* the card each question sits on: frosted, following the mode */
 .ks .ob-card {
   padding: clamp(20px, 3vw, 32px);

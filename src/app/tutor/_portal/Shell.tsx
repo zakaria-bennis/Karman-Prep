@@ -26,7 +26,6 @@ import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
-import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
 import { tick } from "@/app/dashboard/student/_portal/sound";
@@ -113,9 +112,7 @@ function Shell({ data }: { data: TutorData }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [open, setOpen] = useState(false);
   const [account, setAccount] = useState(false);
-  const { openSoon, notYet } = useMenuIntent(setOpen, false);
   useMode(dark);
   useRail(setRail);
 
@@ -194,7 +191,6 @@ function Shell({ data }: { data: TutorData }) {
     };
   }, [account]);
 
-  const wide = rail && (open || account);
   const [world] = useState(() => ({}));
   const chooseDark = (next: boolean) => {
     setDark(next);
@@ -239,27 +235,16 @@ function Shell({ data }: { data: TutorData }) {
       data-mode={dark ? "dark" : "light"}
     >
       <PortalFlight world={world} />
-      {rail && (
-        <div
-          className={styles.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"
-        data-open={wide || undefined}
+        // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
+        data-open={rail || undefined}
         initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        animate={rail ? { width: 232 } : { width: "auto" }}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
-        onPointerLeave={() => (notYet(), setOpen(false))}
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
       >
-        <Wordmark whole />
+        <Wordmark />
         <ul ref={list} className={styles.items}>
           <motion.li
             className={styles.lens}

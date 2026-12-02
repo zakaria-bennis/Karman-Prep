@@ -16,8 +16,9 @@
 }
 
 @media (min-width: 960px) and (hover: hover) {
+  /* the page's own width stays as it was; the extra 160 px is the rail, now always open */
   .main {
-    max-width: 1320px;
+    max-width: 1480px;
   }
 }
 
@@ -186,8 +187,6 @@
   font-weight: 700;
 }
 
-/* The rail's word. Closed, the rail is 72px wide, so the word sits small over the icons' column; open,
-   it reads as the student portal's does. The two cross-fade so nothing reflows. */
 /* the wordmark is a link home; the link itself draws nothing */
 .home {
   display: contents;
