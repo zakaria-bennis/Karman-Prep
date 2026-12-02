@@ -53,7 +53,8 @@ export type PlanPayment =
   | { state: "gone" | "failed"; spec: StripePriceSpec };
 
 /** This account's own checkout for a student plan or a package, or null: a made-up id, somebody
- *  else's, or something else (the tutor plan, a cohort seat). */
+ *  else's, or something else (the tutor plan, a cohort seat). A package a parent pays for a student
+ *  is the parent's to pay (buyerId), not the student's. */
 async function mine(userId: string, sessionId: string) {
   if (!SESSION_ID.test(sessionId)) return null;
   const session = await stripe.checkout.sessions.retrieve(sessionId, {
@@ -61,7 +62,8 @@ async function mine(userId: string, sessionId: string) {
   });
   if (session.mode === "payment") {
     const meta = purchaseMetadataSchema.safeParse(session.metadata ?? {});
-    if (!meta.success || meta.data.userId !== userId || !isPackage(meta.data.planId)) return null;
+    const payer = meta.success ? (meta.data.buyerId ?? meta.data.userId) : null;
+    if (!meta.success || payer !== userId || !isPackage(meta.data.planId)) return null;
     const spec = findStripePrice(meta.data.planId);
     return spec ? { session, spec } : null;
   }
@@ -170,7 +172,9 @@ export async function planPayment(
       ? await createPlanPaySession({
           customerId: customer.id,
           spec,
-          userId,
+          // the student the plan or hours are for, and the parent paying, as on the first checkout
+          userId: session.metadata?.userId ?? userId,
+          ...(session.metadata?.buyerId ? { buyerId: session.metadata.buyerId } : {}),
           returnUrl: planPayReturnUrl(appUrl),
           tap: true,
         }).catch(() => null)

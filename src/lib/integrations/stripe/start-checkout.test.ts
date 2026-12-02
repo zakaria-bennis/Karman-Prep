@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string },
   subs: [] as { stripe_customer_id: string | null; status: string }[],
+  /** The parent's connected students (parent_student_links joined to users). */
+  links: [] as { student: { id: string; clerk_id: string } }[],
 }));
 const client = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
@@ -20,6 +22,7 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -30,7 +33,15 @@ vi.mock("@/lib/supabase/server", () => ({
         order: () => query,
         maybeSingle: async () => ({ data: table === "users" ? db.me : null, error: null }),
         then: (done: (value: unknown) => unknown) =>
-          done({ data: table === "subscriptions" ? db.subs : [], error: null }),
+          done({
+            data:
+              table === "subscriptions"
+                ? db.subs
+                : table === "parent_student_links"
+                  ? db.links
+                  : [],
+            error: null,
+          }),
       };
       return query;
     },
@@ -53,6 +64,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", APP);
   db.me = null;
   db.subs = [];
+  db.links = [];
   client.findCustomer.mockResolvedValue(null);
   client.getCheckoutPrice.mockResolvedValue({ id: "price_1" });
   client.getOrCreateCustomer.mockResolvedValue({ id: "cus_1" });
@@ -123,16 +135,73 @@ describe("a student's plan", () => {
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 
-  it("never sells a private package to a parent's own account: the free call opens instead", async () => {
-    db.me = { id: "u1", role: "parent" };
-    for (const plan of ["private-10", "private-20"])
-      expect(await startCheckout("user_1", { plan })).toMatchObject({
+  describe("a private package bought by a parent", () => {
+    const ANA = { id: "11111111-1111-4111-8111-111111111111", clerk_id: "user_ana" };
+    const BEN = { id: "22222222-2222-4222-8222-222222222222", clerk_id: "user_ben" };
+    beforeEach(() => {
+      db.me = { id: "parent-uuid", role: "parent" };
+    });
+
+    it("lands on the one connected student's account, and the parent pays", async () => {
+      db.links = [{ student: ANA }];
+      expect(await startCheckout("user_parent", { plan: "private-10" })).toEqual({
+        ok: true,
+        url: "/checkout/pay?s=cs_test_own1234567",
+      });
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        userId: "user_ana",
+        buyerId: "user_parent",
+        spec: { planId: "private-10" },
+      });
+    });
+
+    it("with two students, goes on the one the parent picked", async () => {
+      db.links = [{ student: ANA }, { student: BEN }];
+      await startCheckout("user_parent", { plan: "private-20", forStudent: BEN.id });
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        userId: "user_ben",
+        buyerId: "user_parent",
+      });
+    });
+
+    it("with two students and no pick, asks which one first", async () => {
+      db.links = [{ student: ANA }, { student: BEN }];
+      expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
+        ok: false,
+        redirect: "/dashboard/parent?page=account&buy=private-10",
+      });
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    });
+
+    it("never for a student who is not theirs", async () => {
+      db.links = [{ student: ANA }];
+      const stranger = "33333333-3333-4333-8333-333333333333";
+      expect(
+        await startCheckout("user_parent", { plan: "private-10", forStudent: stranger })
+      ).toMatchObject({ ok: false, redirect: "/dashboard/parent?page=account&buy=private-10" });
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    });
+
+    it("with no student connected, asks the parent to connect one; nothing lands on the parent", async () => {
+      expect(await startCheckout("user_parent", { plan: "private-20" })).toMatchObject({
         ok: false,
         status: 409,
-        redirect: `/call?plan=${plan}`,
+        redirect: "/dashboard/parent?buy=private-20",
       });
-    expect(client.createPlanPaySession).not.toHaveBeenCalled();
-    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+      expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    });
+  });
+
+  it("a student's own package is theirs, with no buyer named", async () => {
+    db.me = { id: "u1", role: "student" };
+    await startCheckout("user_1", {
+      plan: "private-10",
+      forStudent: "11111111-1111-4111-8111-111111111111",
+    });
+    const call = client.createPlanPaySession.mock.calls[0][0];
+    expect(call.userId).toBe("user_1");
+    expect(call.buyerId).toBeUndefined();
   });
 
   it("is paid on our own payment page, not Stripe's", async () => {
@@ -171,5 +240,6 @@ describe("a student's plan", () => {
     expect(cancelPath("pro", "student")).toBe("/dashboard/student?page=account&folder=plan");
     expect(cancelPath("pro", null)).toBe("/pricing");
     expect(cancelPath("private-20", "student")).toBe("/private-tutoring/start?plan=private-20");
+    expect(cancelPath("private-20", "parent")).toBe("/dashboard/parent?page=account");
   });
 });

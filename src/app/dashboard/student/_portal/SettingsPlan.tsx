@@ -11,7 +11,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CONTACT, PRACTICE_PLAN, PRO_PLAN } from "@/lib/marketing/offer";
+import { CONTACT, PRACTICE_PLAN, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integrations/stripe/prices";
 import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import {
@@ -33,6 +33,10 @@ import styles from "./settings.module.css";
 import { speedStart } from "@/lib/analytics/speed";
 
 const NAMES = { practice: PRACTICE_PLAN.name, pro: PRO_PLAN.name } as const;
+
+const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+const dayOf = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 /** The design page's made-up plan for each menu. */
 const STAND_IN: Record<Plan, PlanState> = {
@@ -196,11 +200,53 @@ export function PlanPane({ plan, onGo }: PaneProps) {
         </Group>
       )}
 
+      {/* Private hours, bought or topped up at any time on our own payment page; the call stays the
+          other way in (founder, 2026-12-02). Each package adds its hours to what is left. */}
+      {!state?.testing && (
+        <Group title="Private hours">
+          {PRIVATE_PACKAGES.map((p) => (
+            <Row key={p.id} name={p.name} note={`${p.hours} hours, ${dollars(p.price)}`}>
+              {real ? (
+                <a
+                  className={styles.go}
+                  href={`/checkout/start?plan=${p.id}`}
+                  onClick={() => speedStart("checkout")}
+                >
+                  Buy
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.go}
+                  onClick={() => setSaid("On a real account this opens checkout.")}
+                >
+                  Buy
+                </button>
+              )}
+            </Row>
+          ))}
+          <Row name="Talk to us first">
+            <Link className={styles.soft} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
+              Book a call
+            </Link>
+          </Row>
+        </Group>
+      )}
+
       {said && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
       {state && (state.hasBilling || planId !== "free") && (
         <Group title="Billing">
+          {state.receipts?.map((r) => (
+            <Row key={r.id} name={r.label} note={dayOf(r.at)}>
+              {r.receiptUrl && (
+                <a className={styles.soft} href={r.receiptUrl} target="_blank" rel="noreferrer">
+                  Receipt
+                </a>
+              )}
+            </Row>
+          ))}
           {state?.hasBilling ? (
             <Row name="Card, receipts and plan" note="On Stripe's secure page">
               <button
@@ -212,7 +258,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
                 {busy ? "Opening" : "Manage"}
               </button>
             </Row>
-          ) : (
+          ) : state.receipts?.length ? null : (
             <Row name="Receipts" note="Emailed when you paid">
               <a
                 className={styles.soft}

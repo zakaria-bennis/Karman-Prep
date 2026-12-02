@@ -196,6 +196,44 @@ describe("a private package bought without a call", () => {
   });
 });
 
+describe("a private package a parent pays for a student", () => {
+  /** user_kid gets the hours; user_mom pays. */
+  const forKid = (over: Record<string, unknown> = {}) =>
+    pack({
+      metadata: { userId: "user_kid", planId: "private-10", term: "once", buyerId: "user_mom" },
+      ...over,
+    });
+
+  it("is the parent's to pay, never the student's", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(forKid());
+    expect(await planPayment("user_mom", ID, APP)).toMatchObject({ state: "open" });
+    expect(await planPayment("user_kid", ID, APP)).toBeNull();
+    expect(await planPayment("user_2", ID, APP)).toBeNull();
+  });
+
+  it("keeps the student and the parent on the one-tap checkout too", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(forKid());
+    await planPayment("user_mom", ID, APP);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      userId: "user_kid",
+      buyerId: "user_mom",
+      tap: true,
+    });
+  });
+
+  it("puts the hours on the student's account once paid", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      forKid({ status: "complete", payment_status: "paid" })
+    );
+    expect(await confirmPlanPaid("user_mom", ID)).toMatchObject({ state: "paid" });
+    expect(grants.recordPurchaseGrant).toHaveBeenCalledWith({
+      userId: "user_kid",
+      planId: "private-10",
+      checkoutSessionId: ID,
+    });
+  });
+});
+
 describe("a bank payment that failed", () => {
   it("opens a new payment instead of saying the bank is still sending it", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(

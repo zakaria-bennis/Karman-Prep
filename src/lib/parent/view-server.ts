@@ -365,5 +365,17 @@ async function billingOf(
         refunded: c.refunded,
       }));
   }
+  // Private packages the viewer paid for this student (package-receipts.ts): payer only
+  if (process.env.STRIPE_SECRET_KEY) {
+    const { packageReceipts } = await import("@/lib/checkout/package-receipts");
+    const extra = await Promise.race([
+      packageReceipts(db, child.clerkId, viewer.clerkId).catch(() => []),
+      new Promise<[]>((done) => setTimeout(() => done([]), 5000)),
+    ]);
+    const seen = new Set(payments.map((p) => p.id));
+    payments = [...payments, ...extra.filter((p) => !seen.has(p.id))].sort((a, b) =>
+      b.at.localeCompare(a.at)
+    );
+  }
   return { status, canManage: payer, payments };
 }

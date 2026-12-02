@@ -3,17 +3,20 @@
 // Account: the parent's own things, made of the student Settings' springy controls
 // (settingsControls.tsx). Money first (the research's third pain was billing surprises):
 //   Seats      a paid Cohort seat whose student is not connected yet (LinkFirst's own card)
-//   Plan       the open child's plan, its state, Private hours, payments with receipts, and Stripe
+//   Buy        with ?buy=<package> and two or more students: which one the Private hours are for
+//   Plan       the open child's plan, its state, Private hours (buy or top up for that child),
+//              payments with receipts, and Stripe
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
 //   Look       light or dark; sign out
+import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Group, Row, Seg, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
-import { CONTACT } from "@/lib/marketing/offer";
+import { CONTACT, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
   DAILY_EMAIL_ZONES,
@@ -38,6 +41,34 @@ const STATUS: Record<string, string> = {
   incomplete: "Waiting for payment",
 };
 
+/** Private hours are bought for a connected student and land on the student's account (founder,
+ *  2026-12-02; src/lib/checkout/for-student.ts). */
+const buyHref = (planId: string, studentId: string) =>
+  `/checkout/start?plan=${planId}&for=${studentId}`;
+
+/** A package named in ?buy= (checkout sends a parent with two or more students here to pick one). */
+function useBuy(): (typeof PRIVATE_PACKAGES)[number] | null {
+  const asked = useSearchParams().get("buy");
+  return PRIVATE_PACKAGES.find((p) => p.id === asked) ?? null;
+}
+
+function WhoFor() {
+  const { data } = useParent();
+  const pkg = useBuy();
+  if (!pkg || data.children.length < 2) return null;
+  return (
+    <Group title="Who are the hours for?">
+      {data.children.map((c) => (
+        <Row key={c.id} name={c.name} note={pkg.name}>
+          <a className={styles.go} href={buyHref(pkg.id, c.id)}>
+            Choose
+          </a>
+        </Row>
+      ))}
+    </Group>
+  );
+}
+
 const money = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
@@ -58,6 +89,17 @@ function Plan() {
           note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
         />
       )}
+      {PRIVATE_PACKAGES.map((p) => (
+        <Row
+          key={p.id}
+          name={p.name}
+          note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
+        >
+          <a className={styles.go} href={buyHref(p.id, child.id)}>
+            Buy
+          </a>
+        </Row>
+      ))}
       {b.payments.length > 0 && (
         <ul className={styles.payments} aria-label="Payments">
           {b.payments.map((p) => (
@@ -326,6 +368,7 @@ export function Account() {
     <div className={`${lib.library} ${settings.settings} ${styles.account}`}>
       <div className={styles.accountCol}>
         {/* a paid seat whose student is not connected: with no student at all, Home shows it */}
+        <WhoFor />
         {child && data.seats.map((s, i) => <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />)}
         {child && <Plan />}
         <Students />

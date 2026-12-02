@@ -27,10 +27,17 @@ export async function POST(req: NextRequest) {
 
   const { data: user } = await createAdminClient()
     .from("users")
-    .select("email")
+    .select("email, role")
     .eq("clerk_id", userId)
     .maybeSingle();
   if (!user?.email) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+  // hours go on a student's account, never a parent's (a parent buys a package for a connected
+  // student: src/lib/checkout/for-student.ts)
+  if (user.role === "parent")
+    return NextResponse.json(
+      { error: "Hours go on your student's account. Buy them from Account in the parent portal." },
+      { status: 409 }
+    );
 
   try {
     const { intent, card } = await openHoursPayment({

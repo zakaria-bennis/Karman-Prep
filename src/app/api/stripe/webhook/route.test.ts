@@ -232,6 +232,20 @@ it.each(["private-10", "private-20"])("records a %s purchase grant", async (plan
   expect((await POST(request())).status).toBe(200);
   expect(m.grant).toHaveBeenCalledWith(expect.objectContaining({ planId }));
 });
+it("puts a package a parent paid for on the student's account, not the parent's", async () => {
+  setEvent(
+    "checkout.session.completed",
+    session({
+      metadata: { userId: "synthetic_kid", planId: "private-10", term: "once", buyerId: "mom" },
+    })
+  );
+  expect((await POST(request())).status).toBe(200);
+  expect(m.grant).toHaveBeenCalledWith({
+    userId: "synthetic_kid",
+    planId: "private-10",
+    checkoutSessionId: "cs_fixture",
+  });
+});
 it("returns retryable failure when the purchase grant cannot be saved", async () => {
   setEvent("checkout.session.completed", session());
   m.grant.mockRejectedValue(new Error("Synthetic grant failure"));
