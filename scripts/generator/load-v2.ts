@@ -12,6 +12,8 @@
  *   npx tsx scripts/generator/load-v2.ts --target production --dir <work>/v2 --batch v2-2026-12-02 --apply <sha>
  *   # undo a batch (dry run unless --apply-remove)
  *   npx tsx scripts/generator/load-v2.ts --target production --remove-batch v2-2026-12-02 [--apply-remove]
+ *   # backfill variant_family on rows loaded before it existed (dry run; --apply-backfill <sha>)
+ *   npx tsx scripts/generator/load-v2.ts --target production --backfill-family --skills a,b --label <name>
  *   # remove single rows by stable id (dry run by default; backup first; --apply-remove <sha> of the dry
  *   # run); refuses any row that is live or not origin generated
  *   npx tsx scripts/generator/load-v2.ts --target production --remove-ids <id,id,...> --label <name> [--apply-remove <sha>]
@@ -221,8 +223,90 @@ async function removeIds(db: SupabaseClient, list: string[], label: string) {
   );
 }
 
+/** Backfill variant_family = vf:<checks.source_id> on hidden generated v2 rows of the given skills that
+ *  were loaded before the field existed. Dry run, then --apply-backfill <sha>; backup first; reads back. */
+async function backfillFamily(db: SupabaseClient, skills: string[], label: string) {
+  const rows: { id: string; generator: Record<string, unknown> }[] = [];
+  // the hidden generated set is small; JSON filters on the whole table time out, so filter here
+  const { data, error } = await db
+    .from("quiz_questions")
+    .select("id, generator")
+    .eq("origin", "generated")
+    .eq("is_live", false);
+  if (error) throw new Error(error.message);
+  for (const r of data ?? []) {
+    const g = r.generator as {
+      kind?: string;
+      skill72?: string;
+      checks?: { variant_family?: string; source_id?: string };
+    };
+    if (g?.kind !== "math-v2" || !skills.includes(String(g.skill72))) continue;
+    // a row the similarity grader called "new" shares no frame with its source: it gets no family
+    const verdict = (g.checks as { graders?: { similarity?: { verdict?: string } } } | undefined)
+      ?.graders?.similarity?.verdict;
+    if (g.checks && !g.checks.variant_family && g.checks.source_id && verdict !== "new")
+      rows.push(r as (typeof rows)[number]);
+  }
+  const sid = (r: (typeof rows)[number]) =>
+    String((r.generator as { stable_id?: string }).stable_id);
+  const src = (r: (typeof rows)[number]) =>
+    String((r.generator as { checks: { source_id: string } }).checks.source_id);
+  const plan = JSON.stringify(
+    {
+      label,
+      rows: rows
+        .map((r) => ({ id: r.id, stable_id: sid(r), variant_family: `vf:${src(r)}` }))
+        .sort((a, b) => (a.stable_id < b.stable_id ? -1 : 1)),
+    },
+    null,
+    1
+  );
+  const sha = createHash("sha256").update(plan).digest("hex");
+  const out = join(BACKUP_ROOT, `backfill-${label}`);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "backfill-dry-run.json"), plan);
+  console.log(
+    `backfill ${rows.length} rows; report ${join(out, "backfill-dry-run.json")} sha256 ${sha}`
+  );
+  if (!arg("apply-backfill")) return console.log("dry run: nothing changed");
+  if (arg("apply-backfill") !== sha)
+    throw new Error("--apply-backfill sha does not match this dry run; refusing");
+  writeFileSync(join(out, "backup-before-backfill.json"), JSON.stringify(rows, null, 1));
+  for (const r of rows) {
+    const g = r.generator as { checks: Record<string, unknown> };
+    const next = { ...g, checks: { ...g.checks, variant_family: `vf:${src(r)}` } };
+    const u = await db
+      .from("quiz_questions")
+      .update({ generator: next })
+      .eq("id", r.id)
+      .eq("origin", "generated")
+      .eq("is_live", false);
+    if (u.error) throw new Error(`${sid(r)}: ${u.error.message}`);
+  }
+  const back = await db
+    .from("quiz_questions")
+    .select("id, generator")
+    .in(
+      "id",
+      rows.map((r) => r.id)
+    );
+  if (back.error) throw new Error(back.error.message);
+  const ok = (back.data ?? []).filter(
+    (r) => (r.generator as { checks?: { variant_family?: string } }).checks?.variant_family
+  ).length;
+  console.log(`backfilled ${ok} of ${rows.length}; backup in ${out}`);
+}
+
 async function main() {
   const db = client(arg("target", "")!);
+  if (flag("backfill-family")) {
+    const skills = arg("skills")
+      ?.split(",")
+      .map((x) => x.trim());
+    const label = arg("label");
+    if (!skills?.length || !label) throw new Error("--backfill-family needs --skills and --label");
+    return backfillFamily(db, skills, label);
+  }
   const removeList = arg("remove-ids");
   if (removeList) {
     const label = arg("label");
