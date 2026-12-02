@@ -30,7 +30,7 @@ import {
   updateBooking,
 } from "@/lib/supabase/queries/bookings";
 import { releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
-import { checkCancel, refusal, type Pack } from "@/lib/bookings/rules";
+import { checkCancel, isPack, refusal, type Pack } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, recordChange, takeLock } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY } from "../replies";
 import { cancelBookingBodySchema } from "../schemas";
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
   if (!byTutor) {
     if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(userId);
-    pack = sub?.pack ?? null;
+    pack = sub && isPack(sub.planId) ? sub.planId : null;
     if (!pack) return refuse(refusal("plan"));
     const lock = await takeLock(db, booking.student_id);
     if (lock === "error") return say(500, SAY.broke);

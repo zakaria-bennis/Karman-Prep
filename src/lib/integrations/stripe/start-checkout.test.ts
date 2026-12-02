@@ -14,6 +14,11 @@ const client = vi.hoisted(() => ({
   getOrCreateCustomer: vi.fn(),
 }));
 const getPlan = vi.hoisted(() => vi.fn());
+/** Who is on the Cohort, and which renewing plans a package would end. */
+const rules = vi.hoisted(() => ({
+  cohort: new Set<string>(),
+  ending: [] as string[],
+}));
 
 vi.mock("./client", () => client);
 vi.mock("@clerk/nextjs/server", () => ({
@@ -23,6 +28,13 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  COHORT_NO_HOURS: "Private hours aren't offered with the Cohort.",
+  holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  plansEnding: async () => rules.ending,
+  endedLine: (names: string[]) =>
+    names.length ? `Your ${names.join(" and ")} plan has ended.` : null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -71,6 +83,60 @@ beforeEach(() => {
   client.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/x" });
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
   getPlan.mockResolvedValue({ sources: [] });
+  rules.cohort = new Set();
+  rules.ending = [];
+});
+
+describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
+  const ANA = { id: "11111111-1111-4111-8111-111111111111", clerk_id: "user_ana" };
+  const BEN = { id: "22222222-2222-4222-8222-222222222222", clerk_id: "user_ben" };
+
+  it("refuses a Cohort student a package, before any payment", async () => {
+    db.me = { id: "u1", role: "student" };
+    rules.cohort = new Set(["user_1"]);
+    for (const plan of ["private-10", "private-20"])
+      expect(await startCheckout("user_1", { plan })).toMatchObject({
+        ok: false,
+        status: 409,
+        error: "Private hours aren't offered with the Cohort.",
+      });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("refuses a parent buying for their Cohort student, picked or the only one", async () => {
+    db.me = { id: "parent-uuid", role: "parent" };
+    rules.cohort = new Set(["user_ana"]);
+    db.links = [{ student: ANA }];
+    expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/parent?page=account",
+    });
+    db.links = [{ student: ANA }, { student: BEN }];
+    expect(
+      await startCheckout("user_parent", { plan: "private-10", forStudent: ANA.id })
+    ).toMatchObject({ ok: false, error: "Private hours aren't offered with the Cohort." });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("offers a parent's other student, with no picking when only one is left", async () => {
+    db.me = { id: "parent-uuid", role: "parent" };
+    rules.cohort = new Set(["user_ana"]);
+    db.links = [{ student: ANA }, { student: BEN }];
+    expect((await startCheckout("user_parent", { plan: "private-20" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({ userId: "user_ben" });
+  });
+
+  it("puts the line about the plan it ends on the receipt", async () => {
+    db.me = { id: "u1", role: "student" };
+    rules.ending = ["Pro"];
+    await startCheckout("user_1", { plan: "private-10" });
+    expect(client.createPlanPaySession.mock.calls[0][0].receiptNote).toBe(
+      "Your Pro plan has ended."
+    );
+    rules.ending = [];
+    await startCheckout("user_1", { plan: "private-10" });
+    expect(client.createPlanPaySession.mock.calls[1][0].receiptNote).toBeNull();
+  });
 });
 
 describe("the tutor plan", () => {

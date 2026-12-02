@@ -116,7 +116,7 @@ export interface PayStageProps {
   flow: "reserve" | "plan";
   /** Called with Stripe's finished checkout the moment a payment is made: records it at once. The
    *  mobile number Stripe took with it comes back when the paid screen shows it. */
-  settle: (session: string) => Promise<{ state: string; phone?: string }>;
+  settle: (session: string) => Promise<{ state: string; phone?: string; ended?: string | null }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -175,6 +175,7 @@ export default function PayStage(p: PayStageProps) {
     state: "paid" | "clearing";
     amount: string;
     phone: string;
+    ended: string | null;
   } | null>(null);
 
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
@@ -192,6 +193,7 @@ export default function PayStage(p: PayStageProps) {
       state: settled.state === "clearing" ? "clearing" : "paid",
       amount: money(session.total.total.minorUnitsAmount),
       phone: settled.phone ? showPhone(settled.phone) : phone,
+      ended: "ended" in settled ? (settled.ended ?? null) : null,
     });
   };
 
@@ -353,7 +355,16 @@ export default function PayStage(p: PayStageProps) {
     if (result?.type === "success") setBill(billOf(result.session));
   }
 
-  if (done) return <Paid {...p.paid} amount={done.amount} state={done.state} phone={done.phone} />;
+  if (done)
+    return (
+      <Paid
+        {...p.paid}
+        amount={done.amount}
+        state={done.state}
+        phone={done.phone}
+        ended={done.ended}
+      />
+    );
 
   const total = bill ? money(bill.total) : p.amount;
   const cut = bill && bill.discount > 0 ? bill : null;

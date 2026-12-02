@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   event: {} as { type: string; data: { object: unknown } },
   error: null as null | Error,
@@ -11,6 +11,10 @@ const m = vi.hoisted(() => ({
   hours: vi.fn(),
   settle: vi.fn(),
   schedule: vi.fn(async () => "sub_sched_fixture"),
+  cohort: new Set<string>(),
+  order: [] as string[],
+  endPlans: vi.fn(),
+  cohortAlert: vi.fn(async () => {}),
   billing: {
     alertCheckoutSale: vi.fn(),
     onBankPaymentFailed: vi.fn(),
@@ -39,6 +43,11 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/checkout/package-rules", () => ({
+  holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
+  endReplacedPlans: m.endPlans,
+}));
+vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.cohortAlert }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     if (m.clientError) throw new Error("Synthetic client failure");
@@ -244,6 +253,50 @@ it("puts a package a parent paid for on the student's account, not the parent's"
     userId: "synthetic_kid",
     planId: "private-10",
     checkoutSessionId: "cs_fixture",
+  });
+});
+describe("Private hours (founder, 2026-12-02)", () => {
+  const packFor = (userId: string) =>
+    session({ metadata: { userId, planId: "private-10", term: "once" } });
+  beforeEach(() => {
+    m.cohort = new Set();
+    m.order = [];
+    m.grant.mockImplementation(async () => void m.order.push("grant"));
+    m.endPlans.mockImplementation(async () => {
+      m.order.push("cancel");
+      return ["Pro"];
+    });
+  });
+
+  it("ends the student's Practice or Pro plan after the hours are granted, never before", async () => {
+    setEvent("checkout.session.completed", packFor("synthetic"));
+    expect((await POST(request())).status).toBe(200);
+    expect(m.order).toEqual(["grant", "cancel"]);
+    expect(m.endPlans).toHaveBeenCalledWith("synthetic", "cs_fixture");
+  });
+
+  it("asks Stripe to send the event again when the cancel fails; the hours stay granted", async () => {
+    setEvent("checkout.session.completed", packFor("synthetic"));
+    m.endPlans.mockRejectedValue(new Error("Synthetic Stripe failure"));
+    expect((await POST(request())).status).toBe(500);
+    expect(m.grant).toHaveBeenCalled();
+  });
+
+  it("ends no plan for a Cohort seat or a bank payment still on its way", async () => {
+    setEvent("checkout.session.completed", session());
+    await POST(request());
+    setEvent("checkout.session.completed", { ...packFor("synthetic"), payment_status: "unpaid" });
+    await POST(request());
+    expect(m.endPlans).not.toHaveBeenCalled();
+  });
+
+  it("grants no hours to a Cohort student, and flags the payment to refund", async () => {
+    m.cohort = new Set(["synthetic_cohort"]);
+    setEvent("checkout.session.completed", packFor("synthetic_cohort"));
+    expect((await POST(request())).status).toBe(200);
+    expect(m.grant).not.toHaveBeenCalled();
+    expect(m.endPlans).not.toHaveBeenCalled();
+    expect(m.cohortAlert).toHaveBeenCalled();
   });
 });
 it("returns retryable failure when the purchase grant cannot be saved", async () => {

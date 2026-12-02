@@ -27,6 +27,7 @@ import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
+import { COHORT_NO_HOURS, endedLine, holdsCohort, plansEnding } from "@/lib/checkout/package-rules";
 import type { UntypedAdmin } from "@/lib/school/db";
 
 /** Subscription statuses that still hold a plan. A second renewing plan
@@ -153,15 +154,35 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // A private package bought by a parent is for a connected student (founder, 2026-12-02): the hours
   // land on the student's account, never the parent's (a parent once paid $1,495 onto their own
   // account and saw nothing, 2026-12-01). With two or more the parent picks; with none, connects one.
+  // A Cohort seat cannot hold Private hours (founder, 2026-12-02): a parent is offered only their
+  // other students, and a Cohort student is refused.
   let student = userId;
   if (role === "parent" && isPackage(spec.planId)) {
+    const linked = await connectedStudents(supabase as unknown as UntypedAdmin, me!.id);
+    const cohort = new Set<string>();
+    for (const s of linked) if (await holdsCohort(s.clerkId)) cohort.add(s.id);
+    const asked = parsed.data.forStudent;
+    if ((asked && cohort.has(asked)) || (linked.length > 0 && cohort.size === linked.length))
+      return {
+        ok: false,
+        status: 409,
+        error: COHORT_NO_HOURS,
+        redirect: "/dashboard/parent?page=account",
+      };
     const pick = pickStudent(
-      await connectedStudents(supabase as unknown as UntypedAdmin, me!.id),
+      linked.filter((s) => !cohort.has(s.id)),
       spec.planId,
-      parsed.data.forStudent
+      asked
     );
     if (!pick.ok) return { ok: false, status: 409, error: pick.error, redirect: pick.redirect };
     student = pick.clerkId;
+  } else if (isPackage(spec.planId) && (await holdsCohort(userId))) {
+    return {
+      ok: false,
+      status: 409,
+      error: COHORT_NO_HOURS,
+      redirect: "/dashboard/student?page=account&folder=plan",
+    };
   }
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
@@ -190,6 +211,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       userId: student,
       ...(student !== userId ? { buyerId: userId } : {}),
       returnUrl: planPayReturnUrl(appUrl),
+      // a package ends the student's Practice or Pro plan once paid: the receipt says so
+      receiptNote: isPackage(plan) ? endedLine(await plansEnding(student)) : null,
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));
     return { ok: true, url: planPayPath(own.id) };

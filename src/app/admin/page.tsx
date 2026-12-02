@@ -33,7 +33,6 @@ const NEEDS: Array<{ key: keyof Waiting; label: string; href: string; tone: Tone
   { key: "broken", label: "Broken", href: "/admin/settings#health", tone: "bad" },
   { key: "messages", label: "Parent messages", href: "/admin/leads?tab=messages", tone: "warn" },
   { key: "toPlace", label: "Seats to place", href: "/admin/cohorts", tone: "warn" },
-  { key: "toAssign", label: "Tutors to assign", href: "/admin/private", tone: "warn" },
   { key: "claims", label: "Claims", href: "/admin/claims", tone: "warn" },
   { key: "scoreReports", label: "Score reports", href: "/admin/claims?tab=reports", tone: "warn" },
   { key: "newLeads", label: "New leads", href: "/admin/leads", tone: undefined },

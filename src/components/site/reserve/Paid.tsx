@@ -39,6 +39,8 @@ export interface PaidProps {
   email?: string;
   /** The seat's own page, or the portal. */
   next: string;
+  /** A package that ended the student's Practice or Pro plan: the line saying so. */
+  ended?: string | null;
 }
 
 export default function Paid({
@@ -51,6 +53,7 @@ export default function Paid({
   email,
   phone,
   next,
+  ended,
 }: PaidProps) {
   const say = (t: string) => t.replace("{name}", name).replace("{email}", email ?? "");
   const paid = state === "paid";
@@ -79,6 +82,7 @@ export default function Paid({
             <p className="pw-paid">{welcome.call.replace("{phone}", phone)}</p>
           ) : null}
           {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
+          {ended ? <p className="pw-paid">{ended}</p> : null}
           <a className="btn pw-go" href={next} suppressHydrationWarning>
             <span className="lb">{W.button}</span>
           </a>

@@ -1,4 +1,3 @@
-import { packOf } from "@/lib/bookings/rules";
 import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { canAccess } from "./access";
@@ -238,17 +237,18 @@ describe("getPlan", () => {
     }
   );
 
-  describe("Private hours bought on top of another plan", () => {
+  describe("Private packages alongside another plan", () => {
     const hoursFor = (planId: "private-10" | "private-20", ref: string) =>
       grant(STUDENT, planId, "purchase", { sourceRef: ref });
 
-    it("keeps a Cohort student on the Cohort, with the hours alongside", async () => {
+    // A Cohort student cannot buy hours (founder, 2026-12-02); if such a pair ever exists in the data,
+    // the student still shows as Cohort.
+    it("keeps a Cohort student on the Cohort if they ever hold a package too", async () => {
       const plan = await planOf({
         grants: [grant(STUDENT, "cohort", "purchase"), hoursFor("private-10", "cs_hours")],
       });
       expect(plan.planId).toBe("cohort");
       expect(plan.planIds).toEqual(["cohort", "private-10"]);
-      expect(packOf(plan.planIds)).toBe("private-10");
       expect(plan.entitlements).toEqual(PLAN_ENTITLEMENTS.cohort);
     });
 
@@ -257,11 +257,10 @@ describe("getPlan", () => {
         grants: [grant(STUDENT, "private-10", "purchase"), hoursFor("private-20", "cs_more")],
       });
       expect(plan.planId).toBe("private-20");
-      expect(packOf(plan.planIds)).toBe("private-20");
     });
 
     it.each(["practice", "pro"] as const)(
-      "makes a %s subscriber who buys hours a Private student while the hours last",
+      "makes a %s subscriber who buys hours a Private student, with nothing less than Pro",
       async (subscribed) => {
         const plan = await planOf({
           subscriptions: [sub(STUDENT, subscribed)],
@@ -269,7 +268,7 @@ describe("getPlan", () => {
         });
         expect(plan.planId).toBe("private-10");
         expect(plan.planIds).toContain(subscribed);
-        expect(packOf(plan.planIds)).toBe("private-10");
+        expect(plan.entitlements).toEqual(PLAN_ENTITLEMENTS["private-10"]);
       }
     );
   });

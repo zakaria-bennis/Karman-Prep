@@ -125,7 +125,12 @@ export default async function PlanPayPage({
             paid={paid}
           />
         ) : (
-          <Paid {...paid} state={pay.state} phone={showPhone("phone" in pay ? pay.phone : "")} />
+          <Paid
+            {...paid}
+            state={pay.state}
+            phone={showPhone("phone" in pay ? pay.phone : "")}
+            ended={"ended" in pay ? pay.ended : null}
+          />
         )}
       </section>
     </SitePage>

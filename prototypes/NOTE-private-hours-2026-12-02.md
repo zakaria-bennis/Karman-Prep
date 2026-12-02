@@ -49,25 +49,34 @@ local server.
    are the hours for?", "Choose", "Private hours go on your student's account, so connect them first.",
    "Or book a call". Change any you like.
 2. **After paying, a parent lands on the parent portal's home**, not on the student's Account page.
-3. **A Practice or Pro student who buys hours becomes a Private student** (the Private menu, label and
-   guarantee) while the hours last, and their Practice or Pro subscription keeps billing until they
-   cancel it. Recommendation: keep it so, and say on the pay page that Private includes everything
-   in Pro, so they can cancel the subscription if they like.
+3. **New words** for rule 2 below: "Your Pro plan has ended, so you won't be billed for it again.
+   Private includes everything in it." (paid screen and Stripe's receipt), and "Private hours aren't
+   offered with the Cohort." (when a Cohort student or their parent reaches checkout by a link).
+4. **Unused part of the month:** the cancel uses Stripe's default, which ends the plan at once and
+   neither refunds nor credits the days left. Nothing in the code refunds or prorates it. Your call.
+5. **When the hours run out:** Private's Pro-level access lasts until the end of the SAT day on the
+   student's profile (or with no end while none is set), whether or not hours are left; the hours
+   themselves show a use-by 12 months after purchase. After that the student is on Free, because the
+   Pro plan was cancelled. Nothing renews it.
 
-## Hours on top of the Cohort
+## His two rulings (2026-12-02)
 
-The first walk found a Cohort student relabeled "Private 10" after buying hours: the plan shown was
-the "higher" one, and the Private menu replaced the class's (its chat became the tutor-only chat, the
-class reminders went, and the parent's guarantee switched to the Private one). Fixed: the Cohort now
-ranks ahead of the private packages, so the student stays Cohort in every portal (menu, class chat,
-homework, the nine weekly exams, the class guarantee) and simply has the hours as well:
+"As soon as they get Private, they are auto-canceled from Pro. Make sure that's seamless so they don't
+lose Pro features. Cohort students cannot buy one-on-one hours."
 
-- **Student:** the Cohort menu plus Schedule (on the desktop after the Library; on a phone under
-  More), hours left in Account, booking and moving sessions from the hours.
-- **Parent:** the student still shows as Cohort with the class guarantee, plus the Schedule tab.
-- **Admin:** the student shows as Cohort; both purchases are listed.
-- **Onboarding:** a Cohort student who has not finished it is still placed in a class.
-- **Ops:** sessions are booked with the student's own tutor, so an admin must assign a 1:1 tutor to a
-  Cohort student who buys hours (a class tutor is not enough).
+**Cohort students cannot buy hours.** The student's Account shows no Private hours, the parent's
+Account shows no Buy for a Cohort child, and the parent's "Who are the hours for?" lists only their
+other students. The server refuses too: checkout start, the payment page (it does not open), and the
+webhook (no hours on a Cohort seat; the founder gets one alert to refund it, which only a race could
+cause). The ranking fix stays as a safety net: if a Cohort student ever holds a package too, they
+still show as Cohort. Live database on 2026-12-02 (read only): 0 accounts hold both.
+
+**Private ends Practice or Pro, with no gap.** Only after the package is confirmed paid (the payment
+page or the webhook, whichever is first; both are safe to repeat), the hours are granted first and
+then the student's Practice or Pro subscription is cancelled in Stripe at once. Private includes all
+of Pro, so no feature is lost in between. If Stripe refuses the cancel, the student keeps everything,
+the webhook answers "try again" so Stripe resends it (shown under Broken in admin until it goes
+through), and the founder gets one alert. Not before payment: a bank payment still on its way
+cancels nothing until the money arrives.
 
 A Private student who buys more keeps Private and shows the larger package's name.

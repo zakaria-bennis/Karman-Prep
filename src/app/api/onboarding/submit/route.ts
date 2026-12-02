@@ -43,9 +43,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Pick an upcoming test date." }, { status: 400 });
   }
 
-  const active = await getActiveSubscription(userId);
-  // placed by `place`: a Cohort student who also bought Private hours still joins a class
-  const sub = active && { ...active, tier: active.place };
+  const sub = await getActiveSubscription(userId);
   if (!sub) {
     return NextResponse.json(
       { error: "No active subscription — onboarding requires a paid plan." },

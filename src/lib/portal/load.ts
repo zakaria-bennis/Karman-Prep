@@ -268,8 +268,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     plan === "practice" && !ctx.hasTutor
       ? null
       : loadHomework(db, ctx, calendar, done, student.days, nowMs),
-    // a Private student's hours, or a Cohort student's hours bought on top of the class
-    ctx.pack ? loadSchedule(db, ctx, calendar, nowMs) : null,
+    plan === "private" ? loadSchedule(db, ctx, calendar, nowMs) : null,
     loadRewards(db, ctx.clerkId, nowMs),
     // admins only (users.role): original and generated counts per skill for the Library
     generatedAdminView(),

@@ -15,10 +15,7 @@ export const LABEL: Record<Page, string> = {
 
 export const PAGES = Object.keys(LABEL) as Page[];
 
-type Facts = Pick<
-  ChildView,
-  "guaranteed" | "private" | "hours" | "tutor" | "notes" | "daily"
-> | null;
+type Facts = Pick<ChildView, "guaranteed" | "private" | "tutor" | "notes" | "daily"> | null;
 
 /** The rail (desktop): every page the family has. */
 export function railOf(child: Facts): Page[] {
@@ -28,7 +25,7 @@ export function railOf(child: Facts): Page[] {
   // the tutor chat, the tutor's notes and the family's own messages: every taught plan, and any
   // student with a tutor or a note
   if (child.guaranteed || child.tutor || child.notes.length) pages.push("chat");
-  if (child.private || child.hours !== null) pages.push("schedule");
+  if (child.private) pages.push("schedule");
   pages.push("account");
   return pages;
 }

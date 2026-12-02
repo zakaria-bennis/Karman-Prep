@@ -108,9 +108,7 @@ function Shell() {
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
   /* a Practice student seated in a school class has a Homework tab for their teachers' work */
-  /* a Cohort student who bought Private hours also has the Schedule */
-  const hours = real?.schedule != null;
-  const planMenu = menuOf(plan, real?.school ?? false, hours);
+  const planMenu = menuOf(plan, real?.school ?? false);
   const away = tuckedIn(planMenu);
   /* with nothing tucked away, More would hold the profile picture alone, so the picture takes
      More's place and the bar never turns (founder, 2026-11-18) */
@@ -307,7 +305,7 @@ function Shell() {
   const choosePlan = (next: Plan) => {
     setPlan(next);
     setTurned(false);
-    setPage(menuOf(next, real?.school ?? false, hours).home);
+    setPage(menuOf(next, real?.school ?? false).home);
   };
   const wide = rail && (open || held || menu);
 
@@ -628,7 +626,7 @@ function Shell() {
         {page === "homework" && !welcome && !entering && mounted && (
           <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
         )}
-        {page === "schedule" && (plan === "private" || hours) && <Schedule onGo={setPage} />}
+        {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
         {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
         {page === "account" && (
           <Settings

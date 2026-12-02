@@ -55,10 +55,12 @@ function useBuy(): (typeof PRIVATE_PACKAGES)[number] | null {
 function WhoFor() {
   const { data } = useParent();
   const pkg = useBuy();
-  if (!pkg || data.children.length < 2) return null;
+  // a Cohort student is not offered Private hours (founder, 2026-12-02)
+  const open = data.children.filter((c) => !c.cohort);
+  if (!pkg || open.length < 2) return null;
   return (
     <Group title="Who are the hours for?">
-      {data.children.map((c) => (
+      {open.map((c) => (
         <Row key={c.id} name={c.name} note={pkg.name}>
           <a className={styles.go} href={buyHref(pkg.id, c.id)}>
             Choose
@@ -89,17 +91,19 @@ function Plan() {
           note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
         />
       )}
-      {PRIVATE_PACKAGES.map((p) => (
-        <Row
-          key={p.id}
-          name={p.name}
-          note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
-        >
-          <a className={styles.go} href={buyHref(p.id, child.id)}>
-            Buy
-          </a>
-        </Row>
-      ))}
+      {/* a Cohort student is not offered Private hours (founder, 2026-12-02) */}
+      {child.planId !== "cohort" &&
+        PRIVATE_PACKAGES.map((p) => (
+          <Row
+            key={p.id}
+            name={p.name}
+            note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
+          >
+            <a className={styles.go} href={buyHref(p.id, child.id)}>
+              Buy
+            </a>
+          </Row>
+        ))}
       {b.payments.length > 0 && (
         <ul className={styles.payments} aria-label="Payments">
           {b.payments.map((p) => (

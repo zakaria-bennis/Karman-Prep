@@ -12,9 +12,26 @@ const client = vi.hoisted(() => ({
   createPlanPaySession: vi.fn(),
 }));
 const grants = vi.hoisted(() => ({ recordPurchaseGrant: vi.fn(async () => ({})) }));
+/** Who is on the Cohort; which renewing plans a paid package ends (and the order it happens in). */
+const rules = vi.hoisted(() => ({
+  cohort: new Set<string>(),
+  ended: [] as string[],
+  order: [] as string[],
+  endReplacedPlans: vi.fn(),
+  alert: vi.fn(async () => {}),
+}));
 
 vi.mock("@/lib/integrations/stripe/client", () => client);
 vi.mock("@/lib/plans", () => grants);
+vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
+vi.mock("@/lib/billing/alerts", () => ({ alertOnce: rules.alert }));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  plansEnding: async () => [],
+  endedLine: (names: string[]) =>
+    names.length ? `Your ${names.join(" and ")} plan has ended.` : null,
+  endReplacedPlans: rules.endReplacedPlans,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => ({
@@ -62,6 +79,17 @@ beforeEach(() => {
   db.upserts = [];
   client.stripe.checkout.sessions.retrieve.mockResolvedValue(session());
   client.createPlanPaySession.mockResolvedValue({ client_secret: "secret_tap" });
+  rules.cohort = new Set();
+  rules.ended = [];
+  rules.order = [];
+  grants.recordPurchaseGrant.mockImplementation(async () => {
+    rules.order.push("grant");
+    return {};
+  });
+  rules.endReplacedPlans.mockImplementation(async () => {
+    rules.order.push("cancel");
+    return rules.ended;
+  });
 });
 
 describe("the plan payment page", () => {
@@ -113,7 +141,11 @@ describe("the plan payment page", () => {
 describe("the moment a plan is paid", () => {
   it("gives the account the plan without waiting for Stripe's message", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(paid());
-    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "paid", phone: "+15125550142" });
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({
+      state: "paid",
+      phone: "+15125550142",
+      ended: null,
+    });
     expect(db.upserts[0]).toMatchObject({
       user_id: "user_1",
       plan_id: "pro",
@@ -168,7 +200,11 @@ describe("a private package bought without a call", () => {
         customer_details: { phone: "+15125550142" },
       })
     );
-    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "paid", phone: "+15125550142" });
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({
+      state: "paid",
+      phone: "+15125550142",
+      ended: null,
+    });
     expect(grants.recordPurchaseGrant).toHaveBeenCalledWith({
       userId: "user_1",
       planId: "private-20",
@@ -193,6 +229,54 @@ describe("a private package bought without a call", () => {
     expect(await planPayment("user_1", ID, APP)).toBeNull();
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
     expect(await planPayment("user_2", ID, APP)).toBeNull();
+  });
+});
+
+describe("Private hours end a Practice or Pro plan (founder, 2026-12-02)", () => {
+  const paidPack = () =>
+    pack({ status: "complete", payment_status: "paid", customer_details: { phone: null } });
+
+  it("ends the plan only after the hours are recorded, and says so on the paid screen", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    rules.ended = ["Pro"];
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({
+      state: "paid",
+      ended: "Your Pro plan has ended.",
+    });
+    expect(rules.order).toEqual(["grant", "cancel"]);
+    expect(rules.endReplacedPlans).toHaveBeenCalledWith("user_1", ID);
+  });
+
+  it("never ends a plan for a checkout that is not paid yet", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      pack({ status: "complete", payment_status: "unpaid" })
+    );
+    await confirmPlanPaid("user_1", ID);
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    await planPayment("user_1", ID, APP);
+    expect(rules.endReplacedPlans).not.toHaveBeenCalled();
+  });
+
+  it("still says paid, with the hours on, when Stripe refuses the cancel (the webhook retries)", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    rules.endReplacedPlans.mockRejectedValue(new Error("stripe down"));
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", ended: null });
+    expect(grants.recordPurchaseGrant).toHaveBeenCalled();
+  });
+
+  it("gives a Cohort seat no hours: the page does not open, and a paid one is flagged to refund", async () => {
+    rules.cohort = new Set(["user_1"]);
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    expect(await planPayment("user_1", ID, APP)).toBeNull();
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    expect(await confirmPlanPaid("user_1", ID)).toBe(false);
+    expect(grants.recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(rules.endReplacedPlans).not.toHaveBeenCalled();
+    expect(rules.alert).toHaveBeenCalledWith(
+      `cohort-package:${ID}`,
+      "cohort-package",
+      expect.objectContaining({ subject: expect.stringContaining("refund") })
+    );
   });
 });
 

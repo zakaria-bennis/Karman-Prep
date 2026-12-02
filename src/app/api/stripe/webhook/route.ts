@@ -20,6 +20,8 @@ import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { endReplacedPlans, holdsCohort } from "@/lib/checkout/package-rules";
+import { alertCohortPackage } from "@/lib/checkout/plan-pay";
 import { recordHoursPayment } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { trackServer } from "@/lib/analytics/server";
@@ -172,11 +174,20 @@ export const POST = withWebhookInstrumentation(
             );
             break;
           }
+          const pack = meta.data.planId === "private-10" || meta.data.planId === "private-20";
+          // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
+          if (pack && (await holdsCohort(meta.data.userId))) {
+            await alertCohortPackage(session);
+            break;
+          }
           await recordPurchaseGrant({
             userId: meta.data.userId,
             planId: meta.data.planId,
             checkoutSessionId: session.id,
           });
+          // Private includes all of Pro: the renewing plan ends now that the hours are paid. A cancel
+          // Stripe refuses throws, so this event comes again (the grant above is idempotent).
+          if (pack) await endReplacedPlans(meta.data.userId, session.id);
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank);
           // The cohort's instalment plan: the deposit is in; schedule the three payments.
