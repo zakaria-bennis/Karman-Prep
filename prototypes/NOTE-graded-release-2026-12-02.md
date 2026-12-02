@@ -12,12 +12,14 @@ actually turn them on myself."
 - **One gate, in the database.** `public.servable()`: a question may reach a student only when it is not
   generated, or it is graded and his switch is on. An ungraded generated question is never served,
   whatever any switch says. Every student read asks the database for `servable` rows
-  (`src/lib/generator/gate.ts`): practice sets, Learn quizzes, saved sets and retries, the Mistake Log's
-  bank copies, serve-time generation, and the Library's question counts. Full-length exams cannot hold a
-  generated question (a database rule that already existed).
+  (`src/lib/generator/gate.ts`): practice sets and every practice mode (loadAdmittedBank), Learn quizzes, the Mistake Log's
+  bank copies, serve-time generation, full-length exams (their questions are real ones, which the gate
+  always lets through), and the Library's question counts. Only the admin's own previews read without
+  it.
 - **His switch.** Settings, "Graded questions": the number it will release, On or Off, and Turn on or
-  Turn off. Both ask for a second press (for example "Show 53 to students?"). Off until he turns it on. Nothing
-  else turns it on.
+  Turn off. Both ask for a second press (for example "Show 53 to students?"). It is always shown, so
+  he can turn it off even if the count fails to load. "Turn on" waits for a count above 0, and the
+  server refuses "on" when nothing graded is ready. Off until he turns it on. Nothing else turns it on.
 - **Serve-time generation has its own switch** (`generate_on_demand`), off, with no control. Even if it
   were on, what it makes is ungraded, so the gate would refuse it.
 - **The old "Hide generated questions" switch is gone** from Settings and from the code. Its row stays
@@ -36,6 +38,35 @@ actually turn them on myself."
 The loader (`scripts/generator/load-v2.ts`, branch `claude/pattern-study-scripts`) must set
 `release_tier = 'graded'` on the all-three-pass rows and make them live and ready. Until then the
 switch shows 0 and cannot be turned on.
+
+## Two things the switch does not do
+
+- **Turning it off does not pull graded questions already handed out**: inside a run a student has
+  open, a review set, or the Mistake Log's copy of a question already answered. New runs get none.
+- **A homework assignment holding a graded question stops opening** ("Assigned question is
+  unavailable") if he turns the switch off. Dropping just that question was not a small change: the
+  assignment's saved session is matched to its full list of questions, so a shorter list would reopen
+  the session on every visit and lose the student's progress. Only graded questions could be in an
+  assignment, and only while the switch was on.
+
+## Speed
+
+Measured on the local Docker database (a copy of the bank, about 41,000 questions), three runs each.
+
+| What | Before | After |
+| --- | --- | --- |
+| Library counts view, first run | 1,082 ms | (warm after the first) |
+| Library counts view, warm | 279 ms | 102 to 119 ms |
+| Same view with no gate at all | 75 ms | |
+| Loader: stored rows of given variant families | sequential scan | 0.4 ms (family index) |
+| Loader: paged read of the held batch | sequential scan | 0.2 ms (held index) |
+| Admin review list for one skill | | 11 ms, index only (live generated index) |
+| Release count | | under 0.1 ms, index only |
+
+The gate was first a security-definer function, which Postgres cannot inline, so it ran once per row.
+It is now one plain expression that inlines; the switch is read by a separate small function only for
+graded rows. The admin's generated-question counts (`skill72_origin_counts`) count every live
+question of both kinds, so a full scan (88 ms locally) is the right plan; no index changes it.
 
 ## Order on release
 

@@ -56,19 +56,6 @@ export async function fetchFlaggedQuestionCount(): Promise<number> {
   return count ?? 0;
 }
 
-export async function fetchFlaggedQuestionsForStudent(
-  studentId: string
-): Promise<Array<FlaggedQuestion & { question: QuizQuestionWithChoices | null }>> {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("flagged_questions")
-    .select("*, question:quiz_questions(*, answer_choices(*))")
-    .eq("student_id", studentId)
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as Array<FlaggedQuestion & { question: QuizQuestionWithChoices | null }>;
-}
-
 export async function resolveFlaggedQuestion(flagId: string, resolvedBy: string): Promise<void> {
   const supabase = createAdminClient();
   const { error } = await supabase

@@ -53,7 +53,7 @@ export default async function ReviewPage({
       generatedByLevel(skill.id),
       loadSkillCounts(),
     ]);
-    const found = await loadExamQuestions(ids);
+    const found = await loadExamQuestions(ids, { gate: false });
     const items: Array<{
       question: StudentQuizQuestion;
       review: StudentQuizReview;

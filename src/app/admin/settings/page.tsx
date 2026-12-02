@@ -91,10 +91,7 @@ export default async function SettingsPage() {
 
   return (
     <div className={ui.stack}>
-      <Pane
-        title="Graded questions"
-        action={ready === null ? undefined : <GradedRelease on={graded} ready={ready} />}
-      >
+      <Pane title="Graded questions" action={<GradedRelease on={graded} ready={ready} />}>
         <Figures n={2}>
           <Figure
             label={graded ? "Students see" : "Ready"}

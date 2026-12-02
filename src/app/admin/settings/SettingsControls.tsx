@@ -9,12 +9,15 @@ import { show } from "../_portal/ui";
 import ui from "../_portal/admin.module.css";
 
 /** His release switch for graded generated questions, with the count it releases. Both ways ask for
- *  a second press. Ungraded generated questions never reach students, whatever it says. */
-export function GradedRelease({ on, ready }: { on: boolean; ready: number }) {
+ *  a second press. Always shown, so it can be turned off even when the count did not load; "Turn on"
+ *  waits for a count above 0. Sends the state he chose, never a flip. Ungraded generated questions
+ *  never reach students, whatever it says. */
+export function GradedRelease({ on, ready }: { on: boolean; ready: number | null }) {
   const { run, pending, said } = useAction();
+  const target = !on;
   const flip = () =>
     run(async () => {
-      const r = await setGradedRelease({ on: !on });
+      const r = await setGradedRelease({ on: target });
       if (!r.ok) return r;
       return {
         ok: true,
@@ -24,8 +27,8 @@ export function GradedRelease({ on, ready }: { on: boolean; ready: number }) {
   return (
     <span className={ui.actions}>
       <Confirm
-        sure={on ? "Turn them off?" : `Show ${show(ready)} to students?`}
-        disabled={pending || (!on && ready === 0)}
+        sure={on ? "Turn them off?" : `Show ${show(ready ?? 0)} to students?`}
+        disabled={pending || (!on && !ready)}
         onConfirm={flip}
       >
         {on ? "Turn off" : "Turn on"}

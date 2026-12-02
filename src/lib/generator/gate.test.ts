@@ -15,9 +15,8 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/generator/admin.ts": "admin counts and marks, behind adminOrNull",
   "src/lib/generator/persist.ts": "writes generated rows; serving goes through serve.ts",
   "src/lib/generator/switch.ts": "the admin's count of graded questions",
-  "src/lib/exams/questions.ts":
-    "admin and dev previews; exam pools cannot hold a generated row (quiz_questions_generated_practice_only)",
   "src/lib/exams/calibration.ts": "difficulty calibration writes",
+  "src/lib/supabase/queries/quiz/flags.ts": "the admin's flagged-question list (embedded read)",
   "src/lib/question-bank/private-student-view.ts": "an admin's preview of a held row",
   "src/lib/question-bank/import-core.ts": "the import writes",
   "src/lib/supabase/queries/quiz/review.ts": "the admin's review queue",
@@ -38,7 +37,10 @@ function files(dir: string): string[] {
   });
 }
 
-const READ = /\.from\(\s*["']quiz_questions["']\s*\)\s*\.select\(/;
+/** A read of quiz_questions: from the table itself, or embedded in another table's select string
+ *  (`quiz_questions!inner(...)`, `alias:quiz_questions(...)`). */
+const READ =
+  /\.from\(\s*["']quiz_questions["']\s*\)\s*\.select\(|\.select\(\s*["'`][^"'`]*\bquiz_questions(!\w+)?\s*\(/;
 
 describe("every student read of quiz_questions goes through the gate", () => {
   const readers = files(SRC)
@@ -52,9 +54,9 @@ describe("every student read of quiz_questions goes through the gate", () => {
   it.each([
     "src/lib/supabase/queries/catalog-question-pool.ts",
     "src/lib/supabase/queries/quiz/questions.ts",
-    "src/lib/assembler/pools.ts",
     "src/lib/portal/mistakes.ts",
     "src/lib/generator/serve.ts",
+    "src/lib/exams/questions.ts",
   ])("%s is gated", (rel) => {
     const f = readers.find((r) => r.rel === rel);
     expect(f, `${rel} no longer reads quiz_questions: update this list`).toBeTruthy();
@@ -98,9 +100,26 @@ describe("the rule in the database", () => {
   it("serves a generated question only when graded and the admin's switch is on", () => {
     expect(sql).toContain("create or replace function public.servable(q public.quiz_questions)");
     expect(sql).toContain(
-      "select q.origin is distinct from 'generated' or ( q.release_tier = 'graded'"
+      "select q.origin is distinct from 'generated' or (q.release_tier = 'graded' and public.graded_generated_shown());"
     );
-    expect(sql).toContain("where s.key = 'show_graded_generated'), false )");
+    // a missing switch row reads as off
+    expect(sql).toContain("where s.key = 'show_graded_generated'), false );");
+  });
+
+  it("inlines: plain SQL, security invoker, no SET clause, no subquery in the gate itself", () => {
+    const gate = sql.slice(sql.indexOf("create or replace function public.servable"));
+    const body = gate.slice(0, gate.indexOf("$$;") + 3);
+    expect(body).toContain("language sql stable security invoker as $$");
+    expect(body).not.toMatch(/security definer|set search_path|\(select /i);
+  });
+
+  it("is closed to anon and authenticated", () => {
+    expect(sql).toContain(
+      "revoke execute on function public.servable(public.quiz_questions) from anon, authenticated;"
+    );
+    expect(sql).toContain(
+      "revoke execute on function public.graded_generated_shown() from anon, authenticated;"
+    );
   });
 
   it("starts with both new switches off", () => {

@@ -8,16 +8,15 @@
  * - "test": held for the 20 full-length exams, never shown in practice.
  * - "tryout": an exam's unscored trial question, held the same way.
  *
- * So every practice read adds `practiceOnly` to its quiz_questions query, and every list of question ids
- * that was frozen earlier (a saved set, a mistake to retry, a bookmark) goes through `keepPracticeIds`
- * before a question is served again. Exams read their own questions by id (src/lib/exams/).
+ * So every practice read adds `practiceOnly` to its quiz_questions query. Saved sets, retries and the
+ * other practice modes are served through loadAdmittedBank (./bank.ts), which reads
+ * fetchCatalogQuestionPool, so they pass the same filters and the generated-question gate
+ * (src/lib/generator/gate.ts). Exams read their own questions by id (src/lib/exams/).
  *
  * The Practice plan's fixed set of 5,000 (founder, 2026-11-13: levels 1 to 6, never an exam question;
  * Pro gets everything else) is marked in quiz_questions.practice_plan (migration 20261122030000). The plan
  * gate adds `practicePlanOnly` for students on a core plan.
  */
-import { servableOnly } from "@/lib/generator/gate";
-import { createAdminClient } from "@/lib/supabase/server";
 
 export type QuestionPool = "practice" | "test" | "tryout";
 
@@ -42,27 +41,4 @@ export function practicePlanOnly<T extends Filterable<T>>(query: T): T {
 /** Whether a row read with its pool may be served in practice. A row without the column counts as practice. */
 export function isPracticeQuestion(row: { pool?: string | null }): boolean {
   return (row.pool ?? PRACTICE_POOL) === PRACTICE_POOL;
-}
-
-/**
- * The ids, in the order given, that are still practice questions: for lists frozen before a question was
- * held for an exam (saved sets, mistakes to retry, bookmarks). Unknown ids are dropped.
- */
-export async function keepPracticeIds(ids: readonly string[]): Promise<string[]> {
-  if (!ids.length) return [];
-  const db = createAdminClient();
-  const keep = new Set<string>();
-  for (let offset = 0; offset < ids.length; offset += 200) {
-    const { data, error } = await practiceOnly(
-      servableOnly(
-        db
-          .from("quiz_questions")
-          .select("id")
-          .in("id", ids.slice(offset, offset + 200))
-      )
-    );
-    if (error) throw new Error("Practice questions could not be checked");
-    for (const row of data ?? []) keep.add(row.id);
-  }
-  return ids.filter((id) => keep.has(id));
 }

@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { generatedAmong, reportGeneratedQuestion } from "@/lib/generator/admin";
-import { setGradedShown } from "@/lib/generator/switch";
+import { gradedReadyCount, setGradedShown } from "@/lib/generator/switch";
 
 export type GeneratedActionResult = { ok: true } | { ok: false; error: string };
 
@@ -45,6 +45,9 @@ export async function setGradedRelease(input: unknown): Promise<GeneratedActionR
   if (!v.success) return { ok: false, error: "Check the switch." };
   try {
     const admin = await requireAdmin();
+    // nothing to release: refused here too, not only by the disabled button
+    if (v.data.on && (await gradedReadyCount()) === 0)
+      return { ok: false, error: "No graded questions are ready yet." };
     await setGradedShown(v.data.on, admin.clerkId);
     revalidatePath("/admin/settings");
     revalidatePath("/admin/bank/review");
