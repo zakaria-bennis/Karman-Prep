@@ -638,3 +638,19 @@ button.row {
   font-size: inherit;
   color: inherit;
 }
+
+/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
+   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
+@media (pointer: coarse) {
+  .link,
+  .seg > a {
+    position: relative;
+  }
+
+  .link::after,
+  .seg > a::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}

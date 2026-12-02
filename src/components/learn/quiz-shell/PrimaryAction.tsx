@@ -58,15 +58,18 @@ export function PrimaryAction({
         <ChevronIcon />
       </button>
     );
+  // Not ready is aria-disabled, never disabled: a disabled button drops the keyboard's focus to the page,
+  // and after Submit and after Next a keyboard user had to Tab from the top again (keyboard run, 2026-12-02).
+  const off = !answer || sending;
   if (grading === "instant" && !graded)
     return (
       <button
         type="button"
         className={styles.primary}
-        disabled={!answer || sending}
+        aria-disabled={off || undefined}
         data-busy={sending || undefined}
         aria-busy={sending || undefined}
-        onClick={() => answer && send(answer)}
+        onClick={() => !off && answer && send(answer)}
       >
         Submit
         <ChevronIcon />
@@ -77,8 +80,8 @@ export function PrimaryAction({
       type="button"
       className={styles.primary}
       data-holding={holding || undefined}
-      disabled={holding}
-      onClick={onNext}
+      aria-disabled={holding || undefined}
+      onClick={() => !holding && onNext()}
     >
       {last ? (grading === "end" ? "Review" : "Finish") : "Next"}
       <ChevronIcon />
