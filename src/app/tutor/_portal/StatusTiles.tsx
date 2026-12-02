@@ -61,7 +61,8 @@ export function HomeworkTile({
       <h2 id="rec">Homework</h2>
       {shown.length === 0 ? (
         <p className={t.mute} style={{ padding: "0 4px" }}>
-          Nothing new to set. {draft.first} already has homework on what was taught.
+          Nothing new to set.
+          {draft.open > 0 && ` ${draft.first} already has homework on what was taught.`}
         </p>
       ) : (
         <ul className={t.recs}>
