@@ -157,7 +157,15 @@ export default function Pay({
   const finish = async () => {
     const id = opened.current?.intentId ?? "";
     const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`);
-    const body = (await res.json().catch(() => ({}))) as { paid?: boolean; hours?: number };
+    const body = (await res.json().catch(() => ({}))) as {
+      paid?: boolean;
+      hours?: number;
+      refused?: string;
+    };
+    if (body.refused) {
+      setState("ready");
+      return setBad(body.refused);
+    }
     if (!body.paid || !body.hours) {
       setState("ready");
       return setBad("The payment did not go through. Nothing was charged.");

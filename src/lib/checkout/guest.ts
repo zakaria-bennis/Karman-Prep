@@ -124,24 +124,17 @@ export async function claimGuestPurchase(
     const pack = planId === "private-10" || planId === "private-20";
     // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
     if (pack && (await holdsCohort(userId))) {
+      // the outcome stands even when the email fails; the webhook sends the alert again
       await alertUntilSent(`cohort-package:${session.id}`, "cohort-package", {
         subject: "Private hours paid for a Cohort student: refund",
         lines: [
           "Cohort students cannot buy Private hours, so none were added.",
           `Refund checkout ${session.id} in Stripe.`,
         ],
-      });
+      }).catch((e) => console.error("[guest] cohort alert", e));
       return "cohort";
     }
     await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
-    // Private includes all of Pro: the student's Practice or Pro plan ends (package-rules.ts)
-    if (pack)
-      await endReplacedPlans(userId, {
-        id: session.id,
-        created: session.created,
-        planId,
-        paymentIntent: session.payment_intent,
-      });
   }
   // The customer is this account's from now on (Manage plan, the next purchase).
   await stripe.customers.update(customerId, { metadata: { userId } });
@@ -151,6 +144,17 @@ export async function claimGuestPurchase(
     });
     await trackServer("paid", userId, { plan: meta.planId });
   }
+  // Private includes all of Pro: the student's Practice or Pro plan ends (package-rules.ts), once the
+  // claim above is saved, so a cancel that fails cannot leave the purchase unclaimed
+  if (meta.planId === "private-10" || meta.planId === "private-20")
+    await endReplacedPlans(userId, {
+      id: session.id,
+      created: session.created,
+      planId: meta.planId,
+      paymentIntent: session.payment_intent,
+      customer: customerId,
+      buyerId: session.metadata?.buyerId ?? null,
+    });
   return "ok";
 }
 

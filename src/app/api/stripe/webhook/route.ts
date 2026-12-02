@@ -193,6 +193,8 @@ export const POST = withWebhookInstrumentation(
               created: session.created,
               planId: meta.data.planId,
               paymentIntent: session.payment_intent,
+              customer: session.customer,
+              buyerId: session.metadata?.buyerId ?? null,
             });
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank);

@@ -86,6 +86,19 @@ payment is kept until it is really sent. Extra Schedule hours and a guest purcha
 account are refused too. The Cohort check also sees a paused or revoked seat, a class membership and a
 paid reservation.
 
+**What the second review changed (2026-12-02):** "on the Cohort" now means on it now: a Cohort plan in
+force, one paused for a missed payment, a paid seat for a cohort that has not ended (one not started
+yet included), or a class in a cohort that has not ended. A refunded seat, a finished cohort or a
+class the student left no longer blocks hours. The Account screens ask the same check the server
+refuses with, so they always agree. Live database, read only: 308 accounts are still listed in a
+cohort that has ended (nothing closes those), so the older check would have barred them for good; 0
+have a seat for an ended cohort; 0 have a paused or refunded Cohort grant. Other fixes: a plan
+started after the payment (not after the checkout opened) is left running and the founder is told; a
+Pro that Stripe has but our records do not yet is found and cancelled; the refund alert goes out once
+even when two steps send it at the same moment; a parent whose student's SAT date has passed is told
+to ask the student to set it; the paid Schedule sheet no longer says hours were added for a refused
+Cohort payment; the receipt names the student when a parent paid.
+
 **Private ends Practice or Pro, with no gap.** Only after the package is confirmed paid (the payment
 page or the webhook, whichever is first; both are safe to repeat), the hours are granted first and
 then the student's Practice or Pro subscription is cancelled in Stripe at once. Private includes all

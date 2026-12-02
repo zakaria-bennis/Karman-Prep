@@ -164,6 +164,27 @@ describe("finishing a purchase paid before having an account", () => {
     );
   });
 
+  it("MEDIUM B: still says cohort when the alert email fails (the webhook sends it again)", async () => {
+    rules.cohort = new Set(["user_1"]);
+    rules.alert.mockRejectedValueOnce(new Error("Synthetic send failure"));
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("cohort");
+  });
+
+  it("LOW E: saves the claim and the customer before cancelling the old plan", async () => {
+    const order: string[] = [];
+    stripe.customers.update.mockImplementationOnce(async () => (order.push("customer"), {}));
+    stripe.checkout.sessions.update.mockImplementationOnce(async () => (order.push("claim"), {}));
+    rules.endReplacedPlans.mockImplementationOnce(async () => (order.push("cancel"), []));
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(order).toEqual(["customer", "claim", "cancel"]);
+  });
+
   it("refuses a link that is not a paid guest purchase", async () => {
     stripe.checkout.sessions.retrieve.mockRejectedValue(new Error("No such session"));
     expect(await claimGuestPurchase(ID, "user_1")).toBe("missing");

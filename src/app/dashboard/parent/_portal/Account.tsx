@@ -92,9 +92,9 @@ function Plan() {
           note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
         />
       )}
-      {/* a Cohort student is not offered Private hours (founder, 2026-12-02); an admin looking
-          through a family's eyes buys nothing */}
-      {child.planId !== "cohort" &&
+      {/* a student on the Cohort now is not offered Private hours (founder, 2026-12-02; the check
+          checkout refuses with); an admin looking through a family's eyes buys nothing */}
+      {data.children.some((c) => c.id === child.id && !c.cohort) &&
         !data.parent.isAdmin &&
         PRIVATE_PACKAGES.map((p) => (
           <Row

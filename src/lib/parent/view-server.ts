@@ -6,7 +6,7 @@ import "server-only";
  * the Mistake Log, every answer and every question are left out before anything reaches the page.
  * Callers have checked the parent's link to the child (requireChild).
  */
-import { holdsCohort } from "@/lib/checkout/package-rules";
+import { holdsCohortCached } from "@/lib/checkout/cohort-now";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -71,9 +71,10 @@ export async function loadParentView(
       ? quiet(loadDailyReport(me, child, want.day ?? null, now), null, "daily report")
       : null,
   ]);
-  // which children are on the Cohort: they are not offered Private hours (the server refuses too)
+  // which children are on the Cohort now: they are not offered Private hours. The same check checkout
+  // refuses with (cohort-now.ts), kept a minute per child; unsure means no offer, as checkout would
   const cohorts = await Promise.all(
-    ctx.children.map((c) => holdsCohort(c.clerkId).catch(() => false))
+    ctx.children.map((c) => holdsCohortCached(c.clerkId).catch(() => true))
   );
   return {
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },

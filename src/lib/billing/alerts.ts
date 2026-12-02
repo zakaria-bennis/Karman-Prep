@@ -62,50 +62,70 @@ export async function buyerOf(clerkId: string | null, phone: string | null = nul
   }
 }
 
+/** How long one sender holds an alert before another may try it (a sender that died mid-send). */
+const CLAIM_MS = 2 * 60_000;
+
 /**
  * An alert that must reach the founder (money to refund, a plan left running): the record is written
- * first, unsent, and marked sent only once the email went. A send that fails throws, so the webhook
- * that called it is retried and the alert goes out then; one already sent is not sent again. The
- * record shows on the admin portal's Today either way.
+ * first, unsent. A sender then claims it with a conditional update (only an unsent record no one else
+ * holds), so two callers at once send one email; the record is marked sent only once the email went.
+ * A send that fails releases the claim and throws, so the webhook that called it is retried and the
+ * alert goes out then. The record shows on the admin portal's Today either way.
  */
 export async function alertUntilSent(key: string, kind: string, text: AlertText): Promise<void> {
   const db = createAdminClient();
-  const { data: found, error: readError } = await db
+  const { error: insertError } = await db.from("webhook_events").insert({
+    source: SOURCE,
+    external_event_id: key,
+    event_type: kind,
+    raw_payload: { key, kind, subject: text.subject, lines: text.lines },
+    processed: false,
+  });
+  if (insertError && insertError.code !== TAKEN)
+    throw new Error(`the alert could not be recorded: ${insertError.message}`);
+  const now = new Date();
+  const stale = new Date(now.getTime() - CLAIM_MS).toISOString();
+  const { data: claimed, error: claimError } = await db
     .from("webhook_events")
-    .select("processed")
+    .update({ processed_at: now.toISOString() })
     .eq("source", SOURCE)
     .eq("external_event_id", key)
-    .maybeSingle();
-  if (readError) throw new Error(`the alert record could not be read: ${readError.message}`);
-  if ((found as { processed?: boolean } | null)?.processed) return;
-  if (!found) {
-    const { error } = await db.from("webhook_events").insert({
-      source: SOURCE,
-      external_event_id: key,
-      event_type: kind,
-      raw_payload: { key, kind, subject: text.subject, lines: text.lines },
-      processed: false,
-    });
-    if (error && error.code !== TAKEN)
-      throw new Error(`the alert could not be recorded: ${error.message}`);
-  }
-  if (!(await captured(text.subject, text.lines).catch(() => false))) {
-    const to = process.env.ADMIN_NOTIFICATION_EMAIL;
-    // with no address set up there is no one to email: the record on Today is the alert
-    if (to && process.env.RESEND_API_KEY) {
-      const sent = await resend.emails.send({
-        from: FROM,
-        to,
-        subject: text.subject,
-        text: text.lines.join("\n"),
-      });
-      const failed = (sent as { error?: { message?: string } | null })?.error;
-      if (failed) throw new Error(`the alert email failed: ${failed.message ?? "unknown"}`);
+    .eq("processed", false)
+    .or(`processed_at.is.null,processed_at.lt.${stale}`)
+    .select("id");
+  if (claimError) throw new Error(`the alert could not be claimed: ${claimError.message}`);
+  // sent already, or another caller is sending it now
+  if (!claimed?.length) return;
+  const release = () =>
+    db
+      .from("webhook_events")
+      .update({ processed_at: null })
+      .eq("source", SOURCE)
+      .eq("external_event_id", key)
+      .eq("processed", false);
+  try {
+    if (!(await captured(text.subject, text.lines).catch(() => false))) {
+      const to = process.env.ADMIN_NOTIFICATION_EMAIL;
+      // with no address set up there is no one to email: the record on Today is the alert
+      if (to && process.env.RESEND_API_KEY) {
+        const sent = await resend.emails.send({
+          from: FROM,
+          to,
+          subject: text.subject,
+          text: text.lines.join("\n"),
+        });
+        const failed = (sent as { error?: { message?: string } | null })?.error;
+        if (failed) throw new Error(`the alert email failed: ${failed.message ?? "unknown"}`);
+      }
     }
+  } catch (error) {
+    await release();
+    throw error;
   }
-  await db
+  const { error: doneError } = await db
     .from("webhook_events")
     .update({ processed: true, processed_at: new Date().toISOString() })
     .eq("source", SOURCE)
     .eq("external_event_id", key);
+  if (doneError) throw new Error(`the alert was sent but not marked sent: ${doneError.message}`);
 }

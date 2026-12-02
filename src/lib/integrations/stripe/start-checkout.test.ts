@@ -136,7 +136,7 @@ describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
     rules.pastSat = new Set(["user_ben"]);
     expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
       ok: false,
-      redirect: "/dashboard/parent?page=account&said=sat-date",
+      redirect: "/dashboard/parent?page=account&said=sat-date-parent",
     });
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });

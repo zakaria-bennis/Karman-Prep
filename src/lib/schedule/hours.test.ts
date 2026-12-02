@@ -187,6 +187,13 @@ describe("a finished payment", () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
+  it("LOW F: the page hears a Cohort student's payment was refused, never that hours were added", async () => {
+    cohort.ids = new Set(["user_1"]);
+    retrieve.mockResolvedValue(intent());
+    expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: true });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it("MEDIUM 4: adds no hours to a Cohort student, and tells the founder to refund", async () => {
     cohort.ids = new Set(["user_1"]);
     expect(await recordHoursPayment(intent() as never)).toBe("refused: a Cohort seat");

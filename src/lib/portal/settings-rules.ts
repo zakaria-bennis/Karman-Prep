@@ -73,6 +73,8 @@ export interface PlanState {
   renewing: boolean;
   /** The testing switch is on (the site lock is on): any plan can be picked for free. */
   testing: boolean;
+  /** Private hours may be bought: not on the Cohort now (cohort-now.ts, the check checkout uses). */
+  hoursOffered?: boolean;
   /** Receipts for the Private packages this student paid for themself (a parent's are the parent's). */
   receipts?: { id: string; at: string; cents: number; label: string; receiptUrl: string | null }[];
   /** On the local test copy only: the test account in use, for Settings' "Test accounts". */

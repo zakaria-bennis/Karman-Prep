@@ -187,7 +187,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
   // a package counts until the SAT date on the profile: one that would not count is not sold
   if (isPackage(spec.planId) && !(await packageWouldCount(student)))
-    return refuse("sat-date", student === userId ? studentBack : parentBack);
+    return student === userId
+      ? refuse("sat-date", studentBack)
+      : refuse("sat-date-parent", parentBack);
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
     return {

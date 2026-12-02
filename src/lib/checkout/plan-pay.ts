@@ -139,6 +139,8 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
       created: session.created,
       planId,
       paymentIntent: session.payment_intent,
+      customer: session.customer,
+      buyerId: session.metadata?.buyerId ?? null,
     }).catch(() => [] as string[]);
     // said to the payer: a parent hears the student's name
     const buyer = session.metadata?.buyerId;
@@ -220,13 +222,13 @@ export async function planPayment(
     if (session.mode === "payment") {
       const student = session.metadata?.userId ?? "";
       const buyer = session.metadata?.buyerId;
-      const back =
-        buyer && buyer !== student
-          ? "/dashboard/parent?page=account"
-          : "/dashboard/student?page=account&folder=plan";
+      const byParent = !!buyer && buyer !== student;
+      const back = byParent
+        ? "/dashboard/parent?page=account"
+        : "/dashboard/student?page=account&folder=plan";
       if (await holdsCohort(student)) return { state: "closed", spec, said: "cohort-hours", back };
       if (!(await packageWouldCount(student)))
-        return { state: "closed", spec, said: "sat-date", back };
+        return { state: "closed", spec, said: byParent ? "sat-date-parent" : "sat-date", back };
     }
     // a renewing plan paid with the page's other checkout (the one-tap buttons have their own):
     // nothing is left to pay. A second package is a real purchase (more hours), so it is not asked.

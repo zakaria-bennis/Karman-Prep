@@ -9,6 +9,9 @@ export const CHECKOUT_NOTICES = {
   /** A package counts until the SAT date on the profile (src/lib/plans/purchase-access.ts). */
   "sat-date":
     "Private hours count until the SAT, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.",
+  /** The same, said to a parent: the student sets the SAT date in their own My SAT. */
+  "sat-date-parent":
+    "Private hours count until the SAT, and your student's SAT date has passed. Ask them to set the next SAT date in My SAT first.",
   /** An admin looking at a family's portal: a package would land on the admin's own account. */
   "admin-view": "Packages are bought from the family's own account.",
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */
@@ -20,7 +23,10 @@ export type CheckoutNotice = keyof typeof CHECKOUT_NOTICES;
 
 /** The line for a `?said=` code, or null for anything else. */
 export function noticeOf(code: string | null | undefined): string | null {
-  return code && code in CHECKOUT_NOTICES ? CHECKOUT_NOTICES[code as CheckoutNotice] : null;
+  // own keys only: `?said=__proto__` or `?said=toString` is not a notice
+  return code && Object.hasOwn(CHECKOUT_NOTICES, code)
+    ? CHECKOUT_NOTICES[code as CheckoutNotice]
+    : null;
 }
 
 /** A path with the notice added. */

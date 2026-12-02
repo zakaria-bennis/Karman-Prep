@@ -204,8 +204,9 @@ export function PlanPane({ plan, onGo }: PaneProps) {
 
       {/* Private hours, bought or topped up at any time on our own payment page; the call stays the
           other way in (founder, 2026-12-02). Each package adds its hours to what is left. A Cohort
-          student cannot buy them (founder, 2026-12-02), so sees none of this. */}
-      {!state?.testing && planId !== "cohort" && (
+          student cannot buy them (founder, 2026-12-02), so sees none of this: the server's own check
+          (cohort-now.ts) decides, so the offer and checkout agree. */}
+      {!state?.testing && (real ? state?.hoursOffered === true : planId !== "cohort") && (
         <Group title="Private hours">
           {PRIVATE_PACKAGES.map((p) => (
             <Row key={p.id} name={p.name} note={`${p.hours} hours, ${dollars(p.price)}`}>
