@@ -10,7 +10,14 @@ export const DAY = 86_400_000;
 export const round10 = (n: number) => Math.round(n / 10) * 10;
 
 /** A full-length exam: its day and total, and its two sections when they were stored. */
-export type Exam = { day: number; score: number; rw?: number; math?: number };
+export type Exam = {
+  day: number;
+  score: number;
+  rw?: number;
+  math?: number;
+  /** Its number in exam_forms (99 is the placement exam), when the exam was one of the forms. */
+  form?: number;
+};
 export type Student = {
   label: string;
   /** Days since they began. */
@@ -171,6 +178,9 @@ export type DayLog = {
   daily10: boolean;
   /** Which full-length exam was taken that day, counted from 1; 0 for none. */
   exam: number;
+  /** That exam's number in exam_forms (99 is the placement exam), when known: the name it is shown
+   *  by. `exam` only counts the exams taken, so it must never be shown as the exam's number. */
+  examForm?: number;
   /** Seconds a question took on timed work that day, on average; 0 if nothing was done. */
   pace: number;
   /** How many answers the pace was taken from (a real student's log): exam questions count toward
