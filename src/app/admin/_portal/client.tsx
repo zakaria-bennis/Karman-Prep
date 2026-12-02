@@ -115,17 +115,19 @@ export function Sheet({
   children: ReactNode;
 }) {
   const still = useStill();
+  // The sheet is drawn at the portal's root, not inside the pane that opened it: a pane is frosted
+  // glass, and a frosted ancestor both pins a fixed child to itself and stacks it under the panes
+  // that follow, which hid the form (found on the admin walk, 2026-12-01).
+  const [root, setRoot] = useState<Element | null>(null);
+  useEffect(() => setRoot(document.querySelector("[data-admin-root]") ?? document.body), []);
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open, close]);
-  // On the portal's own frame, not inside the panel that holds its button: a glass panel blurs what is
-  // behind it, which pins a fixed layer to that panel and under its neighbors (walk, 2026-12-01: New
-  // school opened behind Requests and On file, and its button could not be pressed).
-  const host = typeof document === "undefined" ? null : document.querySelector(".kp-shell");
-  const sheet = (
+  if (!root) return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
@@ -156,7 +158,7 @@ export function Sheet({
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    root
   );
-  return host ? createPortal(sheet, host) : sheet;
 }
