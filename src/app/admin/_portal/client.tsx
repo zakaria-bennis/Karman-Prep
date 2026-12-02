@@ -5,6 +5,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
@@ -120,7 +121,11 @@ export function Sheet({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open, close]);
-  return (
+  // On the portal's own frame, not inside the panel that holds its button: a glass panel blurs what is
+  // behind it, which pins a fixed layer to that panel and under its neighbors (walk, 2026-12-01: New
+  // school opened behind Requests and On file, and its button could not be pressed).
+  const host = typeof document === "undefined" ? null : document.querySelector(".kp-shell");
+  const sheet = (
     <AnimatePresence>
       {open && (
         <>
@@ -153,4 +158,5 @@ export function Sheet({
       )}
     </AnimatePresence>
   );
+  return host ? createPortal(sheet, host) : sheet;
 }
