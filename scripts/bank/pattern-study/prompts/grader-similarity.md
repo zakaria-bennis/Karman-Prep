@@ -1,0 +1,38 @@
+# Grader 1 of 3: SIMILARITY
+
+The founder's words (2026-12-02): "a grader that's grading the difference between the questions so that
+questions are not too similar to one another ... We also don't want the questions to be too similar,
+where it's just switching a couple words."
+
+`ITEMS` is a JSON file: a list of up to 5 TARGETS (questions we made). Each target comes with up to three
+COMPARATORS: `S` its own real source (if it has one), `R` the nearest other real question of the skill,
+and `O` the nearest other question we made. The total is never more than 20 questions. Read and solve
+every question first.
+
+For each target, compare it with each comparator on four things, not on wording alone:
+
+1. Structure: the reasoning steps, the kind of data given (sentence, table shape, expression form) and what
+   is asked.
+2. Numbers pattern: the same numbers, the same numbers scaled or shifted, or the same relation between
+   them (the same totals, the same reduced key, the same multiplier trick).
+3. Setting: the same objects, groups, labels or scene; a pure-math stem has no setting, so compare its
+   notation and letters instead.
+4. Answer set: the same kinds of wrong choices built the same way, the same order, the same loose value.
+
+Verdict for each target, against the closest comparator:
+
+- `near-copy`: a student who has seen the comparator would feel they have seen this one. This includes
+  the same frame with a couple of words or names switched, the same numbers or the same numbers pattern,
+  and the comparator's answer set rebuilt on new numbers. A near-copy FAILS.
+- `variant`: the same frame and ask as the comparator, with new numbers that do not follow its pattern, a
+  different answer set, and a different setting or angle. Allowed for Math (founder, 2026-12-01: number
+  changes in a stock stem are fine), at most two of ours per real stem. A variant PASSES but is counted.
+- `new`: a different frame, data form, ask or setting from every comparator. PASSES.
+
+Write `OUT` as JSON lines, one per target:
+`{"slot": "...", "verdict": "new|variant|near-copy", "closest": "S|R|O", "closest_id": "<id or slot>", "same": ["structure|numbers|setting|answers"], "why": "<one sentence>"}`
+
+Be strict: if you are unsure between variant and near-copy, ask whether only words and numbers moved
+while the numbers pattern and the answer set stayed; if so, it is a near-copy.
+Read only ITEMS; no web; no scripts except a JSON parse check. Never write into any git repository.
+Reply with only: `done <count>`.
