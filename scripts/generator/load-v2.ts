@@ -288,6 +288,36 @@ async function main() {
   const skipped = plan.filter((p) => stored.has(p.q.stableId)).map((p) => p.q.stableId);
   for (let i = plan.length - 1; i >= 0; i--) if (stored.has(plan[i].q.stableId)) plan.splice(i, 1);
   if (!plan.length) return console.log(`nothing new to load (${skipped.length} already stored)`);
+  // Cross-batch cap (orchestrator, 2026-12-02): at most 3 number variants of one real stem per level,
+  // counting rows already stored (any batch, either session) plus this batch.
+  const famOf = (p: (typeof plan)[number]) =>
+    (p.q.checks as { variant_family?: string | null }).variant_family ?? null;
+  const fams = [...new Set(plan.map(famOf).filter((f): f is string => !!f))];
+  const famCount = new Map<string, number>();
+  for (let i = 0; i < fams.length; i += 50) {
+    const { data, error } = await db
+      .from("quiz_questions")
+      .select("difficulty_level, generator")
+      .eq("origin", "generated")
+      .in("generator->checks->>variant_family", fams.slice(i, i + 50));
+    if (error) throw new Error(`cap check: ${error.message}`);
+    for (const r of data ?? []) {
+      const f = (r.generator as { checks?: { variant_family?: string } }).checks?.variant_family;
+      const k = `${f}|${r.difficulty_level}`;
+      famCount.set(k, (famCount.get(k) ?? 0) + 1);
+    }
+  }
+  for (const p of plan) {
+    const f = famOf(p);
+    if (!f) continue;
+    const k = `${f}|${p.q.difficulty}`;
+    famCount.set(k, (famCount.get(k) ?? 0) + 1);
+  }
+  const over = [...famCount].filter(([, n]) => n > 3);
+  if (over.length)
+    throw new Error(
+      `refusing: more than 3 number variants of one stem at one level: ${over.map(([k, n]) => `${k} (${n})`).join(", ")}`
+    );
   const seenFp = new Set<string>();
   for (const p of plan) {
     const fp = fingerprint(p.q);
