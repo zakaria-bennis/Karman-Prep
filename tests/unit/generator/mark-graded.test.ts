@@ -64,4 +64,20 @@ describe("markRefusals", () => {
       "variant_family does not match source_id"
     );
   });
+  it("marks a figure row only with a FIGURE pass and a render pass", () => {
+    const fig = (checks: Record<string, unknown>) => ({
+      ...row(checks),
+      figure_spec: { type: "geometry2d" },
+    });
+    expect(markRefusals(fig(ok))).toEqual(["figure missing", "no render check pass"]);
+    const good = {
+      ...ok,
+      graders: { ...pass, figure: "pass" },
+      render: { verdict: "pass", png_sha: "ab" },
+    };
+    expect(markRefusals(fig(good))).toEqual([]);
+    expect(markRefusals(fig({ ...good, render: { verdict: "pass" } }))).toEqual([
+      "no render check pass",
+    ]);
+  });
 });

@@ -24,11 +24,12 @@ export type StoredRow = {
   publish_status: string;
   release_tier: string | null;
   is_live: boolean;
+  figure_spec?: unknown;
   generator: Record<string, unknown> | null;
 };
 
 const COLS =
-  "id, origin, difficulty_level, import_status, publish_status, release_tier, is_live, generator";
+  "id, origin, difficulty_level, import_status, publish_status, release_tier, is_live, figure_spec, generator";
 
 /** Every stored generated row the v2 loader can own: the held ones (import_status needs_review) and
  *  the marked ones (release_tier 'graded'; "is not null" with an order by id runs 8 s and times out
@@ -55,8 +56,14 @@ type Graders = {
   identifiability?: string;
   difficulty?: { verdict?: string };
   choices?: string;
+  figure?: string;
 };
-type Checks = { source_id?: string | null; variant_family?: string | null; graders?: Graders };
+type Checks = {
+  source_id?: string | null;
+  variant_family?: string | null;
+  graders?: Graders;
+  render?: { verdict?: string; png_sha?: string };
+};
 
 const SIMILARITY_PASS = new Set(["new", "variant", "number-variant"]);
 
@@ -78,6 +85,11 @@ export function markRefusals(r: StoredRow): string[] {
   if (!c.variant_family && sim !== "new") why.push("no variant_family and not graded new");
   if (c.variant_family && c.source_id && c.variant_family !== `vf:${c.source_id}`)
     why.push("variant_family does not match source_id");
+  // a drawn figure: the FIGURE grader and the render check must both have passed
+  if (r.figure_spec != null) {
+    if (g.figure !== "pass") why.push(`figure ${g.figure ?? "missing"}`);
+    if (c.render?.verdict !== "pass" || !c.render.png_sha) why.push("no render check pass");
+  }
   return why;
 }
 

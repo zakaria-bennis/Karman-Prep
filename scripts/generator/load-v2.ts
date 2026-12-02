@@ -38,6 +38,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildCatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { parseFigureSpec } from "@/lib/figures/engine/spec";
 import { HIDE } from "@/lib/generator/persist";
 import {
   batchManifestSha,
@@ -105,6 +106,9 @@ type Grade = {
   choices?: { verdict: string } | null;
   /** a number variant's family (its real source), so the player never serves two of one family */
   variant_family?: string | null;
+  /** figure items only (orchestrator, 2026-12-02): the FIGURE grader, and the render check */
+  figure?: { verdict: string } | null;
+  render?: { verdict: string; png_sha?: string } | null;
   kept: boolean;
 };
 
@@ -115,6 +119,8 @@ type Item = {
   answer_format: "multiple_choice" | "numeric_entry";
   question_text: string;
   figure_table_data: { header_row?: string[]; rows: string[][] } | null;
+  /** a drawn figure: the source's figure_spec varied to the new numbers (figure-gate.ts) */
+  figure_spec?: unknown;
   choices: { letter: "A" | "B" | "C" | "D"; text: string }[];
   correct_answer: string;
   solution?: string;
@@ -147,6 +153,17 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
   if (mc && (it.choices.length !== 4 || !it.choices.some((c) => c.letter === it.correct_answer)))
     problems.push("multiple choice needs four choices and a key among them");
   if (!mc && it.choices.length) problems.push("a typed answer has choices");
+  // a drawn figure needs the FIGURE grader's pass and a render pass, and must parse in the engine
+  let figure: StorableQuestion["figure"] = null;
+  if (it.figure_spec != null) {
+    const parsed = parseFigureSpec(it.figure_spec);
+    if (!parsed.ok) problems.push("its figure does not parse in the figure engine");
+    else figure = parsed.spec;
+    if (g.figure?.verdict !== "pass") problems.push("a figure needs a FIGURE grader pass");
+    if (g.render?.verdict !== "pass" || !g.render.png_sha)
+      problems.push("a figure needs a render check pass with its png sha");
+    if (it.figure_table_data) problems.push("both a table and a drawn figure");
+  }
   if (problems.length) throw new Error(`${skill} ${it.slot}: ${problems.join("; ")}`);
   const hash = createHash("sha256").update(it.question_text).digest("hex").slice(0, 8);
   return {
@@ -157,7 +174,7 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
     seed: it.slot,
     format: mc ? "mc" : "spr",
     questionText: it.question_text,
-    figure: null,
+    figure,
     choices: it.choices.map((c) => ({
       letter: c.letter,
       text: c.text,
@@ -176,7 +193,9 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
         identifiability: g.identifiability.verdict,
         difficulty: g.difficulty,
         ...(g.choices ? { choices: g.choices.verdict } : {}),
+        ...(figure ? { figure: g.figure!.verdict } : {}),
       },
+      ...(figure ? { render: { verdict: g.render!.verdict, png_sha: g.render!.png_sha } } : {}),
     },
   };
 }
