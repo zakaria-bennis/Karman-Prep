@@ -49,3 +49,6 @@ local server.
    are the hours for?", "Choose", "Private hours go on your student's account, so connect them first.",
    "Or book a call". Change any you like.
 2. **After paying, a parent lands on the parent portal's home**, not on the student's Account page.
+3. **A Cohort student who buys Private hours now shows "Private 10" as their plan** in both portals
+   (seen in the walk: Sofia, a Cohort student, after her parent bought Private 10). The plan shown is
+   the higher one. Should a Cohort student keep "Cohort" with the hours added beside it?
