@@ -61,7 +61,7 @@ for (let i = 0; i < ids.length; i += 100) {
     await db
       .from("quiz_questions")
       .select(
-        "id, subject, pool, origin, skill_id, difficulty_level, answer_format, is_live, passage_intro, passage, question_text, correct_answer, figure_kind, figure_table_data, figure_chart_data, figure_graph_data, figure_geometry_data, image_url, image_alt"
+        "id, subject, pool, origin, skill_id, difficulty_level, answer_format, is_live, passage_intro, passage, question_text, correct_answer, figure_kind, figure_table_data, figure_chart_data, figure_graph_data, figure_geometry_data, figure_spec, image_url, image_alt"
       )
       .in("id", part)
   );
