@@ -139,3 +139,29 @@ neither the choice order nor the relation between the numbers may mirror the sou
 Two variants of one source (different slots) must differ from each other the same way. Typed answers:
 not guessable, not trivially round where the source's is not. Add `"mistakes": {"B": "...", ...}` to each
 output line.
+
+## Figure variants (founder and orchestrator, 2026-12-02)
+
+When a slot's source has a `figure_spec` (and the brief says the figure is drawn), write the number
+variant as above AND its figure: the source's `figure_spec` with its numbers and labels changed to match
+your question, in the same JSON shape (`type`, `version`, `parts`, `labels`, `marks`, `notToScale`,
+`frame`). Output it as `figure_spec` on your line. The code gate (`figure-gate.ts`) and the FIGURE
+grader (`grader-figure.md`) check it.
+
+- Same type, the same kinds of parts and marks, the same `notToScale` as the source. Point and line ids
+  may stay; their positions must move to fit your numbers.
+- Move the coordinates the way a new question's figure would: an angle labeled 70 is drawn near 70 (it
+  need not be exact when the figure is not to scale, but never far from it and never the other kind of
+  angle). Never the source's exact coordinates with new labels, and never the source mirrored or rotated
+  with the same numbers.
+- Every number in a label is stated in your text, except where the source's figure shows a number its
+  own text leaves out: you may do the same, no more often.
+- Points named as lying on a line (`on`) lie on it; parallel lines stay parallel; lengths and angles you
+  state are possible together (angles of a triangle sum to 180, sides satisfy the triangle inequality).
+- No giveaway: never label the unknown with its value, and add no mark (tick, arc, right-angle box) the
+  source lacks.
+- Scatter: regenerate the points to fit your numbers and your stated fit line, with the same count and
+  a similar spread as the source's; never the source's points shifted by a constant. A fit line's
+  `latex` matches the line your text states.
+- Keep every coordinate inside the source's canvas (the same range of x and y as the source's points),
+  so nothing is cut off and labels have room.
