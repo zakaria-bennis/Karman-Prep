@@ -31,7 +31,10 @@ For each slot:
 4. Build the choices by copying the source's choice ROLES, not its values: if the source has one key,
    two slips and one loose choice, so does yours, each recomputed on your numbers. A `loose` choice is
    a plausible-looking value with no clean route; an `absurd` one only where the source has one. Order
-   choices the way real items at this level do.
+   choices the way real items at this level do: numeric choices in numeric order, increasing (or
+   decreasing only where the source's are). Never scramble numbers to dodge the source's layout: a
+   student reads out-of-order numbers as a tell (area student-eye, 2026-12-02: 6 of 7 flags on ours).
+   To move the key letter, change which mistakes you use or their sizes, not the order.
 5. Write every sentence yourself. Use the stock SAT ask forms the real items use (e.g. "is selected at
    random"); outside those, no run of more than 6 words from any real item.
 6. Solve your question twice, two different ways.

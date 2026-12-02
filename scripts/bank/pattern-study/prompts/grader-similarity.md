@@ -42,7 +42,9 @@ Verdict for each target, against the closest comparator:
   their mistakes too. Guard across variants of one stem: key letters and trap positions spread, and
   numbers far enough apart that a student who memorised one cannot answer another without working it.
   It is still a `near-copy` when the numbers barely move, keep the source's relation, or the choice
-  order or key letter mirrors the source's or a sibling variant's. For a skill with a setting or prose (word problems, studies,
+  order or key letter mirrors the source's or a sibling variant's. "Choice order" means which mistake
+  sits in which position. Numeric choices listed in increasing order, as the SAT lists them, are not
+  mirroring by themselves; judge the mistakes and the key letter. For a skill with a setting or prose (word problems, studies,
   Reading and Writing) never use `number-variant`: switching a couple of words fails there.
 
 Write `OUT` as JSON lines, one per target:
