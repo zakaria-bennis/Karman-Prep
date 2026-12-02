@@ -88,6 +88,19 @@ describe("a paid package ends the renewing plan", () => {
     expect(await endReplacedPlans("user_1", "cs_paid")).toEqual([]);
   });
 
+  it("counts a cancel the payment page and the webhook raced for as done, with no alert", async () => {
+    m.rows = [{ stripe_subscription_id: "sub_pro", plan_id: "pro", status: "active" }];
+    m.stripeStatus = { sub_pro: "active" };
+    // the other caller's cancel lands between our look and our cancel
+    m.cancel.mockImplementation(async (id: string) => {
+      m.stripeStatus[id] = "canceled";
+      throw new Error("Synthetic: already cancelled");
+    });
+    expect(await endReplacedPlans("user_1", "cs_paid")).toEqual(["Pro"]);
+    expect(m.alert).not.toHaveBeenCalled();
+    expect(m.updates).toEqual([{ id: "sub_pro", status: "canceled" }]);
+  });
+
   it("leaves other plans alone: a tutor plan, or one already ended", async () => {
     m.rows = [
       { stripe_subscription_id: "sub_t", plan_id: "tutor-affiliate", status: "active" },

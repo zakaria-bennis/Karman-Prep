@@ -26,6 +26,8 @@ export const COHORT_NO_HOURS = "Private hours aren't offered with the Cohort.";
 
 /** Renewing plans a package replaces: Private includes all of them. */
 const REPLACED = new Set(["practice", "pro"]);
+/** Stripe statuses that bill no more. */
+const ENDED = new Set(["canceled", "incomplete_expired"]);
 /** A subscription in one of these states still bills. */
 const BILLING = ["active", "trialing", "past_due", "unpaid"];
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
@@ -80,13 +82,20 @@ export async function endReplacedPlans(
   const rows = await billing(studentClerkId);
   const ended: string[] = [];
   for (const row of rows) {
+    const over = async () =>
+      ENDED.has((await stripe.subscriptions.retrieve(row.stripe_subscription_id)).status);
     try {
-      const sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id);
-      if (sub.status !== "canceled" && sub.status !== "incomplete_expired")
+      if (!(await over()))
         await stripe.subscriptions.cancel(row.stripe_subscription_id, {
           cancellation_details: { comment: `Replaced by Private (checkout ${checkoutSessionId})` },
         });
     } catch (error) {
+      // the payment page and the webhook can both get here at once (seen in the walk, 2026-12-02):
+      // the other one's cancel won, so it is done
+      if (await over().catch(() => false)) {
+        ended.push(...(await markEnded(row)));
+        continue;
+      }
       const why = error instanceof Error ? error.message : String(error);
       console.error(`[package] could not cancel ${row.stripe_subscription_id}: ${why}`);
       await alertOnce(`plan-cancel:${row.stripe_subscription_id}`, "plan-cancel-failed", {
@@ -99,12 +108,17 @@ export async function endReplacedPlans(
       });
       throw error;
     }
-    // the webhook's customer.subscription.deleted writes the same; this makes it true at once
-    await createAdminClient()
-      .from("subscriptions")
-      .update({ status: "canceled", canceled_at: new Date().toISOString() })
-      .eq("stripe_subscription_id", row.stripe_subscription_id);
-    ended.push(PLAN_NAMES[row.plan_id as PlanId] ?? row.plan_id);
+    ended.push(...(await markEnded(row)));
   }
   return ended;
+}
+
+/** Our record of a plan Stripe has ended; the webhook's customer.subscription.deleted writes the same,
+ *  this makes it true at once. Returns the plan's name. */
+async function markEnded(row: Billing): Promise<string[]> {
+  await createAdminClient()
+    .from("subscriptions")
+    .update({ status: "canceled", canceled_at: new Date().toISOString() })
+    .eq("stripe_subscription_id", row.stripe_subscription_id);
+  return [PLAN_NAMES[row.plan_id as PlanId] ?? row.plan_id];
 }
