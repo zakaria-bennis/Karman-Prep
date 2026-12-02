@@ -199,7 +199,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
       {said && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
-      {(state?.hasBilling || plan !== "free") && (
+      {state && (state.hasBilling || planId !== "free") && (
         <Group title="Billing">
           {state?.hasBilling ? (
             <Row name="Card, receipts and plan" note="On Stripe's secure page">
