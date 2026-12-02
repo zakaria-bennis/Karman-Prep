@@ -12,20 +12,24 @@
  *   npx tsx scripts/generator/load-v2.ts --target production --dir <work>/v2 --batch v2-2026-12-02 --apply <sha>
  *   # undo a batch (dry run unless --apply-remove)
  *   npx tsx scripts/generator/load-v2.ts --target production --remove-batch v2-2026-12-02 [--apply-remove]
+ *   # remove single rows by stable id (dry run by default; backup first; --apply-remove <sha> of the dry
+ *   # run); refuses any row that is live or not origin generated
+ *   npx tsx scripts/generator/load-v2.ts --target production --remove-ids <id,id,...> --label <name> [--apply-remove <sha>]
  *
  * Input (outside the repo, it holds question text): <dir>/<skill>/grades/grades.jsonl, the graders'
  * verdicts; only items with kept = true and three stored verdicts load. Each item's row stores the
  * verdicts (three, plus CHOICES for pure math), its real source id and, for a number variant, its
  * variant family in generator.checks.
- * Before writing it backs up the batch and the current counts to <backup-root>/<batch>/. It refuses on:
- * a stable id already stored, a duplicate fingerprint, a key not among the choices, a missing verdict,
+ * Items whose stable id is already stored are skipped (listed in the report), so a later batch carries
+ * only new rows. Before writing it backs up the batch and the current counts to <backup-root>/<batch>/.
+ * It refuses on: a duplicate fingerprint, a key not among the choices, a missing verdict,
  * or a figure the app cannot draw. After writing it reads every row back and refuses (deleting the
  * batch) unless each is generated, practice, and NOT live. Each row is sealed and given its evidence
  * and 72-skill binding as the generator loader does; the student-pool gate is run on a turned-on copy
  * so the report says whether each would be admitted once the founder turns it on.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildCatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
@@ -41,13 +45,11 @@ import {
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
 const BACKUP_ROOT = "/Users/zakariabennis/Karman-Prep-wt/generator-backups";
-const SKILLS = [
-  "m-probability",
-  "m-circles",
-  "m-rational-expressions",
-  "m-studies-and-experiments",
-  "m-radians",
-];
+// every skill folder in --dir that holds grades/grades.jsonl
+const skillsIn = (dir: string) =>
+  readdirSync(dir)
+    .filter((d) => existsSync(join(dir, d, "grades", "grades.jsonl")))
+    .sort();
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -162,8 +164,78 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
   };
 }
 
+/** Remove single hidden generated rows by stable id: dry run, then --apply-remove <sha>. */
+async function removeIds(db: SupabaseClient, list: string[], label: string) {
+  const { data, error } = await db
+    .from("quiz_questions")
+    .select("*, answer_choices(*)")
+    .eq("origin", "generated")
+    .in("generator->>stable_id", list);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const sid = (r: Record<string, unknown>) =>
+    (r.generator as { stable_id?: string } | null)?.stable_id ?? "";
+  const missing = list.filter((id) => !rows.some((r) => sid(r) === id));
+  if (missing.length) throw new Error(`not stored as generated rows: ${missing.join(", ")}`);
+  const live = rows.filter((r) => r.is_live !== false || r.origin !== "generated");
+  if (live.length) throw new Error(`refusing: live or not generated: ${live.map(sid).join(", ")}`);
+  const plan = JSON.stringify(
+    {
+      label,
+      rows: rows
+        .map((r) => ({ id: r.id, stable_id: sid(r) }))
+        .sort((a, b) => (a.stable_id < b.stable_id ? -1 : 1)),
+    },
+    null,
+    1
+  );
+  const sha = createHash("sha256").update(plan).digest("hex");
+  const out = join(BACKUP_ROOT, `remove-${label}`);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "remove-dry-run.json"), plan);
+  console.log(
+    `remove ${rows.length} rows (all generated, hidden); report ${join(out, "remove-dry-run.json")} sha256 ${sha}`
+  );
+  if (!arg("apply-remove")) return console.log("dry run: nothing removed");
+  if (arg("apply-remove") !== sha)
+    throw new Error("--apply-remove sha does not match this dry run; refusing");
+  const ids = rows.map((r) => r.id as string);
+  const ev = await db.from("answer_key_entries").select("*").in("question_id", ids);
+  const sk = await db.from("question_skills72").select("*").in("question_id", ids);
+  if (ev.error || sk.error) throw new Error("backup read failed; nothing removed");
+  writeFileSync(
+    join(out, "backup-before-remove.json"),
+    JSON.stringify({ rows, answer_key_entries: ev.data, question_skills72: sk.data }, null, 1)
+  );
+  const r = await db
+    .from("quiz_questions")
+    .delete()
+    .in("id", ids)
+    .eq("origin", "generated")
+    .eq("is_live", false);
+  if (r.error) throw new Error(r.error.message);
+  const left = await db.from("quiz_questions").select("id").in("id", ids);
+  if (left.error) throw new Error(left.error.message);
+  console.log(
+    `removed ${ids.length - (left.data?.length ?? 0)} of ${ids.length}; backup in ${out}`
+  );
+}
+
 async function main() {
   const db = client(arg("target", "")!);
+  const removeList = arg("remove-ids");
+  if (removeList) {
+    const label = arg("label");
+    if (!label) throw new Error("--label is required with --remove-ids");
+    return removeIds(
+      db,
+      removeList
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+      label
+    );
+  }
   const removing = arg("remove-batch");
   if (removing) {
     const { data, error } = await db
@@ -189,7 +261,7 @@ async function main() {
   if (!dir || !batch) throw new Error("--dir and --batch are required");
   // 1. Kept items, with their three verdicts
   const plan: { skill: string; q: StorableQuestion; table: Item["figure_table_data"] }[] = [];
-  for (const skill of SKILLS) {
+  for (const skill of skillsIn(dir)) {
     const grades = rd(join(dir, skill, "grades", "grades.jsonl")) as Grade[];
     for (const g of grades.filter((x) => x.kept)) {
       const it = (rd(join(dir, skill, g.file)) as Item[]).find((x) => x.slot === g.slot);
@@ -197,22 +269,26 @@ async function main() {
       plan.push({ skill, q: toStorable(skill, it, g, batch), table: it.figure_table_data });
     }
   }
-  // 2. Refusals: duplicates inside the batch and against what is stored
+  // 2. Skip items already stored (an earlier batch loaded them), then refuse duplicates in the batch
+  const stored = new Set<string>();
+  const all = plan.map((p) => p.q.stableId);
+  for (let i = 0; i < all.length; i += 100) {
+    const { data, error } = await db
+      .from("quiz_questions")
+      .select("generator")
+      .eq("origin", "generated")
+      .in("generator->>stable_id", all.slice(i, i + 100));
+    if (error) throw new Error(error.message);
+    for (const r of data ?? []) stored.add((r.generator as { stable_id: string }).stable_id);
+  }
+  const skipped = plan.filter((p) => stored.has(p.q.stableId)).map((p) => p.q.stableId);
+  for (let i = plan.length - 1; i >= 0; i--) if (stored.has(plan[i].q.stableId)) plan.splice(i, 1);
+  if (!plan.length) return console.log(`nothing new to load (${skipped.length} already stored)`);
   const seenFp = new Set<string>();
   for (const p of plan) {
     const fp = fingerprint(p.q);
     if (seenFp.has(fp)) throw new Error(`duplicate inside the batch: ${p.q.stableId}`);
     seenFp.add(fp);
-  }
-  const stable = plan.map((p) => p.q.stableId);
-  for (let i = 0; i < stable.length; i += 100) {
-    const { data, error } = await db
-      .from("quiz_questions")
-      .select("id")
-      .eq("origin", "generated")
-      .in("generator->>stable_id", stable.slice(i, i + 100));
-    if (error) throw new Error(error.message);
-    if (data!.length) throw new Error(`${data!.length} stable ids are already stored`);
   }
   const manifest = batchManifestSha(
     batch,
@@ -227,15 +303,22 @@ async function main() {
     source_id: (p.q.checks as { source_id: string | null }).source_id,
     similarity: (p.q.checks as { graders: { similarity: { verdict: string } } }).graders.similarity
       .verdict,
+    variant_family: (p.q.checks as { variant_family?: string | null }).variant_family ?? null,
   }));
-  const reportJson = JSON.stringify({ batch, manifest, rows: report }, null, 1);
+  const reportJson = JSON.stringify(
+    { batch, manifest, rows: report, skipped_already_stored: skipped },
+    null,
+    1
+  );
   const sha = createHash("sha256").update(reportJson).digest("hex");
   const out = join(BACKUP_ROOT, batch);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "dry-run.json"), reportJson);
   const by: Record<string, number> = {};
   for (const r of report) by[r.skill72] = (by[r.skill72] || 0) + 1;
-  console.log(`batch ${batch}: ${plan.length} questions ${JSON.stringify(by)}`);
+  console.log(
+    `batch ${batch}: ${plan.length} questions ${JSON.stringify(by)}; skipped ${skipped.length} already stored`
+  );
   console.log(`report ${join(out, "dry-run.json")} sha256 ${sha}`);
   if (!arg("apply")) return console.log("dry run: nothing written");
   if (arg("apply") !== sha) throw new Error("--apply sha does not match this dry run; refusing");
