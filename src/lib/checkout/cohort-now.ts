@@ -6,9 +6,12 @@ import "server-only";
  *
  * On the Cohort now:
  * - the Cohort plan is in force (getPlan);
- * - or paused for a failed installment: a Cohort grant revoked by the pause (billing/stripe-events.ts
- *   setCohortPaused), with no refund recorded for the student, while the purchase would still count
- *   (until the SAT date on the profile, purchase-access.ts);
+ * - or paused for a failed installment: a purchased Cohort grant revoked by the pause
+ *   (billing/stripe-events.ts setCohortPaused) and not refunded, while the purchase would still count
+ *   (until the SAT date on the profile, purchase-access.ts). "Refunded" is read from that grant's own
+ *   checkout: its seat reservation cancelled (stripe-events.ts removeCheckoutGrant), or money given
+ *   back on its charge. Never from any refund of the student's (one Pro month is not the seat), and a
+ *   comp an admin ended (source "admin") is not a pause;
  * - or a seat reserved and paid (paid, clearing, placed) for a cohort that has not ended, a cohort
  *   not yet started included; a seat with no settled cohort counts too;
  * - or a class membership (left_at empty) in a cohort that has not ended.
@@ -19,6 +22,7 @@ import { getPlan } from "@/lib/plans";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
+import { stripe } from "@/lib/integrations/stripe/client";
 
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
@@ -66,6 +70,33 @@ export function programEnded(programId: string | null, today: string): boolean {
   return !!end && end < today;
 }
 
+/** A Cohort purchase was refunded: its seat reservation was cancelled, or money went back on the
+ *  charge of its checkout. A checkout Stripe does not know (a test row) counts as refunded. */
+async function refunded(sourceRef: string): Promise<boolean> {
+  const db = createAdminClient();
+  const reservation = sourceRef.startsWith("reservation:") ? sourceRef.slice(12) : null;
+  const seat = reservation
+    ? db.from("seat_reservations").select("status").eq("id", reservation)
+    : db.from("seat_reservations").select("status").eq("stripe_checkout_session_id", sourceRef);
+  const seats = (must((await seat) as Read<{ status: string }[]>, "the seat") ?? []) as {
+    status: string;
+  }[];
+  if (seats.some((s) => s.status === "cancelled")) return true;
+  if (!sourceRef.startsWith("cs_")) return false;
+  try {
+    const session = await stripe.checkout.sessions.retrieve(sourceRef, {
+      expand: ["payment_intent.latest_charge"],
+    });
+    const pi = session.payment_intent;
+    const charge = pi && typeof pi !== "string" ? pi.latest_charge : null;
+    return !!charge && typeof charge !== "string" && charge.amount_refunded > 0;
+  } catch (e) {
+    const err = e as { code?: string; statusCode?: number };
+    if (err?.code === "resource_missing" || err?.statusCode === 404) return true;
+    throw e;
+  }
+}
+
 /** True while the student is on the Cohort (see the top of this file). Throws when something cannot be
  *  read, so a package is never sold to a seat by mistake and the webhook retries. */
 export async function holdsCohort(studentClerkId: string, now = new Date()): Promise<boolean> {
@@ -82,9 +113,10 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
       .in("status", SEAT_HELD),
     db
       .from("plan_grants")
-      .select("created_at")
+      .select("source_ref")
       .eq("user_id", studentClerkId)
       .eq("plan_id", "cohort")
+      .eq("source", "purchase")
       .not("revoked_at", "is", null),
   ]);
   const seatRows = (must(seats as Read<{ program_id: string | null }[]>, "seat reservations") ??
@@ -92,25 +124,12 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
   if (seatRows.some((s) => !programEnded(s.program_id, today))) return true;
   const me = must(user as Read<{ id: string; sat_test_date: string | null }>, "the account");
   if (!me?.id) return false;
-  const paused = (must(revoked as Read<{ created_at: string }[]>, "Cohort grants") ?? []) as {
-    created_at: string;
-  }[];
-  if (paused.length) {
+  const revokedRows = (must(revoked as Read<{ source_ref: string | null }[]>, "Cohort grants") ??
+    []) as { source_ref: string | null }[];
+  if (revokedRows.length) {
     const sat = me.sat_test_date ? me.sat_test_date.slice(0, 10) : null;
-    if (isPurchaseAccessOpen(sat, now)) {
-      const first = paused.map((g) => g.created_at).sort()[0];
-      const refunds = must(
-        (await db
-          .from("refunds")
-          .select("id")
-          .eq("user_id", me.id)
-          .gte("issued_at", first)
-          .limit(1)) as Read<{ id: string }[]>,
-        "refunds"
-      );
-      // revoked with no refund: paused for an installment, still on the Cohort
-      if (!(refunds ?? []).length) return true;
-    }
+    if (isPurchaseAccessOpen(sat, now))
+      for (const g of revokedRows) if (g.source_ref && !(await refunded(g.source_ref))) return true; // paused, still on it
   }
   const members = must(
     (await db

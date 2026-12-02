@@ -88,6 +88,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payment" }, { status: 400 });
   try {
     const paid = await hoursPaid(intentId, userId);
+    if (paid && "pending" in paid) return NextResponse.json({ paid: false, pending: true });
     if (paid && "refused" in paid)
       return NextResponse.json({ paid: false, refused: CHECKOUT_NOTICES["cohort-refund"] });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });

@@ -11,11 +11,13 @@ const recordPurchaseGrant = vi.hoisted(() => vi.fn());
 const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
   endReplacedPlans: vi.fn(async () => [] as string[]),
+  endClaimedPlan: vi.fn(async () => [] as string[]),
   alert: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   endReplacedPlans: rules.endReplacedPlans,
+  endClaimedPlan: rules.endClaimedPlan,
 }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
 
@@ -105,6 +107,11 @@ describe("finishing a purchase paid before having an account", () => {
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_1", {
       metadata: { userId: "user_1", planId: "pro", term: "month" },
     });
+    // a student who already holds Private: the claimed Pro meets the same rule
+    expect(rules.endClaimedPlan).toHaveBeenCalledWith("user_1", {
+      stripe_subscription_id: "sub_1",
+      plan_id: "pro",
+    });
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", {
       metadata: { userId: "user_1" },
     });
@@ -164,13 +171,27 @@ describe("finishing a purchase paid before having an account", () => {
     );
   });
 
-  it("MEDIUM B: still says cohort when the alert email fails (the webhook sends it again)", async () => {
+  it("MEDIUM B: still says cohort when the alert email fails (its record waits on Today)", async () => {
     rules.cohort = new Set(["user_1"]);
     rules.alert.mockRejectedValueOnce(new Error("Synthetic send failure"));
     stripe.checkout.sessions.retrieve.mockResolvedValue(
       paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
     );
     expect(await claimGuestPurchase(ID, "user_1")).toBe("cohort");
+  });
+
+  it("LOW 3: a cancel that fails after the claim keeps the claim and tells the founder", async () => {
+    rules.endReplacedPlans.mockRejectedValueOnce(new Error("Synthetic Stripe failure"));
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(stripe.checkout.sessions.update).toHaveBeenCalled();
+    expect(rules.alert).toHaveBeenCalledWith(
+      `guest-plan-end:${ID}`,
+      "plan-cancel-failed",
+      expect.anything()
+    );
   });
 
   it("LOW E: saves the claim and the customer before cancelling the old plan", async () => {

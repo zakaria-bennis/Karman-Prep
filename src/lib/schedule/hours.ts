@@ -88,10 +88,10 @@ function bought(intent: Stripe.PaymentIntent): { hours: number; amountCents: num
   return { hours, amountCents: intent.amount_received };
 }
 
-/** Keeps one row for a paid purchase of hours. Safe to run twice. */
 /** What recordHoursPayment says when a Cohort seat paid for hours (none are added). */
 export const REFUSED_COHORT = "refused: a Cohort seat";
 
+/** Keeps one row for a paid purchase of hours. Safe to run twice. */
 export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<string> {
   const paid = bought(intent);
   if (!paid) return "not a paid purchase of hours";
@@ -133,17 +133,19 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
 export async function hoursPaid(
   intentId: string,
   clerkId: string
-): Promise<{ hours: number } | { refused: true } | null> {
+): Promise<{ hours: number } | { refused: true } | { pending: true } | null> {
   const intent = await stripe.paymentIntents.retrieve(intentId);
   if (!mine(intent, clerkId)) return null;
   const paid = bought(intent);
   if (!paid) return null;
   const kept = await recordHoursPayment(intent).catch((error: unknown) => {
-    // the table arrives with migration 20261117060000; the webhook keeps the purchase once it has
+    // the webhook keeps the purchase (or refuses it) once this clears
     console.error("[schedule/hours] the purchase was paid but not kept yet:", error);
     return null;
   });
   // a Cohort seat gets no hours (founder, 2026-12-02): the page must not say they were added
   if (kept === REFUSED_COHORT) return { refused: true };
+  // not settled here (a read or the alert failed): the page must not say hours were added either
+  if (kept !== `${paid.hours} hours`) return { pending: true };
   return { hours: paid.hours };
 }

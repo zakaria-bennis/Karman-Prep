@@ -161,10 +161,16 @@ export default function Pay({
       paid?: boolean;
       hours?: number;
       refused?: string;
+      pending?: boolean;
     };
     if (body.refused) {
       setState("ready");
       return setBad(body.refused);
+    }
+    // paid, but not settled yet: never "nothing was charged", never "hours added"
+    if (body.pending) {
+      setState("ready");
+      return setBad("Your payment went through. Your hours will show here in a few minutes.");
     }
     if (!body.paid || !body.hours) {
       setState("ready");

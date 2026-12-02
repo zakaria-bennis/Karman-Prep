@@ -85,13 +85,15 @@ async function billing(
     )
   );
   for (const customer of customers) {
+    // every page: a family with many old plans must not hide a live one past the first page
     const listed = await stripe.subscriptions
-      .list({ customer, status: "all", limit: 20 })
+      .list({ customer, status: "all", limit: 100 })
+      .autoPagingToArray({ limit: 1000 })
       .catch((e: unknown) => {
-        if (stripeMissing(e)) return { data: [] as Stripe.Subscription[] };
+        if (stripeMissing(e)) return [] as Stripe.Subscription[];
         throw e;
       });
-    for (const sub of listed.data) {
+    for (const sub of listed) {
       const planId = sub.metadata?.planId ?? "";
       if (known.has(sub.id) || ENDED.has(sub.status) || !REPLACED.has(planId)) continue;
       if (sub.metadata?.userId !== studentClerkId) continue;
@@ -194,6 +196,73 @@ async function markEnded(row: Billing) {
 
 const nameOf = (planId: string) => PLAN_NAMES[planId as PlanId] ?? planId;
 
+/** Cancels each plan that started before the package was paid; one started after it is left running
+ *  and the founder is told (under `leftKey`, once). Returns the names of the plans ended. */
+async function settle(
+  paidId: string,
+  paidAt: number,
+  rows: Billing[],
+  leftKey: string
+): Promise<string[]> {
+  const ended: string[] = [];
+  const left: Billing[] = [];
+  for (const row of rows) {
+    let sub: Stripe.Subscription | null = null;
+    try {
+      sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id);
+    } catch (error) {
+      // Stripe does not know it (a test-mode row, a deleted plan): it bills no one
+      if (!stripeMissing(error)) throw error;
+      await markEnded(row);
+      continue;
+    }
+    // a plan started after the payment is the student's new choice: left running, and the founder
+    // is told below (it bills beside Private)
+    if (sub.created >= paidAt) {
+      if (!ENDED.has(sub.status)) left.push(row);
+      continue;
+    }
+    if (!ENDED.has(sub.status)) {
+      try {
+        await stripe.subscriptions.cancel(row.stripe_subscription_id, {
+          cancellation_details: { comment: `Replaced by Private (checkout ${paidId})` },
+        });
+      } catch (error) {
+        // the page and the webhook can both get here at once: the other one's cancel won
+        const now = await stripe.subscriptions
+          .retrieve(row.stripe_subscription_id)
+          .then((s) => s.status)
+          .catch((e: unknown) => (stripeMissing(e) ? "canceled" : null));
+        if (!now || !ENDED.has(now)) {
+          const why = error instanceof Error ? error.message : String(error);
+          console.error(`[package] could not cancel ${row.stripe_subscription_id}: ${why}`);
+          await alertUntilSent(`plan-cancel:${row.stripe_subscription_id}`, "plan-cancel-failed", {
+            subject: "A plan to cancel after a Private purchase",
+            lines: [
+              `A student bought Private hours, but their ${row.plan_id} plan could not be cancelled in Stripe.`,
+              "They keep every feature. Stripe will send the payment again and it will be retried.",
+              `Subscription ${row.stripe_subscription_id}. ${why}`,
+            ],
+          }).catch(() => {});
+          throw error;
+        }
+      }
+    }
+    await markEnded(row);
+    ended.push(nameOf(row.plan_id));
+  }
+  if (left.length)
+    await alertUntilSent(leftKey, "package-plan-left", {
+      subject: "A plan still billing beside Private",
+      lines: [
+        "A student who holds Private also has a Practice or Pro plan that started after the Private payment, so it was not cancelled.",
+        "Private includes everything in it. Cancel it by hand if they did not mean to keep paying.",
+        `Checkout ${paidId}. Subscriptions: ${left.map((r) => r.stripe_subscription_id).join(", ")}.`,
+      ],
+    });
+  return ended;
+}
+
 /**
  * After a package is confirmed paid and its grant written: ends the student's renewing Practice or
  * Pro plan in Stripe, once per checkout. Returns the names of the plans ended (empty when none, or
@@ -228,62 +297,7 @@ export async function endReplacedPlans(
     });
     return [];
   }
-  const ended: string[] = [];
-  const left: Billing[] = [];
-  for (const row of rows) {
-    let sub: Stripe.Subscription | null = null;
-    try {
-      sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id);
-    } catch (error) {
-      // Stripe does not know it (a test-mode row, a deleted plan): it bills no one
-      if (!stripeMissing(error)) throw error;
-      await markEnded(row);
-      continue;
-    }
-    // a plan started after the payment is the student's new choice: left running, and the founder
-    // is told below (it bills beside Private)
-    if (sub.created >= paidAt) {
-      if (!ENDED.has(sub.status)) left.push(row);
-      continue;
-    }
-    if (!ENDED.has(sub.status)) {
-      try {
-        await stripe.subscriptions.cancel(row.stripe_subscription_id, {
-          cancellation_details: { comment: `Replaced by Private (checkout ${paid.id})` },
-        });
-      } catch (error) {
-        // the page and the webhook can both get here at once: the other one's cancel won
-        const now = await stripe.subscriptions
-          .retrieve(row.stripe_subscription_id)
-          .then((s) => s.status)
-          .catch((e: unknown) => (stripeMissing(e) ? "canceled" : null));
-        if (!now || !ENDED.has(now)) {
-          const why = error instanceof Error ? error.message : String(error);
-          console.error(`[package] could not cancel ${row.stripe_subscription_id}: ${why}`);
-          await alertUntilSent(`plan-cancel:${row.stripe_subscription_id}`, "plan-cancel-failed", {
-            subject: "A plan to cancel after a Private purchase",
-            lines: [
-              `A student bought Private hours, but their ${row.plan_id} plan could not be cancelled in Stripe.`,
-              "They keep every feature. Stripe will send the payment again and it will be retried.",
-              `Subscription ${row.stripe_subscription_id}. ${why}`,
-            ],
-          }).catch(() => {});
-          throw error;
-        }
-      }
-    }
-    await markEnded(row);
-    ended.push(nameOf(row.plan_id));
-  }
-  if (left.length)
-    await alertUntilSent(`package-plan-left:${paid.id}`, "package-plan-left", {
-      subject: "A plan still billing beside Private",
-      lines: [
-        "A student who holds Private also has a Practice or Pro plan that started after the Private payment, so it was not cancelled.",
-        "Private includes everything in it. Cancel it by hand if they did not mean to keep paying.",
-        `Checkout ${paid.id}. Subscriptions: ${left.map((r) => r.stripe_subscription_id).join(", ")}.`,
-      ],
-    });
+  const ended = await settle(paid.id, paidAt, rows, `package-plan-left:${paid.id}`);
   await markRan(paid.id, ended);
   if (ended.length && paid.paymentIntent) {
     // said on the receipt page too, now that it is true (the emailed receipt went out at payment);
@@ -306,4 +320,47 @@ export async function firstNameOf(clerkId: string): Promise<string | null> {
     .eq("clerk_id", clerkId)
     .maybeSingle();
   return (data as { first_name?: string | null } | null)?.first_name ?? null;
+}
+
+/**
+ * A Practice or Pro plan a student claims later (a guest checkout: no account on it until now, so the
+ * purchase's own run could not find it). When the student holds Private that counts, the same rule
+ * runs on that plan: started before the package was paid, it is cancelled; after, it is left running
+ * and the founder is told. Returns the names of the plans ended.
+ */
+export async function endClaimedPlan(
+  studentClerkId: string,
+  claimed: { stripe_subscription_id: string; plan_id: string }
+): Promise<string[]> {
+  if (!REPLACED.has(claimed.plan_id)) return [];
+  const { data, error } = await db()
+    .from("plan_grants")
+    .select("plan_id, source_ref")
+    .eq("user_id", studentClerkId)
+    .eq("source", "purchase")
+    .in("plan_id", ["private-10", "private-20"])
+    .is("revoked_at", null)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(`the packages could not be read: ${error.message}`);
+  const grants = (data ?? []) as { plan_id: string; source_ref: string | null }[];
+  if (!grants.length) return [];
+  const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
+  // the earliest package still standing that counts and was not taken back decides
+  for (const g of grants) {
+    if (!g.source_ref?.startsWith("cs_") || !plan.planIds.includes(g.plan_id as PlanId)) continue;
+    const session = await stripe.checkout.sessions.retrieve(g.source_ref).catch((e: unknown) => {
+      if (stripeMissing(e)) return null;
+      throw e;
+    });
+    if (!session) continue;
+    const payment = await paymentOf(session.payment_intent);
+    if (payment.takenBack) continue;
+    return settle(
+      session.id,
+      payment.paidAt ?? session.created,
+      [claimed],
+      `package-plan-left:${session.id}:${claimed.stripe_subscription_id}`
+    );
+  }
+  return [];
 }

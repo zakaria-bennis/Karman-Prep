@@ -31,6 +31,7 @@ const m = vi.hoisted(() => ({
   /** Stripe's list of a customer's subscriptions (a plan whose record has not arrived) */
   listed: [] as { id: string; status: string; created: number; metadata: Record<string, string> }[],
   list: vi.fn(),
+  sessionRetrieve: vi.fn(),
   planIds: [] as string[],
   retrieve: vi.fn(),
   cancel: vi.fn(),
@@ -42,6 +43,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     subscriptions: { retrieve: m.retrieve, cancel: m.cancel, list: m.list },
+    checkout: { sessions: { retrieve: m.sessionRetrieve } },
     paymentIntents: {
       retrieve: async () => ({ latest_charge: { id: "ch_1", ...m.charge } }),
       update: m.piUpdate,
@@ -80,6 +82,7 @@ function table(name: string) {
       return q;
     },
     limit: () => q,
+    order: () => q,
     maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
     update: (row: Record<string, unknown>) => {
       update = row;
@@ -104,7 +107,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: tabl
 
 vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
 
-import { endReplacedPlans, endedLine, packageWouldCount } from "./package-rules";
+import { endClaimedPlan, endReplacedPlans, endedLine, packageWouldCount } from "./package-rules";
 
 const STUDENT = "user_1";
 /** The paid package: checkout made at second 1000. */
@@ -137,7 +140,12 @@ beforeEach(() => {
   m.charge = { refunded: false, amount_refunded: 0, disputed: false };
   m.planIds = ["private-10", "pro"];
   m.listed = [];
-  m.list.mockImplementation(async () => ({ data: m.listed }));
+  m.list.mockImplementation(() => ({ autoPagingToArray: async () => m.listed }));
+  m.sessionRetrieve.mockImplementation(async (id: string) => ({
+    id,
+    created: 1000,
+    payment_intent: "pi_1",
+  }));
   m.retrieve.mockImplementation(async (id: string) => {
     const s = m.stripeSubs[id];
     if (!s)
@@ -295,6 +303,27 @@ describe("MEDIUM C: a plan is judged against when the package was paid", () => {
     expect(m.events).toEqual([expect.objectContaining({ external_event_id: "cs_paid" })]);
   });
 
+  it("LOW 4: reads every page of a customer's plans, not the first 20", async () => {
+    m.subs = [];
+    m.stripeSubs = { sub_late: { status: "active", created: 500 } };
+    m.listed = [
+      ...Array.from({ length: 30 }, (_, i) => ({
+        id: `sub_old_${i}`,
+        status: "canceled",
+        created: 100,
+        metadata: { userId: STUDENT, planId: "pro" },
+      })),
+      {
+        id: "sub_late",
+        status: "active",
+        created: 500,
+        metadata: { userId: STUDENT, planId: "pro" },
+      },
+    ];
+    expect(await endReplacedPlans(STUDENT, { ...PAID, customer: "cus_1" })).toEqual(["Pro"]);
+    expect(m.cancel).toHaveBeenCalledWith("sub_late", expect.anything());
+  });
+
   it("finds and cancels a Pro that Stripe has but our records do not yet", async () => {
     m.subs = [];
     m.stripeSubs = { sub_stripe_only: { status: "active", created: 500 } };
@@ -350,5 +379,36 @@ describe("HIGH 2: a package that would not count is not sold", () => {
     expect(await packageWouldCount(STUDENT, now)).toBe(true);
     m.users[0].sat_test_date = "2026-11-07";
     expect(await packageWouldCount(STUDENT, now)).toBe(false);
+  });
+});
+
+describe("a guest Pro claimed by a student who already holds Private", () => {
+  const CLAIMED = { stripe_subscription_id: "sub_guest", plan_id: "pro" };
+  it("cancels it when it started before the Private payment", async () => {
+    m.stripeSubs = { sub_guest: { status: "active", created: 500 } };
+    expect(await endClaimedPlan(STUDENT, CLAIMED)).toEqual(["Pro"]);
+    expect(m.cancel).toHaveBeenCalledWith("sub_guest", expect.anything());
+  });
+  it("leaves it running and tells the founder when it started after", async () => {
+    m.stripeSubs = { sub_guest: { status: "active", created: 5000 } };
+    expect(await endClaimedPlan(STUDENT, CLAIMED)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect(m.alert).toHaveBeenCalledWith(
+      "package-plan-left:cs_paid:sub_guest",
+      "package-plan-left",
+      expect.anything()
+    );
+  });
+  it("does nothing without a standing package that counts, or once it was refunded", async () => {
+    m.stripeSubs = { sub_guest: { status: "active", created: 500 } };
+    m.planIds = ["pro"];
+    expect(await endClaimedPlan(STUDENT, CLAIMED)).toEqual([]);
+    m.planIds = ["private-10", "pro"];
+    m.charge = { refunded: true, amount_refunded: 149500, disputed: false };
+    expect(await endClaimedPlan(STUDENT, CLAIMED)).toEqual([]);
+    m.charge = { refunded: false, amount_refunded: 0, disputed: false };
+    m.grants = [];
+    expect(await endClaimedPlan(STUDENT, CLAIMED)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
   });
 });

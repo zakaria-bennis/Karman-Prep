@@ -6,11 +6,28 @@ const m = vi.hoisted(() => ({
   users: [] as Record<string, unknown>[],
   seats: [] as Record<string, unknown>[],
   grants: [] as Record<string, unknown>[],
-  refunds: [] as Record<string, unknown>[],
   members: [] as Record<string, unknown>[],
+  /** Stripe: money given back on each checkout's charge (cents); a missing key is unknown to Stripe */
+  refundedOn: {} as Record<string, number>,
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  stripe: {
+    checkout: {
+      sessions: {
+        retrieve: async (id: string) => {
+          if (!(id in m.refundedOn))
+            throw Object.assign(new Error("No such checkout"), { code: "resource_missing" });
+          return {
+            id,
+            payment_intent: { id: "pi_x", latest_charge: { amount_refunded: m.refundedOn[id] } },
+          };
+        },
+      },
+    },
+  },
+}));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: m.planIds }) }));
 
 /** Rows of a table, filtered by the calls made on it. */
@@ -20,7 +37,6 @@ function table(name: string) {
       users: m.users,
       seat_reservations: m.seats,
       plan_grants: m.grants,
-      refunds: m.refunds,
       cohort_members: m.members,
     })[name] ?? [];
   const where: ((r: Record<string, unknown>) => boolean)[] = [];
@@ -57,8 +73,8 @@ beforeEach(() => {
   m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-03-13" }];
   m.seats = [];
   m.grants = [];
-  m.refunds = [];
   m.members = [];
+  m.refundedOn = { cs_seat: 0 };
 });
 
 describe("refused: on the Cohort now", () => {
@@ -67,15 +83,31 @@ describe("refused: on the Cohort now", () => {
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 
-  it("paused for a failed installment: the grant revoked, no refund", async () => {
+  it("paused for a failed installment: the purchase grant revoked, nothing refunded on its checkout", async () => {
     m.grants = [
       {
         user_id: STUDENT,
         plan_id: "cohort",
-        created_at: "2026-11-01T00:00:00Z",
+        source: "purchase",
+        source_ref: "cs_seat",
         revoked_at: "2026-11-20T00:00:00Z",
       },
     ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+
+  it("MEDIUM 1: still paused when the student had some other refund (a Pro month)", async () => {
+    // other refunds are never read: only this grant's own checkout decides
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-11-20T00:00:00Z",
+      },
+    ];
+    m.refundedOn = { cs_seat: 0, cs_pro_month: 6900 };
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 
@@ -97,17 +129,54 @@ describe("may buy: not on the Cohort now", () => {
     expect(await holdsCohort(STUDENT, NOW)).toBe(false);
   });
 
-  it("a refunded seat: grant revoked with a refund recorded, reservation cancelled", async () => {
+  it("a refunded seat: its reservation cancelled (a seat paid before the account: no user on the refund)", async () => {
     m.grants = [
       {
         user_id: STUDENT,
         plan_id: "cohort",
-        created_at: "2026-11-01T00:00:00Z",
+        source: "purchase",
+        source_ref: "cs_seat",
         revoked_at: "2026-11-20T00:00:00Z",
       },
     ];
-    m.refunds = [{ id: "r1", user_id: "uuid-1", issued_at: "2026-11-20T00:00:00Z" }];
-    m.seats = [{ clerk_user_id: STUDENT, status: "cancelled", program_id: "cohort-march-2027" }];
+    m.seats = [
+      {
+        clerk_user_id: STUDENT,
+        status: "cancelled",
+        program_id: "cohort-march-2027",
+        stripe_checkout_session_id: "cs_seat",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+  });
+
+  it("a refunded purchase: money given back on its own checkout's charge", async () => {
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-11-20T00:00:00Z",
+      },
+    ];
+    m.refundedOn = { cs_seat: 99500 };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+  });
+
+  it("MEDIUM 1: a comp an admin ended is not a pause", async () => {
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "admin",
+        source_ref: null,
+        revoked_at: "2026-11-20T00:00:00Z",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+    // and with no SAT date set, still not barred
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null }];
     expect(await holdsCohort(STUDENT, NOW)).toBe(false);
   });
 
@@ -139,7 +208,8 @@ describe("may buy: not on the Cohort now", () => {
       {
         user_id: STUDENT,
         plan_id: "cohort",
-        created_at: "2026-09-01T00:00:00Z",
+        source: "purchase",
+        source_ref: "cs_seat",
         revoked_at: "2026-10-20T00:00:00Z",
       },
     ];

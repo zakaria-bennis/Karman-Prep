@@ -194,6 +194,16 @@ describe("a finished payment", () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
+  it("LOW 2: a purchase not settled yet (a read or the alert failed) is pending, never hours added", async () => {
+    retrieve.mockResolvedValue(intent());
+    cohort.ids = new Set(["user_1"]);
+    cohort.alert.mockRejectedValueOnce(new Error("Synthetic email failure"));
+    expect(await hoursPaid("pi_1", "user_1")).toEqual({ pending: true });
+    cohort.ids = new Set();
+    upsert.mockResolvedValueOnce({ error: { message: "Synthetic fault" } });
+    expect(await hoursPaid("pi_1", "user_1")).toEqual({ pending: true });
+  });
+
   it("MEDIUM 4: adds no hours to a Cohort student, and tells the founder to refund", async () => {
     cohort.ids = new Set(["user_1"]);
     expect(await recordHoursPayment(intent() as never)).toBe("refused: a Cohort seat");
