@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   claimed: 2,
   updates: [] as { table: string; row: Record<string, unknown>; eqs: [string, unknown][] }[],
   sessions: [] as Record<string, unknown>[],
+  needsApproval: true,
 }));
 /** A session whose status went out and whose pay the admin approved. */
 const approved = (id: string) => ({
@@ -18,6 +19,7 @@ const approved = (id: string) => ({
   pay_held_at: null as string | null,
 });
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => db.needsApproval }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "tutor_clerk" }) }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "x@y.z",
@@ -76,6 +78,7 @@ beforeEach(() => {
   db.claimed = 2;
   db.updates = [];
   db.sessions = [approved("s1"), approved("s2")];
+  db.needsApproval = true;
   vi.clearAllMocks();
 });
 
@@ -92,6 +95,17 @@ describe("actionRequestPayout", () => {
     const claim = db.updates.find((u) => u.row.payout_status === "requested")!;
     expect(claim.eqs).toContainEqual(["id", ["s1"]]);
     expect(claim.eqs).toContainEqual(["pay_held_at", null]);
+  });
+
+  it("with approval switched off by the admin, pays what waits but never what is on hold", async () => {
+    db.needsApproval = false;
+    db.sessions = [
+      { ...approved("s1"), pay_approved_at: null },
+      { ...approved("s2"), pay_held_at: "2026-12-01T10:00:00Z" },
+    ];
+    db.claimed = 1;
+    const r = await actionRequestPayout("standard");
+    expect(r.gross_amount).toBe(50);
   });
 
   it("has nothing to pay when nothing is approved", async () => {

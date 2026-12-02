@@ -22,6 +22,7 @@
 // ============================================================
 
 import { payStateOf } from "@/lib/tutor-pay/rules";
+import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -92,7 +93,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     .eq("tutor_id", caller.id)
     .eq("recap_email_sent", true)
     .eq("payout_status", "pending");
-  const eligible = (pending ?? []).filter((s) => payStateOf(s) === "approved");
+  const needsApproval = await payNeedsApproval();
+  const eligible = (pending ?? []).filter((s) => payStateOf(s, needsApproval) === "approved");
 
   if (!eligible || eligible.length === 0) {
     throw new Error("no_eligible_sessions");

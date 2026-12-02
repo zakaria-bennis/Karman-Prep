@@ -23,6 +23,10 @@ vi.mock("@/lib/auth/admin-guard", () => {
     },
   };
 });
+const setting = vi.hoisted(() => ({ saved: [] as [boolean, string][] }));
+vi.mock("@/lib/tutor-pay/setting", () => ({
+  setPayNeedsApproval: async (on: boolean, by: string) => void setting.saved.push([on, by]),
+}));
 vi.mock("@/lib/admin/portal/db", async () => {
   const { fakeSupabase } = await import("@/test/fake-supabase");
   return {
@@ -47,6 +51,7 @@ import {
   approveSessionPay,
   holdSessionPay,
   releaseSessionPay,
+  setPayApproval,
   setTutorRate,
 } from "./pay-actions";
 
@@ -58,12 +63,14 @@ beforeEach(() => {
   db.ops = [];
   db.fake = null;
   db.answer = () => ({ data: [{ id: S1 }] });
+  setting.saved = [];
 });
 
 const has = (op: FakeOp, ...f: unknown[]) =>
   op.filters.some((x) => JSON.stringify(x) === JSON.stringify(f));
 
 const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
+  ["setPayApproval", () => setPayApproval({ on: false })],
   ["setTutorRate", () => setTutorRate({ tutorId: T1, rate: 40 })],
   ["approveSessionPay", () => approveSessionPay({ sessionId: S1 })],
   ["approveAllPay", () => approveAllPay({ tutorId: T1 })],
@@ -76,6 +83,24 @@ describe("a non-admin is refused by every Tutor pay action", () => {
     db.admin = false;
     expect(await call()).toEqual({ ok: false, error: "Only admins can do this." });
     expect(db.ops).toEqual([]);
+    expect(setting.saved).toEqual([]);
+  });
+});
+
+describe("the approval setting", () => {
+  it("is saved by the admin, either way, with who changed it", async () => {
+    expect((await setPayApproval({ on: false })).ok).toBe(true);
+    expect((await setPayApproval({ on: true })).ok).toBe(true);
+    expect(setting.saved).toEqual([
+      [false, ADMIN],
+      [true, ADMIN],
+    ]);
+  });
+
+  it("takes only true or false", async () => {
+    expect((await setPayApproval({ on: "no" })).ok).toBe(false);
+    expect((await setPayApproval(null)).ok).toBe(false);
+    expect(setting.saved).toEqual([]);
   });
 });
 

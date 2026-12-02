@@ -1,6 +1,6 @@
 "use server";
 
-// Tutor pay: set a tutor's rate, approve a session's pay (one, or all of a tutor's ready ones), put
+// Tutor pay: whether pay waits for the admin's approval, set a tutor's rate, approve a session's pay (one, or all of a tutor's ready ones), put
 // one on hold and release it. Zod first, then the real admin role, then a change that only matches
 // a pay record in the state the press expects, so a second press or a stale page changes nothing.
 // No money moves here: the tutor's own Pay out sends it (src/app/tutor/_portal/payout-actions.ts).
@@ -9,6 +9,7 @@ import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
 import { rateSchema } from "@/lib/tutor-pay/rules";
+import { setPayNeedsApproval } from "@/lib/tutor-pay/setting";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -26,6 +27,23 @@ async function guarded(fn: (admin: AdminUser) => Promise<Result>): Promise<Resul
 }
 
 const first = (e: z.ZodError) => e.issues[0]?.message ?? "Check what you typed.";
+
+const approvalInput = z.object({ on: z.boolean() });
+
+/** Whether a tutor can pay out only what the admin approved. His to change at any time. */
+export async function setPayApproval(input: unknown): Promise<Result> {
+  const v = approvalInput.safeParse(input);
+  if (!v.success) return { ok: false, error: "Check what you chose." };
+  return guarded(async (admin) => {
+    await setPayNeedsApproval(v.data.on, admin.userId);
+    return {
+      ok: true,
+      message: v.data.on
+        ? "Pay now waits for your approval."
+        : "Tutors can now pay out without your approval.",
+    };
+  });
+}
 
 const rateInput = z.object({ tutorId: z.string().uuid(), rate: rateSchema });
 

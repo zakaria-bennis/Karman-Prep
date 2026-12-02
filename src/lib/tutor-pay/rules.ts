@@ -8,16 +8,9 @@
 //     while it is at Stripe, then 'paid' when it reaches their bank);
 //   - a class session has no status to send, so nothing ever makes its pay record. It shows here as
 //     "class", outside pay, until the founder says how classes are paid.
-// What this adds: the admin's approval and a hold (sessions.pay_approved_at, pay_held_at).
+// What this adds: the admin's approval and a hold (sessions.pay_approved_at, pay_held_at), and his
+// setting for whether pay waits for approval at all (./setting.ts).
 import { z } from "zod";
-
-/**
- * Whether a tutor's pay waits for the admin's approval before the tutor can pay it out.
- * true:  a status makes pay "ready"; the tutor can pay out only what the admin has approved.
- * false: a status makes pay payable at once, as it was before 2026-12-02.
- * The founder has not said which he wants. This is the one line to change.
- */
-export const PAY_NEEDS_APPROVAL: boolean = true;
 
 export type PayState =
   /** No pay record: a class, or a Private session whose status has not gone out. */
@@ -39,7 +32,12 @@ export interface PayRecord {
   pay_held_at: string | null;
 }
 
-export function payStateOf(s: PayRecord, needsApproval = PAY_NEEDS_APPROVAL): PayState {
+/**
+ * Where one session's pay stands. `needsApproval` is the admin's setting (./setting.ts): when on, a
+ * status makes pay "ready" and only his approval makes it "approved"; when off, a status makes it
+ * "approved" at once. A hold holds either way.
+ */
+export function payStateOf(s: PayRecord, needsApproval: boolean): PayState {
   switch (s.payout_status) {
     case "paid":
       return "paid";

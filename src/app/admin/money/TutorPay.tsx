@@ -2,7 +2,7 @@
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
 import { loadTutorPay, type PaySession } from "@/lib/tutor-pay/load";
-import { PAY_NEEDS_APPROVAL, PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
+import { PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
 import {
   Avatar,
   Chip,
@@ -18,7 +18,7 @@ import {
   ui,
   type Tone,
 } from "../_portal/ui";
-import { ApproveAll, RateEditor, SessionPay } from "./PayControls";
+import { ApproveAll, RateEditor, SessionPay, ApprovalSetting } from "./PayControls";
 
 const TZ = "America/Chicago";
 const dayOf = (iso: string) =>
@@ -74,7 +74,7 @@ export default async function TutorPay({ now }: { now: number }) {
   const t = d.totals;
   return (
     <div className={ui.stack}>
-      <Pane title="Tutor pay">
+      <Pane title="Tutor pay" action={<ApprovalSetting on={d.needsApproval} />}>
         <Figures n={4}>
           <Figure
             label="Ready"
@@ -136,7 +136,7 @@ export default async function TutorPay({ now }: { now: number }) {
       )}
 
       <p className={ui.note}>
-        {PAY_NEEDS_APPROVAL
+        {d.needsApproval
           ? "A session is ready once its status has gone to the parents. Nothing is paid until you approve it and the tutor presses Pay out."
           : "A session can be paid out by its tutor once its status has gone to the parents."}{" "}
         A new rate prices statuses sent from then on. Classes are not in pay yet.

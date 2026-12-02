@@ -21,3 +21,21 @@ comment on column public.sessions.pay_held_at is
 create index if not exists sessions_pay_waiting_idx
   on public.sessions (tutor_id)
   where payout_status = 'pending' and pay_approved_at is null;
+
+-- Whether pay waits for the admin's approval. One row, changed by the admin in Money, Tutor pay
+-- (founder, 2026-12-02: "I should be able to adjust it ... just at any time"). On by default; the app
+-- treats a missing or unreadable row as on, so pay never moves unapproved by accident.
+create table if not exists public.tutor_pay_settings (
+  id boolean primary key default true check (id),
+  needs_approval boolean not null default true,
+  updated_by text,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.tutor_pay_settings (id) values (true) on conflict (id) do nothing;
+
+alter table public.tutor_pay_settings enable row level security;
+revoke all on public.tutor_pay_settings from anon, authenticated;
+
+comment on table public.tutor_pay_settings is
+  'One row. needs_approval: a tutor can pay out only the sessions the admin approved (src/lib/tutor-pay/setting.ts).';

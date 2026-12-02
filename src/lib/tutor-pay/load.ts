@@ -6,6 +6,7 @@ import "server-only";
  */
 import { adb, fullName, rows } from "@/lib/admin/portal/db";
 import { payStateOf, payTotals, type PayState, type PayTotals } from "./rules";
+import { payNeedsApproval } from "./setting";
 
 const WINDOW_DAYS = 120;
 
@@ -32,6 +33,8 @@ export interface PayTutor {
 }
 
 export interface TutorPay {
+  /** The admin's setting: pay waits for his approval. */
+  needsApproval: boolean;
   tutors: PayTutor[];
   totals: PayTotals;
 }
@@ -54,7 +57,8 @@ const num = (v: number | string | null) => (v === null ? null : Number(v));
 export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
   const db = adb();
   const since = new Date(now - WINDOW_DAYS * 86_400_000).toISOString();
-  const [tutors, sessions] = await Promise.all([
+  const [needsApproval, tutors, sessions] = await Promise.all([
+    payNeedsApproval(),
     rows<{
       id: string;
       first_name: string | null;
@@ -124,7 +128,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         at: s.scheduled_start,
         hours: num(s.tutor_hours),
         amount: num(s.payout_amount),
-        state: payStateOf(s),
+        state: payStateOf(s, needsApproval),
       }))
       // only sessions with a pay record: a class, or a Private session whose status has not gone
       // out, has nothing to approve or pay
@@ -140,5 +144,5 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
   });
   // the ones with pay waiting on him first, then by name
   out.sort((a, b) => b.totals.waiting - a.totals.waiting || a.name.localeCompare(b.name));
-  return { tutors: out, totals: payTotals(out.flatMap((t) => t.sessions)) };
+  return { needsApproval, tutors: out, totals: payTotals(out.flatMap((t) => t.sessions)) };
 }

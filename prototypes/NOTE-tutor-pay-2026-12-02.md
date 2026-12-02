@@ -20,27 +20,27 @@ Stripe said it reached the bank.
 
 ## The pay model was not changed
 
-- One hourly rate per tutor (`users.hourly_rate`). The same rate for Private and for class. There is
-  no separate Private or Cohort rate in the code, so none was added.
+- One hourly rate per tutor (`users.hourly_rate`), his to change at any time. Pay records do not tell
+  kinds of session apart (only Private sessions get one), so there is no separate rate per kind.
 - A Private session gets its pay record when the tutor sends its status: hours taught, in 15-minute
   steps, times the rate that day.
 - A new rate prices statuses sent after it. Pay already recorded keeps its amount.
 
-## Approval: one setting, not the founder's decision yet
+## Approval: his setting, on the screen
 
-He has not said whether pay should wait for his approval. The orchestrator's reading: money should not
-move on a tutor's own word. So it is built that way, behind one line:
+He said he should be able to adjust pay "just at any time". He has not said whether pay should wait for
+his approval, so it starts ON and he can switch it in Money, Tutor pay (top right of the totals):
 
-`src/lib/tutor-pay/rules.ts` : `export const PAY_NEEDS_APPROVAL: boolean = true;`
+- **On** (the start): a status makes pay **Ready**. The tutor can pay out only what he has
+  **Approved**. Turning it off asks for a second press.
+- **Off**: a status makes pay payable at once, as before. Holds still hold.
 
-- `true`: a status makes pay **Ready**. The tutor can pay out only what he has **Approved**.
-- `false`: a status makes pay payable at once, as before. The screen still shows rates, holds and
-  totals.
+It is kept in the database (`tutor_pay_settings`, one row) and read fresh each time. If it cannot be
+read, it counts as on. With it on, the tutor's "Ready" number and the Pay out button count approved pay
+only.
 
-With it on, the tutor's "Ready" number and the Pay out button count approved pay only.
-
-When this merges with the setting on, any pay already waiting in the live database becomes Ready and
-needs his approval before the tutor can pay it out.
+When this merges, any pay already waiting in the live database becomes Ready and needs his approval
+before the tutor can pay it out, unless he turns approval off.
 
 ## Hold
 
@@ -49,20 +49,20 @@ approval. A session already sent to Stripe cannot be held here.
 
 ## For the founder
 
-1. **Should pay wait for your approval?** Built as yes. One line to change.
+1. **Should pay wait for your approval?** It starts on. He can turn it off on the screen.
 2. **Classes are not in pay.** A class session has no status to send, so no pay record is ever made
    for it, and classes do not show on this screen. How should class teaching be paid?
 3. **The tutor is not told that pay waits on you.** Their Pay tab shows less under Ready until you
    approve. A line there such as "Waiting on Karman" would be new copy, so it is not added.
 4. **Every tutor is at $35 an hour** until you set a rate. That is the database's default.
-5. **Three layouts to pick from.** Pictures are in `prototypes/tutor-pay-options/`:
-   - A, Folds (built): totals on top, a fold per tutor.
-   - B, Inbox: everything to approve in one list on the left, totals and rates on the right.
-   - C, Cards: one card per tutor with their four numbers and one Approve button.
+5. **Layout.** He is busy, so the simplest was picked and built: A, Folds (totals on top, a fold per
+   tutor with the rate beside the sessions). The other two are kept as pictures for the record in
+   `prototypes/tutor-pay-options/`: B, Inbox (everything to approve in one list, rates in their own
+   pane) and C, Cards (a card per tutor with four numbers).
 
 ## How it was checked
 
-- Migration `20261202010000_tutor_pay_approval.sql` (three columns on `sessions`, one index) was run
+- Migration `20261202010000_tutor_pay_approval.sql` (three columns and one index on `sessions`, and the one-row `tutor_pay_settings`) was run
   on the local Docker database only. Never on the live one.
 - Pictures use fake tutors and invented numbers in the local database.
 - Every action validates with Zod and checks the real admin role before any read or write.
