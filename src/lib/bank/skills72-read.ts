@@ -98,7 +98,7 @@ export async function loadSkill72Reach(db: SupabaseClient): Promise<Skill72Reach
   const read = readReachRows(db);
   finishBehindPage(read);
   const late = new Promise<null>((done) => setTimeout(() => done(null), WAIT_MS));
-  return (await Promise.race([read, late])) ?? kept?.rows ?? null;
+  return Promise.race([read, late]);
 }
 
 /** The questions this student can reach behind each of the 72, by skill name (the
