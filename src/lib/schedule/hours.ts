@@ -111,6 +111,7 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
       lines: [
         "A payment for Private hours came in, but its account is not in our records, so no hours were added.",
         `Find the buyer, then add the hours or refund payment ${intent.id} in Stripe.`,
+        `Check private_hour_purchases for ${intent.id} first: the buyer's page may record the hours itself once the account exists.`,
       ],
     });
     return "no such user";
@@ -125,13 +126,15 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
         `Refund payment ${intent.id} in Stripe.`,
       ],
     });
-    // the buyer may have left the page on "hours in a few minutes": they hear of the refund too
+    // the buyer may have left the page on "hours in a few minutes": they hear of the refund too.
+    // Best effort once the founder knows: a failed email stays recorded unsent and never blocks the
+    // refusal (the page then shows it, and the webhook is not retried for days over an email)
     const to = intent.receipt_email ?? (user as { email?: string | null }).email ?? null;
     if (to)
       await emailBuyerUntilSent(`cohort-hours-buyer:${intent.id}`, to, {
         subject: "Your Private hours payment will be refunded",
         lines: [CHECKOUT_NOTICES["cohort-refund"]],
-      });
+      }).catch((e) => console.error("[schedule/hours] buyer refund email", e));
     return REFUSED_COHORT;
   }
   const { error } = await supa.from("private_hour_purchases").upsert(

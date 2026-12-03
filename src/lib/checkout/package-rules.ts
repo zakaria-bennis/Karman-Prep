@@ -364,3 +364,23 @@ export async function endClaimedPlan(
   }
   return [];
 }
+
+/**
+ * A Cohort seat just paid for a student who already holds Private hours that count: Cohort students
+ * cannot have hours (founder, 2026-12-02), and nothing is cancelled by itself (the hours were paid),
+ * so the founder is told, once per payment, to sort it out with the family. Throws until the alert is
+ * recorded, so the webhook retries.
+ */
+export async function alertCohortOverPrivate(studentClerkId: string, ref: string): Promise<void> {
+  const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
+  const held = plan.planIds.filter((id) => id === "private-10" || id === "private-20");
+  if (!held.length) return;
+  await alertUntilSent(`cohort-over-private:${ref}`, "cohort-over-private", {
+    subject: "Cohort paid for a student who holds Private hours",
+    lines: [
+      `A student who holds ${held.map(nameOf).join(" and ")} just paid for the Cohort.`,
+      "Cohort students cannot have Private hours. Nothing was cancelled or refunded: ask the family which they want, then refund one.",
+      `Payment ${ref}.`,
+    ],
+  });
+}

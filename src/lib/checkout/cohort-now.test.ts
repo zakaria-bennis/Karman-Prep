@@ -56,6 +56,12 @@ function table(name: string) {
     is: (c: string, v: unknown) => (where.push((r) => (r[c] ?? null) === v), q),
     not: (c: string, _op: string, v: unknown) => (where.push((r) => (r[c] ?? null) !== v), q),
     gte: (c: string, v: string) => (where.push((r) => String(r[c]) >= v), q),
+    ilike: (c: string, v: string) => (
+      where.push(
+        (r) => String(r[c] ?? "").toLowerCase() === v.replace(/\\(.)/g, "$1").toLowerCase()
+      ),
+      q
+    ),
     maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
     then: (done: (v: unknown) => unknown) => done({ data: rows(), error: null }),
   };
@@ -68,6 +74,7 @@ import { holdsCohort } from "./cohort-now";
 const STUDENT = "user_1";
 const NOW = new Date("2026-12-02T12:00:00Z");
 const cohort = (over: Record<string, unknown> = {}) => ({
+  tier: "small_group",
   status: "active",
   sat_date: "2027-03-13",
   ended_at: null,
@@ -77,7 +84,9 @@ const cohort = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   m.planIds = [];
-  m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-03-13" }];
+  m.users = [
+    { id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-03-13", email: "ava@example.test" },
+  ];
   m.seats = [];
   m.grants = [];
   m.members = [];
@@ -125,11 +134,49 @@ describe("refused: on the Cohort now", () => {
     }
   });
 
-  it("a class membership in a cohort that has not ended, behind a Cohort grant or a paid seat", async () => {
+  it("HIGH 1: a place in a running Cohort class, with no grant or seat yet (hand placement, bank clearing)", async () => {
     m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort() }];
-    // a grant out of force (its SAT date passed on the profile) but not taken back
-    m.grants = [{ user_id: STUDENT, plan_id: "cohort", source: "admin", revoked_at: null }];
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+
+  it("HIGH 1: a paid seat no account has claimed yet, made by the student or under their email", async () => {
+    m.seats = [
+      {
+        clerk_user_id: null,
+        status: "paid",
+        program_id: "cohort-march-2027",
+        "details->>buyer": STUDENT,
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+    m.seats = [
+      {
+        clerk_user_id: null,
+        status: "clearing",
+        program_id: "cohort-march-2027",
+        parent_email: "AVA@example.test",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+    // someone else's unclaimed seat, or one for a cohort that has ended, does not count
+    m.seats = [
+      {
+        clerk_user_id: null,
+        status: "paid",
+        program_id: "cohort-march-2027",
+        parent_email: "x@example.test",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+    m.seats = [
+      {
+        clerk_user_id: null,
+        status: "paid",
+        program_id: "cohort-march-2027",
+        "details->>buyer": STUDENT,
+      },
+    ];
+    expect(await holdsCohort(STUDENT, new Date("2027-04-01T12:00:00Z"))).toBe(false);
   });
 
   it("a partial refund keeps the seat: still paused", async () => {
@@ -220,13 +267,8 @@ describe("may buy: not on the Cohort now", () => {
     }
   });
 
-  it("MEDIUM: a class with no Cohort grant or seat behind it (old placement, overflow, a school class)", async () => {
-    m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort() }];
-    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
-    // a comp an admin ended is not behind it either
-    m.grants = [
-      { user_id: STUDENT, plan_id: "cohort", source: "admin", revoked_at: "2026-11-20T00:00:00Z" },
-    ];
+  it("a class of the retired seminar tier (the old automatic placement) is not the Cohort", async () => {
+    m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort({ tier: "group" }) }];
     expect(await holdsCohort(STUDENT, NOW)).toBe(false);
   });
 

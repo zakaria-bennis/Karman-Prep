@@ -233,6 +233,15 @@ describe("a finished payment", () => {
     );
   });
 
+  it("MEDIUM 2: a buyer email that fails never blocks the refusal, so the page can show it", async () => {
+    cohort.ids = new Set(["user_1"]);
+    cohort.buyer.mockRejectedValueOnce(new Error("Synthetic email failure"));
+    expect(await recordHoursPayment(intent() as never)).toBe("refused: a Cohort seat");
+    retrieve.mockResolvedValue(intent());
+    cohort.buyer.mockRejectedValueOnce(new Error("Synthetic email failure"));
+    expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: true });
+  });
+
   it("a payment from an account we cannot find alerts the founder, and adds nothing", async () => {
     cohort.user = null;
     cohort.ids = new Set();

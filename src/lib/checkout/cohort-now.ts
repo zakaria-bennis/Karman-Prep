@@ -13,24 +13,29 @@ import "server-only";
  *   back on its charge. Never from any refund of the student's (one Pro month is not the seat), and a
  *   comp an admin ended (source "admin") is not a pause;
  * - or a seat reserved and paid (paid, clearing, placed) for a cohort that has not ended, a cohort
- *   not yet started included; a seat with no settled cohort counts too;
- * - or a class membership (left_at empty) in a cohort that has not ended, for a student who also
- *   holds a Cohort grant not taken back (any source) or a paid seat. The cohorts table also holds
- *   classes no one paid the Cohort for (the old onboarding placement, the seminar overflow, a local
- *   seed's school class), so a membership alone is not the Cohort.
+ *   not yet started included; a seat with no settled cohort counts too. A seat not yet claimed by
+ *   an account counts when the student made it or it was made under the student's email;
+ * - or a class membership (left_at empty) in a Cohort class (tier small_group) that has not ended.
+ *   Only the founder places a student in one (admin, Classes), so the membership alone is the Cohort:
+ *   it covers a hand placement with no grant and a seat paid by bank that is still clearing (the
+ *   in-app Cohort checkout opens only after the placement). Classes of the retired seminar tier
+ *   ("group") do not count.
  * Not on it: a refunded seat (its grant revoked and its own payment given back in full, or its
  * reservation cancelled), a cohort whose dates have passed, a membership in a finished cohort (nothing
- * closes those), or a membership with no Cohort grant or seat behind it.
+ * closes those), or a membership in a retired seminar ("group") class.
  */
 import { getPlan } from "@/lib/plans";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
+import { exactly } from "@/lib/db/exact-email";
 
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
 const SEAT_HELD = ["paid", "clearing", "placed"];
+/** The Cohort's classes in `cohorts.tier` (src/lib/scheduling/tiers.ts). */
+const COHORT_TIER = "small_group";
 const DAY = 864e5;
 
 /** Each program's last day: its start plus its weeks (offer.ts). */
@@ -112,8 +117,12 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
   if (plan.planIds.includes("cohort")) return true;
   const today = now.toISOString().slice(0, 10);
   const db = createAdminClient();
-  const [user, seats, revoked, standing] = await Promise.all([
-    db.from("users").select("id, sat_test_date").eq("clerk_id", studentClerkId).maybeSingle(),
+  const [user, seats, revoked] = await Promise.all([
+    db
+      .from("users")
+      .select("id, sat_test_date, email")
+      .eq("clerk_id", studentClerkId)
+      .maybeSingle(),
     db
       .from("seat_reservations")
       .select("program_id")
@@ -126,19 +135,16 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
       .eq("plan_id", "cohort")
       .eq("source", "purchase")
       .not("revoked_at", "is", null),
-    db
-      .from("plan_grants")
-      .select("id")
-      .eq("user_id", studentClerkId)
-      .eq("plan_id", "cohort")
-      .is("revoked_at", null)
-      .limit(1),
   ]);
   const seatRows = (must(seats as Read<{ program_id: string | null }[]>, "seat reservations") ??
     []) as { program_id: string | null }[];
   if (seatRows.some((s) => !programEnded(s.program_id, today))) return true;
-  const me = must(user as Read<{ id: string; sat_test_date: string | null }>, "the account");
+  const me = must(
+    user as Read<{ id: string; sat_test_date: string | null; email: string | null }>,
+    "the account"
+  );
   if (!me?.id) return false;
+  if (await unclaimedSeat(studentClerkId, me.email, today)) return true;
   const revokedRows = (must(revoked as Read<{ source_ref: string | null }[]>, "Cohort grants") ??
     []) as { source_ref: string | null }[];
   if (revokedRows.length) {
@@ -146,16 +152,11 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
     if (isPurchaseAccessOpen(sat, now))
       for (const g of revokedRows) if (g.source_ref && !(await refunded(g.source_ref))) return true; // paused, still on it
   }
-  // a class counts only behind a Cohort grant not taken back or a paid seat (see the top of this file)
-  const backed =
-    seatRows.length > 0 ||
-    (must(standing as Read<{ id: string }[]>, "Cohort grants") ?? []).length > 0;
-  if (!backed) return false;
   const members = must(
     (await db
       .from("cohort_members")
       .select(
-        "cohort_id, cohort:cohorts!cohort_members_cohort_id_fkey (status, sat_date, ended_at, archived_at)"
+        "cohort_id, cohort:cohorts!cohort_members_cohort_id_fkey (tier, status, sat_date, ended_at, archived_at)"
       )
       .eq("user_id", me.id)
       .is("left_at", null)) as Read<{ cohort: unknown }[]>,
@@ -163,10 +164,42 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
   );
   return (members ?? []).some((m) => {
     const c = (Array.isArray(m.cohort) ? m.cohort[0] : m.cohort) as
-      | Parameters<typeof cohortEnded>[0]
+      | (Parameters<typeof cohortEnded>[0] & { tier?: string | null })
       | null;
-    return !c || !cohortEnded(c, today);
+    if (!c) return true;
+    return c.tier === COHORT_TIER && !cohortEnded(c, today);
   });
+}
+
+/** A paid seat (paid, clearing, placed) for a cohort not ended that no account has claimed yet, made
+ *  by the student (details.buyer) or under the student's email. */
+async function unclaimedSeat(
+  studentClerkId: string,
+  email: string | null,
+  today: string
+): Promise<boolean> {
+  const db = createAdminClient();
+  const base = () =>
+    db
+      .from("seat_reservations")
+      .select("program_id")
+      .is("clerk_user_id", null)
+      .in("status", SEAT_HELD);
+  const [byBuyer, byEmail] = await Promise.all([
+    base().eq("details->>buyer", studentClerkId),
+    email
+      ? base().ilike("parent_email", exactly(email))
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const rows = [
+    ...((must(byBuyer as Read<{ program_id: string | null }[]>, "unclaimed seats") ?? []) as {
+      program_id: string | null;
+    }[]),
+    ...((must(byEmail as Read<{ program_id: string | null }[]>, "unclaimed seats") ?? []) as {
+      program_id: string | null;
+    }[]),
+  ];
+  return rows.some((r) => !programEnded(r.program_id, today));
 }
 
 /** The same answer for a page that only shows or hides the offer, kept a minute per student so a

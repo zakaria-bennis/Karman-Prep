@@ -20,7 +20,11 @@ import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
 import { recordPurchaseGrant } from "@/lib/plans";
-import { endReplacedPlans, holdsCohort } from "@/lib/checkout/package-rules";
+import {
+  alertCohortOverPrivate,
+  endReplacedPlans,
+  holdsCohort,
+} from "@/lib/checkout/package-rules";
 import { alertCohortPackage } from "@/lib/checkout/plan-pay";
 import { recordHoursPayment } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
@@ -196,6 +200,9 @@ export const POST = withWebhookInstrumentation(
               customer: session.customer,
               buyerId: session.metadata?.buyerId ?? null,
             });
+          // the Cohort on top of Private hours: the founder is told (package-rules.ts)
+          if (meta.data.planId === "cohort")
+            await alertCohortOverPrivate(meta.data.userId, session.id);
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank);
           // The cohort's instalment plan: the deposit is in; schedule the three payments.

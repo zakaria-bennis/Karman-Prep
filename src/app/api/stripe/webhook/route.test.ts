@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
   cohort: new Set<string>(),
   order: [] as string[],
   endPlans: vi.fn(),
+  overPrivate: vi.fn(async () => {}),
   cohortAlert: vi.fn(async () => {}),
   billing: {
     alertCheckoutSale: vi.fn(),
@@ -46,6 +47,7 @@ vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
   endReplacedPlans: m.endPlans,
+  alertCohortOverPrivate: m.overPrivate,
 }));
 vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.cohortAlert }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -232,6 +234,8 @@ it("records a purchase grant for a paid one-payment checkout", async () => {
     planId: "cohort",
     checkoutSessionId: "cs_fixture",
   });
+  // the Cohort on top of Private hours is checked for the founder, the bank's late payment included
+  expect(m.overPrivate).toHaveBeenCalledWith("synthetic", "cs_fixture");
 });
 it.each(["private-10", "private-20"])("records a %s purchase grant", async (planId) => {
   setEvent(

@@ -107,7 +107,13 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: tabl
 
 vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
 
-import { endClaimedPlan, endReplacedPlans, endedLine, packageWouldCount } from "./package-rules";
+import {
+  alertCohortOverPrivate,
+  endClaimedPlan,
+  endReplacedPlans,
+  endedLine,
+  packageWouldCount,
+} from "./package-rules";
 
 const STUDENT = "user_1";
 /** The paid package: checkout made at second 1000. */
@@ -410,5 +416,25 @@ describe("a guest Pro claimed by a student who already holds Private", () => {
     m.grants = [];
     expect(await endClaimedPlan(STUDENT, CLAIMED)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("HIGH 1: the Cohort paid on top of Private hours", () => {
+  it("tells the founder once per payment, and cancels nothing", async () => {
+    m.planIds = ["cohort", "private-10"];
+    await alertCohortOverPrivate(STUDENT, "cs_cohort");
+    expect(m.alert).toHaveBeenCalledWith(
+      "cohort-over-private:cs_cohort",
+      "cohort-over-private",
+      expect.objectContaining({
+        lines: expect.arrayContaining([expect.stringContaining("Private 10")]),
+      })
+    );
+    expect(m.cancel).not.toHaveBeenCalled();
+  });
+  it("says nothing when the student holds no Private hours", async () => {
+    m.planIds = ["cohort", "pro"];
+    await alertCohortOverPrivate(STUDENT, "cs_cohort");
+    expect(m.alert).not.toHaveBeenCalled();
   });
 });
