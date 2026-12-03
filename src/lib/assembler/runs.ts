@@ -487,14 +487,15 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind))
     await assertQuestionsLeft(clerkId);
   const correct = gradeAgainst(input.answer, snap);
-  // Levels live per sub-skill; the answer row keeps the catalog skill. A variant counts exactly
-  // where its real question's answer would, catalog skill and sub-skill, from the real question the
-  // run kept when it was built (variant-source.ts, map.ts creditOf).
-  const { skillId, subSkillId: levelKey } = creditOf(
+  // Levels live per sub-skill; the answer row keeps the catalog skill the question lives under. A
+  // variant's level counts where its real question's would, from the real question the run kept
+  // when it was built (variant-source.ts, map.ts creditOf).
+  const skillId = snap.binding.catalogSkillId;
+  const levelKey = creditOf(
     input.questionId,
     sourceInRun(run.form, input.questionId),
-    snap.binding.catalogSkillId
-  );
+    skillId
+  ).subSkillId;
   const levels = await loadStoredLevels(clerkId);
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
@@ -589,8 +590,7 @@ export async function submitSection(
         ordinal: responses.length + i,
         sectionKey: input.sectionKey,
         questionId: id,
-        // a variant's row keeps its real question's catalog skill (map.ts creditOf)
-        skillId: creditOf(id, sourceInRun(run!.form, id), snap.binding.catalogSkillId).skillId,
+        skillId: snap.binding.catalogSkillId,
         difficulty: snap.student.difficulty_level,
         studentAnswer: answer,
         isCorrect: gradeAgainst(answer, snap),

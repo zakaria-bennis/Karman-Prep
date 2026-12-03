@@ -131,7 +131,7 @@ function quizRun(ids: string[], sources: Record<string, string>, snapshots: unkn
 }
 
 describe("grading and finishing a run file credit without a read", () => {
-  it("a variant stored under another catalog skill counts at its real question's skill", async () => {
+  it("a variant under another catalog skill: its row keeps its own, its level the real one's", async () => {
     const real = filedElsewhere();
     // the variant's own snapshot is bound to the fixture's catalog skill, not its real question's
     const snap = snapshotOf(VARIANT);
@@ -145,8 +145,9 @@ describe("grading and finishing a run file credit without a read", () => {
       seconds: 20,
     });
     expect(m.dbCalls).toBe(0);
-    // the answer row and the level both sit where the real question's answer would
-    expect((m.saved[0] as { skillId: string }).skillId).toBe(real.skillId);
+    // the row says where the question lives (the mistake review loads it from there); the level
+    // sits where the real question's answer would
+    expect((m.saved[0] as { skillId: string }).skillId).toBe(snap.binding.catalogSkillId);
     expect([...m.levels[0].keys()]).toEqual([real.sub]);
   });
 
