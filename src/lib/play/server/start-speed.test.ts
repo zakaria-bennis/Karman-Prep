@@ -151,6 +151,13 @@ async function measure<T>(name: string, work: () => Promise<T>) {
 }
 
 beforeAll(() => {
+  // a sample starts at a random uuid, so how many skills wrap round (one more read each) varies; here
+  // every new uuid sits in the middle of the range, so the counts are the same on every run
+  let made = 0;
+  vi.spyOn(crypto, "randomUUID").mockImplementation(
+    () =>
+      `80000000-0000-4000-8000-${String(++made).padStart(12, "0")}` as `${string}-${string}-${string}-${string}-${string}`
+  );
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
