@@ -89,20 +89,20 @@ async function keepPick(
   return pick;
 }
 
-const fresh = (copy: CheckedPick | undefined, now: number): copy is CheckedPick =>
-  !!copy && copy.checkedAt <= now && now - copy.checkedAt < PICK_CHECKED_MS;
+const fresh = (copy: CheckedPick, now: number): boolean =>
+  copy.checkedAt <= now && now - copy.checkedAt < PICK_CHECKED_MS;
 
 async function loadDailyQuestion(subject: DailySubject, day: string): Promise<DailyPick | null> {
   const now = Date.now();
   const key = `${subject}:${day}`;
   const mine = lastPicks.get(key);
-  if (fresh(mine, now)) return mine.pick;
+  if (mine && fresh(mine, now)) return mine.pick;
   const shared = await readShared<unknown>(sharedName(subject, day));
   // the most recently checked copy, this server's or the shared one
   const kept = [lastPicks.get(key), isCheckedPick(shared, subject) ? shared : undefined]
     .filter((copy): copy is CheckedPick => copy !== undefined && copy.checkedAt <= now)
     .sort((a, b) => b.checkedAt - a.checkedAt)[0];
-  if (fresh(kept, now)) {
+  if (kept && fresh(kept, now)) {
     lastPicks.set(key, kept);
     return kept.pick;
   }
