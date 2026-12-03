@@ -9,8 +9,11 @@ import "server-only";
  * - a Cohort plan with no seat reservation behind it (a signed-in checkout, an admin grant) whose
  *   student is in no class still running, counted the way the plan check counts it (resolve.ts): the
  *   grant has started, has not expired and is not revoked, and a purchase only until the SAT date on
- *   the profile (an admin grant has no such cutoff), whose student has never been in a Cohort class
- *   (a finished student never comes back onto the list).
+ *   the profile (an admin grant has no such cutoff), whose student has not joined a Cohort class since
+ *   that grant began (a finished student never comes back onto the list; one who buys or is granted
+ *   the Cohort again for a retake does).
+ * A membership whose class could not be read with it never counts as a place: the student is listed
+ * (a failed read gives the dash instead).
  * Not listed: a Cohort paused for a missed installment (its grant is revoked until the payment comes
  * in; the founder hears of it as a billing alert, and placing them waits on the payment).
  *
@@ -112,11 +115,16 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       : [];
     const byClerk = new Map(users.map((u) => [u.clerk_id, u]));
     const members = users.length
-      ? await strict<{ user_id: string; left_at: string | null; cohort: unknown }>(
+      ? await strict<{
+          user_id: string;
+          joined_at: string | null;
+          left_at: string | null;
+          cohort: unknown;
+        }>(
           db
             .from("cohort_members")
             .select(
-              "user_id, left_at, cohort:cohorts!cohort_members_cohort_id_fkey (tier, status, sat_date, ended_at, archived_at)"
+              "user_id, joined_at, left_at, cohort:cohorts!cohort_members_cohort_id_fkey (tier, status, sat_date, ended_at, archived_at)"
             )
             .in(
               "user_id",
@@ -134,19 +142,24 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         .filter((m) => {
           if (m.left_at) return false;
           const c = cohortOf(m);
-          return !c || !cohortEnded(c, today);
+          return !!c && !cohortEnded(c, today);
         })
         .map((m) => m.user_id)
     );
-    // ever in a Cohort class, running or finished: a grant's student is placed once and for all
-    const wasPlaced = new Set(
-      members
-        .filter((m) => {
-          const c = cohortOf(m);
-          return !c || c.tier === "small_group";
-        })
-        .map((m) => m.user_id)
-    );
+    // when each student joined a Cohort class, running or finished: a grant is placed by a class
+    // joined on or after it began (a retake's new grant is not placed by the last program's class)
+    const joined = new Map<string, number[]>();
+    for (const m of members) {
+      const c = cohortOf(m);
+      if (!c || c.tier !== "small_group") continue;
+      const at = Date.parse(m.joined_at ?? "");
+      if (!Number.isFinite(at)) continue;
+      joined.set(m.user_id, [...(joined.get(m.user_id) ?? []), at]);
+    }
+    const placedSince = (userId: string, since: string) => {
+      const start = Date.parse(since);
+      return (joined.get(userId) ?? []).some((at) => !Number.isFinite(start) || at >= start);
+    };
     const inClass = (clerk: string | null) => {
       const u = clerk ? byClerk.get(clerk) : undefined;
       return !!u && placed.has(u.id);
@@ -192,7 +205,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       if (!current) continue;
       const purchase = g.source === "purchase";
       if (purchase && !isPurchaseAccessOpen(u.sat_test_date?.slice(0, 10) ?? null, now)) continue;
-      if (placed.has(u.id) || wasPlaced.has(u.id)) continue;
+      if (placed.has(u.id) || placedSince(u.id, g.starts_at)) continue;
       if (u.email && unclaimed.has(`${lower(u.email)}|${lower(u.first_name)}`)) continue;
       seen.add(g.user_id);
       fromGrants.push({

@@ -110,6 +110,37 @@ describe("To place", () => {
     expect(await seatsToPlace(NOW)).toEqual([]);
   });
 
+  it("retake: a student granted the Cohort again after finishing a program is listed to place", async () => {
+    const ended = { ...running, tier: "small_group", status: "completed" };
+    // the first program's class, joined in December; the new grant began in May
+    m.tables.plan_grants = [grant(1, { source: "admin", starts_at: "2027-05-01T00:00:00Z" })];
+    m.tables.users = [user(1)];
+    m.tables.cohort_members = [
+      { user_id: "uuid-1", joined_at: "2026-12-05T00:00:00Z", left_at: null, cohort: ended },
+    ];
+    const may = new Date("2027-05-02T12:00:00Z");
+    expect((await seatsToPlace(may))?.map((s) => s.id)).toEqual(["grant:g1"]);
+    // once placed in a class for the retake, off the list again
+    m.tables.cohort_members.push({
+      user_id: "uuid-1",
+      joined_at: "2027-05-02T00:00:00Z",
+      left_at: null,
+      cohort: { ...running, tier: "small_group", sat_date: "2027-08-28" },
+    });
+    expect(await seatsToPlace(may)).toEqual([]);
+  });
+
+  it("a membership whose class could not be read lists the student, never hides them", async () => {
+    m.tables.seat_reservations = [seat("s1", { clerk_user_id: "user_1" })];
+    m.tables.plan_grants = [grant(2)];
+    m.tables.users = [user(1), user(2)];
+    m.tables.cohort_members = [
+      { user_id: "uuid-1", joined_at: "2026-12-05T00:00:00Z", left_at: null, cohort: null },
+      { user_id: "uuid-2", joined_at: "2026-12-05T00:00:00Z", left_at: null, cohort: null },
+    ];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "grant:g2"]);
+  });
+
   it("366 M1: a finished student never comes back: a seat for an ended program, a grant once placed", async () => {
     const ended = { ...running, tier: "small_group", status: "completed" };
     m.tables.seat_reservations = [
@@ -120,9 +151,10 @@ describe("To place", () => {
     m.tables.users = [user(1), user(2), user(3), user(4)];
     m.tables.cohort_members = [
       { user_id: "uuid-1", left_at: null, cohort: ended },
-      { user_id: "uuid-3", left_at: null, cohort: ended },
+      { user_id: "uuid-3", joined_at: "2026-12-05T00:00:00Z", left_at: null, cohort: ended },
       {
         user_id: "uuid-4",
+        joined_at: "2026-12-05T00:00:00Z",
         left_at: "2027-01-10T00:00:00Z",
         cohort: { ...running, tier: "small_group" },
       },
