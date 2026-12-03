@@ -1,5 +1,8 @@
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
-import { fetchCatalogQuestionPool } from "@/lib/supabase/queries/catalog-question-pool";
+import {
+  fetchCatalogQuestionPool,
+  withPracticeSources,
+} from "@/lib/supabase/queries/catalog-question-pool";
 import { loadCatalogQuestionEvidence } from "@/lib/catalog-practice/supabase-store";
 import { admitCatalogPool } from "@/lib/catalog-practice/session";
 import { toStudentQuizQuestion, toStudentQuizReview } from "@/lib/student-quiz-payload";
@@ -49,6 +52,12 @@ type CheckedPick = { pick: DailyPick; checkedAt: number };
  *  last check on any server. The shared copy's address carries the build's stamp
  *  (src/lib/cache/shared.ts): a deploy never reads a copy kept all day in an older build's shape. */
 const lastPicks = new Map<string, CheckedPick>();
+
+/** A full find takes 10 to 27 seconds; when one fails, this server shows "unavailable" for a minute
+ *  before trying again, instead of starting another on every request. Only the time is kept, never a
+ *  read in flight. */
+const FIND_BACKOFF_MS = 60_000;
+const findFailedAt = new Map<string, number>();
 
 const sharedName = (subject: DailySubject, day: string) => `daily-pick-v2-${subject}-${day}`;
 
@@ -101,7 +110,17 @@ async function loadDailyQuestion(subject: DailySubject, day: string): Promise<Da
     const still = await checkDailyQuestion(subject, kept.pick);
     if (still) return keepPick(subject, day, still, now);
   }
-  const found = await findDailyQuestion(subject, day);
+  const failed = findFailedAt.get(key);
+  if (failed !== undefined && now - failed < FIND_BACKOFF_MS)
+    throw new Error("The day's challenge could not be found a moment ago; trying again shortly.");
+  let found: DailyPick | null;
+  try {
+    found = await findDailyQuestion(subject, day);
+  } catch (error) {
+    findFailedAt.set(key, now);
+    throw error;
+  }
+  findFailedAt.delete(key);
   if (found) return keepPick(subject, day, found, now);
   lastPicks.delete(key);
   return null;
@@ -110,6 +129,7 @@ async function loadDailyQuestion(subject: DailySubject, day: string): Promise<Da
 /** For tests: forget the kept picks (this server's memory only; the shared cache is the Worker's). */
 export const forgetDailyPicks = () => {
   lastPicks.clear();
+  findFailedAt.clear();
 };
 
 /**
@@ -124,11 +144,14 @@ async function admittedHardPool(
   const minimumDifficulty = CHALLENGE_MIN_DIFFICULTY;
   const maxDifficulty = CHALLENGE_MAX_DIFFICULTY;
   const scope = { skillId, minimumDifficulty, maximumDifficulty: maxDifficulty };
-  const pool = (
-    await (onlyIds
-      ? fetchCatalogQuestionPool(scope, "practice", { onlyIds })
-      : fetchCatalogQuestionPool(scope))
-  ).filter(
+  // the check of a kept question must tell a failed read from a question that is gone, so its
+  // variants' real questions are checked strictly here; a full find keeps the pool's own rule
+  const read = await (onlyIds
+    ? fetchCatalogQuestionPool(scope, "practice", { onlyIds, deferSourceCheck: true }).then(
+        (rows) => withPracticeSources(rows, { onReadError: "throw" })
+      )
+    : fetchCatalogQuestionPool(scope));
+  const pool = read.filter(
     (row) =>
       row.subject === subject &&
       row.difficulty_level >= minimumDifficulty &&
@@ -144,7 +167,9 @@ async function admittedHardPool(
   return { pool, admitted };
 }
 
-/** The kept pick, read fresh, when its question still passes every check; null when it does not. */
+/** The kept pick, read fresh, when its question still passes every check; null when it does not.
+ *  A failed read throws instead (the day shows "unavailable" and the pick is checked again next
+ *  time), so a passing database error never changes the day's question. */
 async function checkDailyQuestion(
   subject: DailySubject,
   kept: DailyPick

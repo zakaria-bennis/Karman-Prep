@@ -11,10 +11,12 @@ const mock = vi.hoisted(() => ({
   pools: new Map<string, unknown[]>(),
   evidence: new Map<string, unknown>(),
   pool: vi.fn(),
+  sources: vi.fn(),
   loadEvidence: vi.fn(),
 }));
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
   fetchCatalogQuestionPool: mock.pool,
+  withPracticeSources: mock.sources,
 }));
 vi.mock("@/lib/catalog-practice/supabase-store", () => ({
   loadCatalogQuestionEvidence: mock.loadEvidence,
@@ -50,6 +52,8 @@ beforeEach(() => {
   mock.evidence.clear();
   mock.pool.mockReset();
   mock.loadEvidence.mockReset();
+  mock.sources.mockReset();
+  mock.sources.mockImplementation(async (rows: unknown[]) => rows);
   mock.pool.mockImplementation(
     async (
       { skillId }: { skillId: string },
@@ -190,8 +194,10 @@ describe("the day's pick is found once a day", () => {
     expect(mock.pool).toHaveBeenLastCalledWith(
       { skillId: catalogSkillId, minimumDifficulty: 5, maximumDifficulty: 7 },
       "practice",
-      { onlyIds: [first] }
+      { onlyIds: [first], deferSourceCheck: true }
     );
+    // the kept question's variant source is checked strictly: a failed read is not "gone"
+    expect(mock.sources).toHaveBeenLastCalledWith(expect.any(Array), { onReadError: "throw" });
     expect(mock.loadEvidence).toHaveBeenLastCalledWith([first]);
 
     // within the next ten minutes nothing is read at all
@@ -301,6 +307,35 @@ describe("the day's pick is found once a day", () => {
     );
     vi.setSystemTime(start.getTime() + 10 * MINUTE + 1000);
     expect(await servedId(new Date())).not.toBe(first);
+  });
+
+  it("keeps the day's pick when its check cannot read a variant's real question", async () => {
+    vi.useFakeTimers();
+    const start = new Date("2026-12-03T15:00:00Z");
+    vi.setSystemTime(start);
+    mock.pools.set(catalogSkillId, [hard(id(1)), hard(id(2)), hard(id(3))]);
+    const first = await servedId(start);
+    vi.setSystemTime(start.getTime() + 11 * MINUTE);
+    mock.sources.mockRejectedValueOnce(new Error("synthetic read failure"));
+    expect(await servedId(new Date())).toBe("unavailable");
+    // checked again next time: the same question, and the whole skill was never read again
+    expect(await servedId(new Date())).toBe(first);
+    expect(wholeSkillReads()).toBe(1);
+  });
+
+  it("waits a minute after a failed find before starting another", async () => {
+    vi.useFakeTimers();
+    const start = new Date("2026-12-03T15:00:00Z");
+    vi.setSystemTime(start);
+    mock.pools.set(catalogSkillId, [hard(id(1))]);
+    mock.pool.mockRejectedValueOnce(new Error("synthetic failure"));
+    expect(await servedId(start)).toBe("unavailable");
+    const calls = mock.pool.mock.calls.length;
+    vi.setSystemTime(start.getTime() + 30_000);
+    expect(await servedId(new Date())).toBe("unavailable");
+    expect(mock.pool.mock.calls.length).toBe(calls);
+    vi.setSystemTime(start.getTime() + 61_000);
+    expect(await servedId(new Date())).toBe(id(1));
   });
 
   it("is unavailable when the check of the kept question fails, and recovers after", async () => {
