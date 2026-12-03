@@ -180,6 +180,10 @@ export class Flight {
   private turn: { from: number; to: number; at: number } | null = null;
   private rate = DESK;
   private budget = DESK.start;
+  /* a timed frame waits for the GPU (gl.finish), a small hitch: every 24 frames while the budget is
+     finding its level, every 120 once six timings in a row changed nothing (speed pass, 2026-12-03) */
+  private probeEvery = 24;
+  private steady = 0;
   private slow = 0;
   private fast = 0;
   private frames = 0;
@@ -599,6 +603,7 @@ export class Flight {
     const { min, max, slowMs, fastMs } = this.rate;
     this.slow = ms > slowMs ? this.slow + 1 : 0;
     this.fast = ms < fastMs ? this.fast + 1 : 0;
+    const before = this.budget;
     if (this.slow >= 2 && this.budget > min) {
       this.budget = Math.max(min, this.budget * 0.7);
       this.slow = 0;
@@ -606,6 +611,8 @@ export class Flight {
       this.budget = Math.min(max, this.budget * 1.25);
       this.fast = 0;
     }
+    this.steady = this.budget === before && !this.slow ? this.steady + 1 : 0;
+    this.probeEvery = this.steady >= 6 ? 120 : 24;
   }
 
   private frame = (now: number) => {
@@ -677,7 +684,7 @@ export class Flight {
       const intro = this.stage(now);
       /* the opening is not timed for pace: its mist is heavier to draw than the resting view */
       const time = (now + this.clock) / 1000;
-      if (this.frames % 24 === 8 && intro >= 1) this.pace(this.p, this.night, time);
+      if (this.frames % this.probeEvery === 8 && intro >= 1) this.pace(this.p, this.night, time);
       else this.draw(this.p, this.night, time, intro);
     }
     const moving = this.turn !== null || this.p !== goal || this.opening !== null;
