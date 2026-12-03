@@ -4,7 +4,7 @@
  * student must never meet it in the same set as the real question it came from, or beside another
  * variant of that question.
  *
- * A generated row names its family in its generator record: generator.checks.variant_family is
+ * A generated row (origin "generated") names its family in its generator record: generator.checks.variant_family is
  * "vf:<real question id>" (absent on a row graded new). A real question counts as a member of the
  * family named after it. So each question holds two keys, its own family and "vf:<its id>"; two
  * questions whose keys meet belong to one variant family.
@@ -32,6 +32,8 @@ type Checks = {
  *  (the key absent, not null) falls back to its checks.source_id, the way the loader's backfill does
  *  (scripts/generator/load-v2.ts): unless the similarity grader called it new. */
 export function variantFamilyOf(row: unknown): string | null {
+  // only a generated row is ever a variant: an original row's generator field means nothing here
+  if ((row as { origin?: unknown } | null)?.origin !== "generated") return null;
   const generator = (row as { generator?: unknown } | null)?.generator;
   const checks = (generator as { checks?: unknown } | null | undefined)?.checks as
     | Checks

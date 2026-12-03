@@ -21,6 +21,9 @@ function skipQuestion(questionId: string | null, reason: string) {
   console.error(`[catalog pool] skipped question ${questionId ?? "(no id)"}: ${reason}`);
 }
 
+/** What the practice lane asks of a question's publication (the real question behind a variant too). */
+const PUBLISHABLE = ["publish_ready", "publish_ready_with_verified_repair"];
+
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
@@ -36,7 +39,13 @@ export async function fetchCatalogQuestionPool(
    *  level 6 (`servedMaxDifficulty`: level 7 is Pro's, founder 2026-11-29). `onlyIds`
    *  limits the read to these questions (a pool that samples first, src/lib/play/server/pool72.ts):
    *  the same checks, on a few dozen rows instead of the whole skill. */
-  options: { practiceSet?: boolean; onlyIds?: readonly string[] } = {}
+  options: {
+    practiceSet?: boolean;
+    onlyIds?: readonly string[];
+    /** The caller checks the variants' real questions itself, once for a whole load
+     *  (withPracticeSources; src/lib/assembler/bank.ts). */
+    deferSourceCheck?: boolean;
+  } = {}
 ): Promise<QuizQuestionWithChoices[]> {
   const scope = catalogPoolInputSchema.parse(input);
   const maximumDifficulty = servedMaxDifficulty(
@@ -103,7 +112,7 @@ export async function fetchCatalogQuestionPool(
       .select("*, answer_choices(*)")
       .in("id", ids.slice(offset, offset + 200))
       .eq("is_live", true)
-      .in("publish_status", ["publish_ready", "publish_ready_with_verified_repair"])
+      .in("publish_status", PUBLISHABLE)
       .eq("subject", skill.subject)
       .eq("domain", skill.domainId)
       .in("topic_cluster", clusterLabelsForDomain(skill.domainId as SATDomain))
@@ -142,19 +151,19 @@ export async function fetchCatalogQuestionPool(
     }
   }
   const sorted = questions.sort((left, right) => left.id.localeCompare(right.id));
-  return lane === "practice" ? withPracticeSources(db, sorted) : sorted;
+  // a caller that loads many skills checks the variants' real questions once for all of them
+  return lane === "practice" && !options.deferSourceCheck ? withPracticeSources(sorted) : sorted;
 }
 
 /**
- * A generated variant reaches practice only when its real question is an original question of the
- * practice pool (founder's ruling pending: 138 source questions are held for the full-length exams,
- * 7 for tryouts). One read for the whole load, only when it holds a variant: the real questions'
- * origin and pool. A variant whose real question is held, generated, or missing is left out.
+ * A generated variant reaches practice only when its real question is a live, original question of
+ * the practice pool. A variant keeps its real question's wording, so a real question held for the
+ * full-length exams or tryouts (founder's ruling pending: 138 and 7 on 2026-12-03), or pulled for a
+ * fault, takes its variants with it (orchestrator's decision, 2026-12-03, noted for the founder).
+ * One read for everything given, only when it holds a variant. When that read fails, the variants
+ * are left out and the rest is served (logged once), so a skill never empties over it.
  */
-async function withPracticeSources(
-  db: ReturnType<typeof createAdminClient>,
-  questions: QuizQuestionWithChoices[]
-): Promise<QuizQuestionWithChoices[]> {
+export async function withPracticeSources<T extends { id: string }>(questions: T[]): Promise<T[]> {
   const sourceOf = new Map<string, string>();
   for (const q of questions) {
     const family = variantFamilyOf(q);
@@ -163,23 +172,33 @@ async function withPracticeSources(
   if (!sourceOf.size) return questions;
   const sources = [...new Set(sourceOf.values())];
   const allowed = new Set<string>();
-  for (let offset = 0; offset < sources.length; offset += 200) {
-    const { data, error } = await practiceOnly(
-      servableOnly(
-        db
-          .from("quiz_questions")
-          .select("id")
-          .in("id", sources.slice(offset, offset + 200))
-          .filter("origin", "eq", "original")
-      )
+  const db = createAdminClient();
+  try {
+    for (let offset = 0; offset < sources.length; offset += 200) {
+      const { data, error } = await practiceOnly(
+        servableOnly(
+          db
+            .from("quiz_questions")
+            .select("id")
+            .in("id", sources.slice(offset, offset + 200))
+            .filter("origin", "eq", "original")
+            .eq("is_live", true)
+            .in("publish_status", PUBLISHABLE)
+        )
+      );
+      if (error) throw new Error(error.message);
+      for (const row of (data ?? []) as { id: string }[]) allowed.add(row.id);
+    }
+  } catch (error) {
+    console.error(
+      `[catalog pool] the real questions behind ${sourceOf.size} variants could not be read; the variants are left out: ${message(error)}`
     );
-    if (error) throw new Error("The real questions behind generated variants could not be read");
-    for (const row of (data ?? []) as { id: string }[]) allowed.add(row.id);
+    return questions.filter((q) => !sourceOf.has(q.id));
   }
   return questions.filter((q) => {
     const source = sourceOf.get(q.id);
     if (!source || allowed.has(source)) return true;
-    skipQuestion(q.id, "its real question is not an original practice question");
+    skipQuestion(q.id, "its real question is not a live original practice question");
     return false;
   });
 }

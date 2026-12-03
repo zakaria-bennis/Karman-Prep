@@ -396,6 +396,32 @@ describe("canonical practice session", () => {
     );
   });
 
+  it("homework skips an assigned question that left the pool, starts with the rest, and resumes", async () => {
+    const kept = fixture(1);
+    const gone = variantFixture(2);
+    const bindings = [kept, gone].map(
+      (f) => buildCatalogDeliverySnapshot(f.question, f.evidence).binding
+    );
+    const { service, setItems } = harness([fixture(0), kept, gone], async () => ({
+      skillId: catalogSkillId,
+      items: bindings,
+    }));
+    // the variant's real question was held back: it is no longer in the pool
+    setItems([fixture(0), kept]);
+    const started = await service.start({ ...startInput, assignmentId: ids[2] }, "student-1");
+    expect(started.question?.id).toBe(questionId(1));
+    expect(started.total).toBe(1);
+    expect((await service.resume(started.id, "student-1")).total).toBe(1);
+    expect((await service.start({ ...startInput, assignmentId: ids[2] }, "student-1")).id).toBe(
+      started.id
+    );
+    // nothing of it left: the existing message
+    setItems([fixture(0)]);
+    await expect(
+      service.start({ ...startInput, assignmentId: ids[2] }, "student-2")
+    ).rejects.toThrow("Assigned question is unavailable");
+  });
+
   it("awards points through the award hook with the session, skill and difficulty", async () => {
     const { service, award } = harness();
     const started = await service.start(startInput, "student-1");
