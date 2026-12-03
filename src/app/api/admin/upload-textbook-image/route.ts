@@ -16,11 +16,9 @@ import { auth } from "@clerk/nextjs/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { uploadToR2, safeFilename } from "@/lib/storage/r2";
+import { QUESTION_IMAGE_MAX_BYTES, QUESTION_IMAGE_TYPES } from "@/lib/admin/question-image";
 
 export const runtime = "nodejs";
-
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB per pasted image
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 
 async function putToR2(key: string, body: ArrayBuffer, contentType: string): Promise<void> {
   // Prefer the native R2 binding (no fs.readFile path); fall back
@@ -88,14 +86,14 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Missing image file" }, { status: 400 });
   }
-  if (file.size > MAX_BYTES) {
+  if (file.size > QUESTION_IMAGE_MAX_BYTES) {
     return NextResponse.json(
-      { error: `Image exceeds the ${MAX_BYTES / 1024 / 1024} MB limit.` },
+      { error: `Image exceeds the ${QUESTION_IMAGE_MAX_BYTES / 1024 / 1024} MB limit.` },
       { status: 413 }
     );
   }
   const contentType = file.type || "image/png";
-  if (!ALLOWED_TYPES.has(contentType)) {
+  if (!QUESTION_IMAGE_TYPES.has(contentType)) {
     return NextResponse.json(
       { error: `Unsupported content type "${contentType}". Use PNG, JPEG, GIF, or WebP.` },
       { status: 415 }

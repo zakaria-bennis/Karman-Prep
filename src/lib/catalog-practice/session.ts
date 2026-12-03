@@ -57,6 +57,12 @@ export type CatalogPracticeDependencies = {
     maximumDifficulty: number;
   }) => Promise<QuizQuestionWithChoices[]>;
   loadEvidence: (questionIds: string[]) => Promise<Map<string, unknown>>;
+  /** The pool with each question's evidence in one read (fetchCatalogQuestionPoolWithEvidence),
+   *  limited to `onlyIds` when given. Without it the pool is read whole and its evidence after it. */
+  fetchPoolWithEvidence?: (
+    input: { skillId: string; minimumDifficulty: number; maximumDifficulty: number },
+    onlyIds?: readonly string[]
+  ) => Promise<{ questions: QuizQuestionWithChoices[]; evidence: Map<string, unknown> }>;
   loadOwnedAssignment?: (
     assignmentId: string,
     studentId: string
@@ -159,14 +165,20 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
   async function admittedPool(
     skillId: string,
     minimumDifficulty: number,
-    maximumDifficulty: number
+    maximumDifficulty: number,
+    /** Only these questions of the skill (a saved session's), when the dependency can say so. */
+    onlyIds?: readonly string[]
   ) {
-    const pool = await deps.fetchPool({ skillId, minimumDifficulty, maximumDifficulty });
-    const snapshots = admitCatalogPool(
-      skillId,
-      pool,
-      await deps.loadEvidence(pool.map((q) => q.id))
-    );
+    const input = { skillId, minimumDifficulty, maximumDifficulty };
+    let pool: QuizQuestionWithChoices[];
+    let evidence: Map<string, unknown>;
+    if (deps.fetchPoolWithEvidence) {
+      ({ questions: pool, evidence } = await deps.fetchPoolWithEvidence(input, onlyIds));
+    } else {
+      pool = await deps.fetchPool(input);
+      evidence = await deps.loadEvidence(pool.map((q) => q.id));
+    }
+    const snapshots = admitCatalogPool(skillId, pool, evidence);
     // a generated variant's family (variant-family.ts), from the row: the snapshot does not carry it
     const variantOf = new Map(pool.map((q) => [q.id, variantFamilyOf(q) ?? ""]));
     return { snapshots, variantOf };
@@ -174,13 +186,17 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
   async function admittedSnapshots(
     skillId: string,
     minimumDifficulty: number,
-    maximumDifficulty: number
+    maximumDifficulty: number,
+    onlyIds?: readonly string[]
   ) {
-    return (await admittedPool(skillId, minimumDifficulty, maximumDifficulty)).snapshots;
+    return (await admittedPool(skillId, minimumDifficulty, maximumDifficulty, onlyIds)).snapshots;
   }
 
   /** `current` is the whole skill's admitted pool (levels 1 to 7) when the caller has just read it,
-   *  so it is not read a second time. */
+   *  so it is not read a second time. Otherwise only the session's own questions are read and
+   *  checked (speed pass, 2026-12-03: every answer and every next question read the whole skill,
+   *  some 900 KB). The same checks run on each of them; what is no longer asked is whether another
+   *  question of the skill, outside the session, now shares one's canonical id. */
   async function verifyCurrent(session: CatalogSession, current?: CatalogDeliverySnapshot[]) {
     if (session.assignmentId) {
       const assignment = await deps.loadOwnedAssignment?.(session.assignmentId, session.studentId);
@@ -202,7 +218,14 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
         last = index;
       }
     }
-    const pool = current ?? (await admittedSnapshots(session.skillId, 1, 7));
+    const pool =
+      current ??
+      (await admittedSnapshots(
+        session.skillId,
+        1,
+        7,
+        session.snapshots.map((saved) => saved.binding.questionId)
+      ));
     const byId = new Map(pool.map((item) => [item.binding.questionId, item]));
     for (const saved of session.snapshots) {
       const item = byId.get(saved.binding.questionId);
@@ -416,7 +439,19 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
             skillId: snapshot.binding.catalogSkillId,
           })
         : 0;
-      return { questionId: response.questionId, ...review(snapshot, response), points };
+      // the session as it stands after this answer, so the quiz moves to the next question (or
+      // finishes) without asking again: it was checked against today's pool just above
+      const after: CatalogSession = session.responses.some(
+        (saved) => saved.questionId === response.questionId
+      )
+        ? session
+        : { ...session, responses: [...session.responses, response] };
+      return {
+        questionId: response.questionId,
+        ...review(snapshot, response),
+        points,
+        session: present(after),
+      };
     },
     async complete(sessionId: string, studentId: string) {
       const session = await deps.store.getOwned(uuid.parse(sessionId), studentId);

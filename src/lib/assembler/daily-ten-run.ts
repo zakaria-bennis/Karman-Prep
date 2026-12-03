@@ -1,0 +1,198 @@
+/*
+ * Server only. Today's Daily 10 (runs.ts is the quiz-run service; this flow was moved here from it
+ * to keep that file within the size limit): the same ten all day, saved under the day's key, ranked
+ * skills first, up to five spaced reviews among them (src/lib/play/reviews.ts).
+ */
+import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
+import { effective } from "@/lib/levels/rules";
+import { loadStoredLevels, skillStateOf } from "@/lib/levels/server";
+import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
+import { selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
+import { loadAdmittedSample, separateVariants } from "./bank";
+import type { Section } from "./forms";
+import { assertQuestionsLeft } from "./plan-gate";
+import { masteryBySkill } from "./mastery-by-skill";
+import { answeredInRuns, findRunByKey, insertRun, loadResponses } from "./run-store";
+import type { RunForm, RunRecord, RunView } from "./run-types";
+import { loadReviewPool, pickReviews } from "@/lib/play/server/reviews";
+import { variantGroup } from "./variant-family";
+import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
+import { buildView } from "./run-view";
+
+async function view(run: RunRecord): Promise<RunView> {
+  return buildView(run, await loadResponses(run.id));
+}
+
+/** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
+const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+
+/** Today's Daily 10: the same ten all day (saved), counted in the streak once finished. */
+export async function openDailyTen(clerkId: string, timeZone: string): Promise<RunView> {
+  return (await openDailyTenRun(clerkId, timeZone)).view;
+}
+
+/** Today's Daily 10 as `openDailyTen` gives it, with its saved run, so a caller that needs the run
+ *  does not read it a second time. */
+export async function openDailyTenRun(
+  clerkId: string,
+  timeZone: string
+): Promise<{ view: RunView; run: RunRecord }> {
+  const now = new Date();
+  const day = dayKeyIn(now, safeTimeZone(timeZone));
+  const runKey = `daily-ten:${day}`;
+  // a new day's ten needs the plan, the levels and the answers: read beside today's saved run
+  // (speed pass, 2026-12-03); the saved run still wins, and the plan's limit is met only after it
+  const savedRead = findRunByKey(clerkId, runKey);
+  const accessRead = early(assertQuestionsLeft(clerkId));
+  const others = early(
+    Promise.all([loadStoredLevels(clerkId), masteryBySkill(clerkId, now), answeredInRuns(clerkId)])
+  );
+  const saved = await savedRead;
+  if (saved) return { view: await view(saved), run: saved };
+  const access = await accessRead;
+  const [levels, mastery, history] = await others;
+  const skills = CATALOG_SKILLS.map((skill) => {
+    const state = effective(skillStateOf(levels, skill.id, now), now);
+    return {
+      skillId: skill.id,
+      section: (skill.subject === "math" ? "math" : "reading") as Section,
+      level: state.level,
+      lastPracticedAt: state.lastPracticedAt,
+      mastery: mastery.get(skill.id) ?? null,
+    };
+  });
+  const seed = `${clerkId}:${day}`;
+  const first = skillsToLoad(skills, now, seed);
+  // the spaced reviews' skills and questions are read beside the ten's (they do not depend on them)
+  const reviewPool = early(
+    loadReviewPool(clerkId, day, {
+      maxDifficulty: access.maxDifficulty,
+      practiceSet: access.practiceSet,
+      answered: history,
+      max: REVIEWS_MAX,
+    })
+  );
+  // a sample of each ranked skill: the Daily 10 takes about one question a skill
+  // variant families keep a member the student has not answered (variant-family.ts)
+  let bank = await loadAdmittedSample(first, access.maxDifficulty, access.practiceSet, 60, {
+    answered: history,
+  });
+  // Too few questions in the first skills (small pools, a failed read): widen to every skill.
+  const perSection = (section: Section) =>
+    bank.items.filter((item) => item.section === section).length;
+  if (perSection("reading") < 10 || perSection("math") < 10) {
+    const more = await loadAdmittedSample(
+      CATALOG_SKILLS.map((skill) => skill.id).filter((id) => !first.includes(id)),
+      access.maxDifficulty,
+      access.practiceSet,
+      20,
+      { answered: history }
+    );
+    // two loads: one member of a variant family across both (variant-family.ts)
+    bank = separateVariants(
+      {
+        items: [...bank.items, ...more.items],
+        snapshots: new Map([...bank.snapshots, ...more.snapshots]),
+      },
+      history
+    );
+  }
+  const candidates = new Map<
+    string,
+    {
+      questionId: string;
+      skillId: string;
+      difficulty: number;
+      family: string;
+      answeredAt: string | null;
+    }[]
+  >();
+  for (const item of bank.items) {
+    const list = candidates.get(item.skillId) ?? [];
+    list.push({
+      questionId: item.id,
+      skillId: item.skillId,
+      difficulty: item.difficulty,
+      family: item.family,
+      answeredAt: history.get(item.id) ?? null,
+    });
+    candidates.set(item.skillId, list);
+  }
+  let picks = selectDailyTen({
+    skills,
+    candidates,
+    maxDifficulty: access.maxDifficulty,
+    now,
+    seed,
+  });
+  if (access.questionsLeft !== null) picks = picks.slice(0, access.questionsLeft);
+  if (!picks.length) throw new Error("No distinct approved questions are available");
+  // up to five of the ten are spaced reviews of skills that are due (src/lib/play/reviews.ts)
+  const sectionOfPick = new Map(bank.items.map((item) => [item.id, item.section as string]));
+  const familyOfPick = new Map(bank.items.map((item) => [item.id, item.family]));
+  const reviews = await pickReviews(clerkId, day, {
+    maxDifficulty: access.maxDifficulty,
+    practiceSet: access.practiceSet,
+    answered: history,
+    taken: new Set(picks.map((p) => p.questionId)),
+    // a review is never in the variant family of one of the ten (variant-family.ts)
+    takenGroups: new Set(
+      picks.map((p) =>
+        variantGroup({ id: p.questionId, family: familyOfPick.get(p.questionId) ?? "" })
+      )
+    ),
+    max: Math.min(REVIEWS_MAX, picks.length),
+    // read early for the full five; a shorter ten (a Free plan's last questions) reads its own
+    loaded: picks.length >= REVIEWS_MAX ? reviewPool : undefined,
+  }).catch(() => []);
+  const ten = withReviews(
+    picks.map((p) => ({
+      questionId: p.questionId,
+      section: sectionOfPick.get(p.questionId) ?? "",
+    })),
+    reviews.map((r) => ({ questionId: r.item.id, section: r.item.section as string }))
+  );
+  const ids = ten.map((p) => p.questionId);
+  const snapshots = new Map([
+    ...bank.snapshots,
+    ...reviews.map((r) => [r.item.id, r.snapshot] as const),
+  ]);
+  const reviewIds = reviews.map((r) => r.item.id).filter((id) => ids.includes(id));
+  const form: RunForm = {
+    title: "Daily 10",
+    grading: "instant",
+    play: {
+      mode: "daily",
+      ...(reviewIds.length
+        ? {
+            reviews: reviewIds,
+            skills: Object.fromEntries(
+              reviews
+                .filter((r) => reviewIds.includes(r.item.id))
+                .map((r) => [r.item.id, { s: r.item.skill72, d: r.item.domain72 }])
+            ),
+          }
+        : {}),
+    },
+    sections: [
+      {
+        key: "main",
+        title: "Daily 10",
+        subject: "reading",
+        seconds: null,
+        questionIds: ids,
+      },
+    ],
+  };
+  const run = await insertRun({
+    studentId: clerkId,
+    kind: "daily-ten",
+    runKey,
+    scope: day,
+    form,
+    snapshots: ids.map((id) => snapshots.get(id)!),
+    sequence: ids,
+    items: [...bank.items, ...reviews.map((r) => r.item)],
+  });
+  return { view: await view(run), run };
+}

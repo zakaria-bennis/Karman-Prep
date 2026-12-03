@@ -115,16 +115,30 @@ function harness(
   };
   const award = vi.fn(async (input: { correct: boolean }) => (input.correct ? 10 : 0));
   const fetchPool = vi.fn(async () => items.map((item) => item.question));
-  const service = createCatalogPracticeService({
+  const loadEvidence = async () =>
+    new Map<string, unknown>(items.map((item) => [item.question.id, item.evidence]));
+  const deps = {
     fetchPool,
-    loadEvidence: async () => new Map(items.map((item) => [item.question.id, item.evidence])),
+    loadEvidence,
     loadOwnedAssignment,
     store,
     now: () => new Date("2026-11-08T12:00:00Z"),
     award,
+  };
+  const service = createCatalogPracticeService(deps);
+  // the actions' way: the pool with its evidence, limited to a session's questions when asked
+  const fetchPoolWithEvidence = vi.fn(async (_input: unknown, onlyIds?: readonly string[]) => {
+    const chosen = items.filter((item) => !onlyIds || onlyIds.includes(item.question.id));
+    return {
+      questions: chosen.map((item) => item.question),
+      evidence: new Map<string, unknown>(chosen.map((item) => [item.question.id, item.evidence])),
+    };
   });
+  const quick = createCatalogPracticeService({ ...deps, fetchPoolWithEvidence });
   return {
     service,
+    quick,
+    fetchPoolWithEvidence,
     award,
     fetchPool,
     sessions,
@@ -194,6 +208,34 @@ describe("canonical practice session", () => {
     await service.start({ ...startInput, maximumDifficulty: 5 }, "student-2");
     // the narrower read cannot vouch for the whole skill, so the check reads it
     expect(fetchPool).toHaveBeenCalledTimes(2);
+  });
+
+  it("checks a saved session against its own questions only, and an answer carries the next one", async () => {
+    const { quick, fetchPoolWithEvidence, fetchPool } = harness();
+    const started = await quick.start(startInput, "student-1");
+    // the start reads the whole skill once, with its evidence
+    expect(fetchPoolWithEvidence).toHaveBeenCalledTimes(1);
+    expect(fetchPoolWithEvidence.mock.calls[0][1]).toBeUndefined();
+    fetchPoolWithEvidence.mockClear();
+    const first = await quick.submit(
+      { sessionId: started.id, questionId: ids[0], answer: "A", responseTimeSeconds: 3 },
+      "student-1"
+    );
+    expect(fetchPoolWithEvidence).toHaveBeenCalledTimes(1);
+    expect(fetchPoolWithEvidence.mock.calls[0][1]).toEqual(ids.slice(0, 2));
+    expect(fetchPool).not.toHaveBeenCalled();
+    // what resume would now show, without asking again
+    expect(first.session).toEqual(await quick.resume(started.id, "student-1"));
+    expect(first.session.question?.id).toBe(ids[1]);
+    expect(JSON.stringify(first.session)).not.toMatch(/correctAnswer|reviewedNumericAnswers/);
+    const last = await quick.submit(
+      { sessionId: started.id, questionId: ids[1], answer: "B", responseTimeSeconds: 3 },
+      "student-1"
+    );
+    // the set is done: no question, not yet completed, so the quiz completes it next
+    expect(last.session.question).toBeNull();
+    expect(last.session.completedAt).toBeNull();
+    expect(last.session.answered).toBe(2);
   });
 
   it("keeps a family member the student has not answered, as every other mode does", async () => {

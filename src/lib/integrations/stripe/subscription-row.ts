@@ -39,3 +39,11 @@ export function subscriptionRow(sub: Stripe.Subscription) {
     },
   };
 }
+
+/** A subscription that never has a `subscriptions` row: a Cohort installment schedule (it carries
+ *  its deposit's checkout session, installment-schedule.ts) or a guest's renewing plan not claimed
+ *  yet (guest.ts). Its end needs nothing recorded. */
+export function hasNoRowByDesign(sub: Stripe.Subscription): boolean {
+  const meta = sub.metadata ?? {};
+  return !!meta.checkout_session || meta.term === "installments" || meta.guest === "1";
+}

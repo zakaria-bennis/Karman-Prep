@@ -11,7 +11,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadAdmittedBank, type LoadOptions } from "@/lib/assembler/bank";
+import { loadAdmittedBank, loadAdmittedByIds, type LoadOptions } from "@/lib/assembler/bank";
 import { sourceOf } from "@/lib/assembler/variant-family";
 import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
@@ -81,56 +81,53 @@ export async function sampleTagged(
   const each = Math.max(1, Math.min(perSkill, Math.floor(POOL72_CAP / Math.max(1, ids.length))));
   const out = new Map<string, string>();
   let read = false;
-  for (let i = 0; i < ids.length; i += 8) {
-    const batch = ids.slice(i, i + 8);
-    const got = await Promise.all(batch.map((id) => sampleSkill(id, each, from)));
-    got.forEach((list, k) => {
-      if (!list) return;
-      read = true;
-      for (const q of list) out.set(q, batch[k]);
-    });
-  }
+  // every skill's sample at once (they were read eight skills at a time; speed pass, 2026-12-03)
+  const got = await Promise.all(ids.map((id) => sampleSkill(id, each, from)));
+  got.forEach((list, k) => {
+    if (!list) return;
+    read = true;
+    for (const q of list) out.set(q, ids[k]);
+  });
   return read && out.size ? out : null;
 }
 
-/** Each question's 72-skill tag (question_skills72), in one read; a failed read gives none. */
+/** `list` in chunks of `size`, every chunk read at once; a failed chunk gives no rows. */
+async function readChunks<R>(
+  list: readonly string[],
+  size: number,
+  read: (ids: string[]) => PromiseLike<{ data: unknown }>
+): Promise<R[]> {
+  const parts: string[][] = [];
+  for (let i = 0; i < list.length; i += size) parts.push(list.slice(i, i + size));
+  const got = await Promise.all(
+    parts.map((ids) =>
+      Promise.resolve(read(ids)).then(
+        (r) => (r.data ?? []) as R[],
+        () => [] as R[]
+      )
+    )
+  );
+  return got.flat();
+}
+
+/** Each question's 72-skill tag (question_skills72); a failed read gives none. */
 async function tagsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  for (let i = 0; i < questionIds.length; i += 200) {
-    const { data } = await db()
-      .from("question_skills72")
-      .select("question_id, skill_id")
-      .in("question_id", questionIds.slice(i, i + 200) as string[])
-      .then(
-        (r) => r,
-        () => ({ data: null })
-      );
-    for (const r of (data ?? []) as { question_id: string; skill_id: string }[])
-      out.set(r.question_id, r.skill_id);
-  }
+  const rows = await readChunks<{ question_id: string; skill_id: string }>(
+    questionIds,
+    200,
+    (ids) => db().from("question_skills72").select("question_id, skill_id").in("question_id", ids)
+  );
+  for (const r of rows) out.set(r.question_id, r.skill_id);
   return out;
 }
 
-/** The catalog skill each tagged question was filed under, read in small batches. */
-async function catalogSkillsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  for (let i = 0; i < questionIds.length; i += 150) {
-    const { data } = await db()
-      .from("answer_key_entries")
-      .select(
-        "question_id, a:raw_model_response->approved_tags->>catalog_skill_id, b:raw_model_response->evidence->approved_tags->>catalog_skill_id"
-      )
-      .in("question_id", questionIds.slice(i, i + 150) as string[])
-      .then(
-        (r) => r,
-        () => ({ data: null })
-      );
-    for (const r of (data ?? []) as { question_id: string; a: string | null; b: string | null }[]) {
-      const skill = r.a ?? r.b;
-      if (skill) out.set(r.question_id, skill);
-    }
-  }
-  return out;
+/** The tag sample `pool72` takes for the same skills and `perSkill`, started by a caller before it
+ *  knows the student's plan (it does not depend on it), to hand to `pool72` as `sampled`. A failed
+ *  read gives no sample. */
+export function samplePool72(skillIds: readonly string[], perSkill = POOL72_PER_SKILL) {
+  const ids = skillIds.map((id) => skill72(id)?.id).filter((id): id is string => !!id);
+  return ids.length ? sampleTagged(ids, perSkill).catch(() => null) : Promise.resolve(null);
 }
 
 /** Admitted questions behind `skillIds` (72-skill ids), each filed under one of them: a sample of
@@ -144,27 +141,22 @@ export async function pool72(
   practiceSet = false,
   perSkill = POOL72_PER_SKILL,
   /** How variants are kept apart (bank.ts LoadOptions): the student's answers, when known. */
-  options: LoadOptions = {}
+  options: LoadOptions = {},
+  /** `samplePool72` of the same skills and `perSkill`, when the caller started it already. */
+  sampled?: Promise<Map<string, string> | null>
 ): Promise<Pool72> {
   const skills = skillIds.map((id) => skill72(id)).filter((s): s is Skill72 => !!s);
   if (!skills.length) return { items: [], snapshots: new Map() };
   const byId = new Map(skills.map((s) => [s.id, s]));
-  const tags = await sampleTagged(
-    skills.map((s) => s.id),
-    perSkill
-  );
+  const tags = await (sampled ??
+    sampleTagged(
+      skills.map((s) => s.id),
+      perSkill
+    ));
   if (tags) {
-    const filed = await catalogSkillsOf([...tags.keys()]);
-    const only = new Map<string, string[]>();
-    for (const [questionId, catalog] of filed)
-      only.set(catalog, [...(only.get(catalog) ?? []), questionId]);
-    const bank = await loadAdmittedBank(
-      [...only.keys()],
-      maxDifficulty,
-      practiceSet,
-      only,
-      options
-    );
+    // each sampled question is checked under the catalog skill its reviewed tag names, read with
+    // it (a separate read of those tags first was one more round; speed pass, 2026-12-03)
+    const bank = await loadAdmittedByIds([...tags.keys()], maxDifficulty, practiceSet, options);
     // a variant is filed under its real question's tag, so a family is never split between two
     // 72-skills (its own tag is the skill it was generated for, which can differ)
     const sources = [

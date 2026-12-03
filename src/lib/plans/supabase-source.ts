@@ -184,33 +184,41 @@ export function supabasePlanDataSource(
     },
     async answeredQuestionCount(userId) {
       const questionIds = new Set<string>();
-      for (const table of ANSWER_TABLES) {
-        const parents = await readAll(
-          idRow,
-          (from, to) => {
-            const query = db.from(table.parent).select("id").eq("student_id", userId);
-            return (table.kinds ? query.in("kind", [...table.kinds]) : query)
-              .order("id", { ascending: true })
-              .range(from, to);
-          },
-          "Answered questions"
-        );
-        for (let i = 0; i < parents.length; i += 100) {
-          const ids = parents.slice(i, i + 100).map((row) => row.id);
-          const answers = await readAll(
-            answerRow,
-            (from, to) =>
-              db
-                .from(table.answers)
-                .select("question_id")
-                .in(table.key, ids)
+      // the three kinds of answer are read at the same time, and each one's answers in chunks at
+      // the same time (they were read one after another; speed pass, 2026-12-03)
+      const read = await Promise.all(
+        ANSWER_TABLES.map(async (table) => {
+          const parents = await readAll(
+            idRow,
+            (from, to) => {
+              const query = db.from(table.parent).select("id").eq("student_id", userId);
+              return (table.kinds ? query.in("kind", [...table.kinds]) : query)
                 .order("id", { ascending: true })
-                .range(from, to),
+                .range(from, to);
+            },
             "Answered questions"
           );
-          for (const answer of answers) questionIds.add(answer.question_id);
-        }
-      }
+          const parts: string[][] = [];
+          for (let i = 0; i < parents.length; i += 100)
+            parts.push(parents.slice(i, i + 100).map((row) => row.id));
+          return Promise.all(
+            parts.map((ids) =>
+              readAll(
+                answerRow,
+                (from, to) =>
+                  db
+                    .from(table.answers)
+                    .select("question_id")
+                    .in(table.key, ids)
+                    .order("id", { ascending: true })
+                    .range(from, to),
+                "Answered questions"
+              )
+            )
+          );
+        })
+      );
+      for (const answers of read.flat(2)) questionIds.add(answers.question_id);
       // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
       // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
       // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.

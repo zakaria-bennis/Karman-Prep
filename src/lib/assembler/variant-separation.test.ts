@@ -19,6 +19,31 @@ vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
     m.pool.filter(
       (r) => r.skill === input.skillId && Number(r.difficulty_level) <= input.maximumDifficulty
     ),
+  // the bank's readers: the same rows, with their evidence (admitCatalogPool is a stand-in here)
+  fetchCatalogQuestionPoolWithEvidence: async (input: {
+    skillId: string;
+    maximumDifficulty: number;
+  }) => ({
+    questions: m.pool.filter(
+      (r) => r.skill === input.skillId && Number(r.difficulty_level) <= input.maximumDifficulty
+    ),
+    evidence: new Map(),
+  }),
+  fetchCatalogQuestionPoolsByIds: async (
+    skillIds: string[],
+    difficulty: { maximumDifficulty: number }
+  ) =>
+    new Map(
+      skillIds.map((skillId) => [
+        skillId,
+        {
+          questions: m.pool.filter(
+            (r) => r.skill === skillId && Number(r.difficulty_level) <= difficulty.maximumDifficulty
+          ),
+          evidence: new Map(),
+        },
+      ])
+    ),
 }));
 vi.mock("@/lib/catalog-practice/supabase-store", () => ({
   loadCatalogQuestionEvidence: async () => new Map(),

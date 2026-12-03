@@ -67,6 +67,9 @@ export default function CatalogPractice({
   const [studentKnown, setStudentKnown] = useState(() => knownIds(initialSession));
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
+  // The session as the server left it after the last answer: the next question, or none when the
+  // set is done, so Next needs no round trip (speed pass, 2026-12-03).
+  const upcoming = useRef<CatalogEntrySession | null>(null);
 
   const ids = seen.flatMap((q) => (q ? [q.id] : [])).join(",");
   useEffect(() => {
@@ -138,14 +141,19 @@ export default function CatalogPractice({
       if (isPlanLimit(saved)) return setLimit(saved.message);
       if (saved.questionId !== current.id) throw new Error("Practice session is unavailable");
       // Use the server's saved first response even after a retry or another open tab.
-      setFeedback(saved);
+      const { session: after, ...review } = saved;
+      upcoming.current = after && after.id === session.id ? after : null;
+      setFeedback(review);
     });
   }
 
   function next() {
     if (!session) return;
     return run(async () => {
-      const resumed = await actionResumeCatalogPractice(session.id);
+      const held = upcoming.current;
+      upcoming.current = null;
+      const resumed =
+        held && held.id === session.id ? held : await actionResumeCatalogPractice(session.id);
       requireEntrySkill(resumed, skill.id);
       if (!resumed.question && !resumed.completedAt) {
         const done = await actionCompleteCatalogPractice(session.id);
