@@ -84,3 +84,58 @@
     font-size: 17px;
   }
 }
+
+/* on a phone: no river, a short header that says what the run is (EndlessStart.tsx) */
+
+.head {
+  display: grid;
+  gap: 6px;
+  padding: var(--pad);
+}
+
+.kind {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.what {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.bestLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.bestIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: #e08a1e;
+  background: color-mix(in srgb, #e08a1e 16%, transparent);
+}
+
+.bestIcon svg {
+  fill: none;
+  stroke: currentColor;
+}

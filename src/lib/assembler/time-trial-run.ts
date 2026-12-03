@@ -119,14 +119,21 @@ export async function loadTrialStatus(clerkId: string): Promise<TrialStatus[]> {
 /** Starts the section's next round, or resumes the open one. */
 export async function startTimeTrial(clerkId: string, rawSection: string): Promise<RunView> {
   const section = trialSectionSchema.parse(rawSection);
-  const open = await findOpenRun(clerkId, "time-trial", section);
+  // what does not wait on the plan is read beside the open run (speed pass, 2026-12-03); the open
+  // run still wins, and the plan's limit is met only after it
+  const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+  const openRead = findOpenRun(clerkId, "time-trial", section);
+  const accessRead = early(loadQuizAccess(clerkId));
+  const heard = early(answeredInRuns(clerkId));
+  const finishedRead = early(latestFinishedRun(clerkId, "time-trial", section));
+  const answersRead = early(loadBaselineAnswers(clerkId));
+  const open = await openRead;
   if (open) return buildView(open, await loadResponses(open.id));
-  const access = await loadQuizAccess(clerkId);
+  const access = await accessRead;
   if (access.questionsLeft === 0)
     throw new PlanLimitError("You have used the Free plan's 100 questions.");
-  const heard = answeredInRuns(clerkId);
   const [finished, history, bank, answers] = await Promise.all([
-    latestFinishedRun(clerkId, "time-trial", section),
+    finishedRead,
     heard,
     // a sample of each skill, not the whole section (founder, 2026-11-23: "getting your questions
     // ready" took far too long); the module still draws a full, fresh 27 or 22 from it
@@ -139,7 +146,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
       TRIAL_SAMPLE_PER_SKILL,
       { answered: heard }
     ),
-    loadBaselineAnswers(clerkId),
+    answersRead,
   ]);
   const standing: TrialStart = {
     ...nextStanding(roundOf(finished)),

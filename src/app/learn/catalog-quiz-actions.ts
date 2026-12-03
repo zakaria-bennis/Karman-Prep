@@ -6,7 +6,10 @@ import { PLAN_ENTITLEMENTS, difficultyRangeFor, getPlan, usesPracticeSet } from 
 import { withPlanLimit } from "@/lib/assembler/plan-limit";
 import { awardForAnswer } from "@/lib/quiz/points";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
-import { fetchCatalogQuestionPool } from "@/lib/supabase/queries/catalog-question-pool";
+import {
+  fetchCatalogQuestionPool,
+  fetchCatalogQuestionPoolWithEvidence,
+} from "@/lib/supabase/queries/catalog-question-pool";
 import { loadActiveAssignment } from "@/lib/catalog-assignments/server";
 import {
   createCatalogPracticeService,
@@ -26,6 +29,12 @@ import { hasTutor } from "@/lib/supabase/queries/quiz/tutor-link";
 const deps = {
   fetchPool: fetchCatalogQuestionPool,
   loadEvidence: loadCatalogQuestionEvidence,
+  // the pool's evidence comes with it, and a saved session reads only its own questions
+  // (speed pass, 2026-12-03)
+  fetchPoolWithEvidence: (
+    input: { skillId: string; minimumDifficulty: number; maximumDifficulty: number },
+    onlyIds?: readonly string[]
+  ) => fetchCatalogQuestionPoolWithEvidence(input, "practice", { onlyIds }),
   loadOwnedAssignment: loadActiveAssignment,
   store: supabaseCatalogSessionStore,
   award: awardForAnswer,
@@ -45,6 +54,12 @@ async function serviceFor(clerkId: string) {
         { ...input, maximumDifficulty: Math.min(input.maximumDifficulty, cap) },
         "practice",
         { practiceSet }
+      ),
+    fetchPoolWithEvidence: (input, onlyIds) =>
+      fetchCatalogQuestionPoolWithEvidence(
+        { ...input, maximumDifficulty: Math.min(input.maximumDifficulty, cap) },
+        "practice",
+        { practiceSet, onlyIds }
       ),
   });
 }
@@ -106,9 +121,16 @@ export async function actionSubmitCatalogPractice(input: {
   responseTimeSeconds: number;
 }) {
   return withPlanLimit(async () => {
-    const id = await studentId();
-    await assertQuestionsLeft(id);
-    return service.submit(input, id);
+    // the plan's count is read beside the role (speed pass, 2026-12-03); the role is still checked
+    // first, and nothing is written until both pass
+    const { userId } = await safeAuth();
+    if (!userId) throw new Error("Student access required");
+    const left = assertQuestionsLeft(userId);
+    left.catch(() => undefined);
+    if (!["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
+      throw new Error("Student access required");
+    await left;
+    return service.submit(input, userId);
   });
 }
 
