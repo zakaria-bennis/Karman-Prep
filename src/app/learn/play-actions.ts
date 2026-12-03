@@ -294,7 +294,9 @@ export async function actionChallengeToday() {
           day,
           m.question_id,
           m.student_answer
-        ).catch(() => undefined);
+        )
+          .then((r) => r.review)
+          .catch(() => undefined);
     return {
       day,
       questions,
