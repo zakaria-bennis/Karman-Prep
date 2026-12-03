@@ -54,7 +54,7 @@
   font-weight: 650;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color 160ms ease;
+  transition: color 80ms ease;
 }
 .toolPick[aria-pressed="true"] {
   color: var(--quiz-text);
@@ -69,7 +69,7 @@
   border-radius: 11px;
   background: var(--quiz-sheet);
   box-shadow: 0 1px 4px -1px rgb(0 0 0 / 0.35);
-  transition: transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: transform 170ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 .seg[data-tool="eraser"] .thumb {
   transform: translateX(100%);
@@ -106,8 +106,8 @@
   border-radius: 50%;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--quiz-text) 28%, transparent);
   transition:
-    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 160ms ease;
+    transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 80ms ease;
 }
 @media (hover: hover) {
   .ink:hover .inkDot {
@@ -141,9 +141,9 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 160ms ease,
-    opacity 160ms ease,
-    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    background-color 80ms ease,
+    opacity 80ms ease,
+    transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .clear {
   /* as wide as the five inks it stands in for, so the tray keeps its size */
