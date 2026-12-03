@@ -47,6 +47,7 @@ export type Person = {
   last_name: string | null;
   email: string | null;
   sat_test_date: string | null;
+  created_at: string | null;
 };
 
 const nameOf = (p: Pick<Person, "first_name" | "last_name" | "email">) =>
@@ -221,6 +222,7 @@ export async function glance(
           {
             track,
             lastActive,
+            joinedAt: p.created_at,
             homeworkDone: h.done,
             homeworkDue: h.due,
             absences: absences.get(p.id) ?? 0,
@@ -240,7 +242,7 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
     : rows<Person>(
         db()
           .from("users")
-          .select("id, clerk_id, first_name, last_name, email, sat_test_date")
+          .select("id, clerk_id, first_name, last_name, email, sat_test_date, created_at")
           .in(by, ids)
       );
 

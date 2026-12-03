@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { duration, lastSevenWeekdays, scoreOf, verdictOf, weekOf, weekStory } from "./view";
+import {
+  duration,
+  lastSevenWeekdays,
+  scoreOf,
+  seatLinkWaiting,
+  verdictOf,
+  weekOf,
+  weekStory,
+} from "./view";
 
 const log = (days: [number, number, number][]) =>
   days.map(([day, questions, minutes]) => ({
@@ -85,5 +93,14 @@ describe("lastSevenWeekdays (review: the week strip's day letters)", () => {
     expect(lastSevenWeekdays(Date.parse("2026-11-30T03:00:00Z"))).toEqual([1, 2, 3, 4, 5, 6, 0]);
     // Monday noon in Chicago
     expect(lastSevenWeekdays(Date.parse("2026-11-30T18:00:00Z"))).toEqual([2, 3, 4, 5, 6, 0, 1]);
+  });
+});
+
+describe("seatLinkWaiting (parent walk: two link cards on the waiting screen)", () => {
+  it("is true only while a paid seat's own link is still to be used", () => {
+    expect(seatLinkWaiting([])).toBe(false);
+    expect(seatLinkWaiting([{ path: "/reserve/claim?r=abc" }])).toBe(true);
+    expect(seatLinkWaiting([{ path: null }])).toBe(false);
+    expect(seatLinkWaiting([{ path: null }, { path: "/reserve/claim?r=abc" }])).toBe(true);
   });
 });

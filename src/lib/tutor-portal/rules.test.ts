@@ -4,7 +4,13 @@ import { buildBrief, noteDue, slipOf, trackFor, type BriefAnswer } from "./rules
 
 const NOW = Date.parse("2026-11-30T15:00:00Z");
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
-const base = { track: "private" as const, homeworkDone: 0, homeworkDue: 0, absences: 0 };
+const base = {
+  track: "private" as const,
+  joinedAt: ago(30),
+  homeworkDone: 0,
+  homeworkDue: 0,
+  absences: 0,
+};
 
 describe("slipOf", () => {
   it("is on track when practicing and nothing is owed", () => {
@@ -13,6 +19,12 @@ describe("slipOf", () => {
   it("calls a student quiet after five days, or with no practice at all", () => {
     expect(slipOf({ ...base, lastActive: ago(6) }, NOW)).toBe("quiet");
     expect(slipOf({ ...base, lastActive: null }, NOW)).toBe("quiet");
+  });
+  it("gives a new student five days before calling them quiet", () => {
+    expect(slipOf({ ...base, lastActive: null, joinedAt: ago(0) }, NOW)).toBeNull();
+    expect(slipOf({ ...base, lastActive: null, joinedAt: ago(4) }, NOW)).toBeNull();
+    expect(slipOf({ ...base, lastActive: null, joinedAt: ago(6) }, NOW)).toBe("quiet");
+    expect(slipOf({ ...base, lastActive: null, joinedAt: null }, NOW)).toBeNull();
   });
   it("counts homework only once two pieces are due, against the guarantee's share", () => {
     expect(slipOf({ ...base, lastActive: ago(1), homeworkDue: 1 }, NOW)).toBeNull();
