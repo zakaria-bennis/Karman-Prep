@@ -6,7 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
 import {
   QUESTION_ORIGIN,
   sourceOfAnswer,
@@ -98,7 +98,7 @@ export async function fetchStudentGlances(
     const bySkill = answers.get(row.student_id) ?? new Map();
     answers.set(row.student_id, bySkill);
     for (const r of row.catalog_practice_responses ?? []) {
-      const key = subSkillOfQuestion(sourceOfAnswer(r), row.skill_id);
+      const key = creditOf(r.question_id ?? "", sourceOfAnswer(r), row.skill_id).subSkillId;
       const list = bySkill.get(key) ?? [];
       bySkill.set(key, list);
       list.push({ right: r.is_correct, at: r.answered_at });

@@ -18,7 +18,7 @@ import {
   type LevelState,
 } from "@/lib/levels/rules";
 import { loadStoredLevels, saveLevels, skillStateOf } from "@/lib/levels/server";
-import { subSkillOfItem, subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf, subSkillOfItem } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
 import { dayKeyIn, safeTimeZone, streakDays } from "@/lib/daily-ten/day";
 import { selectDailyTen, skillsToLoad, targetDifficulty } from "@/lib/daily-ten/select";
@@ -487,10 +487,14 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind))
     await assertQuestionsLeft(clerkId);
   const correct = gradeAgainst(input.answer, snap);
-  const skillId = snap.binding.catalogSkillId;
-  // Levels live per sub-skill; the answer row keeps the catalog skill. A variant counts where its
-  // real question is filed, which the run kept when it was built (variant-source.ts).
-  const levelKey = subSkillOfQuestion(sourceInRun(run.form, input.questionId), skillId);
+  // Levels live per sub-skill; the answer row keeps the catalog skill. A variant counts exactly
+  // where its real question's answer would, catalog skill and sub-skill, from the real question the
+  // run kept when it was built (variant-source.ts, map.ts creditOf).
+  const { skillId, subSkillId: levelKey } = creditOf(
+    input.questionId,
+    sourceInRun(run.form, input.questionId),
+    snap.binding.catalogSkillId
+  );
   const levels = await loadStoredLevels(clerkId);
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
@@ -585,7 +589,8 @@ export async function submitSection(
         ordinal: responses.length + i,
         sectionKey: input.sectionKey,
         questionId: id,
-        skillId: snap.binding.catalogSkillId,
+        // a variant's row keeps its real question's catalog skill (map.ts creditOf)
+        skillId: creditOf(id, sourceInRun(run!.form, id), snap.binding.catalogSkillId).skillId,
         difficulty: snap.student.difficulty_level,
         studentAnswer: answer,
         isCorrect: gradeAgainst(answer, snap),
@@ -630,7 +635,7 @@ async function finishRun(run: RunRecord, responses: RunResponse[]): Promise<RunR
   const changed = new Map<string, LevelState>();
   const bySkill = new Map<string, RunResponse[]>();
   const keyOf = (r: RunResponse) =>
-    subSkillOfQuestion(sourceInRun(run.form, r.questionId), r.skillId);
+    creditOf(r.questionId, sourceInRun(run.form, r.questionId), r.skillId).subSkillId;
   for (const r of responses) bySkill.set(keyOf(r), [...(bySkill.get(keyOf(r)) ?? []), r]);
   const moves = new Map<string, { from: number; to: number }>();
   if (run.kind === "domain-quiz" || run.kind === "full-test" || run.kind === "diagnostic") {

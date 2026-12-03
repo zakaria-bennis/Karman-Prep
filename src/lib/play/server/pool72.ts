@@ -18,7 +18,7 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { BRIDGE } from "@/lib/portal/skill-bridge";
 import { SKILLS72, skill72, type Skill72 } from "@/lib/skills/ids72";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf, subSkillOfQuestion } from "@/lib/subskills/map";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -185,7 +185,9 @@ export async function pool72(
   const items: Item72[] = [];
   for (const item of bank.items) {
     // a variant is filed where its real question is (variant-family.ts), so its family stays whole
-    const skill = bridged72(sourceOf(item), item.skillId, skills);
+    // a variant bridges as its real question does: that question's catalog skill (map.ts creditOf)
+    const source = sourceOf(item);
+    const skill = bridged72(source, creditOf(item.id, source, item.skillId).skillId, skills);
     if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
   }
   return { items, snapshots: bank.snapshots };
@@ -215,7 +217,9 @@ export async function skills72Of(
   );
   for (const q of questions) {
     const source = sourceOf(q);
-    const skill = skill72(tags.get(source) ?? "") ?? bridged72(source, q.catalogSkillId);
+    const skill =
+      skill72(tags.get(source) ?? "") ??
+      bridged72(source, creditOf(q.questionId, source, q.catalogSkillId).skillId);
     if (skill) out.set(q.questionId, skill);
   }
   return out;

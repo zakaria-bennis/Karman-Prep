@@ -16,7 +16,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { clampLevel } from "@/components/portal/skill-levels";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
 import {
   QUESTION_ORIGIN,
   sourceOfAnswer,
@@ -67,8 +67,7 @@ export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> 
   }
   return rows
     .map((r) => ({
-      skillId: bySession.get(r.session_id) ?? "",
-      subSkillId: subSkillOfQuestion(sourceOfAnswer(r), bySession.get(r.session_id) ?? ""),
+      ...creditOf(r.question_id ?? "", sourceOfAnswer(r), bySession.get(r.session_id) ?? ""),
       sessionId: r.session_id,
       correct: r.is_correct,
       at: r.answered_at,
@@ -107,8 +106,7 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
     .limit(5000);
   if (error || !data) return [];
   return (data as unknown as RunAnswerRow[]).map((r) => ({
-    skillId: r.skill_id,
-    subSkillId: subSkillOfQuestion(sourceOfAnswer(r), r.skill_id),
+    ...creditOf(r.question_id ?? "", sourceOfAnswer(r), r.skill_id),
     sessionId: r.run_id,
     correct: r.is_correct,
     hint: r.used_hint,

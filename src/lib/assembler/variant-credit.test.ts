@@ -36,9 +36,9 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import map from "@/data/curriculum/sub-skill-map.json";
 import { fallbackSubSkill, getSubSkill } from "@/lib/subskills/taxonomy";
-import { inSubSkillMap, subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf, inSubSkillMap, subSkillOfQuestion } from "@/lib/subskills/map";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { skills72Of } from "@/lib/play/server/pool72";
+import { bridged72, skills72Of } from "@/lib/play/server/pool72";
 import { variantSourcesOf } from "./variant-family";
 import { QUESTION_ORIGIN, sourceInRun, sourceOfAnswer } from "./variant-source";
 
@@ -59,6 +59,46 @@ const variantRow = (real: string, extra: Record<string, unknown> = {}) => ({
     origin: "generated",
     checks: { source_id: real, variant_family: `vf:${real}`, ...extra },
   },
+});
+
+/** A catalog skill other than `skillId`, as a variant stored under its 72-skill's first bridge has. */
+const otherSkill = (skillId: string) =>
+  Object.keys(map.subSkills)
+    .map((sub) => getSubSkill(sub)?.skillId)
+    .find((id): id is string => !!id && id !== skillId)!;
+
+describe("a variant stored under another catalog skill than its real question", () => {
+  it("is credited at its real question's catalog skill and sub-skill, not its own catch-all", () => {
+    const real = filedReal();
+    const own = otherSkill(real.skillId);
+    // the old lookup: the map's sub-skill belongs to another skill, so it fell to the catch-all
+    expect(subSkillOfQuestion(real.id, own)).toBe(fallbackSubSkill(own));
+    expect(creditOf(VARIANT, real.id, own)).toEqual({
+      skillId: real.skillId,
+      subSkillId: real.sub,
+    });
+    // a real question keeps its own; a variant whose real question is not in the map keeps its own
+    expect(creditOf(real.id, real.id, real.skillId)).toEqual({
+      skillId: real.skillId,
+      subSkillId: real.sub,
+    });
+    expect(creditOf(VARIANT, "not-in-the-map", own)).toEqual({
+      skillId: own,
+      subSkillId: fallbackSubSkill(own),
+    });
+  });
+
+  it("its 72-skill result, with no tag, bridges as its real question does", async () => {
+    const real = filedReal();
+    const own = otherSkill(real.skillId);
+    m.tags = [];
+    const filed = await skills72Of([
+      { questionId: VARIANT, catalogSkillId: own, sourceId: real.id },
+      { questionId: real.id, catalogSkillId: real.skillId },
+    ]);
+    expect(filed.get(VARIANT)?.id).toBe(bridged72(real.id, real.skillId)?.id);
+    expect(filed.get(VARIANT)?.id).toBe(filed.get(real.id)?.id);
+  });
 });
 
 describe("a variant's answers count where its real question is filed", () => {

@@ -78,6 +78,16 @@ function filedReal() {
   }
   throw new Error("no filed question in the map");
 }
+/** A real question filed in a non-catch-all sub-skill of another catalog skill than the fixture's. */
+function filedElsewhere() {
+  for (const [sub, list] of Object.entries(map.subSkills as Record<string, string>)) {
+    const skillId = getSubSkill(sub)?.skillId;
+    if (!list || !skillId || skillId === catalogSkillId || fallbackSubSkill(skillId) === sub)
+      continue;
+    return { id: `${list.split(" ")[0]}-4000-8000-000000000000`, sub, skillId };
+  }
+  throw new Error("no filed question in the map");
+}
 const VARIANT = "ffffffff-0000-4000-8000-000000000001";
 const RUN = "00000000-0000-4000-8000-00000000aaaa";
 
@@ -97,7 +107,49 @@ beforeEach(() => {
   m.levels = [];
 });
 
+function quizRun(ids: string[], sources: Record<string, string>, snapshots: unknown[]) {
+  return {
+    id: RUN,
+    studentId: "dev_seed_invented",
+    kind: "domain-quiz",
+    runKey: "domain-quiz:invented",
+    scope: "algebra",
+    form: {
+      title: "Invented quiz",
+      grading: "instant",
+      sections: [
+        { key: "main", title: "Invented", subject: "math", seconds: null, questionIds: ids },
+      ],
+      sources,
+    },
+    snapshots,
+    sequence: ids,
+    startedAt: "2026-12-03T10:00:00Z",
+    completedAt: null,
+    result: null,
+  };
+}
+
 describe("grading and finishing a run file credit without a read", () => {
+  it("a variant stored under another catalog skill counts at its real question's skill", async () => {
+    const real = filedElsewhere();
+    // the variant's own snapshot is bound to the fixture's catalog skill, not its real question's
+    const snap = snapshotOf(VARIANT);
+    expect(snap.binding.catalogSkillId).not.toBe(real.skillId);
+    m.run = quizRun([VARIANT], { [VARIANT]: real.id }, [snap]);
+    await answerQuestion("dev_seed_invented", {
+      runId: RUN,
+      questionId: VARIANT,
+      answer: snap.answer.correctAnswer,
+      usedHint: false,
+      seconds: 20,
+    });
+    expect(m.dbCalls).toBe(0);
+    // the answer row and the level both sit where the real question's answer would
+    expect((m.saved[0] as { skillId: string }).skillId).toBe(real.skillId);
+    expect([...m.levels[0].keys()]).toEqual([real.sub]);
+  });
+
   it("a real question and a variant both count in the real question's sub-skill", async () => {
     const real = filedReal();
     const snapshots = [snapshotOf(real.id), snapshotOf(VARIANT)];

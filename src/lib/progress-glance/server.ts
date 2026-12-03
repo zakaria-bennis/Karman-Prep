@@ -1,5 +1,5 @@
 import "server-only";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
 import {
   QUESTION_ORIGIN,
   sourceOfAnswer,
@@ -151,8 +151,7 @@ async function addCatalogPractice(
       add(
         session.student_id,
         {
-          skillId: session.skill_id,
-          subSkillId: subSkillOfQuestion(sourceOfAnswer(r), session.skill_id),
+          ...creditOf(r.question_id ?? "", sourceOfAnswer(r), session.skill_id),
           correct: r.is_correct,
           at: r.answered_at,
         },
@@ -208,8 +207,7 @@ async function addQuizRuns(
       add(
         run.student_id,
         {
-          skillId: r.skill_id,
-          subSkillId: subSkillOfQuestion(sourceOfAnswer(r), r.skill_id),
+          ...creditOf(r.question_id, sourceOfAnswer(r), r.skill_id),
           correct: r.is_correct,
           at: r.answered_at,
         },

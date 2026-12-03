@@ -11,7 +11,7 @@ import { servableOnly } from "@/lib/generator/gate";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
 import {
   QUESTION_ORIGIN,
   sourceOfAnswer,
@@ -281,7 +281,9 @@ function drawSittings(
       if (!snap) continue;
       const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? "";
       const source = sourceOfAnswer(a);
-      const skill = tagOf.get(source) ?? skillOfSubSkill(subSkillOfQuestion(source, catalogSkill));
+      const skill =
+        tagOf.get(source) ??
+        skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId);
       if (!skill) continue;
       const sample = sampleOf(snap, a.student_answer);
       const mark = marks.get(a.question_id);
