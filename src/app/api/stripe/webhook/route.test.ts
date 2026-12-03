@@ -5,6 +5,9 @@ const m = vi.hoisted(() => ({
   rows: true,
   clientError: false,
   email: null as null | string,
+  // when set, `subscriptions` behaves like a small table keyed on the Stripe subscription id
+  store: null as null | Map<string, Record<string, unknown>>,
+  sentryMessage: vi.fn(),
   writes: vi.fn(),
   welcome: vi.fn(),
   grant: vi.fn(),
@@ -28,7 +31,7 @@ vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
   addBreadcrumb: vi.fn(),
   captureException: vi.fn(),
-  captureMessage: vi.fn(),
+  captureMessage: m.sentryMessage,
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { webhooks: { constructEventAsync: async () => m.event } },
@@ -56,26 +59,45 @@ vi.mock("@/lib/supabase/server", () => ({
     return {
       from: (table: string) => {
         let updating = false;
+        let key = "";
+        let change: Record<string, unknown> = {};
+        const store = table === "subscriptions" ? m.store : null;
         const query = {
-          upsert: (payload: unknown, options: unknown) => {
+          upsert: (payload: Record<string, unknown>, options: unknown) => {
             m.writes(table, "upsert", payload, options);
+            if (store) {
+              const id = String(payload.stripe_subscription_id);
+              store.set(id, { ...store.get(id), ...payload });
+            }
             return query;
           },
-          update: (payload: unknown) => {
+          update: (payload: Record<string, unknown>) => {
             m.writes(table, "update", payload);
             updating = true;
+            change = payload;
             return query;
           },
           select: () => query,
-          eq: () => query,
+          eq: (_column: string, value: string) => {
+            key = value;
+            return query;
+          },
           single: async () => ({
             data: m.rows ? { id: "persisted-fixture" } : null,
             error: m.error,
           }),
-          maybeSingle: async () =>
-            updating
-              ? { data: m.rows ? { id: "persisted-fixture" } : null, error: m.error }
-              : { data: m.email ? { email: m.email } : null, error: null },
+          maybeSingle: async () => {
+            if (store && updating) {
+              const row = store.get(key);
+              if (row) store.set(key, { ...row, ...change });
+              return { data: row ? { id: key } : null, error: m.error };
+            }
+            if (store) return { data: store.get(key) ?? null, error: null };
+            if (updating)
+              return { data: m.rows ? { id: "persisted-fixture" } : null, error: m.error };
+            if (table === "subscriptions") return { data: null, error: null };
+            return { data: m.email ? { email: m.email } : null, error: null };
+          },
         };
         return query;
       },
@@ -131,6 +153,7 @@ beforeEach(() => {
   m.rows = true;
   m.clientError = false;
   m.email = null;
+  m.store = null;
   m.grant.mockResolvedValue(undefined);
   setEvent(events[0]);
   vi.stubGlobal("fetch", () => {
@@ -191,7 +214,56 @@ describe("a subscription that ends", () => {
     expect((await POST(request())).status).toBe(200);
     const lines = warn.mock.calls.map((c) => c.join(" ")).filter((l) => l.includes("no saved row"));
     expect(lines).toEqual(["[webhook] subscription sub_fixture ended with no saved row"]);
+    expect(m.sentryMessage).toHaveBeenCalledWith(
+      "[webhook] subscription sub_fixture ended with no saved row",
+      "warning"
+    );
+    // saved as canceled, so a late created event cannot start it again
+    expect(m.writes).toHaveBeenCalledWith(
+      "subscriptions",
+      "upsert",
+      expect.objectContaining({ stripe_subscription_id: "sub_fixture", status: "canceled" }),
+      { onConflict: "stripe_subscription_id" }
+    );
     warn.mockRestore();
+  });
+
+  it("a schedule or a known plan sends Sentry nothing", async () => {
+    setEvent("customer.subscription.deleted");
+    await POST(request());
+    expect(m.sentryMessage).not.toHaveBeenCalled();
+  });
+
+  it("deleted, then a late created: no live row, and no welcome", async () => {
+    m.store = new Map();
+    setEvent("customer.subscription.deleted");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await POST(request())).status).toBe(200);
+    setEvent("customer.subscription.created");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.store.get("sub_fixture")?.status).toBe("canceled");
+    expect(m.welcome).not.toHaveBeenCalled();
+  });
+
+  it("an updated event after the cancel does not bring the plan back", async () => {
+    m.store = new Map();
+    setEvent("customer.subscription.created");
+    await POST(request());
+    expect(m.store.get("sub_fixture")?.status).toBe("active");
+    setEvent("customer.subscription.deleted");
+    await POST(request());
+    setEvent("customer.subscription.updated", { ...subscription(), status: "past_due" });
+    expect((await POST(request())).status).toBe(200);
+    expect(m.store.get("sub_fixture")?.status).toBe("canceled");
+  });
+
+  it("created then updated still save as before", async () => {
+    m.store = new Map();
+    setEvent("customer.subscription.created");
+    await POST(request());
+    setEvent("customer.subscription.updated", { ...subscription(), status: "past_due" });
+    await POST(request());
+    expect(m.store.get("sub_fixture")?.status).toBe("past_due");
   });
 
   it("a read error still asks Stripe to retry", async () => {

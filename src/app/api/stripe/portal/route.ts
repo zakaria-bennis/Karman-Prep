@@ -12,6 +12,8 @@ import { portalConfiguration } from "@/lib/billing-portal/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripePortalBodySchema } from "../schemas";
 
+const LIVE = new Set(["active", "trialing", "past_due"]);
+
 export async function POST(req: Request) {
   try {
     const { userId } = await auth();
@@ -26,8 +28,8 @@ export async function POST(req: Request) {
     const action = parsed.success ? (parsed.data.action ?? null) : null;
 
     const supabase = createAdminClient();
-    // A student can hold more than one row (an old canceled plan and a new one): the newest that
-    // is not canceled, else the newest.
+    // A student can hold more than one row (an old canceled plan and a new one): the newest live
+    // one (active, trialing or past due), else the newest. Unpaid or expired rows are not live.
     const { data: rows, error: lookupError } = await supabase
       .from("subscriptions")
       .select("stripe_customer_id, stripe_subscription_id, status, created_at")
@@ -35,7 +37,7 @@ export async function POST(req: Request) {
       .order("created_at", { ascending: false })
       .limit(20);
     if (lookupError) throw lookupError;
-    const sub = (rows ?? []).find((r) => r.status !== "canceled") ?? rows?.[0] ?? null;
+    const sub = (rows ?? []).find((r) => LIVE.has(r.status)) ?? rows?.[0] ?? null;
 
     if (!sub?.stripe_customer_id) {
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });
