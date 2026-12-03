@@ -49,6 +49,8 @@ export async function openHoursPayment(args: { clerkId: string; email: string; h
       // the whole payment, Stripe would take away the ways to pay that cannot be kept (pay later)
       payment_method_options: { card: { setup_future_usage: "on_session" } },
       description: "Private tutoring hours",
+      // Stripe's receipt goes to the buyer in live mode, whatever the Dashboard's receipt setting
+      receipt_email: args.email,
       metadata: { kind: HOURS_KIND, userId: args.clerkId, hours: String(hours) },
     }),
     savedCard(customer.id),

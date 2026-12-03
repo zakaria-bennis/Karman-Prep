@@ -57,7 +57,9 @@ export async function isPayer(
 
 let cachedConfiguration: string | null = null;
 
-async function portalConfiguration(): Promise<string> {
+/** The portal configuration every portal link uses (made once if the account has none). Without
+ *  one, a live account with no default configuration refuses the link. */
+export async function portalConfiguration(): Promise<string> {
   if (cachedConfiguration) return cachedConfiguration;
   const existing = await stripe.billingPortal.configurations.list({ active: true, limit: 1 });
   if (existing.data[0]) {

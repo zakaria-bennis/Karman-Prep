@@ -8,6 +8,7 @@ const valid = {
   NEXT_PUBLIC_SUPABASE_URL: "https://synthetic.supabase.co",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: anonKey(),
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_synthetic",
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_synthetic",
   NEXT_PUBLIC_KARMAN_LAUNCHED: "true",
 };
 
@@ -29,6 +30,14 @@ describe("production release build inputs", () => {
     expect(checkReleaseEnvironment({ ...valid, NEXT_PUBLIC_KARMAN_LAUNCHED: "false" })).not.toEqual(
       []
     );
+  });
+  it("rejects a Stripe secret key in the publishable slot without echoing it", () => {
+    const errors = checkReleaseEnvironment({
+      ...valid,
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "sk_live_private",
+    });
+    expect(errors).toContain("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY must be a Stripe publishable key");
+    expect(JSON.stringify(errors)).not.toContain("sk_live_private");
   });
   it("accepts Supabase's publishable key format, which carries no project reference", () => {
     const publishable = "sb_publishable_" + "a".repeat(31);
