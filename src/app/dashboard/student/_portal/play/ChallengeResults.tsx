@@ -97,15 +97,23 @@ export function ChallengeResults({
   results,
   onLeave,
   onReview,
+  paused,
 }: {
   results: ChallengeResultView[];
   onLeave(): void;
   onReview?: () => void;
+  /** Review is open over the ending: its Escape (a tool, a menu, Review itself) is not ours. */
+  paused?: boolean;
 }) {
   const leave = useRef(onLeave);
   leave.current = onLeave;
+  const held = useRef(paused);
+  held.current = paused;
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && leave.current();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || held.current) return;
+      leave.current();
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);

@@ -11,10 +11,20 @@ function sharedCache(): Cache | null {
   return store?.default ?? null;
 }
 
-/** The copy's address: a made-up path on the site's own host, which the cache needs. */
-function sharedKey(name: string): string {
+/** Where the copies live on the site's own host. A visitor asking for it is answered 404 before
+ *  anything else runs, by the Worker (scripts/build/patch-cf-worker.mjs) and by the middleware, since a
+ *  copy may hold an answer key. */
+export const SHARED_CACHE_PATH = "/__kp-cache";
+
+export const isSharedCachePath = (pathname: string) =>
+  pathname === SHARED_CACHE_PATH || pathname.startsWith(`${SHARED_CACHE_PATH}/`);
+
+/** The copy's address: a made-up path on the site's own host, which the cache needs, with this build's
+ *  stamp in it (next.config.mjs), so a new deploy never reads a copy the last one wrote. */
+export function sharedKey(name: string): string {
   const origin = process.env.NEXT_PUBLIC_APP_URL || "https://karmanprep.com";
-  return `${origin.replace(/\/+$/, "")}/__kp-cache/${encodeURIComponent(name)}`;
+  const build = process.env.KP_BUILD_ID || "dev";
+  return `${origin.replace(/\/+$/, "")}${SHARED_CACHE_PATH}/${encodeURIComponent(build)}/${encodeURIComponent(name)}`;
 }
 
 /** The kept copy, or null when there is none (or it could not be read). */

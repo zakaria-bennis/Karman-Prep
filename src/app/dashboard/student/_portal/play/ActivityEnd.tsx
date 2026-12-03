@@ -160,6 +160,7 @@ export function ActivityEnd({
   intro,
   onGone,
   noWorld,
+  paused,
 }: {
   view: EndView;
   /** Keep the host's picture behind (the challenge's city) instead of the landscape. */
@@ -168,6 +169,8 @@ export function ActivityEnd({
   /** Carry the last question (the player's quiz screen) into this ending. */
   intro?: { kind: IntroKind; card: HTMLElement | null };
   onGone?: () => void;
+  /** Something sits over the ending (the challenge's Review): its keys are not the ending's. */
+  paused?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const ringSvg = useRef<SVGSVGElement>(null);
@@ -375,6 +378,7 @@ export function ActivityEnd({
               results={view.results ?? []}
               onLeave={actions.done}
               onReview={actions.review}
+              paused={paused}
             />
           ) : view.activity === "trial" && view.trial ? (
             <div className={o.bars} aria-label="Seconds a question">

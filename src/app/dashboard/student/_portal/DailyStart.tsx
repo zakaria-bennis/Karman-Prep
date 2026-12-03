@@ -11,6 +11,7 @@
 // Never skipped, and nothing starts until Start is pressed. A signed-in student's ten are today's
 // real ones (the same all day), and Start plays them over the page (play/PlayLayer.tsx); the design
 // page shows ten stand-in skills.
+import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
@@ -121,19 +122,20 @@ export function DailyStart({
   const ref = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLButtonElement>(null);
   const [mix, setMix] = useState<typeof MIX | null>(real ? null : MIX);
+  const { userId } = useAuth();
   const { layer, play } = usePlay(undefined, (finished) => finished && onFinished?.());
   useEffect(() => {
     if (!real) return;
     let live = true;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     // read once: Start plays this same answer (play/dailyMix.ts)
-    dailyMix(timeZone)
+    dailyMix(timeZone, userId)
       .then((r) => live && setMix(r.ok ? grouped(r.value.picks) : []))
       .catch(() => live && setMix([]));
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, userId]);
   // the time is read in the browser only, so the scene the server drew never disagrees with it
   const [now, setNow] = useState<Date | null>(null);
   const [cheer, setCheer] = useState(0);

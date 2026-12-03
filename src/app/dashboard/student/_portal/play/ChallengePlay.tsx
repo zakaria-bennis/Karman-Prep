@@ -99,19 +99,33 @@ export function ChallengePlay({
           setBusy(false);
         }
       }}
-      onFinish={() =>
+      onFinish={() => {
+        // today's answers from an earlier visit too, so the ending shows each question in the
+        // letters the student saw (the seed is theirs for good) and Review holds both
+        const all = { ...earlier(today), ...reviews };
+        const every = today.questions.map((q) => q.question);
         onFinished({
           answers: playing.map((p) => ({
             ok: !!reviews[p.question.id]?.isCorrect,
             skill: p.subject === "math" ? "Math" : "Reading and Writing",
           })),
           done,
-          results: done ? challengeResultViews(done.results, questions, reviews, today.seed) : [],
-          reviews,
-        })
-      }
+          results: done ? challengeResultViews(done.results, every, all, today.seed) : [],
+          reviews: all,
+        });
+      }}
     />
   );
+}
+
+/** Today's answers from an earlier visit, by question. */
+function earlier(today: ChallengeToday): Record<string, StudentQuizReview> {
+  const out: Record<string, StudentQuizReview> = {};
+  for (const q of today.questions) {
+    const r = today.answered[q.subject];
+    if (r) out[q.question.id] = r;
+  }
+  return out;
 }
 
 /** The ending's Review (founder, 2026-11-24: "review = look only"): both questions as they were

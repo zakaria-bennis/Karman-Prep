@@ -162,9 +162,12 @@
 /* when the scene behind is daytime (the landscape says "dawn", "day" or "sunset" in data-light), the words
    are dark, in either look, with a pale halo strong enough for the dark hills under them (founder,
    2026-12-02, from the UX audit; dark words alone read 3.9:1 over the hills at dawn, 4.3:1 with a
-   lighter halo) */
+   lighter halo). In the dark look only a sky the landscape has named bright counts: before it loads, or
+   where it cannot draw, there is no name and the night's ivory words above stay */
 .ks.lit:not([data-mode="dark"]) .ob-moment .ob-say,
-.ks.lit[data-mode="dark"]:not([data-light="night"]) .ob-moment .ob-say {
+.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"], [data-light="sunset"])
+  .ob-moment
+  .ob-say {
   color: rgb(29 26 34);
   text-shadow:
     0 0 2px rgb(255 250 240 / 0.95),

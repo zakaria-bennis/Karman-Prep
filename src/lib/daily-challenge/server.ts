@@ -31,11 +31,13 @@ type DailyPick = { question: QuizQuestionWithChoices; skillId: string };
 
 /** The day's pick is the same for every student, and finding it reads a whole skill's pool: 6 to 8
  *  seconds on the walk of 2026-12-01, once to open the challenge and once more for each answer. It is
- *  kept for ten minutes, so a question taken down during the day leaves within ten minutes: in this
- *  server's memory and (speed pass, 2026-12-03) in the Worker's shared cache, so a fresh server finds
- *  it at once too (an 8.7 second wait to open the challenge was measured on the live site that day). */
-const PICK_KEPT_MS = 10 * 60_000;
-const picks = keepFor<DailyPick>(PICK_KEPT_MS);
+ *  kept in this server's memory and (speed pass, 2026-12-03) in the Worker's shared cache, so a fresh
+ *  server finds it at once too (an 8.7 second wait to open the challenge was measured on the live site
+ *  that day). A question taken down during the day leaves within ten minutes: the shared copy lives
+ *  five, and a server that takes one near its end keeps it five more. */
+const PICK_SHARED_MS = 5 * 60_000;
+const PICK_MEMORY_MS = 5 * 60_000;
+const picks = keepFor<DailyPick>(PICK_MEMORY_MS);
 
 const loadDailyQuestion = (subject: DailySubject, day: string): Promise<DailyPick | null> =>
   picks.get(`${subject}:${day}`, async () => {
@@ -43,7 +45,7 @@ const loadDailyQuestion = (subject: DailySubject, day: string): Promise<DailyPic
     const shared = await readShared<DailyPick>(name);
     if (shared?.question?.id && shared.skillId) return shared;
     const found = await findDailyQuestion(subject, day);
-    if (found) await writeShared(name, found, PICK_KEPT_MS / 1000);
+    if (found) await writeShared(name, found, PICK_SHARED_MS / 1000);
     return found;
   });
 

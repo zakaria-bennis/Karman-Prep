@@ -9,6 +9,7 @@
 //            the server banked the coins when the run finished
 // Done closes it and asks the portal to read the student again, so levels and coins are current.
 // With less motion asked for, nothing animates.
+import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import {
@@ -67,7 +68,10 @@ const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 type Failed = { error: string; limit?: boolean; done?: boolean };
 
-async function open(request: PlayRequest): Promise<Opened | Failed> {
+async function open(
+  request: PlayRequest,
+  who: string | null | undefined
+): Promise<Opened | Failed> {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
   const run = async (
     start: Promise<
@@ -90,7 +94,7 @@ async function open(request: PlayRequest): Promise<Opened | Failed> {
       return run(actionStartSkillSet({ skillId: request.skillId }), true);
     case "daily":
       // the start page's read of today's ten, when it made one (dailyMix.ts)
-      return run(takeDailyMix(timeZone()));
+      return run(takeDailyMix(timeZone(), who));
     case "endless":
       return run(actionStartEndless({ scope: request.scope }));
     case "review":
@@ -184,6 +188,9 @@ export function PlayLayer({
 }) {
   const router = useRouter();
   const portal = usePortalData();
+  // whose Daily 10 read Start may take (play/dailyMix.ts); read when the activity opens
+  const who = useRef<string | null | undefined>(null);
+  who.current = useAuth().userId;
   // the activity now: the one asked for, then perhaps a review of its mistakes or another set
   const [request, setRequest] = useState<PlayRequest>(asked);
   const wallet = portal?.rewards?.coins ?? 0;
@@ -228,7 +235,7 @@ export function PlayLayer({
     setPhase({ at: "opening" });
     speedStart("quiz_start");
     speedStart("quiz_fetch");
-    open(request)
+    open(request, who.current)
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
@@ -326,10 +333,11 @@ export function PlayLayer({
         onExit={close}
         onError={error}
         onFinished={({ answers, done, results, reviews }) => {
-          // Review on the challenge's ending looks over both questions, right or not
+          // Review on the challenge's ending looks over both questions, right or not, including
+          // one answered on an earlier visit today
           setGraded({
             questions: opened.today.questions
-              .filter((q) => opened.today.open.includes(q.subject))
+              .filter((q) => reviews[q.question.id])
               .map((q) => q.question),
             reviews,
             seed: opened.today.seed,
@@ -439,6 +447,7 @@ export function PlayLayer({
           noWorld={request.kind === "challenge" && request.noWorld}
           intro={phase.at === "ending" ? { kind: "singularity", card } : undefined}
           onGone={() => setPhase({ at: "ended", end })}
+          paused={looking}
           actions={endActions(request, {
             ...actions,
             done: close,
