@@ -16,7 +16,7 @@ import { stripe } from "@/lib/integrations/stripe/client";
 import { scheduleCohortInstallments } from "@/lib/integrations/stripe/installment-schedule";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
-import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
+import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
 import { recordPurchaseGrant } from "@/lib/plans";
@@ -37,6 +37,7 @@ import {
   onSchoolSubscription,
 } from "@/lib/billing/stripe-events";
 import Stripe from "stripe";
+import * as Sentry from "@sentry/nextjs";
 
 /** Verifies the Stripe signature and returns the parsed event */
 async function parseWebhookEvent(req: Request): Promise<Stripe.Event> {
@@ -75,6 +76,22 @@ export const POST = withWebhookInstrumentation(
           const parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
           if (!parsed) break;
+
+          // Canceled is final in Stripe: a late or retried created/updated never brings an ended
+          // plan back. One read of the saved row's status (the deleted case below saves one even
+          // when the plan had none), skipped when the event itself says canceled.
+          if (sub.status !== "canceled") {
+            const { data: stored, error: readError } = await supabase
+              .from("subscriptions")
+              .select("status")
+              .eq("stripe_subscription_id", sub.id)
+              .maybeSingle();
+            if (readError) throw readError;
+            if (stored?.status === "canceled") {
+              console.log(`[webhook] ${event.type} for ended subscription ${sub.id} ignored`);
+              break;
+            }
+          }
 
           // Upsert on both events: Stripe may deliver `updated` before `created`.
           const { data: saved, error: saveError } = await supabase
@@ -120,14 +137,33 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
           if (await onSchoolSubscription(sub)) break;
+          // No row is not an error: a Cohort installment schedule or an unclaimed guest plan never
+          // has one, and a 500 would make Stripe retry for days. Any other miss is logged once.
           const { data: saved, error: saveError } = await supabase
             .from("subscriptions")
             .update({ status: "canceled", canceled_at: new Date().toISOString() })
             .eq("stripe_subscription_id", sub.id)
             .select("id")
-            .single();
+            .maybeSingle();
           if (saveError) throw saveError;
-          if (!saved) throw new Error("Subscription was not persisted");
+          if (saved || hasNoRowByDesign(sub)) break;
+          // Its created event never landed, or has not landed yet: save the plan as canceled so a
+          // late one cannot start it again (the guard above), and tell Sentry, by Stripe id only.
+          const ended = subscriptionRow({ ...sub, status: "canceled" });
+          if (ended) {
+            // dated when Stripe started it, so it never reads as the newest plan
+            const createdAt = new Date(sub.created * 1000).toISOString();
+            const { error: endError } = await supabase
+              .from("subscriptions")
+              .upsert(
+                { ...ended.row, created_at: createdAt },
+                { onConflict: "stripe_subscription_id" }
+              );
+            if (endError) throw endError;
+          }
+          const note = `[webhook] subscription ${sub.id} ended with no saved row`;
+          console.warn(note);
+          Sentry.captureMessage(note, "warning");
           break;
         }
 

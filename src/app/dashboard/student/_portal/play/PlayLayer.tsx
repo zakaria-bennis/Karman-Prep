@@ -371,14 +371,13 @@ export function PlayLayer({
         topic={opened.title}
         seed={opened.seed}
         onExit={close}
-        onFinished={async (right) => {
+        onFinished={async (right, answers) => {
           const end = localEnd(request, right, wallet);
           if (request.kind === "strategy") {
-            const r = await actionFinishStrategy({
-              skillId: request.skillId,
-              right: right.filter(Boolean).length,
-              total: Math.max(1, Math.min(5, right.length)),
-            }).catch(() => null);
+            // the server grades the answers against the lesson's own quiz (play-actions.ts)
+            const r = await actionFinishStrategy({ skillId: request.skillId, answers }).catch(
+              () => null
+            );
             if (r?.ok)
               Object.assign(end, {
                 coins: r.value.coins,

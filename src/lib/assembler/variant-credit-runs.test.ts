@@ -23,6 +23,7 @@ vi.mock("./run-store", () => ({
   getOwnedRun: async () => m.run,
   loadResponses: async () => [...m.saved],
   insertResponses: async (_id: string, rows: unknown[]) => void m.saved.push(...rows),
+  insertResponsesReturning: async (_id: string, rows: unknown[]) => (m.saved.push(...rows), rows),
   updateRun: async () => undefined,
   tokensForRun: async () => 0,
   answeredInRuns: async () => new Map(),

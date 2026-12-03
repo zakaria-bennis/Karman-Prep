@@ -116,6 +116,20 @@ describe("the plan payment page", () => {
     });
   });
 
+  it("the one-tap checkout sends the buyer's Stripe receipt, as the card checkout does", async () => {
+    await planPayment("user_1", ID, APP);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      receiptEmail: "pat@example.com",
+    });
+    // a customer with no email: no receipt address, and the checkout still opens
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      session({ customer: { id: "cus_1", email: null, phone: null } })
+    );
+    vi.mocked(client.createPlanPaySession).mockClear();
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "open" });
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("receiptEmail");
+  });
+
   it("is closed to anyone else, to a made-up id and to the tutor plan", async () => {
     expect(await planPayment("user_2", ID, APP)).toBeNull();
     expect(await planPayment("user_1", "not-a-checkout", APP)).toBeNull();

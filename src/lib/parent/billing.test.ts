@@ -43,6 +43,22 @@ const PAT = { clerkId: "pat", email: "pat@karman.local" };
 const SAM = { clerkId: "sam", email: "sam@karman.local" };
 
 describe("billingSource", () => {
+  it("a canceled row newer than an active one: the active one's status and customer", async () => {
+    const { client } = db({
+      subscriptions: [
+        { status: "canceled", stripe_customer_id: "cus_old" },
+        { status: "active", stripe_customer_id: "cus_live" },
+      ],
+    });
+    const payerOf = vi.fn(async () => true);
+    expect(await billingSource(client, "kid", PAT, payerOf)).toEqual({
+      status: "active",
+      customerId: "cus_live",
+      placeholder: false,
+      payer: true,
+    });
+  });
+
   it("asks Stripe who paid for a subscription, and never looks for a seat", async () => {
     const { client, asked } = db({
       subscriptions: [

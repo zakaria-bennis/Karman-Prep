@@ -10,6 +10,7 @@ import { auth } from "@clerk/nextjs/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalConfiguration } from "@/lib/billing-portal/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
+import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { stripePortalBodySchema } from "../schemas";
 
 export async function POST(req: Request) {
@@ -26,12 +27,16 @@ export async function POST(req: Request) {
     const action = parsed.success ? (parsed.data.action ?? null) : null;
 
     const supabase = createAdminClient();
-    const { data: sub, error: lookupError } = await supabase
+    // A student can hold more than one row (an old canceled plan and a new one): the newest live
+    // one (active, trialing or past due), else the newest. Unpaid or expired rows are not live.
+    const { data: rows, error: lookupError } = await supabase
       .from("subscriptions")
-      .select("stripe_customer_id, stripe_subscription_id, status")
+      .select("stripe_customer_id, stripe_subscription_id, status, created_at")
       .eq("user_id", userId)
-      .maybeSingle();
+      .order("created_at", { ascending: false })
+      .limit(20);
     if (lookupError) throw lookupError;
+    const sub = pickSubscription(rows);
 
     if (!sub?.stripe_customer_id) {
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });

@@ -8,11 +8,14 @@
 //           of what the run draws from; and their best run in a card of its own.
 //   Right   the rules, a fact each: three misses end the run, and where the questions come from;
 //           then one green Start.
+// On a phone (narrower than 640px) the river is not drawn at all (founder, 2026-12-03: "the entire
+// image for endless mode does not need to be displayed on mobile"): a short header says what the run
+// is, how it ends and the best run so far, and the rules and Start follow at once.
 // Never skipped; nothing starts until Start. A signed-in student's best run is their own, and Start
 // plays the run over the page (play/PlayLayer.tsx); the design page shows stand-ins and plays
 // eight made-up questions.
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RIVER_LANDS } from "@/lib/flight/world";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionEndlessBest } from "@/app/learn/play-actions";
@@ -49,6 +52,21 @@ const FROM = {
   domain: () => "Your weakest skills most",
   section: (name: string) => `All of ${name}`,
 } as const;
+
+/** A phone's width: below it the start page drops the river for a short header. */
+const PHONE = "(max-width: 639px)";
+function subscribePhone(change: () => void) {
+  if (typeof matchMedia !== "function") return () => undefined;
+  const media = matchMedia(PHONE);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
+const onPhone = () => typeof matchMedia === "function" && matchMedia(PHONE).matches;
+/** True on a phone, false on anything wider, null until the browser has said (the server's render):
+ *  the river is drawn only once it is known not to be a phone, so a phone never loads it. */
+function usePhone(): boolean | null {
+  return useSyncExternalStore(subscribePhone, onPhone, () => null);
+}
 
 /** Where down the river this run's picture starts: each skill, domain or section has its own stretch. */
 function riverFrom(name: string) {
@@ -130,36 +148,28 @@ function EndlessPage({ run }: { run: EndlessRun }) {
     { icon: <Lives />, words: "3 misses end the run" },
     { icon: <Icon name="go" size={28} />, words: FROM[run.kind](run.name) },
   ];
+  const phone = usePhone();
+  const bestRun = best && best.run > 0 ? `${best.run} in a row` : "No run yet";
   return (
     <div ref={ref} className={`${lib.library} ${styles.page}`}>
-      <div className={styles.left}>
-        <section className={`${lib.glass} ${styles.today}`} data-rise>
-          <div className={styles.window}>
-            <WorldWindow from={riverFrom(run.name)} lands={RIVER_LANDS} river />
-          </div>
-          <div className={styles.hello}>
-            <h2>{run.name}</h2>
-            <p>{KIND[run.kind]} endless</p>
-          </div>
-        </section>
-
-        {/* the best run, in a card of its own */}
-        <section className={`${lib.glass} ${styles.streak}`} data-rise>
-          <span className={`${styles.flame} ${own.medal}`} aria-hidden="true">
-            <Icon name="endless" size={34} />
-          </span>
-          <p>
-            <b>{best && best.run > 0 ? `${best.run} in a row` : "No run yet"}</b>
-            <small>Your best run</small>
+      {phone ? (
+        <section className={`${lib.glass} ${own.head}`} data-rise>
+          <p className={own.kind}>{KIND[run.kind]} endless</p>
+          <h2>{run.name}</h2>
+          <p className={own.what}>Answer one question after another until your third miss.</p>
+          <p className={own.bestLine}>
+            <span className={own.bestIcon} aria-hidden="true">
+              <Icon name="endless" size={18} />
+            </span>
+            <span>
+              Your best run: <b>{bestRun}</b>
+              {best?.when && best.run > 0 ? ` (${best.when})` : null}
+            </span>
           </p>
-          {best?.when && best.run > 0 && (
-            <p className={styles.best}>
-              <small>Set on</small>
-              <b>{best.when}</b>
-            </p>
-          )}
         </section>
-      </div>
+      ) : (
+        <Wide run={run} best={best} bestRun={bestRun} draw={phone === false} />
+      )}
 
       <section className={`${lib.glass} ${styles.mix}`} data-rise>
         <h2>Rules</h2>
@@ -178,5 +188,52 @@ function EndlessPage({ run }: { run: EndlessRun }) {
       </section>
       {layer}
     </div>
+  );
+}
+
+/** The left column on a tablet or a computer: the river, the name, and the best run's card. */
+function Wide({
+  run,
+  best,
+  bestRun,
+  draw,
+}: {
+  run: EndlessRun;
+  best: { run: number; when: string | null } | null;
+  bestRun: string;
+  /** Known not to be a phone: draw the river. */
+  draw: boolean;
+}) {
+  return (
+    <>
+      <div className={styles.left}>
+        <section className={`${lib.glass} ${styles.today}`} data-rise>
+          <div className={styles.window}>
+            {draw && <WorldWindow from={riverFrom(run.name)} lands={RIVER_LANDS} river />}
+          </div>
+          <div className={styles.hello}>
+            <h2>{run.name}</h2>
+            <p>{KIND[run.kind]} endless</p>
+          </div>
+        </section>
+
+        {/* the best run, in a card of its own */}
+        <section className={`${lib.glass} ${styles.streak}`} data-rise>
+          <span className={`${styles.flame} ${own.medal}`} aria-hidden="true">
+            <Icon name="endless" size={34} />
+          </span>
+          <p>
+            <b>{bestRun}</b>
+            <small>Your best run</small>
+          </p>
+          {best?.when && best.run > 0 && (
+            <p className={styles.best}>
+              <small>Set on</small>
+              <b>{best.when}</b>
+            </p>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

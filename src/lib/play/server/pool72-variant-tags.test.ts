@@ -37,9 +37,8 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
-vi.mock("@/lib/assembler/bank", () => ({
-  loadAdmittedBank: async (_s: string[], _m: number, _p: boolean, only: Map<string, string[]>) => {
-    const ids = [...only.values()].flat();
+const bank = vi.hoisted(() => ({
+  load: (ids: string[]) => {
     const items = ids.map((id) => ({
       id,
       skillId: "ma-skill-x",
@@ -50,6 +49,12 @@ vi.mock("@/lib/assembler/bank", () => ({
     }));
     return { items, snapshots: new Map(items.map((i) => [i.id, {}])) };
   },
+}));
+vi.mock("@/lib/assembler/bank", () => ({
+  loadAdmittedBank: async (_s: string[], _m: number, _p: boolean, only: Map<string, string[]>) =>
+    bank.load([...only.values()].flat()),
+  // the sampled questions, each under the catalog skill its tag names
+  loadAdmittedByIds: async (ids: string[]) => bank.load(ids),
 }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";

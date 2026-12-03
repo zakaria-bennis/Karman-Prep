@@ -23,8 +23,8 @@ export async function recordChallengeAnswer(input: {
   correct: boolean;
   /** Time worked on the question, from the quiz's record; absent from older callers. */
   activeMs?: number;
-}): Promise<void> {
-  const { error } = await db()
+}): Promise<boolean> {
+  const { data, error } = await db()
     .from("daily_challenge_answers")
     .upsert(
       {
@@ -37,8 +37,11 @@ export async function recordChallengeAnswer(input: {
         ...(input.activeMs === undefined ? {} : { active_ms: input.activeMs }),
       },
       { onConflict: "day,subject,student_id", ignoreDuplicates: true }
-    );
+    )
+    .select("day");
   if (error) console.error("[daily challenge] answer could not be kept", error.message);
+  // true only for the call that wrote the day's answer: a repeat (ignored) or a failure is false
+  return !error && !!data?.length;
 }
 
 /** How every student did on today's question. Never throws: the review shows without it. */
