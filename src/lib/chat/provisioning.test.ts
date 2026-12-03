@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => ({
         eq: (_: string, id: string) => ({
           maybeSingle: async () => ({
-            data: { id, name: `Class ${id}`, tier: "group" },
+            data: { id, name: `Class ${id}`, tier: "small_group" },
             error: null,
           }),
         }),

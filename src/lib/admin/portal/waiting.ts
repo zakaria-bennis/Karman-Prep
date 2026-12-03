@@ -6,6 +6,7 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { adb, count, rows } from "./db";
+import { seatsToPlace } from "./to-place";
 import type { AdminPlace } from "@/app/admin/_portal/nav";
 
 export interface Waiting {
@@ -23,7 +24,7 @@ export interface Waiting {
   schoolRequests: number | null;
   /** Private call requests and cohort applications from the last 14 days. */
   newLeads: number | null;
-  /** Paid seat reservations not yet placed in a class. */
+  /** Cohort students waiting for a class (classes.ts seatsToPlace). */
   toPlace: number | null;
   /** Emails that gave up and webhooks that failed. */
   broken: number | null;
@@ -114,9 +115,8 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .or("source.eq.private,source.like.cohort-%")
         .gte("updated_at", since14)
     ),
-    count(
-      db.from("seat_reservations").select("*", { count: "exact", head: true }).eq("status", "paid")
-    ),
+    // the same list Classes shows under "To place": paid seats and Cohort plans with no class
+    seatsToPlace().then((r) => (r ? r.length : null)),
     count(
       db
         .from("failed_emails")

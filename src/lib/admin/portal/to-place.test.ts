@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/** Classes, "To place": every Cohort student waiting for the founder to place them. */
+const m = vi.hoisted(() => ({
+  tables: {} as Record<string, Record<string, unknown>[]>,
+  failing: null as string | null,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/progress-glance/server", () => ({ loadScoreHistory: vi.fn() }));
+
+function table(name: string) {
+  const where: ((r: Record<string, unknown>) => boolean)[] = [];
+  const rowsOf = () => (m.tables[name] ?? []).filter((r) => where.every((w) => w(r)));
+  const q = {
+    select: () => q,
+    order: () => q,
+    eq: (c: string, v: unknown) => (where.push((r) => r[c] === v), q),
+    in: (c: string, vs: unknown[]) => (where.push((r) => vs.includes(r[c])), q),
+    is: (c: string, v: unknown) => (where.push((r) => (r[c] ?? null) === v), q),
+    then: (done: (v: unknown) => unknown) =>
+      done(
+        m.failing === name
+          ? { data: null, error: { message: "Synthetic read failure" } }
+          : { data: rowsOf(), error: null }
+      ),
+  };
+  return q;
+}
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
+
+import { seatsToPlace } from "./to-place";
+
+const NOW = new Date("2026-12-02T12:00:00Z");
+const user = (n: number, sat: string | null = "2027-03-13", email: string | null = null) => ({
+  id: `uuid-${n}`,
+  clerk_id: `user_${n}`,
+  first_name: `Student${n}`,
+  last_name: "Test",
+  email,
+  sat_test_date: sat,
+});
+const grant = (n: number, over: Record<string, unknown> = {}) => ({
+  id: `g${n}`,
+  user_id: `user_${n}`,
+  plan_id: "cohort",
+  source: "purchase",
+  created_at: "2026-12-01T00:00:00Z",
+  starts_at: "2026-12-01T00:00:00Z",
+  expires_at: null,
+  revoked_at: null,
+  ...over,
+});
+const seat = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  status: "paid",
+  student_first_name: "Seat",
+  parent_name: "A parent",
+  parent_email: "parent@example.test",
+  start_score: 1150,
+  paid_at: "2026-12-01T00:00:00Z",
+  clerk_user_id: null,
+  payment_option: "full",
+  ...over,
+});
+const running = { status: "active", sat_date: "2027-03-13", ended_at: null, archived_at: null };
+
+beforeEach(() => {
+  m.failing = null;
+  m.tables = { seat_reservations: [], plan_grants: [], users: [], cohort_members: [] };
+});
+
+describe("To place", () => {
+  it("lists a Cohort plan with no reservation and no class: a signed-in checkout or an admin grant", async () => {
+    m.tables.plan_grants = [grant(1), grant(2, { source: "admin" })];
+    m.tables.users = [user(1), user(2)];
+    const list = await seatsToPlace(NOW);
+    expect(list?.map((s) => s.id)).toEqual(["grant:g1", "grant:g2"]);
+    expect(list?.[0]).toMatchObject({ userId: "uuid-1", paidAt: "2026-12-01T00:00:00Z" });
+    expect(list?.[1]).toMatchObject({ userId: "uuid-2", paidAt: null });
+  });
+
+  it("MEDIUM 1: counts grants as the plan check does: the SAT cutoff for purchases only, and start and expiry", async () => {
+    m.tables.plan_grants = [
+      grant(1, { source: "admin" }), // a past SAT date does not end an admin grant
+      grant(2), // a purchase past its SAT date has ended
+      grant(3, { source: "admin", expires_at: "2026-11-30T00:00:00Z" }), // expired
+      grant(4, { source: "admin", starts_at: "2026-12-10T00:00:00Z" }), // not started
+    ];
+    m.tables.users = [user(1, "2026-11-07"), user(2, "2026-11-07"), user(3), user(4)];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g1"]);
+  });
+
+  it("MEDIUM 3: a paid seat leaves the list once its student is in a running class", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { clerk_user_id: "user_1" }),
+      seat("s2", { clerk_user_id: "user_2" }),
+      seat("s3"), // unclaimed: no account to place yet, stays listed
+    ];
+    m.tables.users = [user(1), user(2)];
+    m.tables.cohort_members = [{ user_id: "uuid-1", left_at: null, cohort: running }];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s2", "s3"]);
+  });
+
+  it("leaves out a student in a running class, one with a reserved seat, and a revoked plan", async () => {
+    m.tables.plan_grants = [grant(1), grant(3), grant(5, { revoked_at: "2026-12-02T00:00:00Z" })];
+    m.tables.users = [user(1), user(3), user(5)];
+    m.tables.cohort_members = [{ user_id: "uuid-1", left_at: null, cohort: running }];
+    m.tables.seat_reservations = [seat("s3", { clerk_user_id: "user_3", status: "placed" })];
+    expect(await seatsToPlace(NOW)).toEqual([]);
+  });
+
+  it("366 M1: a finished student never comes back: a seat for an ended program, a grant once placed", async () => {
+    const ended = { ...running, tier: "small_group", status: "completed" };
+    m.tables.seat_reservations = [
+      seat("s1", { clerk_user_id: "user_1", program_id: "cohort-march-2027" }),
+      seat("s2", { clerk_user_id: "user_2", program_id: "cohort-march-2027" }),
+    ];
+    m.tables.plan_grants = [grant(3, { source: "admin" }), grant(4, { source: "admin" })];
+    m.tables.users = [user(1), user(2), user(3), user(4)];
+    m.tables.cohort_members = [
+      { user_id: "uuid-1", left_at: null, cohort: ended },
+      { user_id: "uuid-3", left_at: null, cohort: ended },
+      {
+        user_id: "uuid-4",
+        left_at: "2027-01-10T00:00:00Z",
+        cohort: { ...running, tier: "small_group" },
+      },
+    ];
+    const after = new Date("2027-06-01T12:00:00Z");
+    // the program is over: neither seat is listed; grants 3 and 4 were placed once: not listed
+    expect(await seatsToPlace(after)).toEqual([]);
+    // while the program runs, the seat whose student's class ended early is listed again to place
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "s2"]);
+  });
+
+  it("LOW 5: an unclaimed seat under the student's email and their signed-in plan show once", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { parent_email: "Ava@Example.test", student_first_name: "STUDENT1" }),
+    ];
+    m.tables.plan_grants = [grant(1)];
+    m.tables.users = [user(1, "2027-03-13", "ava@example.test")];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1"]);
+  });
+
+  it("366 LOW 3: a sibling's seat on the same family email is not the signed-in student's", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { parent_email: "ava@example.test", student_first_name: "Sibling" }),
+    ];
+    m.tables.plan_grants = [grant(1)];
+    m.tables.users = [user(1, "2027-03-13", "ava@example.test")];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "grant:g1"]);
+  });
+
+  it("LOW 4: any read that fails gives no list (a dash), never everyone or a double list", async () => {
+    m.tables.plan_grants = [grant(1)];
+    m.tables.users = [user(1)];
+    for (const t of ["seat_reservations", "plan_grants", "users", "cohort_members"]) {
+      m.failing = t;
+      expect(await seatsToPlace(NOW)).toBeNull();
+    }
+  });
+});

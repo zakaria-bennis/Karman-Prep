@@ -40,7 +40,7 @@ export type SessionType = "individual" | "group";
 
 export interface SessionContext {
   /** "individual" → 1:1 (private/elite), uses student name throughout.
-   *  "group"      → small_group/seminar, NO student names, content-focused. */
+   *  "group"      → a Cohort class, NO student names, content-focused. */
   sessionType: SessionType;
   /** For individual sessions only — the one student's name. Ignored for groups. */
   studentName?: string;
@@ -82,7 +82,7 @@ For "date_and_time_of_session", restate the metadata you were given verbatim (do
 Tone: professional, parent-facing, concise. No greetings, no pleasantries, just the structured fields.`;
 
 // ──────────────────────────────────────────────────────────
-// Group prompt (small_group + seminar) — NO student names,
+// Class prompt (a Cohort class) — NO student names,
 // focuses on session content + practice problem types + next steps
 // ──────────────────────────────────────────────────────────
 const GROUP_PROMPT = (

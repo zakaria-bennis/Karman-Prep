@@ -3,6 +3,7 @@
  * The sources are the ones the old portal read (src/lib/student/), so nothing new is stored.
  */
 import "server-only";
+import { placementPending } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentContext } from "@/lib/student/context";
@@ -296,8 +297,13 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     ),
     prefs: settings?.prefs ?? {},
     welcomed: Boolean(settings?.welcomed_at),
-    // onboarding found no tutor or cohort for them yet (the admin is told); it clears once placed
-    placementPending: Boolean(names?.placement_failure_at) && !ctx.hasTutor,
+    // waiting for a class (a Cohort student the founder has not placed) or for a tutor
+    placementPending: placementPending({
+      planId: ctx.plan.id,
+      fromTester: ctx.planFromTester,
+      placementFailureAt: names?.placement_failure_at,
+      hasTutor: ctx.hasTutor,
+    }),
     firstName: ctx.firstName,
     name: [names?.first_name, names?.last_name].filter(Boolean).join(" ") || ctx.firstName || "",
     today: done,
