@@ -102,8 +102,19 @@ describe("coins", () => {
   });
 
   it("pays a Daily 10 mostly for answers and progress, not for showing up", () => {
-    const answers = Array.from({ length: 10 }, (_, i) => ({ ok: i < 7, difficulty: 3, level: 1, before: 0 }));
-    const run = coinsFor({ activity: "daily-ten", answers, levelsUp: 0, streakDays: 5, multiplier: 1 });
+    const answers = Array.from({ length: 10 }, (_, i) => ({
+      ok: i < 7,
+      difficulty: 3,
+      level: 1,
+      before: 0,
+    }));
+    const run = coinsFor({
+      activity: "daily-ten",
+      answers,
+      levelsUp: 0,
+      streakDays: 5,
+      multiplier: 1,
+    });
     const showingUp = run.lines
       .filter((l) => l.label === "Finished" || l.label.endsWith("streak"))
       .reduce((n, l) => n + l.coins, 0);

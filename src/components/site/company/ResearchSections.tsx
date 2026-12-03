@@ -18,7 +18,7 @@ export const STUDIES = [
   ["review", "https://doi.org/10.1177/1529100612453266"],
   ["mixed", "https://doi.org/10.1037/edu0000367"],
   ["feedback", "https://doi.org/10.3102/003465430298487"],
-  ["tutoring", "https://www.nber.org/papers/w27476"],
+  ["tutoring", "https://doi.org/10.3386/w27476"],
 ] as const;
 
 type StudyKey = (typeof STUDIES)[number][0];
