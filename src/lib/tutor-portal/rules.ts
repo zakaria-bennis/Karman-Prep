@@ -14,12 +14,16 @@ export const QUIET_DAYS = 5;
  * Why a student is slipping, the most serious first, or null.
  *   classes   a cohort student has missed as many classes as the guarantee allows
  *   homework  under the guarantee's share of the homework done (once there is some to count)
- *   quiet     nothing answered for QUIET_DAYS days
+ *   quiet     nothing answered for QUIET_DAYS days. A student who has never answered counts from
+ *             the day their account was made, so a new student is not quiet before QUIET_DAYS days
+ *             have passed (tutor walk, 2026-12-01: day one read as slipping)
  */
 export function slipOf(
   s: {
     track: Track;
     lastActive: string | null;
+    /** When the student's account was made (ISO). Null: unknown, so never quiet for no answers. */
+    joinedAt: string | null;
     homeworkDone: number;
     homeworkDue: number;
     absences: number;
@@ -29,7 +33,8 @@ export function slipOf(
   if (s.track === "cohort" && s.absences >= CLASSES_MAY_MISS) return "classes";
   if (s.homeworkDue >= 2 && (s.homeworkDone / s.homeworkDue) * 100 < GUARANTEE.practicePct)
     return "homework";
-  if (!s.lastActive || nowMs - Date.parse(s.lastActive) > QUIET_DAYS * DAY) return "quiet";
+  const since = s.lastActive ?? s.joinedAt;
+  if (since && nowMs - Date.parse(since) > QUIET_DAYS * DAY) return "quiet";
   return null;
 }
 

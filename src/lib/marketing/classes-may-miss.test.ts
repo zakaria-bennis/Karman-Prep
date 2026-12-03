@@ -42,7 +42,13 @@ describe("classes a cohort student may miss", () => {
   });
 
   it("means the same to the admin and the tutor", () => {
-    const student = { track: "cohort" as const, lastActive: null, homeworkDone: 0, homeworkDue: 0 };
+    const student = {
+      track: "cohort" as const,
+      lastActive: null,
+      joinedAt: null,
+      homeworkDone: 0,
+      homeworkDue: 0,
+    };
     const now = Date.parse("2026-12-02T12:00:00Z");
     // missed all they may: the admin watches, the tutor is told
     expect(attendanceRisk(CLASSES_MAY_MISS)).toBe("watch");

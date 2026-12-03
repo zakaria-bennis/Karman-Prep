@@ -237,6 +237,10 @@
   body:has(.kc) .ks .theme {
     visibility: hidden;
   }
+  /* and the page ends with room under the footer, so its last links can be scrolled clear of the note */
+  body:has(.kc:not([data-leaving])) .ks .ft {
+    padding-bottom: 360px;
+  }
 }
 .ks.theming,
 .ks.theming * {
