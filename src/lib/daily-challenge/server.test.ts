@@ -85,26 +85,19 @@ describe("daily challenge from the live catalog pools", () => {
     expect(slot.value.question.id).toBe(id(1));
     expect(JSON.stringify(slot.value.question)).not.toContain("correct_answer");
     expect(JSON.stringify(slot.value.question)).not.toContain("reviewed explanation");
-    const review = await reviewDailyAnswer("math", slot.value.day, id(1), "A");
-    expect(review).toMatchObject({ correct_answer: "A", isCorrect: true });
+    const { review, difficulty, skillId } = await reviewDailyAnswer(
+      "math",
+      slot.value.day,
+      id(1),
+      "A"
+    );
+    expect(review).toMatchObject({ correct_answer: "A", isCorrect: true, points: 0 });
+    // difficulty and skill come back beside the review, for the caller's points, never inside it
+    expect({ difficulty, skillId }).toEqual({ difficulty: 6, skillId: catalogSkillId });
+    expect(JSON.stringify(review)).not.toContain("difficulty");
     await expect(reviewDailyAnswer("math", slot.value.day, id(2), "A")).rejects.toThrow(
       "no longer available"
     );
-    const award = vi.fn(async () => 15 as const);
-    const signedIn = await reviewDailyAnswer("math", slot.value.day, id(1), "A", {
-      clerkId: "user_s",
-      award,
-    });
-    expect(award).toHaveBeenCalledWith({
-      key: `daily:${slot.value.day}:math:user_s`,
-      oldKey: `daily:${slot.value.day}:math`,
-      clerkId: "user_s",
-      correct: true,
-      difficulty: 6,
-      skillId: catalogSkillId,
-    });
-    expect(signedIn.points).toBe(15);
-    expect(review.points).toBe(0);
   });
 
   it("rotates across the pool by day and never serves outside difficulty 5–7", async () => {

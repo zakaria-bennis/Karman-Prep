@@ -34,7 +34,9 @@ import {
   coinBalance,
   currentMultiplier,
   savedDays,
+  strategyDaysBanked,
 } from "@/lib/play/server/coins";
+import { STRATEGY_QUIZ_MAX, strategyQuizFor } from "@/lib/lessons";
 import { loadLevels72 } from "@/lib/play/server/levels72";
 import {
   endlessBest,
@@ -345,7 +347,7 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     if (!open.includes(parsed.subject)) throw new Error("You already answered this one today.");
     const saved = await savedDays(id);
     const before = multiplierOn(await challengeDays(id), parsed.day, saved);
-    const review = await reviewDailyAnswer(
+    const { review } = await reviewDailyAnswer(
       parsed.subject,
       parsed.day,
       parsed.questionId,
@@ -385,31 +387,38 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
   });
 }
 
-/** A strategy quiz finished (the compass, at the end of a lesson): its coins, once a skill a day. */
-export async function actionFinishStrategy(input: {
-  skillId: string;
-  right: number;
-  total: number;
-}) {
+/** A strategy quiz finished (the compass, at the end of a lesson): its coins, once a skill a day.
+ *  The client sends the letter it chose for each question; the server grades them against the
+ *  lesson's own quiz, so the count of right answers is computed here, never received. The same quiz
+ *  taken again on a later day is a repeat, and pays under the repeat rule (coins/earn.ts). */
+export async function actionFinishStrategy(input: { skillId: string; answers: (string | null)[] }) {
   return wrap(async () => {
     const id = await studentId();
     const parsed = z
       .object({
         skillId,
-        right: z.number().int().min(0).max(5),
-        total: z.number().int().min(1).max(5),
+        answers: z
+          .array(z.enum(["A", "B", "C", "D"]).nullable())
+          .min(1)
+          .max(STRATEGY_QUIZ_MAX),
       })
       .strict()
       .parse(input);
-    const walletBefore = await coinBalance(id);
-    const multiplier = await currentMultiplier(id);
+    const quiz = await strategyQuizFor(parsed.skillId);
+    if (!quiz.length || parsed.answers.length !== quiz.length)
+      throw new Error("That strategy quiz doesn't match this lesson. Open it again.");
+    const [walletBefore, multiplier, before] = await Promise.all([
+      coinBalance(id),
+      currentMultiplier(id),
+      strategyDaysBanked(id, parsed.skillId),
+    ]);
     const earned = coinsFor({
       activity: "strategy",
-      answers: Array.from({ length: parsed.total }, (_, i) => ({
-        ok: i < Math.min(parsed.right, parsed.total),
+      answers: quiz.map((q, i) => ({
+        ok: parsed.answers[i] === "ABCD"[q.right],
         difficulty: 3,
         level: 1,
-        before: 0,
+        before,
       })),
       levelsUp: 0,
       multiplier,

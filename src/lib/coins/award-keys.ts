@@ -3,7 +3,7 @@
 // student: before 2026-12-03 these three did not, and only the first student each day was paid.
 //
 // `oldKey` is the shape written before that fix. A student who already holds today's old-shape row
-// must not be paid again under the new key on the day it ships, so the writers check it (one read);
+// must not be paid again under the new key on the day it ships, so bankCoins checks it (one read);
 // once that day has passed no old-shape key can match today, and the check can be deleted.
 
 export type DayKey = { key: string; oldKey: string };
@@ -20,8 +20,8 @@ export const strategyCoinKey = (clerkId: string, skillId: string, day: string): 
   oldKey: `strategy:${skillId}:${day}`,
 });
 
-/** The daily question's points: once a subject a day per student. */
-export const dailyPointKey = (clerkId: string, day: string, subject: string): DayKey => ({
-  key: `daily:${day}:${subject}:${clerkId}`,
-  oldKey: `daily:${day}:${subject}`,
-});
+/** The daily question's points: once a subject a day per student. Only the student's first answer
+ *  of the day can earn (daily-challenge-actions.ts), and a student paid under the old shape already
+ *  holds that answer, so this key needs no old-shape check. */
+export const dailyPointKey = (clerkId: string, day: string, subject: string): string =>
+  `daily:${day}:${subject}:${clerkId}`;
