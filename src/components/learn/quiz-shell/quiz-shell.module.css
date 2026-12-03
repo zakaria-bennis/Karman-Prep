@@ -378,10 +378,10 @@
 .primary,
 .counter {
   transition:
-    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease;
+    transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 80ms ease,
+    color 80ms ease,
+    border-color 80ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 .barButton:not(:disabled):active,
@@ -496,8 +496,8 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 160ms ease;
+    transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 80ms ease;
 }
 .tools :global([data-calculator-trigger]) :global(svg) {
   width: 20px;
@@ -511,7 +511,7 @@
   box-shadow: 0 0 16px -4px var(--quiz-pick);
 }
 .tools :global([data-calculator-trigger]) :global(svg) {
-  transition: transform 320ms cubic-bezier(0.34, 1.7, 0.5, 1);
+  transition: transform 160ms cubic-bezier(0.34, 1.7, 0.5, 1);
 }
 .tools :global([data-calculator-trigger][aria-pressed="true"]) :global(svg) {
   transform: translateY(-1px) scale(1.12);
@@ -599,10 +599,10 @@
     0 2px 0 color-mix(in srgb, var(--quiz-go) 60%, #000),
     0 12px 24px -10px color-mix(in srgb, var(--quiz-go) 85%, transparent);
   transition:
-    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 200ms ease,
-    filter 160ms ease,
-    opacity 200ms ease;
+    transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 100ms ease,
+    filter 80ms ease,
+    opacity 100ms ease;
 }
 .primary > * {
   position: relative;
@@ -622,7 +622,7 @@
   }
 }
 .primary svg {
-  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 100ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .primary:not(:disabled, [aria-disabled="true"]):active {
   transform: translateY(2px) scale(0.98);
@@ -696,7 +696,7 @@
   inset: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  transition: right 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: right 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* After a miss on a wide screen the question's page draws in to the left and the explanation
    comes in at the right as a page of its own: about a third narrower, the same height, with a
@@ -893,18 +893,18 @@
 .topBar .barButton,
 .tools :global([data-calculator-trigger]) {
   transition:
-    min-height 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    min-width 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    gap 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    padding 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    font-size 320ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 160ms ease;
+    min-height 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    min-width 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    gap 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    padding 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    font-size 160ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 80ms ease;
 }
 .topBar .barWord {
   transition:
-    font-size 320ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    opacity 200ms ease;
+    font-size 160ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    opacity 100ms ease;
 }
 /* the host's own picture shows through (noWorld): no sky of the shell's, and the page's glass as
    see-through as its panels, so the picture moves behind it */
@@ -956,10 +956,10 @@
   min-width: 0;
   min-height: 0;
   transition:
-    margin-top 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    margin-right 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    margin-bottom 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-radius 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    margin-top 210ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-right 210ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-bottom 210ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .shell[data-calc]:has(:global([data-calculator-window][data-mode="docked"])) .stage {
   margin: 12px 12px 12px 0;
@@ -1162,7 +1162,7 @@
 /* On a phone the calculator stops under the top bar. */
 .frame :global([data-calculator-window][data-mode="fullscreen"]) {
   top: calc(var(--quiz-bar-h, 64px) + 8px);
-  transition: top 380ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  transition: top 190ms cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 
 /* Two panes, side by side, only on a wide screen (QuestionArea.tsx). */
@@ -1295,7 +1295,7 @@
    pressed (which is all a finger gets). */
 .barButton svg,
 .tool svg {
-  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @media (hover: hover) {
   .barButton:not(:disabled):hover svg,
@@ -1381,9 +1381,9 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--quiz-text) 45%, transparent);
   transition:
-    width 160ms ease,
-    margin-left 160ms ease,
-    background-color 160ms ease;
+    width 80ms ease,
+    margin-left 80ms ease,
+    background-color 80ms ease;
 }
 .asideGrip:active::before {
   width: 56px;
@@ -1417,7 +1417,7 @@
 
 /* ...and its padding tightens, so nothing is spent on empty glass while typing. */
 .compact .pane {
-  transition: padding 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: padding 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .shell:has(:global([data-answer-keys])) .page > .pane {
   padding-top: calc(var(--pane-gap) + 14px);

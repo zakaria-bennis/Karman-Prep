@@ -14,10 +14,10 @@
   max-height: 72px;
   overflow: hidden;
   transition:
-    max-height 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    margin 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 180ms ease;
+    max-height 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 90ms ease;
 }
 :global([data-quiz-shell]:has([data-answer-keys])) .header {
   max-height: 0;
@@ -136,10 +136,10 @@
   text-align: left;
   cursor: pointer;
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 200ms ease,
-    opacity 200ms ease;
+    background-color 80ms ease,
+    border-color 80ms ease,
+    box-shadow 100ms ease,
+    opacity 100ms ease;
 }
 .choice[aria-checked="true"] {
   border-color: var(--quiz-pick);
@@ -202,7 +202,7 @@
   inset: 0;
   border-radius: 50%;
   background: var(--quiz-pick);
-  transition: background-color 260ms ease;
+  transition: background-color 130ms ease;
 }
 /* graded: the letter's fill turns red on a wrong pick and green on the right answer */
 .wrong .badgeFill {
@@ -314,8 +314,8 @@
   backdrop-filter: var(--quiz-frost);
   color: var(--quiz-text);
   transition:
-    background-color 160ms ease,
-    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    background-color 80ms ease,
+    transform 100ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .choiceRow :global([data-transfer-control]) > button:active,
 .tableChoice :global([data-transfer-control]) > button:active {
@@ -361,8 +361,8 @@
   border-radius: 16px;
   background: var(--quiz-lens);
   transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    border-color 80ms ease,
+    box-shadow 80ms ease;
 }
 .numeric:focus-within {
   border-color: var(--quiz-accent);
@@ -382,8 +382,8 @@
   opacity: 0;
   transform: translateY(8px);
   transition:
-    opacity 180ms ease,
-    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 90ms ease,
+    transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .numeric[data-filled] .numericLabel {
   opacity: 1;
@@ -504,9 +504,9 @@
   user-select: none;
   touch-action: manipulation;
   transition:
-    transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 160ms ease,
-    border-color 160ms ease;
+    transform 80ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 80ms ease,
+    border-color 80ms ease;
 }
 .key[data-wide] {
   grid-column: span 2;
@@ -553,7 +553,9 @@
   max-width: var(--figure-max-w);
   padding: 0;
 }
-.figure[data-ink-figure] :global(.themed-question-figure:not(.themed-question-table)) :is(svg, img) {
+.figure[data-ink-figure]
+  :global(.themed-question-figure:not(.themed-question-table))
+  :is(svg, img) {
   max-height: var(--figure-max-h);
 }
 /* a drawing's note reads at the size of the question's own words, not smaller */
