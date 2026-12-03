@@ -23,7 +23,7 @@ import {
 } from "@/lib/daily-ten/challenge";
 import type { Crowd } from "@/lib/daily-challenge/crowd";
 import { coinsFor } from "@/lib/coins/earn";
-import { multiplierOn } from "@/lib/coins/multiplier";
+import { challengeDaysOf, multiplierOn } from "@/lib/coins/multiplier";
 import { challengeCoinKey, strategyCoinKey } from "@/lib/coins/award-keys";
 import { isSkill72Id, skill72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
@@ -31,6 +31,7 @@ import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
   bankCoins,
   challengeDays,
+  challengeAnswerRows,
   coinBalance,
   currentMultiplier,
   savedDays,
@@ -272,14 +273,16 @@ export async function actionChallengeToday() {
     const id = await studentId();
     const now = new Date();
     const day = utcDayKey(now);
-    const [reading, math, open, days, saved, mine] = await Promise.all([
+    const [reading, math, open, rows, saved] = await Promise.all([
       loadDailySlot("reading", now),
       loadDailySlot("math", now),
       challengeSubjectsLeft(id, day),
-      challengeDays(id),
+      challengeAnswerRows(id),
       savedDays(id),
-      challengeAnswersOf(id, day),
     ]);
+    // one read gives the days for the multiplier and today's answers for the ending
+    const days = challengeDaysOf(rows);
+    const mine = rows.filter((r) => r.day === day);
     const questions: ChallengeToday["questions"] = [];
     for (const slot of [reading, math])
       if (slot.state === "ready")
