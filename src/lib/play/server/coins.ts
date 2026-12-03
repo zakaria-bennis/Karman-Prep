@@ -13,15 +13,29 @@ import { challengeDaysOf, multiplierOn, type ChallengeDay } from "@/lib/coins/mu
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-/** Banks an activity's coins once (the key is unique). True when they were banked now. */
+/** Banks an activity's coins once (the key is unique). True when they were banked now. `oldKey`:
+ *  the same award's key before day keys named the student (coins/award-keys.ts); held by this
+ *  student, it counts as banked. DELETE the `oldKey` check the day after PR 384 is deployed (not
+ *  deployed as of 2026-12-03): from then on no old-shape key can match the day being banked. */
 export async function bankCoins(
   clerkId: string,
   key: string,
   source: CoinActivity,
-  earned: Earned
+  earned: Earned,
+  oldKey?: string
 ): Promise<boolean> {
   if (earned.total <= 0) return false;
   try {
+    if (oldKey) {
+      const { data: held, error: heldError } = await db()
+        .from("student_coin_awards")
+        .select("award_key")
+        .eq("award_key", oldKey)
+        .eq("student_id", clerkId)
+        .maybeSingle();
+      if (heldError) throw heldError;
+      if (held) return false;
+    }
     const { data, error } = await db()
       .from("student_coin_awards")
       .upsert(
@@ -41,6 +55,18 @@ export async function bankCoins(
     console.error("[play] coins not banked", error instanceof Error ? error.message : error);
     return false;
   }
+}
+
+/** How many earlier days this student banked the strategy quiz for this skill: the same questions
+ *  answered again, so the repeat rule (coins/earn.ts) shrinks the pay. Unreadable counts as none. */
+export async function strategyDaysBanked(clerkId: string, skillId: string): Promise<number> {
+  const { count, error } = await db()
+    .from("student_coin_awards")
+    .select("award_key", { count: "exact", head: true })
+    .eq("student_id", clerkId)
+    .eq("source", "strategy")
+    .like("award_key", `strategy:${skillId}:%`);
+  return error ? 0 : (count ?? 0);
 }
 
 /** The coins a student holds now: everything earned less what was spent. */

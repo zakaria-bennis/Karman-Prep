@@ -70,8 +70,8 @@ export function LocalPlay({
   section: string;
   topic: string;
   seed?: string;
-  /** Which were right, first to last. */
-  onFinished(right: boolean[]): void;
+  /** Which were right, and the letter chosen for each (null when skipped), first to last. */
+  onFinished(right: boolean[], answers: (string | null)[]): void;
   onExit(): void;
 }) {
   // a fresh key a play (a uuid's first block), so nothing saved from an earlier one comes back
@@ -113,7 +113,12 @@ export function LocalPlay({
           } as unknown as StudentQuizReview,
         }));
       }}
-      onFinish={() => onFinished(questions.map((q) => reviews[q.id]?.isCorrect === true))}
+      onFinish={() =>
+        onFinished(
+          questions.map((q) => reviews[q.id]?.isCorrect === true),
+          questions.map((q) => (reviews[q.id]?.studentAnswer as string | undefined) ?? null)
+        )
+      }
     />
   );
 }
