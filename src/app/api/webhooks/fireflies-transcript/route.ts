@@ -24,6 +24,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
+import crypto from "node:crypto";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -67,12 +68,20 @@ const FIREFLIES_TEST_MEETING_ID = "test_00000000";
  *  student-vs-shared recap flow for them. */
 const ONE_ON_ONE_TIERS = new Set(["private", "elite"]);
 
+/** Constant-time token check, so response timing doesn't leak how much of the token matched. */
+function tokenMatches(given: string | null, expected: string): boolean {
+  if (given === null) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 export const POST = withWebhookInstrumentation("fireflies", async (request: Request) => {
   // ── Auth ────────────────────────────────────────────────
   const url = new URL(request.url);
   const token = url.searchParams.get("token");
   const expected = process.env.FIREFLIES_WEBHOOK_TOKEN;
-  if (!expected || token !== expected) {
+  if (!expected || !tokenMatches(token, expected)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

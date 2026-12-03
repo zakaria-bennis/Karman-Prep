@@ -18,15 +18,20 @@
 // CRON_SECRET, invoking the existing fetch handler in-process.
 //
 // Idempotent — if the patch is already applied, it's a no-op.
+//
+// It also fails the build if any source map (*.map) is left under
+// .open-next/assets: those files are served publicly, and Sentry
+// deletes the browser maps after upload (next.config.mjs).
 // ============================================================
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // scripts/build/ → repo root is two parents up.
 const WORKER_PATH = path.resolve(__dirname, "..", "..", ".open-next", "worker.js");
+const ASSETS_DIR = path.resolve(__dirname, "..", "..", ".open-next", "assets");
 
 const PATCH_MARKER = "// __KARMANPREP_CRON_PATCH__";
 
@@ -73,7 +78,26 @@ const __karmanScheduledHandler = async (event, env, ctx) => {
 };
 `;
 
+/** Fail the build if a source map would be served publicly. */
+async function assertNoPublicSourceMaps() {
+    let entries;
+    try {
+        entries = await readdir(ASSETS_DIR, { recursive: true });
+    } catch (err) {
+        console.error("[patch-cf-worker] cannot read " + ASSETS_DIR + ": " + err.message);
+        process.exit(1);
+    }
+    const maps = entries.filter((name) => name.endsWith(".map"));
+    if (maps.length > 0) {
+        console.error("[patch-cf-worker] " + maps.length + " source map(s) left in " + ASSETS_DIR + ", e.g. " + maps.slice(0, 5).join(", "));
+        console.error("[patch-cf-worker] source maps must not be served; check sourcemaps in next.config.mjs.");
+        process.exit(1);
+    }
+}
+
 async function main() {
+    await assertNoPublicSourceMaps();
+
     let src;
     try {
         src = await readFile(WORKER_PATH, "utf-8");
