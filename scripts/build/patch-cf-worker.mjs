@@ -27,11 +27,13 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { latin1Worker } from "./latin1-worker.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // scripts/build/ → repo root is two parents up.
 const WORKER_PATH = path.resolve(__dirname, "..", "..", ".open-next", "worker.js");
-const ASSETS_DIR = path.resolve(__dirname, "..", "..", ".open-next", "assets");
+const OPEN_NEXT_DIR = path.resolve(__dirname, "..", "..", ".open-next");
+const ASSETS_DIR = path.join(OPEN_NEXT_DIR, "assets");
 
 const PATCH_MARKER = "// __KARMANPREP_CRON_PATCH__";
 
@@ -97,6 +99,10 @@ async function assertNoPublicSourceMaps() {
 
 async function main() {
     await assertNoPublicSourceMaps();
+
+    // One byte per character for the whole Worker script (see latin1-worker.mjs).
+    const rewritten = await latin1Worker(OPEN_NEXT_DIR);
+    console.log("[patch-cf-worker] wrote " + rewritten + " server file(s) without characters above U+00FF");
 
     let src;
     try {

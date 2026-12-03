@@ -179,7 +179,9 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
     return (await admittedPool(skillId, minimumDifficulty, maximumDifficulty)).snapshots;
   }
 
-  async function verifyCurrent(session: CatalogSession) {
+  /** `current` is the whole skill's admitted pool (levels 1 to 7) when the caller has just read it,
+   *  so it is not read a second time. */
+  async function verifyCurrent(session: CatalogSession, current?: CatalogDeliverySnapshot[]) {
     if (session.assignmentId) {
       const assignment = await deps.loadOwnedAssignment?.(session.assignmentId, session.studentId);
       if (
@@ -200,8 +202,8 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
         last = index;
       }
     }
-    const current = await admittedSnapshots(session.skillId, 1, 7);
-    const byId = new Map(current.map((item) => [item.binding.questionId, item]));
+    const pool = current ?? (await admittedSnapshots(session.skillId, 1, 7));
+    const byId = new Map(pool.map((item) => [item.binding.questionId, item]));
     for (const saved of session.snapshots) {
       const item = byId.get(saved.binding.questionId);
       if (!item) throw new StaleSessionError("Saved question is no longer available");
@@ -233,17 +235,36 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
 
   async function start(raw: StartCatalogPracticeInput, studentId: string) {
     const input = startCatalogPracticeSchema.parse(raw);
-    const assignment = input.assignmentId
-      ? await deps.loadOwnedAssignment?.(input.assignmentId, studentId)
-      : null;
+    // The assignment, the pool and the student's earlier answers are independent reads: one wait,
+    // not three. A failed read surfaces only after the assignment is checked, so a bad assignment
+    // still reads as one.
+    const settled = <T>(promise: Promise<T>) =>
+      promise.then(
+        (value) => ({ ok: true as const, value }),
+        (error: unknown) => ({ ok: false as const, error })
+      );
+    const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T => {
+      if (!result.ok) throw result.error;
+      return result.value;
+    };
+    const [assignmentRead, poolRead, answeredRead] = await Promise.all([
+      settled(
+        input.assignmentId
+          ? Promise.resolve(deps.loadOwnedAssignment?.(input.assignmentId, studentId))
+          : Promise.resolve(null)
+      ),
+      settled(admittedPool(input.skillId, input.minimumDifficulty, input.maximumDifficulty)),
+      settled(
+        input.assignmentId
+          ? Promise.resolve([] as AnsweredQuestion[])
+          : deps.store.answeredQuestions(studentId, input.skillId)
+      ),
+    ]);
+    const assignment = unwrap(assignmentRead);
     if (input.assignmentId && (!assignment || assignment.skillId !== input.skillId)) {
       throw new Error("Assignment is unavailable");
     }
-    const { snapshots: available, variantOf } = await admittedPool(
-      input.skillId,
-      input.minimumDifficulty,
-      input.maximumDifficulty
-    );
+    const { snapshots: available, variantOf } = unwrap(poolRead);
     const byId = new Map(available.map((item) => [item.binding.questionId, item]));
     let selected: CatalogDeliverySnapshot[];
     if (assignment) {
@@ -259,7 +280,7 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
       if (!selected.length && assignment.items.length)
         throw new Error("Assigned question is unavailable");
     } else {
-      const answered = await deps.store.answeredQuestions(studentId, input.skillId);
+      const answered = unwrap(answeredRead);
       // at most one member of a variant family in the set, one the student has not answered first,
       // as in every other mode (variant-family.ts)
       const separated = oneOfEachVariantFamily(
@@ -293,14 +314,18 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
         assignmentId: input.assignmentId ?? null,
         snapshots: selected,
       });
+    // The whole skill was just read (the usual start asks for levels 1 to 7): check the session
+    // against that read instead of reading the pool again.
+    const wholeSkill =
+      input.minimumDifficulty === 1 && input.maximumDifficulty === 7 ? available : undefined;
     // The database returns the student's existing open session when there is one.
     let session = await allocate();
     try {
-      await verifyCurrent(session);
+      await verifyCurrent(session, wholeSkill);
     } catch (error) {
       if (!(error instanceof StaleSessionError)) throw error;
       await closeStale(session, studentId, error.message);
-      session = await verifyCurrent(await allocate());
+      session = await verifyCurrent(await allocate(), wholeSkill);
     }
     if (
       assignment &&

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
   complete: vi.fn(),
   replace: vi.fn(),
+  studentState: vi.fn(),
 }));
 vi.mock("@/app/learn/catalog-quiz-actions", () => ({
   actionStartCatalogPractice: mocks.start,
@@ -26,7 +27,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
 }));
 vi.mock("@/app/learn/saved-question-actions", () => ({
-  actionQuizStudentState: vi.fn(async () => ({ hasTutor: false, saved: {} })),
+  actionQuizStudentState: mocks.studentState,
   actionSetBookmark: vi.fn(),
   actionFlagForTutor: vi.fn(),
   actionReportProblem: vi.fn(),
@@ -70,6 +71,8 @@ function session(overrides: Partial<CatalogStudentSession> = {}): CatalogStudent
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, "", "/learn/practice/" + skill.id);
+  mocks.studentState.mockResolvedValue({ hasTutor: false, saved: {} });
   mocks.start.mockResolvedValue(session());
   mocks.resume.mockResolvedValue(session({ answered: 1, question: null, reviews: [review] }));
   mocks.submit.mockResolvedValue(review);
@@ -94,9 +97,11 @@ describe("canonical student practice", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start practice" }));
     await screen.findByText(question.question_text);
     expect(mocks.start).toHaveBeenCalledWith({ skillId: skill.id, assignmentId: undefined });
-    expect(mocks.replace).toHaveBeenCalledWith(`/learn/practice/${skill.id}?session=${id}`, {
-      scroll: false,
-    });
+    // in the address bar for a reload, without a server round trip (router.replace re-rendered the page)
+    expect(window.location.pathname + window.location.search).toBe(
+      `/learn/practice/${skill.id}?session=${id}`
+    );
+    expect(mocks.replace).not.toHaveBeenCalled();
     expect(screen.queryByText(/Correct answer:/)).toBeNull();
     expect(screen.queryByText("Saved explanation only.")).toBeNull();
   });
@@ -188,11 +193,27 @@ describe("canonical student practice", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Start practice" }));
     await screen.findByText(/Reviewed questions are not available/);
-    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("");
     mocks.start.mockResolvedValue(session({ skillId: "other-skill" }));
     fireEvent.click(screen.getByRole("button", { name: "Start practice" }));
     await screen.findByText(/These questions have changed/);
     expect(screen.queryByText(question.question_text)).toBeNull();
+  });
+  it("uses the student state that comes with the session instead of asking again", async () => {
+    mocks.start.mockResolvedValue({
+      ...session(),
+      student: { hasTutor: true, saved: { [questionId]: "bookmark" } },
+    });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Start practice" }));
+    await screen.findByText(question.question_text);
+    expect(mocks.studentState).not.toHaveBeenCalled();
+  });
+  it("asks for the student state when the session came without it", async () => {
+    mount(session());
+    await waitFor(() =>
+      expect(mocks.studentState).toHaveBeenCalledWith({ questionIds: [questionId] })
+    );
   });
   it("passes assignment identity to the existing guarded start action", async () => {
     mount(null, { assignmentId: id });
