@@ -10,7 +10,17 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: m.lookup }) }),
+      // the route reads the student's rows newest first; each test gives one row, or a list
+      select: () => ({
+        eq: () => ({
+          order: () => ({
+            limit: async () => {
+              const r = await m.lookup();
+              return { ...r, data: r.data == null || Array.isArray(r.data) ? r.data : [r.data] };
+            },
+          }),
+        }),
+      }),
       update: m.update,
     }),
   }),
@@ -64,4 +74,30 @@ it("cannot run the fake-subscription cancellation shortcut in production", async
   expect((await POST(request())).status).toBe(400);
   expect(m.update).not.toHaveBeenCalled();
   expect(m.stripeUpdate).not.toHaveBeenCalled();
+});
+it("a student with an old canceled row and a new one manages the new one", async () => {
+  m.lookup.mockResolvedValue({
+    data: [
+      { stripe_customer_id: "cus_new", stripe_subscription_id: "sub_new", status: "active" },
+      { stripe_customer_id: "cus_old", stripe_subscription_id: "sub_old", status: "canceled" },
+    ],
+    error: null,
+  });
+  expect((await POST(request())).status).toBe(200);
+  expect(m.stripeUpdate).toHaveBeenCalledWith("sub_new", { cancel_at_period_end: true });
+});
+it("a canceled row newer than an active one: the active one", async () => {
+  m.lookup.mockResolvedValue({
+    data: [
+      { stripe_customer_id: "cus_a", stripe_subscription_id: "sub_canceled", status: "canceled" },
+      { stripe_customer_id: "cus_b", stripe_subscription_id: "sub_active", status: "active" },
+    ],
+    error: null,
+  });
+  expect((await POST(request())).status).toBe(200);
+  expect(m.stripeUpdate).toHaveBeenCalledWith("sub_active", { cancel_at_period_end: true });
+});
+it("no row at all is still a 404", async () => {
+  m.lookup.mockResolvedValue({ data: [], error: null });
+  expect((await POST(request())).status).toBe(404);
 });

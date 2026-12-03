@@ -55,6 +55,7 @@ vi.mock("@/lib/supabase/server", () => ({
     if (m.clientError) throw new Error("Synthetic client failure");
     return {
       from: (table: string) => {
+        let updating = false;
         const query = {
           upsert: (payload: unknown, options: unknown) => {
             m.writes(table, "upsert", payload, options);
@@ -62,6 +63,7 @@ vi.mock("@/lib/supabase/server", () => ({
           },
           update: (payload: unknown) => {
             m.writes(table, "update", payload);
+            updating = true;
             return query;
           },
           select: () => query,
@@ -70,7 +72,10 @@ vi.mock("@/lib/supabase/server", () => ({
             data: m.rows ? { id: "persisted-fixture" } : null,
             error: m.error,
           }),
-          maybeSingle: async () => ({ data: m.email ? { email: m.email } : null, error: null }),
+          maybeSingle: async () =>
+            updating
+              ? { data: m.rows ? { id: "persisted-fixture" } : null, error: m.error }
+              : { data: m.email ? { email: m.email } : null, error: null },
         };
         return query;
       },
@@ -138,10 +143,62 @@ it.each(events)("returns retryable failure when %s persistence errors", async (t
   expect((await POST(request())).status).toBe(500);
   expect(m.welcome).not.toHaveBeenCalled();
 });
-it.each(events)("does not acknowledge an unpersisted %s row", async (type) => {
-  setEvent(type);
-  m.rows = false;
-  expect((await POST(request())).status).toBe(500);
+it.each(events.filter((e) => e !== "customer.subscription.deleted"))(
+  "does not acknowledge an unpersisted %s row",
+  async (type) => {
+    setEvent(type);
+    m.rows = false;
+    expect((await POST(request())).status).toBe(500);
+  }
+);
+describe("a subscription that ends", () => {
+  it("a Cohort installment schedule (never a row) is acknowledged, with nothing written or warned", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    setEvent(
+      "customer.subscription.deleted",
+      subscription(
+        {
+          userId: "synthetic",
+          planId: "cohort",
+          term: "installments",
+          checkout_session: "cs_fixture",
+        },
+        {}
+      )
+    );
+    m.rows = false;
+    expect((await POST(request())).status).toBe(200);
+    // the one update matched no row, so nothing changed; no warning for a schedule
+    expect(m.writes.mock.calls.filter((c) => c[1] !== "update")).toEqual([]);
+    expect(warn.mock.calls.flat().join(" ")).not.toContain("no saved row");
+    warn.mockRestore();
+  });
+
+  it("a known plan is still canceled", async () => {
+    setEvent("customer.subscription.deleted");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.writes).toHaveBeenCalledWith(
+      "subscriptions",
+      "update",
+      expect.objectContaining({ status: "canceled" })
+    );
+  });
+
+  it("any other plan with no row is acknowledged and logged once, by its Stripe id only", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    setEvent("customer.subscription.deleted");
+    m.rows = false;
+    expect((await POST(request())).status).toBe(200);
+    const lines = warn.mock.calls.map((c) => c.join(" ")).filter((l) => l.includes("no saved row"));
+    expect(lines).toEqual(["[webhook] subscription sub_fixture ended with no saved row"]);
+    warn.mockRestore();
+  });
+
+  it("a read error still asks Stripe to retry", async () => {
+    setEvent("customer.subscription.deleted");
+    m.error = new Error("Synthetic database rejection");
+    expect((await POST(request())).status).toBe(500);
+  });
 });
 it.each(events)("acknowledges a successfully persisted %s", async (type) => {
   setEvent(type);

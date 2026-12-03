@@ -16,7 +16,7 @@ import { stripe } from "@/lib/integrations/stripe/client";
 import { scheduleCohortInstallments } from "@/lib/integrations/stripe/installment-schedule";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
-import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
+import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
 import { recordPurchaseGrant } from "@/lib/plans";
@@ -120,14 +120,17 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
           if (await onSchoolSubscription(sub)) break;
+          // No row is not an error: a Cohort installment schedule or an unclaimed guest plan never
+          // has one, and a 500 would make Stripe retry for days. Any other miss is logged once.
           const { data: saved, error: saveError } = await supabase
             .from("subscriptions")
             .update({ status: "canceled", canceled_at: new Date().toISOString() })
             .eq("stripe_subscription_id", sub.id)
             .select("id")
-            .single();
+            .maybeSingle();
           if (saveError) throw saveError;
-          if (!saved) throw new Error("Subscription was not persisted");
+          if (!saved && !hasNoRowByDesign(sub))
+            console.warn(`[webhook] subscription ${sub.id} ended with no saved row`);
           break;
         }
 
