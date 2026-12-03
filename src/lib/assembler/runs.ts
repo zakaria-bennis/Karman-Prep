@@ -90,11 +90,20 @@ async function view(run: RunRecord): Promise<RunView> {
 
 /** Today's Daily 10: the same ten all day (saved), counted in the streak once finished. */
 export async function openDailyTen(clerkId: string, timeZone: string): Promise<RunView> {
+  return (await openDailyTenRun(clerkId, timeZone)).view;
+}
+
+/** Today's Daily 10 as `openDailyTen` gives it, with its saved run, so a caller that needs the run
+ *  does not read it a second time. */
+export async function openDailyTenRun(
+  clerkId: string,
+  timeZone: string
+): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
   const day = dayKeyIn(now, safeTimeZone(timeZone));
   const runKey = `daily-ten:${day}`;
   const saved = await findRunByKey(clerkId, runKey);
-  if (saved) return view(saved);
+  if (saved) return { view: await view(saved), run: saved };
   const access = await assertQuestionsLeft(clerkId);
   const [levels, mastery, history] = await Promise.all([
     loadStoredLevels(clerkId),
@@ -223,18 +232,17 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
       },
     ],
   };
-  return view(
-    await insertRun({
-      studentId: clerkId,
-      kind: "daily-ten",
-      runKey,
-      scope: day,
-      form,
-      snapshots: ids.map((id) => snapshots.get(id)!),
-      sequence: ids,
-      items: [...bank.items, ...reviews.map((r) => r.item)],
-    })
-  );
+  const run = await insertRun({
+    studentId: clerkId,
+    kind: "daily-ten",
+    runKey,
+    scope: day,
+    form,
+    snapshots: ids.map((id) => snapshots.get(id)!),
+    sequence: ids,
+    items: [...bank.items, ...reviews.map((r) => r.item)],
+  });
+  return { view: await view(run), run };
 }
 
 /**

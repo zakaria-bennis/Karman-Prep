@@ -14,7 +14,7 @@
 }
 .cell {
   display: flex;
-  transition: opacity 200ms ease;
+  transition: opacity 100ms ease;
 }
 .cell[data-dim] {
   opacity: 0.22;
@@ -37,8 +37,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 160ms ease,
-    translate 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    background-color 80ms ease,
+    translate 120ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .square[data-state="answered"] {
   background: color-mix(in srgb, var(--quiz-text) 24%, transparent);
@@ -116,8 +116,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 160ms ease,
-    color 160ms ease;
+    background-color 80ms ease,
+    color 80ms ease;
 }
 .filter[aria-pressed="true"] {
   background: var(--quiz-text);
@@ -188,7 +188,7 @@
   color: var(--quiz-text);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 160ms ease;
+  transition: background-color 80ms ease;
 }
 @media (hover: hover) {
   .close:hover {
@@ -240,9 +240,9 @@
   -webkit-tap-highlight-color: transparent;
   transition:
     color 1s linear,
-    padding 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 160ms ease,
-    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    padding 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 80ms ease,
+    transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .clock:active {
   transform: scale(0.94);

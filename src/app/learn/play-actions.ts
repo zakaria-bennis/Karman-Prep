@@ -11,13 +11,17 @@ import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
-import { openDailyTen, serveNext } from "@/lib/assembler/runs";
-import { getOwnedRun } from "@/lib/assembler/run-store";
+import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
 import { saverOffer, spendStreakSaver, type SaverOffer } from "@/lib/play/server/saver";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
-import { recordChallengeAnswer } from "@/lib/daily-ten/challenge";
+import {
+  challengeAnswersOf,
+  challengeCrowd,
+  recordChallengeAnswer,
+} from "@/lib/daily-ten/challenge";
+import type { Crowd } from "@/lib/daily-challenge/crowd";
 import { coinsFor } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
 import { isSkill72Id, skill72 } from "@/lib/skills/ids72";
@@ -41,6 +45,7 @@ import {
 import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial, trialStanding } from "@/lib/play/server/trials";
 import type { Level72, PlayScope } from "@/lib/play/types";
+import { sourceInRun } from "@/lib/assembler/variant-source";
 
 export type PlayActionResult<T> =
   | { ok: true; value: T }
@@ -50,6 +55,18 @@ async function studentId(): Promise<string> {
   const { userId } = await safeAuth();
   if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
     throw new Error("Student access required");
+  return userId;
+}
+
+/** `studentId`, for a start: the pace check (pace-guard.ts) is read beside the role, not after it
+ *  (speed pass, 2026-12-03). A caller who is not a student is refused as such either way. */
+async function startingStudentId(): Promise<string> {
+  const { userId } = await safeAuth();
+  if (!userId) throw new Error("Student access required");
+  const [role, pace] = await Promise.allSettled([fetchUserRole(userId), assertStartPace(userId)]);
+  if (role.status === "rejected") throw role.reason;
+  if (!["student", "admin"].includes(role.value ?? "")) throw new Error("Student access required");
+  if (pace.status === "rejected") throw pace.reason;
   return userId;
 }
 
@@ -101,8 +118,7 @@ export type Started = { view: RunView; seed: string };
 
 export async function actionStartSkillSet(input: { skillId: string }) {
   return wrap(async (): Promise<Started> => {
-    const id = await studentId();
-    await assertStartPace(id);
+    const id = await startingStudentId();
     const parsed = z.object({ skillId }).strict().parse(input);
     return { view: await startSkillSet(id, parsed.skillId, serveNext), seed: seedOf(id) };
   });
@@ -110,8 +126,7 @@ export async function actionStartSkillSet(input: { skillId: string }) {
 
 export async function actionStartEndless(input: { scope: PlayScope }) {
   return wrap(async (): Promise<Started> => {
-    const id = await studentId();
-    await assertStartPace(id);
+    const id = await startingStudentId();
     const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
     return { view: await startEndless(id, scope, serveNext), seed: seedOf(id) };
   });
@@ -150,8 +165,7 @@ export async function actionTrialStanding(input: { scope: PlayScope }) {
 
 export async function actionStartTrial(input: { scope: PlayScope }) {
   return wrap(async (): Promise<Started> => {
-    const id = await studentId();
-    await assertStartPace(id);
+    const id = await startingStudentId();
     const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
     return { view: await startTrial(id, scope), seed: seedOf(id) };
   });
@@ -199,17 +213,27 @@ export async function actionDailyMix(input: { timeZone?: string }) {
       .object({ timeZone: z.string().max(64).optional() })
       .strict()
       .parse(input);
-    const view = await openDailyTen(id, zone.timeZone ?? "");
-    const run = await getOwnedRun(view.id, id);
-    const ids = run?.form.sections[0]?.questionIds ?? [];
+    // the student's levels are read beside the run, and the run is not read a second time
+    // (speed pass, 2026-12-03)
+    const levelsRead = loadLevels72(id);
+    levelsRead.catch(() => undefined);
+    const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "");
+    const ids = run.form.sections[0]?.questionIds ?? [];
     const catalog = new Map(
-      (run?.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
+      (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
     );
     const [filed, { levels }] = await Promise.all([
-      skills72Of(ids.map((q) => ({ questionId: q, catalogSkillId: catalog.get(q) ?? "" }))),
-      loadLevels72(id),
+      // a variant shows under its real question's skill, which the run kept (variant-source.ts)
+      skills72Of(
+        ids.map((q) => ({
+          questionId: q,
+          catalogSkillId: catalog.get(q) ?? "",
+          sourceId: sourceInRun(run.form, q),
+        }))
+      ),
+      levelsRead,
     ]);
-    const play = run?.form.play;
+    const play = run.form.play;
     const picks: DailyPick[] = ids.flatMap((q) => {
       const s = skill72(play?.skills?.[q]?.s ?? "") ?? filed.get(q);
       if (!s) return [];
@@ -274,14 +298,41 @@ const challengeAnswer = z
     day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     questionId: z.string().uuid(),
     answer: z.string().trim().min(1).max(200),
+    activeMs: z.number().int().min(0).max(86_400_000).optional(),
   })
   .strict();
+
+/** One question of today's challenge as the student answered it, beside everyone's. */
+export type ChallengeResult = {
+  subject: "reading" | "math";
+  questionId: string;
+  ok: boolean;
+  answer: string;
+  seconds: number | null;
+  crowd: Crowd | null;
+};
 
 export type ChallengeDone = {
   multiplier: { before: number; after: number };
   streak: { days: number; best: number };
   coins: { total: number; lines: { label: string; coins: number }[]; walletBefore: number };
+  results: ChallengeResult[];
 };
+
+/** Each of today's answers by this student, with how everyone did on the same question. */
+async function challengeResults(id: string, day: string): Promise<ChallengeResult[]> {
+  const mine = await challengeAnswersOf(id, day);
+  return Promise.all(
+    mine.map(async (m) => ({
+      subject: m.subject,
+      questionId: m.question_id,
+      ok: m.is_correct,
+      answer: m.student_answer,
+      seconds: m.active_ms === null ? null : Math.round(m.active_ms / 1000),
+      crowd: await challengeCrowd(day, m.subject, m.question_id),
+    }))
+  );
+}
 
 /** One challenge answer: graded, kept, never counted in Free's 100. When the day's last open
  *  question is answered the challenge's coins are banked with the multiplier as it now stands. */
@@ -306,6 +357,7 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
       questionId: parsed.questionId,
       answer: parsed.answer,
       correct: review.isCorrect,
+      activeMs: parsed.activeMs,
     });
     const left = await challengeSubjectsLeft(id, parsed.day);
     if (left.length) return { review, done: null };
@@ -325,6 +377,7 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
       multiplier: { before, after },
       streak: { days: run.current, best: run.longest },
       coins: { total: earned.total, lines: earned.lines, walletBefore },
+      results: await challengeResults(id, parsed.day),
     };
     return { review, done };
   });
