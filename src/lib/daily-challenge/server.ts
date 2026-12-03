@@ -7,7 +7,6 @@ import { evaluateQuizAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { rankDailySkills, selectDailyQuestionId, utcDayKey, type DailySubject } from "./selection";
-import { keepFor } from "./keep";
 import { readShared, writeShared } from "@/lib/cache/shared";
 
 export interface DailyQuestion {
@@ -29,28 +28,132 @@ export const CHALLENGE_MAX_DIFFICULTY = MAX_DIFFICULTY;
 
 type DailyPick = { question: QuizQuestionWithChoices; skillId: string };
 
-/** The day's pick is the same for every student, and finding it reads a whole skill's pool: 6 to 8
- *  seconds on the walk of 2026-12-01, once to open the challenge and once more for each answer. It is
- *  kept in this server's memory and (speed pass, 2026-12-03) in the Worker's shared cache, so a fresh
- *  server finds it at once too (an 8.7 second wait to open the challenge was measured on the live site
- *  that day). A question taken down during the day leaves within ten minutes: the shared copy lives
- *  five, and a server that takes one near its end keeps it five more. */
-const PICK_SHARED_MS = 5 * 60_000;
-const PICK_MEMORY_MS = 5 * 60_000;
-const picks = keepFor<DailyPick>(PICK_MEMORY_MS);
+/** Finding the day's pick reads whole skill pools: 6 to 8 seconds on the walk of 2026-12-01, and 11.8
+ *  and 27.2 seconds for the first two visits after the deploy of 2026-12-03, with the Worker's clock
+ *  showing almost all of it spent waiting on the database. It used to be found again whenever the
+ *  ten-minute copy had run out (in memory and in the shared cache), so on a quiet site, and after each
+ *  deploy, nearly every visit paid for it. Now it is found once a day: the pick is kept for the rest of its day, in this server's memory and in the Worker's shared
+ *  cache, and every ten minutes only its one question is checked again (a few small reads). A question
+ *  taken down during the day still leaves within ten minutes: the check fails and the day's pick is
+ *  found again, as before. A question that joins the pool during the day no longer replaces the pick,
+ *  so every student keeps the same question all day. */
+const PICK_CHECKED_MS = 10 * 60_000;
 
-const loadDailyQuestion = (subject: DailySubject, day: string): Promise<DailyPick | null> =>
-  picks.get(`${subject}:${day}`, async () => {
-    const name = `daily-pick-${subject}-${day}`;
-    const shared = await readShared<DailyPick>(name);
-    if (shared?.question?.id && shared.skillId) return shared;
-    const found = await findDailyQuestion(subject, day);
-    if (found) await writeShared(name, found, PICK_SHARED_MS / 1000);
-    return found;
-  });
+type CheckedPick = { pick: DailyPick; checkedAt: number };
+/** This server's last pick for each subject today, kept past its ten minutes so that it is checked
+ *  again rather than found again. Only finished values, never a read in flight (see ./keep.ts).
+ *  Every copy is served only while its own last check is under ten minutes old, wherever it was
+ *  checked: a server that takes a nine-minute-old shared copy serves it one more minute, not ten (the
+ *  first version timed memory from the moment it took the copy, so a question taken down could stay
+ *  nearly twenty minutes). A question taken down or edited therefore leaves within ten minutes of its
+ *  last check on any server. The shared copy's address carries the build's stamp
+ *  (src/lib/cache/shared.ts): a deploy never reads a copy kept all day in an older build's shape. */
+const lastPicks = new Map<string, CheckedPick>();
 
-/** For tests: forget the kept picks. */
-export const forgetDailyPicks = () => picks.clear();
+const sharedName = (subject: DailySubject, day: string) => `daily-pick-v2-${subject}-${day}`;
+
+function isCheckedPick(value: unknown, subject: DailySubject): value is CheckedPick {
+  const kept = value as Partial<CheckedPick> | null;
+  return (
+    typeof kept?.checkedAt === "number" &&
+    typeof kept.pick?.skillId === "string" &&
+    typeof kept.pick.question?.id === "string" &&
+    kept.pick.question.subject === subject
+  );
+}
+
+/** Seconds left in the pick's UTC day (at least a minute), so the shared copy ends with its day. */
+function secondsLeftInDay(day: string, now: number): number {
+  return Math.max(60, Math.round((Date.parse(`${day}T00:00:00Z`) + 86_400_000 - now) / 1000));
+}
+
+async function keepPick(
+  subject: DailySubject,
+  day: string,
+  pick: DailyPick,
+  now: number
+): Promise<DailyPick> {
+  const kept: CheckedPick = { pick, checkedAt: now };
+  for (const key of lastPicks.keys()) if (!key.endsWith(`:${day}`)) lastPicks.delete(key);
+  lastPicks.set(`${subject}:${day}`, kept);
+  await writeShared(sharedName(subject, day), kept, secondsLeftInDay(day, now));
+  return pick;
+}
+
+const fresh = (copy: CheckedPick | undefined, now: number): copy is CheckedPick =>
+  !!copy && copy.checkedAt <= now && now - copy.checkedAt < PICK_CHECKED_MS;
+
+async function loadDailyQuestion(subject: DailySubject, day: string): Promise<DailyPick | null> {
+  const now = Date.now();
+  const key = `${subject}:${day}`;
+  const mine = lastPicks.get(key);
+  if (fresh(mine, now)) return mine.pick;
+  const shared = await readShared<unknown>(sharedName(subject, day));
+  // the most recently checked copy, this server's or the shared one
+  const kept = [lastPicks.get(key), isCheckedPick(shared, subject) ? shared : undefined]
+    .filter((copy): copy is CheckedPick => copy !== undefined && copy.checkedAt <= now)
+    .sort((a, b) => b.checkedAt - a.checkedAt)[0];
+  if (fresh(kept, now)) {
+    lastPicks.set(key, kept);
+    return kept.pick;
+  }
+  if (kept) {
+    const still = await checkDailyQuestion(subject, kept.pick);
+    if (still) return keepPick(subject, day, still, now);
+  }
+  const found = await findDailyQuestion(subject, day);
+  if (found) return keepPick(subject, day, found, now);
+  lastPicks.delete(key);
+  return null;
+}
+
+/** For tests: forget the kept picks (this server's memory only; the shared cache is the Worker's). */
+export const forgetDailyPicks = () => {
+  lastPicks.clear();
+};
+
+/**
+ * A skill's hard questions for a subject that pass the admission check practice uses, in pool order.
+ * `onlyIds` limits the read to those questions (the same checks, on a few rows instead of the skill).
+ */
+async function admittedHardPool(
+  subject: DailySubject,
+  skillId: string,
+  onlyIds?: readonly string[]
+): Promise<{ pool: QuizQuestionWithChoices[]; admitted: string[] }> {
+  const minimumDifficulty = CHALLENGE_MIN_DIFFICULTY;
+  const maxDifficulty = CHALLENGE_MAX_DIFFICULTY;
+  const scope = { skillId, minimumDifficulty, maximumDifficulty: maxDifficulty };
+  const pool = (
+    await (onlyIds
+      ? fetchCatalogQuestionPool(scope, "practice", { onlyIds })
+      : fetchCatalogQuestionPool(scope))
+  ).filter(
+    (row) =>
+      row.subject === subject &&
+      row.difficulty_level >= minimumDifficulty &&
+      row.difficulty_level <= maxDifficulty &&
+      (!onlyIds || onlyIds.includes(row.id))
+  );
+  if (!pool.length) return { pool, admitted: [] };
+  const admitted = admitCatalogPool(
+    skillId,
+    pool,
+    await loadCatalogQuestionEvidence(pool.map((row) => row.id))
+  ).map((item) => item.binding.questionId);
+  return { pool, admitted };
+}
+
+/** The kept pick, read fresh, when its question still passes every check; null when it does not. */
+async function checkDailyQuestion(
+  subject: DailySubject,
+  kept: DailyPick
+): Promise<DailyPick | null> {
+  const id = kept.question.id;
+  const { pool, admitted } = await admittedHardPool(subject, kept.skillId, [id]);
+  const question = admitted.includes(id) ? pool.find((row) => row.id === id) : undefined;
+  return question ? { question, skillId: kept.skillId } : null;
+}
 
 /**
  * Today's hard question for a subject, drawn from the live catalog pools.
@@ -59,32 +162,10 @@ export const forgetDailyPicks = () => picks.clear();
  * Eligibility is the same admission check practice uses.
  */
 async function findDailyQuestion(subject: DailySubject, day: string): Promise<DailyPick | null> {
-  const minimumDifficulty = CHALLENGE_MIN_DIFFICULTY;
-  const maxDifficulty = CHALLENGE_MAX_DIFFICULTY;
   for (const skillId of rankDailySkills(CATALOG_SKILLS, subject, day)) {
-    const pool = (
-      await fetchCatalogQuestionPool({
-        skillId,
-        minimumDifficulty,
-        maximumDifficulty: maxDifficulty,
-      })
-    ).filter(
-      (row) =>
-        row.subject === subject &&
-        row.difficulty_level >= minimumDifficulty &&
-        row.difficulty_level <= maxDifficulty
-    );
+    const { pool, admitted } = await admittedHardPool(subject, skillId);
     if (!pool.length) continue;
-    const admitted = admitCatalogPool(
-      skillId,
-      pool,
-      await loadCatalogQuestionEvidence(pool.map((row) => row.id))
-    );
-    const id = selectDailyQuestionId(
-      admitted.map((item) => item.binding.questionId),
-      subject,
-      day
-    );
+    const id = selectDailyQuestionId(admitted, subject, day);
     if (id) {
       const question = pool.find((row) => row.id === id);
       return question ? { question, skillId } : null;
