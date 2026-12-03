@@ -1,0 +1,388 @@
+"use client";
+
+// Word Line (founder's spec, 2026-11-23; built in the portal's own look, 2026-11-29), opened from More
+// practice in the same place as Endless mode (endless.ts). Wordle's rules on a word from the bank's
+// vocabulary questions (src/lib/vocabulary/wordline.ts): six guesses, green for the right letter in the
+// right place, yellow for a letter elsewhere in the word.
+//   Left   the board, the hint and the keyboard. Once two guesses are in, the player may take one hint of
+//          their choice: prefix, root or suffix. It fills in those letters and says what the part means;
+//          a word without that part says so ("out of luck") and the hint is spent.
+//   Right  the rules while playing; at the end, the word, its meaning, its parts and Next word.
+// Guesses are checked against the same word lists as the daily word game (public/vocabulary/).
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  MAX_GUESSES,
+  keyboardFeedback,
+  parseAcceptedGuesses,
+  scoreGuess,
+  type LetterResult,
+} from "@/lib/vocabulary/daily-word";
+import { breakdownOf } from "@/lib/vocabulary/flashcards";
+import { findWord, type PartKind, type VocabWord } from "@/lib/vocabulary/word-list";
+import { hintOpen, pickAnswer, wordlineHint, type WordlineHint } from "@/lib/vocabulary/wordline";
+import go from "./play/go.module.css";
+import lib from "./library.module.css";
+import { buzz, chosen, tick } from "./sound";
+import styles from "./wordline.module.css";
+
+const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const KIND: Record<PartKind, string> = { prefix: "Prefix", root: "Root", suffix: "Suffix" };
+const SAY: Record<LetterResult, string> = {
+  correct: "right place",
+  present: "in the word",
+  absent: "not in the word",
+};
+
+/** The accepted spellings of one length, or null while loading (and if the list cannot load, every
+ *  spelling of that length is let through rather than blocking the game). */
+function useWordList(length: number) {
+  const [list, setList] = useState<Set<string> | "any" | null>(null);
+  useEffect(() => {
+    let live = true;
+    setList(null);
+    if (!length) return;
+    fetch(`/vocabulary/guesses-${length}.txt`)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((raw) => live && setList(parseAcceptedGuesses(raw, length)))
+      .catch(() => live && setList("any"));
+    return () => {
+      live = false;
+    };
+  }, [length]);
+  return list;
+}
+
+function Tile({
+  letter,
+  result,
+  index,
+  given,
+}: {
+  letter: string;
+  result?: LetterResult;
+  index: number;
+  given?: boolean;
+}) {
+  return (
+    <span
+      className={styles.tile}
+      data-r={result}
+      data-filled={letter && !given ? "" : undefined}
+      data-given={given ? "" : undefined}
+      style={{ "--i": index } as CSSProperties}
+    >
+      {letter}
+    </span>
+  );
+}
+
+export function WordlinePage() {
+  const [asked, setAsked] = useState<Set<string>>(() => new Set());
+  const [answer, setAnswer] = useState<VocabWord | null>(null);
+  const [guesses, setGuesses] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
+  const [note, setNote] = useState("");
+  const [shake, setShake] = useState(0);
+  const [hint, setHint] = useState<WordlineHint | null>(null);
+  const side = useRef<HTMLElement>(null);
+
+  useEffect(() => setAnswer(pickAnswer(new Set())), []);
+  const word = answer?.word ?? "";
+  const length = word.length || 5;
+  const list = useWordList(word.length);
+
+  const won = guesses.includes(word);
+  const over = won || guesses.length >= MAX_GUESSES;
+  /* on a phone the answer sits under the keyboard: bring it up when the game ends, down to its Next
+     word button, which must clear the bar along the bottom (wordline.module.css, .next) */
+  useEffect(() => {
+    if (!over || window.innerWidth >= 960) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const to = side.current?.querySelector<HTMLElement>("[data-next]") ?? side.current;
+    to?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
+  }, [over]);
+  const keys = useMemo(
+    () => keyboardFeedback(guesses, word || " ".repeat(length)),
+    [guesses, word, length]
+  );
+  const given = useMemo(() => {
+    const m = new Map<number, string>();
+    if (hint?.found && hint.letters) hint.positions.forEach((p, i) => m.set(p, hint.letters![i]));
+    return m;
+  }, [hint]);
+
+  const next = () => {
+    tick();
+    const nowAsked = new Set(asked).add(word);
+    setAsked(nowAsked);
+    setAnswer(pickAnswer(nowAsked));
+    setGuesses([]);
+    setDraft("");
+    setNote("");
+    setHint(null);
+  };
+
+  const press = useCallback(
+    (key: string) => {
+      if (!answer || over) return;
+      if (key === "enter") {
+        if (draft.length < length) {
+          setNote(`${length} letters`);
+          setShake((n) => n + 1);
+          buzz();
+          return;
+        }
+        if (list === null) {
+          setNote("One moment");
+          return;
+        }
+        if (
+          draft !== word &&
+          !findWord(draft) &&
+          list !== "any" &&
+          !list.has(draft.toUpperCase())
+        ) {
+          setNote("Not in the word list");
+          setShake((n) => n + 1);
+          buzz();
+          return;
+        }
+        const all = [...guesses, draft];
+        setGuesses(all);
+        setDraft("");
+        setNote("");
+        if (draft === word) chosen();
+        else tick();
+        return;
+      }
+      if (key === "back") {
+        setDraft((d) => d.slice(0, -1));
+        setNote("");
+        return;
+      }
+      if (/^[a-z]$/.test(key) && draft.length < length) {
+        tick();
+        setDraft((d) => d + key);
+        setNote("");
+      }
+    },
+    [answer, over, draft, length, list, word, guesses]
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (e.key === "Enter") {
+        if (t?.tagName === "BUTTON" && !t.dataset.key) return;
+        e.preventDefault();
+        press("enter");
+      } else if (e.key === "Backspace") press("back");
+      else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toLowerCase());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [press]);
+
+  const take = (kind: PartKind) => {
+    if (!answer || hint || !hintOpen(guesses.length) || over) return;
+    const h = wordlineHint(answer, kind);
+    if (h.found) chosen();
+    else buzz(30);
+    setHint(h);
+  };
+
+  if (!answer) return <div className={`${lib.library} ${styles.page}`} />;
+
+  const rows = Array.from({ length: MAX_GUESSES }, (_, r) => r);
+  const open = hintOpen(guesses.length);
+
+  return (
+    <div className={`${lib.library} ${styles.page}`}>
+      <section className={`${lib.glass} ${styles.play}`} aria-label="Word Line">
+        <header className={styles.top}>
+          <p>
+            <b>{length}</b> letters
+          </p>
+          <p>
+            <b>{MAX_GUESSES - guesses.length}</b>{" "}
+            {MAX_GUESSES - guesses.length === 1 ? "guess" : "guesses"} left
+          </p>
+        </header>
+
+        <div
+          className={styles.board}
+          style={{ "--n": length } as CSSProperties}
+          role="grid"
+          aria-label="Guesses"
+        >
+          {rows.map((r) => {
+            const done = guesses[r];
+            const active = r === guesses.length && !over;
+            const scored = done ? scoreGuess(done, word) : null;
+            return (
+              <div
+                key={active ? `row ${r} ${shake}` : `row ${r}`}
+                className={styles.row}
+                role="row"
+                data-shake={active && shake ? "" : undefined}
+                aria-label={
+                  done
+                    ? `${done}: ${scored!.map((s, i) => `${done[i]} ${SAY[s]}`).join(", ")}`
+                    : undefined
+                }
+              >
+                {Array.from({ length }, (_, i) => {
+                  if (done) return <Tile key={i} index={i} letter={done[i]} result={scored![i]} />;
+                  if (active) {
+                    const typed = draft[i];
+                    return (
+                      <Tile
+                        key={i}
+                        index={i}
+                        letter={typed ?? given.get(i) ?? ""}
+                        given={!typed && given.has(i)}
+                      />
+                    );
+                  }
+                  return <Tile key={i} index={i} letter="" />;
+                })}
+              </div>
+            );
+          })}
+        </div>
+
+        <p className={styles.note} aria-live="polite">
+          {note}
+        </p>
+
+        <div className={styles.hint}>
+          {hint ? (
+            <p className={styles.said} data-luck={hint.found ? undefined : ""}>
+              {hint.found ? (
+                <>
+                  <b>{hint.part}</b> {hint.meaning}
+                  {hint.origin ? <small> {hint.origin}</small> : null}
+                </>
+              ) : (
+                hint.text
+              )}
+            </p>
+          ) : (
+            <>
+              <p className={styles.ask}>{open ? "Take one hint" : "Hint after two guesses"}</p>
+              <div className={styles.picks}>
+                {(["prefix", "root", "suffix"] as const).map((k) => (
+                  <button key={k} type="button" disabled={!open || over} onClick={() => take(k)}>
+                    {KIND[k]}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className={styles.keys} aria-label="Keyboard">
+          {ROWS.map((row, i) => (
+            <div key={row} className={styles.keyRow}>
+              {i === 2 && (
+                <button
+                  type="button"
+                  data-key="enter"
+                  className={styles.wide}
+                  onClick={() => press("enter")}
+                >
+                  Enter
+                </button>
+              )}
+              {[...row].map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  data-key={k}
+                  data-r={keys.get(k)}
+                  onClick={() => press(k)}
+                  aria-label={keys.get(k) ? `${k}, ${SAY[keys.get(k)!]}` : k}
+                >
+                  {k}
+                </button>
+              ))}
+              {i === 2 && (
+                <button
+                  type="button"
+                  data-key="back"
+                  className={styles.wide}
+                  onClick={() => press("back")}
+                  aria-label="Delete"
+                >
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                    <path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12.5 9.5l5 5 M17.5 9.5l-5 5" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section ref={side} className={`${lib.glass} ${styles.side}`} aria-live="polite">
+        {over ? (
+          <>
+            <h2 className={styles.answer}>{word}</h2>
+            <p className={styles.result}>
+              {won ? `Got it in ${guesses.length}` : "Out of guesses"}
+            </p>
+            <p className={styles.meaning}>{answer.meaning}</p>
+            <ul className={styles.parts}>
+              {breakdownOf(answer).map((line) => (
+                <li
+                  key={`${line.kind} ${line.part ?? "none"}`}
+                  data-none={line.part ? undefined : ""}
+                >
+                  <small>{KIND[line.kind]}</small>
+                  {line.part ? (
+                    <>
+                      <b>{line.part}</b>
+                      <span>{line.meaning}</span>
+                    </>
+                  ) : (
+                    <span>{line.kind === "root" ? "No clear root" : "None"}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className={`${go.go} ${styles.next}`} data-next onClick={next}>
+              Next word
+            </button>
+          </>
+        ) : (
+          <>
+            <h2>Rules</h2>
+            <ul className={styles.rules}>
+              <li>
+                <span className={styles.swatch} data-r="correct" aria-hidden="true">
+                  a
+                </span>
+                <b>Right letter, right place</b>
+              </li>
+              <li>
+                <span className={styles.swatch} data-r="present" aria-hidden="true">
+                  a
+                </span>
+                <b>In the word, other place</b>
+              </li>
+              <li>
+                <span className={styles.swatch} data-r="absent" aria-hidden="true">
+                  a
+                </span>
+                <b>Not in the word</b>
+              </li>
+            </ul>
+            <p className={styles.small}>Every word comes from our SAT vocabulary questions.</p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

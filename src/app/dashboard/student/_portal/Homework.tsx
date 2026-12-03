@@ -124,7 +124,8 @@ function Work({
           <span className={styles.hop}>
             <Dressed face={face} outfit={wearing("Party hat")} size={96} />
           </span>
-          <p>{day.work.length ? "All done" : day.exam ? "Exam day" : "Nothing assigned"}</p>
+          {/* work sits on its due day, so a day with none may still have work on later days */}
+          <p>{day.work.length ? "All done" : day.exam ? "Exam day" : "Nothing due"}</p>
         </div>
       )}
       {/* opened, the done work rises to sit right under what is left, the same width */}
@@ -271,7 +272,7 @@ export default function Homework({
       ? // nothing was ever set for this day: say so, without praise for work that never existed
         matching
         ? ["Matching you with a tutor"]
-        : ["Nothing assigned yet"]
+        : ["Nothing due"]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [

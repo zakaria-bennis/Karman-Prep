@@ -49,10 +49,15 @@ import {
 import {
   FALLBACK_TIME_ZONE,
   examWindow,
+  anyDayWindow,
   howToOpen,
   validTimeZone,
   type ExamWindow,
 } from "./window";
+import { examName, examOrder, isPlacement } from "./placement";
+import { examsOnPlan } from "./plan-exams";
+import { examLimitWords } from "@/lib/portal/locks";
+import type { PlanId } from "@/lib/plans/catalog";
 
 export class ExamError extends Error {
   constructor(
@@ -94,10 +99,11 @@ export type SittingView =
 export type Access = {
   /** The test switch is on and this caller may use it (an admin, or development). */
   testSwitch: boolean;
-  /** Plan limit on full-length exams (Free: 1); null when none. */
+  /** The student's plan, for the upgrade words when an exam is beyond it. */
+  planId: PlanId;
+  /** Numbered exams the plan opens (Free 0, Practice 5, Pro 20; the placement exam is outside it);
+   *  null when every one. See plan-exams.ts. */
   limit: number | null;
-  /** Full-length exams already used against that limit. */
-  used: number;
 };
 
 // ---------------------------------------------------------------------------------------------------
@@ -362,7 +368,8 @@ export async function viewOf(sitting: SittingRecord, now: Date): Promise<Sitting
 
 export type ExamListItem = {
   form: number;
-  status: "done" | "in-progress" | "next" | "later";
+  /** "upgrade": not started, and beyond the student's plan. */
+  status: "done" | "in-progress" | "next" | "later" | "upgrade";
   total: number | null;
   completedAt: string | null;
 };
@@ -370,7 +377,7 @@ export type ExamListItem = {
 export type ExamList = {
   exams: ExamListItem[];
   next: number | null;
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   zoneKnown: boolean;
   passes: number;
   opensWith: "window" | "test-switch" | "pass" | null;
@@ -385,25 +392,38 @@ function windowView(window: ExamWindow) {
     opensAt: window.opensAt.toISOString(),
     closesAt: window.closesAt.toISOString(),
     zone: window.zone,
+    anyDay: window.anyDay === true,
   };
 }
 
 export async function examList(studentId: string, access: Access, now: Date): Promise<ExamList> {
   const [forms, sittings, facts] = await Promise.all([
-    formNumbers(),
+    formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
   const byForm = new Map(sittings.map((s) => [s.form, s]));
   const next = forms.find((form) => !byForm.has(form)) ?? null;
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+  const window = anyDayWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    next !== null && isPlacement(next)
+  );
   const running = sittings.find((s) => !s.completedAt && stageOf(s.plan, now).stage !== "done");
+  const onPlan = examsOnPlan(forms, access.limit);
   return {
     exams: forms.map((form) => {
       const s = byForm.get(form);
       return {
         form,
-        status: s ? (s.completedAt ? "done" : "in-progress") : form === next ? "next" : "later",
+        status: s
+          ? s.completedAt
+            ? "done"
+            : "in-progress"
+          : !onPlan.has(form)
+            ? "upgrade"
+            : form === next
+              ? "next"
+              : "later",
         total: s?.result?.total ?? null,
         completedAt: s?.completedAt ?? null,
       };
@@ -422,7 +442,7 @@ export type StartInfo = {
   form: number;
   level: "standard" | "hard";
   opensWith: "window" | "test-switch" | "pass";
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   passes: number;
   accommodation: number;
   modules: { key: ModuleKey; title: string; questions: number; minutes: number }[];
@@ -431,7 +451,7 @@ export type StartInfo = {
 /** Whether a new exam can be started now, and how; throws ExamError when it cannot. */
 async function checkStart(studentId: string, form: number, access: Access, now: Date) {
   const [forms, sittings, facts] = await Promise.all([
-    formNumbers(),
+    formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
@@ -440,10 +460,17 @@ async function checkStart(studentId: string, form: number, access: Access, now: 
     throw new ExamError("This exam was already started", "state");
   const next = forms.find((f) => !sittings.some((s) => s.form === f));
   if (form !== next)
-    throw new ExamError(`Exams go in order. Your next one is Exam ${next}.`, "order");
-  if (access.limit !== null && access.used >= access.limit)
-    throw new ExamError("Your plan includes one full-length exam. Upgrade for all 20.", "limit");
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+    throw new ExamError(
+      `Exams go in order. Your next one is ${next === undefined ? "none" : examName(next, true)}.`,
+      "order"
+    );
+  // the plan limit: Practice opens exams 1 to 5, Pro 1 to 20, Free only the placement exam
+  if (!examsOnPlan(forms, access.limit).has(form))
+    throw new ExamError(examLimitWords(access.planId).say, "limit");
+  const window = anyDayWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    isPlacement(form)
+  );
   const opensWith = howToOpen({ window, testSwitch: access.testSwitch, passes: facts.examPasses });
   if (!opensWith)
     throw new ExamError("Full-length exams open on Saturday from 6 am to midnight.", "closed");

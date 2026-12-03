@@ -20,7 +20,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { fetchSatDatesFromCollegeBoard, SAT_DATES_SOURCE_URL } from "@/lib/sat-dates-source";
 import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { withCronInstrumentation } from "@/lib/observability/cron";
-import { takeRevenueSnapshot } from "@/app/admin/revenue/_snapshot";
+import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 
 // Force Node runtime — we use `@supabase/supabase-js` with the
 // service role key, which needs Node APIs (edge runtime would

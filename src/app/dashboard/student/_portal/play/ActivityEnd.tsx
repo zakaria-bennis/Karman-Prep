@@ -5,8 +5,8 @@
 //           changes color as it goes (red, orange, yellow, green; gold only when every answer is
 //           right); under it the big number, the word for how it went, one fact row for the activity
 //           (a skill set's level as Karman's tails, the Daily 10's streak, endless's best run, a time
-//           trial's pace, the challenge's multiplier, the strategy quiz's compass), and the coins,
-//           which fly up into the corner by themselves.
+//           trial's pace, the challenge's multiplier, the strategy quiz's compass), a Daily 10's skills
+//           that moved, and then the coins, which fly up into the corner by themselves.
 //   Right   each answer as glass (a time trial's as pacing bars, a long endless run as small discs),
 //           and at the bottom right the next step: one green glowing button, the others small.
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
@@ -333,7 +333,7 @@ export function ActivityEnd({
             </h2>
             {view.activity === "trial" && view.trial && (
               <p className={o.sub} data-about>
-                Round {view.trial.round} at {view.trial.multiplier.toFixed(2)}× · next{" "}
+                Round {view.trial.round} at {view.trial.multiplier.toFixed(2)}×, next{" "}
                 {view.trial.next.toFixed(2)}×
               </p>
             )}
@@ -348,6 +348,19 @@ export function ActivityEnd({
             <p className={o.levelRow} ref={levelRow} data-lit={leveled || undefined} data-about>
               <Fact view={view} shown={shown} />
             </p>
+          )}
+          {/* the skills that moved come before the coins: progress first (founder, 2026-12-02, from the UX
+              audit; an order change only) */}
+          {view.activity === "daily" && !!view.moves?.length && (
+            <ul className={o.moves} aria-label="Skills that moved" data-about>
+              {view.moves.map((m) => (
+                <li key={m.skill} data-up={m.to > m.from || undefined}>
+                  <TailsMark level={m.to} size={30} />
+                  <span>{m.skill}</span>
+                  <b>{LEVELS[m.to]}</b>
+                </li>
+              ))}
+            </ul>
           )}
           {view.coins > 0 && !challenge && (
             <p className={o.coinRow} data-about>
@@ -381,8 +394,8 @@ export function ActivityEnd({
                 aria-hidden="true"
               />
               <small className={o.barsKey}>
-                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)} ·{" "}
-                {Math.round(view.trial.accuracy * 100)}% right · line: the SAT&rsquo;s pace
+                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)},{" "}
+                {Math.round(view.trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
               </small>
             </div>
           ) : many ? (
@@ -402,7 +415,7 @@ export function ActivityEnd({
                     <b>
                       {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
                       {a.skill && view.activity !== "set" && (
-                        <small> {a.review ? `Review · ${a.skill}` : a.skill}</small>
+                        <small> {a.review ? `Review, ${a.skill}` : a.skill}</small>
                       )}
                     </b>
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -416,17 +429,6 @@ export function ActivityEnd({
                 </li>
               ))}
             </ol>
-          )}
-          {view.activity === "daily" && !!view.moves?.length && (
-            <ul className={o.moves} aria-label="Skills that moved">
-              {view.moves.map((m) => (
-                <li key={m.skill} data-up={m.to > m.from || undefined}>
-                  <TailsMark level={m.to} size={30} />
-                  <span>{m.skill}</span>
-                  <b>{LEVELS[m.to]}</b>
-                </li>
-              ))}
-            </ul>
           )}
           {!challenge && (
             <div className={o.next}>

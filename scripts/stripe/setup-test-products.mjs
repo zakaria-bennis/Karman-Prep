@@ -8,9 +8,14 @@
 //   node scripts/stripe/setup-test-products.mjs             # create what is missing
 //   node --env-file=<file> scripts/stripe/setup-test-products.mjs   # use another env file
 //
-// Reads STRIPE_SECRET_KEY from the environment or .env.local and
-// refuses to run unless it is a test key (sk_test_...). The key is
-// never printed.
+// Live mode, for launch (founder only, with the live secret key exported):
+//   node scripts/stripe/setup-test-products.mjs --live           # dry run against live: writes nothing
+//   node scripts/stripe/setup-test-products.mjs --live --write   # create the live prices that are missing
+//
+// Reads STRIPE_SECRET_KEY from the environment or .env.local. Without
+// --live it refuses anything but a test key (sk_test_...); with --live
+// it refuses anything but a live key (sk_live_...), and writes only
+// when --write is also given. The key is never printed.
 //
 // Lookup keys, amounts and terms come from
 // src/lib/integrations/stripe/prices.ts, which reads
@@ -30,7 +35,9 @@ import { register as registerCjs } from "tsx/cjs/api";
 import { register as registerEsm } from "tsx/esm/api";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const dryRun = process.argv.includes("--dry-run");
+const live = process.argv.includes("--live");
+// Live mode is a dry run unless --write is given, so the first live run only shows the plan.
+const dryRun = process.argv.includes("--dry-run") || (live && !process.argv.includes("--write"));
 
 // ── .env.local loader (no dotenv dep; exported vars win) ────
 try {
@@ -46,9 +53,11 @@ try {
 }
 
 const secretKey = process.env.STRIPE_SECRET_KEY ?? "";
-if (!secretKey.startsWith("sk_test_")) {
+if (live ? !secretKey.startsWith("sk_live_") : !secretKey.startsWith("sk_test_")) {
   console.error(
-    "✗ Refusing to run: STRIPE_SECRET_KEY is missing or is not a test key (sk_test_...). This script only writes to Stripe test mode."
+    live
+      ? "✗ Refusing to run: --live needs a live secret key (sk_live_...) in STRIPE_SECRET_KEY."
+      : "✗ Refusing to run: STRIPE_SECRET_KEY is missing or is not a test key (sk_test_...). Without --live this script only writes to Stripe test mode."
   );
   process.exit(1);
 }
@@ -65,6 +74,14 @@ const stripe = new Stripe(secretKey, { apiVersion: "2026-03-25.dahlia" });
 /** True when an existing Stripe price bills exactly what offer.ts says. */
 function matches(price, spec) {
   const months = price.recurring?.interval === "month" ? price.recurring.interval_count : null;
+  const weeks = price.recurring?.interval === "week" ? price.recurring.interval_count : null;
+  if (spec.intervalWeeks)
+    return (
+      price.active &&
+      price.unit_amount === spec.amount * 100 &&
+      price.currency === "usd" &&
+      weeks === spec.intervalWeeks
+    );
   return (
     price.active &&
     price.unit_amount === spec.amount * 100 &&
@@ -121,9 +138,11 @@ async function main() {
       product: productByPlan.get(spec.planId),
       currency: "usd",
       unit_amount: spec.amount * 100,
-      ...(spec.intervalMonths
-        ? { recurring: { interval: "month", interval_count: spec.intervalMonths } }
-        : {}),
+      ...(spec.intervalWeeks
+        ? { recurring: { interval: "week", interval_count: spec.intervalWeeks } }
+        : spec.intervalMonths
+          ? { recurring: { interval: "month", interval_count: spec.intervalMonths } }
+          : {}),
       lookup_key: spec.lookupKey,
       transfer_lookup_key: true,
       nickname: `${spec.productName}, ${priceLabel(spec)}`,
@@ -135,7 +154,12 @@ async function main() {
   const header = ["lookup key", "price id", "amount", "result"];
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
   const line = (cells) => cells.map((c, i) => c.padEnd(widths[i])).join("  ");
-  console.log(dryRun ? "Dry run: nothing was written.\n" : "");
+  const mode = live ? "LIVE" : "test";
+  console.log(
+    dryRun
+      ? `Dry run against Stripe ${mode} mode: nothing was written.${live ? " Add --write to create these." : ""}\n`
+      : `Stripe ${mode} mode.\n`
+  );
   console.log(line(header));
   console.log(line(widths.map((w) => "-".repeat(w))));
   for (const row of rows) console.log(line(row));

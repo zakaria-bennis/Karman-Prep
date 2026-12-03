@@ -1,0 +1,142 @@
+import { redirect } from "next/navigation";
+import { CHECKOUT_NOTICES, withNotice } from "@/lib/checkout/notices";
+import SitePage from "@/components/site/SitePage";
+import { litFonts } from "@/components/site/home/fonts";
+import Paid from "@/components/site/reserve/Paid";
+import { planBullets } from "@/components/site/deal/pricing-data";
+import PayStage from "@/components/site/reserve/PayStage";
+import { ROUTES } from "@/components/site/routes";
+import { safeAuth } from "@/lib/auth/dev-auth";
+import { isPackage, planPayment } from "@/lib/checkout/plan-pay";
+import { priceLabel } from "@/lib/integrations/stripe/prices";
+import { cancelPath } from "@/lib/integrations/stripe/start-checkout";
+import { showPhone } from "@/lib/marketing/lead-rules";
+import {
+  PLAN_RENEWAL,
+  PRACTICE_PLAN,
+  PRIVATE_PACKAGES,
+  PRO_PLAN,
+  formatPrice,
+} from "@/lib/marketing/offer";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
+import { SITE, section } from "@/lib/marketing/site-copy";
+import { createAdminClient } from "@/lib/supabase/server";
+import { planPaid } from "./actions";
+
+export const metadata = { title: "Karman Prep: Payment", robots: { index: false } };
+export const dynamic = "force-dynamic";
+
+const W = RESERVE.payPage.paid;
+
+/** What the page says about the plan or package being bought: its name, what it includes and the
+ *  line under that, and its welcome once paid. */
+function about(planId: string) {
+  const pkg = PRIVATE_PACKAGES.find((p) => p.id === planId);
+  if (pkg) {
+    const words = section(34);
+    return {
+      name: pkg.name,
+      includes: planBullets(pkg.id),
+      promise: `${words[pkg.id === "private-10" ? "small promise" : "large promise"]}.`,
+      line: W.packageLine,
+      call: W.packageCall,
+    };
+  }
+  const plan = planId === "practice" ? PRACTICE_PLAN : PRO_PLAN;
+  return {
+    name: plan.name,
+    includes: planBullets(plan.id),
+    promise: PLAN_RENEWAL,
+    line: W.planLine[plan.id],
+    call: undefined,
+  };
+}
+
+/** Our own payment page for a renewing plan, Practice or Pro (founder, 2026-11-26), and for a private
+ *  package bought without a call (founder, 2026-11-28): the same screen a cohort seat is paid on
+ *  (PayStage), instead of Stripe's page. /checkout/start opens the checkout and sends the buyer here
+ *  with its id (?s=). Once paid, the same address says so and opens the portal. */
+export default async function PlanPayPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ s?: string; retry?: string }>;
+}) {
+  const { s = "", retry } = await searchParams;
+  const { userId } = await safeAuth();
+  if (!userId) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(`/checkout/pay?s=${s}`)}`);
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const [pay, { data: me }] = await Promise.all([
+    planPayment(userId, s, appUrl),
+    createAdminClient().from("users").select("role").eq("clerk_id", userId).maybeSingle(),
+  ]);
+  if (!pay) redirect(ROUTES.pricing);
+  // a package this student may not have: back where the buyer came from, told why
+  if (pay.state === "closed") redirect(withNotice(pay.back, pay.said));
+  const { spec } = pay;
+  // the checkout ran out unpaid, or its bank payment failed: a new one, for the same plan
+  if (pay.state === "gone" || pay.state === "failed")
+    redirect(
+      `${ROUTES.checkout}?plan=${spec.planId}${isPackage(spec.planId) ? "" : `&term=${spec.term}`}${
+        pay.state === "failed" ? "&retry=bank" : ""
+      }`
+    );
+  const plan = about(spec.planId);
+  const amount = formatPrice(spec.amount);
+  const paid = {
+    name: "",
+    welcome: {
+      plan: plan.name,
+      cheer: W.planCheer,
+      line: plan.line,
+      clearing: W.planClearingText,
+      call: plan.call,
+    },
+    what: plan.name,
+    amount,
+    // a parent's account opens the parent portal, where the student is
+    next: me?.role === "parent" ? "/dashboard/parent" : "/dashboard/student?welcome=1",
+  };
+  return (
+    <SitePage kind="lit" bare noTheme route={[0.3, 0.42]} className={litFonts}>
+      <section className="pg-hero gq rs-page" id="top">
+        <div className="mist" aria-hidden="true" />
+        {pay.state === "open" ? (
+          <PayStage
+            flow="plan"
+            settle={planPaid}
+            clientSecret={pay.clientSecret}
+            tapSecret={pay.tapSecret}
+            publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
+            back={cancelPath(spec.planId, me?.role ?? null)}
+            title={plan.name}
+            what={plan.name}
+            amount={amount}
+            price={amount}
+            // "$69 a month" without its "$69"; a package is paid once, so nothing
+            per={priceLabel(spec).slice(amount.length).trim() || undefined}
+            legal={[
+              { href: ROUTES.terms, label: SITE["terms link"] },
+              { href: ROUTES.privacy, label: SITE["privacy link"] },
+            ]}
+            later={null}
+            includes={plan.includes}
+            promise={plan.promise}
+            email={pay.email}
+            phone={pay.phone}
+            promo
+            notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
+            paid={paid}
+          />
+        ) : (
+          <Paid
+            {...paid}
+            state={pay.state === "refused" ? "paid" : pay.state}
+            phone={showPhone("phone" in pay ? pay.phone : "")}
+            ended={"ended" in pay ? pay.ended : null}
+            refused={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
+          />
+        )}
+      </section>
+    </SitePage>
+  );
+}

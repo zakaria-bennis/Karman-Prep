@@ -41,6 +41,7 @@ describe("site lock", () => {
     for (const path of [
       "/api/stripe/webhook",
       "/api/webhooks/cal",
+      "/api/webhooks/tutor-zoom",
       "/api/cron/daily",
       "/api/calendar/feed/abc123",
     ]) {

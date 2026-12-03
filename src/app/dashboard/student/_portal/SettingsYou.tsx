@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 import { actionSaveName, actionSaveTest, actionSyncPhoto } from "@/lib/portal/settings-actions";
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say, Seg } from "./settingsControls";
+import { ScoreReports } from "./SettingsScores";
 import { SAT_DATES, dayName, setSetting, useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
 import styles from "./settings.module.css";
@@ -232,6 +233,7 @@ export function Sat() {
         />
         {said && <Say tone={said.tone}>{said.text}</Say>}
       </Group>
+      <ScoreReports />
       <Group title="Extra time on the SAT">
         <Seg
           label="Extra time"

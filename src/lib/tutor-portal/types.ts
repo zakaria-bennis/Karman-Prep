@@ -1,0 +1,154 @@
+// What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
+// Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+
+/** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
+ *  on a code). Each sees only what applies to them. */
+export type TutorKind = "staff" | "affiliate";
+
+/** What a student studies with this tutor. */
+export type Track = "private" | "cohort" | "code";
+
+/** Why a student is shown as slipping. Null: on track. */
+export type Slip = "quiet" | "homework" | "classes" | null;
+
+export interface RosterStudent {
+  /** users.id */
+  id: string;
+  clerkId: string;
+  name: string;
+  first: string;
+  track: Track;
+  cohortId: string | null;
+  /** The predicted total, when the student has answered enough to have one. */
+  predicted: number | null;
+  /** Questions answered in the last 7 days. */
+  week: number;
+  /** When they last answered anything (ISO). */
+  lastActive: string | null;
+  /** Questions they flagged for the tutor, not yet answered. */
+  flags: number;
+  homeworkOpen: number;
+  homeworkLate: number;
+  slip: Slip;
+  /** Their next session with this tutor (ISO), Private only. */
+  nextAt: string | null;
+  testDate: string | null;
+}
+
+export interface TutorSession {
+  /** bookings.id for a Private session, sessions.id for a class. */
+  id: string;
+  kind: "private" | "class";
+  start: string;
+  end: string;
+  minutes: number;
+  /** The student (Private) or the class's name. */
+  who: string;
+  studentId: string | null;
+  cohortId: string | null;
+  joinUrl: string | null;
+  /** Cancelled sessions are kept out; this is booked, completed or no_show. */
+  status: string;
+  /** The parent's note went out. */
+  noteSent: boolean;
+}
+
+export interface TutorClass {
+  id: string;
+  name: string;
+  memberIds: string[];
+  status: string;
+}
+
+export interface FlaggedQuestion {
+  id: string;
+  questionId: string;
+  studentId: string;
+  note: string | null;
+  at: string;
+}
+
+export interface AffiliateSeats {
+  code: string | null;
+  used: number;
+  limit: number;
+  active: boolean;
+  /** The plan's Stripe status (active, trialing, past_due, canceled), or null with no plan. */
+  status: string | null;
+  /** When the plan renews or ends (ISO), if known. */
+  renews: string | null;
+}
+
+export interface PayMonth {
+  /** YYYY-MM */
+  month: string;
+  hours: number;
+  sessions: number;
+  /** Dollars, from the tutor's rate. Null when no rate is set. */
+  amount: number | null;
+}
+
+export interface TutorData {
+  kind: TutorKind;
+  name: string;
+  first: string;
+  isAdmin: boolean;
+  /** Viewing as someone else (an admin): actions are refused. */
+  readOnly: boolean;
+  students: RosterStudent[];
+  sessions: TutorSession[];
+  classes: TutorClass[];
+  flags: FlaggedQuestion[];
+  /** Staff only. */
+  pay: { rate: number | null; months: PayMonth[]; ready: number } | null;
+  /** Affiliate only. */
+  seats: AffiliateSeats | null;
+  /** Server time when read, so every "today" on the page agrees. */
+  now: string;
+}
+
+/** One piece of homework, as the tutor sees it. */
+export interface HomeworkRow {
+  id: string;
+  title: string;
+  dueOn: string | null;
+  state: "open" | "late" | "done";
+  doneAt: string | null;
+  /** Set by this tutor's portal or the affiliate's, so the tutor may take it back. */
+  mine: boolean;
+}
+
+/** Everything on one student's page, read by student.ts after the tutor's right to see them is
+ *  checked. `student` and `skills` are in the student portal's own shapes, so its Mistake Log
+ *  question view can draw their answers unchanged. */
+export interface StudentView {
+  id: string;
+  clerkId: string;
+  name: string;
+  first: string;
+  track: Track;
+  cohortId: string | null;
+  testDate: string | null;
+  student: import("@/app/dashboard/student/_portal/progressData").Student;
+  skills: import("@/app/dashboard/student/_portal/skills72").SkillFacts;
+  /** The latest full-length exam, as the brief draws it. */
+  exam: import("./brief").ExamGlance | null;
+  /** Skills missed most since the last session (flagged misses counted). */
+  missed: import("./brief").MissedSkill[];
+  /** "Teach today": the tutor's saved plan, or the brief's own three. */
+  plan: import("./brief").PlanItem[];
+  /** The tutor chose "always assign after each session" for this student. */
+  autoHomework: boolean;
+  /** Minutes in each of the last eight weeks, the last is this week. */
+  weeks: number[];
+  brief: import("./rules").Brief;
+  /** What the tutor said they would cover at this session (the last note's "Next time"). */
+  promised: string | null;
+  homework: HomeworkRow[];
+  notes: { at: string; body: string }[];
+  /** The last session held with this tutor, and the next one booked. */
+  last: { id: string; at: string } | null;
+  next: { id: string; at: string; joinUrl: string | null } | null;
+  /** Finished sessions still waiting for their parent note. */
+  notesDue: { id: string; end: string }[];
+}

@@ -1,40 +1,158 @@
-// ============================================================
-// /admin/cohorts: the cohort list and the "Create cohort" dialog.
-// Server component: loads cohorts, SAT dates and tutors and hands
-// them to the client component.
-// ============================================================
-
+// /admin/cohorts (Classes): fill seats and place students by score. Paid seats waiting for a class
+// come first, each with the class its starting score points to; then every class with its seats.
 import type { Metadata } from "next";
-import { fetchCohorts, fetchUpcomingSatDates, fetchTutors } from "@/lib/supabase/queries/cohorts";
-import CohortsClient from "./CohortsClient";
+import Link from "next/link";
+import { adminPage } from "@/lib/admin/portal/guard";
+import { listClasses, satDatesAhead, tutorsList } from "@/lib/admin/portal/classes";
+import { seatsToPlace } from "@/lib/admin/portal/to-place";
+import {
+  Chip,
+  Empty,
+  Figure,
+  Figures,
+  Fold,
+  Meter,
+  Pane,
+  Row,
+  Rows,
+  day,
+  outOf,
+  show,
+  ui,
+  when,
+} from "../_portal/ui";
+import { NewClass, PlaceSeat, BringBack } from "./ClassControls";
 
-export const metadata: Metadata = { title: "Cohorts" };
-
-// Don't cache: admins create cohorts and expect to see them on return.
+export const metadata: Metadata = { title: "Classes | Karman admin" };
 export const dynamic = "force-dynamic";
 
-interface PageProps {
-  searchParams: Promise<{ show?: string }>;
-}
-
-export default async function AdminCohortsPage({ searchParams }: PageProps) {
-  // `?show=archived` also lists auto-archived cohorts so admins can
-  // review and un-archive them (audit #13).
-  const { show } = await searchParams;
-  const showArchived = show === "archived";
-
-  const [cohorts, satDates, tutors] = await Promise.all([
-    fetchCohorts({ includeArchived: showArchived }),
-    fetchUpcomingSatDates(),
-    fetchTutors(),
+export default async function ClassesPage() {
+  await adminPage();
+  const now = Date.now();
+  const [classes, toPlace, tutors, satDates] = await Promise.all([
+    listClasses(now),
+    seatsToPlace(),
+    tutorsList(),
+    satDatesAhead(now),
   ]);
+  const live = classes.filter((c) => !c.ended);
+  const seats = live.reduce((t, c) => t + c.seats, 0);
+  const filled = live.reduce((t, c) => t + c.filled, 0);
+  const open = live.filter((c) => c.filled < c.seats);
+  const past = classes.filter((c) => c.ended);
 
   return (
-    <CohortsClient
-      cohorts={cohorts}
-      satDates={satDates}
-      tutors={tutors}
-      showArchived={showArchived}
-    />
+    <div className={ui.stack}>
+      <Pane title="Seats" action={<NewClass tutors={tutors} satDates={satDates} />}>
+        <Figures n={4}>
+          <Figure label="Filled" value={outOf(filled, seats)} note="In open classes" />
+          <Figure label="Open seats" value={show(seats - filled)} />
+          <Figure
+            label="To place"
+            value={show(toPlace?.length)}
+            note="Paid, no class yet"
+            tone={toPlace?.length ? "warn" : undefined}
+          />
+          <Figure label="Classes" value={show(live.length)} note={`${past.length} finished`} />
+        </Figures>
+        <Meter value={seats ? filled / seats : 0} label={`${outOf(filled, seats)} seats filled`} />
+      </Pane>
+
+      {toPlace && toPlace.length > 0 && (
+        <Pane title="To place" action={<Chip tone="warn">Needs you</Chip>}>
+          <Rows label="Paid seats waiting for a class">
+            {toPlace.map((s) => {
+              const fits = open.filter((c) => !s.band || !c.band || c.band === s.band);
+              return (
+                <Row
+                  key={s.id}
+                  title={
+                    s.userId ? (
+                      <Link className={ui.link} href={`/admin/people/${s.userId}`}>
+                        {s.who}
+                      </Link>
+                    ) : (
+                      s.who
+                    )
+                  }
+                  detail={[
+                    s.startScore ? `Starts at ${s.startScore}` : "No score yet",
+                    s.band,
+                    s.parent,
+                    s.paidAt ? `paid ${when(s.paidAt, now)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  end={
+                    <PlaceSeat
+                      userId={s.userId}
+                      classes={(fits.length ? fits : open).map((c) => ({
+                        id: c.id,
+                        name: c.name,
+                        left: c.seats - c.filled,
+                      }))}
+                    />
+                  }
+                />
+              );
+            })}
+          </Rows>
+        </Pane>
+      )}
+
+      <Pane title="Classes">
+        {live.length === 0 ? (
+          <Empty title="No classes yet">Make the first class, then place students in it.</Empty>
+        ) : (
+          <Rows label="Classes">
+            {live.map((c) => (
+              <Row
+                key={c.id}
+                href={`/admin/cohorts/${c.id}`}
+                title={c.name}
+                detail={
+                  <span style={{ display: "grid", gap: 6 }}>
+                    <span>
+                      {[
+                        c.tutor,
+                        c.startsOn ? `starts ${day(c.startsOn)}` : null,
+                        c.total ? `${outOf(c.held, c.total)} classes held` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                    <Meter
+                      value={c.seats ? c.filled / c.seats : 0}
+                      label={`${outOf(c.filled, c.seats)} seats`}
+                    />
+                  </span>
+                }
+                end={
+                  <Chip tone={c.filled >= c.seats ? "good" : undefined}>
+                    {c.filled >= c.seats ? "Full" : `${c.seats - c.filled} open`}
+                  </Chip>
+                }
+              />
+            ))}
+          </Rows>
+        )}
+      </Pane>
+
+      {past.length > 0 && (
+        <Fold title="Finished" hint={show(past.length)}>
+          <Rows label="Finished and archived classes">
+            {past.map((c) => (
+              <Row
+                key={c.id}
+                href={c.archived ? undefined : `/admin/cohorts/${c.id}`}
+                title={c.name}
+                detail={c.tutor ?? undefined}
+                end={c.archived ? <BringBack cohortId={c.id} /> : <Chip>Done</Chip>}
+              />
+            ))}
+          </Rows>
+        </Fold>
+      )}
+    </div>
   );
 }

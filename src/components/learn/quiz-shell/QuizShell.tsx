@@ -15,10 +15,14 @@ import { FigureSlot } from "./FigureSlot";
 import { ExitIcon } from "./icons";
 import { TEXT_SIZES } from "./MoreMenu";
 import { squaresFor } from "./Navigator";
-import { PassageBlock, hasPassage } from "./PassageBlock";
+import { PassageBlock } from "./PassageBlock";
+import { LeadPane } from "./LeadPane";
+import { panePlan } from "./pane-plan";
 import { PencilContext } from "./pencil-context";
 import { PencilStrip } from "./PencilStrip";
-import { PrimaryAction } from "./PrimaryAction";
+import { isLastQuestion, PrimaryAction } from "./PrimaryAction";
+import { HintCard, useHint } from "./Hint";
+import { HintIcon } from "./icons";
 import { QuestionArea } from "./QuestionArea";
 import { QuestionContent } from "./QuestionContent";
 import type { QuizShellProps } from "./quiz-shell-props";
@@ -151,7 +155,7 @@ export function QuizShell(props: QuizShellProps) {
     props.onSelectAnswer?.(q.id, own);
   };
   const [saveNotice, setSaveNotice] = useNotice(5000);
-  const [hint, setHint] = useNotice(3200);
+  const [toolTip, setHint] = useNotice(3200);
   const chance = useSecondChance({
     q,
     review,
@@ -173,6 +177,18 @@ export function QuizShell(props: QuizShellProps) {
   });
   const { toggleHighlighter, toggleBookmark, togglePencil, openReference } = tools;
   const [moreOpen, setMoreOpen] = useState(false);
+  const hint = useHint(q, mode, review, props.onHint);
+  // the Hint button sits beside Submit in the bottom bar (founder, 2026-11-26)
+  const hintButton = hint && (
+    <BarButton
+      icon={<HintIcon state={hint.open ? "on" : "off"} />}
+      word="Hint"
+      flow="row"
+      aria-expanded={hint.open}
+      aria-controls="quiz-hint"
+      onClick={hint.toggle}
+    />
+  );
   useEscape({
     active: s.pencilOn || s.highlighterOn || calcOpen,
     calculatorOpen: calcOpen,
@@ -237,6 +253,7 @@ export function QuizShell(props: QuizShellProps) {
 
   if (props.loading || !q) return <ShellSkeleton layout={layout} />;
   const ws = s.ws;
+  const plan = panePlan(q, layout);
   const answer = ws?.answer ?? null;
   const squares = squaresFor(
     total,
@@ -287,11 +304,12 @@ export function QuizShell(props: QuizShellProps) {
   const primary = (
     <PrimaryAction
       checking={checking}
+      unit={props.unit}
       grading={mode.grading}
       graded={!!review}
       answer={answer}
       holding={holding}
-      last={last}
+      last={isLastQuestion(index, total, props.endless)}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => props.onSubmit?.(q.id, picked)}
       onNext={goNext}
@@ -300,6 +318,7 @@ export function QuizShell(props: QuizShellProps) {
 
   const content = checking ? (
     <CheckPage
+      unit={props.unit}
       squares={squares}
       onJump={(i) => {
         setChecking(false);
@@ -362,20 +381,22 @@ export function QuizShell(props: QuizShellProps) {
                   )
                 }
                 tools={
-                  <ShellTools
-                    s={s}
-                    q={q}
-                    mode={mode}
-                    math={math}
-                    dialog={dialog}
-                    moreOpen={moreOpen}
-                    setMoreOpen={setMoreOpen}
-                    onShortcuts={() => setDialog("shortcuts")}
-                    tools={tools}
-                    onFlagForTutor={props.onFlagForTutor}
-                    onRemoveTutorFlag={props.onRemoveTutorFlag}
-                    onReportProblem={props.onReportProblem}
-                  />
+                  <>
+                    <ShellTools
+                      s={s}
+                      q={q}
+                      mode={mode}
+                      math={math}
+                      dialog={dialog}
+                      moreOpen={moreOpen}
+                      setMoreOpen={setMoreOpen}
+                      onShortcuts={() => setDialog("shortcuts")}
+                      tools={tools}
+                      onFlagForTutor={props.onFlagForTutor}
+                      onRemoveTutorFlag={props.onRemoveTutorFlag}
+                      onReportProblem={props.onReportProblem}
+                    />
+                  </>
                 }
               />
               {s.pencilOn && layout !== "compact" && strip}
@@ -424,12 +445,14 @@ export function QuizShell(props: QuizShellProps) {
                     </CalculatorFrame>
                   )}
                   passage={
-                    hasPassage(q) ? (
+                    plan.kind === "passage" ? (
                       <>
                         {figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
                         <PassageBlock q={q} />
                         {!figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
                       </>
+                    ) : plan.kind === "lead" ? (
+                      <LeadPane q={q} plan={plan} calculator={!!props.hasCalculator} />
                     ) : null
                   }
                   question={
@@ -443,7 +466,9 @@ export function QuizShell(props: QuizShellProps) {
                         generated={props.generated?.[q.id] === true}
                         bookmarked={!!s.saved[q.id]}
                         eliminatorOn={eliminatorOn}
-                        figureHere={!hasPassage(q)}
+                        figureHere={plan.kind === "single"}
+                        stemPart={plan.kind === "lead" && plan.text ? "ask" : "all"}
+                        figureLeft={plan.kind === "lead" && plan.figure}
                         hasCalculator={!!props.hasCalculator}
                         pickOffer={s.pickOffer}
                         explanationAside={explained}
@@ -471,11 +496,12 @@ export function QuizShell(props: QuizShellProps) {
                     onDone={() => props.onLevelUpDone?.()}
                   />
                 )}
-                {hint && (
+                {toolTip && (
                   <p role="status" className={styles.saveNotice} data-tone="hint">
-                    {hint}
+                    {toolTip}
                   </p>
                 )}
+                {hint && <HintCard hint={hint} />}
                 {saveNotice && (
                   <p role="alert" className={styles.saveNotice}>
                     {saveNotice}
@@ -500,7 +526,16 @@ export function QuizShell(props: QuizShellProps) {
                   centre={
                     checking ? <span className={styles.counter}>Check your work</span> : progress
                   }
-                  primary={primary}
+                  primary={
+                    hintButton ? (
+                      <>
+                        {hintButton}
+                        {primary}
+                      </>
+                    ) : (
+                      primary
+                    )
+                  }
                 />
               </div>
             </div>
@@ -510,9 +545,9 @@ export function QuizShell(props: QuizShellProps) {
             dialog={dialog}
             compact={layout === "compact"}
             section={props.section}
+            unit={props.unit}
             squares={squares}
             index={index}
-            markForReview={mode.markForReview}
             math={math}
             onClose={() => setDialog(null)}
             onJump={(i) => {

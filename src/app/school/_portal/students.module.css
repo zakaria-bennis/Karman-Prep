@@ -1,0 +1,61 @@
+/* A student's sheet: their week, what they are stuck on, their skills, their homework, and a nudge. */
+.sheet {
+  display: grid;
+  gap: 20px;
+}
+
+.part {
+  display: grid;
+  gap: 10px;
+}
+
+.part h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* stuck: the pill carries the color, the words stay in ink */
+.stuck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.domains {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 18px;
+}
+
+.domain {
+  display: grid;
+  gap: 4px;
+}
+
+.domain small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}

@@ -1,50 +1,42 @@
 // ============================================================
-// Pay first, account after (founder, 2026-11-14). A visitor with no
-// account goes straight to Stripe from a plan button. Stripe sends them
-// back to /checkout/done with the checkout session's id; they make an
-// account (or sign in), and that account claims the purchase here.
-// Until then nothing in our database points at the payment: Stripe
-// holds it, and the session id (long, unguessable, shown only to the
-// buyer and emailed to the address they paid with) is the claim.
-// Server only.
+// Finishing a purchase that was paid before the buyer had an account.
+// Nobody starts one any more: an account comes before any payment
+// (founder, 2026-11-25; /checkout/start). What stays here is the way
+// out for a checkout opened under the old rule (2026-11-14): Stripe
+// sends that buyer to /checkout/done with the checkout session's id,
+// they make an account (or sign in), and that account claims the
+// purchase. Until then nothing in our database points at the payment:
+// Stripe holds it, and the session id (long, unguessable, shown only to
+// the buyer and emailed to the address they paid with) is the claim.
+// Delete this file, /checkout/done and the webhook's guest branch once
+// Stripe shows no unclaimed guest payment. Server only.
 // ============================================================
 
+import {
+  alertCohortOverPrivate,
+  endClaimedPlan,
+  endReplacedPlans,
+  holdsCohort,
+} from "@/lib/checkout/package-rules";
+import { alertUntilSent } from "@/lib/billing/alerts";
 import type Stripe from "stripe";
 import { z } from "zod";
 import { trackServer } from "@/lib/analytics/server";
 import { FROM, resend } from "@/lib/integrations/resend/client";
-import { createGuestCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
-import { findStripePrice, isSubscriptionPlan } from "@/lib/integrations/stripe/prices";
-import { createCheckoutBodySchema } from "@/lib/integrations/stripe/schemas";
+import { stripe } from "@/lib/integrations/stripe/client";
+import { isSubscriptionPlan } from "@/lib/integrations/stripe/prices";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { ONE_TIME_PLAN_IDS, SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
+import { exactly } from "@/lib/db/exact-email";
 
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 /** Stripe's checkout session ids: "cs_test_..." or "cs_live_...". */
 export const sessionIdSchema = z.string().regex(/^cs_(test|live)_[A-Za-z0-9]{10,200}$/);
 
-/** Plans a visitor can buy before having an account. A cohort seat is reserved on /reserve, and a
- *  tutor's plan belongs to a tutor account, so neither is sold this way. */
-const GUEST_PLANS = new Set<string>(["practice", "pro", "private-10", "private-20"]);
-
 /** Where the buyer lands after paying. */
 export const donePath = (sessionId: string) => `/checkout/done?s=${sessionId}`;
-
-/** Opens Stripe Checkout for a visitor with no account. Null when this plan is not sold that way. */
-export async function startGuestCheckout(input: unknown): Promise<string | null> {
-  const parsed = createCheckoutBodySchema.safeParse(input);
-  if (!parsed.success || !GUEST_PLANS.has(parsed.data.plan)) return null;
-  const spec = findStripePrice(parsed.data.plan, parsed.data.term);
-  if (!spec) return null;
-  const session = await createGuestCheckoutSession({
-    spec,
-    successUrl: `${appUrl()}/checkout/done?s={CHECKOUT_SESSION_ID}`,
-    cancelUrl: `${appUrl()}/pricing`,
-  });
-  return session.url;
-}
 
 const guestMeta = z.object({
   guest: z.literal("1"),
@@ -83,7 +75,7 @@ export async function guestPurchase(sessionId: string): Promise<GuestPurchase> {
     const { data } = await createAdminClient()
       .from("users")
       .select("id")
-      .ilike("email", email)
+      .ilike("email", exactly(email))
       .limit(1);
     hasAccount = !!data?.length;
   }
@@ -97,7 +89,7 @@ export async function guestPurchase(sessionId: string): Promise<GuestPurchase> {
 export async function claimGuestPurchase(
   sessionId: string,
   userId: string
-): Promise<"ok" | "taken" | "missing"> {
+): Promise<"ok" | "taken" | "missing" | "cohort"> {
   const found = await paidGuestSession(sessionId);
   if (!found) return "missing";
   const { session, meta } = found;
@@ -132,12 +124,33 @@ export async function claimGuestPurchase(
     await stripe.subscriptions.update(sub.id, {
       metadata: { userId, planId: meta.planId, term: meta.term },
     });
+    // a student who already holds Private: this plan meets the same rule as at the purchase
+    await endLater(session.id, () =>
+      endClaimedPlan(userId, { stripe_subscription_id: sub.id, plan_id: meta.planId })
+    );
   } else {
-    await recordPurchaseGrant({
-      userId,
-      planId: meta.planId as (typeof ONE_TIME_PLAN_IDS)[number],
-      checkoutSessionId: session.id,
-    });
+    const planId = meta.planId as (typeof ONE_TIME_PLAN_IDS)[number];
+    const pack = planId === "private-10" || planId === "private-20";
+    // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
+    if (pack && (await holdsCohort(userId))) {
+      // the outcome stands even when the email fails: its record is written first and shows on the
+      // admin portal's Today unsent, and opening this link again sends it (the webhook does not: a
+      // guest checkout is claimed here only)
+      await alertUntilSent(`cohort-package:${session.id}`, "cohort-package", {
+        subject: "Private hours paid for a Cohort student: refund",
+        lines: [
+          "Cohort students cannot buy Private hours, so none were added.",
+          `Refund checkout ${session.id} in Stripe.`,
+        ],
+      }).catch((e) => console.error("[guest] cohort alert", e));
+      return "cohort";
+    }
+    await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
+    // the Cohort on top of Private hours: the founder is told (recorded first; never blocks the claim)
+    if (planId === "cohort")
+      await alertCohortOverPrivate(userId, session.id).catch((e) =>
+        console.error("[guest] cohort over private alert", e)
+      );
   }
   // The customer is this account's from now on (Manage plan, the next purchase).
   await stripe.customers.update(customerId, { metadata: { userId } });
@@ -147,7 +160,39 @@ export async function claimGuestPurchase(
     });
     await trackServer("paid", userId, { plan: meta.planId });
   }
+  // Private includes all of Pro: the student's Practice or Pro plan ends (package-rules.ts), once the
+  // claim above is saved, so a cancel that fails cannot leave the purchase unclaimed
+  if (meta.planId === "private-10" || meta.planId === "private-20")
+    await endLater(session.id, () =>
+      endReplacedPlans(userId, {
+        id: session.id,
+        created: session.created,
+        planId: meta.planId,
+        paymentIntent: session.payment_intent,
+        customer: customerId,
+        buyerId: session.metadata?.buyerId ?? null,
+      })
+    );
   return "ok";
+}
+
+/** The plan cancel after a claim: the claim is already saved, so a failure must not undo it, and
+ *  nothing retries a guest checkout but the visitor; the founder is told instead (kept on Today). */
+async function endLater(checkoutId: string, end: () => Promise<string[]>): Promise<void> {
+  try {
+    await end();
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    console.error(`[guest] plan cancel after claim ${checkoutId}: ${why}`);
+    await alertUntilSent(`guest-plan-end:${checkoutId}`, "plan-cancel-failed", {
+      subject: "A plan to cancel after a Private purchase",
+      lines: [
+        "A guest purchase was claimed, but the student's Practice or Pro plan could not be checked or cancelled. They keep every feature.",
+        "Check the student's plans in Stripe and cancel any Practice or Pro that started before the Private payment.",
+        `Checkout ${checkoutId}. ${why}`,
+      ],
+    }).catch((e) => console.error("[guest] plan cancel alert", e));
+  }
 }
 
 /**

@@ -1,0 +1,47 @@
+"use server";
+
+/*
+ * Score reports, from the student's side: the reports already uploaded, and correcting the scores that
+ * were read. The upload itself is the route /api/score-report (a file is too big for an action).
+ * Admin: the verdict an admin gives after looking.
+ */
+import { z } from "zod";
+import { adminOrNull } from "@/lib/auth/admin-guard";
+import { correctionSchema, type ReportForStudent } from "./rules";
+import { correctReport, ownerFor, reportsFor, reviewReport } from "./store";
+
+const listSchema = z.object({ seat: z.string().uuid().optional() }).strict();
+
+export async function actionMyReports(
+  input: unknown
+): Promise<{ ok: true; reports: ReportForStudent[] } | { ok: false }> {
+  const parsed = listSchema.safeParse(input);
+  if (!parsed.success) return { ok: false };
+  const who = await ownerFor(parsed.data.seat);
+  if (!who.ok) return { ok: false };
+  return { ok: true, reports: await reportsFor(who.owner) };
+}
+
+export async function actionCorrectReport(
+  input: unknown
+): Promise<{ ok: true; report: ReportForStudent } | { ok: false; error: string }> {
+  const parsed = correctionSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: "Check the scores: the two sections add up to the total." };
+  const who = await ownerFor(parsed.data.seat);
+  if (!who.ok) return { ok: false, error: "Sign in again to make changes." };
+  const saved = await correctReport(who.owner, parsed.data);
+  return saved.ok ? saved : { ok: false, error: "That didn't save. Try again in a moment." };
+}
+
+const reviewSchema = z
+  .object({ id: z.string().uuid(), verdict: z.enum(["real", "fake"]) })
+  .strict();
+
+export async function actionReviewReport(input: unknown): Promise<{ ok: boolean }> {
+  const parsed = reviewSchema.safeParse(input);
+  if (!parsed.success) return { ok: false };
+  const admin = await adminOrNull();
+  if (!admin) return { ok: false };
+  return reviewReport(parsed.data.id, parsed.data.verdict, admin.clerkId);
+}

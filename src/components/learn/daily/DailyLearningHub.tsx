@@ -18,7 +18,7 @@ export default function DailyLearningHub({
         <p className="type-label text-gold">Learn and practice</p>
         <h1 className="type-display-l mt-3">Daily practice</h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-taupe sm:text-base">
-          Try a daily word puzzle, explore word parts, and find SAT questions and live learning.
+          Try a daily word puzzle, study flashcards, and find SAT questions and live learning.
         </p>
         <nav aria-label="Daily practice sections" className="mt-6 flex flex-wrap gap-3 text-sm">
           <Link

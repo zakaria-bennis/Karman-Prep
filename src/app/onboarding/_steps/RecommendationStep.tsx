@@ -1,54 +1,148 @@
 "use client";
 
-import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
-import { FINDER } from "./shared";
+import { useRef, useState } from "react";
+import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
+import { EveryPlan } from "@/components/plans/EveryPlan";
+import { Sheet } from "@/components/plans/Sheet";
+import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
+import {
+  planSummary,
+  type Recommendation,
+  type RecommendedPlanId,
+} from "@/lib/onboarding/recommend-plan";
+import { FINDER, FINDER_PARENT } from "./shared";
 
-const W = FINDER.plan;
+/** Where the free full-length test is started: the portal's list of exams. */
+export const FREE_TEST = "/learn/tests";
 
-/** The plan, said briefly: its name and price, one or two sentences of why, the three answers it turned
- *  on, and the site's own button to its real next step. */
+/** What the free-call form needs, read on the server: its words, today, and the account's name. */
+export interface CallSetup {
+  title: string;
+  w: CallWords;
+  today: string;
+  me: CallMe | null;
+}
+
+/** The plan-finder's last screen (founder, 2026-11-28): a free full-length test in the portal, given
+ *  for the time the questions took. The plan that fits is named in one quiet line, without its price;
+ *  the test's own result is where it is pitched. */
 export function RecommendationStep({
   recommendation,
   onContinue,
   submitting,
-  signedIn,
+  parent = false,
+  signedIn = false,
+  call,
 }: {
-  /** Signed out, the plan is shown first and the account is asked for here, to save it. */
-  signedIn: boolean;
+  /** "Book a free placement call" and "See every plan" open over this page, on its landscape, instead
+   *  of leaving for another page in another land (founder, 2026-11-29). */
+  call: CallSetup;
   recommendation: Recommendation;
-  /** Goes to the plan's real next step: checkout, the reservation or the call booking. */
+  /** Goes to the test, or to the plan's own next step. Signed out, the account comes first. */
   onContinue: (href: string) => void | Promise<void>;
   submitting: boolean;
+  /** A parent is answering for their student: the test is the student's, so the parent sends them
+   *  a link that makes the student's account, connects it to the parent's, and opens the test. */
+  parent?: boolean;
+  /** Signed out, a parent makes their account first (onContinue goes to sign-up and back here). */
+  signedIn?: boolean;
 }) {
+  const W = (parent ? FINDER_PARENT : FINDER).plan;
   const plan = planSummary(recommendation.planId);
-  const other = recommendation.alsoConsidered;
+  const { state, send } = useSendStudentLink(W.message);
+  const sending = parent && signedIn;
+  const [sheet, setSheet] = useState<"plans" | "call" | null>(null);
+  // the private plan whose call is booked, sent along with the request
+  const [callFor, setCallFor] = useState("");
+  // what opened the pop-up, so focus goes back to it when the pop-up closes
+  const opener = useRef<HTMLElement | null>(null);
+  const shut = () => {
+    setSheet(null);
+    opener.current?.focus();
+  };
+  /** A call is booked right here; every other plan goes on its own way, as before. */
+  const go = (id: RecommendedPlanId, href: string) => {
+    if (!href.startsWith("/call")) return void onContinue(href);
+    setCallFor(id.startsWith("private") ? planSummary(id).name : "");
+    setSheet("call");
+  };
   return (
     <div className="ob-plan">
-      <h1>{recommendation.headline}</h1>
-      <p className="ob-price num">{plan.price}</p>
-      <p>{recommendation.why}</p>
-      <ul aria-label={W.because}>
-        {recommendation.signals.map((s) => (
-          <li key={s}>{s}</li>
+      <h1>{W.title}</h1>
+      <p>{W.text}</p>
+      <ul className="ob-gets">
+        {W.gets.map((t) => (
+          <li key={t}>{t}</li>
         ))}
       </ul>
       <button
         type="button"
         className="btn"
-        onClick={() => void onContinue(plan.href)}
-        data-busy={submitting || undefined}
+        onClick={() => void (sending ? send() : onContinue(FREE_TEST))}
+        data-busy={submitting || state.kind === "busy" || undefined}
         suppressHydrationWarning
       >
-        <span className="lb">{submitting ? W.busy : signedIn ? plan.action : W.save}</span>
+        <span className="lb">
+          {submitting || state.kind === "busy" ? W.busy : parent ? W.send : W.start}
+        </span>
       </button>
-      {other ? (
-        <p className="ob-also">
-          {W.also} <b>{planSummary(other.planId).name}</b>: {other.reason}
+      {parent && !signedIn ? <p className="ob-sent">{W.first}</p> : null}
+      {state.kind === "sent" || state.kind === "copied" || state.kind === "error" ? (
+        <p className="ob-sent" role={state.kind === "error" ? "alert" : "status"}>
+          {state.kind === "sent" ? W.shared : state.kind === "copied" ? W.sent : state.text}
         </p>
       ) : null}
-      <a className="ob-quiet" href="/pricing">
-        {W.all}
-      </a>
+      {state.kind === "ready" ? (
+        <label className="ob-sent">
+          {W.link}
+          <input
+            className="ob-link"
+            readOnly
+            value={state.url}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        </label>
+      ) : null}
+      <p className="ob-also">
+        {W.fits} <b>{plan.name}</b>.{" "}
+        <button
+          type="button"
+          className="ob-quiet"
+          onClick={(e) => {
+            opener.current = e.currentTarget;
+            go(recommendation.planId, plan.href);
+          }}
+        >
+          {plan.action}
+        </button>
+      </p>
+      <p className="ob-ways">
+        <button
+          type="button"
+          className="ob-quiet"
+          onClick={(e) => {
+            opener.current = e.currentTarget;
+            setSheet("plans");
+          }}
+        >
+          {W.all}
+        </button>
+      </p>
+      <EveryPlan
+        best={recommendation.planId}
+        open={sheet === "plans"}
+        onClose={() => sheet === "plans" && shut()}
+        onPick={go}
+      />
+      <Sheet open={sheet === "call"} onClose={shut} title={call.title} wide>
+        <CallForm
+          w={call.w}
+          today={call.today}
+          me={call.me}
+          plan={callFor}
+          after={{ label: W.backToPlan, onClick: shut }}
+        />
+      </Sheet>
     </div>
   );
 }

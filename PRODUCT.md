@@ -27,20 +27,22 @@ Free (100 questions and one full-length test), Practice ($39 a month or $89 for
 3 months), Pro ($69 a month or $149 for 3 months), a 9-week live Cohort ($995,
 at most six students, by score band), Private 10 ($1,495) and Private 20
 ($2,495), Schools ($8 per student a year, first year free) and a Tutor
-affiliate plan ($199 a month for up to 50 students). Only the Cohort and both
+affiliate plan ($199 a month for up to 40 students). Only the Cohort and both
 Private packages carry the guarantee. It is tiered by starting score (founder,
 2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 promises +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
 promise +160, +120, +80 and +40 for the same bands; from 1460 the promise is a higher score, or three
-months of Pro free. Every other rule is the lawyer-reviewed one of 2026-11-08: under half the target, all the
-money comes back or the next cohort is free; half the target or more, half comes back (Private 20 gets up
-to six free hours first). Success is an SAT score that went up, and a family that understood what
+months of Pro free. Every plan that carries it has the same three outcomes (founder, 2026-11-29, for
+Private; the Terms wording has not been re-read by the lawyer since): the target or more, the promise was
+kept; half the target or more, half the price back; under half, the full price back. Instead of money the
+family may take the next cohort free (Cohort) or free sessions (5 on Private 10, 10 on Private 20). A
+claim is a score report uploaded in the portal (Settings, New scores), or emailed. Success is an SAT score that went up, and a family that understood what
 it was buying.
 
 ## Positioning
 
 A platform with a method, not a lone tutor. Classes teach the skills most of
-the group missed, each student practises them at their own difficulty, and
+the group missed, each student practices them at their own difficulty, and
 every missed question comes back in Your Daily 10 after 2, 7 and 21 days.
 Private 1:1 sessions go through every mistake on the latest full-length test.
 The question bank, the daily tools and the parent updates all serve the
@@ -51,9 +53,11 @@ student's SAT date.
 - Enrollment for the first cohort opens November 2026. The first 9-week cohort
   starts January 4, 2027; later cohorts start March 1 and April 5, 2027. Cohorts
   are no longer tied to an SAT date.
-- Classes are live on Zoom. A proctored test is only for a student with no SAT
-  or PSAT score yet, for placement in the program (founder, 2026-11-11); every
-  other student uploads a score.
+- Classes are live on Zoom. A Cohort or Private student with a real SAT score
+  from the last 6 months uploads the score report PDF in the portal; one with
+  none takes the placement exam, a full-length practice SAT taken alone in the
+  portal on any day (founder, 2026-11-28). A PSAT or a Bluebook practice score
+  never counts.
 - Parents on the cohort, private tutoring and Pro receive a daily progress
   report (founder, 2026-11-11): the work done, the predicted score and a note
   from the tutor.
@@ -62,26 +66,28 @@ student's SAT date.
 
 ## Capabilities and Constraints
 
-Live today (wired to data): question bank practice by subject, domain, skill
-and difficulty; 35-question diagnostic; Challenge question; Wordle-style vocab game
-and word-part flashcards (`/learn/daily`); cohort chat with moderation;
-bookings; student, parent, tutor and admin portals; Stripe checkout.
+Live today (wired to data): practice across the portal's 72 skills
+(`src/lib/skills/ids72.ts`), with a written lesson and a narrated video for each;
+the Daily 10 spaced review; the daily Challenge; endless mode, flashcards and
+Word Line; 20 full-length exams plus the placement exam; the Mistake Log;
+rewards; the score report upload and its check; chat; Private bookings; student,
+parent, tutor, school and admin portals; Stripe checkout.
 
-Not built yet, must be labeled "coming" with a season when shown: Your Daily 10
-spaced review, full-length timed tests, video lessons (recording planned for
-December 2026), Score Plan test-date planner, Ask Karman, Test-Day Playbook.
+Not built yet, must be labeled "coming" with a season when shown: Score Plan
+test-date planner, Ask Karman, Test-Day Playbook. The plan limits on exams (5
+on Practice, 20 on Pro) are not enforced yet.
 
-Question bank: 2,588 live questions on 2026-10-19 (1,540 Reading & Writing,
-1,048 Math), 3,509 in the database, growing toward 10,000. Marketing may only
-state the live count, rounded down.
+Question bank (counted 2026-11-29 for the site review): 7,478 real questions
+open for practice and 3,087 held back for exams. Generated questions are hidden.
+Marketing states only the counts in `QUESTION_BANK` in `offer.ts`, rounded down.
 
 Technical: Next.js on Cloudflare Workers, Supabase, Clerk, Stripe, Tailwind 3.
 Existing portal data plumbing is kept; redesign replaces the look and flows.
 
 ## Brand Commitments
 
-- Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear.
-  Nabil Kafil Asrar must not appear anywhere.
+- Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear, and
+  neither may the former partner's name.
 - Voice (founder, 2026-11-09, replacing `docs/archive/brand.md`'s "confident, not cocky"):
   confident, a little cocky, and fun, with offer-first sales language in the manner
   of Alex Hormozi. Karman speaks as "we" and "our", straight to the parent. Nothing

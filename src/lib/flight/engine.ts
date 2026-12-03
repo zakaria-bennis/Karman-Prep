@@ -26,6 +26,7 @@ import {
   sunAt,
 } from "./world";
 import { WORLD_PHOTOS, WORLD_PHOTO_DIR, photoSampler } from "./world-tex";
+import { keepSky, keepWorld, keptClock, keptFlown, keptSky } from "./carry";
 
 export type FlightLight = "dawn" | "day" | "sunset" | "night";
 
@@ -42,10 +43,14 @@ export interface FlightOptions {
   still: () => boolean;
   /** True in dark mode. */
   night: () => boolean;
+  /** True while the page wants the sky fully settled (full day, or full night) whatever hour it had
+   *  reached: the sun moves there over a moment, and goes back when this turns false. */
+  settled?: () => boolean;
   /** The stretch of the route this page flies, as [from, to] between 0 and 1. The whole route if left out. */
   route?: [number, number];
   /** How far along its stretch the page is, from 0 to 1, when something other than scrolling flies the
-   *  camera (the guided intake flies forward with each answer). Scrolling flies it if left out. */
+   *  camera (the guided intake flies forward with each answer). Scrolling flies it if left out. In the
+   *  endless world it flies the camera on by that share of STEP_SPAN. */
   progress?: () => number;
   /** The visitor's own weather, when the page follows it. Left out, or null, the sky is clear. */
   sky?: () => FlightSky | null;
@@ -82,23 +87,10 @@ const STILL_TIME = 40;
 /** The river view: how high above the water, and the tilt (low on the water, looking a little down). */
 const RIVER_HEIGHT = 0.016;
 const RIVER_TILT = -0.012;
-/** Where a tab keeps how far it has flown through the endless world. */
-const FLOWN_KEY = "kp-flown";
-/** Where a tab keeps when its sky began to settle, and in which mode. */
-const SKY_KEY = "kp-sky";
-function keptSky(): { at: number; dark: boolean } | null {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(SKY_KEY) ?? "null") as {
-      at?: unknown;
-      dark?: unknown;
-    } | null;
-    return v && typeof v.at === "number" && typeof v.dark === "boolean"
-      ? { at: v.at, dark: v.dark }
-      : null;
-  } catch {
-    return null;
-  }
-}
+/** The plan-finder's steps, all of them, as a distance through the endless world (`progress`). */
+const STEP_SPAN = 2.4;
+/** How long a new page waits for the world's photographs before it shows its first picture anyway. */
+const PHOTO_WAIT_MS = 2500;
 /* How many pixels to draw: where it starts, how far it may go either way, and how long one picture may
    take (slower than SLOW_MS: draw fewer pixels; quicker than FAST_MS: draw more). A phone's graphics chip
    also has to scroll the page, at up to 120 pictures a second, so a phone starts smaller and the landscape
@@ -158,9 +150,17 @@ export class Flight {
   private photoTex: WebGLTexture[] = [];
   private photosAt = -1;
   private flownAt = -1;
+  /** The world's clock, carried from the last page (carry.ts): added to this page's own time. */
+  private clock = 0;
+  private time = 0;
+  /** How far the steps (`progress`) have flown the camera on so far. */
+  private ahead = Number.NaN;
+  private born = 0;
   private skyFrom: { at: number; dark: boolean } | null = null;
   private turnFrom: { at: number; sun: [number, number] } | null = null;
   private sun: [number, number] = [0, 0];
+  private held = false;
+  private drawn = false;
   /** The opening now playing: when it began and how long it runs. */
   private opening: { at: number; ms: number } | null = null;
   private stop = new AbortController();
@@ -177,6 +177,8 @@ export class Flight {
   private fast = 0;
   private frames = 0;
   private light: FlightLight | null = null;
+  /** In the endless world, the light its sky has reached (for the page's own colours). */
+  private skyLight: FlightLight | null = null;
   private shown = { p: -1, night: -1 };
   private fading = false;
   private frozen = false;
@@ -213,11 +215,13 @@ export class Flight {
     );
     this.night = this.o.night() ? 1 : 0;
     const world = this.o.world;
+    this.born = performance.now();
     if (world) {
-      const kept = Number(sessionStorage.getItem(FLOWN_KEY));
       const from = typeof world === "object" ? world.from : undefined;
-      this.flown = from ?? (Number.isFinite(kept) && kept > 0 ? kept : 3);
-      addEventListener("pagehide", () => this.keep(), { signal });
+      this.flown = from ?? keptFlown() ?? 3;
+      const clock = from === undefined ? keptClock() : null;
+      if (clock !== null) this.clock = clock * 1000 - this.born;
+      addEventListener("pagehide", () => this.keep(true), { signal });
     }
     this.wake();
     if (process.env.NODE_ENV !== "production") {
@@ -378,7 +382,8 @@ export class Flight {
         const gl = this.gl;
         if (gl && !gl.isContextLost()) this.upload(gl, at, img);
         if (--left > 0) return;
-        this.photosAt = performance.now();
+        /* before the first picture is shown they are simply there; after, they fade in */
+        this.photosAt = performance.now() - (this.ready ? 0 : 900);
         this.shown = { p: -1, night: -1 };
         this.wake();
       };
@@ -448,19 +453,34 @@ export class Flight {
     );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.shown = { p, night };
-    if (!this.ready) {
+    this.time = time;
+    /* a new page in the world shows its first picture with the photographs on it, as the last page did */
+    const waiting =
+      this.o.world &&
+      this.photoTex.length > 0 &&
+      this.photosAt < 0 &&
+      performance.now() - this.born < PHOTO_WAIT_MS;
+    if (!this.ready && !waiting) {
       this.ready = true;
       this.o.onReady?.();
     }
   }
 
-  /** Remembers how far this tab has flown, so the next portal page carries on from there. */
-  private keep() {
+  /** Remembers where this tab is in the world (carry.ts), so the next page carries on from there; leaving
+   *  the document, with a still of the picture for the next page to open on. */
+  private keep(leaving = false) {
     if (this.o.keep === false) return;
+    keepWorld(this.flown, this.time, leaving ? this.still() : null);
+  }
+
+  /** The picture now on screen, drawn once more and read straight back (the canvas keeps no copy). */
+  private still(): { url: string; dark: boolean } | null {
+    if (!this.ready || this.shown.p < 0 || !this.gl || this.gl.isContextLost()) return null;
     try {
-      sessionStorage.setItem(FLOWN_KEY, String(this.flown));
+      this.draw(this.shown.p, this.shown.night, this.time);
+      return { url: this.canvas.toDataURL("image/jpeg", 0.82), dark: this.o.night() };
     } catch {
-      /* private browsing: the next page starts the flight again */
+      return null;
     }
   }
 
@@ -471,6 +491,14 @@ export class Flight {
     if (this.flownAt >= 0 && !this.o.still())
       this.flown += Math.min(0.1, Math.max(0, time - this.flownAt)) * DRIFT * (opt.speed ?? 1);
     this.flownAt = time;
+    /* the steps fly the camera on, easing there; held still, it is simply there */
+    if (this.o.progress) {
+      const want = Math.min(1, Math.max(0, this.o.progress())) * STEP_SPAN;
+      if (Number.isNaN(this.ahead)) this.ahead = want;
+      const step = this.o.still() ? want - this.ahead : (want - this.ahead) * 0.06;
+      this.flown += step;
+      this.ahead += step;
+    }
     const d = this.flown;
     /* the shader's own distance starts again every WRAP, so its numbers stay exact */
     const lap = Math.floor(d / WRAP) * WRAP;
@@ -507,14 +535,21 @@ export class Flight {
       const kept = this.skyFrom ? null : keptSky();
       if (this.skyFrom) this.turnFrom = { at: now, sun: this.sun };
       this.skyFrom = kept && kept.dark === dark ? kept : { at: wall, dark };
-      try {
-        sessionStorage.setItem(SKY_KEY, JSON.stringify(this.skyFrom));
-      } catch {
-        /* private browsing: the next page opens the sky again */
-      }
+      keepSky(this.skyFrom);
     }
-    const settled = opt.settled ?? (this.o.still() ? 1 : (wall - this.skyFrom.at) / SETTLE_MS);
+    const held = this.o.settled?.() ?? false;
+    if (held !== this.held) {
+      this.held = held;
+      if (this.drawn) this.turnFrom = { at: now, sun: this.sun };
+    }
+    this.drawn = true;
+    const settled =
+      opt.settled ?? (held || this.o.still() ? 1 : (wall - this.skyFrom.at) / SETTLE_MS);
     let sun = sunAt(dark, settled);
+    /* the light the page is told is the light on screen: after a switch to dark the sun takes minutes to
+       set, so it stays "sunset" until the sun is 6 degrees under the horizon (2026-12-02: words chosen for
+       night sat over a bright sunset) */
+    this.skyLight = dark ? (sun[0] > -6 ? "sunset" : "night") : settled < 0.15 ? "dawn" : "day";
     if (this.turnFrom) {
       const t = ease(Math.min(1, (now - this.turnFrom.at) / TURN_MS));
       const from = this.turnFrom.sun;
@@ -558,15 +593,17 @@ export class Flight {
     const [from, to] = this.o.route ?? [0, 1];
     const goal = from + down * (to - from);
     const want = this.o.night() ? 1 : 0;
-    const light: FlightLight = want
-      ? goal > 0.86
-        ? "dawn"
-        : "night"
-      : goal < 0.13
-        ? "dawn"
-        : goal < 0.62
-          ? "day"
-          : "sunset";
+    const light: FlightLight = this.skyLight
+      ? this.skyLight
+      : want
+        ? goal > 0.86
+          ? "dawn"
+          : "night"
+        : goal < 0.13
+          ? "dawn"
+          : goal < 0.62
+            ? "day"
+            : "sunset";
     if (light !== this.light) {
       this.light = light;
       this.o.onLight?.(light);
@@ -612,8 +649,9 @@ export class Flight {
       this.frames++;
       const intro = this.stage(now);
       /* the opening is not timed for pace: its mist is heavier to draw than the resting view */
-      if (this.frames % 24 === 8 && intro >= 1) this.pace(this.p, this.night, now / 1000);
-      else this.draw(this.p, this.night, now / 1000, intro);
+      const time = (now + this.clock) / 1000;
+      if (this.frames % 24 === 8 && intro >= 1) this.pace(this.p, this.night, time);
+      else this.draw(this.p, this.night, time, intro);
     }
     const moving = this.turn !== null || this.p !== goal || this.opening !== null;
     if (moving || now - this.touched < IDLE_MS) this.raf = requestAnimationFrame(this.frame);

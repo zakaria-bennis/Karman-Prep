@@ -53,6 +53,20 @@ export function toStudentQuizQuestion(question: QuizQuestionWithChoices): Studen
   };
 }
 
+/**
+ * The explanation's figure as a review carries it: the key is there only when the question has
+ * one, so every other review (and every other question's seal) is byte for byte what it was.
+ */
+export function explanationFigureField(
+  question: Pick<QuizQuestionWithChoices, "explanation_figure">
+): {
+  explanation_figure?: unknown;
+} {
+  return question.explanation_figure != null
+    ? { explanation_figure: question.explanation_figure }
+    : {};
+}
+
 export function toStudentQuizReview(
   question: QuizQuestionWithChoices,
   isCorrect: boolean,
@@ -64,6 +78,7 @@ export function toStudentQuizReview(
     explanation_text: question.explanation_text,
     explanation_per_choice: question.explanation_per_choice,
     desmos_strategy: question.desmos_strategy,
+    ...explanationFigureField(question),
     isCorrect,
     studentAnswer,
   };

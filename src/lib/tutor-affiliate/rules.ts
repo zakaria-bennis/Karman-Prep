@@ -1,14 +1,17 @@
 // ============================================================
 // Tutor affiliate plan — pure rules (no I/O).
 //
-// A tutor pays $199 a month. Their code gives up to 50 students
+// A tutor pays $199 a month. Their code gives up to 40 students (TUTOR_AFFILIATE_PLAN.maxStudents)
 // the Practice plan free while the subscription is active. The
-// database enforces the 50-seat cap race-safely
-// (supabase/migrations/20261108043000_tutor_affiliate.sql); these
+// database enforces each tutor's seat cap race-safely
+// (supabase/migrations/20261108043000_tutor_affiliate.sql; 40 since
+// 20261130300100); these
 // rules decide what depends on the subscription and on codes.
 // ============================================================
 
-export const AFFILIATE_SEAT_LIMIT = 50;
+import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
+
+export const AFFILIATE_SEAT_LIMIT: number = TUTOR_AFFILIATE_PLAN.maxStudents;
 
 /** "active": the code grants Practice. "lapsed": students are on Free. */
 export type AffiliateAccess = "active" | "lapsed";
@@ -34,6 +37,21 @@ export function affiliateAccess(
     return "active";
   }
   return "lapsed";
+}
+
+/**
+ * Who may pay for the tutor plan. It belongs to an account with no other Karman role and no student
+ * plan of its own: a new account (still a plain student record, or no record yet) or a tutor coming
+ * back. `held` is what the account holds now (getPlan's sources); the testing switch's pick and a
+ * tutor plan of its own do not count. Checked before Stripe opens, so nobody pays and is then refused.
+ */
+export function mayBuyTutorPlan(
+  role: string | null,
+  held: readonly { kind: string; planId: string }[]
+): boolean {
+  if (role === "affiliate_tutor") return true;
+  if (role !== null && role !== "student") return false;
+  return held.every((source) => source.kind === "tester" || source.planId === "tutor-affiliate");
 }
 
 export type AffiliateCapability =

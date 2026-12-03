@@ -3,6 +3,7 @@
  * The sources are the ones the old portal read (src/lib/student/), so nothing new is stored.
  */
 import "server-only";
+import { placementPending } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentContext } from "@/lib/student/context";
@@ -27,7 +28,9 @@ import { CHALLENGE_SUBJECTS, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData } from "./data";
 import { portalPlanOf } from "./plan";
-import { dayKey, streaks } from "@/lib/student/streak";
+import { loadEntry } from "@/lib/score-reports/entry";
+import { dayKey } from "@/lib/student/streak";
+import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
 import { loadSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
@@ -35,7 +38,10 @@ import { generatedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
-import { loadSkill72Counts } from "@/lib/bank/skills72-read";
+import { libraryQuestionCount, loadSkill72Counts } from "@/lib/bank/skills72-read";
+import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
+import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
+import { knownSatDates } from "@/lib/sat-dates-static";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
 
@@ -112,16 +118,23 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       db.from("time_trial_runs").select("started_at").eq("student_id", ctx.clerkId).limit(2000)
     ),
     // The full-length exams (src/lib/exams): each finished one is a scored exam for the prediction.
-    rows<{ completed_at: string; result: ExamResult | null }>(
+    rows<{ completed_at: string; form: number; result: ExamResult | null }>(
       db
         .from("exam_sittings")
-        .select("completed_at, result")
+        .select("completed_at, form, result")
         .eq("student_id", ctx.clerkId)
         .not("completed_at", "is", null)
         .limit(200)
     ),
-    // live questions behind each of the 72, from the bank's real tags (Bank stream, 2026-11-22)
-    loadSkill72Counts(db),
+    // the questions this student can reach behind each of the 72, from the bank's real tags: never a
+    // generated one the gate refuses, and on a core plan only the Practice set at levels 1 to 6
+    (() => {
+      const practiceSet = usesPracticeSet(ctx.plan);
+      return loadSkill72Counts(db, {
+        practiceSet,
+        maxLevel: servedMaxDifficulty(MAX_DIFFICULTY, practiceSet),
+      });
+    })(),
   ]);
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];
@@ -131,7 +144,9 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       name,
       {
         level: bridgedLevel(name, levels),
-        questions: tagged.get(name) ?? bridgedQuestions(name, subSkillQuestionCount),
+        questions: libraryQuestionCount(tagged, name, () =>
+          bridgedQuestions(name, subSkillQuestionCount)
+        ),
       },
     ])
   );
@@ -161,6 +176,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
         math: x.result!.math.score,
         right: x.result!.reading.right + x.result!.math.right,
         asked: x.result!.reading.scored + x.result!.math.scored,
+        form: x.form,
       })),
     ...diagnostics
       .filter((d) => !diagnosticRuns.has(Date.parse(d.taken_at)))
@@ -199,10 +215,12 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       (r) => ((r.data ?? []) as { day: string }[]).map((d) => d.day),
       () => [] as string[]
     );
-  const run = streaks([...new Set([...challenges.map((c) => c.day), ...saved])].sort(), today);
-  const limited =
-    ctx.plan.entitlements.questionLimit !== null ||
-    ctx.plan.entitlements.fullLengthTestLimit !== null;
+  const run = challengeRun(
+    challenges.map((c) => c.day),
+    saved,
+    new Date(nowMs)
+  );
+  const limited = ctx.plan.entitlements.questionLimit !== null;
   const [calendar, challengeToday, names, usage, satDates, settings] = await Promise.all([
     ctx.showCalendar ? loadCalendar(ctx, nowMs).catch(() => null) : null,
     challengeAnsweredCount(ctx.clerkId, utcDayKey(new Date(nowMs))).catch(() => 0),
@@ -237,16 +255,13 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
       ),
   ]);
   // a Free student whose usage could not be read is shown nothing locked; the server still counts
-  const access = quizAccessFor(
-    ctx.plan,
-    limited ? (usage ?? { questionsAnswered: 0, fullLengthTestsCompleted: 0 }) : undefined
-  );
+  const access = quizAccessFor(ctx.plan, limited ? (usage ?? { questionsAnswered: 0 }) : undefined);
   // both challenge questions, on every plan
   const done = {
     dailyDone: doneToday(daily, nowMs),
     challengeDone: challengeToday >= CHALLENGE_SUBJECTS.length,
   };
-  const [sittings, homework, schedule, rewards, generatedAdmin] = await Promise.all([
+  const [sittings, homework, schedule, rewards, generatedAdmin, entry] = await Promise.all([
     loadSittings(db, ctx.clerkId, (at) => student.days - between(dayKey(at), today)),
     // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
     plan === "practice" && !ctx.hasTutor
@@ -256,6 +271,15 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     loadRewards(db, ctx.clerkId, nowMs),
     // admins only (users.role): original and generated counts per skill for the Library
     generatedAdminView(),
+    // a taught plan's way in: the score report, or the placement exam
+    plan === "practice"
+      ? null
+      : loadEntry(
+          db,
+          { clerkId: ctx.clerkId, firstName: ctx.firstName },
+          plan,
+          utcDayKey(new Date(nowMs))
+        ),
   ]);
   const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
   const workshops = (calendar?.events ?? [])
@@ -267,11 +291,19 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     planId: ctx.plan.id,
     access,
     email: ctx.email,
-    satDates: [...new Set(satDates.map((d) => d.test_date.slice(0, 10)))],
+    satDates: knownSatDates(
+      satDates.map((d) => d.test_date),
+      today
+    ),
     prefs: settings?.prefs ?? {},
     welcomed: Boolean(settings?.welcomed_at),
-    // onboarding found no tutor or cohort for them yet (the admin is told); it clears once placed
-    placementPending: Boolean(names?.placement_failure_at) && !ctx.hasTutor,
+    // waiting for a class (a Cohort student the founder has not placed) or for a tutor
+    placementPending: placementPending({
+      planId: ctx.plan.id,
+      fromTester: ctx.planFromTester,
+      placementFailureAt: names?.placement_failure_at,
+      hasTutor: ctx.hasTutor,
+    }),
     firstName: ctx.firstName,
     name: [names?.first_name, names?.last_name].filter(Boolean).join(" ") || ctx.firstName || "",
     today: done,
@@ -280,12 +312,14 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     skills,
     student: { ...student, sittings },
     homework,
+    school: ctx.inSchool,
     streak: run.current,
     bestStreak: run.longest,
     schedule,
     rewards,
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
+    entry,
   };
 }
 

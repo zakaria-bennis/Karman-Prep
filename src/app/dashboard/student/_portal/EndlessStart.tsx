@@ -21,6 +21,15 @@ import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
 import { scopeOf, TrialStart } from "./TrialStart";
 import { type EndlessRun } from "./endless";
+import dynamic from "next/dynamic";
+
+/* the word list and the game load only when one is opened */
+const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.FlashcardsPage), {
+  ssr: false,
+});
+const WordlinePage = dynamic(() => import("./Wordline").then((m) => m.WordlinePage), {
+  ssr: false,
+});
 
 export { useEndlessTrail } from "./endless";
 import lib from "./library.module.css";
@@ -62,6 +71,8 @@ function Lives() {
 
 /** Endless mode's start page, or a time trial's (the same store opens both, endless.ts). */
 export function EndlessStart({ run }: { run: EndlessRun }) {
+  if (run.mode === "flashcards") return <FlashcardsPage />;
+  if (run.mode === "wordline") return <WordlinePage />;
   return run.mode === "trial" ? <TrialStart run={run} /> : <EndlessPage run={run} />;
 }
 
@@ -69,7 +80,10 @@ function EndlessPage({ run }: { run: EndlessRun }) {
   const real = usePortalData() !== null;
   const scope = scopeOf(run);
   const button = useRef<HTMLButtonElement>(null);
-  const { layer, play } = usePlay();
+  // a run that just closed may have set a new best: read it again (walk, 2026-12-01: "No run yet"
+  // stayed on the page under a run that had ended on "New best")
+  const [runs, setRuns] = useState(0);
+  const { layer, play } = usePlay(undefined, () => setRuns((n) => n + 1));
   const [best, setBest] = useState<{ run: number; when: string | null } | null>(
     real ? null : { run: BEST, when: BEST_WHEN }
   );
@@ -89,7 +103,7 @@ function EndlessPage({ run }: { run: EndlessRun }) {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [real, run.kind, run.name]);
+  }, [real, run.kind, run.name, runs]);
   const start = () =>
     real && scope
       ? play({ kind: "endless", scope }, button.current)

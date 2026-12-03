@@ -6,17 +6,41 @@
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 
 export type Skill72Tag = { question_id: string; skill_id: string };
-export type Skill72Count = { skill_id: string; questions: number };
+/** One row of skill72_reachable_counts: practice questions of one skill at one level, split by
+ *  generated or not and by the Practice plan's fixed set. */
+export type Skill72Reach = {
+  skill_id: string;
+  level: number;
+  generated: boolean;
+  practice_plan: boolean;
+  questions: number;
+};
+
+/** What this student can reach: the same rules a practice set's read uses
+ *  (src/lib/supabase/queries/catalog-question-pool.ts). The view already counts only questions the
+ *  gate allows (public.servable, src/lib/generator/gate.ts). */
+export type ReachRule = {
+  /** A core plan reads only the Practice plan's fixed set (usesPracticeSet). */
+  practiceSet: boolean;
+  /** The highest level the plan serves (servedMaxDifficulty: 6 on a core plan, 7 above it). */
+  maxLevel: number;
+};
 
 const ID_OF_NAME = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
 /** The skill ID behind one of the Library's skill names, or null. */
 export const skill72IdOfName = (name: string): string | null => ID_OF_NAME.get(name) ?? null;
 
-/** Live questions per skill, by the Library's skill names; unknown IDs are dropped. */
-export function countsByName(rows: readonly Skill72Count[]): Map<string, number> {
+/** Questions this student can reach in each skill, by the Library's skill names; unknown IDs are
+ *  dropped. */
+export function reachableCounts(
+  rows: readonly Skill72Reach[],
+  rule: ReachRule
+): Map<string, number> {
   const out = new Map<string, number>();
   for (const r of rows) {
+    if (rule.practiceSet && !r.practice_plan) continue;
+    if (r.level > rule.maxLevel) continue;
     const name = skill72(r.skill_id)?.name;
     if (name && Number.isFinite(r.questions)) out.set(name, (out.get(name) ?? 0) + r.questions);
   }

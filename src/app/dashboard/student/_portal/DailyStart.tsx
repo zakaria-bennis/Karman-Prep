@@ -44,7 +44,7 @@ const MIX: { section: string; key: "rw" | "math"; picks: Pick[] }[] = [
     key: "math",
     picks: [
       { skill: "Linear equations", n: 1, level: 2 },
-      { skill: "Circles", n: 1, level: 2 },
+      { skill: "Circle theorems", n: 1, level: 2 },
       { skill: "Percentages", n: 1, level: 0 },
       { skill: "Nonlinear functions", n: 1, level: 1 },
       { skill: "Right triangles", n: 1, level: 3 },
@@ -65,7 +65,9 @@ export function Streak() {
         <Icon name="flame" size={40} />
       </span>
       <p>
-        <b>{streak} days in a row</b>
+        <b>
+          {streak} {streak === 1 ? "day" : "days"} in a row
+        </b>
         <small>{kept ? "Today is in" : `Today makes ${streak + 1}`}</small>
       </p>
       <p className={styles.best}>

@@ -1,0 +1,150 @@
+"use client";
+
+// Guarantee (Cohort, Private 10, Private 20): the refund shown as real and earned, warned early (the
+// research's second pain: conditions families learned about only when they claimed). On the student
+// portal's plain glass; color is carried by the marks and the state's word, never by the card.
+//   1. State: on track or not, points gained of the promise, the road from start to target, and the
+//      one or two things that need the parent.
+//   2. Requirements: each with its count and one pill.
+//   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
+//      until asked for.
+import { GUARANTEE } from "@/lib/marketing/offer";
+import type { PromiseState, PromiseStatus, ReqState } from "@/lib/parent/promise";
+import { Empty, Link, Piece } from "./bits";
+import { useChild, useParent } from "./context";
+import { Pill, Stat, glass } from "@/components/portal-kit/kit";
+import { ScoreRoad, StateMark, type Tone } from "./figures";
+import styles from "./styles";
+
+export const STATE_WORD: Record<PromiseState, string> = {
+  starting: "Starts soon",
+  "on-track": "On track",
+  attention: "Needs attention",
+  lost: "Off track",
+};
+
+export const STATE_TONE: Record<PromiseState, Tone> = {
+  starting: "calm",
+  "on-track": "good",
+  attention: "warn",
+  lost: "bad",
+};
+
+const REQ: Record<ReqState, { word: string; tone: Tone }> = {
+  met: { word: "Done", tone: "good" },
+  ok: { word: "On track", tone: "good" },
+  warn: { word: "Needs attention", tone: "warn" },
+  missed: { word: "Missed", tone: "bad" },
+  later: { word: "Not yet", tone: "calm" },
+};
+
+/** What needs the parent, most urgent first, each in its requirement's color. */
+export function alertsOf(p: PromiseStatus): { say: string; tone: Tone }[] {
+  return (["missed", "warn"] as const).flatMap((state) =>
+    p.requirements
+      .filter((r) => r.state === state && r.say)
+      .map((r) => ({ say: r.say, tone: REQ[state].tone }))
+  );
+}
+
+export function Guarantee() {
+  const child = useChild();
+  const { ask } = useParent();
+  const g = child.guarantee;
+  const p = child.promise;
+  if (!g || !p)
+    return (
+      <Piece title="Guarantee">
+        <Empty>Comes with the Cohort and Private plans</Empty>
+      </Piece>
+    );
+  const pkg =
+    child.planId === "private-10" || child.planId === "private-20"
+      ? GUARANTEE.private.packages[child.planId]
+      : null;
+  const outcomes = GUARANTEE.outcomes.map((o) => ({
+    result: o.result,
+    remedy: pkg
+      ? o.remedy.replace("the next cohort free", `${pkg.freeSessions} free sessions`)
+      : o.remedy,
+  }));
+  const tone = STATE_TONE[p.state];
+
+  return (
+    <div className={styles.grid}>
+      <Piece
+        label="Status"
+        title={
+          <span className={styles.titled}>
+            Status
+            <Pill tone={tone}>{STATE_WORD[p.state]}</Pill>
+          </span>
+        }
+        className={styles.module}
+      >
+        {g.needed && g.baseline !== null && g.target !== null ? (
+          <>
+            <Stat hero value={`+${g.gained}`} unit={`of +${g.needed}`} label="Points" />
+            <ScoreRoad start={g.baseline} now={g.baseline + g.gained} target={g.target} />
+          </>
+        ) : (
+          <p className={styles.foot}>
+            {g.none
+              ? `From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`
+              : "The target comes from the starting score"}
+          </p>
+        )}
+        {p.missing.length > 0 && (
+          <ul className={styles.alerts}>
+            {alertsOf(p).map((a) => (
+              <li key={a.say}>
+                <StateMark tone={a.tone} size={18} />
+                {a.say}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Piece>
+
+      <Piece
+        title="Requirements"
+        className={styles.module}
+        action={
+          <button type="button" className={styles.more} onClick={() => ask({ kind: "message" })}>
+            Ask
+          </button>
+        }
+      >
+        <ul className={styles.reqs}>
+          {p.requirements.map((r) => (
+            <li key={r.key}>
+              <span className={styles.reqName}>
+                {r.name}
+                <small>{r.value}</small>
+              </span>
+              <Pill tone={REQ[r.state].tone}>{REQ[r.state].word}</Pill>
+            </li>
+          ))}
+        </ul>
+      </Piece>
+
+      <details className={`${glass} ${styles.fold} ${styles.wide}`}>
+        <summary>
+          Outcomes
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6.500 9.500l5.500 5.500 5.500-5.500" />
+          </svg>
+        </summary>
+        <ul className={styles.outcomes}>
+          {outcomes.map((o) => (
+            <li key={o.result}>
+              <b>{o.result}</b>
+              <span>{o.remedy}</span>
+            </li>
+          ))}
+        </ul>
+        <Link href="/refunds">Terms</Link>
+      </details>
+    </div>
+  );
+}

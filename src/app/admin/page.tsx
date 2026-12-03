@@ -1,133 +1,134 @@
 // ============================================================
-// /admin — the admin home: what needs a decision now, and a
-// link to every admin tool (the tab bar only holds six).
+// /admin: Today, in four even modules: what needs the founder, money in, sign-ups and sessions.
+// Each figure is one number with its list one tap away; the full list of new people is in People.
 // ============================================================
 
-import type { Metadata } from "next";
 import Link from "next/link";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createAdminClient } from "@/lib/supabase/server";
-import ImpersonationMenu from "@/components/admin/ImpersonationMenu";
-import { WbPage, WbSection, WbStats } from "@/components/admin/workbench";
-import AdminWaiting from "@/components/admin/AdminWaiting";
+import type { Metadata } from "next";
+import { adminPage } from "@/lib/admin/portal/guard";
+import { loadToday } from "@/lib/admin/portal/today";
+import { loadWaiting, type Waiting } from "@/lib/admin/portal/waiting";
+import {
+  BarChart,
+  Chip,
+  Empty,
+  Facts,
+  Figure,
+  Figures,
+  Pane,
+  Row,
+  Rows,
+  money,
+  show,
+  ui,
+  when,
+} from "./_portal/ui";
+import type { Tone } from "./_portal/ui";
 
-export const metadata: Metadata = { title: "Admin | Karman" };
+export const metadata: Metadata = { title: "Today | Karman admin" };
 export const dynamic = "force-dynamic";
 
-async function countRows(table: string, filter?: [string, string]): Promise<number | null> {
-  const db = createAdminClient() as unknown as SupabaseClient;
-  let q = db.from(table).select("*", { count: "exact", head: true });
-  if (filter) q = q.eq(filter[0], filter[1]);
-  const { count, error } = await q;
-  return error ? null : (count ?? 0);
-}
-
-const TOOLS: Array<{ title: string; links: Array<[string, string]> }> = [
-  {
-    title: "People and money",
-    links: [
-      ["/admin/messages", "Messages from families"],
-      ["/admin/crm", "CRM: every lead, family, school and tutor"],
-      ["/admin/users", "People and roles"],
-      ["/admin/students", "Students, as their tutor sees them"],
-      ["/admin/tutors", "Tutors and their students"],
-      ["/admin/plans", "Plans and subscriptions"],
-      ["/admin/affiliates", "Affiliate tutors"],
-      ["/admin/schools", "Schools"],
-      ["/admin/revenue", "Revenue"],
-      ["/admin/analytics", "Analytics: visits, sign-up funnel, student engagement"],
-    ],
-  },
-  {
-    title: "Programs",
-    links: [
-      ["/admin/cohorts", "Cohorts"],
-      ["/admin/scholarship", "Scholarship review"],
-      ["/admin/moderation", "Chat moderation"],
-    ],
-  },
-  {
-    title: "Questions",
-    links: [
-      ["/admin/bank", "Question bank (read only)"],
-      ["/admin/generated", "Generated questions"],
-      ["/admin/questions/dashboard", "Question overview"],
-      ["/admin/questions/review", "Review questions"],
-      ["/admin/questions/preview", "Question preview"],
-      ["/admin/questions/preview/rapid", "Rapid student view"],
-      ["/admin/questions/import", "Import questions"],
-      ["/admin/curriculum", "Curriculum"],
-    ],
-  },
-  {
-    title: "Operations",
-    links: [
-      ["/admin/jobs", "Background jobs"],
-      ["/admin/pdf-pipeline/jobs", "Import jobs"],
-    ],
-  },
+/** What waits on him, in the order he would deal with it. Only the ones above zero show. */
+const NEEDS: Array<{ key: keyof Waiting; label: string; href: string; tone: Tone }> = [
+  { key: "broken", label: "Broken", href: "/admin/settings#health", tone: "bad" },
+  { key: "messages", label: "Parent messages", href: "/admin/leads?tab=messages", tone: "warn" },
+  { key: "toPlace", label: "Seats to place", href: "/admin/cohorts", tone: "warn" },
+  { key: "claims", label: "Claims", href: "/admin/claims", tone: "warn" },
+  { key: "scoreReports", label: "Score reports", href: "/admin/claims?tab=reports", tone: "warn" },
+  { key: "newLeads", label: "New leads", href: "/admin/leads", tone: undefined },
+  { key: "schoolRequests", label: "School requests", href: "/admin/schools", tone: undefined },
+  { key: "reports", label: "Reported questions", href: "/admin/bank/reports", tone: undefined },
+  { key: "chatFlags", label: "Chat flags", href: "/admin/moderation", tone: undefined },
 ];
 
-function show(n: number | null): string {
-  return n === null ? "—" : n.toLocaleString("en-US");
-}
-
-export default async function AdminHomePage() {
-  const [messages, claims, flags, students, cohorts] = await Promise.all([
-    countRows("family_messages", ["status", "open"]),
-    countRows("scholarship_claims", ["status", "submitted"]),
-    countRows("question_import_flags", ["status", "open"]),
-    countRows("users", ["role", "student"]),
-    countRows("cohorts", ["status", "active"]),
-  ]);
+export default async function TodayPage() {
+  await adminPage();
+  const now = Date.now();
+  const [w, t] = await Promise.all([loadWaiting(now), loadToday(now)]);
+  const needs = NEEDS.filter((n) => (w[n.key] ?? 0) > 0);
+  // the three most pressing are the figures; anything past them is a quiet line underneath
+  const first = needs.slice(0, 3);
+  const rest = needs.slice(3);
+  const m = t.money;
 
   return (
-    <WbPage
-      title="Today"
-      summary="What needs a decision, and every admin tool."
-      actions={
-        messages ? (
-          <Link className="wb-btn" data-variant="primary" href="/admin/messages">
-            Answer {messages} family {messages === 1 ? "message" : "messages"}
-          </Link>
-        ) : claims ? (
-          <Link className="wb-btn" data-variant="primary" href="/admin/scholarship">
-            Review {claims} scholarship {claims === 1 ? "claim" : "claims"}
-          </Link>
-        ) : undefined
-      }
-    >
-      <WbStats
-        items={[
-          { label: "Family messages waiting", value: show(messages) },
-          { label: "Scholarship claims to review", value: show(claims) },
-          { label: "Questions flagged for import", value: show(flags) },
-          { label: "Students", value: show(students) },
-          { label: "Active cohorts", value: show(cohorts) },
-        ]}
-      />
-      <AdminWaiting messages={messages} claims={claims} flags={flags} />
-      <div className="wb-grid" data-columns="2">
-        {TOOLS.map((group) => (
-          <WbSection key={group.title} title={group.title}>
-            <ul className="wb-timeline">
-              {group.links.map(([href, label]) => (
-                <li key={href}>
-                  <Link className="kp-link" href={href}>
-                    {label}
-                  </Link>
-                </li>
+    <div className={ui.cols}>
+      <Pane
+        title="Needs you"
+        action={needs.length === 0 ? <Chip tone="good">All clear</Chip> : undefined}
+      >
+        {needs.length === 0 ? (
+          <p className={ui.note}>No messages, claims, reports or problems are waiting on you.</p>
+        ) : (
+          <>
+            <Figures n={3}>
+              {first.map((n) => (
+                <Figure
+                  key={n.key}
+                  label={n.label}
+                  value={show(w[n.key])}
+                  href={n.href}
+                  tone={n.tone}
+                />
               ))}
-            </ul>
-          </WbSection>
-        ))}
-        <WbSection title="See the app as someone else">
-          <p className="wb-note">
-            Preview a student, parent or tutor screen without changing data.
-          </p>
-          <ImpersonationMenu />
-        </WbSection>
-      </div>
-    </WbPage>
+            </Figures>
+            {rest.length > 0 && (
+              <Facts
+                items={rest.map((n) => ({ label: n.label, value: show(w[n.key]), href: n.href }))}
+              />
+            )}
+          </>
+        )}
+      </Pane>
+
+      <Pane title="Money" more={["/admin/money", "Open Money"]}>
+        {!m ? (
+          <Empty title="The money could not be read">
+            Nothing here is $0 by mistake. Reload the page in a minute.
+          </Empty>
+        ) : (
+          <>
+            <Figure
+              hero
+              label="Last 7 days"
+              value={money(m.in7)}
+              note={`${m.sales7} ${m.sales7 === 1 ? "sale" : "sales"}`}
+              href="/admin/money?tab=ledger"
+            />
+            {m.failed30 > 0 && (
+              <Link href="/admin/money?tab=ledger" className={ui.note}>
+                <Chip tone="bad">
+                  {show(m.failed30)} failed {m.failed30 === 1 ? "payment" : "payments"}
+                </Chip>
+              </Link>
+            )}
+          </>
+        )}
+      </Pane>
+
+      <Pane title="Sign-ups" more={["/admin/people?sort=new", "Everyone new"]}>
+        <Figures n={2}>
+          <Figure label="Today" value={show(t.signups.today)} />
+          <Figure label="Last 7 days" value={show(t.signups.week)} />
+        </Figures>
+        <BarChart bars={t.signups.byDay} label="Sign-ups each day, the last 14 days" />
+      </Pane>
+
+      <Pane title="Sessions" more={["/admin/private", "Open Private"]}>
+        <Figures n={2}>
+          <Figure label="Today" value={show(t.calls.today)} />
+          <Figure label="Next 7 days" value={show(t.calls.week)} />
+        </Figures>
+        {t.calls.next.length === 0 ? (
+          <Empty title="Nothing booked">Private sessions show here once a family books one.</Empty>
+        ) : (
+          <Rows label="Next sessions">
+            {t.calls.next.slice(0, 4).map((c, i) => (
+              <Row key={i} href={c.href} title={c.title} detail={c.detail} end={when(c.at, now)} />
+            ))}
+          </Rows>
+        )}
+      </Pane>
+    </div>
   );
 }

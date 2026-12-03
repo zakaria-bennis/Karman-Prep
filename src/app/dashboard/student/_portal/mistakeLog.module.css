@@ -615,6 +615,27 @@
   background: var(--up);
 }
 
+/* Under a finger the squares are bigger and each takes the gap around it: 34px to aim at, the most a
+   row of twenty-seven allows. At 18px a thumb opened the neighbor (walk, 2026-12-01). */
+@media (pointer: coarse) {
+  .strip {
+    gap: 6px;
+  }
+
+  .strip button {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+  }
+
+  .strip button::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
+}
+
 @media (hover: hover) {
   .strip button:hover {
     transform: scale(1.25);
@@ -1008,5 +1029,19 @@
   .picker svg,
   .fold svg {
     transition: none;
+  }
+}
+
+/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
+   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
+@media (pointer: coarse) {
+  .mistakes .picker {
+    position: relative;
+  }
+
+  .mistakes .picker::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
   }
 }

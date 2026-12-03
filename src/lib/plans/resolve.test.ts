@@ -79,7 +79,6 @@ function fakeSource(
     subscriptions?: SubscriptionRecord[];
     grants?: PlanGrant[];
     answered?: number;
-    fullLength?: number;
     satTestDate?: string | null;
     testerPlan?: TesterPlanId | null;
   } = {}
@@ -123,7 +122,6 @@ function fakeSource(
       return hits.length;
     },
     answeredQuestionCount: async () => init.answered ?? 0,
-    completedFullLengthTests: async () => init.fullLength ?? 0,
     satTestDate: async () => user.satTestDate,
     testerPlan: async () => user.testerPlan,
     async saveTesterPlan(_userId, planId) {
@@ -239,6 +237,42 @@ describe("getPlan", () => {
     }
   );
 
+  describe("Private packages alongside another plan", () => {
+    const hoursFor = (planId: "private-10" | "private-20", ref: string) =>
+      grant(STUDENT, planId, "purchase", { sourceRef: ref });
+
+    // A Cohort student cannot buy hours (founder, 2026-12-02); if such a pair ever exists in the data,
+    // the student still shows as Cohort.
+    it("keeps a Cohort student on the Cohort if they ever hold a package too", async () => {
+      const plan = await planOf({
+        grants: [grant(STUDENT, "cohort", "purchase"), hoursFor("private-10", "cs_hours")],
+      });
+      expect(plan.planId).toBe("cohort");
+      expect(plan.planIds).toEqual(["cohort", "private-10"]);
+      expect(plan.entitlements).toEqual(PLAN_ENTITLEMENTS.cohort);
+    });
+
+    it("keeps a Private student Private when they buy more, on the larger package", async () => {
+      const plan = await planOf({
+        grants: [grant(STUDENT, "private-10", "purchase"), hoursFor("private-20", "cs_more")],
+      });
+      expect(plan.planId).toBe("private-20");
+    });
+
+    it.each(["practice", "pro"] as const)(
+      "makes a %s subscriber who buys hours a Private student, with nothing less than Pro",
+      async (subscribed) => {
+        const plan = await planOf({
+          subscriptions: [sub(STUDENT, subscribed)],
+          grants: [hoursFor("private-10", "cs_first")],
+        });
+        expect(plan.planId).toBe("private-10");
+        expect(plan.planIds).toContain(subscribed);
+        expect(plan.entitlements).toEqual(PLAN_ENTITLEMENTS["private-10"]);
+      }
+    );
+  });
+
   it("gives the tutor-affiliate subscriber pro access and tutor-admin rights", async () => {
     const plan = await getPlan(
       TUTOR,
@@ -258,12 +292,11 @@ describe("getPlan", () => {
 
 describe("getUsage", () => {
   it("feeds the free limits", async () => {
-    const { source } = fakeSource({ answered: 100, fullLength: 1 });
+    const { source } = fakeSource({ answered: 100 });
     const usage = await getUsage(STUDENT, source);
-    expect(usage).toEqual({ questionsAnswered: 100, fullLengthTestsCompleted: 1 });
+    expect(usage).toEqual({ questionsAnswered: 100 });
     const plan = await getPlan(STUDENT, source, NOW);
     expect(canAccess(plan, "question:new", usage)).toBe(false);
-    expect(canAccess(plan, "full-length-test:new", usage)).toBe(false);
     expect(canAccess(plan, "question:new", { ...usage, questionsAnswered: 99 })).toBe(true);
   });
 });

@@ -13,6 +13,7 @@ import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { countOpenHomework } from "./homework";
 import { getPlan } from "@/lib/plans";
+import { isTesterPlan } from "@/lib/plans/tester";
 import { showsCalendar, studentPlan, type StudentPlan } from "./plan-gate";
 import { dayKey, streaks } from "./streak";
 
@@ -29,6 +30,8 @@ export interface StudentContext {
   testDate: string | null;
   testType: TestType | null;
   plan: StudentPlan;
+  /** The plan is the testing switch's choice (staff reviewing a plan), not one paid or granted. */
+  planFromTester?: boolean;
   subscription: Record<string, unknown> | null;
   streak: { current: number; longest: number };
   /** Days the student practiced (YYYY-MM-DD, Central time), for Progress. */
@@ -37,6 +40,8 @@ export interface StudentContext {
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
+  /** Seated in a school class (a teacher can set work), so the Practice menu has Homework. */
+  inSchool: boolean;
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
   showCalendar: boolean;
@@ -155,11 +160,13 @@ export async function studentContextFor(
     testDate: typeof row.sat_test_date === "string" ? row.sat_test_date : null,
     testType,
     plan,
+    planFromTester: resolved ? isTesterPlan(resolved) : false,
     subscription: (sub ?? null) as Record<string, unknown> | null,
     streak: streaks(days, dayKey(Date.now())),
     practiceDays: days,
     homeworkOpen,
     hasTutor: teachers.cohort || teachers.tutor || teachers.school || homeworkOpen > 0,
+    inSchool: teachers.school,
     hasChat: teachers.cohort,
     showCalendar: showsCalendar(plan),
   };

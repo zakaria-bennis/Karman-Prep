@@ -1,0 +1,261 @@
+// Every admin portal action refuses anyone who is not a real admin, before it reads or writes
+// anything, and validates its input with Zod first. The database is a recording fake (no network).
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { FakeAnswer, FakeOp } from "@/test/fake-supabase";
+
+const db = vi.hoisted(() => ({
+  admin: true,
+  ops: [] as FakeOp[],
+  answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/auth/admin-guard", () => {
+  class AdminRequiredError extends Error {}
+  return {
+    AdminRequiredError,
+    requireAdmin: async () => {
+      if (!db.admin) throw new AdminRequiredError("Admin role required");
+      return { clerkId: "admin_clerk", userId: "11111111-1111-4111-8111-111111111111" };
+    },
+    adminOrNull: async () => (db.admin ? { clerkId: "admin_clerk", userId: "x" } : null),
+  };
+});
+vi.mock("@/lib/admin/portal/db", async () => {
+  const { fakeSupabase } = await import("@/test/fake-supabase");
+  return {
+    adb: () => {
+      const f = fakeSupabase((op) => db.answer(op));
+      const from = (t: string) => {
+        const c = f.client.from(t) as Record<string, unknown>;
+        // the few filters the fake does not know: record them and keep chaining
+        for (const k of ["or", "not", "gte", "lte", "neq", "range"]) c[k] = () => c;
+        return c;
+      };
+      db.ops = f.ops;
+      return { from };
+    },
+    rows: async (q: PromiseLike<{ data: unknown }>) => {
+      const r = await q;
+      return Array.isArray(r.data) ? r.data : [];
+    },
+    fullName: (u: { first_name?: string | null } | null) => u?.first_name ?? "Someone",
+  };
+});
+vi.mock("@/lib/admin/money/snapshot", () => ({
+  takeRevenueSnapshot: async () => ({ ok: true, mrr: 0 }),
+}));
+
+import {
+  addNote,
+  giveRetake,
+  linkFamily,
+  placeInClass,
+  setRole,
+  takeOutOfClass,
+  unlinkFamily,
+} from "../../people/actions";
+import { addByEmail, bringBack, createClass, setSetupDone } from "../../cohorts/class-actions";
+import { decideGenerated, undoDecision } from "../../bank/review/actions";
+import { resolveStudentReport } from "../../bank/reports/actions";
+import { snapshotNow } from "../../money/actions";
+import { findEverything } from "../search-actions";
+
+const U1 = "22222222-2222-4222-8222-222222222222";
+const U2 = "33333333-3333-4333-8333-333333333333";
+const C1 = "44444444-4444-4444-8444-444444444444";
+const Q1 = "55555555-5555-4555-8555-555555555555";
+
+beforeEach(() => {
+  db.admin = true;
+  db.ops = [];
+  db.answer = () => ({});
+});
+
+/** Each action with input that would pass its checks. */
+const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
+  ["placeInClass", () => placeInClass({ userId: U1, cohortId: C1 })],
+  ["takeOutOfClass", () => takeOutOfClass({ userId: U1, cohortId: C1 })],
+  ["linkFamily", () => linkFamily({ userId: U1, email: "mom@example.com" })],
+  ["unlinkFamily", () => unlinkFamily({ parentId: U1, studentId: U2 })],
+  ["setRole", () => setRole({ userId: U1, role: "tutor" })],
+  ["giveRetake", () => giveRetake({ userId: U1 })],
+  ["addNote", () => addNote({ userId: U1, body: "Called about the refund" })],
+  [
+    "createClass",
+    () =>
+      createClass({ name: "January 1200 to 1400", tutorId: U1, satDate: "2027-03-13", seats: 6 }),
+  ],
+  ["setSetupDone", () => setSetupDone({ cohortId: C1, done: true })],
+  ["bringBack", () => bringBack({ cohortId: C1 })],
+  ["addByEmail", () => addByEmail({ cohortId: C1, email: "kid@example.com" })],
+  [
+    "decideGenerated",
+    () => decideGenerated({ questionId: Q1, verdict: "approved", skillId: "rw-main-idea" }),
+  ],
+  ["undoDecision", () => undoDecision({ questionId: Q1 })],
+  ["resolveStudentReport", () => resolveStudentReport({ reportId: Q1 })],
+  ["snapshotNow", () => snapshotNow()],
+  ["findEverything", () => findEverything({ q: "ava" })],
+];
+
+describe("a non-admin is refused by every admin action", () => {
+  it.each(CALLS)("%s refuses and touches no table", async (_name, call) => {
+    db.admin = false;
+    const r = await call();
+    expect(r.ok).toBe(false);
+    expect(db.ops.filter((o) => o.action !== "select")).toEqual([]);
+  });
+});
+
+describe("inputs are checked before anything else", () => {
+  it("placeInClass refuses a bad id", async () => {
+    expect((await placeInClass({ userId: "nope", cohortId: C1 })).ok).toBe(false);
+    expect(db.ops).toEqual([]);
+  });
+  it("addNote refuses an empty note", async () => {
+    expect((await addNote({ userId: U1, body: " " })).ok).toBe(false);
+  });
+  it("decideGenerated asks what needs fixing", async () => {
+    const r = await decideGenerated({
+      questionId: Q1,
+      verdict: "needs_fixing",
+      skillId: "rw-main-idea",
+    });
+    expect(r).toEqual({ ok: false, error: "Say what needs fixing." });
+  });
+  it("decideGenerated refuses an unknown skill", async () => {
+    expect(
+      (await decideGenerated({ questionId: Q1, verdict: "approved", skillId: "made-up" })).ok
+    ).toBe(false);
+  });
+  it("createClass refuses more seats than the offer sells", async () => {
+    expect(
+      (await createClass({ name: "Big class", tutorId: U1, satDate: "2027-03-13", seats: 30 })).ok
+    ).toBe(false);
+  });
+});
+
+describe("what the actions do for an admin", () => {
+  it("decideGenerated writes only the review table, never quiz_questions", async () => {
+    db.answer = (op) =>
+      op.table === "quiz_questions"
+        ? { data: { id: Q1, origin: "generated", difficulty_level: 3 } }
+        : {};
+    expect(
+      (
+        await decideGenerated({
+          questionId: Q1,
+          verdict: "rejected",
+          note: "Two right answers",
+          skillId: "rw-main-idea",
+        })
+      ).ok
+    ).toBe(true);
+    const writes = db.ops.filter((o) => o.action !== "select");
+    expect(writes.map((w) => w.table)).toEqual(["generated_question_reviews"]);
+    expect(writes[0].payload).toMatchObject({
+      question_id: Q1,
+      verdict: "rejected",
+      level: 3,
+      skill_id: "rw-main-idea",
+    });
+  });
+  it("decideGenerated refuses a real (not generated) question", async () => {
+    db.answer = (op) =>
+      op.table === "quiz_questions" ? { data: { id: Q1, origin: "original" } } : {};
+    expect(
+      (await decideGenerated({ questionId: Q1, verdict: "approved", skillId: "rw-main-idea" })).ok
+    ).toBe(false);
+    expect(db.ops.filter((o) => o.action !== "select")).toEqual([]);
+  });
+  it("placeInClass refuses a full class", async () => {
+    db.answer = (op) => {
+      if (op.table === "users") return { data: { id: U1, role: "student" } };
+      if (op.table === "cohorts")
+        return { data: { id: C1, name: "Fall", max_size: 1, archived_at: null } };
+      if (op.table === "cohort_members" && op.action === "select")
+        return { data: [{ user_id: U2 }] };
+      return {};
+    };
+    expect(await placeInClass({ userId: U1, cohortId: C1 })).toEqual({
+      ok: false,
+      error: "Fall is full.",
+    });
+  });
+  it("placeInClass moves a student from any other class first", async () => {
+    db.answer = (op) => {
+      if (op.table === "users") return { data: { id: U1, role: "student" } };
+      if (op.table === "cohorts")
+        return { data: { id: C1, name: "Fall", max_size: 6, archived_at: null } };
+      if (op.table === "cohort_members" && op.action === "select") return { data: [] };
+      return {};
+    };
+    expect((await placeInClass({ userId: U1, cohortId: C1 })).ok).toBe(true);
+    expect(db.ops.filter((o) => o.table === "cohort_members").map((o) => o.action)).toEqual([
+      "select",
+      "update",
+      "upsert",
+    ]);
+  });
+  it("setRole will not take away the admin's own role", async () => {
+    const r = await setRole({ userId: "11111111-1111-4111-8111-111111111111", role: "student" });
+    expect(r).toEqual({ ok: false, error: "You cannot take away your own admin role." });
+  });
+  it("linkFamily joins one parent and one student only", async () => {
+    db.answer = (op) => (op.table === "users" ? { data: { id: U2, role: "student" } } : {});
+    expect(await linkFamily({ userId: U1, email: "kid@example.com" })).toEqual({
+      ok: false,
+      error: "A link joins one parent and one student.",
+    });
+  });
+  it("addNote keeps the note under the CRM's key for the person", async () => {
+    db.answer = (op) => (op.table === "users" ? { data: { email: "Ava@Example.com" } } : {});
+    expect((await addNote({ userId: U1, body: "Promised a refund" })).ok).toBe(true);
+    expect(db.ops.find((o) => o.table === "crm_notes")?.payload).toMatchObject({
+      contact_key: "ava@example.com",
+    });
+  });
+  it("createClass refuses a date that is not an official SAT date", async () => {
+    db.answer = (op) => (op.table === "sat_dates" ? { data: null } : { data: { id: C1 } });
+    const r = await createClass({
+      name: "March class",
+      tutorId: U1,
+      satDate: "2027-03-10",
+      seats: 6,
+    });
+    expect(r).toEqual({ ok: false, error: "That is not an official SAT date." });
+    expect(db.ops.filter((o) => o.action === "insert")).toEqual([]);
+  });
+  it("createClass refuses an SAT date that has passed", async () => {
+    const r = await createClass({
+      name: "Old class",
+      tutorId: U1,
+      satDate: "2020-03-14",
+      seats: 6,
+    });
+    expect(r).toEqual({ ok: false, error: "That SAT date has passed." });
+  });
+  it("createClass saves the picked official SAT date as the class's SAT date", async () => {
+    db.answer = (op) =>
+      op.table === "sat_dates" ? { data: { test_date: "2027-03-13" } } : { data: { id: C1 } };
+    const r = await createClass({
+      name: "March class",
+      tutorId: U1,
+      satDate: "2027-03-13",
+      seats: 6,
+    });
+    expect(r).toMatchObject({ ok: true, id: C1 });
+    expect(db.ops.find((o) => o.table === "cohorts")?.payload).toMatchObject({
+      sat_date: "2027-03-13",
+      max_size: 6,
+    });
+  });
+  it("addByEmail matches the email exactly: _ is not a wildcard", async () => {
+    db.answer = () => ({ data: null });
+    expect((await addByEmail({ cohortId: C1, email: "a_b@example.com" })).ok).toBe(false);
+    const look = db.ops.find((o) => o.table === "users");
+    expect(look?.filters).toContainEqual(["ilike", "email", "a\\_b@example.com"]);
+  });
+});

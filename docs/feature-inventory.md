@@ -71,8 +71,6 @@ Compact changelog of merged PRs since the previous sync. Use this as the diff ag
 
 ### Fix soon (high priority)
 
-4. **Seminar-overflow webhook creates orphan cohorts.** When a seminar passes 200 students, the system auto-creates an "Overflow" sibling cohort and emails admins — but doesn't provision the Cal.com event-type or Zoom integration. If the admin forgets, students sit in a cohort with no meetings scheduled. Now mitigated by the new empty-cohort auto-archive (PR #32), but only after students drop. Add a reminder cron or a "needs Cal/Zoom config" admin badge.
-
 5. **Slack post failures on chat-send leave a race.** If the message moderates as approved but the Slack POST fails (network blip), the route returns a 502 and _doesn't_ insert a database row. The student sees "send failed" and retries. But Slack may have actually received the first one (the failure was after the post, on a slow response). Possible: duplicate messages in Slack.
 
 6. **PDF processing jobs have no auto-refresh.** Admins import a PDF, then have to manually F5 the `/admin/jobs` page to watch progress. Add polling or live-status events.
@@ -109,14 +107,12 @@ Vocabulary an AI ingesting this doc cold should learn first. Code mappings in `m
 
 ## Business model
 
-- **Tier** — one of four delivery models a student subscribes to. Defined in code as `subscriptions.tier` and `cohorts.tier`. The four values are:
-  - **`group`** — also called **Seminar**. Large-group instruction, up to 200 students per cohort. Sessions pushed by admin; no self-booking.
-  - **`small_group`** — also called **Small Group**. Up to 5 students per cohort. Sessions pushed by admin.
+- **Tier** — one of three delivery codes. Defined in code as `subscriptions.tier` and `cohorts.tier`. The values are:
+  - **`small_group`** — the **Cohort** ($995 plan). Up to six students per class. Sessions pushed by admin. The founder places every Cohort student in a class himself (admin, Classes, "To place").
   - **`private`** — 1:1 tutoring. Student self-books sessions via Cal.com. Pay-per-session.
   - **`elite`** — 1:1 tutoring with a monthly token bundle (set number of sessions/month, granted lazily on first booking each month).
-- **Cohort** — a group of students sharing a tutor + SAT test date for the `group` or `small_group` tiers. Stored in `cohorts` table. Membership in `cohort_members` (active = `left_at IS NULL`).
+- **Cohort** — a class of students sharing a tutor + SAT test date (`small_group`). Stored in `cohorts` table. Membership in `cohort_members` (active = `left_at IS NULL`).
 - **SAT date** — the official College Board test date the student is preparing for. Each cohort is keyed to one SAT date. Synced daily from College Board via cron.
-- **Seminar** — verbal shorthand for the `group` tier (200-cap classroom-style). Auto-overflow into "Overflow" sibling cohorts when the cap is exceeded.
 - **Token / session credit** — Elite tier only. Monthly allocation that allows booking sessions. Granted by `ensureEliteMonthlyTokens()` lazily. Forfeited on within-24h cancel/reschedule per the locked tier policy.
 - **Booking** — a scheduled tutoring session row. `bookings` table. Status: `scheduled` → `completed` / `cancelled` / `no_show`.
 - **Subscription** — Stripe subscription tied to a tier. `subscriptions` table. Status: `trialing` / `active` / `past_due` / `cancelled` / `unpaid` / `incomplete_expired`.
@@ -159,7 +155,7 @@ Vocabulary an AI ingesting this doc cold should learn first. Code mappings in `m
 - **Cal.com** — booking system for Private/Elite. Webhook at `/api/webhooks/cal`. Booking creation uses `createBooking()` adapter.
 - **Zoom** — video sessions. Webhook at `/api/webhooks/zoom` tracks attendance. Booking creates a meeting + enables registration + registers attendee for unique-per-student join URL.
 - **Slack** — chat backbone (Bot User OAuth token). Posts are made from `/api/chat/send` after moderation passes. Inbound Slack Events webhook at `/api/webhooks/slack` is logging-only today.
-- **Resend** — transactional email (welcome, booking confirmation, cancellation, overflow alerts).
+- **Resend** — transactional email (welcome, booking confirmation, cancellation).
 - **Fireflies** — meeting transcript service. Webhook at `/api/webhooks/fireflies-transcript` triggers OpenAI session-recap draft generation.
 - **OpenAI** — used for moderation (`omni-moderation-latest`), the Karman classifier (`gpt-4o-mini`), and session recap drafts (`gpt-4o`).
 - **R2** — Cloudflare object storage. Holds PDF uploads + extracted CSVs + chat media.
@@ -188,10 +184,10 @@ What happens across the whole stack when a real user takes a real action. Each j
 5. **`/billing`** is gated next. Stripe Checkout opens (`POST /api/stripe/checkout`). User picks a tier, enters card, completes checkout.
 6. **Stripe fires `customer.subscription.created`** → **`/api/stripe/webhook`** receives it. Upserts `subscriptions` row with tier + trial_end. Calls `restoreLastCohort()` (no-op for new users). Sends welcome email via Resend.
 7. App routes user to **`/onboarding/questionnaire`**. Validates active subscription, then collects SAT date, goal score, hs_year, availability (Private/Elite only), parent contacts.
-8. **`POST /api/onboarding/submit`** runs `placeInCohort()` (group/small_group) or `assignTutorOneToOne()` (private/elite). Filters out archived cohorts. Sets `onboarding_completed_at`.
+8. **`POST /api/onboarding/submit`** runs `assignTutorOneToOne()` (private/elite). A Cohort student is not placed here: they wait ("Matching you with a tutor") until the founder places them from admin, Classes, "To place". Sets `onboarding_completed_at`.
 9. Returns placement result. Frontend redirects to **`/dashboard/student`**.
 
-**Data touched:** `users` (insert + role + sync), `subscriptions` (insert), `cohort_members` or `tutor_assignments` (insert), `cohorts` (insert if auto-created), `parent_student_links` (insert if parent info given).
+**Data touched:** `users` (insert + role + sync), `subscriptions` (insert), `tutor_assignments` (insert, Private), `parent_student_links` (insert if parent info given).
 **External services:** Clerk, Stripe Checkout, Stripe webhook, Resend.
 **Failure modes:**
 
@@ -200,14 +196,14 @@ What happens across the whole stack when a real user takes a real action. Each j
 
 ---
 
-## J2 — Group/Seminar student lifecycle `{#journey-seminar-lifecycle}`
+## J2 — Cohort student lifecycle `{#journey-cohort-lifecycle}`
 
-**Audience:** `group` or `small_group` tier student.
-**Trigger:** completes Journey J1 with tier `group` or `small_group`.
+**Audience:** Cohort (`small_group`) student.
+**Trigger:** completes Journey J1 on the Cohort.
 
 **Steps:**
 
-1. Placement attaches the student to a cohort (`cohort_members.left_at IS NULL`).
+1. The founder places the student in a class from admin, Classes, "To place" (`cohort_members.left_at IS NULL`).
 2. **Slack channels** auto-provision via `ensureCohortChannels()` (called from the Stripe webhook for cohort restores; also triggerable from `/admin/cohorts/[id]`). Two channels: `cohort_chat` + `qa`.
 3. **Admin pushes sessions** at `/admin/sessions` → **`POST /api/sessions/push`** with `{cohortId, sessionStart, sessionEnd, zoomJoinUrl, ...}`. Creates one `bookings` row per active member.
 4. `sendBookingConfirmation()` emails each student + their linked parents via Resend.
@@ -221,7 +217,6 @@ What happens across the whole stack when a real user takes a real action. Each j
 **Failure modes:**
 
 - Slack provisioning fails silently in the webhook `.catch()` — no Slack channels created; admin must manually trigger from `/admin/cohorts/[id]`.
-- Seminar passes 200-cap → `/api/webhooks/seminar-overflow` auto-creates "Overflow" cohort but doesn't set up Cal/Zoom for it — admin email is the only signal.
 
 ---
 
@@ -265,7 +260,7 @@ What happens across the whole stack when a real user takes a real action. Each j
 
 1. **`POST /api/bookings/cancel`** with `{bookingId, reason?}`.
 2. Auth → ownership check (`callerUuid === student_id || tutor_id`) → `findBookingById()`.
-3. Computes `isWithinCancellationWindow(scheduled_start)` (24-hour rule) and `shouldForfeitCredit(plan_tier, withinWindow)` (group/small_group never forfeit; private/elite forfeit if within window).
+3. Computes `isWithinCancellationWindow(scheduled_start)` (24-hour rule) and `shouldForfeitCredit(plan_tier, withinWindow)` (a Cohort class never forfeits; private/elite forfeit if within window).
 4. **`cancelBooking()`** on Cal.com. If Cal returns "already cancelled" 400, treats as success.
 5. Updates booking: `status='cancelled'`, `cancelled_at`, `cancelled_within_window`, `credit_forfeited`.
 6. **Token resolution:** within-window + forfeit → `consumeTokenForBooking(reason='forfeited_within_window')`; outside-window → `releaseTokenFromBooking()` (refunds the token).
@@ -548,7 +543,7 @@ The path from "I want in" to "I'm in my first lesson."
 - **What the user does:** Picks an upcoming SAT date, answers background questions, sets availability (Private/Elite only), gives parent contacts, submits.
 - **What "working" looks like:** Sees a confirmation showing the assigned cohort name or tutor, then lands on `/dashboard/student`. The `onboarding_completed_at` timestamp is set.
 - 🚩 **Red flags:**
-  - If `placeInCohort` or `assignTutorOneToOne` throws, the error is silently caught — onboarding is marked complete with a `warning` field but no UI notification. Students slip through with no cohort/tutor and you only see it via admin alert. Add a clearer error path.
+  - If `assignTutorOneToOne` throws, the error is silently caught — onboarding is marked complete with a `warning` field but no UI notification. Students slip through with no tutor and you only see it via admin alert. Add a clearer error path.
   - The fallback SAT-date list is hardcoded for 2026.
 
 ---
@@ -657,7 +652,7 @@ Scoped to "my students / my cohorts only."
 
 ### `/tutor/schedule` — My schedule
 
-- **What it is:** Calendar of upcoming + past sessions, filterable by tab (Upcoming / Seminars / Small Groups). Self-serve cancel + reschedule available.
+- **What it is:** Calendar of upcoming + past sessions, filterable by tab (Upcoming / Cohort classes). Self-serve cancel + reschedule available.
 - **What the user does:** Sees session time + student/cohort + tier + Zoom join button. Clicks Cancel or Reschedule on an upcoming row to act on it without admin intervention.
 - **What "working" looks like:**
   - Times display in the tutor's `users.time_zone` (set during onboarding, defaults to `America/New_York` if missing).
@@ -852,15 +847,6 @@ What happens when no one is clicking — webhooks, crons, and the moderation pip
   - Email mismatches between Zoom and the booking record silently skip attendance. If a student joins from a different email than what we know, their attendance won't record.
   - Logs warnings (not errors) for unmatched joins — easy to miss in noise.
   - `meeting.ended` falls back to webhook-arrival time if Zoom omits `end_time` — could be minutes off.
-
-### Seminar overflow webhook — `/api/webhooks/seminar-overflow`
-
-- **What it is:** Auto-creates an "Overflow" sibling cohort when a seminar passes 200 students.
-- **What triggers it:** Supabase Database Webhook on `cohort_members` INSERT.
-- **What it does:** Counts active members; if >200, creates `<name> · Overflow` (or " · Overflow 2") with same tutor + SAT date; emails admins with rebalancing instructions.
-- 🚩 **Red flags:**
-  - **Doesn't provision Cal event or Zoom integration.** If admin forgets, students sit in a cohort with no meetings. Mitigated _somewhat_ by PR #32 archive-on-empty, but only if students never join.
-  - No "this needs Cal/Zoom config" admin badge or follow-up reminder.
 
 ### Slack Events webhook — `/api/webhooks/slack`
 
@@ -1109,7 +1095,6 @@ Stable IDs for cross-reference. Use these when an AI needs to cite a specific fe
 - `feat.webhook.stripe-connect` → `/api/webhooks/stripe-connect`
 - `feat.webhook.cal` → `/api/webhooks/cal`
 - `feat.webhook.zoom` → `/api/webhooks/zoom`
-- `feat.webhook.seminar-overflow` → `/api/webhooks/seminar-overflow`
 - `feat.webhook.slack` → `/api/webhooks/slack` (logging-only today)
 - `feat.webhook.fireflies-transcript` → `/api/webhooks/fireflies-transcript`
 
@@ -1127,7 +1112,7 @@ Stable IDs for cross-reference. Use these when an AI needs to cite a specific fe
 ## Journeys
 
 - `journey-signup-to-first-lesson` (J1)
-- `journey-seminar-lifecycle` (J2)
+- `journey-cohort-lifecycle` (J2)
 - `journey-book-private-session` (J3)
 - `journey-cancel-reschedule` (J4)
 - `journey-chat-send` (J5)

@@ -5,7 +5,7 @@
 
 import { createAdminClient } from "@/lib/supabase/server";
 
-export type CohortTier = "group" | "small_group";
+export type CohortTier = "small_group";
 export type CohortStatus = "forming" | "active" | "completed";
 
 export interface AdminCohortRow {
@@ -397,8 +397,7 @@ export async function unarchiveCohort(cohortId: string): Promise<void> {
 // ─────────────────────────────────────────────────────────────
 // Setup-completed tracking (audit issue #4).
 //
-// Group + small_group cohorts created by the seminar overflow
-// webhook (or by admin via /admin/cohorts) need an out-of-band
+// Cohorts created by admin via /admin/cohorts need an out-of-band
 // Cal/Zoom configuration step that Karman doesn't drive. We track
 // completion via cohorts.setup_completed_at:
 //   · NULL    → admin still needs to set up Cal/Zoom
@@ -427,7 +426,7 @@ export async function listCohortsNeedingSetup(): Promise<CohortNeedingSetup[]> {
     )
     .is("setup_completed_at", null)
     .is("archived_at", null)
-    .in("tier", ["group", "small_group"])
+    .eq("tier", "small_group")
     .order("created_at", { ascending: true });
   if (error) throw error;
   type Row = {

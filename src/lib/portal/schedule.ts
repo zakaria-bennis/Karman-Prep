@@ -14,6 +14,7 @@ import type { StudentContext } from "@/lib/student/context";
 import type { Account, Session } from "@/app/dashboard/student/_portal/scheduleData";
 import { isPack } from "@/lib/bookings/rules";
 import { loadStudentBookings, sessionFrom, type BookingRecord } from "@/lib/bookings/state";
+import { personalZoomLinkOf } from "@/lib/tutor-portal/zoom-links";
 
 export interface RealSchedule {
   account: Account;
@@ -23,7 +24,8 @@ export interface RealSchedule {
   satDay: number | null;
 }
 
-export function sessionOf(b: BookingRecord, nowMs: number): Session {
+/** `tutorLink`: the tutor's personal Zoom link, for a session with no meeting of its own. */
+export function sessionOf(b: BookingRecord, nowMs: number, tutorLink?: string | null): Session {
   const s = sessionFrom(b, nowMs);
   return {
     id: s.id,
@@ -31,7 +33,7 @@ export function sessionOf(b: BookingRecord, nowMs: number): Session {
     minutes: s.minutes,
     focus: [],
     state: s.state,
-    joinUrl: b.zoom_join_url ?? undefined,
+    joinUrl: b.zoom_join_url ?? tutorLink ?? undefined,
     moved: s.moved,
   };
 }
@@ -49,6 +51,8 @@ export async function loadSchedule(
     { studentUuid: ctx.userId, clerkId: ctx.clerkId, pack },
     nowMs
   );
+  const t = calendar?.tutor ?? null;
+  const tutorLink = t ? await personalZoomLinkOf(db, t.clerkId).catch(() => null) : null;
   const account: Account = {
     pack,
     bought: mine.bought,
@@ -57,9 +61,8 @@ export async function loadSchedule(
     bonusMinutes: 0,
     latePass: mine.latePass,
     moves: mine.moves,
-    sessions: mine.bookings.map((b) => sessionOf(b, nowMs)),
+    sessions: mine.bookings.map((b) => sessionOf(b, nowMs, tutorLink)),
   };
-  const t = calendar?.tutor ?? null;
   return {
     account,
     tutor: t ? { name: t.name, clerkId: t.clerkId, eventTypeId: t.eventTypeId } : null,

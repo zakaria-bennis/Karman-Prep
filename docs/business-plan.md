@@ -25,8 +25,8 @@ affiliate plan). Cohorts are sold on their own terms, never tied to "ends on
 your SAT date" (retired 2026-10-26).
 
 - **Founder:** Zakaria Bennis — solo founder and tutor (99th percentile SAT,
-  1,200+ students tutored privately). Nabil Kafil Asrar is no longer
-  involved; he must not appear anywhere in product or marketing.
+  1,200+ students tutored privately). The former partner is no longer
+  involved and must not appear anywhere in product or marketing.
 - **Who buys:** parents of high-school students (mostly 11th grade), schools,
   and independent tutors who sell on marketplaces like Leland.
 - **Who uses it:** students aged roughly 15–18.
@@ -57,7 +57,7 @@ the same everywhere (site, Stripe lookup keys, the `subscriptions` table and
 | Private 10      | $1,495                                 | 10 hours of 1:1 tutoring.                                                                                                      |
 | Private 20      | $2,495                                 | 20 hours of 1:1 tutoring.                                                                                                      |
 | Schools         | $8 per student a year, first year free | Each student gets Practice-plan access of their own. It is not a shared pool.                                                  |
-| Tutor affiliate | $199 a month per tutor                 | Up to 50 students on one code get Practice free while the tutor subscribes; the tutor gets admin rights over them.             |
+| Tutor affiliate | $199 a month per tutor                 | Up to 40 students on one code get Practice free while the tutor subscribes; the tutor gets admin rights over them.             |
 
 - **Cohort payment:** $995 in full, or a $95 refundable deposit and three
   payments of $300 ($95 + 3 × $300 = $995). The deposit is part of the price.
@@ -141,7 +141,7 @@ The Cohort, Private 10 and Private 20 carry it. Full terms in
 - **Practice ($39) and Pro ($69):** software margins; the cost is content
   (questions, written and video explanations) and acquisition.
 - **Schools:** free in year one to win adoption; $8 per student a year after.
-- **Tutor affiliate:** $199 a month for up to 50 Practice seats (about $4 a
+- **Tutor affiliate:** $199 a month for up to 40 Practice seats (about $5 a
   seat at full use), sold to tutors who bring their own students.
 - **Target:** ~$400k annual profit by 2029, from tutor-delivered cohorts and
   private hours, Practice/Pro subscriptions, school licenses and tutor

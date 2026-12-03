@@ -36,7 +36,27 @@ export function ExamModule({
 }) {
   const router = useRouter();
   const attemptKey = `${sittingId}:${module.key}`;
+  // The question the student is on is kept for this tab, so a reload reopens there and not on
+  // question 1 (walk, 2026-12-01). Read after the first drawing: the server draws question 1, and
+  // the browser's first drawing has to match it.
+  const place = `kp-exam-at:${attemptKey}`;
   const [index, setIndex] = useState(0);
+  const count = module.questions.length;
+  useEffect(() => {
+    try {
+      const at = Number(window.sessionStorage.getItem(place));
+      if (Number.isInteger(at) && at > 0 && at < count) setIndex(at);
+    } catch {
+      // a private window keeps nothing: a reload then opens on question 1
+    }
+  }, [place, count]);
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(place, String(index));
+    } catch {
+      // as above
+    }
+  }, [place, index]);
   const [submitting, setSubmitting] = useState(false);
   const entries = useRef<Record<string, Entry>>({});
   const dirty = useRef(false);
@@ -107,6 +127,7 @@ export function ExamModule({
         attemptKey={attemptKey}
         index={index}
         section={module.title}
+        unit="module"
         reviews={{}}
         startedAtMs={startedAtMs}
         hasCalculator={module.section === "math"}

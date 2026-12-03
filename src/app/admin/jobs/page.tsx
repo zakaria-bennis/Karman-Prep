@@ -16,6 +16,7 @@ import { requireRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { PdfProcessingJob } from "@/types/pdf-job";
 import JobsClient from "./JobsClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — PDF jobs | Karman" };
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ const SUMMARY =
   "Each row follows one uploaded SAT PDF through the extraction steps. Finished files import into the bank on their own.";
 
 export default async function AdminJobsPage() {
+  await adminPage();
   const { userId } = await safeAuth();
   if (!userId) redirect("/sign-in");
   const isAdmin = await requireRole(userId, ["admin"]);

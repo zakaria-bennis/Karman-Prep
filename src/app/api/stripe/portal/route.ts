@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { stripe } from "@/lib/integrations/stripe/client";
+import { portalConfiguration } from "@/lib/billing-portal/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripePortalBodySchema } from "../schemas";
 
@@ -72,6 +73,7 @@ export async function POST(req: Request) {
       const session = await stripe.billingPortal.sessions.create({
         customer: sub.stripe_customer_id,
         return_url: `${appUrl}/billing`,
+        configuration: await portalConfiguration(),
       });
       return NextResponse.json({ url: session.url });
     } catch (stripeErr) {

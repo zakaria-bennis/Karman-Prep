@@ -191,10 +191,20 @@
   }
 }
 
-/* On a phone there are no signs (founder, 2026-11-19): each half is its subject, and a tap on it
-   opens it. The names stay for a screen reader. */
+/* On a phone each half carries its name only, small (founder, 2026-12-02, from the UX audit: a first-time
+   student saw a picture with nothing saying what each half opens; this replaces his 2026-11-19 "no signs on
+   a phone"). The count and the gold line stay for a screen reader. */
 @media (max-width: 699px) and (orientation: portrait) {
   .hero .plaque {
+    padding: 6px 12px 7px;
+    border-radius: 14px;
+  }
+
+  .hero .name {
+    font-size: 16px;
+  }
+
+  .hero :is(.meta, .band) {
     position: absolute;
     width: 1px;
     height: 1px;

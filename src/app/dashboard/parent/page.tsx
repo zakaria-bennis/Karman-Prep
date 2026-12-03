@@ -1,62 +1,24 @@
-// ============================================================
-// /dashboard/parent — opens the child's week. With one linked
-// student it goes straight there; with several it lists them; with
-// none it asks for the code from the student's invite page.
-// ============================================================
-
+// The parent portal (/dashboard/parent), rebuilt 2026-11-29 in the student portal's world. Read once
+// on the server for the signed-in parent and the child open on screen (src/lib/parent/view-server.ts),
+// then drawn by ./_portal. A parent with no student yet lands on the way to link one.
+//   ?child=<id>   the student open (one of the parent's own; admins may open any for support)
+//   ?page=        home | progress | guarantee | chat | schedule | account | day (&day=YYYY-MM-DD)
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { Card, MoreLink, Panel, PortalShell, Row } from "@/components/portal";
-import { CalendarSubscribe } from "@/components/dashboard/CalendarSubscribe";
-import { LinkStudentForm } from "@/components/parent/LinkStudentForm";
-import { PARENT_SETTINGS } from "@/components/parent/ParentShell";
-import { requireParentContext } from "@/lib/parent/server";
+import { requireChild, requireParentContext } from "@/lib/parent/server";
+import { loadParentView } from "@/lib/parent/view-server";
+import Portal from "./_portal/Portal";
 
 export const metadata: Metadata = { title: "Parent portal" };
 export const dynamic = "force-dynamic";
 
-export default async function ParentHomePage() {
+export default async function ParentPortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ child?: string; page?: string; day?: string }>;
+}) {
   const ctx = await requireParentContext();
-  if (ctx.children.length === 1) redirect(`/dashboard/parent/${ctx.children[0].id}`);
-
-  return (
-    <PortalShell
-      portal="Parent"
-      nav={[{ href: "/dashboard/parent", label: "Students", icon: "child" }]}
-      title={ctx.children.length ? "Your students" : "Welcome"}
-      name={ctx.viewer.firstName}
-      accountDetail={ctx.viewer.email}
-      home="/dashboard/parent"
-      settingsHref={PARENT_SETTINGS}
-    >
-      <Panel>
-        {ctx.children.length ? (
-          <>
-            <Card>
-              {ctx.children.map((c) => (
-                <Row key={c.id} title={c.name} href={`/dashboard/parent/${c.id}`} right="Open" />
-              ))}
-              <MoreLink href="/dashboard/parent/link">Link another student</MoreLink>
-            </Card>
-            {!ctx.isAdmin && (
-              <Card>
-                <CalendarSubscribe audience="parent" />
-              </Card>
-            )}
-          </>
-        ) : (
-          <section aria-labelledby="link-main">
-            <h2 className="kp-title" id="link-main">
-              Link your student
-            </h2>
-            <p className="kp-meta">
-              Type the code from your student&rsquo;s account menu, under Invite a parent. Or open
-              the link they send you.
-            </p>
-            <LinkStudentForm />
-          </section>
-        )}
-      </Panel>
-    </PortalShell>
-  );
+  const { child: asked, page, day } = await searchParams;
+  const child = asked ? await requireChild(ctx, asked) : (ctx.children[0] ?? null);
+  const data = await loadParentView(ctx, child, { page, day });
+  return <Portal data={data} asked={page ?? null} />;
 }

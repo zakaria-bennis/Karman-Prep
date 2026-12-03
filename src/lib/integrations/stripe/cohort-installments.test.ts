@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MARCH_PROGRAM } from "@/lib/marketing/offer";
-import { cohortBillingAnchor } from "./cohort-installments";
+import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
 describe("the cohort instalment plan", () => {
@@ -10,7 +10,8 @@ describe("the cohort instalment plan", () => {
       MARCH_PROGRAM.price
     );
     expect(deposit.intervalMonths).toBeNull();
-    expect(installment.intervalMonths).toBe(1);
+    expect(installment.intervalMonths).toBeNull();
+    expect(installment.intervalWeeks).toBe(2);
   });
 
   it("starts the monthly payments on the cohort's start date, if it is still ahead", () => {
@@ -18,5 +19,20 @@ describe("the cohort instalment plan", () => {
     expect(anchor).toBe(Date.parse("2027-01-04T12:00:00Z") / 1000);
     expect(cohortBillingAnchor(new Date("2027-01-03T12:00:00Z"), "2027-01-04")).toBeNull();
     expect(cohortBillingAnchor(new Date("2027-02-01T12:00:00Z"), "2027-01-04")).toBeNull();
+  });
+
+  it("uses the start date of the cohort the seat is in, not always the first cohort's", () => {
+    expect(cohortStartDate(MARCH_PROGRAM.id)).toBe(MARCH_PROGRAM.startDate);
+    for (const later of NEXT_PROGRAMS) {
+      expect(cohortStartDate(later.id)).toBe(later.startDate);
+      // a deposit paid today for a later cohort: the first payment waits for that cohort's first day
+      const anchor = cohortBillingAnchor(
+        new Date("2026-12-01T12:00:00Z"),
+        cohortStartDate(later.id)
+      );
+      expect(anchor).toBe(Date.parse(`${later.startDate}T12:00:00Z`) / 1000);
+    }
+    expect(cohortStartDate("undecided")).toBe(MARCH_PROGRAM.startDate);
+    expect(cohortStartDate(undefined)).toBe(MARCH_PROGRAM.startDate);
   });
 });

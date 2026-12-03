@@ -8,6 +8,8 @@
   inset: 0;
   z-index: 70;
   isolation: isolate;
+  /* it takes focus when it opens (hold-focus.ts); the ring belongs to the controls inside it */
+  outline: none;
 }
 
 /* the frost that grows from the Start button: the portal stays faintly visible behind it */

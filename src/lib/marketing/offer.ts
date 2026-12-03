@@ -28,6 +28,8 @@ export const TRACK_RECORD = {
   averageGain: 280,
   reachedTargetPct: 94,
   medianWeeksToGoal: 16,
+  /** How many of his students gain 300 points or more (the founder's figure, 2026-11-28). */
+  gain300: "1 in 3",
   rating: "4.9/5",
   studentsTutored: FOUNDER.studentsTutored,
 } as const;
@@ -44,17 +46,23 @@ export const QUESTION_BANK = {
   claimedMinimum: 10000,
   /** Where the bank is headed — only say "growing to", never "has". */
   targetCount: "10,000+",
-  /** Selectable skills in src/data/curriculum/approved-skill-taxonomy.json. */
-  skills: 39,
+  /** The portal's skills (SKILLS72 in src/lib/skills/ids72.ts; founder, 2026-11-15). Every page that
+   *  names a skill count reads it here (founder, 2026-11-29). */
+  skills: 72,
   difficultyLevels: 7,
   /** What each self-study plan holds (founder, 2026-11-13): Practice is a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice
    *  question. Counted in production on 2026-11-22 by the Exams stream: 5,000 in the set and 2,467 more
-   *  live practice questions (the 2,940 held for the 20 exams are in neither). The site rounds down. The
-   *  plan gate reads the set (usesPracticeSet in src/lib/plans). */
+   *  live practice questions (the 2,940 held for the 20 exams are in neither). Counted again on
+   *  2026-11-29 (live, publish-ready, original, pool 'practice'): 4,897 of the 5,000 are live; 6,711 at
+   *  levels 1 to 6 and 609 at level 7, so Pro has 2,423 more than the live set. Generated questions are
+   *  hidden by the admin switch. The site rounds down. The plan gate reads the set (usesPracticeSet in
+   *  src/lib/plans) and never serves level 7 to it (servedMaxDifficulty). */
   practiceCount: 5000,
   proExtraCount: 2400,
-  /** Full-length practice tests in each plan (founder, 2026-11-13). The app does not yet enforce these. */
+  /** Full-length exams in each plan (founder, 2026-11-13, again 2026-11-29): the first 5 or 20 in exam
+   *  order, the placement exam outside the count. Enforced where a sitting starts (src/lib/plans/catalog.ts
+   *  fullLengthTestLimit, src/lib/exams/plan-exams.ts). */
   practiceTests: 5,
   proTests: 20,
 } as const;
@@ -93,9 +101,10 @@ export const MARCH_PROGRAM = {
   /** Founder, 2026-11-08: one price for every cohort. */
   price: 995,
   /** The deposit is part of the price, not extra: $95 + 3 x $300 = $995.
-   *  (The old $100 deposit plus 3 x $345 made $1,135.) */
+   *  (The old $100 deposit plus 3 x $345 made $1,135.) The three payments are two weeks apart,
+   *  the first on the first class day (founder, 2026-11-28: every two weeks, not monthly). */
   depositAmount: 95,
-  installments: { count: 3, amount: 300 },
+  installments: { count: 3, amount: 300, everyWeeks: 2 },
   includes: [
     {
       title: "Two live classes a week",
@@ -119,8 +128,7 @@ export const MARCH_PROGRAM = {
     },
     {
       title: "Everything in Pro",
-      detail:
-        "10,000+ original practice questions across all 39 SAT skills, the hard mastery questions included, with video explanations added as they're recorded.",
+      detail: `10,000+ original practice questions across all ${QUESTION_BANK.skills} SAT skills, the hard mastery questions included, with video explanations added as they're recorded.`,
     },
     {
       title: "Your cohort, between classes",
@@ -234,13 +242,6 @@ export const PRACTICE_PLAN = {
   threeMonths: 89,
   pool: "core",
   explanations: "written",
-  includes: [
-    "The core question pool, across all 39 SAT skills",
-    "Written explanations for every question",
-    "The Daily 10, ten questions a day from the skills your student misses",
-    "Full-length practice tests",
-    "Progress for parents on their phone",
-  ],
 } as const;
 
 /** Every question, the hard mastery pool included, with video explanations. No guarantee. */
@@ -252,13 +253,6 @@ export const PRO_PLAN = {
   threeMonths: 149,
   pool: "mastery",
   explanations: "video",
-  includes: [
-    "Every question, including the hard mastery pool",
-    "Video explanations, added as they're recorded",
-    "The Daily 10, ten questions a day from the skills your student misses",
-    "Full-length practice tests",
-    "Progress for parents on their phone",
-  ],
 } as const;
 
 /** Monthly and 3-month plans renew until cancelled; cancelling stops the next payment and the plan
@@ -335,6 +329,10 @@ export const DIAGNOSTIC = {
  *   `noGuaranteeFrom` there is no guarantee, and the family is told before paying. The lawyer has not yet
  *   re-read the targets.
  */
+/** Shared by the cohort's and private tutoring's requirements below. */
+const PRACTICE_PCT = 90;
+const PRIVATE_SAT_WITHIN_DAYS = 30;
+
 export const GUARANTEE = {
   /** From this starting score there is no points target. The promise is that the score rises; if it does
    *  not, the student gets `highStartProMonths` months of Pro free (founder, 2026-11-11; cohort and private). */
@@ -357,7 +355,7 @@ export const GUARANTEE = {
   /** 16 since 2026-11-13 (founder); it was 15. */
   minClassesAttended: 16,
   /** Share of the assigned weekly practice that must be done. */
-  practicePct: 90,
+  practicePct: PRACTICE_PCT,
   /** The SAT must be taken within this many days of the last class. */
   /** A cohort student takes the SAT their cohort ends on (founder, 2026-11-11), and may make up one test a
    *  week late and one missed class at a workshop. One of each, no more. */
@@ -369,11 +367,11 @@ export const GUARANTEE = {
   /** Days after sitting the SAT to send the score (founder, 2026-11-11; it was 30 days after scores came out). */
   claimDays: 60,
   baseline:
-    "an official SAT score from the last 6 months, or, for a student with no SAT score yet, a placement test proctored live by Karman",
+    "an official SAT score from the last 6 months, or, for a student with no SAT score yet, Karman's placement exam, a full-length practice SAT taken in the portal",
   /** What we check before a claim is paid (founder agreed the premise of all seven, 2026-11-13). */
   proof: [
     "Both scores come from the official College Board score report, downloaded as a PDF from the student's own College Board account. Screenshots, PSAT scores, Bluebook practice scores and scores from other companies don't count.",
-    "The starting score is set before the first class and stays put. It is an SAT taken before enrolling, or our proctored placement test.",
+    "The starting score is set before the first class and stays put. It is an SAT taken before enrolling, or our placement exam.",
     "We may ask the student to open their College Board account on a short video call, so we can see the score there.",
     "Every score report is checked for edits.",
     "The name on each report matches the enrolled student, and the final score is from the SAT the program ends on.",
@@ -402,23 +400,36 @@ export const GUARANTEE = {
     "A student's first Karman program, once per student.",
     "Paid in full, or every installment paid on time.",
   ],
-  claim:
-    "Within 60 days of the test, email the College Board score report to guarantee@karmanprep.com.",
   claimEmail: "guarantee@karmanprep.com",
   /** Private 10 and Private 20: their own targets, made good with money or free sessions. */
   private: {
-    /** Founder, 2026-11-12: a missed promise is half the price back or `freeSessions` free sessions, the
-     *  family's choice; a full practice test every week; Private 10 is one session a week at most, Private 20
-     *  has no weekly cap; a session past the package is `extraSessionPrice`. */
+    /** A missed promise has the cohort's three outcomes (founder, 2026-11-29, replacing "half the price back
+     *  or free sessions" of 2026-11-12): the target or more, the promise was kept; half the target or more,
+     *  half the price back or `freeSessions` free sessions; under half, the full price back or
+     *  `freeSessions` free sessions. The family chooses. A full practice test every week; Private 10 is one
+     *  session a week at most, Private 20 has no weekly cap; a session past the package is
+     *  `extraSessionPrice`. */
     extraSessionPrice: 149.5,
     cancelHours: 24,
-    satWithinDays: 30,
+    satWithinDays: PRIVATE_SAT_WITHIN_DAYS,
+    /** What a private student does for the guarantee. Listed on the private tutoring page and in the Terms. */
+    requirements: [
+      "Attend every session.",
+      "Take the full-length practice test each week.",
+      `Complete at least ${PRACTICE_PCT}% of the weekly practice.`,
+      `Take the SAT within ${PRIVATE_SAT_WITHIN_DAYS} days of the last session.`,
+    ],
     packages: {
       "private-10": { freeSessions: 5, weeklyCap: 1 },
       "private-20": { freeSessions: 10, weeklyCap: null },
     },
   },
 } as const;
+
+/** Live classes a cohort student may miss and keep the guarantee: two (founder, 2026-12-02: "You
+ *  can't miss more than two"). A class made up at a workshop counts as attended, so the one make-up
+ *  never adds a third. Every screen and rule reads this; nothing else works the number out. */
+export const CLASSES_MAY_MISS = MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended;
 
 export type GuaranteeTrack = "cohort" | "private";
 export type GuaranteePlanId = keyof typeof GUARANTEE.trackOf;

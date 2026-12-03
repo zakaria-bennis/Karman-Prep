@@ -8,7 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank } from "@/lib/assembler/bank";
-import { assertQuestionsLeft } from "@/lib/assembler/plan-gate";
+import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { practiceSetPool } from "@/lib/assembler/set-pool";
 import {
   answeredInRuns,
@@ -113,7 +113,14 @@ export async function startSkillSet(
       pool.items.push(m.item);
       pool.snapshots.set(m.item.id, m.snapshot);
     }
-  if (!pool.items.length) throw new Error("No distinct approved questions are available");
+  if (!pool.items.length) {
+    // a core plan's set may hold nothing in this skill while level 7 does: the Pro lock, not an error
+    await assertNotProOnly(
+      access,
+      async () => (await pool72([skill.id], 7, false, 12)).items.length > 0
+    );
+    throw new Error("No distinct approved questions are available");
+  }
   const frozen = practiceSetPool(pool.items, history);
   const size = Math.min(SET_SIZE, frozen.length, access.questionsLeft ?? SET_SIZE);
   const form: RunForm = {
@@ -378,9 +385,11 @@ export async function startReview(
     .slice(0, REVIEW_SIZE);
   if (!picked.length) throw new Error("Nothing to review");
   const access = await assertQuestionsLeft(clerkId);
+  // the student's own misses, so not only the Practice set; but level 7 stays Pro's (a Practice
+  // student may have missed one in the daily challenge, which is free on every plan)
   const bank = await loadAdmittedBank(
     [...new Set(picked.map((m) => m.catalogSkillId))],
-    Math.max(access.maxDifficulty, 7)
+    access.maxDifficulty
   );
   const ids = picked.map((m) => m.questionId).filter((id) => bank.snapshots.has(id));
   if (!ids.length) throw new Error("Nothing to review");

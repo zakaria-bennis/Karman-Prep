@@ -23,6 +23,7 @@ import {
   sendReplyAction,
 } from "../../actions";
 import "@/components/portal-extras/forms.css";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Family messages | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function FamilyMessagesPage({
   params: Promise<{ parentId: string; studentId: string }>;
   searchParams: Promise<{ done?: string; error?: string }>;
 }) {
+  await adminPage();
   const [{ parentId, studentId }, { done, error }] = await Promise.all([params, searchParams]);
   if (!UUID.test(parentId) || !UUID.test(studentId)) notFound();
   if (!(await isLinkedFamily(parentId, studentId))) notFound();

@@ -1,0 +1,185 @@
+
+/tutor: 14 controls
+  ok "Open class" -> /tutor?class=ab2e25f5-302c-4bb9-82d0-2ed3d83d8af4 (sheet)
+  ok "FFall Cohort 1200 to 1400Wednesday, 6:00" -> /tutor?class=ab2e25f5-302c-4bb9-82d0-2ed3d83d8af4 (sheet)
+  ok "MMaya JohnsonSaturday, 10:00 AM" -> /tutor?student=dev_seed_student_private (sheet)
+  ok "Whole week" -> /tutor?page=schedule (sheet)
+  ok "MMaya flagged a questionWhy is it not B?" -> /tutor?student=dev_seed_student_private (sheet)
+  ok "BBen WalkerClassQuiet" -> /tutor?student=dev_seed_cohort_mate_1 (sheet)
+  ok "GGrace LiuClassQuiet" -> /tutor?student=dev_seed_cohort_mate_2 (sheet)
+  ok "OOmar HaddadClassQuiet" -> /tutor?student=dev_seed_cohort_mate_3 (sheet)
+  ok "SSofia GarciaClassQuiet" -> /tutor?student=dev_seed_student_cohort (sheet)
+  ok "MMaya Johnson1260 predicted, 22 answered" -> /tutor?student=dev_seed_student_private (sheet)
+  ok "GGrace Liu1250 predicted, 0 answered thi" -> /tutor?student=dev_seed_cohort_mate_2 (sheet)
+  ok "SSofia Garcia1230 predicted, 0 answered " -> /tutor?student=dev_seed_student_cohort (sheet)
+  ok "BBen Walker1160 predicted, 0 answered th" -> /tutor?student=dev_seed_cohort_mate_1 (sheet)
+  ok "All students" -> /tutor?page=students (sheet)
+
+/tutor?page=pay: 0 controls
+
+/tutor?student=dev_seed_student_private: 22 controls
+  ok "Back to Students" -> /tutor?page=students (sheet)
+  ok "Assign" (sheet)
+  ok "Message" -> /tutor?page=chat (sheet)
+  ok "Plan" (sheet)
+  ok "Skills" (sheet)
+  ok "Statuses" (sheet)
+  ok "Add Radicals and rational exponents to t" (sheet)
+  ok "Add Linear inequalities to the plan" (sheet)
+  ok "Add Volume and surface area to the plan" (sheet)
+  ok "Go through the questions" (sheet)
+  ok "Move Probability down" (sheet)
+  ok "Take Probability off the plan" (sheet)
+  ok "Move Linear functions up" (sheet)
+  ok "Move Linear functions down" (sheet)
+  ok "Take Linear functions off the plan" -> /tutor?student=dev_seed_student_private&session=48b1e731-8ca (sheet)
+  ok "Move Functions and transformations up" (sheet)
+  ok "Take Functions and transformations off t" (sheet)
+  ok "Start session" (sheet)
+  gone "Assign these"
+  gone "Take back Probability"
+  gone "Take back Linear inequalities"
+  gone "Take back Radicals and rational exponent"
+
+0 problems
+
+/dashboard/parent: 9 controls
+  ok "Maya"
+  ok "Sofia" -> /dashboard/parent?child=c125da6b-5a1d-4805-a166-7c710450430b
+  ok "Today" -> /dashboard/parent?page=day
+  ok "Progress" -> /dashboard/parent?page=progress
+  ok "Off track4 weeks with no test" -> /dashboard/parent?page=guarantee
+  ok "All" -> /dashboard/parent?page=progress
+  ok "Chat" -> /dashboard/parent?page=chat
+  ok "Move" (sheet)
+  ok "Write to David" (sheet)
+
+/dashboard/parent?page=guarantee: 3 controls
+  ok "Ask" (sheet)
+  ok "Outcomes"
+  FAILED "Terms" elementHandle.click: Timeout 5000ms exceeded.
+
+/dashboard/parent?page=schedule: 6 controls
+  ok "Move" (sheet)
+  ok "Can’t make it" (sheet)
+  ok "Book" (sheet)
+  ok "Upcoming 1"
+  ok "Past"
+  ok "Move" (sheet)
+
+/dashboard/parent?page=day: 3 controls
+  ok "Home" -> /dashboard/parent
+  ok "The day before" -> /dashboard/parent?page=day&day=2026-11-28
+  ok "Write to David" (sheet)
+
+1 problems
+
+/school: 4 controls
+  ok "Jamal CarterLinear functionsStuck"
+  ok "Diego MoralesNo practice in 7 daysQuiet" -> /school/classes/5c400000-0000-4000-8000-000000000003?student (sheet)
+  skip "Nudge"
+  ok "Assign Linear functions, due in a week"
+
+/school/overview: 4 controls
+  ok "Teachers"
+  ok "Billing"
+  ok "Period 3 SAT PrepThomas Wright. 4 studen" -> /school/classes/5c400000-0000-4000-8000-000000000003
+  ok "Period 5 SAT PrepElena Park. 0 students" -> /school/classes/5c400000-0000-4000-8000-000000000005
+
+/school/classes/5c400000-0000-4000-8000-000000000003: 20 controls
+  ok "Back to Classes"
+  ok "Settings" (sheet)
+  ok "Assign" (sheet)
+  ok "Jamal CarterLinear functionsStuck" (sheet)
+  ok "Diego MoralesPracticed Nov 12Quiet" (sheet)
+  ok "Hannah SchultzPracticed 2 days agoOn tra" (sheet)
+  ok "Isabella RossiPracticed todayOn track" (sheet)
+  ok "Information and Ideas1%"
+  ok "Craft and Structure3%"
+  ok "Expression of Ideas7%"
+  ok "Standard English Conventions1%"
+  ok "Algebra5%"
+  ok "Advanced Math2%"
+  ok "Problem-Solving and Data Analysis3%"
+  ok "Geometry and Trigonometry0%"
+  ok "All"
+  ok "Full-length practice testDue Fri1 of 4"
+  ok "Practice: Linear functionsDue Dec 60 of " -> /school/homework/de9b7c8c-9783-4459-8de6-db589eb316c2
+  ok "Domain quiz: AlgebraDue Dec 130 of 4" -> /school/homework/0dc1257f-3508-420c-82e5-97694a2898b0
+  ok "Domain quiz: AlgebraDue Dec 130 of 4" -> /school/homework/3f927d22-963f-4cb6-a490-ffddbde20850
+
+/school/homework/1c235a83-6025-44f3-99e2-993b11fb945d: 4 controls
+  ok "Back to Homework" -> /school/homework
+  skip "Nudge all 2"
+  ok "Finished 1"
+  skip "Take off Homework"
+
+/school/billing: 3 controls
+  ok "Back to School" -> /school/overview
+  ok "Set up renewal" -> https://checkout.stripe.com/g/pay/cs_test_a0RUg4xzqre8idtpZ6
+  ok "How it works"
+
+0 problems
+
+/admin: 17 controls
+  ok "Find anyone or anything" (sheet)
+  ok "1Parent messages"
+  ok "2New leads" -> /admin/leads
+  ok "1Reported questions"
+  ok "Open Money"
+  ok "$2,490Last 7 days2 sales" -> /admin/money?tab=ledger
+  ok "$0" -> /admin/money?tab=ledger
+  ok "0" -> /admin/money?tab=due
+  ok "0" -> /admin/money?tab=ledger
+  ok "0" -> /admin/money?tab=ledger
+  ok "Everyone new"
+  ok "Elena ParkNew tutorToday 4:32 AM"
+  ok "Ella BrooksNew studentNov 22" -> /admin/people/5c0a1a10-0001-4000-8000-000000000001
+  ok "Omar HaddadNew studentNov 22" -> /admin/people/5c0a1a10-0001-4000-8000-000000000002
+  ok "Zoe MartinNew studentNov 22" -> /admin/people/5c0a1a10-0001-4000-8000-000000000003
+  ok "Open Private"
+  ok "Maya JohnsonPrivate sessionDec 5" -> /admin/people/3835c7ff-e91d-47be-a3d2-93efbdab2111
+
+/admin/people/3835c7ff-e91d-47be-a3d2-93efbdab2111: 11 controls
+  ok "Find anyone or anything" (sheet)
+  ok "People" -> /admin/people
+  ok "See the app as them"
+  skip "Give a plan"
+  ok "David ColeTutor" -> /admin/people/9e187967-5fea-458a-9270-f0fac6311ee5
+  ok "Place"
+  ok "4 more"
+  ok "MoreFamily, Notes, Role"
+  ok "Rachel Johnson"
+  skip "Unlink"
+  skip "Give a diagnostic retake"
+
+/admin/money: 16 controls
+  ok "Find anyone or anything" (sheet)
+  ok "Overview"
+  ok "Ledger" -> /admin/money?tab=ledger
+  ok "Due" -> /admin/money?tab=due
+  ok "Growth" -> /admin/money?tab=growth
+  ok "30 days"
+  ok "13 weeks" -> /admin/money?period=90d
+  ok "12 months" -> /admin/money?period=12m
+  ok "7"
+  skip "Refunds$0"
+  ok "Ahead"
+  skip "Save today's point"
+  ok "Cohort seats2"
+  FAILED "What is due" elementHandle.click: Timeout 5000ms exceeded.
+  ok "Tutors1"
+  FAILED "David Cole5 sessions$750" elementHandle.click: Timeout 5000ms exceeded.
+
+/admin/private: 9 controls
+  ok "Find anyone or anything" (sheet)
+  ok "MJMaya JohnsonPrivate 10, David Cole, ne" -> /admin/people/3835c7ff-e91d-47be-a3d2-93efbdab2111
+  ok "10:00 AM, Maya JohnsonDavid Cole, 60 min" -> /admin/people/3835c7ff-e91d-47be-a3d2-93efbdab2111
+  ok "Tutors5"
+  FAILED "DCDavid Cole1 student1 this week" elementHandle.click: Timeout 5000ms exceeded.
+  FAILED "EPElena Park0 students0 this week" elementHandle.click: Timeout 5000ms exceeded.
+  FAILED "PSPriya Shah0 students0 this week" elementHandle.click: Timeout 5000ms exceeded.
+  FAILED "TWThomas Wright0 students0 this week" elementHandle.click: Timeout 5000ms exceeded.
+  FAILED "DTDev Tutor1 student0 this week" elementHandle.click: Timeout 5000ms exceeded.
+
+7 problems

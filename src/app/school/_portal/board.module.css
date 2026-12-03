@@ -1,0 +1,97 @@
+/* The live test board, inside the kit's panel. Every column is the same plain glass: its heading and
+   the pill beside it say which state it is. */
+.columns {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 120px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--hover);
+}
+
+.column h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.column ul {
+  display: grid;
+  gap: 6px;
+}
+
+.person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.initial {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--hover);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* on the classroom screen, read from the back of the room */
+.board.big h2 {
+  font-size: 32px;
+}
+
+.big .column h3 {
+  font-size: 20px;
+}
+
+.big .person {
+  min-height: 64px;
+}
+
+.big .name,
+.big .meta {
+  font-size: 22px;
+}
+
+.big .initial {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}

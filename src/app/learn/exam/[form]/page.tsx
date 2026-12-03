@@ -7,6 +7,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { examAccess, userIdOf } from "@/lib/exams/access";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +17,30 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
   const { userId } = await safeAuth();
   if (!userId) redirect(`/sign-in?redirect_url=/learn/exam/${form}`);
   const now = new Date();
+  // what the ending says beside the exam's own numbers: the goal, the weeks left, and whether the
+  // student is on the Free plan (then their practice is the free questions, and a plan is offered)
+  const [access, { data: me }] = await Promise.all([
+    examAccess(userId),
+    createAdminClient()
+      .from("users")
+      .select("goal_sat_score, sat_test_date")
+      .eq("clerk_id", userId)
+      .maybeSingle(),
+  ]);
+  const days = me?.sat_test_date
+    ? Math.ceil((Date.parse(`${me.sat_test_date}T12:00:00Z`) - now.getTime()) / 86_400_000)
+    : null;
+  const student = {
+    goal: (me?.goal_sat_score as number | null) ?? null,
+    weeks: days !== null && days > 0 ? Math.ceil(days / 7) : null,
+    free: access.planId === "free",
+  };
   const state = await sittingState(userId, form, await userIdOf(userId), now);
-  if (state) return <ExamFlow form={form} start={null} initial={state.view} />;
-  const info = await startInfo(userId, form, await examAccess(userId), now).catch(
-    (error: unknown) => {
-      if (error instanceof ExamError) return null;
-      throw error;
-    }
-  );
+  if (state) return <ExamFlow form={form} start={null} initial={state.view} student={student} />;
+  const info = await startInfo(userId, form, access, now).catch((error: unknown) => {
+    if (error instanceof ExamError) return null;
+    throw error;
+  });
   if (!info) redirect("/learn/tests");
-  return <ExamFlow form={form} start={info} initial={null} />;
+  return <ExamFlow form={form} start={info} initial={null} student={student} />;
 }

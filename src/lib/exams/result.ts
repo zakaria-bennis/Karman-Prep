@@ -188,6 +188,7 @@ export function buildResult(input: {
         difficulty: a.item.difficulty,
         seconds: a.seconds,
         answered: a.answered,
+        domain: DOMAIN_NAMES[a.item.domainId],
       })),
       input.norms
     ),

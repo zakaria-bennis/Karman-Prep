@@ -2,14 +2,14 @@
 // After the cohort deposit is paid (checkout.session.completed with
 // metadata term "installments"), schedule the three $300 payments:
 // a Stripe subscription schedule on the saved card, starting on the
-// cohort's start date (or now, once it has started) and ending by
-// itself after three months. Idempotent per checkout session.
+// start date of the cohort the seat is in (or now, once it has started) and ending by
+// itself after the last of them (two weeks apart). Idempotent per checkout session.
 // ============================================================
 
 import type Stripe from "stripe";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { getCheckoutPrice, stripe } from "./client";
-import { cohortBillingAnchor } from "./cohort-installments";
+import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
 export async function scheduleCohortInstallments(
@@ -23,6 +23,11 @@ export async function scheduleCohortInstallments(
   if (!customer || !paymentIntentId) {
     throw new Error(`Cohort instalments ${session.id}: no customer or payment on the session`);
   }
+  // one schedule per checkout, however often Stripe's message arrives (its own idempotency key is
+  // forgotten after a day)
+  const existing = await stripe.subscriptionSchedules.list({ customer, limit: 20 });
+  const made = existing.data.find((s) => s.metadata?.checkout_session === session.id);
+  if (made) return made.id;
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
   const paymentMethod =
     typeof paymentIntent.payment_method === "string"
@@ -31,19 +36,29 @@ export async function scheduleCohortInstallments(
   if (!paymentMethod) throw new Error(`Cohort instalments ${session.id}: no saved card`);
 
   const price = await getCheckoutPrice(cohortInstallmentSpecs().installment);
+  // on the schedule and on the subscription it makes, so each installment's invoice says which
+  // deposit (and so which Cohort plan) it belongs to: billing/stripe-events.ts pauses and resumes it
+  const metadata = { ...(session.metadata ?? {}), checkout_session: session.id };
   const schedule = await stripe.subscriptionSchedules.create(
     {
       customer,
-      start_date: cohortBillingAnchor() ?? "now",
+      // the family's own cohort: a May or June seat is not charged on the March cohort's dates
+      start_date:
+        cohortBillingAnchor(new Date(), cohortStartDate(session.metadata?.programId)) ?? "now",
       end_behavior: "cancel",
       default_settings: { default_payment_method: paymentMethod },
       phases: [
         {
+          metadata,
           items: [{ price: price.id, quantity: 1 }],
-          duration: { interval: "month", interval_count: MARCH_PROGRAM.installments.count },
+          duration: {
+            interval: "week",
+            interval_count:
+              MARCH_PROGRAM.installments.count * MARCH_PROGRAM.installments.everyWeeks,
+          },
         },
       ],
-      metadata: { ...(session.metadata ?? {}), checkout_session: session.id },
+      metadata,
     },
     { idempotencyKey: `cohort-installments-${session.id}` }
   );

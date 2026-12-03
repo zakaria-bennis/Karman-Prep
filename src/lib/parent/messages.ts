@@ -412,3 +412,18 @@ export async function isLinkedFamily(parentUserId: string, studentUserId: string
     .maybeSingle();
   return !!data;
 }
+
+/** The parent's own messages in the last 24 hours, to every family thread (assistantMayRead). */
+export async function parentMessagesToday(
+  parentUserId: string,
+  now = new Date(),
+  db: UntypedAdmin = untypedAdmin()
+): Promise<number> {
+  const { count, error } = await db
+    .from("family_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("author_user_id", parentUserId)
+    .gt("created_at", new Date(now.getTime() - 86_400_000).toISOString());
+  if (error) throw error;
+  return count ?? 0;
+}

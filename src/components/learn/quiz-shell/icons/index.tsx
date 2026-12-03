@@ -188,11 +188,33 @@ export function RedoIcon(p: IconProps) {
   );
 }
 
-export function ClearIcon(p: IconProps) {
+/** A bin: what removes a highlight. */
+export function TrashIcon(p: IconProps) {
   return (
     <Svg {...p}>
-      <path d="M4 7h16M4 12h10M4 17h6" />
-      <path d="M15 15l5 5M20 15l-5 5" />
+      <path d="M4.5 7h15M9.500 7V4.800h5V7" />
+      <path d="M6.500 7l.800 11.200a1.500 1.500 0 0 0 1.500 1.300h6.400a1.500 1.500 0 0 0 1.500-1.300L17.500 7" />
+      <path d="M10.200 11v5M13.800 11v5" />
+    </Svg>
+  );
+}
+
+/** A slip of paper with a turned corner: a note on a highlight. */
+export function NoteIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M5 5.500a1.500 1.500 0 0 1 1.500-1.500h11A1.500 1.500 0 0 1 19 5.500V14l-5 5H6.500A1.500 1.500 0 0 1 5 17.500z" />
+      <path d="M19 14h-3.500a1.500 1.500 0 0 0-1.500 1.500V19" />
+      <path d="M8.500 8.500h7M8.500 12h4" />
+    </Svg>
+  );
+}
+
+/** A plain cross: closes a sheet. (CrossIcon is the wrong-answer mark, and draws itself.) */
+export function CloseIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />
     </Svg>
   );
 }
@@ -212,6 +234,20 @@ export function ReferenceIcon(p: IconProps) {
       {/* an open book */}
       <path d="M12 6.200C10 5 7 4.600 4 5v14c3-.4 6 0 8 1.200 2-1.200 5-1.600 8-1.200V5c-3-.4-6 0-8 1.200z" />
       <path d="M12 6.200v14" />
+    </Svg>
+  );
+}
+
+/** A hint: a small light bulb; lit (filled softly) once the hint is open. */
+export function HintIcon({ state = "off", ...p }: IconProps) {
+  const on = state === "on";
+  return (
+    <Svg {...p}>
+      <path
+        d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.300 1.100 2.200h5c0-.9.4-1.700 1.100-2.200A6 6 0 0 0 12 3.500z"
+        fill="currentColor"
+        fillOpacity={on ? 0.28 : 0}
+      />
     </Svg>
   );
 }

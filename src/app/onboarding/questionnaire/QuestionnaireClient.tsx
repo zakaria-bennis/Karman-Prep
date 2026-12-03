@@ -40,7 +40,7 @@ export type { SatDateOption };
 
 interface Props {
   firstName: string;
-  tier: "group" | "small_group" | "private" | "elite";
+  tier: "small_group" | "private" | "elite";
   satDates: SatDateOption[];
   /** Today (YYYY-MM-DD), the earliest PSAT date. */
   today: string;
@@ -252,7 +252,7 @@ export default function QuestionnaireClient({ firstName, tier, satDates, today }
       <div className="rounded-3xl border border-ivory/10 bg-surface/[0.04] p-6 shadow-2xl backdrop-blur-md sm:p-8">
         <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-taupe">
           <currentStep.icon className="h-3.5 w-3.5" />
-          Step {stepIdx + 1} of {steps.length} — {currentStep.label}
+          Step {stepIdx + 1} of {steps.length}: {currentStep.label}
         </div>
 
         {currentStep.key === "sat" && (

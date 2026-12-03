@@ -3,7 +3,7 @@
 //
 // Daily reminder for cohorts created without Cal/Zoom setup.
 //
-// Triggers an admin email with the list of group/small_group
+// Triggers an admin email with the list of Cohort
 // cohorts that:
 //   · are not archived
 //   · have setup_completed_at = NULL

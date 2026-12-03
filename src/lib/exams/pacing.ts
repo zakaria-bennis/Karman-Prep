@@ -72,6 +72,8 @@ export type PacedAnswer = {
   difficulty: number;
   seconds: number;
   answered: boolean;
+  /** The question's domain, by name ("Advanced Math"). */
+  domain?: string;
 };
 
 export type Pacing = {
@@ -84,11 +86,15 @@ export type Pacing = {
     expected: number;
     skill: string;
   }[];
+  /** The three domains where the most questions ran too slow, the worst first (founder, 2026-11-28).
+   *  Missing on results stored before this was kept. */
+  domains?: { name: string; slow: number; total: number }[];
 };
 
 export function buildPacing(answers: readonly PacedAnswer[], norms: PaceNorms): Pacing {
   const modules: Pacing["modules"] = [];
   const over: (Pacing["slowest"][number] & { ratio: number })[] = [];
+  const byDomain = new Map<string, { slow: number; total: number }>();
   for (const key of ["rw1", "rw2", "m1", "m2"] as const) {
     const inModule = answers.filter((a) => a.module === key);
     if (!inModule.length) continue;
@@ -97,6 +103,10 @@ export function buildPacing(answers: readonly PacedAnswer[], norms: PaceNorms): 
       marks: inModule.map((a, i) => {
         const expected = expectedSeconds(a.skill72, a.difficulty, norms);
         const mark = markOf(a.seconds, expected, a.answered);
+        if (a.domain) {
+          const d = byDomain.get(a.domain) ?? { slow: 0, total: 0 };
+          byDomain.set(a.domain, { slow: d.slow + Number(mark === "slow"), total: d.total + 1 });
+        }
         if (mark === "slow")
           over.push({
             module: key,
@@ -114,7 +124,12 @@ export function buildPacing(answers: readonly PacedAnswer[], norms: PaceNorms): 
     .sort((a, b) => b.ratio - a.ratio)
     .slice(0, 3)
     .map(({ ratio: _ratio, ...rest }) => rest);
-  return { modules, slowest };
+  const domains = [...byDomain]
+    .map(([name, d]) => ({ name, ...d }))
+    .filter((d) => d.slow > 0)
+    .sort((a, b) => b.slow / b.total - a.slow / a.total || b.slow - a.slow)
+    .slice(0, 3);
+  return { modules, slowest, domains };
 }
 
 /** Median of a list (for learning norms). */

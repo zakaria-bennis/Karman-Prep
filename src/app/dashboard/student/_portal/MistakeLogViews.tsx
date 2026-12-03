@@ -24,10 +24,12 @@ import GeneratedMark from "@/components/admin/GeneratedMark";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
+import { ExplanationFigure } from "@/components/learn/quiz-shell/ExplanationFigure";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import { useGenerated } from "./play/useGenerated";
 import { useStill } from "@/lib/painting/useStill";
+import { raisePowers } from "@/lib/quiz/tidy-math";
 
 export const dayName = (student: Student, day: number) =>
   day === student.days
@@ -557,8 +559,9 @@ export function QuestionView({
       )}
       <div className={styles.why}>
         <h3>Explanation</h3>
+        <ExplanationFigure spec={sample.whyFigure} />
         <div>
-          <MathText text={sample.why} />
+          <MathText text={raisePowers(sample.why)} />
         </div>
       </div>
     </>

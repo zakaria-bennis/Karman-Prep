@@ -1,7 +1,9 @@
 "use client";
 // One full-length exam from the start page to the ending. The server keeps the exam's clock and state
 // (src/lib/exams/service.ts); this screen shows whatever stage it is in and moves on with it.
-import { useCallback, useState } from "react";
+import { Intro } from "@/app/dashboard/student/_portal/play/intro/Intro";
+import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
+import { useCallback, useRef, useState } from "react";
 import { FlowStage } from "@/components/quiz-flows/FlowStage";
 import {
   actionExamEndBreak,
@@ -14,6 +16,7 @@ import {
 import type { SittingView, StartInfo } from "@/lib/exams/service";
 import { ExamBreak } from "./ExamBreak";
 import { ExamEnding } from "./ExamEnding";
+import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
@@ -25,14 +28,23 @@ export function ExamFlow({
   form,
   start,
   initial,
+  student,
 }: {
   form: number;
   start: StartInfo | null;
   initial: SittingView | null;
+  /** What the ending needs to know beside the exam: the goal, the weeks left, the plan. */
+  student: ExamStudent;
 }) {
   const [view, setView] = useState<SittingView | null>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The last module is submitted: its screen is pulled into a point that bursts open into the
+  // result, with its own sound (founder, 2026-11-28: the "jump to hyperspace" the Daily 10 ends
+  // on, not the shards). Until it lands, the module stays on screen and the result waits here.
+  const [leaving, setLeaving] = useState<{ card: HTMLElement; view: SittingView } | null>(null);
+  const [shards, setShards] = useState<HTMLElement | null>(null);
+  const noRing = useRef<SVGSVGElement>(null);
 
   const take = useCallback(async (work: () => Promise<ExamActionResult<SittingView | null>>) => {
     setBusy(true);
@@ -51,39 +63,62 @@ export function ExamFlow({
 
   const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
 
+  const intro = shards ? (
+    <Intro
+      kind="singularity"
+      card={shards}
+      target={noRing}
+      onTaken={() => takeCard(shards)}
+      onLanded={() => {
+        if (leaving) setView(leaving.view);
+        setLeaving(null);
+      }}
+      onGone={() => setShards(null)}
+    />
+  ) : null;
+
   if (view?.stage === "module")
     return (
-      <ExamModule
-        key={`${view.sittingId}:${view.module.key}`}
-        sittingId={view.sittingId}
-        module={view.module}
-        serverNow={view.serverNow}
-        onSave={async (answers) => {
-          const res = await actionExamSave({
-            sittingId: view.sittingId,
-            module: view.module.key,
-            answers,
-          });
-          // Time ran out on the server: move on with what it kept.
-          if (!res.ok && res.kind === "late") refresh();
-        }}
-        onSubmit={async (answers) => {
-          const res = await actionExamSubmit({
-            sittingId: view.sittingId,
-            module: view.module.key,
-            answers,
-          });
-          if (res.ok) setView(res.value);
-          else {
-            const again = await actionExamState({ form });
-            if (again.ok && again.value) setView(again.value);
-          }
-        }}
-      />
+      <>
+        {intro}
+        <ExamModule
+          key={`${view.sittingId}:${view.module.key}`}
+          sittingId={view.sittingId}
+          module={view.module}
+          serverNow={view.serverNow}
+          onSave={async (answers) => {
+            const res = await actionExamSave({
+              sittingId: view.sittingId,
+              module: view.module.key,
+              answers,
+            });
+            // Time ran out on the server: move on with what it kept.
+            if (!res.ok && res.kind === "late") refresh();
+          }}
+          onSubmit={async (answers) => {
+            const res = await actionExamSubmit({
+              sittingId: view.sittingId,
+              module: view.module.key,
+              answers,
+            });
+            if (res.ok) {
+              const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
+              if (res.value.stage === "done" && card) {
+                setLeaving({ card, view: res.value });
+                setShards(card);
+              } else setView(res.value);
+            } else {
+              const again = await actionExamState({ form });
+              if (again.ok && again.value) setView(again.value);
+            }
+          }}
+        />
+      </>
     );
 
   return (
     <FlowStage back={BACK}>
+      {intro}
       {view?.stage === "break" && (
         <ExamBreak
           endsAt={view.endsAt}
@@ -93,7 +128,7 @@ export function ExamFlow({
           onOver={refresh}
         />
       )}
-      {view?.stage === "done" && <ExamEnding result={view.result} />}
+      {view?.stage === "done" && <ExamEnding result={view.result} student={student} />}
       {!view && start && (
         <ExamStart
           info={start}

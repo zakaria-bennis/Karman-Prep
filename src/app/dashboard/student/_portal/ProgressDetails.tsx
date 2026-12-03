@@ -18,6 +18,7 @@
 //   days        Past 100 days, then Past 200 days, then Past year, as the student goes on: a grid of
 //               squares. Streaks, and the best weekday.
 // Every mark is the Library's one green. Every figure is a stand-in (progressBreakdowns.ts).
+import { examName } from "@/lib/exams/placement";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { Pips, ringOf, tally } from "./Library";
 import lib from "./library.module.css";
@@ -59,6 +60,9 @@ const STAND_IN = new Set([
 /** The panes each number's page has, in order. On a phone each is a page of its own. */
 export const panesOf = (stat: StatKey, student: Student, real = false): string[] =>
   panesFor(stat, student).filter((pane) => !real || !STAND_IN.has(pane));
+
+/** "1 day", "3 days". */
+const daysOf = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 const panesFor = (stat: StatKey, student: Student): string[] =>
   ({
@@ -366,7 +370,7 @@ export default function Details({
             {examRows(student).map((row) => (
               // each exam will open its own breakdown once that page exists
               <tr key={row.number} tabIndex={0} role="button">
-                <th scope="row">Full-length exam {row.number}</th>
+                <th scope="row">{examName(row.number)}</th>
                 <td>
                   {dateOf(student, row.day).toLocaleDateString("en-US", {
                     month: "long",
@@ -449,8 +453,8 @@ export default function Details({
       </Pane>
       <Pane title="Streaks">
         <div className={styles.facts}>
-          <Fact value={`${streak(logs)} days`} label="Current" />
-          <Fact value={`${longestStreak(logs)} days`} label="Longest" />
+          <Fact value={daysOf(streak(logs))} label="Current" />
+          <Fact value={daysOf(longestStreak(logs))} label="Longest" />
         </div>
         <Fact value={`${best.name}s`} label="Best weekday" />
       </Pane>

@@ -33,6 +33,7 @@ import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
+import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
 import { LocalPlay, type LocalQuestion } from "./LocalPlay";
 import { RunPlay } from "./RunPlay";
@@ -163,9 +164,11 @@ export function PlayLayer({
     doc.setAttribute("data-quiz-up", "");
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const release = holdFocus(root.current);
     return () => {
       doc.removeAttribute("data-quiz-up");
       document.body.style.overflow = overflow;
+      release();
     };
   }, []);
 
@@ -332,7 +335,7 @@ export function PlayLayer({
 
   const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
   return (
-    <div ref={root} className={styles.layer} data-play={request.kind}>
+    <div ref={root} className={styles.layer} data-play={request.kind} tabIndex={-1}>
       {phase.at === "intro" && intro && (
         <div className={styles.intro}>
           <QuizWorld />

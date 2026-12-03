@@ -5,12 +5,21 @@
  * their test date, and a parent's invite. Each one acts only on the signed-in student's own
  * account; an admin previewing a student can look but not change anything (own-student.ts).
  */
+import { knownSatDates } from "@/lib/sat-dates-static";
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isDevAuthBypassActive } from "@/lib/auth/dev-auth";
 import { appUrl } from "@/lib/billing-portal/stripe";
-import { createInvite } from "@/lib/parent/invites";
+import {
+  confirmInvite,
+  createInvite,
+  declineInvite,
+  claimsToAnswer,
+  type StudentClaim,
+} from "@/lib/parent/invites";
+import { formatLinkCode, PARENT_INVITE_LIMITS } from "@/lib/parent/parent-invite-model";
+import { connectedParents, disconnectParentStudent } from "@/lib/parent/student-invites";
 import { dayKey } from "@/lib/student/streak";
 import {
   TEST_TYPES,
@@ -18,7 +27,7 @@ import {
   testDateProblem,
   type TestType,
 } from "@/components/student-portal/settings/test-dates";
-import { mergePrefs, ownStudent, portalDb, type Failure } from "./own-student";
+import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { isPhotoUrl, prefsPatchSchema } from "./prefs";
 import { emptySchema, nameSchema } from "./settings-schemas";
 
@@ -123,7 +132,10 @@ export async function actionSaveTest(
   const today = dayKey(Date.now());
   const db = portalDb();
   const { data: rows } = await db.from("sat_dates").select("test_date").gte("test_date", today);
-  const satDates = ((rows ?? []) as { test_date: string }[]).map((r) => r.test_date.slice(0, 10));
+  const satDates = knownSatDates(
+    ((rows ?? []) as { test_date: string }[]).map((r) => r.test_date),
+    today
+  );
   const problem = testDateProblem(testType, testDate, today, satDates);
   if (problem) return { ok: false, error: problem };
 
@@ -141,16 +153,111 @@ export async function actionSaveTest(
 
 // ---------------------------------------------------------------- a parent's invite
 
-/** Makes a fresh link that invites a parent (any older open link stops working), for the student
- *  to send from their own email. */
-export async function actionParentInviteLink(): Promise<{ ok: true; link: string } | Failure> {
+/** Makes a fresh link and code that invite a parent (any older open one stops working). The student
+ *  sends the link from their own email; a parent can type the code in the parent portal instead.
+ *  The code is shown only now: the database keeps a hash of it, never the code itself. */
+export async function actionParentInviteLink(): Promise<
+  { ok: true; link: string; code: string } | Failure
+> {
   const who = await ownStudent();
   if (!who.ok) return who;
   try {
     const invite = await createInvite(who.student.id);
-    return { ok: true, link: `${appUrl()}/join/parent/${invite.token}` };
+    if (!invite.ok)
+      return {
+        ok: false,
+        error: `You've made ${PARENT_INVITE_LIMITS.perDay} invites today. Try again tomorrow, or use the last one you sent.`,
+      };
+    return {
+      ok: true,
+      link: `${appUrl()}/join/parent/${invite.token}`,
+      code: formatLinkCode(invite.code),
+    };
   } catch (e) {
     console.error("[account] parent invite failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "The invite didn't save. Try again in a moment." };
+  }
+}
+
+/** The adults waiting for this student's yes or no: those who opened the student's invite, and a
+ *  parent on the student's paid seat. */
+export async function actionParentClaims(): Promise<
+  { ok: true; claims: StudentClaim[] } | Failure
+> {
+  const who = await viewedStudent();
+  if (!who.ok) return who;
+  try {
+    return { ok: true, claims: await claimsToAnswer(who.student.id) };
+  } catch (e) {
+    console.error("[account] parent claims read failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "Your invites didn't load. Try again in a moment." };
+  }
+}
+
+const answerSchema = z
+  .object({ inviteId: z.string().uuid(), answer: z.enum(["yes", "no"]) })
+  .strict();
+
+const CONFIRM_PROBLEM: Record<string, string> = {
+  closed: "This invite was already answered.",
+  expired: "This invite expired. Make a new one.",
+  unclaimed: "Nobody has opened this invite yet.",
+  role: "That account isn't a parent account, so it can't be connected.",
+  full: `You already have ${PARENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one first.`,
+  missing: "That invite couldn't be found.",
+};
+
+/** The student says yes or no to the adult who opened their invite. Only the signed-in student's
+ *  own invite can be answered. */
+export async function actionAnswerParentClaim(input: unknown): Promise<{ ok: true } | Failure> {
+  const parsed = answerSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That invite couldn't be found." };
+  const who = await ownStudent();
+  if (!who.ok) return who;
+  try {
+    if (parsed.data.answer === "no") {
+      await declineInvite(parsed.data.inviteId, who.student.id);
+      return { ok: true };
+    }
+    const outcome = await confirmInvite(parsed.data.inviteId, who.student.id);
+    return outcome === "linked"
+      ? { ok: true }
+      : { ok: false, error: CONFIRM_PROBLEM[outcome] ?? CONFIRM_PROBLEM.missing };
+  } catch (e) {
+    console.error("[account] parent confirm failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "That didn't work. Try again in a moment." };
+  }
+}
+
+// ---------------------------------------------------------------- connected parents
+
+/** The parents who can see this student's progress, so the student always knows who they are. */
+export async function actionConnectedParents(): Promise<
+  { ok: true; parents: { id: string; name: string }[] } | Failure
+> {
+  const who = await viewedStudent();
+  if (!who.ok) return who;
+  try {
+    return { ok: true, parents: await connectedParents(who.student.id) };
+  } catch (e) {
+    console.error("[account] parents read failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "Your parents didn't load. Try again in a moment." };
+  }
+}
+
+const parentIdSchema = z.object({ parentId: z.string().uuid() }).strict();
+
+/** The student disconnects a parent: they stop seeing the student's progress at once. */
+export async function actionDisconnectParent(input: unknown): Promise<{ ok: true } | Failure> {
+  const parsed = parentIdSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That parent couldn't be found." };
+  const who = await ownStudent();
+  if (!who.ok) return who;
+  try {
+    const done = await disconnectParentStudent(parsed.data.parentId, who.student.id);
+    return done ? { ok: true } : { ok: false, error: "That parent was already disconnected." };
+  } catch (e) {
+    console.error("[account] parent disconnect failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "That didn't work. Try again in a moment." };
   }
 }

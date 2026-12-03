@@ -2,6 +2,7 @@
 // Root layout — Clerk + ThemeProvider + global styles
 // ============================================================
 
+import { STILL_BOOT } from "@/lib/flight/carry";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import localFont from "next/font/local";
@@ -18,6 +19,7 @@ import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import ReplayConsentBanner from "@/components/consent/ReplayConsentBanner";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import { IMPERSONATE_COOKIE, IMPERSONATE_USER_COOKIE } from "@/lib/supabase/queries/admin";
+import { viewAsFor } from "@/lib/auth/real-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveConsentState } from "@/lib/consent/server";
 import "./globals.css";
@@ -147,8 +149,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // a banner site-wide so the admin can always exit impersonation,
   // even from inside a portal they don't normally control.
   const cookieStore = await cookies();
-  const impersonatedRole = cookieStore.get(IMPERSONATE_COOKIE)?.value ?? null;
-  const impersonatedUserId = cookieStore.get(IMPERSONATE_USER_COOKIE)?.value ?? null;
+  // the cookies count only for a real admin (they can be set by hand)
+  const { role: impersonatedRole, userId: impersonatedUserId } = await viewAsFor({
+    role: cookieStore.get(IMPERSONATE_COOKIE)?.value ?? null,
+    userId: cookieStore.get(IMPERSONATE_USER_COOKIE)?.value ?? null,
+  });
   const consentState = await resolveConsentState();
 
   let impersonatedUserName: string | null = null;
@@ -190,8 +195,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         },
       }}
       signInFallbackRedirectUrl="/portal"
-      // a new free account goes straight to the student portal (founder, 2026-11-13)
-      signUpFallbackRedirectUrl="/portal"
+      // a new account is asked the few sign-up questions first (who it is for, which SAT, the goal),
+      // then lands in its portal (founder, 2026-11-25; it used to skip them and open the portal)
+      signUpFallbackRedirectUrl="/onboarding"
       afterSignOutUrl="/"
     >
       <html lang="en" className="dark" data-theme="observatory" suppressHydrationWarning>
@@ -206,6 +212,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           />
           <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
           <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
+          {/* the last picture of the landscape, for a page that carries it on (lib/flight/carry.ts) */}
+          <script dangerouslySetInnerHTML={{ __html: STILL_BOOT }} />
         </head>
         <body
           className={`${geistSans.variable} ${geistMono.variable} ${plexSerif.variable} ${plexSans.variable} ${plexMono.variable} ${atkinson.variable} ${figureSerif.variable} antialiased`}

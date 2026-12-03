@@ -1,57 +1,75 @@
 "use server";
 /*
- * Parent portal actions: open Stripe's customer portal for the family (test mode tonight),
- * write to the Karman Prep team from Messages, type in a real SAT score, and choose alerts.
- * Inputs are checked with Zod and every action re-checks the parent's link to the student.
- * Nothing here sends an email or a text: a message lands in the team's inbox in admin.
+ * The parent portal's actions. Each one checks the signed-in parent on the server (never a form
+ * field), validates its input with Zod, re-checks the parent's link to the student, and answers with
+ * a result the page shows. Nothing here sends an email or a text: a message lands in the team's inbox
+ * in admin, where the tutor's note and the team's answer come back.
  */
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import {
   createTestCustomer,
   customerPortalUrl,
-  isPlaceholderCustomer,
+  isPayer,
   mayCreateTestCustomer,
 } from "@/lib/billing-portal/stripe";
-import { DAILY_EMAIL_TIMES } from "@/lib/parent/daily-email-schedule";
-import { saveDailyEmailChoice } from "@/lib/parent/daily-email-settings";
-import { acceptInvite, LINK_CODE_PATTERN, normalizeLinkCode } from "@/lib/parent/invites";
-import { postFamilyMessage, saveAlertPrefs, saveOfficialScore } from "@/lib/parent/messages";
-import { KIND_LABEL, NEEDS_SESSION, sendMessageInput } from "@/lib/parent/messages-model";
-import { requireChild, requireParentContext, sessionsFor } from "@/lib/parent/server";
+import { billingSource } from "@/lib/parent/billing";
+import { DAILY_EMAIL_TIMES, isTimeZone } from "@/lib/parent/daily-email-schedule";
+import { saveDailyEmailChoice, saveParentTimeZone } from "@/lib/parent/daily-email-settings";
+import { claimWithCode } from "@/lib/parent/invites";
+import { LINK_CODE_PATTERN, normalizeLinkCode } from "@/lib/parent/parent-invite-model";
+import { parentMessagesToday, postFamilyMessage, saveAlertPrefs } from "@/lib/parent/messages";
+import {
+  assistantMayRead,
+  KIND_LABEL,
+  NEEDS_SESSION,
+  sendMessageInput,
+} from "@/lib/parent/messages-model";
+import { paidBy } from "@/lib/parent/seats";
+import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
+import { VIEWING_AS } from "@/lib/parent/view";
 import { untypedAdmin } from "@/lib/school/db";
 import { claudeAssistant } from "@/lib/message-assistant/claude";
 import { isAssistantOn, readFamily } from "@/lib/message-assistant/server";
-import { officialScoreInput } from "@/lib/parent/test-day";
-import { dayKey } from "@/lib/student/streak";
 import { createAdminClient } from "@/lib/supabase/server";
 
-const studentSchema = z.object({ studentId: z.string().uuid() });
+export type Result = { ok: true; text: string; url?: string } | { ok: false; text: string };
 
-function back(path: string, key: "done" | "error", message: string): never {
-  redirect(`${path}?${key}=${encodeURIComponent(message)}`);
+const AGAIN = "That didn't save. Try again in a minute.";
+const studentId = z.string().uuid();
+
+/** An admin viewing as this parent changes nothing (review S5), as in the student and tutor portals. */
+const viewingAs = (ctx: ParentContext): Result | null =>
+  ctx.viewingAs ? { ok: false, text: VIEWING_AS } : null;
+
+/** The parent's own student, or null. Admins may act only for students linked to them. */
+function ownChild(ctx: ParentContext, id: unknown) {
+  const parsed = studentId.safeParse(id);
+  if (!parsed.success) return null;
+  return ctx.children.find((c) => c.id === parsed.data) ?? null;
 }
 
-export async function openFamilyBillingAction(formData: FormData) {
+const NOT_PAYER =
+  "Billing opens only for the person who paid. Ask them, or write to us in Messages.";
+
+/** Opens Stripe's customer portal (card, invoices, cancelling) for the parent who paid, and for no
+ *  other linked parent. */
+export async function openBillingAction(id: string): Promise<Result> {
   const ctx = await requireParentContext();
-  const parsed = studentSchema.safeParse({ studentId: formData.get("studentId") });
-  if (!parsed.success) redirect("/dashboard/parent");
-  const child = await requireChild(ctx, parsed.data.studentId);
-  const page = `/dashboard/parent/${child.id}/billing`;
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  const child = ownChild(ctx, id);
+  if (!child) return { ok: false, text: "That student isn't connected to you." };
   const supabase = createAdminClient();
-  const { data: sub } = await supabase
-    .from("subscriptions")
-    .select("stripe_customer_id")
-    .eq("user_id", child.clerkId)
-    .maybeSingle();
-  if (!sub?.stripe_customer_id) back(page, "error", `${child.firstName} has no paid plan yet.`);
-  let customerId = sub.stripe_customer_id as string;
-  if (isPlaceholderCustomer(customerId) && !mayCreateTestCustomer())
-    back(page, "error", "Billing is not set up for this account yet.");
-  let url: string;
+  // the plan's own customer, or the Cohort seat's (src/lib/parent/billing.ts)
+  const source = await billingSource(untypedAdmin(), child.clerkId, ctx.viewer);
+  if (!source.customerId)
+    return { ok: false, text: `${child.firstName}'s plan has no card to manage here.` };
+  let customerId = source.customerId;
+  if (source.placeholder && !mayCreateTestCustomer())
+    return { ok: false, text: "Billing isn't set up for this account yet." };
   try {
-    if (isPlaceholderCustomer(customerId)) {
+    if (source.placeholder) {
       const placeholder = customerId;
       customerId = await createTestCustomer({
         email: ctx.viewer.email,
@@ -64,91 +82,151 @@ export async function openFamilyBillingAction(formData: FormData) {
         .eq("user_id", child.clerkId)
         .eq("stripe_customer_id", placeholder);
       if (error) throw error;
-    }
-    url = await customerPortalUrl(customerId, page);
+      if (!(await isPayer(customerId, ctx.viewer))) return { ok: false, text: NOT_PAYER };
+    } else if (!source.payer) return { ok: false, text: NOT_PAYER };
+    const url = await customerPortalUrl(customerId, `/dashboard/parent?child=${child.id}`);
+    return { ok: true, text: "Opening Stripe", url };
   } catch (error) {
     console.error("[parent] billing portal failed", error);
-    back(page, "error", "Stripe could not open billing. Try again in a minute.");
+    return { ok: false, text: "Stripe couldn't open billing. Try again in a minute." };
   }
-  redirect(url);
 }
 
-const linkCodeSchema = z
+/** Billing for a paid Cohort seat, for the account that paid for it. It needs no connection to the
+ *  student (review S7): the payment is the parent's own, whatever the student answers. */
+export async function openSeatBillingAction(id: string): Promise<Result> {
+  const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  const parsed = z.string().uuid().safeParse(id);
+  if (!parsed.success) return { ok: false, text: NOT_PAYER };
+  const { data } = await untypedAdmin()
+    .from("seat_reservations")
+    .select("stripe_customer_id, details")
+    .eq("id", parsed.data)
+    .in("status", ["paid", "placed"])
+    .maybeSingle();
+  if (!data || !paidBy(data, ctx.viewer.clerkId)) return { ok: false, text: NOT_PAYER };
+  try {
+    const url = await customerPortalUrl(data.stripe_customer_id as string, "/dashboard/parent");
+    return { ok: true, text: "Opening Stripe", url };
+  } catch (error) {
+    console.error("[parent] seat billing portal failed", error);
+    return { ok: false, text: "Stripe couldn't open billing. Try again in a minute." };
+  }
+}
+
+const linkCode = z
   .string()
   .max(20)
   .transform(normalizeLinkCode)
   .refine((code) => LINK_CODE_PATTERN.test(code));
 
-const LINK_PAGE = "/dashboard/parent/link";
-
-/** A parent types the code from their student's "Invite a parent" page and is linked. */
-export async function linkStudentWithCodeAction(formData: FormData) {
+/** A parent types the code from their student's "Invite a parent". That asks the student, who
+ *  confirms them by name in their own Settings; nothing is linked before that. Wrong codes are
+ *  limited (src/lib/parent/invites.ts). */
+export async function linkWithCodeAction(code: string): Promise<Result> {
   const ctx = await requireParentContext();
-  if (ctx.isAdmin) back(LINK_PAGE, "error", "An admin account can't be linked to a student.");
-  const parsed = linkCodeSchema.safeParse(String(formData.get("code") ?? ""));
-  if (!parsed.success) back(LINK_PAGE, "error", "Codes are 8 letters and numbers, like K7Q2-MP4X.");
-  const result = await acceptInvite({ code: parsed.data }, ctx.viewer.userId);
-  if (!result.ok)
-    back(
-      LINK_PAGE,
-      "error",
-      result.reason === "self"
-        ? "That code is for your own account."
-        : "That code didn't work. Check it, or ask your student for a new one: each code works once."
-    );
-  redirect(`/dashboard/parent/${result.studentId}`);
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  if (ctx.isAdmin) return { ok: false, text: "An admin account can't be linked to a student." };
+  const parsed = linkCode.safeParse(String(code ?? ""));
+  if (!parsed.success)
+    return { ok: false, text: "Codes are 8 letters and numbers, like K7Q2-MP4X." };
+  const result = await claimWithCode(parsed.data, ctx.viewer.userId);
+  if (result.outcome === "claimed" || result.outcome === "yours")
+    return {
+      ok: true,
+      text: `Sent to ${result.studentFirstName}. Once they confirm in their Settings, they appear here.`,
+    };
+  return {
+    ok: false,
+    text:
+      result.outcome === "limit"
+        ? "Too many codes tried today. Try again tomorrow, or open the link in your student's email."
+        : result.outcome === "busy"
+          ? "Codes are paused for a little while. Try again in an hour, or open the link in the email."
+          : result.outcome === "self"
+            ? "That code is for your own account."
+            : "That code didn't work. Check it, or ask for a new one: each code works once.",
+  };
 }
 
-const SETTINGS_PAGE = "/dashboard/parent/settings";
-const dailyEmailSchema = z.object({ time: z.union([z.enum(DAILY_EMAIL_TIMES), z.literal("off")]) });
+const dailyEmail = z.object({
+  time: z.union([z.enum(DAILY_EMAIL_TIMES), z.literal("off")]),
+  zone: z.string().refine(isTimeZone),
+});
 
-/** The parent picks when the daily email arrives (their own time zone), or turns it off. */
-export async function saveDailyEmailTimeAction(formData: FormData) {
+/** When the daily email arrives and in which time zone, or off. */
+export async function saveDailyEmailAction(input: { time: string; zone: string }): Promise<Result> {
   const ctx = await requireParentContext();
-  const parsed = dailyEmailSchema.safeParse({ time: formData.get("time") });
-  if (!parsed.success) back(SETTINGS_PAGE, "error", "Pick a time from the list.");
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  const parsed = dailyEmail.safeParse(input);
+  if (!parsed.success) return { ok: false, text: "Pick a time and a time zone from the lists." };
   try {
-    await saveDailyEmailChoice(
-      ctx.viewer.userId,
-      parsed.data.time === "off" ? null : parsed.data.time
-    );
+    await Promise.all([
+      saveDailyEmailChoice(ctx.viewer.userId, parsed.data.time === "off" ? null : parsed.data.time),
+      saveParentTimeZone(ctx.viewer.userId, parsed.data.zone),
+    ]);
   } catch (error) {
     console.error("[parent] daily email time could not be saved", error);
-    back(SETTINGS_PAGE, "error", "That didn't save. Try again in a minute.");
+    return { ok: false, text: AGAIN };
   }
-  back(
-    SETTINGS_PAGE,
-    "done",
-    parsed.data.time === "off" ? "Daily email turned off." : "Daily email time saved."
-  );
+  return { ok: true, text: parsed.data.time === "off" ? "Daily email off" : "Saved" };
 }
 
-/** A parent writes to the team, or asks to miss, move or book a session. */
-export async function sendFamilyMessageAction(formData: FormData) {
+const alerts = z.object({ lateHomework: z.boolean(), missedSession: z.boolean() });
+
+/** Which alerts the parent wants. Alerts send nothing until PARENT_ALERTS=on. */
+export async function saveAlertsAction(input: {
+  lateHomework: boolean;
+  missedSession: boolean;
+}): Promise<Result> {
   const ctx = await requireParentContext();
-  const parsed = sendMessageInput.safeParse({
-    studentId: formData.get("studentId"),
-    kind: formData.get("kind") ?? "message",
-    sessionId: formData.get("sessionId") ?? "",
-    body: formData.get("body") ?? "",
-  });
-  const studentId = String(formData.get("studentId") ?? "");
-  const page = /^[0-9a-f-]{36}$/i.test(studentId)
-    ? `/dashboard/parent/${studentId}/messages`
-    : "/dashboard/parent";
-  if (!parsed.success) back(page, "error", parsed.error.issues[0]?.message ?? "Check the message.");
-  const child = await requireChild(ctx, parsed.data.studentId);
-  if (ctx.isAdmin && !ctx.children.some((c) => c.id === child.id))
-    back(page, "error", "Admins answer families from the team inbox in admin.");
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  const parsed = alerts.safeParse(input);
+  if (!parsed.success) return { ok: false, text: AGAIN };
+  try {
+    await saveAlertPrefs(ctx.viewer.userId, parsed.data);
+  } catch (error) {
+    console.error("[parent] alert choices could not be saved", error);
+    return { ok: false, text: AGAIN };
+  }
+  return { ok: true, text: "Saved" };
+}
+
+/** A parent writes to the tutor and the team, or asks to miss, move or book a session. */
+export async function sendMessageAction(input: {
+  studentId: string;
+  kind: string;
+  sessionId?: string;
+  body: string;
+}): Promise<Result> {
+  const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  const parsed = sendMessageInput.safeParse({ ...input, sessionId: input.sessionId ?? "" });
+  if (!parsed.success)
+    return { ok: false, text: parsed.error.issues[0]?.message ?? "Check the message." };
+  const child = ownChild(ctx, parsed.data.studentId);
+  if (!child)
+    return {
+      ok: false,
+      text: ctx.isAdmin
+        ? "Admins answer families from the team inbox in admin."
+        : "That student isn't connected to you.",
+    };
   let sessionStartsAt: string | null = null;
   if (parsed.data.sessionId) {
     // Only a session of this child that hasn't ended yet.
     const { upcoming } = await sessionsFor(untypedAdmin(), child, new Date());
     const session = upcoming.find((s) => s.id === parsed.data.sessionId);
-    if (!session) back(page, "error", "That session isn't coming up anymore. Pick another.");
+    if (!session) return { ok: false, text: "That session isn't coming up anymore. Pick another." };
     sessionStartsAt = session.startsAt;
   } else if (NEEDS_SESSION.has(parsed.data.kind)) {
-    back(page, "error", "Pick the session first.");
+    return { ok: false, text: "Pick the session first." };
   }
   try {
     await postFamilyMessage({
@@ -163,75 +241,27 @@ export async function sendFamilyMessageAction(formData: FormData) {
     });
   } catch (error) {
     console.error("[parent] message could not be saved", error);
-    back(page, "error", "That didn't send. Try again in a minute.");
+    return { ok: false, text: "That didn't send. Try again in a minute." };
   }
   // The team's assistant reads the new message after the response is sent. It only sorts and
   // drafts for the team; it never writes to the family.
+  // It is a paid call, so it reads at most ASSISTANT_READS_PER_DAY times a day for one parent.
   if (isAssistantOn()) {
     const parentUserId = ctx.viewer.userId;
-    after(() =>
-      readFamily(parentUserId, child.id, { client: claudeAssistant() }).catch((e: unknown) =>
-        console.error("[assistant] read after a parent message failed", e)
-      )
-    );
-  }
-  back(
-    page,
-    "done",
-    parsed.data.kind === "message"
-      ? "Sent to the Karman Prep team. We usually answer within a day."
-      : `${KIND_LABEL[parsed.data.kind]} request sent. We'll confirm here.`
-  );
-}
-
-/** A parent (or admin) types in a real College Board score. */
-export async function saveOfficialScoreAction(formData: FormData) {
-  const ctx = await requireParentContext();
-  const today = dayKey(Date.now());
-  const studentId = String(formData.get("studentId") ?? "");
-  const page = /^[0-9a-f-]{36}$/i.test(studentId)
-    ? `/dashboard/parent/${studentId}/progress`
-    : "/dashboard/parent";
-  const parsed = officialScoreInput(today).safeParse({
-    studentId,
-    testDate: formData.get("testDate"),
-    readingWriting: formData.get("readingWriting"),
-    math: formData.get("math"),
-  });
-  if (!parsed.success) back(page, "error", parsed.error.issues[0]?.message ?? "Check the score.");
-  const child = await requireChild(ctx, parsed.data.studentId);
-  try {
-    await saveOfficialScore({
-      studentUserId: child.id,
-      enteredByUserId: ctx.viewer.userId,
-      testDate: parsed.data.testDate,
-      readingWriting: parsed.data.readingWriting,
-      math: parsed.data.math,
+    after(async () => {
+      try {
+        if (!assistantMayRead(await parentMessagesToday(parentUserId))) return;
+        await readFamily(parentUserId, child.id, { client: claudeAssistant() });
+      } catch (e: unknown) {
+        console.error("[assistant] read after a parent message failed", e);
+      }
     });
-  } catch (error) {
-    console.error("[parent] official score could not be saved", error);
-    back(page, "error", "That didn't save. Try again in a minute.");
   }
-  back(page, "done", `Saved: ${parsed.data.readingWriting + parsed.data.math} on the SAT.`);
-}
-
-const alertsSchema = z.object({
-  lateHomework: z.boolean(),
-  missedSession: z.boolean(),
-});
-
-/** Which alerts the parent wants. Alerts send nothing until PARENT_ALERTS=on. */
-export async function saveAlertsAction(formData: FormData) {
-  const ctx = await requireParentContext();
-  const prefs = alertsSchema.parse({
-    lateHomework: formData.get("lateHomework") === "on",
-    missedSession: formData.get("missedSession") === "on",
-  });
-  try {
-    await saveAlertPrefs(ctx.viewer.userId, prefs);
-  } catch (error) {
-    console.error("[parent] alert choices could not be saved", error);
-    back(SETTINGS_PAGE, "error", "That didn't save. Try again in a minute.");
-  }
-  back(SETTINGS_PAGE, "done", "Alert choices saved.");
+  return {
+    ok: true,
+    text:
+      parsed.data.kind === "message"
+        ? "Sent. We usually answer within a day."
+        : `${KIND_LABEL[parsed.data.kind]}: sent. We'll confirm here.`,
+  };
 }

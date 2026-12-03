@@ -15,17 +15,27 @@ import { NextResponse } from "next/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { scheduleCohortInstallments } from "@/lib/integrations/stripe/installment-schedule";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
-import {
-  chargeMetadataSchema,
-  purchaseMetadataSchema,
-  subscriptionMetadataSchema,
-} from "@/lib/integrations/stripe/schemas";
+import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
+import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
 import { recordPurchaseGrant } from "@/lib/plans";
+import {
+  alertCohortOverPrivate,
+  endReplacedPlans,
+  holdsCohort,
+} from "@/lib/checkout/package-rules";
+import { alertCohortPackage } from "@/lib/checkout/plan-pay";
 import { recordHoursPayment } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { trackServer } from "@/lib/analytics/server";
+import {
+  alertCheckoutSale,
+  onBankPaymentFailed,
+  onInstallmentInvoice,
+  onRefund,
+  onSchoolSubscription,
+} from "@/lib/billing/stripe-events";
 import Stripe from "stripe";
 
 /** Verifies the Stripe signature and returns the parsed event */
@@ -38,43 +48,6 @@ async function parseWebhookEvent(req: Request): Promise<Stripe.Event> {
   // constructEventAsync uses Web Crypto under the hood — required on
   // Cloudflare Workers (no Node crypto module). Works in Node too.
   return stripe.webhooks.constructEventAsync(body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
-}
-
-/**
- * The `subscriptions` row for a Stripe subscription, or null when it was not
- * made by our Checkout (no userId) or bills a price we do not sell. The plan
- * and term come from the price first, because a plan switch in the Stripe
- * portal changes the price but not the subscription's own metadata.
- */
-function subscriptionRow(sub: Stripe.Subscription) {
-  const item = sub.items?.data?.[0];
-  const priceMeta = item?.price?.metadata ?? {};
-  const meta = subscriptionMetadataSchema.safeParse({
-    userId: sub.metadata?.userId,
-    planId: priceMeta.plan_id ?? sub.metadata?.planId,
-    term: priceMeta.term ?? sub.metadata?.term,
-  });
-  if (!meta.success) {
-    console.warn(`[webhook] skipped subscription ${sub.id}: bad metadata`, meta.error.issues);
-    return null;
-  }
-  return {
-    userId: meta.data.userId,
-    row: {
-      user_id: meta.data.userId,
-      stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
-      stripe_subscription_id: sub.id,
-      plan_id: meta.data.planId,
-      billing_term: meta.data.term,
-      status: sub.status,
-      current_period_end: item?.current_period_end
-        ? new Date(item.current_period_end * 1000).toISOString()
-        : null,
-      // Stamped when the status flips to canceled, so the Revenue
-      // dashboard can compute real monthly churn.
-      canceled_at: sub.status === "canceled" ? new Date().toISOString() : null,
-    },
-  };
 }
 
 export const POST = withWebhookInstrumentation(
@@ -97,6 +70,8 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.created":
         case "customer.subscription.updated": {
           const sub = event.data.object as Stripe.Subscription;
+          // A school's yearly renewal: its seats' Practice plans follow it (billing/stripe-events.ts)
+          if (await onSchoolSubscription(sub)) break;
           const parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
           if (!parsed) break;
@@ -117,7 +92,12 @@ export const POST = withWebhookInstrumentation(
           if (becameLive && ["active", "trialing"].includes(sub.status))
             await trackServer("paid", parsed.userId, { plan: parsed.row.plan_id });
 
-          if (event.type === "customer.subscription.created") {
+          // A tutor's plan is not a student's: no student welcome for it. The tutor's code and
+          // link are on /tutor, where /tutors/welcome sends them after paying.
+          if (
+            event.type === "customer.subscription.created" &&
+            parsed.row.plan_id !== "tutor-affiliate"
+          ) {
             const { data: user, error: userError } = await supabase
               .from("users")
               .select("email")
@@ -139,6 +119,7 @@ export const POST = withWebhookInstrumentation(
         // ---- Renewing plan ended ----
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
+          if (await onSchoolSubscription(sub)) break;
           const { data: saved, error: saveError } = await supabase
             .from("subscriptions")
             .update({ status: "canceled", canceled_at: new Date().toISOString() })
@@ -156,13 +137,20 @@ export const POST = withWebhookInstrumentation(
         case "checkout.session.completed":
         case "checkout.session.async_payment_succeeded": {
           const session = event.data.object as Stripe.Checkout.Session;
-          // Paid before having an account (src/lib/checkout/guest.ts): the buyer's account claims
-          // it on /checkout/done. The email carries that link in case the tab was closed.
+          // Paid before having an account, under the old rule (src/lib/checkout/guest.ts): the
+          // buyer's account claims it on /checkout/done. The email carries that link in case the
+          // tab was closed.
           if (session.metadata?.guest === "1") {
             if (session.payment_status !== "unpaid") await sendFinishEmail(session);
             break;
           }
-          if (session.mode !== "payment") break;
+          // Practice or Pro: the subscription events record it; the founder hears of the sale here,
+          // by card at once, from a bank when the money arrives (founder, 2026-11-29)
+          const bank = event.type === "checkout.session.async_payment_succeeded";
+          if (session.mode !== "payment") {
+            await alertCheckoutSale(session, bank);
+            break;
+          }
           if (session.payment_status === "unpaid") {
             // A delayed payment method: async_payment_succeeded follows.
             console.log(`[webhook] checkout ${session.id} completed unpaid; waiting for payment`);
@@ -171,9 +159,12 @@ export const POST = withWebhookInstrumentation(
           // A cohort seat reserved from the marketing site, before the student has an account
           // (src/lib/reserve): settled by its reservation, not by a user.
           if (session.metadata?.reservationId) {
-            const outcome = await settleReservation(session);
+            const outcome = await settleReservation(session, bank);
             console.log(`[webhook] reservation ${session.metadata.reservationId}: ${outcome}`);
-            if (outcome === "paid" && session.metadata.term === "installments") {
+            // "already" too: the payment page marks the seat paid the moment the card goes through,
+            // usually before this message arrives, and the schedule is made only here. Making it
+            // twice is safe (one schedule per checkout, installment-schedule.ts).
+            if (outcome !== "missing" && session.metadata.term === "installments") {
               const scheduleId = await scheduleCohortInstallments(session);
               console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
             }
@@ -187,17 +178,40 @@ export const POST = withWebhookInstrumentation(
             );
             break;
           }
+          const pack = meta.data.planId === "private-10" || meta.data.planId === "private-20";
+          // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
+          if (pack && (await holdsCohort(meta.data.userId))) {
+            await alertCohortPackage(session);
+            break;
+          }
           await recordPurchaseGrant({
             userId: meta.data.userId,
             planId: meta.data.planId,
             checkoutSessionId: session.id,
           });
+          // Private includes all of Pro: the renewing plan ends now that the hours are paid. A cancel
+          // Stripe refuses throws, so this event comes again (the grant above is idempotent).
+          if (pack)
+            await endReplacedPlans(meta.data.userId, {
+              id: session.id,
+              created: session.created,
+              planId: meta.data.planId,
+              paymentIntent: session.payment_intent,
+              customer: session.customer,
+              buyerId: session.metadata?.buyerId ?? null,
+            });
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
+          await alertCheckoutSale(session, bank);
           // The cohort's instalment plan: the deposit is in; schedule the three payments.
           if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {
             const scheduleId = await scheduleCohortInstallments(session);
             console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
           }
+          // the Cohort on top of Private hours: the founder is told (package-rules.ts). Last, so a
+          // failed read or email (it throws, and this event comes again) never holds up the steps
+          // above, which are all safe to run twice
+          if (meta.data.planId === "cohort")
+            await alertCohortOverPrivate(meta.data.userId, session.id);
           break;
         }
 
@@ -210,6 +224,30 @@ export const POST = withWebhookInstrumentation(
           break;
         }
 
+        // ---- A bank payment that never arrived: the plan it opened is taken back ----
+        case "checkout.session.async_payment_failed": {
+          await onBankPaymentFailed(event.data.object as Stripe.Checkout.Session);
+          break;
+        }
+
+        // ---- The cohort's installments: paid, or failed (Stripe retries, then the plan pauses) ----
+        case "invoice.paid":
+        case "invoice.payment_failed": {
+          await onInstallmentInvoice(
+            event.data.object as Stripe.Invoice,
+            event.type === "invoice.paid"
+          );
+          break;
+        }
+
+        // ---- A renewal is coming: a school's seat count is brought up to date first ----
+        case "invoice.upcoming": {
+          // loaded only here, like the school tables in stripe-events.ts
+          const { syncSchoolForInvoice } = await import("@/lib/school/seat-sync");
+          await syncSchoolForInvoice(event.data.object as Stripe.Invoice);
+          break;
+        }
+
         // ---- A reservation's payment page ran out unpaid ----
         case "checkout.session.expired": {
           await reservationExpired(event.data.object as Stripe.Checkout.Session);
@@ -217,7 +255,7 @@ export const POST = withWebhookInstrumentation(
         }
 
         // ---- Refund issued ----
-        // Powers the refund-rate KPI on /admin/revenue. Idempotent
+        // Powers the refund-rate KPI on /admin/money. Idempotent
         // via stripe_refund_id UNIQUE constraint — duplicate webhook
         // deliveries silently no-op.
         case "charge.refunded": {
@@ -270,6 +308,8 @@ export const POST = withWebhookInstrumentation(
             if (saveError) throw saveError;
             if (!saved) throw new Error("Refund was not persisted");
           }
+          // a full refund takes the plan back; the founder is told either way (billing/rules.ts)
+          await onRefund(charge);
           break;
         }
 

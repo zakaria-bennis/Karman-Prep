@@ -65,7 +65,7 @@ export function ChallengePlay({
   };
   return (
     <QuizShell
-      mode={modeFor("skill", { hasTutor: false })}
+      mode={modeFor("skill", { hasTutor: false, hints: false })}
       questions={questions}
       total={questions.length}
       attemptKey={`challenge-${today.day}`}

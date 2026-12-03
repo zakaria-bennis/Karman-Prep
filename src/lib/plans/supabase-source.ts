@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
-import { TESTER_PLAN_IDS } from "./tester";
+import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
 const PAGE = 1000;
 const GRANT_COLUMNS =
@@ -51,8 +51,8 @@ const satDateRow = z.object({ sat_test_date: z.string().regex(SAT_DATE_PATTERN).
  * Where answers are recorded: skill practice (catalog_practice_*), the earlier
  * node quizzes (quiz_attempts / question_responses) and the quiz runs
  * (quiz_runs / quiz_run_responses). Among runs only the Daily 10, practice
- * sets and Domain quizzes count: the free full-length test and the diagnostic
- * do not use up the 100 questions.
+ * sets and Domain quizzes count: the free full-length test, the diagnostic and
+ * the Daily Challenge do not use up the 100 questions.
  */
 export const COUNTED_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz"] as const;
 const ANSWER_TABLES: readonly {
@@ -211,31 +211,10 @@ export function supabasePlanDataSource(
           for (const answer of answers) questionIds.add(answer.question_id);
         }
       }
-      // The Daily Challenge keeps one answer per subject a day, with no parent row.
-      const challenge = await readAll(
-        answerRow,
-        (from, to) =>
-          db
-            .from("daily_challenge_answers")
-            .select("question_id")
-            .eq("student_id", userId)
-            .order("day", { ascending: true })
-            .range(from, to),
-        "Answered questions"
-      );
-      for (const answer of challenge) questionIds.add(answer.question_id);
+      // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
+      // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
+      // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.
       return questionIds.size;
-    },
-    // A full-length test counts once it is finished (quiz_runs.completed_at).
-    async completedFullLengthTests(userId) {
-      const { count, error } = await db
-        .from("quiz_runs")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", userId)
-        .eq("kind", "full-test")
-        .not("completed_at", "is", null);
-      if (error) throw new Error("Full-length tests could not be counted");
-      return count ?? 0;
     },
     async satTestDate(userId) {
       const { data, error } = await db
@@ -247,12 +226,14 @@ export function supabasePlanDataSource(
       return data ? satDateRow.parse(data).sat_test_date : null;
     },
     async testerPlan(userId) {
-      const { data, error } = await db
-        .from("tester_plans")
-        .select("plan_id")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const [{ data, error }, who] = await Promise.all([
+        db.from("tester_plans").select("plan_id").eq("user_id", userId).maybeSingle(),
+        db.from("users").select("role").eq("clerk_id", userId).maybeSingle(),
+      ]);
       if (error) throw new Error("Tester plan could not be loaded");
+      // a pick counts only for staff and stand-in accounts (tester.ts)
+      const role = (who.data as { role: string | null } | null)?.role ?? null;
+      if (!mayUseTesterSwitch(role, userId)) return null;
       return data ? testerPlanRow.parse(data).plan_id : null;
     },
     async saveTesterPlan(userId, planId) {

@@ -2,14 +2,14 @@
 
 // The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the endless world (step 1, /dev/world).
 // Second version (founder, 2026-11-15): frosted glass, not paper; Karman's own stickers; spring physics;
-// a slim rail on desktop that opens when the pointer is on it. No screen is laid out yet.
+// a rail on desktop that always shows its words (2026-12-02). No screen is laid out yet.
 //   ?plan=practice|cohort|private   whose menu to show
 //   ?night=0                        light mode (dark is the default for now: the founder looks at
 //                                   it that way, 2026-11-16)
 //   ?demo=0                         hide the demo switches (for pictures)
-//   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
+import { Wordmark } from "@/components/portal-kit/Wordmark";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import {
@@ -51,13 +51,13 @@ import { useSkillLink, type Found } from "./skillLink";
 import { STATS, type StatKey } from "./progressStats";
 import { LEVELS as LEVEL_NAMES } from "./skills72";
 import SkillPage, { type OpenSkill } from "./SkillPage";
-import { LABEL, ON_BAR, PLANS, type Page, type Plan } from "./plans";
+import { LABEL, ON_BAR, PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
+import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Me, Unread, useChatPlan } from "./shellBits";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
-import { useMenuIntent } from "./useMenuIntent";
 import { useEscapeStat, useMode, useRail } from "./useShellEffects";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
@@ -91,6 +91,8 @@ function Shell() {
     setDark(next),
     setSetting("theme", next ? "dark" : "light")
   );
+  /* a taught plan's way in (Entry.tsx) follows the welcome; nothing else opens over either */
+  const [entering, entered] = useEntryAsk(real?.entry ?? null);
   /* a new student's first visit (or the first after paying): the welcome, once */
   const [welcome, setWelcome] = useState(
     () => real !== null && (!real.welcomed || q.get("welcome") === "1")
@@ -98,29 +100,28 @@ function Shell() {
   const [rail, setRail] = useState(false);
   /* the pages that show the student's own days and times wait for the browser (useMounted.ts) */
   const mounted = useMounted();
-  const [open, setOpen] = useState(q.get("open") === "1");
-  const held = q.get("open") === "1";
-  const { openSoon, notYet } = useMenuIntent(setOpen, held);
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
-  const away = tuckedIn(plan);
+  /* a Practice student seated in a school class has a Homework tab for their teachers' work */
+  const planMenu = menuOf(plan, real?.school ?? false);
+  const away = tuckedIn(planMenu);
   /* with nothing tucked away, More would hold the profile picture alone, so the picture takes
      More's place and the bar never turns (founder, 2026-11-18) */
   const bar: readonly Page[] =
-    away.length > 0 ? PLANS[plan].bar : PLANS[plan].bar.map((p) => (p === "more" ? "account" : p));
-  const items: readonly Page[] = rail ? PLANS[plan].rail : away.length > 0 ? strip(bar, away) : bar;
+    away.length > 0 ? planMenu.bar : planMenu.bar.map((p) => (p === "more" ? "account" : p));
+  const items: readonly Page[] = rail ? planMenu.rail : away.length > 0 ? strip(bar, away) : bar;
   const seen: readonly Page[] = rail ? items : away.length > 0 ? inView(bar, away, turned) : bar;
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   const [page, setPage] = useState<Page>(() => {
     // Settings is the Account page (older links say ?page=settings)
     const asked = (q.get("page") === "settings" ? "account" : q.get("page")) as Page | null;
-    // a Practice-menu student's teacher or tutor homework opens from its link (?page=homework)
+    // a Practice-menu student's tutor homework opens from its link (?page=homework)
     const has: readonly Page[] = [
-      ...PLANS[plan].rail,
+      ...planMenu.rail,
       "account",
       ...(real?.homework ? (["homework"] as const) : []),
     ];
-    return asked && has.includes(asked) ? asked : PLANS[plan].home;
+    return asked && has.includes(asked) ? asked : planMenu.home;
   });
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
@@ -205,7 +206,7 @@ function Shell() {
   const placed = useRef(false);
   /* the bar's width, and from it where every picture of the strip sits (moreBar.ts) */
   const barW = useBarWidth(list, rail);
-  const first = PLANS[plan].bar.length;
+  const first = planMenu.bar.length;
   const second = away.length > 0 ? away.length + 2 : 1;
   const places = useMemo(() => slots(first, second, barW, turned), [first, second, barW, turned]);
   const delays = useMemo(() => waits(first, second, turned), [first, second, turned]);
@@ -299,9 +300,8 @@ function Shell() {
   const choosePlan = (next: Plan) => {
     setPlan(next);
     setTurned(false);
-    setPage(PLANS[next].home);
+    setPage(menuOf(next, real?.school ?? false).home);
   };
-  const wide = rail && (open || held || menu);
 
   useEffect(() => {
     if (!menu) return;
@@ -327,36 +327,18 @@ function Shell() {
     >
       <PortalFlight world={world} />
 
-      {/* a strip along the very edge: a pointer thrown to the far left opens the menu */}
-      {rail && (
-        <div
-          className={styles.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={styles.nav}
         aria-label="Portal"
-        data-open={wide || undefined}
+        // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit: a menu of
+        // pictures alone slows people down); the page starts to its right
+        data-open={rail || undefined}
         initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        animate={rail ? { width: 232 } : { width: "auto" }}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
-        onPointerLeave={() => {
-          notYet();
-          setOpen(false);
-          setHover(null);
-        }}
-        // the keyboard opens it by tabbing in. Focus that only comes back because the window did
-        // (a button pressed earlier is focused again when the browser is returned to) does not.
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onPointerLeave={() => setHover(null)}
       >
-        <span className={styles.brand} aria-label="Karman">
-          K<i>arman</i>
-        </span>
+        <Wordmark />
         <ul
           ref={list}
           className={styles.items}
@@ -403,7 +385,7 @@ function Shell() {
                   aria-label={LABEL[item]}
                   aria-expanded={pressed}
                   tabIndex={out ? -1 : undefined}
-                  whileTap={still ? undefined : { scale: 0.9 }}
+                  whileTap={{ scale: still ? 1 : 0.9 }}
                   transition={POP}
                   onClick={() => (item === "more" ? turn() : go(item))}
                   onPointerEnter={(e) => {
@@ -534,9 +516,9 @@ function Shell() {
             </button>
           )}
         </div>
-        {!welcome && <StreakSaverAsk />}
+        {!welcome && !entering && <StreakSaverAsk />}
         {page === "library" && !section && <LibraryHero onPick={setSection} />}
-        {PLANS[plan].home === "library" && page === "library" && !section && !welcome && (
+        {planMenu.home === "library" && page === "library" && !section && !welcome && !entering && (
           <LibraryChallenge intro={intro} />
         )}
         {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
@@ -619,7 +601,7 @@ function Shell() {
         {page === "chat" && plan !== "practice" && mounted && (
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
-        {page === "homework" && !welcome && mounted && (
+        {page === "homework" && !welcome && !entering && mounted && (
           <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
         )}
         {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
@@ -649,8 +631,10 @@ function Shell() {
 
       <ShellOverlays
         welcome={welcome}
-        paid={q.get("welcome") === "1"}
+        paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
         offer={offer}
+        entering={entering}
+        onEntered={entered}
         onWelcomed={() => {
           setWelcome(false);
           const url = new URL(window.location.href);

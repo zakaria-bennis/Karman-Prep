@@ -14,6 +14,7 @@
 // A student is never compared with other students here. Time is active time only.
 // Anything that changes on a press has its place kept, so nothing below it moves. Today and the day
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
+import { takenExamName } from "@/lib/exams/placement";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
@@ -307,7 +308,8 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
       <p className={styles.tally}>
         {monthDays.length > 0 && (
           <>
-            <b>{practiced}</b> of {monthDays.length} days practiced
+            <b>{practiced}</b> of {monthDays.length} {monthDays.length === 1 ? "day" : "days"}{" "}
+            practiced
           </>
         )}
       </p>
@@ -374,16 +376,20 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
               <dd>{clock(log.minutes)}</dd>
               <dt>invested</dt>
             </div>
-            <div>
-              {/* how many skills went up a level that day (a stand-in until levels are logged) */}
-              <dd>{improved}</dd>
-              <dt>{improved === 1 ? "skill improved" : "skills improved"}</dt>
-            </div>
+            {/* how many skills went up a level that day (a stand-in until levels are logged). Said
+                only when there is one: "0 skills improved" beside a day of answers reads as a
+                put-down. */}
+            {improved > 0 && (
+              <div>
+                <dd>{improved}</dd>
+                <dt>{improved === 1 ? "skill improved" : "skills improved"}</dt>
+              </div>
+            )}
           </dl>
         )}
         <p className={styles.examDay}>
           {log.exam > 0
-            ? `Full-length exam ${log.exam}`
+            ? takenExamName(log.examForm)
             : markOf(picked) === "month" && "30 days to your SAT"}
         </p>
       </div>

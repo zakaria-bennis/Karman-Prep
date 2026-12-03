@@ -11,7 +11,6 @@
 //   Time trials  the home page's racing stopwatch with flames off its back (WayArt.tsx, way 5).
 //   Endless      a marigold light that never stops going round the sideways 8.
 //   Strategy     a compass: red to north, blue to south. It spins wildly, then settles north.
-// Everything is a stand-in: nothing starts yet, and the streak is a made-up number.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePortalData, useStreak } from "./portalData";
 import { FREE_PLAN } from "@/lib/marketing/offer";
@@ -20,10 +19,11 @@ import { askUpgrade } from "./upgradeStore";
 import styles from "./practice.module.css";
 import { buzz, chosen, tick } from "./sound";
 import { UpcomingWorkshops } from "./Workshops";
-import { openEndless, openTrial } from "./endless";
+import { openEndless, openFlashcards, openTrial, openWordline } from "./endless";
 import { DailyStart } from "./DailyStart";
 import { usePlay } from "./play/usePlay";
 import { useStill } from "@/lib/painting/useStill";
+import { Orb } from "@/components/shared/Orb";
 
 const LOOP =
   "M8 8.300c-2.300 0-4 1.700-4 3.700s1.700 3.700 4 3.700c3.700 0 4.300-7.400 8-7.400 2.300 0 4 1.700 4 3.700s-1.700 3.700-4 3.700c-3.700 0-4.300-7.400-8-7.400z";
@@ -427,11 +427,7 @@ export function GoButton({
       }}
     >
       {loading ? (
-        <span className={styles.orb} role="img" aria-label="Loading">
-          <i />
-          <i />
-          <i />
-        </span>
+        <Orb label="Loading" />
       ) : (
         <>
           <span>{children}</span>
@@ -626,6 +622,9 @@ export function Modes({
                   return out
                     ? askUpgrade("questions")
                     : openTrial({ kind: "section", name: section });
+                // the flashcards and Word Line ask nothing of the bank, so no plan locks them
+                if (mode.icon === "cards") return openFlashcards(section ?? "Library");
+                if (mode.icon === "word") return openWordline(section ?? "Library");
                 if (!real) return;
                 // the list of full-length exams, which knows which one is next and what the plan
                 // still opens

@@ -13,6 +13,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { WbPill, WbTable, formatDateTime, type Tone } from "@/components/admin/workbench";
+import { Meter, kitRoot } from "@/components/portal-kit/kit";
 import {
   PDF_MODULE_KEYS,
   PDF_MODULE_LABELS,
@@ -225,39 +226,15 @@ function deriveStage(job: PdfProcessingJob): PdfJobStage {
   return "pulled";
 }
 
+/** The shared kit's bar. This page keeps the older workbench look, so the bar brings the kit's own
+ *  root (its greens and tones) with it. */
 function ProgressBar({ percent, stage }: { percent: number; stage: PdfJobStage }) {
-  const bar =
-    stage === "failed"
-      ? "var(--late)"
-      : stage === "complete" || stage === "done"
-        ? "var(--good)"
-        : stage === "queued"
-          ? "var(--line)"
-          : "var(--accent)";
   return (
-    <span
-      role="progressbar"
-      aria-valuenow={Math.round(percent)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-label="Progress"
-      style={{
-        display: "block",
-        height: 6,
-        margin: "6px 0 2px",
-        borderRadius: 4,
-        overflow: "hidden",
-        background: "var(--sunk, var(--line))",
-      }}
-    >
-      <span
-        style={{
-          display: "block",
-          height: "100%",
-          width: `${percent}%`,
-          background: bar,
-          transition: "width 700ms ease-out",
-        }}
+    <span className={kitRoot} style={{ margin: "6px 0 2px" }}>
+      <Meter
+        value={percent / 100}
+        label={`${Math.round(percent)}% done`}
+        tone={stage === "failed" ? "late" : undefined}
       />
     </span>
   );

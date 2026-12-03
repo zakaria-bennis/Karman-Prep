@@ -5,8 +5,10 @@ import "server-only";
  * predicted score. They never see which questions their child got wrong: nothing here reads
  * question ids, question text or answers.
  */
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { getPlan, type PlanId } from "@/lib/plans";
 import {
   buildProgressGlance,
   predictedScore,
@@ -16,6 +18,7 @@ import { loadPracticeActivity, loadScoreHistory } from "@/lib/progress-glance/se
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { guaranteeFor, type GuaranteeStatus } from "./guarantee";
 import { safeZoomUrl } from "./join-window";
 
@@ -29,6 +32,8 @@ export interface Child {
 export interface ParentContext {
   viewer: { userId: string; clerkId: string; firstName: string | null; email: string | null };
   isAdmin: boolean;
+  /** An admin looking through this parent's eyes (admin "view as"): the portal shows, never changes. */
+  viewingAs: boolean;
   children: Child[];
 }
 
@@ -48,7 +53,7 @@ function childFrom(u: {
 export async function requireParentContext(): Promise<ParentContext> {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) redirect("/auth/sign-in");
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
   const role = await resolveEffectiveRole(clerkId);
   if (role !== "parent" && role !== "admin") redirect("/dashboard/student");
   const supabase = untypedAdmin();
@@ -85,6 +90,7 @@ export async function requireParentContext(): Promise<ParentContext> {
       email: (me.email as string | null) ?? null,
     },
     isAdmin: role === "admin",
+    viewingAs: isImpersonating,
     children,
   };
 }
@@ -134,7 +140,45 @@ export interface ChildWeek {
   score: { current: number | null; history: { takenAt: string; score: number }[] };
   guarantee: GuaranteeStatus | null;
   tutorNote: { body: string; from: string | null; at: string } | null;
-  plan: { tier: string | null; status: string | null; customerId: string | null };
+  plan: ChildPlan;
+}
+
+export interface ChildPlan {
+  /** The child's plan as the student portal reads it (getPlan); null when it could not be read. */
+  id: PlanId | null;
+  /** Stripe's status, for a renewing plan only; a one-time purchase or a granted plan has none. */
+  status: string | null;
+  /** The Stripe customer the billing portal opens for; null when there is none (a Cohort seat). */
+  customerId: string | null;
+}
+
+/** The plan comes from getPlan (subscriptions.plan_id and plan_grants), never the retired `tier`. */
+async function childPlan(supabase: Admin, child: Child): Promise<ChildPlan> {
+  const [resolved, subs] = await Promise.all([
+    getPlan(child.clerkId).catch((error: unknown) => {
+      console.error("[parent] plan could not be read", error);
+      return null;
+    }),
+    supabase
+      .from("subscriptions")
+      .select("status, stripe_customer_id, stripe_subscription_id")
+      .eq("user_id", child.clerkId)
+      .order("created_at", { ascending: false }),
+  ]);
+  const rows = (subs.data ?? []) as {
+    status: string | null;
+    stripe_customer_id: string | null;
+    stripe_subscription_id: string | null;
+  }[];
+  const source = resolved?.sources.find((s) => s.planId === resolved.planId);
+  return {
+    id: resolved?.planId ?? null,
+    status:
+      source?.kind === "subscription"
+        ? (rows.find((r) => r.stripe_subscription_id === source.id)?.status ?? null)
+        : null,
+    customerId: rows.find((r) => r.stripe_customer_id)?.stripe_customer_id ?? null,
+  };
 }
 
 const WEEK_MS = 7 * 86_400_000;
@@ -180,7 +224,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     supabase
       .from("bookings")
       .select(
-        "id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name), session:sessions!bookings_session_id_fkey (zoom_recording_url)"
+        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name), session:sessions!bookings_session_id_fkey (zoom_recording_url)"
       )
       .eq("student_id", child.id)
       .order("scheduled_start", { ascending: true }),
@@ -194,9 +238,19 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
   ]);
   type One<T> = T | T[] | null;
   const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+  type BookingRow = {
+    id: string;
+    tutor_id: string | null;
+  };
+  // a session with no meeting of its own joins on the tutor's personal Zoom link
+  const links = await personalZoomLinks(
+    supabase as unknown as SupabaseClient,
+    ((bookings ?? []) as BookingRow[]).map((b) => b.tutor_id)
+  ).catch(() => new Map<string, string>());
   const all: SessionGlance[] = (
     (bookings ?? []) as {
       id: string;
+      tutor_id: string | null;
       scheduled_start: string;
       scheduled_end: string | null;
       duration_minutes: number | null;
@@ -212,19 +266,24 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     with: pick(b.tutor)?.first_name ?? null,
     status: b.status,
     recordingUrl: pick(b.session)?.zoom_recording_url ?? null,
-    joinUrl: safeZoomUrl(b.zoom_join_url),
+    joinUrl: safeZoomUrl(b.zoom_join_url ?? (b.tutor_id ? links.get(b.tutor_id) : null) ?? null),
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
   if (member?.cohort_id) {
     const { data: classes } = await supabase
       .from("sessions")
       .select(
-        "id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, zoom_recording_url, tutor:users!sessions_tutor_id_fkey (first_name)"
+        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, zoom_recording_url, tutor:users!sessions_tutor_id_fkey (first_name)"
       )
       .eq("cohort_id", member.cohort_id)
       .order("scheduled_start", { ascending: true });
+    const classLinks = await personalZoomLinks(
+      supabase as unknown as SupabaseClient,
+      ((classes ?? []) as { tutor_id: string | null }[]).map((c) => c.tutor_id)
+    ).catch(() => new Map<string, string>());
     for (const s of (classes ?? []) as {
       id: string;
+      tutor_id: string | null;
       scheduled_start: string;
       scheduled_end: string | null;
       duration_minutes: number | null;
@@ -240,7 +299,9 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
         with: pick(s.tutor)?.first_name ?? null,
         status: s.status ?? "scheduled",
         recordingUrl: s.zoom_recording_url,
-        joinUrl: safeZoomUrl(s.zoom_join_url),
+        joinUrl: safeZoomUrl(
+          s.zoom_join_url ?? (s.tutor_id ? classLinks.get(s.tutor_id) : null) ?? null
+        ),
         endsAt: sessionEnd(s.scheduled_start, s.scheduled_end, s.duration_minutes),
       });
     }
@@ -261,7 +322,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
 export async function loadChildWeek(child: Child, now: Date = new Date()): Promise<ChildWeek> {
   const supabase = untypedAdmin();
   const since = new Date(now.getTime() - WEEK_MS);
-  const [activity, scores, school, tutorItems, sessions, note, sub] = await Promise.all([
+  const [activity, scores, school, tutorItems, sessions, note, plan] = await Promise.all([
     loadPracticeActivity([child.clerkId], since, supabase),
     loadScoreHistory([child.id], supabase),
     listSchoolHomeworkForStudent({ userId: child.id, clerkId: child.clerkId }, supabase),
@@ -274,11 +335,7 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase
-      .from("subscriptions")
-      .select("tier, status, stripe_customer_id")
-      .eq("user_id", child.clerkId)
-      .maybeSingle(),
+    childPlan(supabase, child),
   ]);
   const act = activity.get(child.clerkId);
   const history = (scores.get(child.id) ?? []).map((s) => ({
@@ -296,7 +353,6 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
     ],
     now
   );
-  const tier = (sub.data?.tier as string | null) ?? null;
   const noteRow = note.data as {
     body: string;
     created_at: string;
@@ -314,14 +370,10 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
     past: sessions.past,
     glance: buildProgressGlance(act?.answers ?? [], now, act?.stored),
     score: { current: history.at(-1)?.score ?? null, history },
-    guarantee: guaranteeFor(tier, history),
+    guarantee: guaranteeFor(plan.id, history),
     tutorNote: noteRow
       ? { body: noteRow.body, from: noteTutor?.first_name ?? null, at: noteRow.created_at }
       : null,
-    plan: {
-      tier,
-      status: (sub.data?.status as string | null) ?? null,
-      customerId: (sub.data?.stripe_customer_id as string | null) ?? null,
-    },
+    plan,
   };
 }

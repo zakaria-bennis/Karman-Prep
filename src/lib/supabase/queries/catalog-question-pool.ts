@@ -12,7 +12,8 @@ import {
 } from "@/lib/question-bank/numeric-answer-set";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { practiceOnly, practicePlanOnly } from "@/lib/assembler/pools";
-import { generatedHidden } from "@/lib/generator/switch";
+import { servableOnly } from "@/lib/generator/gate";
+import { servedMaxDifficulty } from "@/lib/plans/access";
 
 /** One bad row is left out with a log line; it never breaks the whole skill. */
 function skipQuestion(questionId: string | null, reason: string) {
@@ -30,12 +31,18 @@ export async function fetchCatalogQuestionPool(
   input: unknown,
   lane: "practice" | "whole-bank" = "practice",
   /** Server only, from the student's plan: core plans (Free, Practice, school seats) read only the
-   *  Practice plan's fixed set (quiz_questions.practice_plan; founder, 2026-11-13). `onlyIds`
+   *  Practice plan's fixed set (quiz_questions.practice_plan; founder, 2026-11-13), and never above
+   *  level 6 (`servedMaxDifficulty`: level 7 is Pro's, founder 2026-11-29). `onlyIds`
    *  limits the read to these questions (a pool that samples first, src/lib/play/server/pool72.ts):
    *  the same checks, on a few dozen rows instead of the whole skill. */
   options: { practiceSet?: boolean; onlyIds?: readonly string[] } = {}
 ): Promise<QuizQuestionWithChoices[]> {
   const scope = catalogPoolInputSchema.parse(input);
+  const maximumDifficulty = servedMaxDifficulty(
+    scope.maximumDifficulty,
+    options.practiceSet === true
+  );
+  if (scope.minimumDifficulty > maximumDifficulty) return [];
   const skill = CATALOG_SKILLS.find((candidate) => candidate.id === scope.skillId)!;
   const db = createAdminClient();
   const evidence = new Map<string, unknown>();
@@ -88,8 +95,6 @@ export async function fetchCatalogQuestionPool(
     evidence.delete(id);
   }
   const ids = [...evidence.keys()];
-  // An admin can hide every generated question at once (src/lib/generator/switch.ts).
-  const hideGenerated = ids.length > 0 && (await generatedHidden());
   const questions: QuizQuestionWithChoices[] = [];
   for (let offset = 0; offset < ids.length; offset += 200) {
     const query = db
@@ -102,9 +107,10 @@ export async function fetchCatalogQuestionPool(
       .eq("domain", skill.domainId)
       .in("topic_cluster", clusterLabelsForDomain(skill.domainId as SATDomain))
       .gte("difficulty_level", scope.minimumDifficulty)
-      .lte("difficulty_level", scope.maximumDifficulty);
+      .lte("difficulty_level", maximumDifficulty);
     // Practice only: questions held for the full-length exams never reach a practice pool.
-    const shown = hideGenerated ? query.filter("origin", "neq", "generated") : query;
+    // the gate: never an ungraded generated question (src/lib/generator/gate.ts)
+    const shown = servableOnly(query);
     const practice = lane === "practice" ? practiceOnly(shown) : shown;
     const { data, error } = await (
       options.practiceSet ? practicePlanOnly(practice) : practice

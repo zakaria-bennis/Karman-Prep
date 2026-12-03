@@ -364,7 +364,7 @@
   }
   .barButton:not(:disabled):active,
   .tool:not(:disabled):active,
-  .primary:not(:disabled):active,
+  .primary:not(:disabled, [aria-disabled="true"]):active,
   .counter:active {
     transform: none;
   }
@@ -573,7 +573,7 @@
   position: relative;
 }
 @media (hover: hover) {
-  .primary:not(:disabled):hover {
+  .primary:not(:disabled, [aria-disabled="true"]):hover {
     transform: translateY(-2px);
     filter: brightness(1.06);
     box-shadow:
@@ -582,14 +582,14 @@
       0 4px 0 color-mix(in srgb, var(--quiz-go) 60%, #000),
       0 18px 30px -12px color-mix(in srgb, var(--quiz-go) 90%, transparent);
   }
-  .primary:not(:disabled):hover svg {
+  .primary:not(:disabled, [aria-disabled="true"]):hover svg {
     transform: translateX(3px);
   }
 }
 .primary svg {
   transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.primary:not(:disabled):active {
+.primary:not(:disabled, [aria-disabled="true"]):active {
   transform: translateY(2px) scale(0.98);
   box-shadow:
     inset 0 2px 4px rgb(0 0 0 / 0.25),
@@ -599,13 +599,14 @@
   outline: 2px solid var(--quiz-text);
   outline-offset: 3px;
 }
-.primary:disabled {
+.primary:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
   box-shadow: none;
 }
 /* After a miss Next waits three seconds: the button is there, dimmed, and fills from the left. */
-.primary[data-holding] {
+.primary[data-holding],
+.primary[data-busy] {
   opacity: 1;
   background: color-mix(in srgb, var(--quiz-go) 30%, transparent);
   color: var(--quiz-text);
@@ -719,12 +720,14 @@
   max-width: 44rem;
   margin: 0 auto;
 }
+/* The passage in its own pane reads in the same face and size as one set in the question
+   (.stemRead): the serif is the portal's heading face, not a reading one. */
 .passageText {
   max-width: 75ch;
   margin: 0 auto;
-  font-family: var(--font-serif, serif);
   font-size: 1.06rem;
   line-height: 1.7;
+  text-wrap: pretty;
 }
 .stem {
   margin: 0 0 20px;
@@ -732,6 +735,49 @@
   font-weight: 500;
   line-height: 1.55;
   white-space: pre-line;
+}
+
+/* A reading question set like the real test (StemText.tsx): the passage reads as body text, its
+   paragraphs apart; the question comes last, a step heavier, with room above it. */
+.stemRead {
+  margin: 0 0 22px;
+  font-size: 1.06rem;
+  font-weight: 400;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.stemRead > :first-child {
+  margin-top: 0;
+}
+.para,
+.verse,
+.notes {
+  margin: 0 0 0.9em;
+}
+.verse {
+  white-space: pre-line;
+  padding-inline-start: 1.25em;
+}
+.notes {
+  list-style: disc;
+  padding-inline-start: 1.35em;
+}
+.notes li + li {
+  margin-top: 0.45em;
+}
+.notes li::marker {
+  color: var(--quiz-text-muted);
+}
+.textLabel {
+  margin: 1.3em 0 0.3em;
+  font-weight: 700;
+}
+.prompt {
+  margin: 1.5em 0 0;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 /* The calculator's own holder sits in the question's frame; its window is fixed to the screen, so
@@ -1057,6 +1103,48 @@
   width: 14px;
   cursor: col-resize;
 }
+/* Two panes of glass side by side sit as far apart as each sits from the screen's edges and the
+   bars: one 12px gap everywhere, with the divider's grip in it (founder, 2026-11-26). */
+.wide.split .divider {
+  width: 12px;
+}
+.wide.split [data-quiz-scroll] > [data-quiz-pane="passage"]:only-child::before {
+  right: 0;
+}
+.wide.split [data-quiz-scroll] > [data-quiz-pane="question"]:only-child::before {
+  left: 0;
+}
+/* A figure in the left pane is drawn large, nine tenths of the pane's width, and the pane's
+   content sits in its middle rather than at its top; a long passage still starts at the top,
+   as it fills the pane (founder, 2026-11-26). */
+/* side padding, not width: a table measures its title from this box less its padding */
+.wide.split [data-quiz-pane="passage"] [data-ink-figure] {
+  padding-inline: 5%;
+}
+/* a table's words need the room more than a graph does */
+.wide.split [data-quiz-pane="passage"] [data-ink-figure]:has(:global(.themed-question-table)) {
+  padding-inline: 2.5%;
+}
+.wide.split [data-quiz-pane="passage"] [data-ink-figure] > * {
+  width: 100%;
+  max-width: none;
+}
+.wide.split [data-quiz-pane="passage"] [data-ink-figure] :global(.themed-question-table) {
+  display: block;
+}
+.wide.split [data-quiz-pane="passage"] [data-ink-figure] :is(svg, img) {
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+}
+.wide.split [data-quiz-pane="passage"]:has([data-ink-figure]) {
+  display: flex;
+  flex-direction: column;
+}
+.wide.split [data-quiz-pane="passage"]:has([data-ink-figure]) > :first-child {
+  width: 100%;
+  margin-block: auto;
+}
 .medium .divider {
   height: 14px;
   cursor: row-resize;
@@ -1206,6 +1294,10 @@
 .compact .bottomBar .barButton[data-flow="row"] {
   padding: 0 6px 0 2px;
 }
+/* Endless on a phone: the button gives a little so all ten dots have room beside the hearts. */
+.compact .bottomBar:has([data-endless]) .primary {
+  padding: 0 8px 0 12px;
+}
 
 /* Where a phone's number keys sit: a strip of the bar's own glass, just above the bottom bar.
    Empty, it takes no room. */
@@ -1312,4 +1404,25 @@
 .shell:has(:global([data-answer-keys])) [data-quiz-scroll] > [data-quiz-pane] {
   padding-top: 14px;
   padding-bottom: 14px;
+}
+
+/* One continuous world (lib/flight/carry.ts): a page opened from another page of the world shows
+   that page's last picture until its own landscape has drawn, then fades it in over the top. */
+.world,
+.world :global(.kp-backdrop) {
+  background:
+    var(--kp-still, linear-gradient(transparent, transparent)) center / cover no-repeat,
+    var(--bg, transparent);
+}
+.world :global(.kp-backdrop canvas) {
+  opacity: 0;
+  transition: opacity 0.5s linear;
+}
+.world :global(.kp-backdrop[data-painted] canvas) {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .world :global(.kp-backdrop canvas) {
+    transition: none;
+  }
 }

@@ -204,7 +204,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
                   ))}
                 </span>
                 <b>
-                  {LAST.filter(Boolean).length} of {LAST.length} <span>· {LAST_WHEN}</span>
+                  {LAST.filter(Boolean).length} of {LAST.length} <span>{LAST_WHEN}</span>
                 </b>
               </>
             )}

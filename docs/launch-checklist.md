@@ -30,7 +30,7 @@ Status key: `[ ]` to do, `[x]` done (with date and how it was checked).
 
 ## Claims
 
-- [ ] Question count gate: the release preflight queries the live question count and refuses to publish while it is below `QUESTION_BANK.claimedMinimum` (10,000). Founder decision 2026-10-20: the site claims 10,000+ original questions; 2,588 were live on 2026-10-19.
+- [ ] Question count gate: the release preflight queries the live question count and refuses to publish while it is below `QUESTION_BANK.claimedMinimum` (10,000). Founder decision 2026-10-20: the site claims 10,000+ original questions; 2,588 were live on 2026-10-19. The check exists as `npx tsx scripts/bank/check-question-claims.ts` (read only, exits 1 while a claim is above the live count); it is not yet wired into `cf:build:release`, because it needs the service key, which the build preflight deliberately never reads.
 - [ ] Every cohort date shown on the site is a real upcoming SAT date from `SAT_DATES`, never a past one.
 - [ ] Testimonials: every testimonial on the site is real, written by a Karman student or parent who gave written permission, and kept on file. The founder adds them himself (2026-10-30).
 
@@ -75,7 +75,7 @@ What the Next.js port of the approved mock covers. Site-wide items above stay op
 
 ## Payments and public contact details (founder, 2026-11-14)
 
-- [ ] Stripe live side: create the seven live prices (the lookup keys in `src/lib/integrations/stripe/prices.ts`), add the live webhook, and put the live keys in the Worker. Live had no products and no webhook on 2026-11-14.
+- [ ] Stripe live side: create the ten live prices (the lookup keys in `src/lib/integrations/stripe/prices.ts`: practice_monthly, practice_3_months, pro_monthly, pro_3_months, cohort, cohort_deposit, cohort_installment, private_10, private_20, tutor_affiliate_monthly), add the live webhook at `/api/stripe/webhook` with the events the handler reads (customer.subscription.created, .updated, .deleted; checkout.session.completed, .async_payment_succeeded, .async_payment_failed, .expired; payment_intent.succeeded; invoice.paid, .payment_failed, .upcoming; charge.refunded), put the live secret key and webhook secret in the Worker, and rebuild with the live `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (read at build time; the release preflight now requires it). Live had no products and no webhook on 2026-11-14.
 - [x] Affirm was "Ineligible" on the live account while the code asked for it by name. Fixed 2026-11-14: one-payment checkouts name no methods, so Stripe offers the ones switched on in the Dashboard.
 - [ ] Register every address that shows the payment page under Stripe's payment method domains, in live and in test mode (test mode keeps its own list).
 - [ ] After launch: a PO box or virtual address to replace the home address as Stripe's public support address.

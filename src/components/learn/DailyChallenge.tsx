@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { actionReviewDailyAnswer } from "@/app/learn/daily-challenge-actions";
-import { FreeLimitPrompt } from "@/components/quiz-flows/FreeLimitPrompt";
+import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { isPlanLimit } from "@/lib/assembler/plan-limit";
 import type { DailySlot } from "@/lib/daily-challenge/server";
 import type { DailySubject } from "@/lib/daily-challenge/selection";
@@ -179,7 +179,7 @@ function DailyQuestion({ value }: { value: Extract<DailySlot, { state: "ready" }
           }
           feedback={
             limit ? (
-              <FreeLimitPrompt text={limit} />
+              <UpgradePrompt text={limit} />
             ) : error ? (
               <p role="alert" className="mt-4 text-sm">
                 {error}

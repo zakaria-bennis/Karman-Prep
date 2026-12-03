@@ -1,0 +1,585 @@
+/*
+ * The portals' shared figures: one bar, one ring, one set of day bars, one big number, one pill, one
+ * empty state, and the level marks. Every value is the student portal's (see
+ * prototypes/portals/CONSISTENCY-2026-11-30.md, section 1). The level marks themselves (band, ring,
+ * pips, key squares) are the student Library's own classes, used through levels.tsx.
+ *
+ * A page puts `kit` beside the student Library's `library` class on its root: `library` carries the
+ * greens, corners and edge; `kit` adds the tones every portal shares.
+ */
+.kit {
+  --up: var(--p3);
+  --down: #c0392b;
+  --warm: #b8620c;
+  /* an empty bar or ring: a soft fill of the ink, never an outline (the student portal's own
+     free-questions bar and homework ring) */
+  --track: color-mix(in srgb, var(--ink) 10%, transparent);
+  /* 90%: at 72% the quieter lines (emails, dates, notes) in the tutor and admin
+     portals measured 3.7 to 4.4:1 on the glass, and at 84% still 4.1 to 4.4:1 (2026-12-02) */
+  --soft: color-mix(in srgb, var(--ink) 90%, transparent);
+}
+
+:global([data-kp-mode="dark"]) .kit {
+  --up: var(--p1);
+  --down: #ff8d7e;
+  --warm: #ffb054;
+}
+
+/* ---- a panel of glass with its heading ---- */
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: calc(var(--pad) + 4px);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.panelHead h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---- the bar: 12 tall, squared corners, a soft track, one green ---- */
+.meter {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--track);
+}
+
+.meter > i {
+  display: block;
+  width: calc(var(--v) * 100%);
+  height: 100%;
+  background: var(--p2);
+  transform-origin: 0 50%;
+  animation: grow 0.45s var(--out) both;
+}
+
+.meter[data-tone="late"] > i {
+  background: var(--down);
+}
+
+.meter[data-tone="warm"] > i {
+  background: var(--warm);
+}
+
+/* where the bar is headed: a hairline across it */
+.meter > u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--goal) * 100%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* ---- a whole cut into parts: 14 tall, darkest first ---- */
+.split {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--sq-edge);
+}
+
+.split > i {
+  flex: 0 0 0;
+  transform-origin: 0 50%;
+  animation: grow 0.45s var(--out) both;
+}
+
+.split > i + i {
+  border-left: 1px solid var(--sq-edge);
+}
+
+.split > i[data-shade="0"],
+.swatch[data-shade="0"] {
+  background: var(--p3);
+}
+
+.split > i[data-shade="1"],
+.swatch[data-shade="1"] {
+  background: var(--p2);
+}
+
+.split > i[data-shade="2"],
+.swatch[data-shade="2"] {
+  background: var(--p1);
+}
+
+.split > i[data-shade="3"],
+.swatch[data-shade="3"] {
+  background: var(--p0);
+}
+
+/* right on missed: the student Progress table's band */
+.marks {
+  display: block;
+  width: 100%;
+  height: 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #f4553f;
+}
+
+.marks > i {
+  display: block;
+  width: calc(var(--v) * 100%);
+  height: 100%;
+  background: #5dbb3f;
+  border-right: 2px solid var(--glass-edge);
+  transform-origin: 0 50%;
+  animation: grow 0.45s var(--out) both;
+}
+
+/* the words under or beside a figure: a square of its color, a name, a count */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend b {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--sq-edge);
+}
+
+/* ---- one value as a ring: the student Homework day ring ---- */
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 168px;
+  height: 168px;
+}
+
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  stroke: var(--track);
+}
+
+.ringFill {
+  stroke: var(--p2);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--v));
+  filter: drop-shadow(0 0 6px var(--pglow));
+  animation: sweep 0.7s var(--out) both;
+}
+
+.ring[data-tone="late"] .ringFill {
+  stroke: var(--down);
+  filter: none;
+}
+
+.ring[data-tone="warm"] .ringFill {
+  stroke: var(--warm);
+  filter: none;
+}
+
+.ring > p {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.ring > p > b {
+  font: 400 44px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ring > p > b small {
+  font: 500 16px/1 var(--font-sans);
+}
+
+/* the level ring sweeps in without a script */
+@property --kit-sweep {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+.levelRing > i {
+  --sweep: var(--kit-sweep);
+  animation: turn 1.6s var(--out) both;
+}
+
+/* ---- bars by day: light green, the tallest dark ---- */
+.bars {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  height: 104px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.bars li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars b {
+  font-weight: 600;
+}
+
+.bars i {
+  align-self: end;
+  width: 100%;
+  max-width: 72px;
+  min-height: 4%;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--p1);
+  transform-origin: 50% 100%;
+  animation: rise 0.45s var(--out) both;
+}
+
+/* a day with nothing: a low soft stub, so the row still reads as seven days */
+.bars i[data-none] {
+  min-height: 6px;
+  background: var(--track);
+}
+
+.bars li[data-top] i {
+  background: var(--p3);
+}
+
+/* the number over a bar and the name under it each keep one fixed line, written or not, so every
+   bar stands on the same floor; the first and last names stay inside the panel */
+.bars b,
+.bars span {
+  height: 18px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.bars span {
+  opacity: 0.78;
+}
+
+.bars[data-edge] li:first-child > span {
+  justify-self: start;
+}
+
+.bars[data-edge] li:last-child > :is(span, b) {
+  justify-self: end;
+}
+
+.bars[data-tall] {
+  height: 148px;
+}
+
+/* ---- a big figure over what it counts, in the serif of the score ---- */
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.stat b {
+  font: 400 30px/1.1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.stat b small {
+  margin-left: 6px;
+  letter-spacing: 0;
+  font: 500 13px/1 var(--font-sans);
+}
+
+.stat[data-size="hero"] b {
+  font-size: 56px;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.stat[data-size="hero"] b small {
+  font-size: 16px;
+}
+
+.stat[data-tone="good"] b {
+  color: var(--up);
+}
+
+.stat[data-tone="bad"] b {
+  color: var(--down);
+}
+
+.stat[data-tone="warn"] b {
+  color: var(--warm);
+}
+
+.stat > span {
+  opacity: 0.8;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ---- a pill: a soft tint of its tone, the words in ink ---- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kind, var(--ink)) var(--pill-tint, 22%), transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind, var(--ink)) 60%, transparent);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* on the night glass a 22% tint goes muddy: a toned pill is mixed stronger there */
+:global([data-kp-mode="dark"]) .pill:not([data-tone="calm"]) {
+  --pill-tint: 38%;
+}
+
+.pill[data-tone="good"] {
+  --kind: var(--p2);
+}
+
+.pill[data-tone="warn"] {
+  --kind: var(--warm);
+}
+
+.pill[data-tone="bad"] {
+  --kind: var(--down);
+}
+
+/* ---- level squares: one per skill, the key's own square ---- */
+.squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.squares i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--sq-edge);
+}
+
+/* ---- nothing here yet ---- */
+.none {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 40px 12px;
+  text-align: center;
+}
+
+.none b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.none > :is(a, button) {
+  margin-top: 4px;
+}
+
+.none p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* on a phone the sentence that says what an empty area is for is read, not glanced at: 15 px
+   (phone-first rule; measured at 13 px on 2026-12-02) */
+@media (max-width: 699px) {
+  .none p {
+    font-size: 15px;
+  }
+}
+
+/* ---- the main button and its quiet partner ----
+   The class is doubled on purpose: the student shell resets every button inside it
+   (`.shell button`), and a single class would lose to that reset. */
+.go.go,
+.quiet.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  font: 600 16px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--out),
+    filter 0.2s var(--out),
+    background 0.2s var(--out);
+}
+
+.go.go {
+  background: var(--go);
+  color: var(--on-go);
+}
+
+.go:hover {
+  filter: brightness(1.08);
+}
+
+.quiet.quiet {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+}
+
+.go svg,
+.quiet svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quiet.quiet:hover {
+  background: var(--hover);
+}
+
+.go:active,
+.quiet:active {
+  transform: scale(0.96);
+}
+
+.go:disabled,
+.quiet:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.go:focus-visible,
+.quiet:focus-visible {
+  outline: 3px solid var(--p2);
+  outline-offset: 3px;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes sweep {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes turn {
+  from {
+    --kit-sweep: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter > i,
+  .split > i,
+  .marks > i,
+  .ringFill,
+  .levelRing > i,
+  .bars i {
+    animation: none;
+  }
+
+  .go,
+  .quiet {
+    transition: none;
+  }
+}
+
+:global([data-kp-still]) .meter > i,
+:global([data-kp-still]) .split > i,
+:global([data-kp-still]) .marks > i,
+:global([data-kp-still]) .ringFill,
+:global([data-kp-still]) .levelRing > i,
+:global([data-kp-still]) .bars i {
+  animation: none;
+}
