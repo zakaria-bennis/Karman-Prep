@@ -13,6 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank, type LoadOptions } from "@/lib/assembler/bank";
 import { sourceOf } from "@/lib/assembler/variant-family";
+import { primeVariantSources, sourceIdOf } from "@/lib/assembler/variant-source";
 import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { stableHash } from "@/lib/catalog-practice/picker";
@@ -197,13 +198,12 @@ export async function skills72Of(
 ): Promise<Map<string, Skill72>> {
   const out = new Map<string, Skill72>();
   if (!questions.length) return out;
+  // a variant's result counts where its real question is filed (variant-source.ts)
+  await primeVariantSources(questions.map((q) => q.questionId));
   const { data } = await db()
     .from("question_skills72")
     .select("question_id, skill_id")
-    .in(
-      "question_id",
-      questions.map((q) => q.questionId)
-    )
+    .in("question_id", [...new Set(questions.map((q) => sourceIdOf(q.questionId)))])
     .then(
       (r) => r,
       () => ({ data: null })
@@ -215,8 +215,8 @@ export async function skills72Of(
     ])
   );
   for (const q of questions) {
-    const skill =
-      skill72(tags.get(q.questionId) ?? "") ?? bridged72(q.questionId, q.catalogSkillId);
+    const source = sourceIdOf(q.questionId);
+    const skill = skill72(tags.get(source) ?? "") ?? bridged72(source, q.catalogSkillId);
     if (skill) out.set(q.questionId, skill);
   }
   return out;

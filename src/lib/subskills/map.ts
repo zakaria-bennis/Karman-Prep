@@ -9,6 +9,7 @@ import "server-only";
 import map from "@/data/curriculum/sub-skill-map.json";
 import { fallbackSubSkill, getSubSkill } from "./taxonomy";
 import { sourceOf } from "@/lib/assembler/variant-family";
+import { sourceIdOf } from "@/lib/assembler/variant-source";
 
 const PREFIX = map.prefix;
 let byQuestion: Map<string, string> | null = null;
@@ -26,9 +27,10 @@ function index() {
   return byQuestion;
 }
 
-/** The sub-skill of a question in a catalog skill. Never throws. */
+/** The sub-skill of a question in a catalog skill. Never throws. A generated variant's is its real
+ *  question's, once its caller has primed it (variant-source.ts primeVariantSources). */
 export function subSkillOfQuestion(questionId: string, skillId: string): string {
-  const found = index().get(questionId.slice(0, PREFIX));
+  const found = index().get(sourceIdOf(questionId).slice(0, PREFIX));
   if (found && getSubSkill(found)?.skillId === skillId) return found;
   return fallbackSubSkill(skillId);
 }

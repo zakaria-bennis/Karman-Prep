@@ -18,6 +18,8 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/exams/calibration.ts": "difficulty calibration writes",
   "src/lib/supabase/queries/quiz/flags.ts": "the admin's flagged-question list (embedded read)",
   "src/lib/question-bank/private-student-view.ts": "an admin's preview of a held row",
+  "src/lib/assembler/variant-source.ts":
+    "reads only which answered questions are variants and of what, to file their credit; serves nothing",
   "src/lib/question-bank/import-core.ts": "the import writes",
   "src/lib/supabase/queries/quiz/review.ts": "the admin's review queue",
   "src/lib/supabase/queries/quiz/findings.ts": "the admin's inspector",

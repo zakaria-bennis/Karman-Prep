@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { primeVariantSources, sourceIdOf } from "@/lib/assembler/variant-source";
 import { tidyMathText as tidyMath } from "@/lib/quiz/tidy-math";
 import type { Mode, RealSitting, Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
@@ -239,10 +240,11 @@ export async function loadSittings(
 
   // which of the 72 each answered question is tagged with (the bank's real tags); the old
   // sub-skill bridge only for a question with no tag yet
-  const tagOf = await loadSkill72OfQuestions(
-    db,
-    all.flatMap((s) => s.answers.map((a) => a.question_id))
-  );
+  // a variant shows where its real question is filed: its real question's tag, else the bridge from
+  // its real question's sub-skill (variant-source.ts)
+  const answered = all.flatMap((s) => s.answers.map((a) => a.question_id));
+  await primeVariantSources(answered);
+  const tagOf = await loadSkill72OfQuestions(db, [...new Set(answered.map(sourceIdOf))]);
   const out: RealSitting[] = [];
   let sent = 0;
   for (const s of all) {
@@ -254,7 +256,7 @@ export async function loadSittings(
       if (!snap) continue;
       const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? "";
       const skill =
-        tagOf.get(a.question_id) ??
+        tagOf.get(sourceIdOf(a.question_id)) ??
         skillOfSubSkill(subSkillOfQuestion(a.question_id, catalogSkill));
       if (!skill) continue;
       const sample = sampleOf(snap, a.student_answer);

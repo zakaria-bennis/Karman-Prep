@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { primeVariantSources } from "@/lib/assembler/variant-source";
 import { officialSkillsIn } from "@/lib/subskills/taxonomy";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import { levelFromHistory } from "@/lib/levels/rules";
@@ -82,6 +83,12 @@ export async function fetchStudentGlances(
     .limit(5000);
   if (error) throw new Error("Student progress could not be loaded.");
 
+  // a variant counts where its real question is filed (variant-source.ts)
+  await primeVariantSources(
+    ((data ?? []) as SessionRow[]).flatMap((row) =>
+      (row.catalog_practice_responses ?? []).map((r) => r.question_id ?? "")
+    )
+  );
   const answers = new Map<string, Map<string, { right: boolean; at: string }[]>>();
   const lastActive = new Map<string, string>();
   for (const row of (data ?? []) as SessionRow[]) {

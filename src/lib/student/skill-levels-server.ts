@@ -17,6 +17,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { clampLevel } from "@/components/portal/skill-levels";
 import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { primeVariantSources } from "@/lib/assembler/variant-source";
 import { decay, levelFromAnswers, type LevelAnswer, type SkillLevel } from "./levels";
 
 export interface SkillAnswer extends LevelAnswer {
@@ -57,6 +58,8 @@ export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> 
       .limit(5000);
     rows.push(...((data ?? []) as ResponseRow[]));
   }
+  // a variant counts where its real question is filed (variant-source.ts)
+  await primeVariantSources(rows.map((r) => r.question_id ?? ""));
   return rows
     .map((r) => ({
       skillId: bySession.get(r.session_id) ?? "",
@@ -98,6 +101,7 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
     .order("answered_at", { ascending: true })
     .limit(5000);
   if (error || !data) return [];
+  await primeVariantSources((data as unknown as RunAnswerRow[]).map((r) => r.question_id ?? ""));
   return (data as unknown as RunAnswerRow[]).map((r) => ({
     skillId: r.skill_id,
     subSkillId: subSkillOfQuestion(r.question_id ?? "", r.skill_id),

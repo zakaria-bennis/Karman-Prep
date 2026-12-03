@@ -63,6 +63,7 @@ import { timedSections } from "./timed-sections";
 import { finishPlay, nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { pickReviews } from "@/lib/play/server/reviews";
 import { variantGroup } from "./variant-family";
+import { primeVariantSources } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
 import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
@@ -475,7 +476,9 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
     await assertQuestionsLeft(clerkId);
   const correct = gradeAgainst(input.answer, snap);
   const skillId = snap.binding.catalogSkillId;
-  // Levels live per sub-skill; the answer row keeps the catalog skill.
+  // Levels live per sub-skill; the answer row keeps the catalog skill. A variant counts where its
+  // real question is filed (variant-source.ts).
+  await primeVariantSources([input.questionId]);
   const levelKey = subSkillOfQuestion(input.questionId, skillId);
   const levels = await loadStoredLevels(clerkId);
   const before = levels.get(levelKey) ?? NOT_STARTED;
@@ -615,6 +618,7 @@ async function finishRun(run: RunRecord, responses: RunResponse[]): Promise<RunR
   const levels = await loadStoredLevels(run.studentId);
   const changed = new Map<string, LevelState>();
   const bySkill = new Map<string, RunResponse[]>();
+  await primeVariantSources(responses.map((r) => r.questionId));
   const keyOf = (r: RunResponse) => subSkillOfQuestion(r.questionId, r.skillId);
   for (const r of responses) bySkill.set(keyOf(r), [...(bySkill.get(keyOf(r)) ?? []), r]);
   const moves = new Map<string, { from: number; to: number }>();

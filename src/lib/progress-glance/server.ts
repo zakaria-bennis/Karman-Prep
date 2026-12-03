@@ -1,5 +1,6 @@
 import "server-only";
 import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { primeVariantSources } from "@/lib/assembler/variant-source";
 /*
  * Reads practice for the people around a student (parents, school staff). Callers must check
  * the viewer's right to see each student first. Only skill ids, right or wrong, times and
@@ -135,6 +136,8 @@ async function addCatalogPractice(
         .order("id", { ascending: true })
         .range(from, to)
     );
+    // a variant counts where its real question is filed (variant-source.ts)
+    await primeVariantSources(responses.map((r) => r.question_id ?? ""));
     for (const r of responses) {
       const session = byId.get(r.session_id);
       if (!session) continue;
@@ -187,6 +190,8 @@ async function addQuizRuns(
         .order("id", { ascending: true })
         .range(from, to)
     );
+    // a variant counts where its real question is filed (variant-source.ts)
+    await primeVariantSources(responses.map((r) => r.question_id ?? ""));
     for (const r of responses) {
       const run = byId.get(r.run_id);
       if (!run) continue;
