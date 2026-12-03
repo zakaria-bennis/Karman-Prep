@@ -232,8 +232,13 @@ screen (quiz-shell.module.css, `--pane-*`).
   (pane.module.css `.figure`): centred, the same room under it, no frame of its own. A drawn
   figure is at most 36rem wide and min(28rem, 55vh) tall; a table keeps its own width,
   centred, and scrolls sideways inside its frame when too wide (rule 28). In the wide
-  screen's left pane a figure is drawn large (nine tenths of the pane, up to 70vh) and sits
-  in the pane's middle. The Mistake Log draws figures in the same box.
+  screen's left pane a figure is drawn large (nine tenths of the pane, up to 70vh). Every
+  left pane, with a figure or without, sits its content in the pane's middle; a passage
+  longer than the pane starts at the top. The Mistake Log draws figures in the same box.
+  Table numbers line up on the number, units and degrees included ("25°F").
+- **Top bar (iPad and up):** three columns: Exit and the clock, the quiz's name, the tools.
+  The name sits in the middle when there is room and shortens with "…" rather than run into
+  either side.
 
 ### Compact (iPhone)
 

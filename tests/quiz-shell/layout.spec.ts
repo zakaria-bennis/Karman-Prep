@@ -67,6 +67,20 @@ for (const size of SIZES) {
       if (size.layout !== "wide") expect(box.width).toBeLessThanOrEqual(36 * 16 + 1);
     });
 
+    test("the quiz's name never runs into Exit, the clock or the tools", async ({ page }) => {
+      test.skip(size.layout === "compact", "a phone's bar leaves the name out");
+      await open(page, "math");
+      const bar = page.locator('[data-quiz-bar="top"]');
+      const start = (await bar.locator("> div").first().boundingBox())!;
+      const tools = (await bar.getByRole("toolbar", { name: "Tools" }).boundingBox())!;
+      for (const line of await bar.locator("p").all()) {
+        const box = await line.boundingBox();
+        if (!box || box.width === 0) continue;
+        expect(box.x).toBeGreaterThanOrEqual(start.x + start.width - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(tools.x + 1);
+      }
+    });
+
     test("math is one centred column", async ({ page }) => {
       await open(page, "math");
       await expect(page.locator('[data-quiz-pane="passage"]')).toHaveCount(0);

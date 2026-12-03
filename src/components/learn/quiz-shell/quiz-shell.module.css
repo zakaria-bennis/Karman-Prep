@@ -225,20 +225,26 @@
   border-top: 1px solid color-mix(in srgb, var(--quiz-line) 55%, transparent);
   justify-content: space-between;
 }
+/* The quiz's name sits in the middle of the bar, whatever is at its sides, and never runs into
+   them: three columns, Exit and the clock as wide as they need, the tools as wide as they need,
+   and the name in the room left between, shortened with "…" when the room runs out (an upright
+   iPad with five tools, 2026-12-03). On a phone the bar is one row of its own (below). */
+.topBar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+}
 .barStart {
+  grid-column: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   flex: 1;
   min-width: 0;
 }
-/* The quiz's name sits in the middle of the bar, whatever is at its sides. */
 .barTitle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  max-width: min(40%, 34rem);
-  transform: translate(-50%, -50%);
+  grid-column: 2;
+  min-width: 0;
+  max-width: 34rem;
   text-align: center;
   pointer-events: none;
 }
@@ -263,6 +269,7 @@
   flex: 0 0 auto;
 }
 .tools {
+  grid-column: 3;
   display: flex;
   flex: 1;
   justify-content: flex-end;
@@ -1177,7 +1184,8 @@
 }
 /* A figure in the left pane is drawn large, nine tenths of the pane's width, and the pane's
    content sits in its middle rather than at its top; a long passage still starts at the top,
-   as it fills the pane (founder, 2026-11-26). */
+   as it fills the pane (founder, 2026-11-26). A short passage with no figure sits in the middle
+   too, so every left pane places its content the same way (2026-12-03, "consistent"). */
 /* side padding, not width: a table measures its title from this box less its padding */
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] {
   --figure-max-w: none;
@@ -1198,11 +1206,11 @@
   width: 100%;
   height: auto;
 }
-.wide.split [data-quiz-pane="passage"]:has([data-ink-figure]) {
+.wide.split [data-quiz-pane="passage"] {
   display: flex;
   flex-direction: column;
 }
-.wide.split [data-quiz-pane="passage"]:has([data-ink-figure]) > :first-child {
+.wide.split [data-quiz-pane="passage"] > :first-child {
   width: 100%;
   margin-block: auto;
 }
