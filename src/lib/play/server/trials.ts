@@ -27,7 +27,7 @@ import {
 } from "@/lib/student/time-trial";
 import type { PlayScope } from "../types";
 import { scopeKey, scopeName, skillsOf } from "./play-runs";
-import { pool72 } from "./pool72";
+import { pool72, samplePool72 } from "./pool72";
 
 /** Questions in a skill trial and a domain trial (a section trial is a whole module). */
 export const TRIAL_SIZE = { skill: 8, domain: 12 } as const;
@@ -73,27 +73,38 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
   const skills = skillsOf(scope);
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = `trial:${scopeKey(scope)}`;
-  const open = await findOpenRun(clerkId, "time-trial", key);
+  // everything the round needs that does not wait on the plan is read beside the open run
+  // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
+  const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+  const openRead = findOpenRun(clerkId, "time-trial", key);
+  const accessRead = early(loadQuizAccess(clerkId));
+  const heard = early(answeredInRuns(clerkId));
+  const finishedRead = early(latestFinishedRun(clerkId, "time-trial", key));
+  const answersRead = early(loadBaselineAnswers(clerkId).catch(() => []));
+  const skillIds = skills.map((s) => s.id);
+  const perSkill = Math.max(
+    12,
+    Math.ceil((TRIAL_SIZE[scope.kind === "skill" ? "skill" : "domain"] * 3) / skills.length)
+  );
+  const sampled = samplePool72(skillIds, perSkill);
+  const open = await openRead;
   if (open) return buildView(open, await loadResponses(open.id));
-  const access = await loadQuizAccess(clerkId);
+  const access = await accessRead;
   if (access.questionsLeft === 0)
     throw new PlanLimitError("You have used the Free plan's 100 questions.");
   const section = subjectOfScope(scope);
-  const heard = answeredInRuns(clerkId);
   const [finished, history, pool, answers] = await Promise.all([
-    latestFinishedRun(clerkId, "time-trial", key),
+    finishedRead,
     heard,
     pool72(
-      skills.map((s) => s.id),
+      skillIds,
       access.maxDifficulty,
       access.practiceSet,
-      Math.max(
-        12,
-        Math.ceil((TRIAL_SIZE[scope.kind === "skill" ? "skill" : "domain"] * 3) / skills.length)
-      ),
-      { answered: heard }
+      perSkill,
+      { answered: heard },
+      sampled
     ),
-    loadBaselineAnswers(clerkId).catch(() => []),
+    answersRead,
   ]);
   const start: TrialStart = {
     ...nextStanding(finished?.result?.trial ?? null),
