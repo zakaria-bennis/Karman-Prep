@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { markRefusals, type StoredRow } from "../../../scripts/generator/mark-graded";
-import { sourcePoolProblem, type SourceRow } from "../../../scripts/generator/source-pool";
+import {
+  sourcePoolProblem,
+  sourceSkillProblem,
+  type SourceRow,
+} from "../../../scripts/generator/source-pool";
 
 const src = (pool: string | null, origin = "original"): SourceRow => ({ id: "abc", origin, pool });
 
@@ -44,5 +48,16 @@ describe("markRefusals with source pools", () => {
     expect(markRefusals(row, new Map([["abc", src("test")]]))).toEqual([
       "source abc is in pool test",
     ]);
+  });
+});
+
+describe("sourceSkillProblem", () => {
+  it("passes only a source tagged with the row's skill", () => {
+    const tagged: SourceRow = { id: "abc", origin: "original", pool: "practice", skills: ["m-a"] };
+    expect(sourceSkillProblem("m-a", "abc", tagged)).toBeNull();
+    expect(sourceSkillProblem("m-b", "abc", tagged)).toBe("source abc is tagged m-a, not m-b");
+    expect(sourceSkillProblem("m-b", "abc", { ...tagged, skills: [] })).toBe(
+      "source abc is tagged nothing, not m-b"
+    );
   });
 });

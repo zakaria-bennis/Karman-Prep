@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readSources, sourcePoolProblem, type SourceRow } from "./source-pool";
+import { readSources, sourcePoolProblem, sourceSkillProblem, type SourceRow } from "./source-pool";
 
 export type StoredRow = {
   id: string;
@@ -77,6 +77,9 @@ export function markRefusals(r: StoredRow, sources?: Map<string, SourceRow>): st
   if (sources && c.source_id) {
     const p = sourcePoolProblem(c.source_id, sources.get(c.source_id));
     if (p) why.push(p);
+    const skill = (r.generator as { skill72?: string } | null)?.skill72;
+    const k = skill ? sourceSkillProblem(skill, c.source_id, sources.get(c.source_id)) : null;
+    if (k && k !== p) why.push(k);
   }
   const g = c.graders ?? {};
   const sim = g.similarity?.verdict;
