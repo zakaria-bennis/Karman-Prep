@@ -10,9 +10,8 @@ import { auth } from "@clerk/nextjs/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalConfiguration } from "@/lib/billing-portal/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
+import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { stripePortalBodySchema } from "../schemas";
-
-const LIVE = new Set(["active", "trialing", "past_due"]);
 
 export async function POST(req: Request) {
   try {
@@ -37,7 +36,7 @@ export async function POST(req: Request) {
       .order("created_at", { ascending: false })
       .limit(20);
     if (lookupError) throw lookupError;
-    const sub = (rows ?? []).find((r) => LIVE.has(r.status)) ?? rows?.[0] ?? null;
+    const sub = pickSubscription(rows);
 
     if (!sub?.stripe_customer_id) {
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });

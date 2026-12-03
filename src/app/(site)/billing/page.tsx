@@ -23,6 +23,7 @@ import { CONTACT, PRACTICE_PLAN, PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/ma
 import { section } from "@/lib/marketing/site-copy";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
+import { LIVE_SUBSCRIPTION_STATUSES, pickSubscription } from "@/lib/billing/subscription-pick";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 
 export const metadata: Metadata = {
@@ -68,9 +69,9 @@ export default async function BillingPage({
     .select("plan_id, billing_term, status, current_period_end")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const live = sub && ["active", "trialing", "past_due"].includes(sub.status) ? sub : null;
+    .limit(20)
+    .then(({ data }) => ({ data: pickSubscription(data) }));
+  const live = sub && LIVE_SUBSCRIPTION_STATUSES.has(sub.status) ? sub : null;
   const price = live ? findStripePrice(live.plan_id, live.billing_term as BillingTerm) : null;
 
   const s = section(58);

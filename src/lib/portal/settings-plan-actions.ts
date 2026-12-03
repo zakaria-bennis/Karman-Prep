@@ -21,6 +21,7 @@ import type { PlanState } from "./settings-rules";
 import { emptySchema } from "./settings-schemas";
 import { packageReceipts } from "@/lib/checkout/package-receipts";
 import type { UntypedAdmin } from "@/lib/school/db";
+import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { holdsCohort } from "@/lib/checkout/cohort-now";
 
 /** Renewing plans that still hold the student (start-checkout.ts refuses a second one). */
@@ -77,7 +78,7 @@ export async function actionPlanState(
       planId: resolved.planId,
       source: source?.kind ?? null,
       endsAt: source?.endsAt ?? null,
-      status: source?.kind === "subscription" ? (rows[0]?.status ?? null) : null,
+      status: source?.kind === "subscription" ? (pickSubscription(rows)?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),
       hoursOffered: !onCohort,

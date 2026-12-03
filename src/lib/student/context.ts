@@ -35,7 +35,6 @@ export interface StudentContext {
   plan: StudentPlan;
   /** The plan is the testing switch's choice (staff reviewing a plan), not one paid or granted. */
   planFromTester?: boolean;
-  subscription: Record<string, unknown> | null;
   streak: { current: number; longest: number };
   /** Days the student practiced (YYYY-MM-DD, Central time), for Progress. */
   practiceDays: string[];
@@ -148,10 +147,7 @@ export async function studentContextFor(
   const daysRead = practiceDaysFor(db, clerkId);
   // a failed read is handled where it is awaited; until then it must not count as unhandled
   daysRead.catch(() => undefined);
-  const [shared, { data: sub }] = await Promise.all([
-    accountRow(clerkId),
-    db.from("subscriptions").select("*").eq("user_id", clerkId).maybeSingle(),
-  ]);
+  const shared = await accountRow(clerkId);
   // a row the layout made a moment ago (a brand-new account) is not in the shared read yet
   const row =
     shared ??
@@ -182,7 +178,6 @@ export async function studentContextFor(
     testType,
     plan,
     planFromTester: resolved ? isTesterPlan(resolved) : false,
-    subscription: (sub ?? null) as Record<string, unknown> | null,
     streak: streaks(days, dayKey(Date.now())),
     practiceDays: days,
     homeworkOpen,

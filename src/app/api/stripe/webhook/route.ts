@@ -151,9 +151,14 @@ export const POST = withWebhookInstrumentation(
           // late one cannot start it again (the guard above), and tell Sentry, by Stripe id only.
           const ended = subscriptionRow({ ...sub, status: "canceled" });
           if (ended) {
+            // dated when Stripe started it, so it never reads as the newest plan
+            const createdAt = new Date(sub.created * 1000).toISOString();
             const { error: endError } = await supabase
               .from("subscriptions")
-              .upsert(ended.row, { onConflict: "stripe_subscription_id" });
+              .upsert(
+                { ...ended.row, created_at: createdAt },
+                { onConflict: "stripe_subscription_id" }
+              );
             if (endError) throw endError;
           }
           const note = `[webhook] subscription ${sub.id} ended with no saved row`;
