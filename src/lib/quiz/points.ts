@@ -9,13 +9,26 @@ export function pointsFor(correct: boolean, difficulty: number): AwardPoints {
   return difficulty >= HARD_FROM ? 15 : 10;
 }
 
-/** Records an award once per key. Returns the points awarded now, or 0 if the key already existed. */
+/** Records an award once per key. Returns the points awarded now, or 0 if the key already existed.
+ *  `oldKey`: the same award's key before day keys named the student (coins/award-keys.ts); held by
+ *  this student, it counts as awarded. */
 export async function awardPoints(
   key: string,
   clerkId: string,
   points: 10 | 15,
-  skillId: string | null
+  skillId: string | null,
+  oldKey?: string
 ): Promise<AwardPoints> {
+  if (oldKey) {
+    const { data: held, error: heldError } = await createAdminClient()
+      .from("student_point_awards")
+      .select("award_key")
+      .eq("award_key", oldKey)
+      .eq("student_id", clerkId)
+      .maybeSingle();
+    if (heldError) throw heldError;
+    if (held) return 0;
+  }
   const { data, error } = await createAdminClient()
     .from("student_point_awards")
     .upsert(
@@ -30,6 +43,7 @@ export async function awardPoints(
 /** Awards points for a graded answer; never throws into grading (points are a reward, not a record). */
 export async function awardForAnswer(input: {
   key: string;
+  oldKey?: string;
   clerkId: string | null;
   correct: boolean;
   difficulty: number;
@@ -38,7 +52,7 @@ export async function awardForAnswer(input: {
   const points = pointsFor(input.correct, input.difficulty);
   if (!points || !input.clerkId) return 0;
   try {
-    return await awardPoints(input.key, input.clerkId, points, input.skillId);
+    return await awardPoints(input.key, input.clerkId, points, input.skillId, input.oldKey);
   } catch {
     return 0;
   }

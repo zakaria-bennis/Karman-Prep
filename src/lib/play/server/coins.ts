@@ -13,15 +13,28 @@ import { challengeDaysOf, multiplierOn, type ChallengeDay } from "@/lib/coins/mu
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-/** Banks an activity's coins once (the key is unique). True when they were banked now. */
+/** Banks an activity's coins once (the key is unique). True when they were banked now. `oldKey`:
+ *  the same award's key before day keys named the student (coins/award-keys.ts); held by this
+ *  student, it counts as banked. */
 export async function bankCoins(
   clerkId: string,
   key: string,
   source: CoinActivity,
-  earned: Earned
+  earned: Earned,
+  oldKey?: string
 ): Promise<boolean> {
   if (earned.total <= 0) return false;
   try {
+    if (oldKey) {
+      const { data: held, error: heldError } = await db()
+        .from("student_coin_awards")
+        .select("award_key")
+        .eq("award_key", oldKey)
+        .eq("student_id", clerkId)
+        .maybeSingle();
+      if (heldError) throw heldError;
+      if (held) return false;
+    }
     const { data, error } = await db()
       .from("student_coin_awards")
       .upsert(

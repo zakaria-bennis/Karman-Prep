@@ -8,6 +8,7 @@ import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } 
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { rankDailySkills, selectDailyQuestionId, utcDayKey, type DailySubject } from "./selection";
 import { keepFor } from "./keep";
+import { dailyPointKey } from "@/lib/coins/award-keys";
 import { readShared, writeShared } from "@/lib/cache/shared";
 
 export interface DailyQuestion {
@@ -194,6 +195,7 @@ export async function reviewDailyAnswer(
     clerkId: string;
     award(input: {
       key: string;
+      oldKey: string;
       clerkId: string;
       correct: boolean;
       difficulty: number;
@@ -219,7 +221,7 @@ export async function reviewDailyAnswer(
   const isCorrect = evaluateQuizAnswer(answer, question);
   const points = reward
     ? await reward.award({
-        key: `daily:${day}:${subject}`,
+        ...dailyPointKey(reward.clerkId, day, subject),
         clerkId: reward.clerkId,
         correct: isCorrect,
         difficulty: question.difficulty_level,

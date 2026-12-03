@@ -24,6 +24,7 @@ import {
 import type { Crowd } from "@/lib/daily-challenge/crowd";
 import { coinsFor } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
+import { challengeCoinKey, strategyCoinKey } from "@/lib/coins/award-keys";
 import { isSkill72Id, skill72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -371,7 +372,8 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
       levelsUp: 0,
       multiplier: after,
     });
-    await bankCoins(id, `challenge:${parsed.day}`, "challenge", earned);
+    // each subject is answered once a day (above), so the challenge finishes once: no old-key check
+    await bankCoins(id, challengeCoinKey(id, parsed.day).key, "challenge", earned);
     const run = streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), parsed.day);
     const done: ChallengeDone = {
       multiplier: { before, after },
@@ -413,7 +415,8 @@ export async function actionFinishStrategy(input: {
       multiplier,
     });
     const day = new Date().toISOString().slice(0, 10);
-    const banked = await bankCoins(id, `strategy:${parsed.skillId}:${day}`, "strategy", earned);
+    const { key, oldKey } = strategyCoinKey(id, parsed.skillId, day);
+    const banked = await bankCoins(id, key, "strategy", earned, oldKey);
     return {
       coins: banked ? earned.total : 0,
       lines: banked ? earned.lines : [],

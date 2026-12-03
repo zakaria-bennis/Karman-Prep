@@ -96,7 +96,8 @@ describe("daily challenge from the live catalog pools", () => {
       award,
     });
     expect(award).toHaveBeenCalledWith({
-      key: `daily:${slot.value.day}:math`,
+      key: `daily:${slot.value.day}:math:user_s`,
+      oldKey: `daily:${slot.value.day}:math`,
       clerkId: "user_s",
       correct: true,
       difficulty: 6,
