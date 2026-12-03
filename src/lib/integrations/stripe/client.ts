@@ -268,11 +268,15 @@ export async function createPlanPaySession({
   spec,
   userId,
   buyerId,
+  receiptEmail,
   returnUrl,
   tap = false,
 }: {
   customerId: string;
   spec: StripePriceSpec;
+  /** Who gets Stripe's receipt for a package (the buyer). Stripe sends it in live mode whatever the
+   *  Dashboard's receipt setting, as the cohort seat's does. */
+  receiptEmail?: string;
   /** The student who gets the plan or the hours. */
   userId: string;
   /** A parent paying for that student (packages only); the payment page is theirs to pay. */
@@ -310,6 +314,7 @@ export async function createPlanPaySession({
     mode: "payment",
     payment_method_options: { card: { setup_future_usage: "on_session" } },
     payment_intent_data: {
+      ...(receiptEmail ? { receipt_email: receiptEmail } : {}),
       metadata: { userId, planId: spec.planId, ...(buyerId ? { buyerId } : {}) },
     },
   });

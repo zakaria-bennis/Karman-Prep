@@ -216,6 +216,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       spec,
       userId: student,
       ...(student !== userId ? { buyerId: userId } : {}),
+      receiptEmail: email,
       returnUrl: planPayReturnUrl(appUrl),
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));

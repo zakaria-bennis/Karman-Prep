@@ -4,6 +4,9 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: "synthetic
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { subscriptions: { update: m.stripeUpdate } },
 }));
+vi.mock("@/lib/billing-portal/stripe", () => ({
+  portalConfiguration: async () => "bpc_fixture",
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => ({
