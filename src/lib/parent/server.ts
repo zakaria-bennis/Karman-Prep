@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { getPlan, type PlanId } from "@/lib/plans";
+import { pickStripeCustomer } from "@/lib/billing/subscription-pick";
 import {
   buildProgressGlance,
   predictedScore,
@@ -177,7 +178,7 @@ async function childPlan(supabase: Admin, child: Child): Promise<ChildPlan> {
       source?.kind === "subscription"
         ? (rows.find((r) => r.stripe_subscription_id === source.id)?.status ?? null)
         : null,
-    customerId: rows.find((r) => r.stripe_customer_id)?.stripe_customer_id ?? null,
+    customerId: pickStripeCustomer(rows),
   };
 }
 

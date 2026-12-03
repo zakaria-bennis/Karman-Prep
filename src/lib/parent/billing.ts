@@ -13,7 +13,7 @@ import "server-only";
  */
 import { isPayer, isPlaceholderCustomer, mayCreateTestCustomer } from "@/lib/billing-portal/stripe";
 import type { UntypedAdmin } from "@/lib/school/db";
-import { pickSubscription } from "@/lib/billing/subscription-pick";
+import { pickStripeCustomer, pickSubscription } from "@/lib/billing/subscription-pick";
 import { paidBy } from "./seats";
 
 export interface BillingSource {
@@ -46,10 +46,7 @@ export async function billingSource(
   const rows = (subs ?? []) as SubRow[];
   const picked = pickSubscription(rows);
   const status = picked?.status ?? null;
-  const customerId =
-    picked?.stripe_customer_id ??
-    rows.find((r) => r.stripe_customer_id)?.stripe_customer_id ??
-    null;
+  const customerId = pickStripeCustomer(rows);
   if (customerId) {
     if (isPlaceholderCustomer(customerId))
       return { status, customerId, placeholder: true, payer: mayCreateTestCustomer() };

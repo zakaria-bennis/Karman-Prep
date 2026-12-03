@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => fakeDb(t.tables as Tables, () => new Date()).db,
 }));
 
-import { pickSubscription } from "./subscription-pick";
+import { pickStripeCustomer, pickSubscription } from "./subscription-pick";
 import { childHasDailyReport } from "@/lib/parent/daily-report";
 import { planBilling, tutorStripeCustomerId } from "@/lib/tutor-affiliate/plan-bridge";
 
@@ -44,6 +44,23 @@ describe("pickSubscription (rows newest first)", () => {
     expect(pickSubscription([row("canceled", 3), row("unpaid", 2)])?.status).toBe("canceled");
     expect(pickSubscription([])).toBeNull();
     expect(pickSubscription(null)).toBeNull();
+  });
+});
+
+const cust = (status: string, day: number, customer: string | null) => ({
+  ...row(status, day),
+  stripe_customer_id: customer,
+});
+
+describe("pickStripeCustomer (parent dashboard and parent billing)", () => {
+  it("a newer canceled plan under another payer: the live plan's customer", () => {
+    const rows = [cust("canceled", 20, "cus_other_payer"), cust("active", 10, "cus_live")];
+    expect(pickStripeCustomer(rows)).toBe("cus_live");
+  });
+  it("the picked row has no customer: the newest row that has one; none at all: null", () => {
+    const rows = [cust("active", 20, null), cust("canceled", 10, "cus_1")];
+    expect(pickStripeCustomer(rows)).toBe("cus_1");
+    expect(pickStripeCustomer([cust("active", 1, null)])).toBeNull();
   });
 });
 

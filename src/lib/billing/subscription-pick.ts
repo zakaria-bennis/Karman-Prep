@@ -16,3 +16,14 @@ export function pickSubscription<T extends { status: string | null }>(
   const list = rows ?? [];
   return list.find((r) => LIVE_SUBSCRIPTION_STATUSES.has(r.status ?? "")) ?? list[0] ?? null;
 }
+
+/** The Stripe customer behind those rows: the picked row's, else the newest row that has one. */
+export function pickStripeCustomer(
+  rows: readonly { status: string | null; stripe_customer_id: string | null }[] | null | undefined
+): string | null {
+  return (
+    pickSubscription(rows)?.stripe_customer_id ??
+    (rows ?? []).find((r) => r.stripe_customer_id)?.stripe_customer_id ??
+    null
+  );
+}
