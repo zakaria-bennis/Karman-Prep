@@ -148,6 +148,13 @@ if (cmd === "sim-prep") {
   // SIMILARITY
   const simV = readOuts(g, "sim");
   const chV = readOuts(g, "ch");
+  // figure items (orchestrator, 2026-12-02): the FIGURE grader's verdict (fig-*-out) and the render
+  // check (render-*-out: {slot, verdict, png_sha}, the engine's PNG of the final figure_spec)
+  const figV = readOuts(g, "fig");
+  const renV = readOuts(g, "render");
+  // sources are looked up among every fetched real of the skill (reals-v2 holds the figure reals
+  // that real-clean leaves out)
+  const srcPool = [...reals, ...rd(join(dir, "reals-v2.jsonl"))];
   // IDENTIFIABILITY: every round dir with written.jsonl + judge.json, and every student-eye dir
   const judged = new Map();
   const roundDirs = [];
@@ -270,10 +277,25 @@ if (cmd === "sim-prep") {
     if (similarity.verdict === "number-variant" && !pureMath)
       stopped.push("similarity (number variant: strict rule for this skill)");
     if (choices && choices.verdict === "stopped") stopped.push("choices");
+    const hasFig = q.figure_spec != null;
+    const fv = figV.get(q.slot);
+    const rv = renV.get(q.slot);
+    const figure = hasFig
+      ? fv
+        ? { verdict: fv.verdict, why: fv.why }
+        : { verdict: "ungraded" }
+      : null;
+    const render = hasFig
+      ? rv
+        ? { verdict: rv.verdict, png_sha: rv.png_sha }
+        : { verdict: "ungraded" }
+      : null;
+    if (figure && figure.verdict === "stopped") stopped.push("figure");
+    if (render && render.verdict === "stopped") stopped.push("render");
     // practice-pool sources only (orchestrator, 2026-12-03): a variant of an exam (test) or tryout
     // real would show a student that exam question's wording in practice
     if (q.source) {
-      const src = reals.find((r) => r.id === q.source);
+      const src = srcPool.find((r) => r.id === q.source);
       if (!src) stopped.push("source not found among the skill's reals");
       else if (src.pool === undefined) throw new Error("report: reals need pool (fetch-skill.mjs)");
       else if (src.origin !== "original" || src.pool !== "practice")
@@ -293,7 +315,9 @@ if (cmd === "sim-prep") {
       identifiability.verdict === "pass" &&
       similarity.verdict !== "ungraded" &&
       difficulty.verdict === "pass" &&
-      (!choices || choices.verdict === "pass");
+      (!choices || choices.verdict === "pass") &&
+      (!figure || figure.verdict === "pass") &&
+      (!render || (render.verdict === "pass" && !!render.png_sha));
     out.push({
       slot: q.slot,
       file: q._file,
@@ -303,6 +327,8 @@ if (cmd === "sim-prep") {
       identifiability,
       difficulty,
       choices,
+      figure,
+      render,
       // the player keeps a variant out of any set holding its source or a sibling variant; setting
       // skills' "variant" rows carry it too (orchestrator, 2026-12-02); only "new" rows go without
       variant_family:
