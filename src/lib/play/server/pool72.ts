@@ -11,7 +11,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadAdmittedBank } from "@/lib/assembler/bank";
+import { loadAdmittedBank, type LoadOptions } from "@/lib/assembler/bank";
 import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { stableHash } from "@/lib/catalog-practice/picker";
@@ -123,7 +123,9 @@ export async function pool72(
   maxDifficulty: number,
   /** From the student's plan: core plans read only the Practice plan's fixed set. */
   practiceSet = false,
-  perSkill = POOL72_PER_SKILL
+  perSkill = POOL72_PER_SKILL,
+  /** How variants are kept apart (bank.ts LoadOptions): the student's answers, when known. */
+  options: LoadOptions = {}
 ): Promise<Pool72> {
   const skills = skillIds.map((id) => skill72(id)).filter((s): s is Skill72 => !!s);
   if (!skills.length) return { items: [], snapshots: new Map() };
@@ -137,7 +139,13 @@ export async function pool72(
     const only = new Map<string, string[]>();
     for (const [questionId, catalog] of filed)
       only.set(catalog, [...(only.get(catalog) ?? []), questionId]);
-    const bank = await loadAdmittedBank([...only.keys()], maxDifficulty, practiceSet, only);
+    const bank = await loadAdmittedBank(
+      [...only.keys()],
+      maxDifficulty,
+      practiceSet,
+      only,
+      options
+    );
     const items: Item72[] = [];
     for (const item of bank.items) {
       const skill = byId.get(tags.get(item.id) ?? "");
@@ -147,7 +155,7 @@ export async function pool72(
   }
   // no tags yet: the bridge, from whole catalog skills
   const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.name] ?? []).map(catalogOf)));
-  const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet);
+  const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet, undefined, options);
   const items: Item72[] = [];
   for (const item of bank.items) {
     const skill = bridged72(item.id, item.skillId, skills);

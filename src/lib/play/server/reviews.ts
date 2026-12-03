@@ -84,7 +84,9 @@ export async function pickReviews(
   const due = dueSkills(await loadReviews(clerkId), today, opts.max ?? REVIEWS_MAX);
   if (!due.length) return [];
   // one fresh question a due skill: a dozen of each to choose from
-  const pool = (await pool72(due, opts.maxDifficulty, opts.practiceSet, 12).catch(() => null)) ?? {
+  const pool = (await pool72(due, opts.maxDifficulty, opts.practiceSet, 12, {
+    answered: opts.answered,
+  }).catch(() => null)) ?? {
     items: [],
     snapshots: new Map(),
   };

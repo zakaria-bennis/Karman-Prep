@@ -54,22 +54,63 @@ const READ =
 /** The gate on one read: servableOnly(...) around it, or .eq(SERVABLE, true) on its chain. */
 const GATED = /servableOnly\(|\.eq\(\s*SERVABLE\s*,\s*true\s*\)/;
 
-/** Each read of quiz_questions in a file, with the statement it sits in (from the end of the
- *  statement before it to the end of its own), so a gated read never vouches for an ungated one. */
+const OPEN = "([{";
+const CLOSE = ")]}";
+
+/** The piece of code a read sits in: from the comma, semicolon or open bracket before it (at its
+ *  own depth) to the one after it. So two reads side by side in one array or call (a Promise.all)
+ *  are judged apart, and a gated read never vouches for its neighbour. */
+function segmentAt(flat: string, at: number): { start: number; end: number } {
+  let depth = 0;
+  let start = at;
+  for (; start > 0; start--) {
+    const ch = flat[start - 1];
+    if (CLOSE.includes(ch)) depth++;
+    else if (OPEN.includes(ch)) {
+      if (depth === 0) break;
+      depth--;
+    } else if ((ch === "," || ch === ";") && depth === 0) break;
+  }
+  depth = 0;
+  let end = at;
+  for (; end < flat.length; end++) {
+    const ch = flat[end];
+    if (OPEN.includes(ch)) depth++;
+    else if (CLOSE.includes(ch)) {
+      if (depth === 0) break;
+      depth--;
+    } else if ((ch === "," || ch === ";") && depth === 0) break;
+  }
+  return { start, end };
+}
+
+/** The rest of the block a piece of code sits in: up to the brace that closes it. */
+function restOfBlock(flat: string, from: number): string {
+  let depth = 0;
+  for (let i = from; i < flat.length; i++) {
+    if (flat[i] === "{") depth++;
+    else if (flat[i] === "}") {
+      if (depth === 0) return flat.slice(from, i);
+      depth--;
+    }
+  }
+  return flat.slice(from);
+}
+
+/** Each read of quiz_questions in a file, judged on its own: the gate wraps it (servableOnly(...)
+ *  right around it), sits on its own chain (.eq(SERVABLE, true)), or the variable it is kept in goes
+ *  through servableOnly later in the same block. Returned with "gated" marked, for the checks below. */
 function readsIn(text: string): string[] {
   const flat = text.replace(/\s+/g, " ");
   const all = new RegExp(READ.source, "g");
   return [...flat.matchAll(all)].map((hit) => {
-    const at = hit.index ?? 0;
-    const start =
-      Math.max(flat.lastIndexOf(";", at), flat.lastIndexOf("{", at), flat.lastIndexOf("}", at)) + 1;
-    const end = flat.indexOf(";", at);
-    const statement = flat.slice(start, end < 0 ? flat.length : end + 1);
-    // a read built into a variable is gated where that variable goes through servableOnly
-    const name = statement.match(/^\s*(?:const|let)\s+(\w+)\s*=/)?.[1];
-    const later = end < 0 ? "" : flat.slice(end);
-    const passed = !!name && new RegExp(`servableOnly\\(\\s*${name}\\b`).test(later);
-    return passed ? `${statement} /* gated: servableOnly(${name}) */ servableOnly(` : statement;
+    const { start, end } = segmentAt(flat, hit.index ?? 0);
+    const piece = flat.slice(start, end);
+    const wrapped = /servableOnly\(\s*$/.test(flat.slice(Math.max(0, start - 40), start));
+    const name = piece.match(/^\s*(?:const|let)\s+(\w+)\s*=/)?.[1];
+    const passed =
+      !!name && new RegExp(`servableOnly\\(\\s*${name}\\b`).test(restOfBlock(flat, end));
+    return wrapped || passed ? `${piece} /* gated */ servableOnly(` : piece;
   });
 }
 const ungated = (text: string, rel = "") =>
@@ -118,6 +159,15 @@ describe("every student read of quiz_questions goes through the gate", () => {
     expect(readsIn(text)).toHaveLength(3);
     expect(ungated(text)).toHaveLength(1);
     expect(ungated(text)[0]).toContain('in("id", ids)');
+    // two reads side by side in one Promise.all: the gated one does not vouch for the other
+    const both =
+      'const [a, b] = await Promise.all([servableOnly(db.from("quiz_questions").select("id")), db.from("quiz_questions").select("id").in("id", ids)]);';
+    expect(readsIn(both)).toHaveLength(2);
+    expect(ungated(both)).toHaveLength(1);
+    // a variable gated in another function does not count
+    const elsewhere =
+      'function a() { const q = db.from("quiz_questions").select("id"); return q; } function b(q) { return servableOnly(q); }';
+    expect(ungated(elsewhere)).toHaveLength(1);
     // a read kept in a variable counts as gated only where that variable passes the gate
     const held =
       'const q = db.from("quiz_questions").select("id"); const { data } = await servableOnly(q);';

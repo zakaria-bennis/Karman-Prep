@@ -124,9 +124,10 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
   const access = await loadQuizAccess(clerkId);
   if (access.questionsLeft === 0)
     throw new PlanLimitError("You have used the Free plan's 100 questions.");
+  const heard = answeredInRuns(clerkId);
   const [finished, history, bank, answers] = await Promise.all([
     latestFinishedRun(clerkId, "time-trial", section),
-    answeredInRuns(clerkId),
+    heard,
     // a sample of each skill, not the whole section (founder, 2026-11-23: "getting your questions
     // ready" took far too long); the module still draws a full, fresh 27 or 22 from it
     pool72(
@@ -135,7 +136,8 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
       ).map((s) => s.id),
       access.maxDifficulty,
       access.practiceSet,
-      TRIAL_SAMPLE_PER_SKILL
+      TRIAL_SAMPLE_PER_SKILL,
+      { answered: heard }
     ),
     loadBaselineAnswers(clerkId),
   ]);

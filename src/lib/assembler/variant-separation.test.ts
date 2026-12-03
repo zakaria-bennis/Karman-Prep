@@ -124,18 +124,63 @@ beforeEach(() => {
 });
 
 describe("a real question and three variants of it", () => {
-  it("are never two in one set, in every mode, over many loads; each member still gets served", async () => {
-    const served = new Set<string>();
+  it("are never two in one set, in every mode, over many loads, whatever the student has answered", async () => {
+    const histories = [undefined, new Set([REAL]), new Set([REAL, id(2)]), new Set(FAMILY)];
     for (let i = 0; i < 120; i++) {
-      const bank = await load();
+      const bank = await loadAdmittedBank([MATH.id, READING.id], 7, false, undefined, {
+        answered: histories[i % histories.length],
+      });
       expect(ofFamily(bank.items.map((x) => x.id))).toBe(1);
       expect(ofFamily([...bank.snapshots.keys()])).toBe(1);
       for (const [mode, ids] of Object.entries(everySet(bank, `s${i}`)))
         expect(ofFamily(ids), mode).toBeLessThanOrEqual(1);
-      served.add(bank.items.find((x) => FAMILY.includes(x.id))!.id);
     }
-    // the guard picks among them at random: the variants are used, and so is the real one
-    expect([...served].sort()).toEqual([...FAMILY].sort());
+  });
+
+  it("372 M2: keeps the real question when the load does not know the student", async () => {
+    for (let i = 0; i < 30; i++)
+      expect((await load()).items.filter((x) => FAMILY.includes(x.id)).map((x) => x.id)).toEqual([
+        REAL,
+      ]);
+  });
+
+  it("372 M2: keeps one the student has not answered, the real one first", async () => {
+    const kept = async (answered: Set<string>) =>
+      (await loadAdmittedBank([MATH.id], 7, false, undefined, { answered })).items.filter((x) =>
+        FAMILY.includes(x.id)
+      )[0].id;
+    // the real one not yet answered: the real one, even when a variant was done
+    for (let i = 0; i < 20; i++) expect(await kept(new Set([id(2)]))).toBe(REAL);
+    // the real one done: a fresh variant, any of the three over many loads
+    const fresh = new Set<string>();
+    for (let i = 0; i < 120; i++) fresh.add(await kept(new Set([REAL])));
+    expect([...fresh].sort()).toEqual([id(2), id(3), id(4)]);
+    // the real one and one variant done: only the other two
+    for (let i = 0; i < 40; i++)
+      expect([id(3), id(4)]).toContain(await kept(new Set([REAL, id(2)])));
+    // every one done: back to the real one
+    for (let i = 0; i < 20; i++) expect(await kept(new Set(FAMILY))).toBe(REAL);
+    // the answers may arrive as a promise, read alongside the load
+    const bank = await loadAdmittedBank([MATH.id], 7, false, undefined, {
+      answered: Promise.resolve(new Set([REAL, id(2), id(3)])),
+    });
+    expect(bank.items.filter((x) => FAMILY.includes(x.id)).map((x) => x.id)).toEqual([id(4)]);
+  });
+
+  it("372 HIGH 1: a load that looks up owned questions keeps every one", async () => {
+    const bank = await loadAdmittedBank([MATH.id], 7, false, undefined, { separate: false });
+    expect(ofFamily(bank.items.map((x) => x.id))).toBe(4);
+  });
+
+  it("372 M4: a row stored before variant_family falls back to checks.source_id, unless graded new", () => {
+    const fam = (checks: Record<string, unknown>) =>
+      questionFamily({ ...row(9), generator: { checks } } as unknown as QuizQuestionWithChoices);
+    expect(fam({ source_id: REAL })).toBe(`vf:${REAL}`);
+    expect(fam({ source_id: REAL, variant_family: `vf:${REAL}` })).toBe(`vf:${REAL}`);
+    // the loader wrote null: graded new, a question of its own
+    expect(fam({ source_id: REAL, variant_family: null })).toMatch(/^text:/);
+    expect(fam({ source_id: REAL, graders: { similarity: { verdict: "new" } } })).toMatch(/^text:/);
+    expect(fam({})).toMatch(/^text:/);
   });
 
   it("siblings share a family, and a variant's group is its real question's", () => {
@@ -187,6 +232,7 @@ describe("with no generated rows", () => {
 
   it("the helper returns every item, in order, for any draw", () => {
     const items = Array.from({ length: 30 }, (_, i) => ({ id: id(i), family: `text:${i % 7}` }));
-    for (const r of [0, 0.5, 0.999]) expect(oneOfEachVariantFamily(items, () => r)).toEqual(items);
+    for (const r of [0, 0.5, 0.999])
+      expect(oneOfEachVariantFamily(items, { random: () => r })).toEqual(items);
   });
 });
