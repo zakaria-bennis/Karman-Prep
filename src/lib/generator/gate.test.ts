@@ -26,6 +26,15 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/supabase/queries/quiz/charts.ts": "the admin's chart review",
   "src/lib/supabase/queries/quiz/geometry.ts": "the admin's geometry review",
 };
+/** Single reads, in files that also serve students, that never serve one: the file, a piece of the
+ *  read's own statement, and why. */
+const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
+  {
+    file: "src/lib/supabase/queries/quiz/questions.ts",
+    read: '.eq("source_pdf", input.source_pdf)',
+    why: "insertQuestion's duplicate check before a write, called only from the admin's actions",
+  },
+];
 /** Whole folders that only admins and developers reach. */
 const ADMIN_FOLDERS = ["src/app/admin/", "src/lib/admin/", "src/app/dev/", "src/app/api/admin/"];
 
@@ -41,6 +50,33 @@ function files(dir: string): string[] {
  *  (`quiz_questions!inner(...)`, `alias:quiz_questions(...)`). */
 const READ =
   /\.from\(\s*["']quiz_questions["']\s*\)\s*\.select\(|\.select\(\s*["'`][^"'`]*\bquiz_questions(!\w+)?\s*\(/;
+
+/** The gate on one read: servableOnly(...) around it, or .eq(SERVABLE, true) on its chain. */
+const GATED = /servableOnly\(|\.eq\(\s*SERVABLE\s*,\s*true\s*\)/;
+
+/** Each read of quiz_questions in a file, with the statement it sits in (from the end of the
+ *  statement before it to the end of its own), so a gated read never vouches for an ungated one. */
+function readsIn(text: string): string[] {
+  const flat = text.replace(/\s+/g, " ");
+  const all = new RegExp(READ.source, "g");
+  return [...flat.matchAll(all)].map((hit) => {
+    const at = hit.index ?? 0;
+    const start =
+      Math.max(flat.lastIndexOf(";", at), flat.lastIndexOf("{", at), flat.lastIndexOf("}", at)) + 1;
+    const end = flat.indexOf(";", at);
+    const statement = flat.slice(start, end < 0 ? flat.length : end + 1);
+    // a read built into a variable is gated where that variable goes through servableOnly
+    const name = statement.match(/^\s*(?:const|let)\s+(\w+)\s*=/)?.[1];
+    const later = end < 0 ? "" : flat.slice(end);
+    const passed = !!name && new RegExp(`servableOnly\\(\\s*${name}\\b`).test(later);
+    return passed ? `${statement} /* gated: servableOnly(${name}) */ servableOnly(` : statement;
+  });
+}
+const ungated = (text: string, rel = "") =>
+  readsIn(text).filter(
+    (read) =>
+      !GATED.test(read) && !NOT_STUDENT_READS.some((x) => x.file === rel && read.includes(x.read))
+  );
 
 describe("every student read of quiz_questions goes through the gate", () => {
   const readers = files(SRC)
@@ -60,7 +96,7 @@ describe("every student read of quiz_questions goes through the gate", () => {
   ])("%s is gated", (rel) => {
     const f = readers.find((r) => r.rel === rel);
     expect(f, `${rel} no longer reads quiz_questions: update this list`).toBeTruthy();
-    expect(f!.text).toMatch(/servableOnly\(|\.eq\(SERVABLE, true\)/);
+    expect(ungated(f!.text, rel), `${rel}: every read, not just one`).toEqual([]);
   });
 
   it("no other read outside the admin's pages skips the gate", () => {
@@ -68,9 +104,33 @@ describe("every student read of quiz_questions goes through the gate", () => {
       (f) =>
         !ADMIN_FOLDERS.some((d) => f.rel.startsWith(d)) &&
         !(f.rel in NOT_STUDENT_PATHS) &&
-        !/servableOnly\(|\.eq\(SERVABLE, true\)/.test(f.text)
+        ungated(f.text, f.rel).length > 0
     );
-    expect(open.map((f) => f.rel)).toEqual([]);
+    expect(open.map((f) => ({ file: f.rel, reads: ungated(f.text, f.rel) }))).toEqual([]);
+  });
+
+  it("judges each read on its own: a gated read does not vouch for an ungated one in its file", () => {
+    const text = [
+      'const a = await servableOnly(db.from("quiz_questions").select("id")).limit(1);',
+      'const b = await db.from("quiz_questions").select("id").eq(SERVABLE, true);',
+      'const c = await db.from("quiz_questions").select("id").in("id", ids);',
+    ].join("\n");
+    expect(readsIn(text)).toHaveLength(3);
+    expect(ungated(text)).toHaveLength(1);
+    expect(ungated(text)[0]).toContain('in("id", ids)');
+    // a read kept in a variable counts as gated only where that variable passes the gate
+    const held =
+      'const q = db.from("quiz_questions").select("id"); const { data } = await servableOnly(q);';
+    expect(ungated(held)).toEqual([]);
+    const leaked = 'const q = db.from("quiz_questions").select("id"); const { data } = await q;';
+    expect(ungated(leaked)).toHaveLength(1);
+  });
+
+  it("lists no single read that has gone", () => {
+    for (const x of NOT_STUDENT_READS)
+      expect(readFileSync(join(ROOT, x.file), "utf8").replace(/\s+/g, " "), x.file).toContain(
+        x.read
+      );
   });
 
   it("lists no file that has stopped reading questions", () => {

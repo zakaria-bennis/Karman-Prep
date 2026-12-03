@@ -27,6 +27,7 @@ import {
   catalogSkill,
   loadAdmittedBank,
   loadAdmittedSample,
+  separateVariants,
   questionFamily,
   skillsInDomain,
   skillsInSection,
@@ -60,6 +61,7 @@ import {
 import type { RunForm, RunRecord, RunResponse, RunSectionForm, RunView } from "./run-types";
 import { finishPlay, nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { pickReviews } from "@/lib/play/server/reviews";
+import { variantGroup } from "./variant-family";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
 import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
@@ -122,10 +124,11 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
       access.practiceSet,
       20
     );
-    bank = {
+    // two loads: one member of a variant family across both (variant-family.ts)
+    bank = separateVariants({
       items: [...bank.items, ...more.items],
       snapshots: new Map([...bank.snapshots, ...more.snapshots]),
-    };
+    });
   }
   const candidates = new Map<
     string,
@@ -159,11 +162,18 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
   if (!picks.length) throw new Error("No distinct approved questions are available");
   // up to five of the ten are spaced reviews of skills that are due (src/lib/play/reviews.ts)
   const sectionOfPick = new Map(bank.items.map((item) => [item.id, item.section as string]));
+  const familyOfPick = new Map(bank.items.map((item) => [item.id, item.family]));
   const reviews = await pickReviews(clerkId, day, {
     maxDifficulty: access.maxDifficulty,
     practiceSet: access.practiceSet,
     answered: history,
     taken: new Set(picks.map((p) => p.questionId)),
+    // a review is never in the variant family of one of the ten (variant-family.ts)
+    takenGroups: new Set(
+      picks.map((p) =>
+        variantGroup({ id: p.questionId, family: familyOfPick.get(p.questionId) ?? "" })
+      )
+    ),
     max: Math.min(REVIEWS_MAX, picks.length),
   }).catch(() => []);
   const ten = withReviews(

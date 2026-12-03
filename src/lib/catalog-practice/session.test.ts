@@ -136,6 +136,18 @@ function harness(
 
 const startInput = { skillId: catalogSkillId };
 
+/** An invented generated variant of fixture(0): new numbers, same wording (variant-family.ts). */
+function variantFixture(index: number) {
+  const base = fixture(index);
+  const question = {
+    ...base.question,
+    origin: "generated",
+    generator: { checks: { source_id: questionId(0), variant_family: `vf:${questionId(0)}` } },
+  } as unknown as QuizQuestionWithChoices;
+  base.evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
+  return { question, evidence: base.evidence };
+}
+
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -170,6 +182,31 @@ describe("canonical practice session", () => {
     );
     expect((await service.complete(started.id, "student-1")).score).toBe(50);
     expect((await service.complete(started.id, "student-1")).score).toBe(50);
+  });
+
+  it("never starts a set holding a real question beside a variant of it, or two variants", async () => {
+    const family = [0, 1, 2, 3].map(questionId);
+    const { service, sessions } = harness([
+      fixture(0),
+      variantFixture(1),
+      variantFixture(2),
+      variantFixture(3),
+      fixture(4),
+      fixture(5),
+      fixture(6),
+    ]);
+    for (let i = 0; i < 30; i++) await service.start(startInput, `student-${i}`);
+    expect(sessions.size).toBe(30);
+    for (const session of sessions.values()) {
+      const ids = session.snapshots.map((snap) => snap.binding.questionId);
+      expect(ids.filter((x) => family.includes(x)).length).toBeLessThanOrEqual(1);
+    }
+    // the family is still served, one at a time
+    expect(
+      [...sessions.values()].some((session) =>
+        session.snapshots.some((snap) => family.includes(snap.binding.questionId))
+      )
+    ).toBe(true);
   });
 
   it("rejects cross-student access, client-selected assignment items, and unavailable assignments", async () => {
