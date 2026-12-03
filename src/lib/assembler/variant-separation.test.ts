@@ -172,6 +172,26 @@ describe("a real question and three variants of it", () => {
     expect(ofFamily(bank.items.map((x) => x.id))).toBe(4);
   });
 
+  it("a seeded build keeps the same variant every time, and seeds differ", () => {
+    const items = [id(2), id(3), id(4)].map((x) => ({ id: x, family: `vf:${REAL}` }));
+    const pick = (seed: string) =>
+      oneOfEachVariantFamily(items, { seed, random: () => Math.random() })[0].id;
+    for (const seed of ["s1", "s2", "s3"]) {
+      const first = pick(seed);
+      for (let i = 0; i < 20; i++) expect(pick(seed)).toBe(first);
+    }
+    expect(new Set(Array.from({ length: 30 }, (_, i) => pick(`seed-${i}`))).size).toBeGreaterThan(
+      1
+    );
+  });
+
+  it("a variant_family without the vf: prefix falls back to checks.source_id", () => {
+    const fam = (checks: Record<string, unknown>) =>
+      questionFamily({ ...row(9), generator: { checks } } as unknown as QuizQuestionWithChoices);
+    expect(fam({ source_id: REAL, variant_family: REAL })).toBe(`vf:${REAL}`);
+    expect(fam({ source_id: REAL, variant_family: "" })).toBe(`vf:${REAL}`);
+  });
+
   it("372 M4: a row stored before variant_family falls back to checks.source_id, unless graded new", () => {
     const fam = (checks: Record<string, unknown>) =>
       questionFamily({ ...row(9), generator: { checks } } as unknown as QuizQuestionWithChoices);

@@ -14,6 +14,7 @@ import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { practiceOnly, practicePlanOnly } from "@/lib/assembler/pools";
 import { servableOnly } from "@/lib/generator/gate";
 import { servedMaxDifficulty } from "@/lib/plans/access";
+import { VARIANT_PREFIX, variantFamilyOf } from "@/lib/assembler/variant-family";
 
 /** One bad row is left out with a log line; it never breaks the whole skill. */
 function skipQuestion(questionId: string | null, reason: string) {
@@ -140,5 +141,45 @@ export async function fetchCatalogQuestionPool(
       }
     }
   }
-  return questions.sort((left, right) => left.id.localeCompare(right.id));
+  const sorted = questions.sort((left, right) => left.id.localeCompare(right.id));
+  return lane === "practice" ? withPracticeSources(db, sorted) : sorted;
+}
+
+/**
+ * A generated variant reaches practice only when its real question is an original question of the
+ * practice pool (founder's ruling pending: 138 source questions are held for the full-length exams,
+ * 7 for tryouts). One read for the whole load, only when it holds a variant: the real questions'
+ * origin and pool. A variant whose real question is held, generated, or missing is left out.
+ */
+async function withPracticeSources(
+  db: ReturnType<typeof createAdminClient>,
+  questions: QuizQuestionWithChoices[]
+): Promise<QuizQuestionWithChoices[]> {
+  const sourceOf = new Map<string, string>();
+  for (const q of questions) {
+    const family = variantFamilyOf(q);
+    if (family) sourceOf.set(q.id, family.slice(VARIANT_PREFIX.length));
+  }
+  if (!sourceOf.size) return questions;
+  const sources = [...new Set(sourceOf.values())];
+  const allowed = new Set<string>();
+  for (let offset = 0; offset < sources.length; offset += 200) {
+    const { data, error } = await practiceOnly(
+      servableOnly(
+        db
+          .from("quiz_questions")
+          .select("id")
+          .in("id", sources.slice(offset, offset + 200))
+          .filter("origin", "eq", "original")
+      )
+    );
+    if (error) throw new Error("The real questions behind generated variants could not be read");
+    for (const row of (data ?? []) as { id: string }[]) allowed.add(row.id);
+  }
+  return questions.filter((q) => {
+    const source = sourceOf.get(q.id);
+    if (!source || allowed.has(source)) return true;
+    skipQuestion(q.id, "its real question is not an original practice question");
+    return false;
+  });
 }

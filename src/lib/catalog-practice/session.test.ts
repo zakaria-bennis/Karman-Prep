@@ -184,6 +184,22 @@ describe("canonical practice session", () => {
     expect((await service.complete(started.id, "student-1")).score).toBe(50);
   });
 
+  it("keeps a family member the student has not answered, as every other mode does", async () => {
+    const { service, sessions } = harness([fixture(0), variantFixture(1)]);
+    // first set: the real question (the student has answered nothing)
+    const first = await service.start(startInput, "student-a");
+    expect(first.question?.id).toBe(questionId(0));
+    await service.submit(
+      { sessionId: first.id, questionId: questionId(0), answer: "A", responseTimeSeconds: 3 },
+      "student-a"
+    );
+    await service.complete(first.id, "student-a");
+    // next set: the real one is done, so its variant
+    await service.start(startInput, "student-a");
+    const latest = [...sessions.values()].filter((x) => x.studentId === "student-a").at(-1)!;
+    expect(latest.snapshots.map((x) => x.binding.questionId)).toEqual([questionId(1)]);
+  });
+
   it("never starts a set holding a real question beside a variant of it, or two variants", async () => {
     const family = [0, 1, 2, 3].map(questionId);
     const { service, sessions } = harness([

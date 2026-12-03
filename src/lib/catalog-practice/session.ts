@@ -246,20 +246,23 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
         return item;
       });
     } else {
-      // at most one member of a variant family in the set (variant-family.ts)
+      const answered = await deps.store.answeredQuestions(studentId, input.skillId);
+      // at most one member of a variant family in the set, one the student has not answered first,
+      // as in every other mode (variant-family.ts)
       const separated = oneOfEachVariantFamily(
         available.map((item) => ({
           id: item.binding.questionId,
           family: variantOf.get(item.binding.questionId) ?? "",
           item,
-        }))
+        })),
+        { answered: new Set(answered.map((a) => a.questionId)) }
       ).map((entry) => entry.item);
       const picked = pickPracticeQuestions(
         separated.map((item) => ({
           questionId: item.binding.questionId,
           difficulty: item.student.difficulty_level,
         })),
-        await deps.store.answeredQuestions(studentId, input.skillId),
+        answered,
         { studentId, day: (deps.now?.() ?? new Date()).toISOString().slice(0, 10) }
       );
       selected = picked.map((id) => byId.get(id)!);

@@ -17,6 +17,8 @@
  * returned exactly as it was. Pure.
  */
 
+import { stableHash } from "@/lib/catalog-practice/picker";
+
 export const VARIANT_PREFIX = "vf:";
 
 type Checks = {
@@ -37,11 +39,10 @@ export function variantFamilyOf(row: unknown): string | null {
     | undefined;
   if (!checks || typeof checks !== "object") return null;
   const family = checks.variant_family;
-  if (typeof family === "string")
-    return family.startsWith(VARIANT_PREFIX) && family.length > VARIANT_PREFIX.length
-      ? family
-      : null;
-  if ("variant_family" in checks) return null; // null: graded new by the loader
+  if (typeof family === "string" && family.startsWith(VARIANT_PREFIX))
+    return family.length > VARIANT_PREFIX.length ? family : null;
+  // null: graded new by the loader. Any other value (no "vf:" prefix) is read from source_id
+  if (family === null) return null;
   const source = checks.source_id;
   if (typeof source !== "string" || !source) return null;
   if (checks.graders?.similarity?.verdict === "new") return null;
@@ -55,6 +56,14 @@ export type Answered = { has(id: string): boolean };
  *  it (a real question, possibly with no variants at all). */
 export function variantGroup(item: { id: string; family: string }): string {
   return item.family.startsWith(VARIANT_PREFIX) ? item.family : `${VARIANT_PREFIX}${item.id}`;
+}
+
+/** The question a variant's place is judged by: its real question for a variant (its sub-skill and
+ *  72-skill are the real one's, so the family is never split across scopes), else itself. */
+export function sourceOf(item: { id: string; family: string }): string {
+  return item.family.startsWith(VARIANT_PREFIX)
+    ? item.family.slice(VARIANT_PREFIX.length)
+    : item.id;
 }
 
 /** Whether a question shares a variant family with any of `taken`'s groups. */
@@ -73,12 +82,19 @@ const isReal = (item: { id: string; family: string }) => !item.family.startsWith
 function keeper<T extends { id: string; family: string }>(
   members: readonly T[],
   answered: Answered | undefined,
-  random: () => number
+  random: () => number,
+  seed: string | undefined
 ): T {
   const fresh = answered ? members.filter((m) => !answered.has(m.id)) : [];
   const pool = fresh.length ? fresh : members;
   const real = pool.find(isReal);
   if (real) return real;
+  // a seeded build (the diagnostic) picks the same variant every time
+  if (seed !== undefined)
+    return [...pool].sort(
+      (a, b) =>
+        stableHash(`${seed}:${a.id}`) - stableHash(`${seed}:${b.id}`) || (a.id < b.id ? -1 : 1)
+    )[0];
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
 }
 
@@ -88,7 +104,7 @@ function keeper<T extends { id: string; family: string }>(
  */
 export function oneOfEachVariantFamily<T extends { id: string; family: string }>(
   items: readonly T[],
-  options: { answered?: Answered; random?: () => number } = {}
+  options: { answered?: Answered; random?: () => number; seed?: string } = {}
 ): T[] {
   const random = options.random ?? Math.random;
   const groups = new Map<string, T[]>();
@@ -101,7 +117,7 @@ export function oneOfEachVariantFamily<T extends { id: string; family: string }>
   const dropped = new Set<T>();
   for (const members of groups.values()) {
     if (members.length < 2) continue;
-    const keep = keeper(members, options.answered, random);
+    const keep = keeper(members, options.answered, random, options.seed);
     for (const m of members) if (m !== keep) dropped.add(m);
   }
   return dropped.size ? items.filter((item) => !dropped.has(item)) : [...items];

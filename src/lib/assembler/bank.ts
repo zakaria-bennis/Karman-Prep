@@ -42,8 +42,12 @@ export type AdmittedBank = {
 /** At most one member of each variant family (variant-family.ts): a set built from the bank can never
  *  hold a variant beside its real question or another variant of it. Run again on banks merged from
  *  several loads. A bank with no variants comes back as it was. */
-export function separateVariants<B extends AdmittedBank>(bank: B, answered?: Answered): B {
-  const items = oneOfEachVariantFamily(bank.items, { answered });
+export function separateVariants<B extends AdmittedBank>(
+  bank: B,
+  answered?: Answered,
+  seed?: string
+): B {
+  const items = oneOfEachVariantFamily(bank.items, { answered, seed });
   if (items.length === bank.items.length) return bank;
   const kept = new Set(items.map((item) => item.id));
   return {
@@ -60,6 +64,8 @@ export function separateVariants<B extends AdmittedBank>(bank: B, answered?: Ans
 export type LoadOptions = {
   answered?: Answered | PromiseLike<Answered>;
   separate?: boolean;
+  /** A seeded build (the diagnostic): the same variant is kept every time. */
+  seed?: string;
 };
 
 const sectionOf = (skill: CatalogSkill): Section => (skill.subject === "math" ? "math" : "reading");
@@ -127,7 +133,7 @@ export async function loadAdmittedBank(
     }
   }
   if (options.separate === false) return { items, snapshots };
-  return separateVariants({ items, snapshots }, await options.answered);
+  return separateVariants({ items, snapshots }, await options.answered, options.seed);
 }
 
 /** Up to `count` reviewed questions of one catalog skill, from a random place in question-id order,

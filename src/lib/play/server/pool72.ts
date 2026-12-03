@@ -12,6 +12,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank, type LoadOptions } from "@/lib/assembler/bank";
+import { sourceOf } from "@/lib/assembler/variant-family";
 import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { stableHash } from "@/lib/catalog-practice/picker";
@@ -158,7 +159,8 @@ export async function pool72(
   const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet, undefined, options);
   const items: Item72[] = [];
   for (const item of bank.items) {
-    const skill = bridged72(item.id, item.skillId, skills);
+    // a variant is filed where its real question is (variant-family.ts), so its family stays whole
+    const skill = bridged72(sourceOf(item), item.skillId, skills);
     if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
   }
   return { items, snapshots: bank.snapshots };
