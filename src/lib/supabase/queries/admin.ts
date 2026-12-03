@@ -19,6 +19,7 @@
 // without temporarily editing their data.
 // ============================================================
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -31,7 +32,9 @@ export const IMPERSONATE_COOKIE = "karman_impersonate_role";
  *  stores the target users.id (UUID), not their clerk_id. */
 export const IMPERSONATE_USER_COOKIE = "karman_impersonate_user_id";
 
-export async function fetchUserRole(clerkId: string): Promise<AppRole | null> {
+/** Read once per request: the layout, the page and the actions a page calls all ask (React's
+ *  cache() is per request on the server, and does nothing outside one). */
+export const fetchUserRole = cache(async (clerkId: string): Promise<AppRole | null> => {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("users")
@@ -39,7 +42,7 @@ export async function fetchUserRole(clerkId: string): Promise<AppRole | null> {
     .eq("clerk_id", clerkId)
     .maybeSingle();
   return (data?.role as AppRole | null) ?? null;
-}
+});
 
 /**
  * Resolve the role the caller should be treated as for rendering.
