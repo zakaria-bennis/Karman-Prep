@@ -47,6 +47,11 @@ vi.mock("@/lib/assembler/bank", () => ({
     admitted.push({ skills, only });
     return { items: [], snapshots: new Map() };
   },
+  // the sampled questions, each under the catalog skill its tag names (read with its answer key)
+  loadAdmittedByIds: async (ids: readonly string[]) => {
+    admitted.push({ skills: [], only: new Map([["by-tag", ids]]) });
+    return { items: [], snapshots: new Map() };
+  },
 }));
 
 const { pool72, POOL72_CAP } = await import("./pool72");

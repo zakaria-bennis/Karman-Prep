@@ -8,10 +8,11 @@ import { createHash } from "node:crypto";
 import { CATALOG_SKILLS, type CatalogSkill } from "@/data/curriculum/skill-catalog";
 import { admitCatalogPool } from "@/lib/catalog-practice/session";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
-import { loadCatalogQuestionEvidence } from "@/lib/catalog-practice/supabase-store";
 import {
-  fetchCatalogQuestionPool,
+  fetchCatalogQuestionPoolWithEvidence,
+  fetchCatalogQuestionPoolsByIds,
   withPracticeSources,
+  type PoolWithEvidence,
 } from "@/lib/supabase/queries/catalog-question-pool";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -20,7 +21,26 @@ import { oneOfEachVariantFamily, variantFamilyOf, type Answered } from "./varian
 
 /** Known bad rows that must stay unserved (brief: bcdb21e4 fails to render). */
 const HELD_BACK_PREFIXES = ["bcdb21e4"];
-const LOAD_AT_ONCE = 4;
+/** Whole skills read at once (each its own few requests); the next starts as soon as one is done. */
+const LOAD_AT_ONCE = 8;
+
+/** `work` on every item, at most `limit` at a time, results in the items' order. */
+async function eachLimited<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<R>
+): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const at = next++;
+      out[at] = await work(items[at]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
 
 const normalise = (text: string | null | undefined) =>
   (text ?? "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -86,44 +106,47 @@ export async function loadAdmittedBank(
   const items: BankItem[] = [];
   const snapshots = new Map<string, CatalogDeliverySnapshot>();
   const skills = CATALOG_SKILLS.filter((skill) => skillIds.includes(skill.id));
-  const loadSkill = async (skill: CatalogSkill) => {
-    const pool = (
-      await fetchCatalogQuestionPool(
-        { skillId: skill.id, minimumDifficulty: 1, maximumDifficulty: maxDifficulty },
-        "practice",
-        {
-          practiceSet,
-          onlyIds: onlyIds?.get(skill.id) ?? (onlyIds ? [] : undefined),
-          // checked once below, for every skill of the load together
-          deferSourceCheck: true,
-        }
-      )
-    ).filter((row) => !HELD_BACK_PREFIXES.some((prefix) => row.id.startsWith(prefix)));
-    const admitted = admitCatalogPool(
-      skill.id,
-      pool,
-      await loadCatalogQuestionEvidence(pool.map((row) => row.id))
+  const admit = (skill: CatalogSkill, read: PoolWithEvidence) => {
+    const pool = read.questions.filter(
+      (row) => !HELD_BACK_PREFIXES.some((prefix) => row.id.startsWith(prefix))
     );
+    // the evidence came with the pool read: it is not read a second time (speed pass, 2026-12-03)
+    const admitted = admitCatalogPool(skill.id, pool, read.evidence);
     return { skill, admitted, byId: new Map(pool.map((row) => [row.id, row])) };
   };
-  // A few skills at a time, each retried once: a busy database must not empty a whole section.
-  const loaded: Awaited<ReturnType<typeof loadSkill>>[] = [];
-  for (let i = 0; i < skills.length; i += LOAD_AT_ONCE) {
-    loaded.push(
-      ...(await Promise.all(
-        skills.slice(i, i + LOAD_AT_ONCE).map(async (skill) => {
-          for (let attempt = 1; ; attempt++) {
-            try {
-              return await loadSkill(skill);
-            } catch (error) {
-              if (attempt < 2) continue;
-              console.error(`[assembler] skill ${skill.id} could not be loaded`, error);
-              return { skill, admitted: [], byId: new Map<string, QuizQuestionWithChoices>() };
-            }
-          }
-        })
-      ))
+  let loaded: ReturnType<typeof admit>[];
+  if (onlyIds) {
+    // a sampled pool: every skill's few questions in the same two rounds of reads
+    const read = await fetchCatalogQuestionPoolsByIds(
+      skills.map((skill) => skill.id),
+      { minimumDifficulty: 1, maximumDifficulty: maxDifficulty },
+      onlyIds,
+      { practiceSet }
     );
+    loaded = skills.map((skill) =>
+      admit(skill, read.get(skill.id) ?? { questions: [], evidence: new Map() })
+    );
+  } else {
+    // Whole skills, a few at a time, each retried once: a busy database must not empty a section.
+    loaded = await eachLimited(skills, LOAD_AT_ONCE, async (skill) => {
+      for (let attempt = 1; ; attempt++) {
+        try {
+          return admit(
+            skill,
+            await fetchCatalogQuestionPoolWithEvidence(
+              { skillId: skill.id, minimumDifficulty: 1, maximumDifficulty: maxDifficulty },
+              "practice",
+              // checked once below, for every skill of the load together
+              { practiceSet, deferSourceCheck: true }
+            )
+          );
+        } catch (error) {
+          if (attempt < 2) continue;
+          console.error(`[assembler] skill ${skill.id} could not be loaded`, error);
+          return { skill, admitted: [], byId: new Map<string, QuizQuestionWithChoices>() };
+        }
+      }
+    });
   }
   // a variant is served only beside a live, original practice question it came from: one read of
   // those real questions for the whole load (catalog-question-pool.ts withPracticeSources)
@@ -147,6 +170,25 @@ export async function loadAdmittedBank(
   }
   if (options.separate === false) return { items, snapshots };
   return separateVariants({ items, snapshots }, await options.answered, options.seed);
+}
+
+/** Like loadAdmittedBank, for these questions only, each checked under the catalog skill its reviewed
+ *  tag names (a sampled pool, src/lib/play/server/pool72.ts): its tag is read with its answer key, in
+ *  the same read. */
+export async function loadAdmittedByIds(
+  questionIds: readonly string[],
+  maxDifficulty: number,
+  practiceSet: boolean,
+  options: LoadOptions = {}
+): Promise<AdmittedBank> {
+  const all = CATALOG_SKILLS.map((skill) => skill.id);
+  return loadAdmittedBank(
+    all,
+    maxDifficulty,
+    practiceSet,
+    new Map(all.map((id) => [id, questionIds])),
+    options
+  );
 }
 
 /** Up to `count` reviewed questions of one catalog skill, from a random place in question-id order,
@@ -183,13 +225,11 @@ export async function loadAdmittedSample(
   const from = crypto.randomUUID();
   const skills = CATALOG_SKILLS.filter((skill) => skillIds.includes(skill.id));
   const only = new Map<string, string[]>();
-  for (let i = 0; i < skills.length; i += 8) {
-    const batch = skills.slice(i, i + 8);
-    const ids = await Promise.all(
-      batch.map((skill) => sampleCatalogSkill(skill, perSkill, from).catch(() => [] as string[]))
-    );
-    batch.forEach((skill, k) => only.set(skill.id, ids[k]));
-  }
+  // every skill's sample at once (they were read eight at a time)
+  const ids = await Promise.all(
+    skills.map((skill) => sampleCatalogSkill(skill, perSkill, from).catch(() => [] as string[]))
+  );
+  skills.forEach((skill, k) => only.set(skill.id, ids[k]));
   return loadAdmittedBank(
     skills.map((s) => s.id),
     maxDifficulty,

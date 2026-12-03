@@ -28,6 +28,27 @@ vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
   withPracticeSources: async <T>(rows: T[]) => rows,
   fetchCatalogQuestionPool: async (input: { skillId: string }) =>
     m.pool.filter((r) => r.skill === input.skillId),
+  fetchCatalogQuestionPoolWithEvidence: async (input: { skillId: string }) => ({
+    questions: m.pool.filter((r) => r.skill === input.skillId),
+    evidence: new Map(),
+  }),
+  // the questions asked for, under each skill (a review looks up the student's own misses)
+  fetchCatalogQuestionPoolsByIds: async (
+    skillIds: string[],
+    _difficulty: unknown,
+    only: ReadonlyMap<string, readonly string[]>
+  ) =>
+    new Map(
+      skillIds.map((skillId) => [
+        skillId,
+        {
+          questions: m.pool.filter(
+            (r) => r.skill === skillId && (only.get(skillId) ?? []).includes(r.id as string)
+          ),
+          evidence: new Map(),
+        },
+      ])
+    ),
 }));
 vi.mock("@/lib/catalog-practice/supabase-store", () => ({
   loadCatalogQuestionEvidence: async () => new Map(),
