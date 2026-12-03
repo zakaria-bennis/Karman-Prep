@@ -12,6 +12,7 @@ import {
   forgetKeptCounts,
   libraryQuestionCount,
   loadSkill72Counts,
+  loadSkill72Reach,
   spreadReachRows,
 } from "./skills72-read";
 
@@ -37,7 +38,82 @@ const VIEW_ROWS = [
   },
 ];
 
-afterEach(() => forgetKeptCounts());
+afterEach(() => {
+  forgetKeptCounts();
+  vi.restoreAllMocks();
+  delete (globalThis as { caches?: unknown }).caches;
+});
+
+/** A stand-in for the Worker's shared cache (caches.default): one copy per address. */
+function sharedCacheStub() {
+  const held = new Map<string, string>();
+  const cache = {
+    match: vi.fn(async (key: string) => {
+      const body = held.get(key);
+      return body === undefined ? undefined : new Response(body);
+    }),
+    put: vi.fn(async (key: string, res: Response) => {
+      held.set(key, await res.text());
+    }),
+  };
+  (globalThis as { caches?: unknown }).caches = { default: cache };
+  return cache;
+}
+
+/** A database whose view read never answers (a cold read still under way). */
+function slowDb() {
+  const select = vi.fn(() => new Promise<never>(() => undefined));
+  const from = vi.fn(() => ({ select }));
+  return { db: { from } as unknown as SupabaseClient, select };
+}
+
+describe("72-skill counts kept between pages", () => {
+  it("keeps the counts in the shared cache, so a fresh server reads them without the database", async () => {
+    const cache = sharedCacheStub();
+    const first = dbWith(VIEW_ROWS);
+    expect(await loadSkill72Reach(first.db)).toHaveLength(4);
+    expect(cache.put).toHaveBeenCalledTimes(1);
+
+    forgetKeptCounts(); // a fresh server: nothing in its own memory
+    const second = slowDb();
+    const rows = await loadSkill72Reach(second.db);
+    expect(rows).toHaveLength(4);
+    expect(second.select).not.toHaveBeenCalled();
+  });
+
+  it("shows counts older than ten minutes at once and reads them again behind the page", async () => {
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    expect(await loadSkill72Reach(dbWith(VIEW_ROWS).db)).toHaveLength(4);
+
+    clock.mockReturnValue(start + 11 * 60_000);
+    const later = slowDb();
+    const rows = await loadSkill72Reach(later.db); // would hang if it waited for the read
+    expect(rows).toHaveLength(4);
+    expect(later.select).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts one read behind the page, not one for every page that asks while it runs", async () => {
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    expect(await loadSkill72Reach(dbWith(VIEW_ROWS).db)).toHaveLength(4);
+
+    clock.mockReturnValue(start + 11 * 60_000);
+    const later = slowDb();
+    await loadSkill72Reach(later.db);
+    await loadSkill72Reach(later.db);
+    expect(later.select).toHaveBeenCalledTimes(1);
+  });
+
+  it("never hands one page a read that another page started", async () => {
+    const { db, select } = dbWith(VIEW_ROWS);
+    const [a, b] = await Promise.all([loadSkill72Reach(db), loadSkill72Reach(db)]);
+    expect(a).toHaveLength(4);
+    expect(b).toHaveLength(4);
+    // a cold server reads once per page: a promise from one request is never awaited by another
+    expect(select).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("72-skill counts read", () => {
   it("spreads the view's one row per skill back into one row per level and set", () => {

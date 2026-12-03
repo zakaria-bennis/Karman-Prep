@@ -11,13 +11,21 @@
 // With less motion asked for, nothing animates.
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { prefersStill } from "@/lib/painting/motion";
 import {
   actionChallengeToday,
-  actionDailyMix,
   actionFinishStrategy,
   actionSecondChances,
   actionStartEndless,
@@ -31,6 +39,7 @@ import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
+import { takeDailyMix } from "./dailyMix";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
 import { holdFocus } from "./hold-focus";
@@ -38,6 +47,7 @@ import type { EndActions, EndView } from "./end-view";
 import { LocalPlay, type LocalQuestion } from "./LocalPlay";
 import { RunPlay } from "./RunPlay";
 import type { PlayRequest } from "./usePlay";
+import shellStyles from "../shell.module.css";
 import styles from "./play.module.css";
 
 type Opened =
@@ -48,14 +58,16 @@ type Opened =
 type Phase =
   | { at: "intro" }
   | { at: "opening" }
-  | { at: "error"; text: string; limit?: boolean }
+  | { at: "error"; text: string; limit?: boolean; done?: boolean }
   | { at: "playing"; opened: Opened }
   | { at: "ending"; opened: Opened; end: EndView }
   | { at: "ended"; end: EndView };
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-async function open(request: PlayRequest): Promise<Opened | { error: string; limit?: boolean }> {
+type Failed = { error: string; limit?: boolean; done?: boolean };
+
+async function open(request: PlayRequest): Promise<Opened | Failed> {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
   const run = async (
     start: Promise<
@@ -63,7 +75,7 @@ async function open(request: PlayRequest): Promise<Opened | { error: string; lim
       | { ok: false; error: string; limit?: boolean }
     >,
     set = false
-  ): Promise<Opened | { error: string; limit?: boolean }> => {
+  ): Promise<Opened | Failed> => {
     const [r, chances] = await Promise.all([start, set ? actionSecondChances() : null]);
     if (!r.ok) return fail(r);
     return {
@@ -77,7 +89,8 @@ async function open(request: PlayRequest): Promise<Opened | { error: string; lim
     case "set":
       return run(actionStartSkillSet({ skillId: request.skillId }), true);
     case "daily":
-      return run(actionDailyMix({ timeZone: timeZone() }));
+      // the start page's read of today's ten, when it made one (dailyMix.ts)
+      return run(takeDailyMix(timeZone()));
     case "endless":
       return run(actionStartEndless({ scope: request.scope }));
     case "review":
@@ -88,7 +101,17 @@ async function open(request: PlayRequest): Promise<Opened | { error: string; lim
     case "challenge": {
       const r = await actionChallengeToday();
       if (!r.ok) return fail(r);
-      return { kind: "challenge", today: r.value };
+      // with nothing left to answer the quiz screen would wait on its questions forever (seen on the
+      // live site, 2026-12-03, after the day's challenge was answered): say so instead
+      const today = r.value;
+      if (!today.open.length)
+        return {
+          error: "You've answered today's challenge. New questions come tomorrow.",
+          done: true,
+        };
+      if (!today.questions.some((q) => today.open.includes(q.subject)))
+        return { error: "Today's challenge isn't ready yet. Try again in a little while." };
+      return { kind: "challenge", today };
     }
     case "strategy":
       return { kind: "local", questions: request.questions, title: request.skill };
@@ -114,6 +137,31 @@ function localEnd(request: PlayRequest, right: boolean[], wallet: number): EndVi
       ? undefined
       : { skill: "", from: 1, to: right.filter(Boolean).length >= 4 ? 2 : 1 },
   };
+}
+
+/** The portal's look (light or dark, how frosted, the text size), read off the portal under the layer.
+ *  The layer sits on the page's body, outside the portal, so a start page shown in it (the Daily 10's,
+ *  opened from the Library) gets the portal's glass from here; without it the page drew with no glass
+ *  and no colours (found 2026-12-03). */
+function usePortalLook(): { mode: "dark" | "light"; style: CSSProperties } {
+  const [look, setLook] = useState<{ mode: "dark" | "light"; style: CSSProperties }>({
+    mode: "dark",
+    style: {},
+  });
+  useLayoutEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".kp-shell[data-mode]");
+    const mode =
+      (shell?.dataset.mode ?? document.documentElement.getAttribute("data-kp-mode")) === "light"
+        ? "light"
+        : "dark";
+    const style: Record<string, string> = {};
+    for (const name of ["--frost-k", "--text-k"]) {
+      const value = shell?.style.getPropertyValue(name);
+      if (value) style[name] = value;
+    }
+    setLook({ mode, style: style as CSSProperties });
+  }, []);
+  return look;
 }
 
 export function PlayLayer({
@@ -157,6 +205,7 @@ export function PlayLayer({
   } | null>(null);
   const [looking, setLooking] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const look = usePortalLook();
 
   // the portal's menu steps away while a quiz has the screen
   useEffect(() => {
@@ -183,7 +232,8 @@ export function PlayLayer({
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
-        if ("error" in r) return setPhase({ at: "error", text: r.error, limit: r.limit });
+        if ("error" in r)
+          return setPhase({ at: "error", text: r.error, limit: r.limit, done: r.done });
         // a run that was already finished (today's Daily 10 done) goes straight to its ending
         if (r.kind === "run" && r.view.completedAt)
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
@@ -242,8 +292,9 @@ export function PlayLayer({
   const finished = phase.at === "ending" || phase.at === "ended";
   const close = useCallback(() => {
     onClose(finished);
-    router.refresh();
-  }, [onClose, router, finished]);
+    // nothing was played when it closes at its start page, so there is nothing to read again
+    if (begun) router.refresh();
+  }, [onClose, router, finished, begun]);
 
   const error = (text: string) => setPhase({ at: "error", text });
   let body: ReactNode = null;
@@ -337,7 +388,11 @@ export function PlayLayer({
   return (
     <div ref={root} className={styles.layer} data-play={request.kind} tabIndex={-1}>
       {phase.at === "intro" && intro && (
-        <div className={styles.intro}>
+        <div
+          className={`${portalFontVars} ${shellStyles.shell} ${styles.intro}`}
+          data-mode={look.mode}
+          style={look.style}
+        >
           <QuizWorld />
           {intro((el) => {
             setFrom(el?.getBoundingClientRect() ?? null);
@@ -358,7 +413,7 @@ export function PlayLayer({
         <div className={styles.wait} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
-            {phase.limit ? (
+            {phase.done ? null : phase.limit ? (
               <a className={styles.go} href="/billing">
                 Upgrade
               </a>
@@ -367,7 +422,7 @@ export function PlayLayer({
                 Try again
               </button>
             )}
-            <button type="button" className={styles.back} onClick={close}>
+            <button type="button" className={phase.done ? styles.go : styles.back} onClick={close}>
               Back
             </button>
           </div>

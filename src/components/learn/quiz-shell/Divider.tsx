@@ -10,15 +10,14 @@ export function clampSplit(fraction: number, sizePx: number, minPx: number): num
   return Math.min(1 - minPx / sizePx, Math.max(minPx / sizePx, fraction));
 }
 
-/** The draggable line between passage and question; rubber-bands at its limits. */
+/** The draggable line between the passage on the left and the question on the right (wide
+ *  screens only: a narrower screen shows one pane); rubber-bands at its limits. */
 export function Divider({
-  orientation,
   fraction,
   minPx,
   frame,
   onChange,
 }: {
-  orientation: "vertical" | "horizontal";
   fraction: number;
   minPx: number;
   frame: React.RefObject<HTMLDivElement | null>;
@@ -26,17 +25,15 @@ export function Divider({
 }) {
   const stretch = useMotionValue(0);
   const dragging = useRef(false);
-  const vertical = orientation === "vertical";
 
   function size() {
-    const r = frame.current?.getBoundingClientRect();
-    return r ? (vertical ? r.width : r.height) : 1;
+    return frame.current?.getBoundingClientRect().width ?? 1;
   }
   function onPointerMove(e: React.PointerEvent) {
     if (!dragging.current || !frame.current) return;
     const r = frame.current.getBoundingClientRect();
-    const total = vertical ? r.width : r.height;
-    const raw = ((vertical ? e.clientX - r.left : e.clientY - r.top) / total) as number;
+    const total = r.width;
+    const raw = (e.clientX - r.left) / total;
     const clamped = clampSplit(raw, total, minPx);
     stretch.set((raw - clamped) * total * 0.2);
     onChange(clamped);
@@ -49,7 +46,7 @@ export function Divider({
     <div
       role="separator"
       aria-label="Resize passage and question"
-      aria-orientation={vertical ? "vertical" : "horizontal"}
+      aria-orientation="vertical"
       aria-valuenow={Math.round(fraction * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -64,17 +61,12 @@ export function Divider({
       onPointerCancel={end}
       onKeyDown={(e) => {
         const step = 0.04;
-        const back = vertical ? "ArrowLeft" : "ArrowUp";
-        const forward = vertical ? "ArrowRight" : "ArrowDown";
-        if (e.key !== back && e.key !== forward) return;
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
         e.preventDefault();
-        onChange(clampSplit(fraction + (e.key === forward ? step : -step), size(), minPx));
+        onChange(clampSplit(fraction + (e.key === "ArrowRight" ? step : -step), size(), minPx));
       }}
     >
-      <motion.span
-        className={styles.dividerGrip}
-        style={vertical ? { x: stretch } : { y: stretch }}
-      />
+      <motion.span className={styles.dividerGrip} style={{ x: stretch }} />
     </div>
   );
 }

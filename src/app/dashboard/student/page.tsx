@@ -4,7 +4,7 @@
 //   ?page=library|progress|mistakes|rewards|homework|schedule|chat|settings opens that tab, so the
 //   quiz screens can send a student back to where they came from.
 import type { Metadata } from "next";
-import { loadPortalData } from "@/lib/portal/load";
+import { loadPortalData, startPortalReads, type PortalReads } from "@/lib/portal/load";
 import { loadStudentContext } from "@/lib/student/context";
 import Portal from "./_portal/Shell";
 
@@ -12,6 +12,9 @@ export const metadata: Metadata = { title: "Your portal" };
 export const dynamic = "force-dynamic";
 
 export default async function StudentPortalPage() {
-  const data = await loadPortalData(await loadStudentContext());
+  // the portal's own reads start as soon as the student is known, beside the account and plan reads
+  let early: PortalReads | undefined;
+  const ctx = await loadStudentContext((clerkId) => (early = startPortalReads(clerkId)));
+  const data = await loadPortalData(ctx, early);
   return <Portal data={data} />;
 }

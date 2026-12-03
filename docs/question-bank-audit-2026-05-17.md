@@ -80,7 +80,7 @@ from hundreds of questions to thousands:
    the AI guessed the answer, the printed key disagreed with our
    answer, or the image extraction looked iffy — straight to paying
    students. Two places in the code apply the filter correctly. A third
-   one (`fetchAllQuestionsForAdmin`) skips it, and it's named "for
+   one (`fetchAllQuestionsForAdmin` (removed 2026-12-03: it had no callers)) skips it, and it's named "for
    admin" but nothing in the database actually prevents student-facing
    code from calling it.
 
@@ -280,7 +280,7 @@ a different subset.
 
 - [`src/lib/supabase/queries/quiz/questions.ts:26`](../src/lib/supabase/queries/quiz/questions.ts) — a `LIVE_FILTER` constant defines "live" as questions whose import status is null or "ok".
 - [`questions.ts:34-46`](../src/lib/supabase/queries/quiz/questions.ts) — `fetchQuestionsForNode` applies it most of the time, but optionally lets the caller skip it.
-- [`questions.ts:48-57`](../src/lib/supabase/queries/quiz/questions.ts) — `fetchAllQuestionsForAdmin` doesn't apply the filter at all.
+- [`questions.ts:48-57`](../src/lib/supabase/queries/quiz/questions.ts) — `fetchAllQuestionsForAdmin` (removed 2026-12-03: it had no callers) doesn't apply the filter at all.
 - The database's own access rules currently say "the app has full power" — there's no database-level distinction between live and flagged questions for the code that serves students.
 
 **The problem.** Today, "live questions only" is an honor-system rule

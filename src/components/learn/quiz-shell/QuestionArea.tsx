@@ -8,7 +8,8 @@ import { AnnotationLayer } from "./AnnotationLayer";
 import { DUR, useShellMotion } from "./motion";
 import type { QuizLayout } from "./use-quiz-layout";
 
-const MIN_PANE = { wide: 360, medium: 160, compact: 0 } as const;
+/** Neither pane of a side-by-side question gets narrower than this. */
+const MIN_PANE = 360;
 
 /** Passage and question panes for one question, in the layout for this device. */
 export function QuestionArea({
@@ -64,7 +65,9 @@ export function QuestionArea({
   };
   const share = stacked ? (rise ?? 0.5) : null;
   const { reduced } = useShellMotion();
-  const split2 = passage && layout !== "compact";
+  // Two panes side by side only on a wide screen (a computer, or a tablet held sideways); a phone
+  // and a tablet held upright show one pane, the passage above the question (founder, 2026-12-03).
+  const split2 = !!passage && layout === "wide";
 
   const passagePane = passage && (
     <div data-quiz-pane="passage" className={styles.pane}>
@@ -120,23 +123,23 @@ export function QuestionArea({
               split2 ? (
                 <>
                   <div data-quiz-scroll className={styles.scroll}>
-                    {passagePane}
+                    <div data-quiz-page="left" className={styles.page}>
+                      {passagePane}
+                    </div>
                   </div>
-                  <Divider
-                    orientation={layout === "wide" ? "vertical" : "horizontal"}
-                    fraction={split}
-                    minPx={MIN_PANE[layout]}
-                    frame={frame}
-                    onChange={setSplit}
-                  />
+                  <Divider fraction={split} minPx={MIN_PANE} frame={frame} onChange={setSplit} />
                   <div data-quiz-scroll className={styles.scroll}>
-                    {questionPane}
+                    <div data-quiz-page="right" className={styles.page}>
+                      {questionPane}
+                    </div>
                   </div>
                 </>
               ) : (
                 <div data-quiz-scroll className={styles.scroll}>
-                  {passagePane}
-                  {questionPane}
+                  <div data-quiz-page="one" className={styles.page}>
+                    {passagePane}
+                    {questionPane}
+                  </div>
                 </div>
               )
             )}

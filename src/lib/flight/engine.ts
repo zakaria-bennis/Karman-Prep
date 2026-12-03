@@ -109,6 +109,13 @@ const paceFor = (): Pace =>
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
+/* Every landscape on the page, and among them the small pictures in start pages (keep: false). While a
+   picture is up, the page's own landscape behind the glass holds its last frame, so the graphics card
+   draws one landscape at a time (speed pass, 2026-12-03: two at once held the picture under 50 frames a
+   second, with stalls of 50 ms). */
+const flights = new Set<Flight>();
+const pictures = new Set<Flight>();
+
 export class Flight {
   private gl: WebGLRenderingContext | null = null;
   private uniforms: Record<
@@ -173,6 +180,10 @@ export class Flight {
   private turn: { from: number; to: number; at: number } | null = null;
   private rate = DESK;
   private budget = DESK.start;
+  /* a timed frame waits for the GPU (gl.finish), a small hitch: every 24 frames while the budget is
+     finding its level, every 120 once six timings in a row changed nothing (speed pass, 2026-12-03) */
+  private probeEvery = 24;
+  private steady = 0;
   private slow = 0;
   private fast = 0;
   private frames = 0;
@@ -245,6 +256,8 @@ export class Flight {
       (window as unknown as { __where?: unknown }).__where = () => this.flown;
       (window as unknown as { __photos?: unknown }).__photos = () => this.photosAt >= 0;
     }
+    flights.add(this);
+    if (this.o.keep === false) pictures.add(this);
     return true;
   }
 
@@ -277,6 +290,17 @@ export class Flight {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.gl = null;
+    flights.delete(this);
+    /* the last picture is gone: the page's own landscape flies on */
+    if (pictures.delete(this) && pictures.size === 0) for (const f of flights) f.wake();
+  }
+
+  /** True while a start page's picture is up and this is the page's own landscape behind it, which
+   *  then holds its last frame (unless its canvas changed size, which clears it). */
+  private resting(): boolean {
+    if (this.o.keep === false || pictures.size === 0 || !this.ready) return false;
+    const [cw, ch] = this.target();
+    return this.canvas.width === cw && this.canvas.height === ch;
   }
 
   private build(): boolean {
@@ -412,14 +436,19 @@ export class Flight {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  private size() {
-    const gl = this.gl;
+  /** The canvas's size in pixels for its size on the page and the pixel budget. */
+  private target(): [number, number] {
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
-    if (!gl || !w || !h) return;
+    if (!w || !h) return [this.canvas.width, this.canvas.height];
     const scale = Math.min(Math.sqrt(this.budget / (w * h)), Math.min(devicePixelRatio || 1, 2));
-    const cw = Math.max(2, Math.round(w * scale));
-    const ch = Math.max(2, Math.round(h * scale));
+    return [Math.max(2, Math.round(w * scale)), Math.max(2, Math.round(h * scale))];
+  }
+
+  private size() {
+    const gl = this.gl;
+    if (!gl || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
+    const [cw, ch] = this.target();
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
       this.canvas.width = cw;
       this.canvas.height = ch;
@@ -574,6 +603,7 @@ export class Flight {
     const { min, max, slowMs, fastMs } = this.rate;
     this.slow = ms > slowMs ? this.slow + 1 : 0;
     this.fast = ms < fastMs ? this.fast + 1 : 0;
+    const before = this.budget;
     if (this.slow >= 2 && this.budget > min) {
       this.budget = Math.max(min, this.budget * 0.7);
       this.slow = 0;
@@ -581,11 +611,15 @@ export class Flight {
       this.budget = Math.min(max, this.budget * 1.25);
       this.fast = 0;
     }
+    this.steady = this.budget === before && !this.slow ? this.steady + 1 : 0;
+    this.probeEvery = this.steady >= 6 ? 120 : 24;
   }
 
   private frame = (now: number) => {
     this.raf = 0;
     if (!this.gl || this.frozen || document.hidden) return;
+    /* woken again when the picture in front goes (dispose) */
+    if (this.resting()) return;
     const still = this.o.still();
     const max = document.documentElement.scrollHeight - innerHeight;
     const scrolled = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
@@ -650,7 +684,7 @@ export class Flight {
       const intro = this.stage(now);
       /* the opening is not timed for pace: its mist is heavier to draw than the resting view */
       const time = (now + this.clock) / 1000;
-      if (this.frames % 24 === 8 && intro >= 1) this.pace(this.p, this.night, time);
+      if (this.frames % this.probeEvery === 8 && intro >= 1) this.pace(this.p, this.night, time);
       else this.draw(this.p, this.night, time, intro);
     }
     const moving = this.turn !== null || this.p !== goal || this.opening !== null;

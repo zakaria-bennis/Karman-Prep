@@ -79,9 +79,10 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
   if (access.questionsLeft === 0)
     throw new PlanLimitError("You have used the Free plan's 100 questions.");
   const section = subjectOfScope(scope);
+  const heard = answeredInRuns(clerkId);
   const [finished, history, pool, answers] = await Promise.all([
     latestFinishedRun(clerkId, "time-trial", key),
-    answeredInRuns(clerkId),
+    heard,
     pool72(
       skills.map((s) => s.id),
       access.maxDifficulty,
@@ -89,7 +90,8 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
       Math.max(
         12,
         Math.ceil((TRIAL_SIZE[scope.kind === "skill" ? "skill" : "domain"] * 3) / skills.length)
-      )
+      ),
+      { answered: heard }
     ),
     loadBaselineAnswers(clerkId).catch(() => []),
   ]);

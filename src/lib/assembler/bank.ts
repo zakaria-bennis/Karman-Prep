@@ -9,10 +9,14 @@ import { CATALOG_SKILLS, type CatalogSkill } from "@/data/curriculum/skill-catal
 import { admitCatalogPool } from "@/lib/catalog-practice/session";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { loadCatalogQuestionEvidence } from "@/lib/catalog-practice/supabase-store";
-import { fetchCatalogQuestionPool } from "@/lib/supabase/queries/catalog-question-pool";
+import {
+  fetchCatalogQuestionPool,
+  withPracticeSources,
+} from "@/lib/supabase/queries/catalog-question-pool";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import type { BankItem, Section } from "./forms";
+import { oneOfEachVariantFamily, variantFamilyOf, type Answered } from "./variant-family";
 
 /** Known bad rows that must stay unserved (brief: bcdb21e4 fails to render). */
 const HELD_BACK_PREFIXES = ["bcdb21e4"];
@@ -21,8 +25,11 @@ const LOAD_AT_ONCE = 4;
 const normalise = (text: string | null | undefined) =>
   (text ?? "").toLowerCase().replace(/\s+/g, " ").trim();
 
-/** comparison_key when the row has one, else a hash of the normalised passage and question. */
+/** A generated variant's family ("vf:<real question id>", variant-family.ts); else comparison_key
+ *  when the row has one, else a hash of the normalised passage and question. */
 export function questionFamily(question: QuizQuestionWithChoices): string {
+  const variant = variantFamilyOf(question);
+  if (variant) return variant;
   const key = (question as QuizQuestionWithChoices & { comparison_key?: string | null })
     .comparison_key;
   if (key) return key;
@@ -35,6 +42,35 @@ export type AdmittedBank = {
   snapshots: Map<string, CatalogDeliverySnapshot>;
 };
 
+/** At most one member of each variant family (variant-family.ts): a set built from the bank can never
+ *  hold a variant beside its real question or another variant of it. Run again on banks merged from
+ *  several loads. A bank with no variants comes back as it was. */
+export function separateVariants<B extends AdmittedBank>(
+  bank: B,
+  answered?: Answered,
+  seed?: string
+): B {
+  const items = oneOfEachVariantFamily(bank.items, { answered, seed });
+  if (items.length === bank.items.length) return bank;
+  const kept = new Set(items.map((item) => item.id));
+  return {
+    ...bank,
+    items,
+    snapshots: new Map([...bank.snapshots].filter(([id]) => kept.has(id))),
+  };
+}
+
+/** How a load keeps variants apart. `answered` (or a promise of it, read alongside the load): the
+ *  student's answered questions, so a family keeps one they have not met. `separate: false` only for a
+ *  load that looks up questions the student already owns (their misses): that caller separates among
+ *  its own picks instead, so a miss never vanishes. */
+export type LoadOptions = {
+  answered?: Answered | PromiseLike<Answered>;
+  separate?: boolean;
+  /** A seeded build (the diagnostic): the same variant is kept every time. */
+  seed?: string;
+};
+
 const sectionOf = (skill: CatalogSkill): Section => (skill.subject === "math" ? "math" : "reading");
 
 /** Admitted questions for each skill, at most `maxDifficulty`. One bad skill never breaks the rest. */
@@ -44,7 +80,8 @@ export async function loadAdmittedBank(
   /** Core plans read only the Practice plan's fixed set (QuizAccess.practiceSet). */
   practiceSet = false,
   /** Only these questions of each skill (a sampled pool, src/lib/play/server/pool72.ts). */
-  onlyIds?: ReadonlyMap<string, readonly string[]>
+  onlyIds?: ReadonlyMap<string, readonly string[]>,
+  options: LoadOptions = {}
 ): Promise<AdmittedBank> {
   const items: BankItem[] = [];
   const snapshots = new Map<string, CatalogDeliverySnapshot>();
@@ -54,7 +91,12 @@ export async function loadAdmittedBank(
       await fetchCatalogQuestionPool(
         { skillId: skill.id, minimumDifficulty: 1, maximumDifficulty: maxDifficulty },
         "practice",
-        { practiceSet, onlyIds: onlyIds?.get(skill.id) ?? (onlyIds ? [] : undefined) }
+        {
+          practiceSet,
+          onlyIds: onlyIds?.get(skill.id) ?? (onlyIds ? [] : undefined),
+          // checked once below, for every skill of the load together
+          deferSourceCheck: true,
+        }
       )
     ).filter((row) => !HELD_BACK_PREFIXES.some((prefix) => row.id.startsWith(prefix)));
     const admitted = admitCatalogPool(
@@ -83,10 +125,15 @@ export async function loadAdmittedBank(
       ))
     );
   }
+  // a variant is served only beside a live, original practice question it came from: one read of
+  // those real questions for the whole load (catalog-question-pool.ts withPracticeSources)
+  const kept = new Set(
+    (await withPracticeSources(loaded.flatMap(({ byId }) => [...byId.values()]))).map((r) => r.id)
+  );
   for (const { skill, admitted, byId } of loaded) {
     for (const snapshot of admitted) {
       const row = byId.get(snapshot.binding.questionId);
-      if (!row) continue;
+      if (!row || !kept.has(row.id)) continue;
       snapshots.set(snapshot.binding.questionId, snapshot);
       items.push({
         id: snapshot.binding.questionId,
@@ -98,7 +145,8 @@ export async function loadAdmittedBank(
       });
     }
   }
-  return { items, snapshots };
+  if (options.separate === false) return { items, snapshots };
+  return separateVariants({ items, snapshots }, await options.answered, options.seed);
 }
 
 /** Up to `count` reviewed questions of one catalog skill, from a random place in question-id order,
@@ -129,7 +177,8 @@ export async function loadAdmittedSample(
   skillIds: readonly string[],
   maxDifficulty: number,
   practiceSet: boolean,
-  perSkill: number
+  perSkill: number,
+  options: LoadOptions = {}
 ): Promise<AdmittedBank> {
   const from = crypto.randomUUID();
   const skills = CATALOG_SKILLS.filter((skill) => skillIds.includes(skill.id));
@@ -145,7 +194,8 @@ export async function loadAdmittedSample(
     skills.map((s) => s.id),
     maxDifficulty,
     practiceSet,
-    only
+    only,
+    options
   );
 }
 

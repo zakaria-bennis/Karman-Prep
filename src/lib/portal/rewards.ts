@@ -40,6 +40,17 @@ type AwardRow = { award_key: string; skill_id: string | null; points: number; cr
 
 /** Every coin the student has earned, a page at a time. */
 export async function loadAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
+  // the three kinds of award at once, not one after another (speed pass, 2026-12-03)
+  const [points, play, exams] = await Promise.all([
+    loadPointAwards(db, clerkId),
+    loadPlayAwards(db, clerkId),
+    loadExamAwards(db, clerkId),
+  ]);
+  return [...points, ...play, ...exams];
+}
+
+/** The practice answers' point awards (student_point_awards), a page at a time. */
+async function loadPointAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
   const out: PointAward[] = [];
   for (let page = 0; page < 20; page++) {
     const { data, error } = await db
@@ -58,7 +69,6 @@ export async function loadAwards(db: SupabaseClient, clerkId: string): Promise<P
       });
     if (data.length < 1000) break;
   }
-  out.push(...(await loadPlayAwards(db, clerkId)), ...(await loadExamAwards(db, clerkId)));
   return out;
 }
 

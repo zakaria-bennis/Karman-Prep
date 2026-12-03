@@ -8,6 +8,7 @@
 import "server-only";
 import map from "@/data/curriculum/sub-skill-map.json";
 import { fallbackSubSkill, getSubSkill } from "./taxonomy";
+import { sourceOf } from "@/lib/assembler/variant-family";
 
 const PREFIX = map.prefix;
 let byQuestion: Map<string, string> | null = null;
@@ -30,6 +31,12 @@ export function subSkillOfQuestion(questionId: string, skillId: string): string 
   const found = index().get(questionId.slice(0, PREFIX));
   if (found && getSubSkill(found)?.skillId === skillId) return found;
   return fallbackSubSkill(skillId);
+}
+
+/** The sub-skill a bank item is served under: a generated variant's is its real question's (it is
+ *  never in the map), so a family is never split between sub-skills (variant-family.ts). */
+export function subSkillOfItem(item: { id: string; family: string }, skillId: string): string {
+  return subSkillOfQuestion(sourceOf(item), skillId);
 }
 
 /** How many live questions each sub-skill had when the map was built. */

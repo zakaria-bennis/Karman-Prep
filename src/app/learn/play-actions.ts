@@ -11,8 +11,7 @@ import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
-import { openDailyTen, serveNext } from "@/lib/assembler/runs";
-import { getOwnedRun } from "@/lib/assembler/run-store";
+import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
 import { saverOffer, spendStreakSaver, type SaverOffer } from "@/lib/play/server/saver";
@@ -55,6 +54,18 @@ async function studentId(): Promise<string> {
   const { userId } = await safeAuth();
   if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
     throw new Error("Student access required");
+  return userId;
+}
+
+/** `studentId`, for a start: the pace check (pace-guard.ts) is read beside the role, not after it
+ *  (speed pass, 2026-12-03). A caller who is not a student is refused as such either way. */
+async function startingStudentId(): Promise<string> {
+  const { userId } = await safeAuth();
+  if (!userId) throw new Error("Student access required");
+  const [role, pace] = await Promise.allSettled([fetchUserRole(userId), assertStartPace(userId)]);
+  if (role.status === "rejected") throw role.reason;
+  if (!["student", "admin"].includes(role.value ?? "")) throw new Error("Student access required");
+  if (pace.status === "rejected") throw pace.reason;
   return userId;
 }
 
@@ -106,8 +117,7 @@ export type Started = { view: RunView; seed: string };
 
 export async function actionStartSkillSet(input: { skillId: string }) {
   return wrap(async (): Promise<Started> => {
-    const id = await studentId();
-    await assertStartPace(id);
+    const id = await startingStudentId();
     const parsed = z.object({ skillId }).strict().parse(input);
     return { view: await startSkillSet(id, parsed.skillId, serveNext), seed: seedOf(id) };
   });
@@ -115,8 +125,7 @@ export async function actionStartSkillSet(input: { skillId: string }) {
 
 export async function actionStartEndless(input: { scope: PlayScope }) {
   return wrap(async (): Promise<Started> => {
-    const id = await studentId();
-    await assertStartPace(id);
+    const id = await startingStudentId();
     const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
     return { view: await startEndless(id, scope, serveNext), seed: seedOf(id) };
   });
@@ -155,8 +164,7 @@ export async function actionTrialStanding(input: { scope: PlayScope }) {
 
 export async function actionStartTrial(input: { scope: PlayScope }) {
   return wrap(async (): Promise<Started> => {
-    const id = await studentId();
-    await assertStartPace(id);
+    const id = await startingStudentId();
     const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
     return { view: await startTrial(id, scope), seed: seedOf(id) };
   });
@@ -204,17 +212,20 @@ export async function actionDailyMix(input: { timeZone?: string }) {
       .object({ timeZone: z.string().max(64).optional() })
       .strict()
       .parse(input);
-    const view = await openDailyTen(id, zone.timeZone ?? "");
-    const run = await getOwnedRun(view.id, id);
-    const ids = run?.form.sections[0]?.questionIds ?? [];
+    // the student's levels are read beside the run, and the run is not read a second time
+    // (speed pass, 2026-12-03)
+    const levelsRead = loadLevels72(id);
+    levelsRead.catch(() => undefined);
+    const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "");
+    const ids = run.form.sections[0]?.questionIds ?? [];
     const catalog = new Map(
-      (run?.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
+      (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
     );
     const [filed, { levels }] = await Promise.all([
       skills72Of(ids.map((q) => ({ questionId: q, catalogSkillId: catalog.get(q) ?? "" }))),
-      loadLevels72(id),
+      levelsRead,
     ]);
-    const play = run?.form.play;
+    const play = run.form.play;
     const picks: DailyPick[] = ids.flatMap((q) => {
       const s = skill72(play?.skills?.[q]?.s ?? "") ?? filed.get(q);
       if (!s) return [];

@@ -8,6 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank } from "@/lib/assembler/bank";
+import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { practiceSetPool } from "@/lib/assembler/set-pool";
 import {
@@ -26,7 +27,7 @@ import type {
   RunResult,
   RunView,
 } from "@/lib/assembler/run-types";
-import { buildView } from "@/lib/assembler/run-view";
+import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
@@ -93,11 +94,12 @@ export async function startSkillSet(
   const open = await findOpenRun(clerkId, "practice-set", scope);
   if (open) return view(open);
   const access = await assertQuestionsLeft(clerkId);
+  const heard = answeredInRuns(clerkId);
   const [{ levels }, history, pool] = await Promise.all([
     loadLevels72(clerkId),
-    answeredInRuns(clerkId),
+    heard,
     // a set of eight steps through difficulties: a few dozen to choose from is plenty
-    pool72([skill.id], access.maxDifficulty, access.practiceSet, 80),
+    pool72([skill.id], access.maxDifficulty, access.practiceSet, 80, { answered: heard }),
   ]);
   const level = levels.get(skill.id) ?? 0;
   const startDifficulty = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
@@ -170,15 +172,17 @@ export async function startEndless(
   const open = await findOpenRun(clerkId, "practice-set", key);
   if (open) return view(open);
   const access = await assertQuestionsLeft(clerkId);
+  const heard = answeredInRuns(clerkId);
   const [{ levels }, history, pool] = await Promise.all([
     loadLevels72(clerkId),
-    answeredInRuns(clerkId),
+    heard,
     // a run takes about ENDLESS_POOL questions spread over its skills: read a few times that
     pool72(
       skills.map((s) => s.id),
       access.maxDifficulty,
       access.practiceSet,
-      Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3)
+      Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3),
+      { answered: heard }
     ),
   ]);
   const average = skills.reduce((n, s) => n + (levels.get(s.id) ?? 0), 0) / skills.length;
@@ -248,11 +252,6 @@ export async function startEndless(
     sequence: [],
   });
   return serveNext(run, []);
-}
-
-function lexLess(a: readonly number[], b: readonly number[]): boolean {
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
-  return false;
 }
 
 /** Misses so far in a run. */
@@ -387,11 +386,22 @@ export async function startReview(
   const access = await assertQuestionsLeft(clerkId);
   // the student's own misses, so not only the Practice set; but level 7 stays Pro's (a Practice
   // student may have missed one in the daily challenge, which is free on every plan)
+  // the student's own misses are looked up, never dropped by the load's variant rule; the rule runs
+  // among the picks instead, so the set never holds a miss beside a variant of it (variant-family.ts)
   const bank = await loadAdmittedBank(
     [...new Set(picked.map((m) => m.catalogSkillId))],
-    access.maxDifficulty
+    access.maxDifficulty,
+    false,
+    undefined,
+    { separate: false }
   );
-  const ids = picked.map((m) => m.questionId).filter((id) => bank.snapshots.has(id));
+  const familyOf = new Map(bank.items.map((i) => [i.id, i.family]));
+  const ids = oneOfEachVariantFamily(
+    picked
+      .map((m) => m.questionId)
+      .filter((id) => bank.snapshots.has(id))
+      .map((id) => ({ id, family: familyOf.get(id) ?? "" }))
+  ).map((m) => m.id);
   if (!ids.length) throw new Error("Nothing to review");
   const subject = bank.items.find((i) => i.id === ids[0])?.section ?? "reading";
   const title = skill?.name ?? "Mistakes";

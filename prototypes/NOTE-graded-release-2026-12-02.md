@@ -63,10 +63,49 @@ Measured on the local Docker database (a copy of the bank, about 41,000 question
 | Admin review list for one skill | | 11 ms, index only (live generated index) |
 | Release count | | under 0.1 ms, index only |
 
+On production, once, cold: the Library counts view timed out at 8.3 s, then answered in 2.9 s on
+the next try (2026-12-02). Still to look at: the first read after a quiet spell.
+
 The gate was first a security-definer function, which Postgres cannot inline, so it ran once per row.
 It is now one plain expression that inlines; the switch is read by a separate small function only for
 graded rows. The admin's generated-question counts (`skill72_origin_counts`) count every live
 question of both kinds, so a full scan (88 ms locally) is the right plan; no index changes it.
+
+## Variant separation (2026-12-03)
+
+The founder, 2026-12-02: "Pure math questions that keep a real question's wording but have new
+numbers are actually good." A student must never meet such a variant in the same set as its real
+question, or beside another variant of it. This must be live before any variant is marked `graded`.
+
+- **The rule** (`src/lib/assembler/variant-family.ts`). A variant names its family in its generator
+  record (`generator.checks.variant_family`, `vf:<real question id>`; a row stored before that field
+  falls back to `checks.source_id`, unless graded new). A real question counts as a member of the
+  family named after it.
+- **Where it runs.** Every practice set is built from one fresh load of the bank (`loadAdmittedBank`).
+  That load keeps one member of each family, so no set built from it can hold two: skill and domain
+  sets, endless, time trials, review sets and homework (pool72), and the Daily 10.
+- **Which one it keeps.** One the student has never answered; among those the real question; and
+  only between equal variants at random. Where the load does not know the student, the real question.
+  So a real question is never crowded out by its variants, and a student who has done the real one
+  gets a fresh sibling.
+- **A student's own misses are never dropped.** Reviewing mistakes looks up questions the student
+  already has, so that load does not apply the rule; it runs among the misses picked instead.
+- **A small skill gives a short set.** A set is never padded with siblings: when a skill has fewer
+  than eight questions left after the rule, the set is shorter and ends when they are done. The set's
+  start screen on `/learn/set` still says 8 (its copy, unchanged).
+  - The Daily 10 merges two loads and its spaced reviews, and runs the rule across all of them.
+  - The older single-skill practice page (`/learn/practice`) runs it before picking.
+  - The daily challenge is one question, so it needs no change. Exams are unchanged.
+- **Exams.** The exam scripts take only questions whose origin was read as original, so no generated
+  row, a variant included, can enter an exam form or the Practice plan's fixed set (tested).
+- **No cost.** The family is read from the row the loader already reads, so there is no extra query.
+- **Unchanged without variants.** A bank with no variants is returned exactly as before, which the
+  tests show.
+- **Not done: spacing across sets.** The same student can meet a variant in one set and its real
+  question in a later set the same day. Doing that honestly would need a family read of each
+  student's recent answers on every set start. It is left out until variants are graded.
+- **Not covered: a tutor's hand-picked homework.** The tutor chooses each question, so a tutor could
+  pick a real question and its variant together.
 
 ## Order on release
 

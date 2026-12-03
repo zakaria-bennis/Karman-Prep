@@ -186,9 +186,10 @@ export async function startReviewSet(clerkId: string, setId: string): Promise<Ru
   if (open) return view(open);
 
   const access = await assertQuestionsLeft(clerkId);
+  const heard = answeredInRuns(clerkId);
   const [pool, answered] = await Promise.all([
-    pool72(set.skillIds, access.maxDifficulty, access.practiceSet),
-    answeredInRuns(clerkId),
+    pool72(set.skillIds, access.maxDifficulty, access.practiceSet, undefined, { answered: heard }),
+    heard,
   ]);
   const share = shareOut(set.skillIds, set.size);
   const ids: string[] = [];
