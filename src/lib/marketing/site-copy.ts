@@ -450,14 +450,14 @@ review name: Two techniques stand out
 review found: A review of ten common study techniques rated only two as highly useful: practice testing and practice spread out over time. Highlighting and rereading rated low.
 review source: Dunlosky and colleagues, Psychological Science in the Public Interest, 2013
 mixed name: Mix the problem types
-mixed found: Students who practiced shuffled math problems did much better on a later test than students who practiced one type at a time, because they had to choose the method.
-mixed source: Rohrer and Taylor, Instructional Science, 2007
+mixed found: In 54 seventh-grade math classes, students whose practice mixed the problem types scored 61% on a surprise test a month later. Classes that practiced one type at a time scored 38%.
+mixed source: Rohrer and colleagues, Journal of Educational Psychology, 2020
 feedback name: Feedback on the task
 feedback found: Feedback that says what went wrong and what to do next is among the strongest influences on learning. Praise on its own does very little.
 feedback source: Hattie and Timperley, Review of Educational Research, 2007
 tutoring name: Attention changes results
-tutoring found: Students taught one-on-one, with checks and corrections along the way, did far better than students taught in a regular class.
-tutoring source: Bloom, Educational Researcher, 1984
+tutoring found: Across 96 randomized trials, students tutored one-on-one or in small groups learned more than similar students who were not tutored.
+tutoring source: Nickow, Oreopoulos and Quan, National Bureau of Economic Research working paper, 2020
 read link: Read the study
 
 ## 83 Research: close

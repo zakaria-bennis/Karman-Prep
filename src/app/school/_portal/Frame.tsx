@@ -91,7 +91,6 @@ export default function Frame({
   const all = admin ? ADMIN : TEACHER;
   const [rail, setRail] = useState(false);
   const [dark, setDark] = useState(true);
-  const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const items = all;
@@ -163,7 +162,6 @@ export default function Frame({
     if (lens) placed.current = true;
   }, [lens]);
 
-  const wide = rail && (open || menu);
   const first = name.split(" ")[0] || "You";
 
   return (
@@ -178,16 +176,13 @@ export default function Frame({
           <motion.nav
             className={shell.nav}
             aria-label="School portal"
-            data-open={wide || undefined}
+            // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
+            data-open={rail || undefined}
             initial={false}
-            animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+            animate={rail ? { width: 232 } : { width: "auto" }}
             transition={still ? STILL : OPEN}
-            onPointerEnter={() => rail && setOpen(true)}
-            onPointerLeave={() => setOpen(false)}
-            onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-            onBlur={() => setOpen(false)}
           >
-            <Wordmark whole />
+            <Wordmark />
             <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
               <motion.li
                 className={shell.lens}

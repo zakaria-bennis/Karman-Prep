@@ -8,8 +8,13 @@
 // STAND-INS: every amount below is mine, not his (he has not set the per-answer amounts, how fast
 // repeat pay shrinks, or how coins scale with time trials and endless). They are aimed at about
 // 3,000 a week for a steady student once the multiplier has grown (a Daily 10, a skill set and the
-// two challenge questions every day come to about 1,100 a week before the multiplier, so about 2,200
-// at x2 and 3,300 at x3). Change them here and nowhere else.
+// two challenge questions every day come to about 1,000 a week before the multiplier, so about 2,000
+// at x2 and 3,100 at x3). Change them here and nowhere else.
+//
+// The split (founder, 2026-12-02, from the UX audit): most coins follow answers and progress, not showing
+// up. Finishing and the streak paid more than half of a Daily 10's coins (52 to 62%); expected rewards for
+// finishing are the kind the research finds can backfire (Deci, Koestner and Ryan 1999). So answers pay a
+// little more, level-ups more, and finishing and the streak less; the week's total stays about the same.
 
 export type CoinActivity =
   | "skill-set"
@@ -22,18 +27,18 @@ export type CoinActivity =
 
 export const COIN_STAND_INS = {
   /** A right answer; a hard one (difficulty 5 to 7) pays more. */
-  right: 4,
-  rightHard: 6,
+  right: 5,
+  rightHard: 7,
   /** By the skill's level when it was answered: Not started, Learning, Understanding, Proficient. */
   weak: [1.5, 1.5, 1.25, 1] as readonly number[],
   /** The same question answered again: the first time pays in full, then a half, a quarter, a tenth. */
   repeat: [1, 0.5, 0.25, 0.1] as readonly number[],
   /** Finishing the activity. */
   finish: {
-    "skill-set": 15,
-    "daily-ten": 25,
+    "skill-set": 10,
+    "daily-ten": 10,
     endless: 10,
-    "time-trial": 20,
+    "time-trial": 10,
     challenge: 10,
     strategy: 10,
     review: 10,
@@ -41,10 +46,10 @@ export const COIN_STAND_INS = {
   /** An endless run pays its finishing coins only from this many answers. */
   endlessFinishFrom: 10,
   /** Each level a skill gains. */
-  levelUp: 40,
+  levelUp: 60,
   /** The Daily 10's streak: this much a day in a row, up to the cap. */
-  streakPerDay: 4,
-  streakCap: 40,
+  streakPerDay: 2,
+  streakCap: 20,
 } as const;
 
 export const MAX_MULTIPLIER = 3;

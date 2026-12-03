@@ -1,8 +1,8 @@
 "use client";
 
 // The admin portal's frame (2026-11-30 rebuild): the student portal's world and glass, with the
-// admin's own menu. The live landscape behind; a slim rail on desktop that opens when the pointer is
-// on it; on the phone a bar of five at the bottom whose last item, More, opens the other places.
+// admin's own menu. The live landscape behind; a rail on desktop that always shows its words; on
+// the phone a bar of five at the bottom whose last item, More, opens the other places.
 // The menu's material is the student shell's own CSS (shell.module.css), imported, not copied.
 // Dark is the default, like the student portal (founder, 2026-11-18).
 import { Wordmark } from "@/components/portal-kit/Wordmark";
@@ -16,7 +16,6 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
 import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { tick } from "@/app/dashboard/student/_portal/sound";
@@ -70,8 +69,6 @@ export default function AdminPortal({
   useMode(dark);
   const [rail, setRail] = useState(false);
   useRail(setRail);
-  const [open, setOpen] = useState(false);
-  const { openSoon, notYet } = useMenuIntent(setOpen, false);
   const [account, setAccount] = useState(false);
   const [more, setMore] = useState(false);
   const [command, setCommand] = useState(false);
@@ -147,7 +144,6 @@ export default function AdminPortal({
   /* a new page closes the phone's More */
   useEffect(() => setMore(false), [pathname]);
 
-  const wide = rail && (open || account);
   const initial = (name ?? email ?? "A").slice(0, 1).toUpperCase();
   const label = (p: AdminPlace | "more") =>
     p === "more" ? "More" : (ADMIN_MENU.find((m) => m.place === p)?.label ?? p);
@@ -164,32 +160,18 @@ export default function AdminPortal({
       data-admin-root=""
     >
       <PortalFlight />
-      {rail && (
-        <div
-          className={shell.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={shell.nav}
         aria-label="Admin"
-        data-open={wide || undefined}
+        // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
+        data-open={rail || undefined}
         initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        animate={rail ? { width: 232 } : { width: "auto" }}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
-        onPointerLeave={() => {
-          notYet();
-          setOpen(false);
-        }}
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
       >
         {/* the same wordmark as every other portal; here it also leads back to Today */}
         <Link href="/admin" className={fr.home} aria-label="Karman admin">
-          <Wordmark whole />
+          <Wordmark />
         </Link>
         <ul ref={list} className={shell.items}>
           <motion.li

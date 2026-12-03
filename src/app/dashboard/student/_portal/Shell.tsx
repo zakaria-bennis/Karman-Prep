@@ -2,12 +2,11 @@
 
 // The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the endless world (step 1, /dev/world).
 // Second version (founder, 2026-11-15): frosted glass, not paper; Karman's own stickers; spring physics;
-// a slim rail on desktop that opens when the pointer is on it. No screen is laid out yet.
+// a rail on desktop that always shows its words (2026-12-02). No screen is laid out yet.
 //   ?plan=practice|cohort|private   whose menu to show
 //   ?night=0                        light mode (dark is the default for now: the founder looks at
 //                                   it that way, 2026-11-16)
 //   ?demo=0                         hide the demo switches (for pictures)
-//   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
 import { Wordmark } from "@/components/portal-kit/Wordmark";
@@ -59,7 +58,6 @@ import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Me, Unread, useChatPlan } from "./shellBits";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
-import { useMenuIntent } from "./useMenuIntent";
 import { useEscapeStat, useMode, useRail } from "./useShellEffects";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
@@ -102,9 +100,6 @@ function Shell() {
   const [rail, setRail] = useState(false);
   /* the pages that show the student's own days and times wait for the browser (useMounted.ts) */
   const mounted = useMounted();
-  const [open, setOpen] = useState(q.get("open") === "1");
-  const held = q.get("open") === "1";
-  const { openSoon, notYet } = useMenuIntent(setOpen, held);
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
   /* a Practice student seated in a school class has a Homework tab for their teachers' work */
@@ -307,7 +302,6 @@ function Shell() {
     setTurned(false);
     setPage(menuOf(next, real?.school ?? false).home);
   };
-  const wide = rail && (open || held || menu);
 
   useEffect(() => {
     if (!menu) return;
@@ -333,32 +327,16 @@ function Shell() {
     >
       <PortalFlight world={world} />
 
-      {/* a strip along the very edge: a pointer thrown to the far left opens the menu */}
-      {rail && (
-        <div
-          className={styles.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={styles.nav}
         aria-label="Portal"
-        data-open={wide || undefined}
+        // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit: a menu of
+        // pictures alone slows people down); the page starts to its right
+        data-open={rail || undefined}
         initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        animate={rail ? { width: 232 } : { width: "auto" }}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
-        onPointerLeave={() => {
-          notYet();
-          setOpen(false);
-          setHover(null);
-        }}
-        // the keyboard opens it by tabbing in. Focus that only comes back because the window did
-        // (a button pressed earlier is focused again when the browser is returned to) does not.
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onPointerLeave={() => setHover(null)}
       >
         <Wordmark />
         <ul

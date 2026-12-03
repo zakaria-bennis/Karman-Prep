@@ -81,7 +81,7 @@ describe("DailyChallenge", () => {
     expect(screen.queryByText("Reviewed explanation")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Answer the Math challenge" }));
     const submit = screen.getByRole("button", { name: "Submit" });
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getAllByRole("radio")[1]);
     fireEvent.click(submit);
     await waitFor(() =>

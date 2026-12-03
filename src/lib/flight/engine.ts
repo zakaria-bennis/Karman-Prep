@@ -545,8 +545,11 @@ export class Flight {
     this.drawn = true;
     const settled =
       opt.settled ?? (held || this.o.still() ? 1 : (wall - this.skyFrom.at) / SETTLE_MS);
-    this.skyLight = dark ? "night" : settled < 0.15 ? "dawn" : "day";
     let sun = sunAt(dark, settled);
+    /* the light the page is told is the light on screen: after a switch to dark the sun takes minutes to
+       set, so it stays "sunset" until the sun is 6 degrees under the horizon (2026-12-02: words chosen for
+       night sat over a bright sunset) */
+    this.skyLight = dark ? (sun[0] > -6 ? "sunset" : "night") : settled < 0.15 ? "dawn" : "day";
     if (this.turnFrom) {
       const t = ease(Math.min(1, (now - this.turnFrom.at) / TURN_MS));
       const from = this.turnFrom.sun;
