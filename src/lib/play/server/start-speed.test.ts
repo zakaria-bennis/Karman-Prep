@@ -1,0 +1,278 @@
+// How many database requests each quiz mode makes from Start to its first question, and from an answer
+// to the next question, on a made-up bank (src/test/memory-bank.ts) in an in-memory database
+// (src/test/memory-supabase.ts). Speed pass, 2026-12-03: the owner asked for every mode to open in
+// under a second; most of the time was requests made one after another. These tests hold the counts
+// down. With SPEED_LATENCY_MS set (for example 40), each request waits that long, six at a time as on
+// a Cloudflare Worker, and the times are printed: `SPEED_LATENCY_MS=40 npx vitest run start-speed`.
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { memoryBank } from "@/test/memory-bank";
+import { memorySupabase } from "@/test/memory-supabase";
+import type { RunView } from "@/lib/assembler/run-types";
+
+vi.mock("server-only", () => ({}));
+const STUDENT = "user_speed_student";
+const latency = Number(process.env.SPEED_LATENCY_MS ?? 0);
+
+/** The catalog practice sessions' database functions, kept in the same tables. */
+type Session = {
+  id: string;
+  studentId: string;
+  skillId: string;
+  assignmentId: string | null;
+  snapshots: unknown[];
+  responses: {
+    questionId: string;
+    studentAnswer: string;
+    isCorrect: boolean;
+    responseTimeSeconds: number;
+  }[];
+  completedAt: string | null;
+  score: number | null;
+};
+const sessions = new Map<string, Session>();
+let made = 0;
+const rpc = {
+  catalog_practice_start(a: Record<string, unknown>) {
+    const open = [...sessions.values()].find(
+      (s) => s.studentId === a.p_student_id && !s.completedAt
+    );
+    if (open) return open;
+    made++;
+    const id = `5e000000-0000-4000-8000-${String(made).padStart(12, "0")}`;
+    const session: Session = {
+      id,
+      studentId: String(a.p_student_id),
+      skillId: String(a.p_skill_id),
+      assignmentId: (a.p_assignment_id as string | null) ?? null,
+      snapshots: a.p_snapshots as unknown[],
+      responses: [],
+      completedAt: null,
+      score: null,
+    };
+    sessions.set(id, session);
+    db.tables.catalog_practice_sessions.push({
+      id,
+      student_id: session.studentId,
+      skill_id: session.skillId,
+    });
+    return session;
+  },
+  catalog_practice_owned(a: Record<string, unknown>) {
+    const s = sessions.get(String(a.p_session_id));
+    return s && s.studentId === a.p_student_id ? s : null;
+  },
+  catalog_practice_record_once(a: Record<string, unknown>) {
+    const s = sessions.get(String(a.p_session_id))!;
+    const had = s.responses.find((r) => r.questionId === a.p_question_id);
+    if (had) return had;
+    const response = {
+      questionId: String(a.p_question_id),
+      studentAnswer: String(a.p_answer),
+      isCorrect: a.p_correct === true,
+      responseTimeSeconds: Number(a.p_seconds),
+    };
+    s.responses.push(response);
+    db.tables.catalog_practice_responses.push({
+      id: `r-${s.id}-${s.responses.length}`,
+      session_id: s.id,
+      question_id: response.questionId,
+      answered_at: new Date().toISOString(),
+    });
+    return response;
+  },
+  catalog_practice_complete(a: Record<string, unknown>) {
+    const s = sessions.get(String(a.p_session_id))!;
+    s.completedAt = new Date().toISOString();
+    s.score = s.responses.filter((r) => r.isCorrect).length;
+    return s;
+  },
+};
+
+const db = memorySupabase(
+  {
+    ...memoryBank({ perSkill: Number(process.env.SPEED_PER_SKILL ?? 60) }),
+    users: [{ id: "u1", clerk_id: STUDENT, role: "student" }],
+    // a Free student, the slowest case: the plan's question count is read on every start and answer
+    subscriptions: [],
+    plan_grants: [],
+    catalog_practice_sessions: [],
+    catalog_practice_responses: [],
+  },
+  { latencyMs: latency, perKbMs: latency ? 0.05 : 0, slots: 6, rpc }
+);
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db.client }));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: STUDENT }) }));
+vi.mock("react", async (real) => ({
+  ...(await real<typeof import("react")>()),
+  cache: <T>(fn: T) => fn,
+}));
+
+/** The most requests (and, where a whole pool once was read, kilobytes) each step may take. Before
+ *  the speed pass (2026-12-03), on this bank: endless on the Math section 135 requests, the Daily 10
+ *  83, a time trial 49, an answer in skill practice 13 requests and about 1,000 KB. */
+const LIMITS: Record<string, { requests: number; kb?: number }> = {
+  "endless start: Math section": { requests: 112 },
+  "endless answer to next (section)": { requests: 17 },
+  "endless start: Algebra domain": { requests: 46 },
+  "endless start: one skill": { requests: 22 },
+  "skill set start": { requests: 20 },
+  "skill set answer to next": { requests: 17 },
+  "time trial start: Algebra domain": { requests: 32 },
+  "Daily 10 start": { requests: 64 },
+  "Daily 10 answer to next": { requests: 14 },
+  "daily challenge (first of the day)": { requests: 10 },
+  "review of mistakes start": { requests: 14, kb: 100 },
+  "skill practice start": { requests: 12 },
+  "skill practice answer": { requests: 13, kb: 300 },
+  "skill practice resume (a reload)": { requests: 11, kb: 300 },
+};
+
+const lines: string[] = [];
+async function measure<T>(name: string, work: () => Promise<T>) {
+  db.reset();
+  const started = performance.now();
+  const value = await work();
+  const ms = Math.round(performance.now() - started);
+  const tables = Object.entries(db.stats.byTable)
+    .map(([t, n]) => `${t} ${n}`)
+    .join(", ");
+  lines.push(
+    `${name.padEnd(36)} ${String(db.stats.requests).padStart(4)} req ${String(
+      Math.round(db.stats.bytes / 1024)
+    ).padStart(6)} KB${latency ? ` ${String(ms).padStart(6)} ms` : ""}   ${tables}`
+  );
+  if (process.env.SPEED_TRACE && name.includes(process.env.SPEED_TRACE))
+    lines.push(db.stats.trace.map((t) => `    ${t.at} ${t.table} ${t.kb}KB`).join("\n"));
+  const limit = LIMITS[name];
+  expect(limit, `a limit for "${name}"`).toBeTruthy();
+  expect(db.stats.requests, `${name}: requests`).toBeLessThanOrEqual(limit.requests);
+  if (limit.kb) expect(db.stats.bytes / 1024, `${name}: KB`).toBeLessThanOrEqual(limit.kb);
+  return { value, requests: db.stats.requests, bytes: db.stats.bytes, ms };
+}
+
+beforeAll(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+beforeEach(() => {
+  // each mode starts fresh: no open runs or sessions left by another test
+  db.tables.quiz_runs = [];
+  db.tables.quiz_run_responses = [];
+  sessions.clear();
+});
+afterAll(() => {
+  if (process.env.SPEED_REPORT) console.info(`\n${lines.join("\n")}\n`);
+});
+
+type Opened = { ok: boolean; value?: { view: RunView } };
+/** Answers the run's open question with A (every made-up question's key), as the quiz does. */
+async function answerNext(name: string, opened: RunView) {
+  const { actionAnswerRunQuestion } = await import("@/app/learn/quiz-run-actions");
+  const section = opened.sections[0];
+  const open = section.questions.find((q) => !opened.reviews[q.id])!;
+  const r = await measure(name, () =>
+    actionAnswerRunQuestion({ runId: opened.id, questionId: open.id, answer: "A", seconds: 30 })
+  );
+  expect(r.value.ok).toBe(true);
+  return r;
+}
+const viewOf = (r: Opened) => {
+  expect(r.ok).toBe(true);
+  return r.value!.view;
+};
+
+describe("Start to first question, and an answer to the next", { timeout: 120_000 }, () => {
+  it("endless on a section, a domain and a skill", async () => {
+    const { actionStartEndless } = await import("@/app/learn/play-actions");
+    const section = await measure("endless start: Math section", () =>
+      actionStartEndless({ scope: { kind: "section", section: "Math" } })
+    );
+    const run = viewOf(section.value);
+    expect(run.sections[0].questions).toHaveLength(1);
+    await answerNext("endless answer to next (section)", run);
+    const domain = await measure("endless start: Algebra domain", () =>
+      actionStartEndless({ scope: { kind: "domain", domain: "Algebra" } })
+    );
+    viewOf(domain.value);
+    const skill = await measure("endless start: one skill", () =>
+      actionStartEndless({ scope: { kind: "skill", skillId: "m-linear-functions" } })
+    );
+    viewOf(skill.value);
+  });
+
+  it("a skill set", async () => {
+    const { actionStartSkillSet } = await import("@/app/learn/play-actions");
+    const r = await measure("skill set start", () =>
+      actionStartSkillSet({ skillId: "m-linear-functions" })
+    );
+    await answerNext("skill set answer to next", viewOf(r.value));
+  });
+
+  it("a time trial", async () => {
+    const { actionStartTrial } = await import("@/app/learn/play-actions");
+    const r = await measure("time trial start: Algebra domain", () =>
+      actionStartTrial({ scope: { kind: "domain", domain: "Algebra" } })
+    );
+    viewOf(r.value);
+  });
+
+  it("the Daily 10", async () => {
+    const { actionDailyMix } = await import("@/app/learn/play-actions");
+    const r = await measure("Daily 10 start", () => actionDailyMix({ timeZone: "UTC" }));
+    expect(r.value.ok).toBe(true);
+    await answerNext("Daily 10 answer to next", (r.value as Opened).value!.view);
+  });
+
+  it("the daily challenge", async () => {
+    const { forgetDailyPicks } = await import("@/lib/daily-challenge/server");
+    forgetDailyPicks();
+    const { actionChallengeToday } = await import("@/app/learn/play-actions");
+    const r = await measure("daily challenge (first of the day)", () => actionChallengeToday());
+    expect(r.value.ok).toBe(true);
+    forgetDailyPicks();
+    db.tables.daily_challenge_answers = [];
+  });
+
+  it("a review of mistakes", async () => {
+    const { actionStartEndless, actionStartReview } = await import("@/app/learn/play-actions");
+    const run = viewOf(
+      await actionStartEndless({ scope: { kind: "skill", skillId: "m-linear-functions" } })
+    );
+    const { actionAnswerRunQuestion } = await import("@/app/learn/quiz-run-actions");
+    const q = run.sections[0].questions[0];
+    await actionAnswerRunQuestion({ runId: run.id, questionId: q.id, answer: "B", seconds: 30 });
+    const r = await measure("review of mistakes start", () =>
+      actionStartReview({ skillId: "m-linear-functions" })
+    );
+    viewOf(r.value);
+  });
+
+  it("skill practice (/learn/practice)", async () => {
+    const { actionStartCatalogPractice, actionSubmitCatalogPractice, actionResumeCatalogPractice } =
+      await import("@/app/learn/catalog-quiz-actions");
+    const skillId = "ma-skill-linear-functions";
+    const started = await measure("skill practice start", () =>
+      actionStartCatalogPractice({ skillId })
+    );
+    const question = started.value.question!;
+    expect(question).toBeTruthy();
+    const saved = await measure("skill practice answer", () =>
+      actionSubmitCatalogPractice({
+        sessionId: started.value.id,
+        questionId: question.id,
+        answer: "A",
+        responseTimeSeconds: 20,
+      })
+    );
+    expect(saved.value).toMatchObject({ questionId: question.id });
+    // the answer brings the next question with it: the quiz asks nothing more to move on
+    const after = (saved.value as { session?: { question: { id: string } | null } }).session;
+    expect(after?.question?.id).toBeTruthy();
+    expect(after?.question?.id).not.toBe(question.id);
+    // a reload of the page still finds it
+    const resumed = await measure("skill practice resume (a reload)", () =>
+      actionResumeCatalogPractice(started.value.id)
+    );
+    expect(resumed.value.question?.id).toBe(after?.question?.id);
+  });
+});
