@@ -33,6 +33,8 @@ const m = vi.hoisted(() => ({
   list: vi.fn(),
   sessionRetrieve: vi.fn(),
   planIds: [] as string[],
+  planFails: false,
+  hours: [] as { user_id: string; hours: number }[],
   retrieve: vi.fn(),
   cancel: vi.fn(),
   piUpdate: vi.fn(async () => ({})),
@@ -51,7 +53,12 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: m.alert }));
-vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: m.planIds }) }));
+vi.mock("@/lib/plans", () => ({
+  getPlan: async () => {
+    if (m.planFails) throw new Error("Synthetic plan read failure");
+    return { planIds: m.planIds };
+  },
+}));
 
 /** Rows of a table, filtered by the eq/in/is calls made on it. */
 function table(name: string) {
@@ -63,6 +70,7 @@ function table(name: string) {
       seat_reservations: m.seats,
       users: m.users,
       webhook_events: m.events,
+      private_hour_purchases: m.hours,
     })[name] as Record<string, unknown>[];
   const where: ((r: Record<string, unknown>) => boolean)[] = [];
   let update: Record<string, unknown> | null = null;
@@ -140,6 +148,8 @@ beforeEach(() => {
   m.members = [];
   m.seats = [];
   m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null, first_name: "Ava" }];
+  m.hours = [];
+  m.planFails = false;
   m.events = [];
   m.updates = [];
   m.stripeSubs = { sub_pro: { status: "active", created: 500 } };
@@ -431,6 +441,36 @@ describe("HIGH 1: the Cohort paid on top of Private hours", () => {
       })
     );
     expect(m.cancel).not.toHaveBeenCalled();
+  });
+  it("365 MEDIUM 2b: counts hours bought on the Schedule tab", async () => {
+    m.planIds = ["cohort"];
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null, first_name: "Ava" }];
+    m.hours = [
+      { user_id: "uuid-1", hours: 3 },
+      { user_id: "uuid-1", hours: 2 },
+      { user_id: "uuid-9", hours: 4 },
+    ];
+    await alertCohortOverPrivate(STUDENT, "cs_cohort");
+    expect(m.alert).toHaveBeenCalledWith(
+      "cohort-over-private:cs_cohort",
+      "cohort-over-private",
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.stringContaining("5 hours bought on the Schedule tab"),
+        ]),
+      })
+    );
+    m.hours = [];
+  });
+  it("365 MEDIUM 2a: when the hours cannot be checked, the founder is told to check by hand", async () => {
+    m.planFails = true;
+    await expect(alertCohortOverPrivate(STUDENT, "cs_cohort")).rejects.toThrow("Synthetic");
+    expect(m.alert).toHaveBeenCalledWith(
+      "cohort-over-private-check:cs_cohort",
+      "cohort-over-private",
+      expect.anything()
+    );
+    m.planFails = false;
   });
   it("says nothing when the student holds no Private hours", async () => {
     m.planIds = ["cohort", "pro"];

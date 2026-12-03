@@ -100,8 +100,19 @@ async function sendUntilSent(
     .or(`processed_at.is.null,processed_at.lt.${stale}`)
     .select("id");
   if (claimError) throw new Error(`the alert could not be claimed: ${claimError.message}`);
-  // sent already, or another caller is sending it now
-  if (!claimed?.length) return;
+  if (!claimed?.length) {
+    // sent already: done. Another caller is sending it now: not done until that send lands, so this
+    // caller fails (the webhook is retried, and takes the alert over if that sender died)
+    const { data: row, error: readError } = await db
+      .from("webhook_events")
+      .select("processed")
+      .eq("source", source)
+      .eq("external_event_id", key)
+      .maybeSingle();
+    if (readError) throw new Error(`the alert could not be read: ${readError.message}`);
+    if ((row as { processed?: boolean } | null)?.processed) return;
+    throw new Error("the alert is being sent by another caller; not sent yet");
+  }
   const release = () =>
     db
       .from("webhook_events")

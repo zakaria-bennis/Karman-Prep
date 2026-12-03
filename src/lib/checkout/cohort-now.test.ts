@@ -9,6 +9,8 @@ const m = vi.hoisted(() => ({
   members: [] as Record<string, unknown>[],
   /** Stripe: money given back on each checkout's charge (cents); a missing key is unknown to Stripe */
   refundedOn: {} as Record<string, number>,
+  /** Stripe: a seat's own checkout, by id */
+  sessions: {} as Record<string, Record<string, unknown>>,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -17,6 +19,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     checkout: {
       sessions: {
         retrieve: async (id: string) => {
+          if (id in m.sessions) return { id, ...m.sessions[id] };
           if (!(id in m.refundedOn))
             throw Object.assign(new Error("No such checkout"), { code: "resource_missing" });
           return {
@@ -91,6 +94,26 @@ beforeEach(() => {
   m.grants = [];
   m.members = [];
   m.refundedOn = { cs_seat: 0 };
+  m.sessions = {};
+});
+
+/** A seat the student started, its checkout made recently. */
+const started = (over: Record<string, unknown> = {}) => ({
+  id: "seat-1",
+  clerk_user_id: null,
+  status: "started",
+  program_id: "cohort-march-2027",
+  stripe_checkout_session_id: "cs_bank",
+  updated_at: "2026-11-30T00:00:00Z",
+  "details->>buyer": STUDENT,
+  ...over,
+});
+const bankSession = (pi: string, over: Record<string, unknown> = {}) => ({
+  status: "complete",
+  payment_status: "unpaid",
+  metadata: { reservationId: "seat-1" },
+  payment_intent: { id: "pi_bank", status: pi },
+  ...over,
 });
 
 describe("refused: on the Cohort now", () => {
@@ -127,8 +150,8 @@ describe("refused: on the Cohort now", () => {
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 
-  it("a paid, clearing or placed seat for a cohort not started yet", async () => {
-    for (const status of ["paid", "clearing", "placed"]) {
+  it("a paid or placed seat for a cohort not started yet", async () => {
+    for (const status of ["paid", "placed"]) {
       m.seats = [{ clerk_user_id: STUDENT, status, program_id: "cohort-march-2027" }];
       expect(await holdsCohort(STUDENT, NOW)).toBe(true);
     }
@@ -152,7 +175,7 @@ describe("refused: on the Cohort now", () => {
     m.seats = [
       {
         clerk_user_id: null,
-        status: "clearing",
+        status: "paid",
         program_id: "cohort-march-2027",
         parent_email: "AVA@example.test",
       },
@@ -177,6 +200,31 @@ describe("refused: on the Cohort now", () => {
       },
     ];
     expect(await holdsCohort(STUDENT, new Date("2027-04-01T12:00:00Z"))).toBe(false);
+  });
+
+  it("365 MEDIUM 1: a started seat whose checkout is finished and paid by bank, money on the way", async () => {
+    m.seats = [started()];
+    m.sessions = { cs_bank: bankSession("processing") };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+    // made under the student's email by a parent counts the same
+    m.seats = [started({ "details->>buyer": "user_parent", parent_email: "ava@example.test" })];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+
+  it("365 LOW: a seat the student made counts even before their account row exists", async () => {
+    m.users = [];
+    m.seats = [
+      {
+        clerk_user_id: null,
+        status: "paid",
+        program_id: "cohort-march-2027",
+        "details->>buyer": STUDENT,
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+    m.seats = [started()];
+    m.sessions = { cs_bank: bankSession("processing") };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 
   it("a partial refund keeps the seat: still paused", async () => {
@@ -270,6 +318,33 @@ describe("may buy: not on the Cohort now", () => {
   it("a class of the retired seminar tier (the old automatic placement) is not the Cohort", async () => {
     m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort({ tier: "group" }) }];
     expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+  });
+
+  it("365 MEDIUM 1: a started seat not yet paid, whose bank payment failed, or another seat's checkout", async () => {
+    m.seats = [started()];
+    m.sessions = { cs_bank: bankSession("requires_payment_method", { status: "open" }) };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false); // the payment page is still open
+    m.sessions = { cs_bank: bankSession("requires_payment_method") };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false); // the bank payment failed
+    m.sessions = { cs_bank: bankSession("processing", { metadata: { reservationId: "seat-2" } }) };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false); // not this seat's checkout
+    m.seats = [started({ updated_at: "2026-10-01T00:00:00Z" })];
+    m.sessions = { cs_bank: bankSession("processing") };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false); // older than any bank payment takes
+  });
+
+  it("365 LOW: no account row and a paused Cohort grant fails closed", async () => {
+    m.users = [];
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-11-20T00:00:00Z",
+      },
+    ];
+    await expect(holdsCohort(STUDENT, NOW)).rejects.toThrow();
   });
 
   it("a student who left the class", async () => {

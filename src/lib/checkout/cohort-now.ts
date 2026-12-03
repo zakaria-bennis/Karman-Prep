@@ -12,9 +12,11 @@ import "server-only";
  *   checkout: its seat reservation cancelled (stripe-events.ts removeCheckoutGrant), or money given
  *   back on its charge. Never from any refund of the student's (one Pro month is not the seat), and a
  *   comp an admin ended (source "admin") is not a pause;
- * - or a seat reserved and paid (paid, clearing, placed) for a cohort that has not ended, a cohort
- *   not yet started included; a seat with no settled cohort counts too. A seat not yet claimed by
- *   an account counts when the student made it or it was made under the student's email;
+ * - or a seat reserved and paid (paid, placed) for a cohort that has not ended, a cohort not yet
+ *   started included; a seat with no settled cohort counts too. A seat not yet claimed by an account
+ *   counts when the student made it or it was made under the student's email. So does a seat still
+ *   "started" whose own checkout is finished but paid by bank and not arrived yet (Stripe is asked:
+ *   the row says nothing until the money lands, reserve/service.ts confirmPaid);
  * - or a class membership (left_at empty) in a Cohort class (tier small_group) that has not ended.
  *   Only the founder places a student in one (admin, Classes), so the membership alone is the Cohort:
  *   it covers a hand placement with no grant and a seat paid by bank that is still clearing (the
@@ -30,10 +32,16 @@ import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { exactly } from "@/lib/db/exact-email";
+import { bankFailed } from "@/lib/billing/rules";
 
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
-const SEAT_HELD = ["paid", "clearing", "placed"];
+/** A seat's statuses once paid (seat_reservations' check: started, paid, placed, cancelled). */
+const SEAT_HELD = ["paid", "placed"];
+/** A bank payment arrives within days; a "started" seat older than this is not asked about. */
+const CLEARING_DAYS = 30;
+/** Stripe reads for clearing seats per check; more than this fails closed (throws). */
+const CLEARING_MAX = 5;
 /** The Cohort's classes in `cohorts.tier` (src/lib/scheduling/tiers.ts). */
 const COHORT_TIER = "small_group";
 const DAY = 864e5;
@@ -143,10 +151,15 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
     user as Read<{ id: string; sat_test_date: string | null; email: string | null }>,
     "the account"
   );
-  if (!me?.id) return false;
-  if (await unclaimedSeat(studentClerkId, me.email, today)) return true;
   const revokedRows = (must(revoked as Read<{ source_ref: string | null }[]>, "Cohort grants") ??
     []) as { source_ref: string | null }[];
+  // with no account row yet, the seats made by this student still count
+  if (await unclaimedSeat(studentClerkId, me?.email ?? null, now)) return true;
+  if (!me?.id) {
+    // a paused Cohort cannot be judged without the account (its SAT date): fail closed
+    if (revokedRows.length) throw new Error("the account could not be found for a paused Cohort");
+    return false;
+  }
   if (revokedRows.length) {
     const sat = me.sat_test_date ? me.sat_test_date.slice(0, 10) : null;
     if (isPurchaseAccessOpen(sat, now))
@@ -171,35 +184,77 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
   });
 }
 
-/** A paid seat (paid, clearing, placed) for a cohort not ended that no account has claimed yet, made
- *  by the student (details.buyer) or under the student's email. */
+type SeatRow = {
+  id: string;
+  status: string;
+  program_id: string | null;
+  stripe_checkout_session_id: string | null;
+};
+
+/** A seat no account has claimed yet, made by the student (details.buyer) or under the student's
+ *  email, for a cohort not ended: paid (paid, placed), or "started" with its bank payment on the way. */
 async function unclaimedSeat(
   studentClerkId: string,
   email: string | null,
-  today: string
+  now: Date
 ): Promise<boolean> {
+  const today = now.toISOString().slice(0, 10);
   const db = createAdminClient();
-  const base = () =>
+  const since = new Date(now.getTime() - CLEARING_DAYS * DAY).toISOString();
+  const held = () =>
     db
       .from("seat_reservations")
-      .select("program_id")
+      .select("id, status, program_id, stripe_checkout_session_id")
       .is("clerk_user_id", null)
       .in("status", SEAT_HELD);
-  const [byBuyer, byEmail] = await Promise.all([
-    base().eq("details->>buyer", studentClerkId),
-    email
-      ? base().ilike("parent_email", exactly(email))
-      : Promise.resolve({ data: [], error: null }),
+  const started = () =>
+    db
+      .from("seat_reservations")
+      .select("id, status, program_id, stripe_checkout_session_id")
+      .is("clerk_user_id", null)
+      .eq("status", "started")
+      .not("stripe_checkout_session_id", "is", null)
+      .gte("updated_at", since);
+  const none = Promise.resolve({ data: [], error: null });
+  const reads = await Promise.all([
+    held().eq("details->>buyer", studentClerkId),
+    email ? held().ilike("parent_email", exactly(email)) : none,
+    started().eq("details->>buyer", studentClerkId),
+    email ? started().ilike("parent_email", exactly(email)) : none,
   ]);
-  const rows = [
-    ...((must(byBuyer as Read<{ program_id: string | null }[]>, "unclaimed seats") ?? []) as {
-      program_id: string | null;
-    }[]),
-    ...((must(byEmail as Read<{ program_id: string | null }[]>, "unclaimed seats") ?? []) as {
-      program_id: string | null;
-    }[]),
-  ];
-  return rows.some((r) => !programEnded(r.program_id, today));
+  const rows = reads.flatMap(
+    (r) => (must(r as Read<SeatRow[]>, "unclaimed seats") ?? []) as SeatRow[]
+  );
+  const open = rows.filter((r) => !programEnded(r.program_id, today));
+  if (open.some((r) => r.status !== "started")) return true;
+  return clearing(open.filter((r) => r.status === "started"));
+}
+
+/** A "started" seat whose own checkout is finished and paid by bank, the money not arrived yet (and
+ *  not failed: a failed bank payment reopens the seat's payment, reserve/service.ts paymentFor). Asks
+ *  Stripe; any error but an unknown checkout throws, so the check fails closed. */
+async function clearing(seats: SeatRow[]): Promise<boolean> {
+  const ids = new Map<string, string>();
+  for (const s of seats)
+    if (s.stripe_checkout_session_id) ids.set(s.stripe_checkout_session_id, s.id);
+  if (ids.size > CLEARING_MAX) throw new Error("too many unfinished seat payments to check");
+  for (const [sessionId, seatId] of ids) {
+    const session = await stripe.checkout.sessions
+      .retrieve(sessionId, { expand: ["payment_intent"] })
+      .catch((e: unknown) => {
+        const err = e as { code?: string; statusCode?: number };
+        if (err?.code === "resource_missing" || err?.statusCode === 404) return null;
+        throw e;
+      });
+    if (!session || session.metadata?.reservationId !== seatId) continue;
+    if (
+      session.status === "complete" &&
+      session.payment_status === "unpaid" &&
+      !bankFailed(session)
+    )
+      return true;
+  }
+  return false;
 }
 
 /** The same answer for a page that only shows or hides the offer, kept a minute per student so a

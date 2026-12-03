@@ -116,6 +116,15 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     });
     return "no such user";
   }
+  // already kept (the page, or an earlier webhook): its hours stand, even if the student has joined
+  // the Cohort since, so a late report never turns added hours into a refusal
+  const { data: kept, error: keptError } = await supa
+    .from("private_hour_purchases")
+    .select("hours")
+    .eq("stripe_payment_intent_id", intent.id)
+    .maybeSingle();
+  if (keptError) throw new Error(`the purchase could not be read: ${keptError.message}`);
+  if (kept) return `${(kept as { hours: number }).hours} hours`;
   // never hours on a Cohort seat (founder, 2026-12-02): refused before payment, so only a race can
   // get here; the founder is told, to refund it (throws until told, so the webhook retries)
   if (await holdsCohort(clerkId)) {

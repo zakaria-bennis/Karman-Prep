@@ -12,6 +12,8 @@ const cohort = vi.hoisted(() => ({
   alert: vi.fn(async () => {}),
   buyer: vi.fn(async () => {}),
   user: { id: "uuid-1", email: "student@example.test" } as { id: string; email: string } | null,
+  /** private_hour_purchases already kept for the payment */
+  kept: null as { hours: number } | null,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
@@ -34,7 +36,12 @@ vi.mock("@/lib/supabase/server", () => ({
               eq: () => ({ maybeSingle: async () => ({ data: cohort.user, error: null }) }),
             }),
           }
-        : { upsert },
+        : {
+            upsert,
+            select: () => ({
+              eq: () => ({ maybeSingle: async () => ({ data: cohort.kept, error: null }) }),
+            }),
+          },
   }),
 }));
 
@@ -71,6 +78,7 @@ beforeEach(() => {
   for (const mock of [create, retrieve, update, list, upsert]) mock.mockReset();
   upsert.mockResolvedValue({ error: null });
   cohort.user = { id: "uuid-1", email: "student@example.test" };
+  cohort.kept = null;
   cohort.buyer.mockClear();
   list.mockResolvedValue({ data: [] });
 });
@@ -266,6 +274,18 @@ describe("a finished payment", () => {
     // the alert could not be sent: the webhook is answered 500 and Stripe resends
     cohort.alert.mockRejectedValueOnce(new Error("Synthetic email failure"));
     await expect(recordHoursPayment(intent() as never)).rejects.toThrow();
+    cohort.ids = new Set();
+  });
+
+  it("365 MEDIUM 3: hours already kept stand when the report comes again after joining the Cohort", async () => {
+    cohort.ids = new Set(["user_1"]);
+    cohort.kept = { hours: 5 };
+    cohort.alert.mockClear();
+    expect(await recordHoursPayment(intent() as never)).toBe("5 hours");
+    expect(cohort.alert).not.toHaveBeenCalled();
+    expect(cohort.buyer).not.toHaveBeenCalled();
+    retrieve.mockResolvedValue(intent());
+    expect(await hoursPaid("pi_1", "user_1")).toEqual({ hours: 5 });
     cohort.ids = new Set();
   });
 
