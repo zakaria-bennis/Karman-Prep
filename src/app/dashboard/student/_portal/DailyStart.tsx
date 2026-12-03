@@ -14,7 +14,8 @@
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionDailyMix, type DailyPick } from "@/app/learn/play-actions";
+import type { DailyPick } from "@/app/learn/play-actions";
+import { dailyMix } from "./play/dailyMix";
 import { TailsMark } from "./play/fox/TailsStage";
 import go from "./play/go.module.css";
 import { usePlay } from "./play/usePlay";
@@ -125,7 +126,8 @@ export function DailyStart({
     if (!real) return;
     let live = true;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    actionDailyMix({ timeZone })
+    // read once: Start plays this same answer (play/dailyMix.ts)
+    dailyMix(timeZone)
       .then((r) => live && setMix(r.ok ? grouped(r.value.picks) : []))
       .catch(() => live && setMix([]));
     return () => {

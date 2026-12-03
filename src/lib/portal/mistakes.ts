@@ -134,6 +134,16 @@ export async function loadSittings(
   clerkId: string,
   dayOf: (at: string) => number
 ): Promise<RealSitting[]> {
+  return (await readSittings(db, clerkId))(dayOf);
+}
+
+/** Every read the Mistake Log needs, done first; the answer draws the sittings once the student's
+ *  days are known (`dayOf`). Lets the portal start these reads before it knows them (speed pass,
+ *  2026-12-03). */
+export async function readSittings(
+  db: SupabaseClient,
+  clerkId: string
+): Promise<(dayOf: (at: string) => number) => RealSitting[]> {
   const safe = async <T>(q: PromiseLike<{ data: unknown; error: unknown }>) => {
     try {
       const { data, error } = await q;
@@ -224,25 +234,39 @@ export async function loadSittings(
   }
   const bank = new Map<string, CatalogDeliverySnapshot>();
   const ids = [...missing];
-  for (let i = 0; i < ids.length && i < 2000; i += 200) {
-    const found = await safe<QuizQuestionWithChoices>(
-      // the bank's copy only for a question the gate allows (src/lib/generator/gate.ts)
-      servableOnly(
-        db
-          .from("quiz_questions")
-          .select("*, answer_choices(*)")
-          .in("id", ids.slice(i, i + 200))
+  const pages: string[][] = [];
+  for (let i = 0; i < ids.length && i < 2000; i += 200) pages.push(ids.slice(i, i + 200));
+  // the bank's copies and the skill tags are read together, each a page at a time all at once
+  const [found, tagOf] = await Promise.all([
+    Promise.all(
+      pages.map((page) =>
+        safe<QuizQuestionWithChoices>(
+          // the bank's copy only for a question the gate allows (src/lib/generator/gate.ts)
+          servableOnly(db.from("quiz_questions").select("*, answer_choices(*)").in("id", page))
+        )
       )
-    );
-    for (const q of found) bank.set(q.id, fromBank(q));
-  }
+    ),
+    // which of the 72 each answered question is tagged with (the bank's real tags); the old
+    // sub-skill bridge only for a question with no tag yet
+    loadSkill72OfQuestions(
+      db,
+      all.flatMap((s) => s.answers.map((a) => a.question_id))
+    ),
+  ]);
+  for (const q of found.flat()) bank.set(q.id, fromBank(q));
+  return (dayOf) => drawSittings(all, bank, tagOf, marks, dayOf);
+}
 
-  // which of the 72 each answered question is tagged with (the bank's real tags); the old
-  // sub-skill bridge only for a question with no tag yet
-  const tagOf = await loadSkill72OfQuestions(
-    db,
-    all.flatMap((s) => s.answers.map((a) => a.question_id))
-  );
+/** The sittings as the Mistake Log draws them, newest first, at most MAX_QUESTIONS questions. */
+function drawSittings(
+  all: readonly Sitting[],
+  bank: ReadonlyMap<string, CatalogDeliverySnapshot>,
+  tagOf: ReadonlyMap<string, string>,
+  marks: ReadonlyMap<string, string>,
+  dayOf: (at: string) => number
+): RealSitting[] {
+  const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
+    !!x && typeof x === "object" && "student" in x && "answer" in x;
   const out: RealSitting[] = [];
   let sent = 0;
   for (const s of all) {
