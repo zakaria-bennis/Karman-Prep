@@ -270,6 +270,15 @@ if (cmd === "sim-prep") {
     if (similarity.verdict === "number-variant" && !pureMath)
       stopped.push("similarity (number variant: strict rule for this skill)");
     if (choices && choices.verdict === "stopped") stopped.push("choices");
+    // practice-pool sources only (orchestrator, 2026-12-03): a variant of an exam (test) or tryout
+    // real would show a student that exam question's wording in practice
+    if (q.source) {
+      const src = reals.find((r) => r.id === q.source);
+      if (!src) stopped.push("source not found among the skill's reals");
+      else if (src.pool === undefined) throw new Error("report: reals need pool (fetch-skill.mjs)");
+      else if (src.origin !== "original" || src.pool !== "practice")
+        stopped.push(`source in pool ${src.pool} (practice only)`);
+    }
     if (identifiability.verdict === "stopped") stopped.push("identifiability");
     if (difficulty.verdict === "stopped") stopped.push("difficulty");
     // cap: strict skills two of ours per real stem; pure math CAP number variants per stem per level

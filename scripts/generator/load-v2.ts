@@ -28,7 +28,7 @@
  * Items whose stable id is already stored are skipped (listed in the report), so a later batch carries
  * only new rows. Before writing it backs up the batch and the current counts to <backup-root>/<batch>/.
  * It refuses on: a duplicate fingerprint, a key not among the choices, a missing verdict,
- * or a figure the app cannot draw. After writing it reads every row back and refuses (deleting the
+ * a figure the app cannot draw, or a source that is not an original in pool practice (source-pool.ts). After writing it reads every row back and refuses (deleting the
  * batch) unless each is generated, practice, and NOT live. Each row is sealed and given its evidence
  * and 72-skill binding as the generator loader does; the student-pool gate is run on a turned-on copy
  * so the report says whether each would be admitted once the founder turns it on.
@@ -51,6 +51,7 @@ import {
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { markGraded, storedV2Rows } from "./mark-graded";
 import { hasRawHtml } from "./raw-html";
+import { readSources, sourcePoolProblem } from "./source-pool";
 
 const BACKUP_ROOT = "/Users/zakariabennis/Karman-Prep-wt/generator-backups";
 // every skill folder in --dir that holds grades/grades.jsonl
@@ -430,6 +431,21 @@ async function main() {
   const skipped = plan.filter((p) => stored.has(p.q.stableId)).map((p) => p.q.stableId);
   for (let i = plan.length - 1; i >= 0; i--) if (stored.has(plan[i].q.stableId)) plan.splice(i, 1);
   if (!plan.length) return console.log(`nothing new to load (${skipped.length} already stored)`);
+  // Practice-pool sources only (orchestrator, 2026-12-03): never a variant of an exam (test) or
+  // tryout real. Rows graded "new" carry no source and pass.
+  const srcId = (p: (typeof plan)[number]) =>
+    (p.q.checks as { source_id?: string | null }).source_id ?? null;
+  const srcs = await readSources(
+    db,
+    plan.map((p) => srcId(p) ?? "")
+  );
+  const badSrc = plan
+    .map((p) => ({ p, why: srcId(p) ? sourcePoolProblem(srcId(p)!, srcs.get(srcId(p)!)) : null }))
+    .filter((x) => x.why);
+  if (badSrc.length)
+    throw new Error(
+      `refusing: ${badSrc.length} rows whose source is not an original practice-pool question: ${badSrc.map((x) => `${x.p.q.stableId} (${x.why})`).join(", ")}`
+    );
   // Cross-batch cap (orchestrator, 2026-12-02), counting rows already stored (any batch, either
   // session) plus this batch: at most 3 number variants of one real stem per level (pure math), and
   // at most 2 other rows of one real stem at any level (setting skills' variants).

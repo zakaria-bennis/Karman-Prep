@@ -8,13 +8,15 @@
  *
  * A row is refused (left unmarked and held) when it is not origin generated, when any stored grader
  * verdict is not a pass, or when it has no source_id or no variant_family and its similarity verdict
- * is not "new" (a new design honestly has no source; orchestrator, 2026-12-02). Dry run by default;
+ * is not "new" (a new design honestly has no source; orchestrator, 2026-12-02), or when its source is
+ * not an original in pool practice (source-pool.ts; orchestrator, 2026-12-03). Dry run by default;
  * --apply-mark <sha> of the dry run writes exactly that plan, after a backup, and reads every row back.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readSources, sourcePoolProblem, type SourceRow } from "./source-pool";
 
 export type StoredRow = {
   id: string;
@@ -67,10 +69,15 @@ type Checks = {
 
 const SIMILARITY_PASS = new Set(["new", "variant", "number-variant"]);
 
-/** Why a stored row may not be marked graded; empty when it may. */
-export function markRefusals(r: StoredRow): string[] {
+/** Why a stored row may not be marked graded; empty when it may. `sources` (origin and pool of each
+ *  source id) adds the practice-pool check (orchestrator, 2026-12-03). */
+export function markRefusals(r: StoredRow, sources?: Map<string, SourceRow>): string[] {
   const why: string[] = [];
   const c = ((r.generator ?? {}) as { checks?: Checks }).checks ?? {};
+  if (sources && c.source_id) {
+    const p = sourcePoolProblem(c.source_id, sources.get(c.source_id));
+    if (p) why.push(p);
+  }
   const g = c.graders ?? {};
   const sim = g.similarity?.verdict;
   if (r.origin !== "generated") why.push("not origin generated");
@@ -108,8 +115,13 @@ export async function markGraded(
     String(((r.generator as { checks?: { batch?: string } }).checks ?? {}).batch);
   const already = rows.filter((r) => r.release_tier === "graded");
   const open = rows.filter((r) => r.release_tier !== "graded");
-  const mark = open.filter((r) => !markRefusals(r).length);
-  const refused = open.filter((r) => markRefusals(r).length);
+  const srcs = await readSources(
+    db,
+    open.map((r) => String((r.generator as { checks?: Checks }).checks?.source_id ?? ""))
+  );
+  const why = (r: StoredRow) => markRefusals(r, srcs);
+  const mark = open.filter((r) => !why(r).length);
+  const refused = open.filter((r) => why(r).length);
   const verdict = (r: StoredRow) =>
     String(
       ((r.generator as { checks?: Checks }).checks?.graders?.similarity ?? {}).verdict ?? "missing"
@@ -134,7 +146,7 @@ export async function markGraded(
       refused_rows: refused.map((r) => ({
         id: r.id,
         stable_id: sid(r),
-        why: markRefusals(r),
+        why: why(r),
       })),
       rows: mark.map((r) => ({ id: r.id, stable_id: sid(r), skill: skill(r) })),
     },

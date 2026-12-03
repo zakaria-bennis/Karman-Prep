@@ -1,6 +1,7 @@
 // Generation v2 (2026-12-01): helper steps for the rebuilt process. Holds no question text; every file it
 // reads or writes sits outside the repository (question text is under copyright or unreleased).
 //   slots   <reals> <skeletons.jsonl> <level> <n> <out> [--pool pool.jsonl] [--prefix p]
+//           sources only from original reals in pool practice (never test or tryout)
 //           picks n real sources at a level, spreading over families and least-used sources
 //   reals   <reals> <level> <out>                 every real at a level (writer and critic input)
 //   strip   <drafts> <out>                         blind copy for the solver (no key, solution, notes)
@@ -54,7 +55,13 @@ const sameAnswer = (x, y) => {
 
 if (cmd === "slots") {
   const [realsF, skelF, level, n, out] = a;
-  const reals = rd(realsF).filter((r) => r.difficulty_level === +level);
+  // practice-pool sources only (orchestrator, 2026-12-03): never draft from an exam (test) or tryout real
+  const all = rd(realsF);
+  if (all.some((r) => r.pool === undefined || r.origin === undefined))
+    throw new Error("slots: reals need pool and origin (fetch them with fetch-skill.mjs)");
+  const reals = all.filter(
+    (r) => r.difficulty_level === +level && r.origin === "original" && r.pool === "practice"
+  );
   const skel = new Map(rd(skelF).map((s) => [s.id, s]));
   const pool = rd(opt("--pool", ""));
   const uses = new Map();
