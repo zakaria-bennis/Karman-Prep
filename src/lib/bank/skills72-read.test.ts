@@ -93,12 +93,25 @@ describe("72-skill counts kept between pages", () => {
     expect(later.select).toHaveBeenCalledTimes(1);
   });
 
-  it("shares one read between pages that ask at the same time", async () => {
+  it("starts one read behind the page, not one for every page that asks while it runs", async () => {
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    expect(await loadSkill72Reach(dbWith(VIEW_ROWS).db)).toHaveLength(4);
+
+    clock.mockReturnValue(start + 11 * 60_000);
+    const later = slowDb();
+    await loadSkill72Reach(later.db);
+    await loadSkill72Reach(later.db);
+    expect(later.select).toHaveBeenCalledTimes(1);
+  });
+
+  it("never hands one page a read that another page started", async () => {
     const { db, select } = dbWith(VIEW_ROWS);
     const [a, b] = await Promise.all([loadSkill72Reach(db), loadSkill72Reach(db)]);
     expect(a).toHaveLength(4);
     expect(b).toHaveLength(4);
-    expect(select).toHaveBeenCalledTimes(1);
+    // a cold server reads once per page: a promise from one request is never awaited by another
+    expect(select).toHaveBeenCalledTimes(2);
   });
 });
 

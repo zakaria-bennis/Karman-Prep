@@ -57,14 +57,16 @@ type Opened =
 type Phase =
   | { at: "intro" }
   | { at: "opening" }
-  | { at: "error"; text: string; limit?: boolean }
+  | { at: "error"; text: string; limit?: boolean; done?: boolean }
   | { at: "playing"; opened: Opened }
   | { at: "ending"; opened: Opened; end: EndView }
   | { at: "ended"; end: EndView };
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-async function open(request: PlayRequest): Promise<Opened | { error: string; limit?: boolean }> {
+type Failed = { error: string; limit?: boolean; done?: boolean };
+
+async function open(request: PlayRequest): Promise<Opened | Failed> {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
   const run = async (
     start: Promise<
@@ -72,7 +74,7 @@ async function open(request: PlayRequest): Promise<Opened | { error: string; lim
       | { ok: false; error: string; limit?: boolean }
     >,
     set = false
-  ): Promise<Opened | { error: string; limit?: boolean }> => {
+  ): Promise<Opened | Failed> => {
     const [r, chances] = await Promise.all([start, set ? actionSecondChances() : null]);
     if (!r.ok) return fail(r);
     return {
@@ -98,7 +100,17 @@ async function open(request: PlayRequest): Promise<Opened | { error: string; lim
     case "challenge": {
       const r = await actionChallengeToday();
       if (!r.ok) return fail(r);
-      return { kind: "challenge", today: r.value };
+      // with nothing left to answer the quiz screen would wait on its questions forever (seen on the
+      // live site, 2026-12-03, after the day's challenge was answered): say so instead
+      const today = r.value;
+      if (!today.open.length)
+        return {
+          error: "You've answered today's challenge. New questions come tomorrow.",
+          done: true,
+        };
+      if (!today.questions.some((q) => today.open.includes(q.subject)))
+        return { error: "Today's challenge isn't ready yet. Try again in a little while." };
+      return { kind: "challenge", today };
     }
     case "strategy":
       return { kind: "local", questions: request.questions, title: request.skill };
@@ -211,7 +223,8 @@ export function PlayLayer({
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
-        if ("error" in r) return setPhase({ at: "error", text: r.error, limit: r.limit });
+        if ("error" in r)
+          return setPhase({ at: "error", text: r.error, limit: r.limit, done: r.done });
         // a run that was already finished (today's Daily 10 done) goes straight to its ending
         if (r.kind === "run" && r.view.completedAt)
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
@@ -381,7 +394,7 @@ export function PlayLayer({
         <div className={styles.wait} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
-            {phase.limit ? (
+            {phase.done ? null : phase.limit ? (
               <a className={styles.go} href="/billing">
                 Upgrade
               </a>
@@ -390,7 +403,7 @@ export function PlayLayer({
                 Try again
               </button>
             )}
-            <button type="button" className={styles.back} onClick={close}>
+            <button type="button" className={phase.done ? styles.go : styles.back} onClick={close}>
               Back
             </button>
           </div>

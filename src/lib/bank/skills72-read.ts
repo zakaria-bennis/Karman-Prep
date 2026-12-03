@@ -4,6 +4,7 @@
  */
 import "server-only";
 import { after } from "next/server";
+import { readShared, writeShared } from "@/lib/cache/shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   reachableCounts,
@@ -24,53 +25,21 @@ const KEEP_MS = 10 * 60_000;
 const WAIT_MS = 1500;
 /** How long the shared copy lasts at most; it is replaced every ten minutes while pages are read. */
 const SHARED_SECONDS = 24 * 60 * 60;
+/** How long a read behind the page counts as under way, so other pages do not start the same one. */
+const READING_MS = 30_000;
 let kept: { at: number; rows: Skill72Reach[] } | null = null;
-let reading: Promise<Skill72Reach[] | null> | null = null;
+/* When a read behind the page began (0: none). Only the time is shared between pages, never the read
+   itself: on Cloudflare Workers a promise started by one request must not be awaited by another (see
+   src/lib/daily-challenge/keep.ts). */
+let readingSince = 0;
 
-/** The Cloudflare Worker's shared cache (caches.default), or null outside a Worker (tests, scripts,
- *  `next dev`). */
-function sharedCache(): Cache | null {
-  const store = (globalThis as { caches?: { default?: Cache } }).caches;
-  return store?.default ?? null;
-}
+const SHARED_NAME = "skill72-reachable-counts";
 
-/** The shared copy's address: a made-up path on the site's own host, which the cache needs. */
-function sharedKey(): string {
-  const origin = process.env.NEXT_PUBLIC_APP_URL || "https://karmanprep.com";
-  return `${origin.replace(/\/+$/, "")}/__kp-cache/skill72-reachable-counts`;
-}
-
-async function readShared(): Promise<{ at: number; rows: Skill72Reach[] } | null> {
-  const cache = sharedCache();
-  if (!cache) return null;
-  try {
-    const hit = await cache.match(sharedKey());
-    if (!hit) return null;
-    const value = (await hit.json()) as { at?: unknown; rows?: unknown };
-    return typeof value.at === "number" && Array.isArray(value.rows)
-      ? { at: value.at, rows: value.rows as Skill72Reach[] }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-async function writeShared(value: { at: number; rows: Skill72Reach[] }): Promise<void> {
-  const cache = sharedCache();
-  if (!cache) return;
-  try {
-    await cache.put(
-      sharedKey(),
-      new Response(JSON.stringify(value), {
-        headers: {
-          "content-type": "application/json",
-          "cache-control": `public, max-age=${SHARED_SECONDS}`,
-        },
-      })
-    );
-  } catch {
-    // the copy in memory still serves this server
-  }
+async function readKept(): Promise<{ at: number; rows: Skill72Reach[] } | null> {
+  const value = await readShared<{ at?: unknown; rows?: unknown }>(SHARED_NAME);
+  return value && typeof value.at === "number" && Array.isArray(value.rows)
+    ? { at: value.at, rows: value.rows as Skill72Reach[] }
+    : null;
 }
 
 /** One row of the view: one skill, with its split (see the migration
@@ -86,24 +55,22 @@ export function spreadReachRows(rows: readonly ReachRow[]): Skill72Reach[] {
   return rows.flatMap((r) => (r.cells ?? []).map((c) => ({ ...c, skill_id: r.skill_id })));
 }
 
-/** Reads the view once at a time (a second caller shares the read under way) and keeps the answer. */
+/** Reads the view and keeps the answer, here and in the shared cache. */
 function readReachRows(db: SupabaseClient): Promise<Skill72Reach[] | null> {
-  if (reading) return reading;
-  const read = (async () => {
+  readingSince = Date.now();
+  return (async () => {
     try {
       const { data, error } = await db.from("skill72_reachable_counts").select("skill_id, cells");
       if (error || !data) return null;
       kept = { at: Date.now(), rows: spreadReachRows(data as ReachRow[]) };
-      await writeShared(kept);
+      await writeShared(SHARED_NAME, kept, SHARED_SECONDS);
       return kept.rows;
     } catch {
       return null;
     } finally {
-      reading = null;
+      readingSince = 0;
     }
   })();
-  reading = read;
-  return read;
 }
 
 /** Keeps the request open until the read is in, without the page waiting for it. */
@@ -120,13 +87,16 @@ function finishBehindPage(read: Promise<unknown>): void {
  *  again behind the page. Filter them with `reachableCounts` once the student's plan is known. */
 export async function loadSkill72Reach(db: SupabaseClient): Promise<Skill72Reach[] | null> {
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.rows;
-  const shared = await readShared();
+  const shared = await readKept();
   if (shared && (!kept || shared.at > kept.at)) kept = shared;
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.rows;
+  // counts kept from before: shown now, the fresh ones are for the next page (one read at a time)
+  if (kept) {
+    if (Date.now() - readingSince > READING_MS) finishBehindPage(readReachRows(db));
+    return kept.rows;
+  }
   const read = readReachRows(db);
   finishBehindPage(read);
-  // counts kept from before: shown now, the fresh ones are for the next page
-  if (kept) return kept.rows;
   const late = new Promise<null>((done) => setTimeout(() => done(null), WAIT_MS));
   return (await Promise.race([read, late])) ?? kept?.rows ?? null;
 }
@@ -155,7 +125,7 @@ export function libraryQuestionCount(
 /** Forget the kept counts (tests only). */
 export function forgetKeptCounts(): void {
   kept = null;
-  reading = null;
+  readingSince = 0;
 }
 
 /** The skill name of each of these questions that has a tag (read 200 at a time). */
