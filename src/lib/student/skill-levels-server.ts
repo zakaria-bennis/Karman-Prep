@@ -17,7 +17,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { clampLevel } from "@/components/portal/skill-levels";
 import { subSkillOfQuestion } from "@/lib/subskills/map";
-import { primeVariantSources } from "@/lib/assembler/variant-source";
+import {
+  QUESTION_ORIGIN,
+  sourceOfAnswer,
+  type WithQuestionOrigin,
+} from "@/lib/assembler/variant-source";
 import { decay, levelFromAnswers, type LevelAnswer, type SkillLevel } from "./levels";
 
 export interface SkillAnswer extends LevelAnswer {
@@ -35,7 +39,7 @@ type ResponseRow = {
   is_correct: boolean;
   answered_at: string;
   response_time_seconds: number;
-};
+} & WithQuestionOrigin;
 
 /** Every saved catalog practice answer for a student (Clerk id), oldest first. */
 export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> {
@@ -53,17 +57,18 @@ export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> 
   for (let i = 0; i < ids.length; i += 200) {
     const { data } = await db
       .from("catalog_practice_responses")
-      .select("session_id, question_id, is_correct, answered_at, response_time_seconds")
+      // a variant counts where its real question is filed: its origin comes on this read
+      .select(
+        `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+      )
       .in("session_id", ids.slice(i, i + 200))
       .limit(5000);
     rows.push(...((data ?? []) as ResponseRow[]));
   }
-  // a variant counts where its real question is filed (variant-source.ts)
-  await primeVariantSources(rows.map((r) => r.question_id ?? ""));
   return rows
     .map((r) => ({
       skillId: bySession.get(r.session_id) ?? "",
-      subSkillId: subSkillOfQuestion(r.question_id ?? "", bySession.get(r.session_id) ?? ""),
+      subSkillId: subSkillOfQuestion(sourceOfAnswer(r), bySession.get(r.session_id) ?? ""),
       sessionId: r.session_id,
       correct: r.is_correct,
       at: r.answered_at,
@@ -81,7 +86,7 @@ type RunAnswerRow = {
   used_hint: boolean;
   answered_at: string;
   response_time_seconds: number;
-};
+} & WithQuestionOrigin;
 
 /**
  * Answers from the quiz flows' practice sets, Daily 10s and Domain quizzes (`quiz_run_responses`),
@@ -94,17 +99,16 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
   const { data, error } = await db
     .from("quiz_run_responses")
     .select(
-      "run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(student_id, kind)"
+      `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(student_id, kind), ${QUESTION_ORIGIN}`
     )
     .eq("quiz_runs.student_id", clerkId)
     .in("quiz_runs.kind", ["daily-ten", "practice-set", "domain-quiz"])
     .order("answered_at", { ascending: true })
     .limit(5000);
   if (error || !data) return [];
-  await primeVariantSources((data as unknown as RunAnswerRow[]).map((r) => r.question_id ?? ""));
   return (data as unknown as RunAnswerRow[]).map((r) => ({
     skillId: r.skill_id,
-    subSkillId: subSkillOfQuestion(r.question_id ?? "", r.skill_id),
+    subSkillId: subSkillOfQuestion(sourceOfAnswer(r), r.skill_id),
     sessionId: r.run_id,
     correct: r.is_correct,
     hint: r.used_hint,

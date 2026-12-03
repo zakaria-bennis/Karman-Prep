@@ -225,6 +225,7 @@ export async function startReviewSet(clerkId: string, setId: string): Promise<Ru
       },
       snapshots: ids.map((id) => pool.snapshots.get(id)!),
       sequence: ids,
+      items: pool.items,
     })
   );
 }

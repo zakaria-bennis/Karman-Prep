@@ -181,6 +181,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
       ],
     },
     snapshots: ids.map((id) => bank.snapshots.get(id)!),
+    items: bank.items,
     sequence: [],
   });
   return buildView(run, []);

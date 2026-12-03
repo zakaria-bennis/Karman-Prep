@@ -63,7 +63,7 @@ import { timedSections } from "./timed-sections";
 import { finishPlay, nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { pickReviews } from "@/lib/play/server/reviews";
 import { variantGroup } from "./variant-family";
-import { primeVariantSources } from "./variant-source";
+import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
 import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
@@ -232,6 +232,7 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
       form,
       snapshots: ids.map((id) => snapshots.get(id)!),
       sequence: ids,
+      items: [...bank.items, ...reviews.map((r) => r.item)],
     })
   );
 }
@@ -305,6 +306,7 @@ export async function startPracticeSet(clerkId: string, setId: string): Promise<
     form,
     snapshots: pool.map((id) => bank.snapshots.get(id)!),
     sequence: [],
+    items,
   });
   return serveNext(run, []);
 }
@@ -398,6 +400,7 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
       form,
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: ids,
+      items: bank.items,
     })
   );
 }
@@ -432,6 +435,7 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
       form: { title: "Diagnostic", grading: "end", sections: timedSections(parts, false) },
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: [],
+      items: bank.items,
     })
   );
 }
@@ -477,9 +481,8 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   const correct = gradeAgainst(input.answer, snap);
   const skillId = snap.binding.catalogSkillId;
   // Levels live per sub-skill; the answer row keeps the catalog skill. A variant counts where its
-  // real question is filed (variant-source.ts).
-  await primeVariantSources([input.questionId]);
-  const levelKey = subSkillOfQuestion(input.questionId, skillId);
+  // real question is filed, which the run kept when it was built (variant-source.ts).
+  const levelKey = subSkillOfQuestion(sourceInRun(run.form, input.questionId), skillId);
   const levels = await loadStoredLevels(clerkId);
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
@@ -618,8 +621,8 @@ async function finishRun(run: RunRecord, responses: RunResponse[]): Promise<RunR
   const levels = await loadStoredLevels(run.studentId);
   const changed = new Map<string, LevelState>();
   const bySkill = new Map<string, RunResponse[]>();
-  await primeVariantSources(responses.map((r) => r.questionId));
-  const keyOf = (r: RunResponse) => subSkillOfQuestion(r.questionId, r.skillId);
+  const keyOf = (r: RunResponse) =>
+    subSkillOfQuestion(sourceInRun(run.form, r.questionId), r.skillId);
   for (const r of responses) bySkill.set(keyOf(r), [...(bySkill.get(keyOf(r)) ?? []), r]);
   const moves = new Map<string, { from: number; to: number }>();
   if (run.kind === "domain-quiz" || run.kind === "full-test" || run.kind === "diagnostic") {

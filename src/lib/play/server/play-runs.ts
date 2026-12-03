@@ -40,6 +40,8 @@ import { loadLevels72, saveLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
 import { saveReviewOutcomes } from "./reviews";
 import { makeMath } from "./generated";
+import { sourceInRun } from "@/lib/assembler/variant-source";
+import { missedQuestions } from "./missed";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
 
 /** A skill set is 8 questions (founder, 2026-11-18). */
@@ -153,6 +155,7 @@ export async function startSkillSet(
     form,
     snapshots: frozen.map((id) => pool.snapshots.get(id)!),
     sequence: [],
+    items: pool.items,
   });
   return serveNext(run, []);
 }
@@ -250,6 +253,7 @@ export async function startEndless(
     form,
     snapshots: frozen.map((id) => pool.snapshots.get(id)!),
     sequence: [],
+    items: pool.items,
   });
   return serveNext(run, []);
 }
@@ -327,40 +331,6 @@ export function nextEndless(
   return best?.id ?? null;
 }
 
-/** The student's mistakes still to put right: questions whose latest answer was wrong, newest first. */
-export async function missedQuestions(
-  clerkId: string
-): Promise<{ questionId: string; catalogSkillId: string; at: string }[]> {
-  const { data } = await db()
-    .from("quiz_run_responses")
-    .select("question_id, skill_id, is_correct, answered_at, quiz_runs!inner(student_id)")
-    .eq("quiz_runs.student_id", clerkId)
-    .order("answered_at", { ascending: false })
-    .limit(3000)
-    .then(
-      (r) => r,
-      () => ({ data: null })
-    );
-  const latest = new Map<
-    string,
-    { questionId: string; catalogSkillId: string; at: string; ok: boolean }
-  >();
-  for (const r of (data ?? []) as {
-    question_id: string;
-    skill_id: string;
-    is_correct: boolean;
-    answered_at: string;
-  }[])
-    if (!latest.has(r.question_id))
-      latest.set(r.question_id, {
-        questionId: r.question_id,
-        catalogSkillId: r.skill_id,
-        at: r.answered_at,
-        ok: r.is_correct,
-      });
-  return [...latest.values()].filter((m) => !m.ok).map(({ ok: _ok, ...m }) => m);
-}
-
 /**
  * A review of mistakes: the student's misses on one 72-skill (from the skill's page), or the
  * questions picked in the Mistake Log. Up to ten, newest first, graded as they go.
@@ -424,6 +394,7 @@ export async function startReview(
       },
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: ids,
+      items: bank.items,
     })
   );
 }
@@ -520,7 +491,13 @@ export async function finishPlay(
     const [filed, { levels, stored }, before, multiplier, walletBefore] = await Promise.all([
       play.skillId && play.mode === "set"
         ? Promise.resolve(new Map<string, ReturnType<typeof skill72>>())
-        : skills72Of(rows.map((r) => ({ questionId: r.questionId, catalogSkillId: r.skillId }))),
+        : skills72Of(
+            rows.map((r) => ({
+              questionId: r.questionId,
+              catalogSkillId: r.skillId,
+              sourceId: sourceInRun(run.form, r.questionId),
+            }))
+          ),
       loadLevels72(clerkId),
       answeredBefore(
         clerkId,

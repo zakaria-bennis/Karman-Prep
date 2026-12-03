@@ -18,8 +18,6 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/exams/calibration.ts": "difficulty calibration writes",
   "src/lib/supabase/queries/quiz/flags.ts": "the admin's flagged-question list (embedded read)",
   "src/lib/question-bank/private-student-view.ts": "an admin's preview of a held row",
-  "src/lib/assembler/variant-source.ts":
-    "reads only which answered questions are variants and of what, to file their credit; serves nothing",
   "src/lib/question-bank/import-core.ts": "the import writes",
   "src/lib/supabase/queries/quiz/review.ts": "the admin's review queue",
   "src/lib/supabase/queries/quiz/findings.ts": "the admin's inspector",
@@ -28,6 +26,8 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/supabase/queries/quiz/charts.ts": "the admin's chart review",
   "src/lib/supabase/queries/quiz/geometry.ts": "the admin's geometry review",
 };
+const ORIGIN_ONLY =
+  "the answered question's origin and generator checks on a history read (variant-source.ts QUESTION_ORIGIN), to file a variant's credit; serves nothing";
 /** Single reads, in files that also serve students, that never serve one: the file, a piece of the
  *  read's own statement, and why. */
 const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
@@ -35,6 +35,31 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
     file: "src/lib/supabase/queries/quiz/questions.ts",
     read: '.eq("source_pdf", input.source_pdf)',
     why: "insertQuestion's duplicate check before a write, called only from the admin's actions",
+  },
+  {
+    file: "src/lib/progress-glance/server.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
+    file: "src/lib/student/skill-levels-server.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
+    file: "src/lib/tutor-affiliate/progress.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
+    file: "src/lib/portal/mistakes.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
+    file: "src/lib/play/server/missed.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
   },
 ];
 /** Whole folders that only admins and developers reach. */
@@ -49,9 +74,9 @@ function files(dir: string): string[] {
 }
 
 /** A read of quiz_questions: from the table itself, or embedded in another table's select string
- *  (`quiz_questions!inner(...)`, `alias:quiz_questions(...)`). */
+ *  (`quiz_questions!inner(...)`, `alias:quiz_questions(...)`, `${QUESTION_ORIGIN}`). */
 const READ =
-  /\.from\(\s*["']quiz_questions["']\s*\)\s*\.select\(|\.select\(\s*["'`][^"'`]*\bquiz_questions(!\w+)?\s*\(/;
+  /\.from\(\s*["']quiz_questions["']\s*\)\s*\.select\(|\.select\(\s*["'`][^"'`]*\bquiz_questions(!\w+)?\s*\(|\.select\(\s*`[^`]*\$\{QUESTION_ORIGIN\}/;
 
 /** The gate on one read: servableOnly(...) around it, or .eq(SERVABLE, true) on its chain. */
 const GATED = /servableOnly\(|\.eq\(\s*SERVABLE\s*,\s*true\s*\)/;

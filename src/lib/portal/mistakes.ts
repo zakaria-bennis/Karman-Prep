@@ -12,7 +12,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { subSkillOfQuestion } from "@/lib/subskills/map";
-import { primeVariantSources, sourceIdOf } from "@/lib/assembler/variant-source";
+import {
+  QUESTION_ORIGIN,
+  sourceOfAnswer,
+  type WithQuestionOrigin,
+} from "@/lib/assembler/variant-source";
 import { tidyMathText as tidyMath } from "@/lib/quiz/tidy-math";
 import type { Mode, RealSitting, Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
@@ -46,7 +50,7 @@ type Answer = {
   response_time_seconds: number;
   answered_at: string;
   ordinal: number;
-};
+} & WithQuestionOrigin;
 type Sitting = {
   id: string;
   mode: Mode;
@@ -154,7 +158,7 @@ export async function loadSittings(
       db
         .from("catalog_practice_sessions")
         .select(
-          "id, skill_id, snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal)"
+          `id, skill_id, snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
         )
         .eq("student_id", clerkId)
         .order("started_at", { ascending: false })
@@ -172,7 +176,7 @@ export async function loadSittings(
       db
         .from("quiz_runs")
         .select(
-          "id, kind, form, snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal)"
+          `id, kind, form, snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
         )
         .eq("student_id", clerkId)
         .order("started_at", { ascending: false })
@@ -241,10 +245,9 @@ export async function loadSittings(
   // which of the 72 each answered question is tagged with (the bank's real tags); the old
   // sub-skill bridge only for a question with no tag yet
   // a variant shows where its real question is filed: its real question's tag, else the bridge from
-  // its real question's sub-skill (variant-source.ts)
-  const answered = all.flatMap((s) => s.answers.map((a) => a.question_id));
-  await primeVariantSources(answered);
-  const tagOf = await loadSkill72OfQuestions(db, [...new Set(answered.map(sourceIdOf))]);
+  // its real question's sub-skill; its origin came on the sittings' read (variant-source.ts)
+  const answered = all.flatMap((s) => s.answers.map(sourceOfAnswer));
+  const tagOf = await loadSkill72OfQuestions(db, [...new Set(answered)]);
   const out: RealSitting[] = [];
   let sent = 0;
   for (const s of all) {
@@ -255,9 +258,8 @@ export async function loadSittings(
       const snap = snaps.get(a.question_id) ?? bank.get(a.question_id);
       if (!snap) continue;
       const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? "";
-      const skill =
-        tagOf.get(sourceIdOf(a.question_id)) ??
-        skillOfSubSkill(subSkillOfQuestion(a.question_id, catalogSkill));
+      const source = sourceOfAnswer(a);
+      const skill = tagOf.get(source) ?? skillOfSubSkill(subSkillOfQuestion(source, catalogSkill));
       if (!skill) continue;
       const sample = sampleOf(snap, a.student_answer);
       const mark = marks.get(a.question_id);

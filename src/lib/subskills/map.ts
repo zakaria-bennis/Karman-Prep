@@ -9,7 +9,6 @@ import "server-only";
 import map from "@/data/curriculum/sub-skill-map.json";
 import { fallbackSubSkill, getSubSkill } from "./taxonomy";
 import { sourceOf } from "@/lib/assembler/variant-family";
-import { sourceIdOf } from "@/lib/assembler/variant-source";
 
 const PREFIX = map.prefix;
 let byQuestion: Map<string, string> | null = null;
@@ -27,10 +26,10 @@ function index() {
   return byQuestion;
 }
 
-/** The sub-skill of a question in a catalog skill. Never throws. A generated variant's is its real
- *  question's, once its caller has primed it (variant-source.ts primeVariantSources). */
+/** The sub-skill of a question in a catalog skill. Never throws. A generated variant is never in the
+ *  map: pass its real question's id (variant-source.ts) so it counts where that question is filed. */
 export function subSkillOfQuestion(questionId: string, skillId: string): string {
-  const found = index().get(sourceIdOf(questionId).slice(0, PREFIX));
+  const found = index().get(questionId.slice(0, PREFIX));
   if (found && getSubSkill(found)?.skillId === skillId) return found;
   return fallbackSubSkill(skillId);
 }
@@ -39,6 +38,11 @@ export function subSkillOfQuestion(questionId: string, skillId: string): string 
  *  never in the map), so a family is never split between sub-skills (variant-family.ts). */
 export function subSkillOfItem(item: { id: string; family: string }, skillId: string): string {
   return subSkillOfQuestion(sourceOf(item), skillId);
+}
+
+/** A question in the map is a real one: no generated variant is ever filed there. */
+export function inSubSkillMap(questionId: string): boolean {
+  return !!questionId && index().has(questionId.slice(0, PREFIX));
 }
 
 /** How many live questions each sub-skill had when the map was built. */

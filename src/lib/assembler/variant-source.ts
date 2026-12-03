@@ -4,55 +4,42 @@ import "server-only";
  * 2026-12-02: number variants keep a real question's wording). A variant is never in the sub-skill
  * map, and its 72-skill tag is the skill it was generated for, so on its own id it would credit the
  * skill's catch-all. Serving files it by its real question (variant-family.ts sourceOf), and so must
- * credit: levels, progress, the Mistake Log and results all read the same answer here.
+ * credit: levels, progress, the Mistake Log and results all ask here.
  *
- * `primeVariantSources(ids)` reads the questions not seen yet in one batched read (only generated
- * rows can be variants) and keeps the answer; `sourceIdOf(id)` then gives the real question's id, or
- * the id itself. A question's family never changes, so the answers are kept for the process. A read
- * that fails leaves those ids unknown: they credit by their own id this time and are asked again.
+ * Nothing here reads the database or keeps anything between requests:
+ * - a question whose id is in the sub-skill map is real, always (map.ts inSubSkillMap);
+ * - a run keeps its variants' real questions in its form when it is built (RunForm.sources), so
+ *   grading an answer or finishing a run never reads;
+ * - an answer read from history brings its question's origin and generator checks through the
+ *   join on that same read (QUESTION_ORIGIN): question_id is a foreign key to quiz_questions.
  */
-import { createAdminClient } from "@/lib/supabase/server";
+import { inSubSkillMap } from "@/lib/subskills/map";
+import type { RunForm } from "./run-types";
 import { VARIANT_PREFIX, variantFamilyOf } from "./variant-family";
 
-/** id to the real question's id, or null for a question that is not a variant. */
-const known = new Map<string, string | null>();
-const KEEP = 50_000;
+/** Added to a response read's select: the answered question's origin and generator checks. */
+export const QUESTION_ORIGIN = "quiz_questions(origin, checks:generator->checks)";
 
-/** The real question a variant's answers count for; any other question's own id. Sync: prime first. */
-export function sourceIdOf(questionId: string): string {
-  return known.get(questionId) ?? questionId;
+type QuestionOrigin = { origin?: string | null; checks?: unknown };
+/** What QUESTION_ORIGIN adds to a row: one question (the database returns an object for a foreign
+ *  key; the typed client calls it a list, so both are read). */
+export type WithQuestionOrigin = {
+  quiz_questions?: QuestionOrigin | QuestionOrigin[] | null;
+};
+
+/** The real question an answer read with QUESTION_ORIGIN counts for; any other question's own id. */
+export function sourceOfAnswer(row: { question_id: string | null } & WithQuestionOrigin): string {
+  const id = row.question_id ?? "";
+  if (!id || inSubSkillMap(id)) return id;
+  const joined = row.quiz_questions;
+  const question = Array.isArray(joined) ? joined[0] : joined;
+  const family = question
+    ? variantFamilyOf({ origin: question.origin, generator: { checks: question.checks } })
+    : null;
+  return family ? family.slice(VARIANT_PREFIX.length) : id;
 }
 
-/** Reads, once, which of these questions are variants and of what. Never throws. */
-export async function primeVariantSources(questionIds: readonly string[]): Promise<void> {
-  const ask = [...new Set(questionIds.filter((id) => id && !known.has(id)))];
-  if (!ask.length) return;
-  if (known.size + ask.length > KEEP) known.clear();
-  for (let i = 0; i < ask.length; i += 200) {
-    const batch = ask.slice(i, i + 200);
-    try {
-      const { data, error } = await createAdminClient()
-        .from("quiz_questions")
-        .select("id, origin, generator")
-        .in("id", batch)
-        .filter("origin", "eq", "generated");
-      if (error) throw new Error(error.message);
-      const found = new Map(
-        ((data ?? []) as unknown as { id: string; origin: string; generator: unknown }[]).map(
-          (row) => [row.id, variantFamilyOf(row)]
-        )
-      );
-      for (const id of batch) {
-        const family = found.get(id);
-        known.set(id, family ? family.slice(VARIANT_PREFIX.length) : null);
-      }
-    } catch (error) {
-      console.error("[variant-source] could not read which questions are variants:", error);
-    }
-  }
-}
-
-/** For tests: forget every answer. */
-export function forgetVariantSources(): void {
-  known.clear();
+/** The real question an answer in this run counts for, from what the run kept when it was built. */
+export function sourceInRun(form: Pick<RunForm, "sources">, questionId: string): string {
+  return form.sources?.[questionId] ?? questionId;
 }

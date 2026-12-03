@@ -139,6 +139,7 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
       ],
     },
     snapshots: ids.map((id) => pool.snapshots.get(id)!),
+    items: picked,
     sequence: [],
   });
   return buildView(run, []);

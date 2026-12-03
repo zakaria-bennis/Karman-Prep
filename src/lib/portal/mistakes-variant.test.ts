@@ -1,35 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-/** 375 M2: a variant missed in a set shows in the Mistake Log under its real question's skill.
- *  Invented question text; the real question's id comes from no bank row. */
+/** 375 M2: a variant missed in a set shows in the Mistake Log under its real question's skill, from
+ *  the origin joined on the sittings' own read (no other read). Invented question text; the real
+ *  question's id comes from no bank row. */
 const REAL = "00000000-0000-4000-8000-0000000000aa";
 const VARIANT = "ffffffff-0000-4000-8000-000000000001";
 
 vi.mock("server-only", () => ({}));
-// which answered questions are variants (variant-source.ts)
-vi.mock("@/lib/supabase/server", () => ({
-  createAdminClient: () => ({
-    from: () => {
-      const q = {
-        select: () => q,
-        filter: () => q,
-        in: () => q,
-        then: (ok: (r: unknown) => unknown) =>
-          Promise.resolve({
-            data: [
-              {
-                id: VARIANT,
-                origin: "generated",
-                generator: { checks: { source_id: REAL, variant_family: `vf:${REAL}` } },
-              },
-            ],
-            error: null,
-          }).then(ok),
-      };
-      return q;
-    },
-  }),
-}));
 
 import { approvedCatalogEvidence, catalogQuestion } from "../../../tests/fixtures/approved-catalog";
 import { buildCatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
@@ -40,6 +17,7 @@ import { loadSittings } from "./mistakes";
 
 const [HOME, OTHER] = [SKILLS72[0].id, SKILLS72[1].id];
 
+const reads: string[] = [];
 function fakeDb(snapshot: unknown) {
   const tables: Record<string, unknown[]> = {
     catalog_practice_sessions: [],
@@ -61,6 +39,11 @@ function fakeDb(snapshot: unknown) {
             response_time_seconds: 30,
             answered_at: "2026-12-02T10:01:00Z",
             ordinal: 0,
+            // the join on this same read (variant-source.ts QUESTION_ORIGIN)
+            quiz_questions: {
+              origin: "generated",
+              checks: { source_id: REAL, variant_family: `vf:${REAL}` },
+            },
           },
         ],
       },
@@ -73,6 +56,7 @@ function fakeDb(snapshot: unknown) {
   };
   return {
     from: (table: string) => {
+      reads.push(table);
       const state: { ids?: string[] } = {};
       const q = {
         select: () => q,
@@ -107,5 +91,7 @@ describe("the Mistake Log", () => {
     const asked = sittings.flatMap((s) => s.asked);
     // the log names a skill by its name
     expect(asked.map((a) => [a.questionId, a.skill])).toEqual([[VARIANT, SKILLS72[0].name]]);
+    // nothing read the bank to find which answers are variants
+    expect(reads).not.toContain("quiz_questions");
   });
 });
