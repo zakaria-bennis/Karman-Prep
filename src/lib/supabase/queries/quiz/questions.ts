@@ -99,17 +99,6 @@ export async function fetchQuestionsForNode(
   return questions as QuizQuestionWithChoices[];
 }
 
-export async function fetchAllQuestionsForAdmin(): Promise<QuizQuestionWithChoices[]> {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select("*, answer_choices(*)")
-    .order("node_id", { ascending: true })
-    .order("display_order", { ascending: true });
-  if (error) throw error;
-  return (data ?? []) as QuizQuestionWithChoices[];
-}
-
 export interface NewQuestionInput {
   /** Null for PDF-imported questions that live in the bank
    *  until an admin assigns a node in /admin/questions/review. */

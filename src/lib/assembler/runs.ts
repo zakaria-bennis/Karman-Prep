@@ -27,6 +27,7 @@ import {
   catalogSkill,
   loadAdmittedBank,
   loadAdmittedSample,
+  separateVariants,
   questionFamily,
   skillsInDomain,
   skillsInSection,
@@ -57,9 +58,11 @@ import {
   tokensForRun,
   updateRun,
 } from "./run-store";
-import type { RunForm, RunRecord, RunResponse, RunSectionForm, RunView } from "./run-types";
+import type { RunForm, RunRecord, RunResponse, RunView } from "./run-types";
+import { timedSections } from "./timed-sections";
 import { finishPlay, nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { pickReviews } from "@/lib/play/server/reviews";
+import { variantGroup } from "./variant-family";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
 import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
@@ -76,7 +79,6 @@ import {
 } from "./run-view";
 
 export const PRACTICE_SET_SIZE = 8;
-const title: Record<Section, string> = { reading: "Reading and Writing", math: "Math" };
 
 const familyOf = (snap: CatalogDeliverySnapshot) =>
   questionFamily(snap.student as unknown as QuizQuestionWithChoices);
@@ -111,7 +113,10 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
   const seed = `${clerkId}:${day}`;
   const first = skillsToLoad(skills, now, seed);
   // a sample of each ranked skill: the Daily 10 takes about one question a skill
-  let bank = await loadAdmittedSample(first, access.maxDifficulty, access.practiceSet, 60);
+  // variant families keep a member the student has not answered (variant-family.ts)
+  let bank = await loadAdmittedSample(first, access.maxDifficulty, access.practiceSet, 60, {
+    answered: history,
+  });
   // Too few questions in the first skills (small pools, a failed read): widen to every skill.
   const perSection = (section: Section) =>
     bank.items.filter((item) => item.section === section).length;
@@ -120,12 +125,17 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
       CATALOG_SKILLS.map((skill) => skill.id).filter((id) => !first.includes(id)),
       access.maxDifficulty,
       access.practiceSet,
-      20
+      20,
+      { answered: history }
     );
-    bank = {
-      items: [...bank.items, ...more.items],
-      snapshots: new Map([...bank.snapshots, ...more.snapshots]),
-    };
+    // two loads: one member of a variant family across both (variant-family.ts)
+    bank = separateVariants(
+      {
+        items: [...bank.items, ...more.items],
+        snapshots: new Map([...bank.snapshots, ...more.snapshots]),
+      },
+      history
+    );
   }
   const candidates = new Map<
     string,
@@ -159,11 +169,18 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
   if (!picks.length) throw new Error("No distinct approved questions are available");
   // up to five of the ten are spaced reviews of skills that are due (src/lib/play/reviews.ts)
   const sectionOfPick = new Map(bank.items.map((item) => [item.id, item.section as string]));
+  const familyOfPick = new Map(bank.items.map((item) => [item.id, item.family]));
   const reviews = await pickReviews(clerkId, day, {
     maxDifficulty: access.maxDifficulty,
     practiceSet: access.practiceSet,
     answered: history,
     taken: new Set(picks.map((p) => p.questionId)),
+    // a review is never in the variant family of one of the ten (variant-family.ts)
+    takenGroups: new Set(
+      picks.map((p) =>
+        variantGroup({ id: p.questionId, family: familyOfPick.get(p.questionId) ?? "" })
+      )
+    ),
     max: Math.min(REVIEWS_MAX, picks.length),
   }).catch(() => []);
   const ten = withReviews(
@@ -232,10 +249,13 @@ export async function startPracticeSet(clerkId: string, setId: string): Promise<
   const open = await findOpenRun(clerkId, "practice-set", scope);
   if (open) return view(open);
   const access = await assertQuestionsLeft(clerkId);
+  const heard = answeredInRuns(clerkId);
   const [levels, history, bank] = await Promise.all([
     loadStoredLevels(clerkId),
-    answeredInRuns(clerkId),
-    loadAdmittedBank([skill.id], access.maxDifficulty, access.practiceSet),
+    heard,
+    loadAdmittedBank([skill.id], access.maxDifficulty, access.practiceSet, undefined, {
+      answered: heard,
+    }),
   ]);
   const inScope = (all: typeof bank.items) =>
     sub && split ? all.filter((i) => subSkillOfQuestion(i.id, skill.id) === sub.id) : all;
@@ -333,9 +353,18 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
   const open = await findOpenRun(clerkId, "domain-quiz", domain.id);
   if (open) return view(open);
   const access = await assertQuestionsLeft(clerkId);
+  const heard = answeredInRuns(clerkId);
   const [history, bank] = await Promise.all([
-    answeredInRuns(clerkId),
-    loadAdmittedBank(skillsInDomain(domain.id), access.maxDifficulty, access.practiceSet),
+    heard,
+    loadAdmittedBank(
+      skillsInDomain(domain.id),
+      access.maxDifficulty,
+      access.practiceSet,
+      undefined,
+      {
+        answered: heard,
+      }
+    ),
   ]);
   const picked = assembleDomainQuiz(bank.items, {
     domainId: domain.id,
@@ -369,41 +398,6 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
       sequence: ids,
     })
   );
-}
-
-function timedSections(
-  parts: {
-    section: Section;
-    first: string[];
-    easier?: string[];
-    harder?: string[];
-    minutes: number;
-  }[],
-  moduleTitles: boolean
-): RunSectionForm[] {
-  return parts.flatMap((part, index) => {
-    const prefix = part.section === "reading" ? "rw" : "m";
-    const first: RunSectionForm = {
-      key: `${prefix}1`,
-      title: moduleTitles ? `${title[part.section]}, Module 1` : title[part.section],
-      subject: part.section,
-      seconds: part.minutes * 60,
-      questionIds: part.first,
-      breakBefore: index > 0,
-    };
-    if (!part.easier || !part.harder) return [first];
-    return [
-      first,
-      {
-        key: `${prefix}2`,
-        title: `${title[part.section]}, Module 2`,
-        subject: part.section,
-        seconds: part.minutes * 60,
-        questionIds: [],
-        variants: { easier: part.easier, harder: part.harder, routeFrom: `${prefix}1` },
-      },
-    ];
-  });
 }
 
 /** The diagnostic, drawn from the bank: one timed module per section. Resumes or shows its report. */

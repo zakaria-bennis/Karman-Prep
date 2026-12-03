@@ -10,6 +10,7 @@ import {
   type CatalogQuestionBinding,
 } from "./delivery-contract";
 import { pickPracticeQuestions, type AnsweredQuestion } from "./picker";
+import { oneOfEachVariantFamily, variantFamilyOf } from "@/lib/assembler/variant-family";
 
 const uuid = z.string().uuid();
 export const startCatalogPracticeSchema = catalogPoolInputSchema.extend({
@@ -155,13 +156,27 @@ export function admitCatalogPool(
 }
 
 export function createCatalogPracticeService(deps: CatalogPracticeDependencies) {
-  async function admittedSnapshots(
+  async function admittedPool(
     skillId: string,
     minimumDifficulty: number,
     maximumDifficulty: number
   ) {
     const pool = await deps.fetchPool({ skillId, minimumDifficulty, maximumDifficulty });
-    return admitCatalogPool(skillId, pool, await deps.loadEvidence(pool.map((q) => q.id)));
+    const snapshots = admitCatalogPool(
+      skillId,
+      pool,
+      await deps.loadEvidence(pool.map((q) => q.id))
+    );
+    // a generated variant's family (variant-family.ts), from the row: the snapshot does not carry it
+    const variantOf = new Map(pool.map((q) => [q.id, variantFamilyOf(q) ?? ""]));
+    return { snapshots, variantOf };
+  }
+  async function admittedSnapshots(
+    skillId: string,
+    minimumDifficulty: number,
+    maximumDifficulty: number
+  ) {
+    return (await admittedPool(skillId, minimumDifficulty, maximumDifficulty)).snapshots;
   }
 
   async function verifyCurrent(session: CatalogSession) {
@@ -216,7 +231,7 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
     if (input.assignmentId && (!assignment || assignment.skillId !== input.skillId)) {
       throw new Error("Assignment is unavailable");
     }
-    const available = await admittedSnapshots(
+    const { snapshots: available, variantOf } = await admittedPool(
       input.skillId,
       input.minimumDifficulty,
       input.maximumDifficulty
@@ -231,8 +246,16 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
         return item;
       });
     } else {
-      const picked = pickPracticeQuestions(
+      // at most one member of a variant family in the set (variant-family.ts)
+      const separated = oneOfEachVariantFamily(
         available.map((item) => ({
+          id: item.binding.questionId,
+          family: variantOf.get(item.binding.questionId) ?? "",
+          item,
+        }))
+      ).map((entry) => entry.item);
+      const picked = pickPracticeQuestions(
+        separated.map((item) => ({
           questionId: item.binding.questionId,
           difficulty: item.student.difficulty_level,
         })),
