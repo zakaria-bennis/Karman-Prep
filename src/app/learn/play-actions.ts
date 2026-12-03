@@ -45,6 +45,7 @@ import {
 import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial, trialStanding } from "@/lib/play/server/trials";
 import type { Level72, PlayScope } from "@/lib/play/types";
+import { sourceInRun } from "@/lib/assembler/variant-source";
 
 export type PlayActionResult<T> =
   | { ok: true; value: T }
@@ -222,7 +223,14 @@ export async function actionDailyMix(input: { timeZone?: string }) {
       (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
     );
     const [filed, { levels }] = await Promise.all([
-      skills72Of(ids.map((q) => ({ questionId: q, catalogSkillId: catalog.get(q) ?? "" }))),
+      // a variant shows under its real question's skill, which the run kept (variant-source.ts)
+      skills72Of(
+        ids.map((q) => ({
+          questionId: q,
+          catalogSkillId: catalog.get(q) ?? "",
+          sourceId: sourceInRun(run.form, q),
+        }))
+      ),
       levelsRead,
     ]);
     const play = run.form.play;

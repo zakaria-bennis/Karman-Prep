@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { clampLevel } from "@/components/portal/skill-levels";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { RunForm, RunKind, RunRecord, RunResponse, RunResult } from "./run-types";
+import { variantSourcesOf } from "./variant-family";
 
 function db(): SupabaseClient {
   return createAdminClient() as unknown as SupabaseClient;
@@ -148,7 +149,14 @@ export async function insertRun(input: {
   form: RunForm;
   snapshots: CatalogDeliverySnapshot[];
   sequence: string[];
+  /** The bank items the run was built from: its variants keep their real question (RunForm.sources). */
+  items?: readonly { id: string; family: string }[];
 }): Promise<RunRecord> {
+  const sources = variantSourcesOf(
+    input.items ?? [],
+    input.snapshots.map((s) => s.binding.questionId)
+  );
+  const form = sources ? { ...input.form, sources } : input.form;
   const { data, error } = await db()
     .from("quiz_runs")
     .insert({
@@ -156,7 +164,7 @@ export async function insertRun(input: {
       kind: input.kind,
       run_key: input.runKey,
       scope: input.scope,
-      form: input.form,
+      form,
       snapshots: input.snapshots,
       sequence: input.sequence,
     })

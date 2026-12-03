@@ -18,7 +18,7 @@ import {
   type LevelState,
 } from "@/lib/levels/rules";
 import { loadStoredLevels, saveLevels, skillStateOf } from "@/lib/levels/server";
-import { subSkillOfItem, subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf, subSkillOfItem } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
 import { dayKeyIn, safeTimeZone, streakDays } from "@/lib/daily-ten/day";
 import { selectDailyTen, skillsToLoad, targetDifficulty } from "@/lib/daily-ten/select";
@@ -63,6 +63,7 @@ import { timedSections } from "./timed-sections";
 import { finishPlay, nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { pickReviews } from "@/lib/play/server/reviews";
 import { variantGroup } from "./variant-family";
+import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
 import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
@@ -239,6 +240,7 @@ export async function openDailyTenRun(
     form,
     snapshots: ids.map((id) => snapshots.get(id)!),
     sequence: ids,
+    items: [...bank.items, ...reviews.map((r) => r.item)],
   });
   return { view: await view(run), run };
 }
@@ -312,6 +314,7 @@ export async function startPracticeSet(clerkId: string, setId: string): Promise<
     form,
     snapshots: pool.map((id) => bank.snapshots.get(id)!),
     sequence: [],
+    items,
   });
   return serveNext(run, []);
 }
@@ -405,6 +408,7 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
       form,
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: ids,
+      items: bank.items,
     })
   );
 }
@@ -439,6 +443,7 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
       form: { title: "Diagnostic", grading: "end", sections: timedSections(parts, false) },
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: [],
+      items: bank.items,
     })
   );
 }
@@ -482,9 +487,15 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind))
     await assertQuestionsLeft(clerkId);
   const correct = gradeAgainst(input.answer, snap);
+  // Levels live per sub-skill; the answer row keeps the catalog skill the question lives under. A
+  // variant's level counts where its real question's would, from the real question the run kept
+  // when it was built (variant-source.ts, map.ts creditOf).
   const skillId = snap.binding.catalogSkillId;
-  // Levels live per sub-skill; the answer row keeps the catalog skill.
-  const levelKey = subSkillOfQuestion(input.questionId, skillId);
+  const levelKey = creditOf(
+    input.questionId,
+    sourceInRun(run.form, input.questionId),
+    skillId
+  ).subSkillId;
   const levels = await loadStoredLevels(clerkId);
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
@@ -623,7 +634,8 @@ async function finishRun(run: RunRecord, responses: RunResponse[]): Promise<RunR
   const levels = await loadStoredLevels(run.studentId);
   const changed = new Map<string, LevelState>();
   const bySkill = new Map<string, RunResponse[]>();
-  const keyOf = (r: RunResponse) => subSkillOfQuestion(r.questionId, r.skillId);
+  const keyOf = (r: RunResponse) =>
+    creditOf(r.questionId, sourceInRun(run.form, r.questionId), r.skillId).subSkillId;
   for (const r of responses) bySkill.set(keyOf(r), [...(bySkill.get(keyOf(r)) ?? []), r]);
   const moves = new Map<string, { from: number; to: number }>();
   if (run.kind === "domain-quiz" || run.kind === "full-test" || run.kind === "diagnostic") {

@@ -39,6 +39,9 @@ export type RunForm = {
   trial?: TrialStart;
   /** Started from the portal (src/lib/play): what it is and how it ends. */
   play?: PlayForm;
+  /** Each generated variant in the run and the real question it counts for (variant-source.ts);
+   *  absent when the run holds none. Kept when the run is built, so grading never reads. */
+  sources?: Record<string, string>;
 };
 
 export type RunResponse = {

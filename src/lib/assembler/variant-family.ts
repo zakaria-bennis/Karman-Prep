@@ -68,6 +68,22 @@ export function sourceOf(item: { id: string; family: string }): string {
     : item.id;
 }
 
+/** The variants among `ids` and the real question each counts for, added to `kept`, for a run to
+ *  keep in its form (RunForm.sources); undefined when there are none. */
+export function variantSourcesOf(
+  items: readonly { id: string; family: string }[],
+  ids: Iterable<string>,
+  kept?: Readonly<Record<string, string>>
+): Record<string, string> | undefined {
+  const want = new Set(ids);
+  const out: Record<string, string> = { ...kept };
+  for (const item of items) {
+    const source = sourceOf(item);
+    if (want.has(item.id) && source !== item.id) out[item.id] = source;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Whether a question shares a variant family with any of `taken`'s groups. */
 export function inTakenGroup(
   item: { id: string; family: string },

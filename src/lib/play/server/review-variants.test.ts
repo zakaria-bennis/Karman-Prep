@@ -117,6 +117,19 @@ describe("reviewing mistakes", () => {
     expect(ids).toContain(id(11));
   });
 
+  it("a missed variant stored under another catalog skill than its real question is reviewed", async () => {
+    // the variant lives in the bank under its own catalog skill; its answer row keeps that skill
+    const OWN = CATALOG_SKILLS.find((s) => s.subject === "math" && s.id !== SKILL)!.id;
+    m.pool = [row(1), { ...row(5, REAL), skill: OWN }];
+    m.misses = [{ ...miss(5, "2026-12-02T10:00:00Z"), skill_id: OWN }];
+    await startReview("user_invented", {});
+    expect(m.inserted?.sequence).toEqual([id(5)]);
+    // under its real question's catalog skill the load would not find it
+    m.inserted = null;
+    m.misses = [miss(5, "2026-12-02T10:00:00Z")];
+    await expect(startReview("user_invented", {})).rejects.toThrow("Nothing to review");
+  });
+
   it("the questions a student chose to review are found, never dropped by the load", async () => {
     m.misses = [miss(4, "2026-12-02T10:00:00Z")];
     for (let i = 0; i < 20; i++) {
