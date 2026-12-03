@@ -9,7 +9,10 @@ import { CATALOG_SKILLS, type CatalogSkill } from "@/data/curriculum/skill-catal
 import { admitCatalogPool } from "@/lib/catalog-practice/session";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { loadCatalogQuestionEvidence } from "@/lib/catalog-practice/supabase-store";
-import { fetchCatalogQuestionPool } from "@/lib/supabase/queries/catalog-question-pool";
+import {
+  fetchCatalogQuestionPool,
+  withPracticeSources,
+} from "@/lib/supabase/queries/catalog-question-pool";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import type { BankItem, Section } from "./forms";
@@ -42,8 +45,12 @@ export type AdmittedBank = {
 /** At most one member of each variant family (variant-family.ts): a set built from the bank can never
  *  hold a variant beside its real question or another variant of it. Run again on banks merged from
  *  several loads. A bank with no variants comes back as it was. */
-export function separateVariants<B extends AdmittedBank>(bank: B, answered?: Answered): B {
-  const items = oneOfEachVariantFamily(bank.items, { answered });
+export function separateVariants<B extends AdmittedBank>(
+  bank: B,
+  answered?: Answered,
+  seed?: string
+): B {
+  const items = oneOfEachVariantFamily(bank.items, { answered, seed });
   if (items.length === bank.items.length) return bank;
   const kept = new Set(items.map((item) => item.id));
   return {
@@ -60,6 +67,8 @@ export function separateVariants<B extends AdmittedBank>(bank: B, answered?: Ans
 export type LoadOptions = {
   answered?: Answered | PromiseLike<Answered>;
   separate?: boolean;
+  /** A seeded build (the diagnostic): the same variant is kept every time. */
+  seed?: string;
 };
 
 const sectionOf = (skill: CatalogSkill): Section => (skill.subject === "math" ? "math" : "reading");
@@ -82,7 +91,12 @@ export async function loadAdmittedBank(
       await fetchCatalogQuestionPool(
         { skillId: skill.id, minimumDifficulty: 1, maximumDifficulty: maxDifficulty },
         "practice",
-        { practiceSet, onlyIds: onlyIds?.get(skill.id) ?? (onlyIds ? [] : undefined) }
+        {
+          practiceSet,
+          onlyIds: onlyIds?.get(skill.id) ?? (onlyIds ? [] : undefined),
+          // checked once below, for every skill of the load together
+          deferSourceCheck: true,
+        }
       )
     ).filter((row) => !HELD_BACK_PREFIXES.some((prefix) => row.id.startsWith(prefix)));
     const admitted = admitCatalogPool(
@@ -111,10 +125,15 @@ export async function loadAdmittedBank(
       ))
     );
   }
+  // a variant is served only beside a live, original practice question it came from: one read of
+  // those real questions for the whole load (catalog-question-pool.ts withPracticeSources)
+  const kept = new Set(
+    (await withPracticeSources(loaded.flatMap(({ byId }) => [...byId.values()]))).map((r) => r.id)
+  );
   for (const { skill, admitted, byId } of loaded) {
     for (const snapshot of admitted) {
       const row = byId.get(snapshot.binding.questionId);
-      if (!row) continue;
+      if (!row || !kept.has(row.id)) continue;
       snapshots.set(snapshot.binding.questionId, snapshot);
       items.push({
         id: snapshot.binding.questionId,
@@ -127,7 +146,7 @@ export async function loadAdmittedBank(
     }
   }
   if (options.separate === false) return { items, snapshots };
-  return separateVariants({ items, snapshots }, await options.answered);
+  return separateVariants({ items, snapshots }, await options.answered, options.seed);
 }
 
 /** Up to `count` reviewed questions of one catalog skill, from a random place in question-id order,

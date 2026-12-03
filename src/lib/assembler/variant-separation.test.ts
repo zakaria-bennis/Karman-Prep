@@ -5,11 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * never meet in one set, in any mode; a bank with no generated rows is served exactly as before.
  * Invented rows only.
  */
-const m = vi.hoisted(() => ({ pool: [] as Record<string, unknown>[] }));
+const m = vi.hoisted(() => ({
+  pool: [] as Record<string, unknown>[],
+  /** The real-question check: one call a load, given every skill's rows */
+  sourceCheck: vi.fn(async <T>(rows: T[]) => rows),
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
+  withPracticeSources: m.sourceCheck,
   fetchCatalogQuestionPool: async (input: { skillId: string; maximumDifficulty: number }) =>
     m.pool.filter(
       (r) => r.skill === input.skillId && Number(r.difficulty_level) <= input.maximumDifficulty
@@ -172,15 +177,51 @@ describe("a real question and three variants of it", () => {
     expect(ofFamily(bank.items.map((x) => x.id))).toBe(4);
   });
 
+  it("a seeded build keeps the same variant every time, and seeds differ", () => {
+    const items = [id(2), id(3), id(4)].map((x) => ({ id: x, family: `vf:${REAL}` }));
+    const pick = (seed: string) =>
+      oneOfEachVariantFamily(items, { seed, random: () => Math.random() })[0].id;
+    for (const seed of ["s1", "s2", "s3"]) {
+      const first = pick(seed);
+      for (let i = 0; i < 20; i++) expect(pick(seed)).toBe(first);
+    }
+    expect(new Set(Array.from({ length: 30 }, (_, i) => pick(`seed-${i}`))).size).toBeGreaterThan(
+      1
+    );
+  });
+
+  it("a variant_family without the vf: prefix falls back to checks.source_id", () => {
+    const fam = (checks: Record<string, unknown>) =>
+      questionFamily({
+        ...row(9),
+        origin: "generated",
+        generator: { checks },
+      } as unknown as QuizQuestionWithChoices);
+    expect(fam({ source_id: REAL, variant_family: REAL })).toBe(`vf:${REAL}`);
+    expect(fam({ source_id: REAL, variant_family: "" })).toBe(`vf:${REAL}`);
+  });
+
   it("372 M4: a row stored before variant_family falls back to checks.source_id, unless graded new", () => {
     const fam = (checks: Record<string, unknown>) =>
-      questionFamily({ ...row(9), generator: { checks } } as unknown as QuizQuestionWithChoices);
+      questionFamily({
+        ...row(9),
+        origin: "generated",
+        generator: { checks },
+      } as unknown as QuizQuestionWithChoices);
     expect(fam({ source_id: REAL })).toBe(`vf:${REAL}`);
     expect(fam({ source_id: REAL, variant_family: `vf:${REAL}` })).toBe(`vf:${REAL}`);
     // the loader wrote null: graded new, a question of its own
     expect(fam({ source_id: REAL, variant_family: null })).toMatch(/^text:/);
     expect(fam({ source_id: REAL, graders: { similarity: { verdict: "new" } } })).toMatch(/^text:/);
     expect(fam({})).toMatch(/^text:/);
+    // an original row is never a variant, whatever its generator field holds
+    expect(
+      questionFamily({
+        ...row(9),
+        origin: "original",
+        generator: { checks: { variant_family: `vf:${REAL}` } },
+      } as unknown as QuizQuestionWithChoices)
+    ).toMatch(/^text:/);
   });
 
   it("siblings share a family, and a variant's group is its real question's", () => {
@@ -206,6 +247,24 @@ describe("a real question and three variants of it", () => {
       expect(ofFamily(merged.items.map((x) => x.id))).toBe(1);
       expect(merged.items).toHaveLength(first.items.length + more.items.length - 1);
     }
+  });
+});
+
+describe("the real questions behind variants", () => {
+  it("are checked once for a whole load, every skill's rows together", async () => {
+    m.sourceCheck.mockClear();
+    await loadAdmittedBank([MATH.id, READING.id], 7);
+    expect(m.sourceCheck).toHaveBeenCalledTimes(1);
+    const rows = m.sourceCheck.mock.calls[0][0] as { id: string }[];
+    expect(rows.map((r) => r.id).sort()).toEqual(m.pool.map((r) => r.id as string).sort());
+  });
+
+  it("a variant the check leaves out is not served", async () => {
+    m.sourceCheck.mockImplementationOnce(async <T>(rows: T[]) =>
+      rows.filter((r) => !FAMILY.slice(1).includes((r as { id: string }).id))
+    );
+    const bank = await load();
+    expect(bank.items.filter((x) => FAMILY.includes(x.id)).map((x) => x.id)).toEqual([REAL]);
   });
 });
 

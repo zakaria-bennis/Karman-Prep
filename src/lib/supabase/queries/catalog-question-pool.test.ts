@@ -4,20 +4,27 @@ import {
   catalogQuestion,
   catalogSkillId,
 } from "../../../../tests/fixtures/approved-catalog";
+import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { catalogQuestionPayloadHash } from "@/lib/question-bank/catalog-question-scope";
 
 const fixture = vi.hoisted(() => ({
   keys: [] as unknown[],
   questions: [] as unknown[],
   calls: [] as unknown[][],
   error: false,
+  /** The real questions a variant read finds (the database applies origin and pool). */
+  sources: [] as { id: string }[],
+  sourceError: false,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from(table: string) {
       fixture.calls.push(["from", table]);
       let range = [0, 9999];
+      let selected: unknown = null;
       const query = {
         select(value: unknown) {
+          selected = value;
           fixture.calls.push(["select", value]);
           return query;
         },
@@ -57,11 +64,16 @@ vi.mock("@/lib/supabase/server", () => ({
         then(resolve: (result: unknown) => unknown) {
           return Promise.resolve(
             resolve({
-              data: (table === "answer_key_entries" ? fixture.keys : fixture.questions).slice(
-                range[0],
-                range[1] + 1
-              ),
-              error: fixture.error ? { message: "synthetic failure" } : null,
+              data: (table === "answer_key_entries"
+                ? fixture.keys
+                : selected === "id"
+                  ? fixture.sources
+                  : fixture.questions
+              ).slice(range[0], range[1] + 1),
+              error:
+                fixture.error || (fixture.sourceError && selected === "id")
+                  ? { message: "synthetic failure" }
+                  : null,
             })
           );
         },
@@ -78,6 +90,8 @@ beforeEach(() => {
   fixture.questions = [];
   fixture.calls = [];
   fixture.error = false;
+  fixture.sources = [];
+  fixture.sourceError = false;
 });
 describe("canonical skill pool query", () => {
   it("reads official and generated tag paths and uses publication/domain/difficulty gates without node mapping", async () => {
@@ -117,6 +131,112 @@ describe("canonical skill pool query", () => {
     expect(fixture.calls.some((call) => call[1] === "node_id" || call[1] === "concept_slug")).toBe(
       false
     );
+  });
+
+  it("leaves out a generated variant whose real question is not an original practice question", async () => {
+    const variant = (id: string, source: string) => {
+      const question = {
+        ...catalogQuestion(id),
+        origin: "generated",
+        generator: { checks: { source_id: source, variant_family: `vf:${source}` } },
+      } as unknown as QuizQuestionWithChoices;
+      const evidence = approvedCatalogEvidence(`stable-${id}`);
+      evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
+      return { question, evidence };
+    };
+    const ok = variant("v-practice", "real-practice");
+    const held = variant("v-held", "real-test-pool");
+    fixture.keys = [
+      { question_id: "q1", raw_model_response: approvedCatalogEvidence() },
+      { question_id: "v-practice", raw_model_response: ok.evidence },
+      { question_id: "v-held", raw_model_response: held.evidence },
+    ];
+    fixture.questions = [catalogQuestion("q1"), ok.question, held.question];
+    // the database returns only the real questions that are original and in the practice pool
+    fixture.sources = [{ id: "real-practice" }];
+    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId });
+    expect(pool.map((row) => row.id)).toEqual(["q1", "v-practice"]);
+    expect(fixture.calls.filter((c) => c[0] === "in" && c[1] === "id").at(-1)).toEqual([
+      "in",
+      "id",
+      ["real-test-pool", "real-practice"],
+    ]);
+    expect(fixture.calls).toContainEqual(["filter", "origin", "eq", "original"]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringMatching(/v-held.*not a live original/)
+    );
+  });
+
+  it("asks the real questions to be live and ready to publish too", async () => {
+    const question = {
+      ...catalogQuestion("v1"),
+      origin: "generated",
+      generator: { checks: { source_id: "real-1", variant_family: "vf:real-1" } },
+    } as unknown as QuizQuestionWithChoices;
+    const evidence = approvedCatalogEvidence("stable-v1");
+    evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
+    fixture.keys = [{ question_id: "v1", raw_model_response: evidence }];
+    fixture.questions = [question];
+    fixture.sources = [{ id: "real-1" }];
+    expect((await fetchCatalogQuestionPool({ skillId: catalogSkillId })).map((q) => q.id)).toEqual([
+      "v1",
+    ]);
+    const afterSourceSelect = fixture.calls.slice(
+      fixture.calls.findIndex((c) => c[0] === "select" && c[1] === "id")
+    );
+    expect(afterSourceSelect).toContainEqual(["eq", "is_live", true]);
+    expect(afterSourceSelect).toContainEqual([
+      "in",
+      "publish_status",
+      ["publish_ready", "publish_ready_with_verified_repair"],
+    ]);
+    expect(afterSourceSelect).toContainEqual(["filter", "pool", "eq", "practice"]);
+  });
+
+  it("when the real questions cannot be read, leaves out only the variants, and says so once", async () => {
+    const question = {
+      ...catalogQuestion("v1"),
+      origin: "generated",
+      generator: { checks: { source_id: "real-1", variant_family: "vf:real-1" } },
+    } as unknown as QuizQuestionWithChoices;
+    const evidence = approvedCatalogEvidence("stable-v1");
+    evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
+    fixture.keys = [
+      { question_id: "q1", raw_model_response: approvedCatalogEvidence() },
+      { question_id: "v1", raw_model_response: evidence },
+    ];
+    fixture.questions = [catalogQuestion("q1"), question];
+    fixture.sourceError = true;
+    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId });
+    expect(pool.map((q) => q.id)).toEqual(["q1"]);
+    const said = vi
+      .mocked(console.error)
+      .mock.calls.filter((c) => String(c[0]).includes("could not be read"));
+    expect(said).toHaveLength(1);
+  });
+
+  it("a caller that checks a whole load itself gets the variants unchecked", async () => {
+    const question = {
+      ...catalogQuestion("v1"),
+      origin: "generated",
+      generator: { checks: { source_id: "real-1", variant_family: "vf:real-1" } },
+    } as unknown as QuizQuestionWithChoices;
+    const evidence = approvedCatalogEvidence("stable-v1");
+    evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
+    fixture.keys = [{ question_id: "v1", raw_model_response: evidence }];
+    fixture.questions = [question];
+    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId }, "practice", {
+      deferSourceCheck: true,
+    });
+    expect(pool.map((q) => q.id)).toEqual(["v1"]);
+    expect(fixture.calls.filter((c) => c[0] === "select" && c[1] === "id")).toEqual([]);
+  });
+
+  it("reads no real questions when the pool holds no variant", async () => {
+    fixture.keys = [{ question_id: "q1", raw_model_response: approvedCatalogEvidence() }];
+    fixture.questions = [catalogQuestion("q1")];
+    expect(await fetchCatalogQuestionPool({ skillId: catalogSkillId })).toHaveLength(1);
+    expect(fixture.calls.filter((c) => c[0] === "select" && c[1] === "id")).toEqual([]);
   });
 
   it("keeps private pilot tags out of playable pools and drops only the duplicated question", async () => {

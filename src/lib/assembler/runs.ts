@@ -18,7 +18,7 @@ import {
   type LevelState,
 } from "@/lib/levels/rules";
 import { loadStoredLevels, saveLevels, skillStateOf } from "@/lib/levels/server";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { subSkillOfItem, subSkillOfQuestion } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
 import { dayKeyIn, safeTimeZone, streakDays } from "@/lib/daily-ten/day";
 import { selectDailyTen, skillsToLoad, targetDifficulty } from "@/lib/daily-ten/select";
@@ -258,7 +258,8 @@ export async function startPracticeSet(clerkId: string, setId: string): Promise<
     }),
   ]);
   const inScope = (all: typeof bank.items) =>
-    sub && split ? all.filter((i) => subSkillOfQuestion(i.id, skill.id) === sub.id) : all;
+    // a variant sits in its real question's sub-skill, so its family is never split
+    sub && split ? all.filter((i) => subSkillOfItem(i, skill.id) === sub.id) : all;
   const items = inScope(bank.items);
   if (!items.length) {
     // a core plan's set may hold nothing here while level 7 does: say so, with the Pro lock
@@ -405,11 +406,15 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
   const latest = await latestRunOfKind(clerkId, "diagnostic");
   const runKey = await nextDiagnosticRun(clerkId, latest);
   if (!runKey) return view(latest!);
+  const seed = `${clerkId}:${runKey}`;
   const bank = await loadAdmittedBank(
     [...skillsInSection("reading"), ...skillsInSection("math")],
-    5
+    5,
+    false,
+    undefined,
+    { seed }
   );
-  const built = assembleDiagnostic(bank.items, { seed: `${clerkId}:${runKey}` });
+  const built = assembleDiagnostic(bank.items, { seed });
   const parts = built.map((s) => ({
     section: s.section,
     first: s.items.map((i) => i.id),

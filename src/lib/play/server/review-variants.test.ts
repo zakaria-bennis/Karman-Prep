@@ -25,6 +25,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
+  withPracticeSources: async <T>(rows: T[]) => rows,
   fetchCatalogQuestionPool: async (input: { skillId: string }) =>
     m.pool.filter((r) => r.skill === input.skillId),
 }));
@@ -74,7 +75,10 @@ const row = (n: number, variantOf: string | null = null) => ({
   passage: null,
   question_text: `Invented question ${n}`,
   ...(variantOf
-    ? { generator: { checks: { source_id: variantOf, variant_family: `vf:${variantOf}` } } }
+    ? {
+        origin: "generated",
+        generator: { checks: { source_id: variantOf, variant_family: `vf:${variantOf}` } },
+      }
     : {}),
 });
 const miss = (n: number, at: string) => ({

@@ -12,6 +12,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank, type LoadOptions } from "@/lib/assembler/bank";
+import { sourceOf } from "@/lib/assembler/variant-family";
 import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { stableHash } from "@/lib/catalog-practice/picker";
@@ -92,6 +93,24 @@ export async function sampleTagged(
   return read && out.size ? out : null;
 }
 
+/** Each question's 72-skill tag (question_skills72), in one read; a failed read gives none. */
+async function tagsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (let i = 0; i < questionIds.length; i += 200) {
+    const { data } = await db()
+      .from("question_skills72")
+      .select("question_id, skill_id")
+      .in("question_id", questionIds.slice(i, i + 200) as string[])
+      .then(
+        (r) => r,
+        () => ({ data: null })
+      );
+    for (const r of (data ?? []) as { question_id: string; skill_id: string }[])
+      out.set(r.question_id, r.skill_id);
+  }
+  return out;
+}
+
 /** The catalog skill each tagged question was filed under, read in small batches. */
 async function catalogSkillsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
@@ -146,9 +165,16 @@ export async function pool72(
       only,
       options
     );
+    // a variant is filed under its real question's tag, so a family is never split between two
+    // 72-skills (its own tag is the skill it was generated for, which can differ)
+    const sources = [
+      ...new Set(bank.items.filter((i) => sourceOf(i) !== i.id).map((i) => sourceOf(i))),
+    ];
+    const sourceTags = sources.length ? await tagsOf(sources) : new Map<string, string>();
     const items: Item72[] = [];
     for (const item of bank.items) {
-      const skill = byId.get(tags.get(item.id) ?? "");
+      const tag = sourceTags.get(sourceOf(item)) ?? tags.get(item.id);
+      const skill = byId.get(tag ?? "");
       if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
     }
     return { items, snapshots: bank.snapshots };
@@ -158,7 +184,8 @@ export async function pool72(
   const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet, undefined, options);
   const items: Item72[] = [];
   for (const item of bank.items) {
-    const skill = bridged72(item.id, item.skillId, skills);
+    // a variant is filed where its real question is (variant-family.ts), so its family stays whole
+    const skill = bridged72(sourceOf(item), item.skillId, skills);
     if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
   }
   return { items, snapshots: bank.snapshots };

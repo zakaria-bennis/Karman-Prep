@@ -184,6 +184,22 @@ describe("canonical practice session", () => {
     expect((await service.complete(started.id, "student-1")).score).toBe(50);
   });
 
+  it("keeps a family member the student has not answered, as every other mode does", async () => {
+    const { service, sessions } = harness([fixture(0), variantFixture(1)]);
+    // first set: the real question (the student has answered nothing)
+    const first = await service.start(startInput, "student-a");
+    expect(first.question?.id).toBe(questionId(0));
+    await service.submit(
+      { sessionId: first.id, questionId: questionId(0), answer: "A", responseTimeSeconds: 3 },
+      "student-a"
+    );
+    await service.complete(first.id, "student-a");
+    // next set: the real one is done, so its variant
+    await service.start(startInput, "student-a");
+    const latest = [...sessions.values()].filter((x) => x.studentId === "student-a").at(-1)!;
+    expect(latest.snapshots.map((x) => x.binding.questionId)).toEqual([questionId(1)]);
+  });
+
   it("never starts a set holding a real question beside a variant of it, or two variants", async () => {
     const family = [0, 1, 2, 3].map(questionId);
     const { service, sessions } = harness([
@@ -378,6 +394,32 @@ describe("canonical practice session", () => {
     await expect(service.resume(started.id, "student-1")).rejects.toThrow(
       "Assignment is unavailable"
     );
+  });
+
+  it("homework skips an assigned question that left the pool, starts with the rest, and resumes", async () => {
+    const kept = fixture(1);
+    const gone = variantFixture(2);
+    const bindings = [kept, gone].map(
+      (f) => buildCatalogDeliverySnapshot(f.question, f.evidence).binding
+    );
+    const { service, setItems } = harness([fixture(0), kept, gone], async () => ({
+      skillId: catalogSkillId,
+      items: bindings,
+    }));
+    // the variant's real question was held back: it is no longer in the pool
+    setItems([fixture(0), kept]);
+    const started = await service.start({ ...startInput, assignmentId: ids[2] }, "student-1");
+    expect(started.question?.id).toBe(questionId(1));
+    expect(started.total).toBe(1);
+    expect((await service.resume(started.id, "student-1")).total).toBe(1);
+    expect((await service.start({ ...startInput, assignmentId: ids[2] }, "student-1")).id).toBe(
+      started.id
+    );
+    // nothing of it left: the existing message
+    setItems([fixture(0)]);
+    await expect(
+      service.start({ ...startInput, assignmentId: ids[2] }, "student-2")
+    ).rejects.toThrow("Assigned question is unavailable");
   });
 
   it("awards points through the award hook with the session, skill and difficulty", async () => {

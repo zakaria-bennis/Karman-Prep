@@ -185,12 +185,20 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
       if (
         !assignment ||
         assignment.skillId !== session.skillId ||
-        assignment.items.length !== session.snapshots.length
+        !session.snapshots.length ||
+        session.snapshots.length > assignment.items.length
       )
         throw new Error("Assignment is unavailable");
-      assignment.items.forEach((binding, index) =>
-        requireMatchingBinding(session.snapshots[index], binding)
-      );
+      // the assignment's questions in its order, less any that left the pool (a variant whose real
+      // question was held back after it was assigned): see start
+      const at = new Map(assignment.items.map((binding, index) => [binding.questionId, index]));
+      let last = -1;
+      for (const saved of session.snapshots) {
+        const index = at.get(saved.binding.questionId);
+        if (index === undefined || index <= last) throw new Error("Assignment is unavailable");
+        requireMatchingBinding(saved, assignment.items[index]);
+        last = index;
+      }
     }
     const current = await admittedSnapshots(session.skillId, 1, 7);
     const byId = new Map(current.map((item) => [item.binding.questionId, item]));
@@ -239,27 +247,35 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
     const byId = new Map(available.map((item) => [item.binding.questionId, item]));
     let selected: CatalogDeliverySnapshot[];
     if (assignment) {
-      selected = assignment.items.map((binding) => {
+      // a question that has left the pool since it was assigned (a variant whose real question was
+      // held back) is skipped, and the set starts with the rest
+      selected = assignment.items.flatMap((binding) => {
         const item = byId.get(binding.questionId);
-        if (!item) throw new Error("Assigned question is unavailable");
+        if (!item) return [];
         requireMatchingBinding(item, binding);
-        return item;
+        return [item];
       });
+      // every assigned question gone: the message an unavailable assigned question always had
+      if (!selected.length && assignment.items.length)
+        throw new Error("Assigned question is unavailable");
     } else {
-      // at most one member of a variant family in the set (variant-family.ts)
+      const answered = await deps.store.answeredQuestions(studentId, input.skillId);
+      // at most one member of a variant family in the set, one the student has not answered first,
+      // as in every other mode (variant-family.ts)
       const separated = oneOfEachVariantFamily(
         available.map((item) => ({
           id: item.binding.questionId,
           family: variantOf.get(item.binding.questionId) ?? "",
           item,
-        }))
+        })),
+        { answered: new Set(answered.map((a) => a.questionId)) }
       ).map((entry) => entry.item);
       const picked = pickPracticeQuestions(
         separated.map((item) => ({
           questionId: item.binding.questionId,
           difficulty: item.student.difficulty_level,
         })),
-        await deps.store.answeredQuestions(studentId, input.skillId),
+        answered,
         { studentId, day: (deps.now?.() ?? new Date()).toISOString().slice(0, 10) }
       );
       selected = picked.map((id) => byId.get(id)!);
