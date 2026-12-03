@@ -20,7 +20,11 @@ import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
 import { recordPurchaseGrant } from "@/lib/plans";
-import { endReplacedPlans, holdsCohort } from "@/lib/checkout/package-rules";
+import {
+  alertCohortOverPrivate,
+  endReplacedPlans,
+  holdsCohort,
+} from "@/lib/checkout/package-rules";
 import { alertCohortPackage } from "@/lib/checkout/plan-pay";
 import { recordHoursPayment } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
@@ -203,6 +207,11 @@ export const POST = withWebhookInstrumentation(
             const scheduleId = await scheduleCohortInstallments(session);
             console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
           }
+          // the Cohort on top of Private hours: the founder is told (package-rules.ts). Last, so a
+          // failed read or email (it throws, and this event comes again) never holds up the steps
+          // above, which are all safe to run twice
+          if (meta.data.planId === "cohort")
+            await alertCohortOverPrivate(meta.data.userId, session.id);
           break;
         }
 

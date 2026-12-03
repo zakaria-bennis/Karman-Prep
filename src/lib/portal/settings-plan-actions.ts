@@ -26,6 +26,21 @@ import { holdsCohort } from "@/lib/checkout/cohort-now";
 /** Renewing plans that still hold the student (start-checkout.ts refuses a second one). */
 const LIVE = new Set(["active", "trialing", "past_due", "incomplete"]);
 
+/** The Cohort check, given at most `ms`; unsure means no offer (checkout would refuse too). */
+async function cohortWithin(clerkId: string, ms: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      holdsCohort(clerkId).catch(() => true),
+      new Promise<boolean>((done) => {
+        timer = setTimeout(() => done(true), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function actionPlanState(
   input: unknown
 ): Promise<({ ok: true } & PlanState) | Failure> {
@@ -52,7 +67,8 @@ export async function actionPlanState(
           ])
         : Promise.resolve([]),
       // the same check checkout refuses with; unsure means no offer (checkout would refuse too)
-      holdsCohort(who.student.clerkId).catch(() => true),
+      // Stripe can be read here (a paused seat's checkout): no longer than the receipts may take
+      cohortWithin(who.student.clerkId, 5000),
     ]);
     const rows = (subs.data ?? []) as { status: string; stripe_customer_id: string | null }[];
     const source = resolved.sources.find((s) => s.planId === resolved.planId) ?? null;

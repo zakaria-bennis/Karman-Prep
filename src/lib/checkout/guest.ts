@@ -12,7 +12,12 @@
 // Stripe shows no unclaimed guest payment. Server only.
 // ============================================================
 
-import { endClaimedPlan, endReplacedPlans, holdsCohort } from "@/lib/checkout/package-rules";
+import {
+  alertCohortOverPrivate,
+  endClaimedPlan,
+  endReplacedPlans,
+  holdsCohort,
+} from "@/lib/checkout/package-rules";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import type Stripe from "stripe";
 import { z } from "zod";
@@ -141,6 +146,11 @@ export async function claimGuestPurchase(
       return "cohort";
     }
     await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
+    // the Cohort on top of Private hours: the founder is told (recorded first; never blocks the claim)
+    if (planId === "cohort")
+      await alertCohortOverPrivate(userId, session.id).catch((e) =>
+        console.error("[guest] cohort over private alert", e)
+      );
   }
   // The customer is this account's from now on (Manage plan, the next purchase).
   await stripe.customers.update(customerId, { metadata: { userId } });

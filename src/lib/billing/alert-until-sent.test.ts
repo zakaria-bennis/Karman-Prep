@@ -36,6 +36,10 @@ function table() {
       return q;
     },
     select: () => ((wantRows = true), q),
+    maybeSingle: async () => {
+      const hit = m.rows.filter((r) => where.every((w) => w(r)));
+      return { data: hit[0] ?? null, error: null };
+    },
     then: (done: (v: unknown) => unknown) => done(apply()),
   };
   return q;
@@ -48,7 +52,7 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   resend: { emails: { send: m.send } },
 }));
 
-import { alertUntilSent } from "./alerts";
+import { alertUntilSent, emailBuyerUntilSent } from "./alerts";
 
 const text = { subject: "Synthetic alert", lines: ["Synthetic line."] };
 
@@ -63,9 +67,31 @@ beforeEach(() => {
 
 describe("an alert that must reach the founder", () => {
   it("is sent once when the payment page and the webhook send it at the same moment", async () => {
-    await Promise.all([alertUntilSent("k1", "kind", text), alertUntilSent("k1", "kind", text)]);
+    const both = await Promise.allSettled([
+      alertUntilSent("k1", "kind", text),
+      alertUntilSent("k1", "kind", text),
+    ]);
     expect(m.send).toHaveBeenCalledTimes(1);
     expect(m.rows[0]).toMatchObject({ processed: true });
+    // a caller that found the other one sending is not told it went
+    for (const r of both)
+      if (r.status === "rejected") expect(String(r.reason)).toContain("another caller");
+  });
+
+  it("365 LOW: a caller that finds another one sending fails until the send lands, so it is retried", async () => {
+    m.rows.push({
+      id: "row0",
+      source: "billing-alert",
+      external_event_id: "k1",
+      processed: false,
+      processed_at: new Date().toISOString(),
+    });
+    await expect(alertUntilSent("k1", "kind", text)).rejects.toThrow("another caller");
+    expect(m.send).not.toHaveBeenCalled();
+    // the other sender's email failed and released it: the retry sends it
+    m.rows[0].processed_at = null;
+    await alertUntilSent("k1", "kind", text);
+    expect(m.send).toHaveBeenCalledTimes(1);
   });
 
   it("is not sent again once it went", async () => {
@@ -98,5 +124,13 @@ describe("an alert that must reach the founder", () => {
     });
     await alertUntilSent("k1", "kind", text);
     expect(m.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("to a buyer: goes to their address once, kept apart from the founder's alerts", async () => {
+    await emailBuyerUntilSent("b1", "buyer@example.test", text);
+    await emailBuyerUntilSent("b1", "buyer@example.test", text);
+    expect(m.send).toHaveBeenCalledTimes(1);
+    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ to: "buyer@example.test" }));
+    expect(m.rows[0]).toMatchObject({ source: "buyer-notice", processed: true });
   });
 });

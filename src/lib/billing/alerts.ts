@@ -72,10 +72,16 @@ const CLAIM_MS = 2 * 60_000;
  * A send that fails releases the claim and throws, so the webhook that called it is retried and the
  * alert goes out then. The record shows on the admin portal's Today either way.
  */
-export async function alertUntilSent(key: string, kind: string, text: AlertText): Promise<void> {
+async function sendUntilSent(
+  source: string,
+  key: string,
+  kind: string,
+  text: AlertText,
+  to: string | null
+): Promise<void> {
   const db = createAdminClient();
   const { error: insertError } = await db.from("webhook_events").insert({
-    source: SOURCE,
+    source,
     external_event_id: key,
     event_type: kind,
     raw_payload: { key, kind, subject: text.subject, lines: text.lines },
@@ -88,24 +94,40 @@ export async function alertUntilSent(key: string, kind: string, text: AlertText)
   const { data: claimed, error: claimError } = await db
     .from("webhook_events")
     .update({ processed_at: now.toISOString() })
-    .eq("source", SOURCE)
+    .eq("source", source)
     .eq("external_event_id", key)
     .eq("processed", false)
     .or(`processed_at.is.null,processed_at.lt.${stale}`)
     .select("id");
   if (claimError) throw new Error(`the alert could not be claimed: ${claimError.message}`);
-  // sent already, or another caller is sending it now
-  if (!claimed?.length) return;
+  if (!claimed?.length) {
+    // sent already: done. Another caller is sending it now: not done until that send lands, so this
+    // caller fails (the webhook is retried, and takes the alert over if that sender died)
+    const { data: row, error: readError } = await db
+      .from("webhook_events")
+      .select("processed")
+      .eq("source", source)
+      .eq("external_event_id", key)
+      .maybeSingle();
+    if (readError) throw new Error(`the alert could not be read: ${readError.message}`);
+    if ((row as { processed?: boolean } | null)?.processed) return;
+    throw new Error("the alert is being sent by another caller; not sent yet");
+  }
   const release = () =>
     db
       .from("webhook_events")
       .update({ processed_at: null })
-      .eq("source", SOURCE)
+      .eq("source", source)
       .eq("external_event_id", key)
       .eq("processed", false);
   try {
-    if (!(await captured(text.subject, text.lines).catch(() => false))) {
-      const to = process.env.ADMIN_NOTIFICATION_EMAIL;
+    if (
+      !(await captured(
+        text.subject,
+        text.lines,
+        source === SOURCE ? undefined : (to ?? undefined)
+      ).catch(() => false))
+    ) {
       // with no address set up there is no one to email: the record on Today is the alert
       if (to && process.env.RESEND_API_KEY) {
         const sent = await resend.emails.send({
@@ -125,7 +147,16 @@ export async function alertUntilSent(key: string, kind: string, text: AlertText)
   const { error: doneError } = await db
     .from("webhook_events")
     .update({ processed: true, processed_at: new Date().toISOString() })
-    .eq("source", SOURCE)
+    .eq("source", source)
     .eq("external_event_id", key);
   if (doneError) throw new Error(`the alert was sent but not marked sent: ${doneError.message}`);
+}
+
+export async function alertUntilSent(key: string, kind: string, text: AlertText): Promise<void> {
+  return sendUntilSent(SOURCE, key, kind, text, process.env.ADMIN_NOTIFICATION_EMAIL ?? null);
+}
+
+/** The same, to a buyer (a refund they must hear of). Kept apart from the founder's alerts on Today. */
+export async function emailBuyerUntilSent(key: string, to: string, text: AlertText): Promise<void> {
+  return sendUntilSent("buyer-notice", key, "buyer-notice", text, to);
 }
