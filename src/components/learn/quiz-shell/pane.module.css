@@ -26,9 +26,13 @@
   border-bottom-color: transparent;
   opacity: 0;
 }
-/* On a wide screen the header runs the width of the page of glass: the number at its far left,
-   the tools at its far right (founder, 2026-11-17). 100cqw is the pane's own width. */
-[data-layout="wide"] [data-quiz-scroll] > [data-quiz-pane]:only-child .header {
+/* On one page of glass on a computer or a tablet the header runs the width of the page: the
+   number at its far left, the tools at its far right (founder, 2026-11-17). 100cqw is the
+   pane's own width (quiz-shell.module.css). */
+:is([data-layout="wide"], [data-layout="medium"])
+  [data-quiz-page="one"]
+  > [data-quiz-pane="question"]
+  .header {
   width: calc(100cqw + 16px);
   margin-left: calc((100% - 100cqw) / 2 - 8px);
 }
@@ -514,11 +518,50 @@
   transition-duration: 40ms;
 }
 
+/* Every figure (a table, a chart, a graph, a drawing, a picture) sits in the same box, in the
+   quiz and in the Mistake Log alike (founder, 2026-12-03: "consistent"): centred on the page,
+   the same room under it, no frame or padding of its own, and every drawn figure the same width
+   and height at most. A table keeps its own width, centred. The wide screen's left pane sets
+   these limits larger (quiz-shell.module.css). */
 .figure {
+  --figure-max-w: 36rem;
+  --figure-max-h: min(28rem, 55vh);
   display: flex;
-  justify-content: center;
-  margin: 0 0 20px;
+  flex-direction: column;
+  align-items: center;
+  align-items: safe center;
+  width: 100%;
+  margin: 4px 0 24px;
   overflow-x: auto;
+}
+.figure[data-ink-figure] > *,
+.figure[data-ink-figure] [data-figure-stack] > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+/* two or more figures stack, each centred, with one gap between them */
+.figure[data-ink-figure] [data-figure-stack] {
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+.figure[data-ink-figure] [data-figure-stack] > * {
+  align-self: center;
+}
+.figure[data-ink-figure] :global(.themed-question-figure:not(.themed-question-table)) {
+  width: 100%;
+  max-width: var(--figure-max-w);
+  padding: 0;
+}
+.figure[data-ink-figure] :global(.themed-question-figure:not(.themed-question-table)) :is(svg, img) {
+  max-height: var(--figure-max-h);
+}
+/* a drawing's note reads at the size of the question's own words, not smaller */
+.figure[data-ink-figure] :global(figcaption) {
+  margin-top: 8px;
+  color: var(--quiz-text-muted, currentColor);
+  font-size: 0.95rem;
+  text-align: center;
 }
 .explanation {
   margin-top: 28px;
