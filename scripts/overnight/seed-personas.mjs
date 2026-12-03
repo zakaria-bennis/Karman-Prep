@@ -257,7 +257,7 @@ const ALL_CLERK = Object.values(P).map((p) => p.clerk_id);
 // Recurring plans. Plan model (pricing): Practice, Pro and the tutor-affiliate
 // plan are subscriptions; Cohort and Private are one-time purchases recorded as
 // plan_grants by supabase/seeds/overnight/pricing.sql. Free has nothing.
-// Old tier model: Cohort is tier group and Private is tier private.
+// Old tier model: Cohort is tier small_group and Private is tier private.
 const PLAN_MODEL = {
   practice: ["practice", "month"],
   pro: ["pro", "quarter"],

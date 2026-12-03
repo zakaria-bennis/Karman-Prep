@@ -155,7 +155,7 @@ Vocabulary an AI ingesting this doc cold should learn first. Code mappings in `m
 - **Cal.com** — booking system for Private/Elite. Webhook at `/api/webhooks/cal`. Booking creation uses `createBooking()` adapter.
 - **Zoom** — video sessions. Webhook at `/api/webhooks/zoom` tracks attendance. Booking creates a meeting + enables registration + registers attendee for unique-per-student join URL.
 - **Slack** — chat backbone (Bot User OAuth token). Posts are made from `/api/chat/send` after moderation passes. Inbound Slack Events webhook at `/api/webhooks/slack` is logging-only today.
-- **Resend** — transactional email (welcome, booking confirmation, cancellation, overflow alerts).
+- **Resend** — transactional email (welcome, booking confirmation, cancellation).
 - **Fireflies** — meeting transcript service. Webhook at `/api/webhooks/fireflies-transcript` triggers OpenAI session-recap draft generation.
 - **OpenAI** — used for moderation (`omni-moderation-latest`), the Karman classifier (`gpt-4o-mini`), and session recap drafts (`gpt-4o`).
 - **R2** — Cloudflare object storage. Holds PDF uploads + extracted CSVs + chat media.
@@ -260,7 +260,7 @@ What happens across the whole stack when a real user takes a real action. Each j
 
 1. **`POST /api/bookings/cancel`** with `{bookingId, reason?}`.
 2. Auth → ownership check (`callerUuid === student_id || tutor_id`) → `findBookingById()`.
-3. Computes `isWithinCancellationWindow(scheduled_start)` (24-hour rule) and `shouldForfeitCredit(plan_tier, withinWindow)` (group/small_group never forfeit; private/elite forfeit if within window).
+3. Computes `isWithinCancellationWindow(scheduled_start)` (24-hour rule) and `shouldForfeitCredit(plan_tier, withinWindow)` (a Cohort class never forfeits; private/elite forfeit if within window).
 4. **`cancelBooking()`** on Cal.com. If Cal returns "already cancelled" 400, treats as success.
 5. Updates booking: `status='cancelled'`, `cancelled_at`, `cancelled_within_window`, `credit_forfeited`.
 6. **Token resolution:** within-window + forfeit → `consumeTokenForBooking(reason='forfeited_within_window')`; outside-window → `releaseTokenFromBooking()` (refunds the token).

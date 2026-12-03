@@ -5,8 +5,10 @@
 // a Private student with a tutor, sets onboarding_completed_at, and
 // returns the result to the client for confirmation. A Cohort
 // student is never placed here: the founder places each one in a
-// class from admin (Classes, "To place"), and the student waits on
-// "Matching you with a tutor" until then.
+// class from admin (Classes, "To place"). This is not a failure, so
+// no alert is sent; the portal shows the waiting state ("Matching you
+// with a tutor") for a Cohort student with no class
+// (src/lib/portal/placement-pending.ts) until then.
 //
 // Required fields per tier:
 //   ALL                 hs_year, and the test: test_type (SAT or PSAT) with
@@ -109,7 +111,8 @@ export async function POST(req: NextRequest) {
   // or no tutor free) flags the student for admin follow-up rather than
   // leaving them unmatched: the dashboard shows "Matching you with a
   // tutor" and the admin gets an email (audit #10). A Cohort student
-  // waits for the founder, who sees them under Classes, "To place".
+  // is not a failure: they wait for the founder, who sees them under
+  // Classes, "To place", and the portal shows them waiting.
   let placementSummary: Record<string, unknown> = {};
   let placementFailed = false;
   let placementFailureReason: string | null = null;

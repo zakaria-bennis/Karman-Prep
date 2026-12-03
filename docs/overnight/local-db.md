@@ -109,7 +109,7 @@ four fake "DEV FIXTURE" questions that `seed-dev.mjs` adds, so nobody meets them
 The seed reads the schema and writes what it allows:
 
 - **Before the pricing migration** (`subscriptions.tier` still exists): Cohort and Private
-  have subscriptions (tier `group` and `private`). Free, Practice and Pro have none, and
+  have subscriptions (tier `small_group` and `private`). Free, Practice and Pro have none, and
   today's code sends them to `/billing`. Use the Cohort or Private account for the student
   dashboard until then.
 - **After it** (`subscriptions.plan_id`): Practice (`practice`, monthly), Pro (`pro`,

@@ -6,7 +6,7 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { adb, count, rows } from "./db";
-import { seatsToPlace } from "./classes";
+import { seatsToPlace } from "./to-place";
 import type { AdminPlace } from "@/app/admin/_portal/nav";
 
 export interface Waiting {
@@ -116,9 +116,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .gte("updated_at", since14)
     ),
     // the same list Classes shows under "To place": paid seats and Cohort plans with no class
-    seatsToPlace()
-      .then((r) => r.length)
-      .catch(() => null),
+    seatsToPlace().then((r) => (r ? r.length : null)),
     count(
       db
         .from("failed_emails")
