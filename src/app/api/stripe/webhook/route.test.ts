@@ -112,6 +112,7 @@ const subscription = (
 ) => ({
   id: "sub_fixture",
   customer: "cus_fixture",
+  created: 1764547200, // 2025-12-01T00:00:00Z
   status: "active",
   metadata: meta,
   items: { data: [{ current_period_end: PERIOD_END, price: { metadata: priceMeta } }] },
@@ -222,7 +223,12 @@ describe("a subscription that ends", () => {
     expect(m.writes).toHaveBeenCalledWith(
       "subscriptions",
       "upsert",
-      expect.objectContaining({ stripe_subscription_id: "sub_fixture", status: "canceled" }),
+      expect.objectContaining({
+        stripe_subscription_id: "sub_fixture",
+        status: "canceled",
+        // Stripe's own start date, so the row never reads as the student's newest plan
+        created_at: "2025-12-01T00:00:00.000Z",
+      }),
       { onConflict: "stripe_subscription_id" }
     );
     warn.mockRestore();
