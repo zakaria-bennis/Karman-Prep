@@ -22,6 +22,7 @@
 // SUPABASE_SERVICE_ROLE_KEY.
 // ============================================================
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -313,6 +314,13 @@ async function main() {
   if (IS_LOCAL_DB) {
     await upsertFixtureQuestions();
     log(`✓ ${FIXTURE_QUESTIONS.length} dev-fixture practice questions seeded for ${FIXTURE_NODE}`);
+    // A small Math bank the practice modes (Endless, skill sets, the Daily 10) can serve, now that
+    // questions made on demand are off (scripts/dev/seed-practice-math.ts).
+    execFileSync("npx", ["tsx", "scripts/dev/seed-practice-math.ts"], {
+      cwd: resolve(here, ".."),
+      stdio: "inherit",
+      env: process.env,
+    });
   } else {
     log(`· dev-fixture practice questions skipped: ${SEED_HOST || "this database"} is not local`);
   }

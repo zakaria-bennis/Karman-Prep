@@ -6,6 +6,7 @@ import "server-only";
  * the Mistake Log, every answer and every question are left out before anything reaches the page.
  * Callers have checked the parent's link to the child (requireChild).
  */
+import { holdsCohortCached } from "@/lib/checkout/cohort-now";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -70,9 +71,19 @@ export async function loadParentView(
       ? quiet(loadDailyReport(me, child, want.day ?? null, now), null, "daily report")
       : null,
   ]);
+  // which children are on the Cohort now: they are not offered Private hours. The same check checkout
+  // refuses with (cohort-now.ts), kept a minute per child; unsure means no offer, as checkout would
+  const cohorts = await Promise.all(
+    ctx.children.map((c) => holdsCohortCached(c.clerkId).catch(() => true))
+  );
   return {
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },
-    children: ctx.children.map((c) => ({ id: c.id, firstName: c.firstName, name: c.name })),
+    children: ctx.children.map((c, i) => ({
+      id: c.id,
+      firstName: c.firstName,
+      name: c.name,
+      cohort: cohorts[i] ?? false,
+    })),
     child: childView,
     seats: seats.map((s) => ({
       name: s.studentFirstName,
@@ -364,6 +375,18 @@ async function billingOf(
         receiptUrl: c.receipt_url ?? null,
         refunded: c.refunded,
       }));
+  }
+  // Private packages the viewer paid for this student (package-receipts.ts): payer only
+  if (process.env.STRIPE_SECRET_KEY) {
+    const { packageReceipts } = await import("@/lib/checkout/package-receipts");
+    const extra = await Promise.race([
+      packageReceipts(db, child.clerkId, viewer.clerkId).catch(() => []),
+      new Promise<[]>((done) => setTimeout(() => done([]), 5000)),
+    ]);
+    const seen = new Set(payments.map((p) => p.id));
+    payments = [...payments, ...extra.filter((p) => !seen.has(p.id))].sort((a, b) =>
+      b.at.localeCompare(a.at)
+    );
   }
   return { status, canManage: payer, payments };
 }
