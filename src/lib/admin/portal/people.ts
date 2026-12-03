@@ -19,6 +19,7 @@ import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/m
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows, type Row } from "./db";
 
 export const ROLES = ["student", "parent", "tutor", "admin"] as const;
@@ -396,23 +397,33 @@ export async function loadPerson(id: string): Promise<Person | null> {
   };
 }
 
-/** Classes a student can be placed in: not archived and not ended, with their seats. */
+/** Classes a student can be placed in: not finished (cohortEnded: closed, archived, completed or its
+ *  SAT past), with their seats. */
 export async function openClasses(): Promise<
   Array<{ id: string; name: string; seats: number; filled: number }>
 > {
   const db = adb();
+  const today = new Date().toISOString().slice(0, 10);
   const [classes, members] = await Promise.all([
-    rows<{ id: string; name: string; max_size: number | null; status: string }>(
+    rows<{
+      id: string;
+      name: string;
+      max_size: number | null;
+      status: string;
+      sat_date: string | null;
+      ended_at: string | null;
+      archived_at: string | null;
+    }>(
       db
         .from("cohorts")
-        .select("id, name, max_size, status")
+        .select("id, name, max_size, status, sat_date, ended_at, archived_at")
         .is("archived_at", null)
         .order("created_at", { ascending: false })
     ),
     rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
   ]);
   return classes
-    .filter((c) => c.status !== "ended")
+    .filter((c) => !cohortEnded(c, today))
     .map((c) => ({
       id: c.id,
       name: c.name,

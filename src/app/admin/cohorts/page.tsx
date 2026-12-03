@@ -35,11 +35,11 @@ export default async function ClassesPage() {
     tutorsList(),
     satDatesAhead(now),
   ]);
-  const live = classes.filter((c) => !c.archived && c.status !== "completed");
+  const live = classes.filter((c) => !c.ended);
   const seats = live.reduce((t, c) => t + c.seats, 0);
   const filled = live.reduce((t, c) => t + c.filled, 0);
   const open = live.filter((c) => c.filled < c.seats);
-  const past = classes.filter((c) => c.archived || c.status === "completed");
+  const past = classes.filter((c) => c.ended);
 
   return (
     <div className={ui.stack}>

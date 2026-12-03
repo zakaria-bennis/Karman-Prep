@@ -300,6 +300,7 @@ export async function loadPortalData(ctx: StudentContext): Promise<PortalData> {
     // waiting for a class (a Cohort student the founder has not placed) or for a tutor
     placementPending: placementPending({
       planId: ctx.plan.id,
+      fromTester: ctx.planFromTester,
       placementFailureAt: names?.placement_failure_at,
       hasTutor: ctx.hasTutor,
     }),

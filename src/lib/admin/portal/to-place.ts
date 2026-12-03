@@ -4,18 +4,19 @@ import "server-only";
  * places a Cohort student by itself (onboarding does not): the founder does, from here.
  *
  * Listed:
- * - a paid seat reservation whose student is in no class still running (an unclaimed seat stays
- *   listed: it has no account to place yet);
+ * - a paid seat reservation for a program not yet over, whose student is in no class still running
+ *   (an unclaimed seat stays listed: it has no account to place yet);
  * - a Cohort plan with no seat reservation behind it (a signed-in checkout, an admin grant) whose
  *   student is in no class still running, counted the way the plan check counts it (resolve.ts): the
  *   grant has started, has not expired and is not revoked, and a purchase only until the SAT date on
- *   the profile (an admin grant has no such cutoff).
+ *   the profile (an admin grant has no such cutoff), whose student has never been in a Cohort class
+ *   (a finished student never comes back onto the list).
  * Not listed: a Cohort paused for a missed installment (its grant is revoked until the payment comes
  * in; the founder hears of it as a billing alert, and placing them waits on the payment).
  *
  * Every read must succeed: on any error the list is null and the page shows a dash, never a wrong list.
  */
-import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { cohortEnded, programEnded } from "@/lib/checkout/cohort-ended";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
@@ -36,6 +37,7 @@ export interface ToPlace {
 type Seat = {
   id: string;
   status: string;
+  program_id: string | null;
   student_first_name: string | null;
   parent_name: string | null;
   parent_email: string | null;
@@ -80,7 +82,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         db
           .from("seat_reservations")
           .select(
-            "id, status, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option"
+            "id, status, program_id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option"
           )
           .in("status", ["paid", "placed"])
           .order("paid_at")
@@ -110,27 +112,38 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       : [];
     const byClerk = new Map(users.map((u) => [u.clerk_id, u]));
     const members = users.length
-      ? await strict<{ user_id: string; cohort: unknown }>(
+      ? await strict<{ user_id: string; left_at: string | null; cohort: unknown }>(
           db
             .from("cohort_members")
             .select(
-              "user_id, cohort:cohorts!cohort_members_cohort_id_fkey (status, sat_date, ended_at, archived_at)"
+              "user_id, left_at, cohort:cohorts!cohort_members_cohort_id_fkey (tier, status, sat_date, ended_at, archived_at)"
             )
             .in(
               "user_id",
               users.map((u) => u.id)
             )
-            .is("left_at", null)
         )
       : [];
     const today = now.toISOString().slice(0, 10);
+    type Cohort = Parameters<typeof cohortEnded>[0] & { tier?: string | null };
+    const cohortOf = (m: { cohort: unknown }) =>
+      (Array.isArray(m.cohort) ? m.cohort[0] : m.cohort) as Cohort | null;
+    // in a class still running now
     const placed = new Set(
       members
         .filter((m) => {
-          const c = (Array.isArray(m.cohort) ? m.cohort[0] : m.cohort) as
-            | Parameters<typeof cohortEnded>[0]
-            | null;
+          if (m.left_at) return false;
+          const c = cohortOf(m);
           return !c || !cohortEnded(c, today);
+        })
+        .map((m) => m.user_id)
+    );
+    // ever in a Cohort class, running or finished: a grant's student is placed once and for all
+    const wasPlaced = new Set(
+      members
+        .filter((m) => {
+          const c = cohortOf(m);
+          return !c || c.tier === "small_group";
         })
         .map((m) => m.user_id)
     );
@@ -140,7 +153,10 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
     };
 
     const fromSeats: ToPlace[] = seats
-      .filter((s) => s.status === "paid" && !inClass(s.clerk_user_id))
+      .filter(
+        (s) =>
+          s.status === "paid" && !programEnded(s.program_id, today) && !inClass(s.clerk_user_id)
+      )
       .map((s) => {
         const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
         return {
@@ -155,10 +171,13 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         };
       });
 
-    // a reserved seat speaks for its student; an unclaimed one under the student's email too
+    // a reserved seat speaks for its student; an unclaimed one under the student's email and first
+    // name too (a sibling on the parent's email is a different student)
     const reserved = new Set(seats.map((s) => s.clerk_user_id).filter(Boolean));
     const unclaimed = new Set(
-      seats.filter((s) => !s.clerk_user_id && s.status === "paid").map((s) => lower(s.parent_email))
+      seats
+        .filter((s) => !s.clerk_user_id && s.status === "paid")
+        .map((s) => `${lower(s.parent_email)}|${lower(s.student_first_name)}`)
     );
     const seen = new Set<string>();
     const fromGrants: ToPlace[] = [];
@@ -173,7 +192,8 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       if (!current) continue;
       const purchase = g.source === "purchase";
       if (purchase && !isPurchaseAccessOpen(u.sat_test_date?.slice(0, 10) ?? null, now)) continue;
-      if (placed.has(u.id) || (u.email && unclaimed.has(lower(u.email)))) continue;
+      if (placed.has(u.id) || wasPlaced.has(u.id)) continue;
+      if (u.email && unclaimed.has(`${lower(u.email)}|${lower(u.first_name)}`)) continue;
       seen.add(g.user_id);
       fromGrants.push({
         id: `grant:${g.id}`,

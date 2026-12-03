@@ -110,20 +110,46 @@ describe("To place", () => {
     expect(await seatsToPlace(NOW)).toEqual([]);
   });
 
-  it("lists a student whose only class has ended", async () => {
-    m.tables.plan_grants = [grant(1)];
-    m.tables.users = [user(1)];
-    m.tables.cohort_members = [
-      { user_id: "uuid-1", left_at: null, cohort: { ...running, status: "completed" } },
+  it("366 M1: a finished student never comes back: a seat for an ended program, a grant once placed", async () => {
+    const ended = { ...running, tier: "small_group", status: "completed" };
+    m.tables.seat_reservations = [
+      seat("s1", { clerk_user_id: "user_1", program_id: "cohort-march-2027" }),
+      seat("s2", { clerk_user_id: "user_2", program_id: "cohort-march-2027" }),
     ];
-    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g1"]);
+    m.tables.plan_grants = [grant(3, { source: "admin" }), grant(4, { source: "admin" })];
+    m.tables.users = [user(1), user(2), user(3), user(4)];
+    m.tables.cohort_members = [
+      { user_id: "uuid-1", left_at: null, cohort: ended },
+      { user_id: "uuid-3", left_at: null, cohort: ended },
+      {
+        user_id: "uuid-4",
+        left_at: "2027-01-10T00:00:00Z",
+        cohort: { ...running, tier: "small_group" },
+      },
+    ];
+    const after = new Date("2027-06-01T12:00:00Z");
+    // the program is over: neither seat is listed; grants 3 and 4 were placed once: not listed
+    expect(await seatsToPlace(after)).toEqual([]);
+    // while the program runs, the seat whose student's class ended early is listed again to place
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "s2"]);
   });
 
   it("LOW 5: an unclaimed seat under the student's email and their signed-in plan show once", async () => {
-    m.tables.seat_reservations = [seat("s1", { parent_email: "Ava@Example.test" })];
+    m.tables.seat_reservations = [
+      seat("s1", { parent_email: "Ava@Example.test", student_first_name: "STUDENT1" }),
+    ];
     m.tables.plan_grants = [grant(1)];
     m.tables.users = [user(1, "2027-03-13", "ava@example.test")];
     expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1"]);
+  });
+
+  it("366 LOW 3: a sibling's seat on the same family email is not the signed-in student's", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { parent_email: "ava@example.test", student_first_name: "Sibling" }),
+    ];
+    m.tables.plan_grants = [grant(1)];
+    m.tables.users = [user(1, "2027-03-13", "ava@example.test")];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "grant:g1"]);
   });
 
   it("LOW 4: any read that fails gives no list (a dash), never everyone or a double list", async () => {

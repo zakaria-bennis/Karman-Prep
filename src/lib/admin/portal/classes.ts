@@ -7,6 +7,7 @@ import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
@@ -40,6 +41,8 @@ export interface ClassRow {
   name: string;
   status: string;
   archived: boolean;
+  /** Finished (cohortEnded): closed, archived, completed or its SAT past. Never offered for placing. */
+  ended: boolean;
   seats: number;
   filled: number;
   tutor: string | null;
@@ -56,6 +59,7 @@ type C = {
   max_size: number | null;
   tutor_user_id: string | null;
   sat_date: string | null;
+  ended_at: string | null;
   archived_at: string | null;
   created_at: string;
 };
@@ -66,7 +70,9 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
     rows<C>(
       db
         .from("cohorts")
-        .select("id, name, status, max_size, tutor_user_id, sat_date, archived_at, created_at")
+        .select(
+          "id, name, status, max_size, tutor_user_id, sat_date, ended_at, archived_at, created_at"
+        )
         .order("created_at", { ascending: false })
     ),
     rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
@@ -95,6 +101,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       name: c.name,
       status: c.status,
       archived: !!c.archived_at,
+      ended: cohortEnded(c, new Date(now).toISOString().slice(0, 10)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
       filled: members.filter((m) => m.cohort_id === c.id).length,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,

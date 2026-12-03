@@ -30,13 +30,14 @@ import "server-only";
  */
 import { getPlan } from "@/lib/plans";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
-import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { exactly } from "@/lib/db/exact-email";
 import { bankFailed } from "@/lib/billing/rules";
 import { alertUntilSent } from "@/lib/billing/alerts";
-import { cohortEnded } from "./cohort-ended";
+import { cohortEnded, programEnded } from "./cohort-ended";
+
+export { programEnded };
 
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
@@ -50,28 +51,11 @@ const CLEARING_MAX = 5;
 const COHORT_TIER = "small_group";
 const DAY = 864e5;
 
-/** Each program's last day: its start plus its weeks (offer.ts). */
-const PROGRAM_ENDS: ReadonlyMap<string, string> = new Map(
-  [MARCH_PROGRAM, ...NEXT_PROGRAMS].map((p) => [
-    p.id,
-    new Date(Date.parse(`${p.startDate}T00:00:00Z`) + MARCH_PROGRAM.weeks * 7 * DAY)
-      .toISOString()
-      .slice(0, 10),
-  ])
-);
-
 type Read<T> = { data: T | null; error: { message: string } | null };
 const must = <T>(r: Read<T>, what: string): T | null => {
   if (r.error) throw new Error(`${what} could not be read: ${r.error.message}`);
   return r.data;
 };
-
-/** A reserved seat's cohort has ended: its program's last day has passed. A seat for a cohort not yet
- *  settled ("undecided", or one this code does not know) has not. */
-export function programEnded(programId: string | null, today: string): boolean {
-  const end = programId ? PROGRAM_ENDS.get(programId) : undefined;
-  return !!end && end < today;
-}
 
 /** A Cohort purchase was refunded: its seat reservation was cancelled, or the charge of its checkout
  *  was given back in full (a partial refund keeps the seat: billing/rules.ts refundRule). A checkout Stripe does not know (a test row) counts as refunded. */

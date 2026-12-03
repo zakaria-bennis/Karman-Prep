@@ -20,4 +20,14 @@ describe("MEDIUM 2: the waiting state", () => {
       false
     );
   });
+  it("366 M2: not for staff who switched to Cohort with the testing switch", () => {
+    expect(
+      placementPending({
+        planId: "cohort",
+        fromTester: true,
+        placementFailureAt: null,
+        hasTutor: false,
+      })
+    ).toBe(false);
+  });
 });
