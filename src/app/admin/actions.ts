@@ -41,6 +41,7 @@ import {
   restoreRejectedQuestion,
   hardDeleteRejectedQuestion,
 } from "@/lib/supabase/queries/quiz/rejected";
+import { assertQuestionImage } from "@/lib/admin/question-image";
 import { selectFieldHistory, selectChangedFieldsSet } from "@/lib/supabase/queries/quiz/history";
 import type { QuizDifficulty, QuizQuestion } from "@/types/quiz";
 import {
@@ -184,9 +185,6 @@ export async function actionDeleteQuestion(questionId: string, nodeId: string) {
   revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 
-const QUESTION_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
-const QUESTION_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-
 export async function actionUploadQuestionImage(
   questionId: string,
   nodeId: string,
@@ -197,10 +195,7 @@ export async function actionUploadQuestionImage(
   await guardAdmin();
   const file = formData.get("image") as File | null;
   if (!file) throw new Error("No image file in form data");
-  // Same limits as the textbook image upload: the file lands in the public bucket under the type it
-  // claims, so an SVG or HTML file would be served as a page.
-  if (!QUESTION_IMAGE_TYPES.has(file.type)) throw new Error("Use a PNG, JPEG, GIF or WebP image");
-  if (file.size > QUESTION_IMAGE_MAX_BYTES) throw new Error("Images must be 10 MB or smaller");
+  assertQuestionImage(file);
   const bytes = await file.arrayBuffer();
   const { publicUrl } = await uploadQuestionImage(questionId, file.name, bytes, file.type, alt);
   revalidatePath(`/admin/curriculum/${nodeId}`);

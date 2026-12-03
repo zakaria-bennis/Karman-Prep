@@ -250,6 +250,8 @@ export async function planPayment(
           // the student the plan or hours are for, and the parent paying, as on the first checkout
           userId: session.metadata?.userId ?? userId,
           ...(session.metadata?.buyerId ? { buyerId: session.metadata.buyerId } : {}),
+          // the buyer's Stripe receipt, as on the card checkout (start-checkout.ts)
+          ...(customer.email ? { receiptEmail: customer.email } : {}),
           returnUrl: planPayReturnUrl(appUrl),
           tap: true,
         }).catch(() => null)
