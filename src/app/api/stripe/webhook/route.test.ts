@@ -237,6 +237,17 @@ it("records a purchase grant for a paid one-payment checkout", async () => {
   // the Cohort on top of Private hours is checked for the founder, the bank's late payment included
   expect(m.overPrivate).toHaveBeenCalledWith("synthetic", "cs_fixture");
 });
+it("365: a failing Cohort-over-Private check never holds up the installments or the sale alert", async () => {
+  m.overPrivate.mockRejectedValueOnce(new Error("Synthetic read failure"));
+  setEvent(
+    "checkout.session.completed",
+    session({ metadata: { userId: "synthetic", planId: "cohort", term: "installments" } })
+  );
+  expect((await POST(request())).status).toBe(500); // retried for the alert
+  expect(m.schedule).toHaveBeenCalledTimes(1);
+  expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
+  expect(m.overPrivate).toHaveBeenCalledTimes(1);
+});
 it.each(["private-10", "private-20"])("records a %s purchase grant", async (planId) => {
   setEvent(
     "checkout.session.async_payment_succeeded",

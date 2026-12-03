@@ -22,6 +22,8 @@ import "server-only";
  *   it covers a hand placement with no grant and a seat paid by bank that is still clearing (the
  *   in-app Cohort checkout opens only after the placement). Classes of the retired seminar tier
  *   ("group") do not count.
+ * Caught only at the claim, by the Cohort-over-Private alert (package-rules.ts): a seat paid through
+ * a checkout other than the one on its row, or by a parent under an email that is not the student's.
  * Not on it: a refunded seat (its grant revoked and its own payment given back in full, or its
  * reservation cancelled), a cohort whose dates have passed, a membership in a finished cohort (nothing
  * closes those), or a membership in a retired seminar ("group") class.
@@ -33,6 +35,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { exactly } from "@/lib/db/exact-email";
 import { bankFailed } from "@/lib/billing/rules";
+import { alertUntilSent } from "@/lib/billing/alerts";
 
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
@@ -227,17 +230,41 @@ async function unclaimedSeat(
   );
   const open = rows.filter((r) => !programEnded(r.program_id, today));
   if (open.some((r) => r.status !== "started")) return true;
-  return clearing(open.filter((r) => r.status === "started"));
+  return paidAtStripe(
+    studentClerkId,
+    open.filter((r) => r.status === "started"),
+    today
+  );
 }
 
-/** A "started" seat whose own checkout is finished and paid by bank, the money not arrived yet (and
- *  not failed: a failed bank payment reopens the seat's payment, reserve/service.ts paymentFor). Asks
- *  Stripe; any error but an unknown checkout throws, so the check fails closed. */
-async function clearing(seats: SeatRow[]): Promise<boolean> {
+/** A "started" seat whose own checkout is finished at Stripe: paid while the row has not caught up
+ *  yet (the webhook a moment behind), or paid by bank with the money on its way (and not failed: a
+ *  failed bank payment reopens the seat's payment, reserve/service.ts paymentFor). Asks Stripe; any
+ *  error but an unknown checkout throws, so the check fails closed. */
+async function paidAtStripe(
+  studentClerkId: string,
+  seats: SeatRow[],
+  today: string
+): Promise<boolean> {
   const ids = new Map<string, string>();
   for (const s of seats)
     if (s.stripe_checkout_session_id) ids.set(s.stripe_checkout_session_id, s.id);
-  if (ids.size > CLEARING_MAX) throw new Error("too many unfinished seat payments to check");
+  if (ids.size > CLEARING_MAX) {
+    // the student is refused (fail closed): the founder hears of it, once a day per student
+    await alertUntilSent(
+      `cohort-check-blocked:${studentClerkId}:${today}`,
+      "cohort-check-blocked",
+      {
+        subject: "Private hours refused: too many unfinished seat payments to check",
+        lines: [
+          `A student has ${ids.size} unfinished Cohort seat payments, more than the ${CLEARING_MAX} the Private hours check reads, so they are refused Private hours for now.`,
+          "Cancel the seat reservations they no longer need, then they can buy again.",
+          `Student ${studentClerkId}.`,
+        ],
+      }
+    ).catch((e) => console.error("[cohort-now] blocked alert", e));
+    throw new Error("too many unfinished seat payments to check");
+  }
   for (const [sessionId, seatId] of ids) {
     const session = await stripe.checkout.sessions
       .retrieve(sessionId, { expand: ["payment_intent"] })
@@ -249,8 +276,7 @@ async function clearing(seats: SeatRow[]): Promise<boolean> {
     if (!session || session.metadata?.reservationId !== seatId) continue;
     if (
       session.status === "complete" &&
-      session.payment_status === "unpaid" &&
-      !bankFailed(session)
+      (session.payment_status !== "unpaid" || !bankFailed(session))
     )
       return true;
   }

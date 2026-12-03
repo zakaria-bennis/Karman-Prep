@@ -39,6 +39,8 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: m.planIds }) }));
+const alert = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: alert }));
 
 /** Rows of a table, filtered by the calls made on it. */
 function table(name: string) {
@@ -209,6 +211,25 @@ describe("refused: on the Cohort now", () => {
     // made under the student's email by a parent counts the same
     m.seats = [started({ "details->>buyer": "user_parent", parent_email: "ava@example.test" })];
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+
+  it("365 L1: a started seat whose checkout is already paid (the row not caught up yet)", async () => {
+    m.seats = [started()];
+    m.sessions = { cs_bank: bankSession("succeeded", { payment_status: "paid" }) };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+
+  it("365 L4: too many unfinished seat payments refuses, and tells the founder once a day", async () => {
+    m.seats = Array.from({ length: 6 }, (_, i) =>
+      started({ id: `seat-${i}`, stripe_checkout_session_id: `cs_${i}` })
+    );
+    alert.mockClear();
+    await expect(holdsCohort(STUDENT, NOW)).rejects.toThrow("too many");
+    expect(alert).toHaveBeenCalledWith(
+      `cohort-check-blocked:${STUDENT}:2026-12-02`,
+      "cohort-check-blocked",
+      expect.anything()
+    );
   });
 
   it("365 LOW: a seat the student made counts even before their account row exists", async () => {

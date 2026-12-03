@@ -200,9 +200,6 @@ export const POST = withWebhookInstrumentation(
               customer: session.customer,
               buyerId: session.metadata?.buyerId ?? null,
             });
-          // the Cohort on top of Private hours: the founder is told (package-rules.ts)
-          if (meta.data.planId === "cohort")
-            await alertCohortOverPrivate(meta.data.userId, session.id);
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank);
           // The cohort's instalment plan: the deposit is in; schedule the three payments.
@@ -210,6 +207,11 @@ export const POST = withWebhookInstrumentation(
             const scheduleId = await scheduleCohortInstallments(session);
             console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
           }
+          // the Cohort on top of Private hours: the founder is told (package-rules.ts). Last, so a
+          // failed read or email (it throws, and this event comes again) never holds up the steps
+          // above, which are all safe to run twice
+          if (meta.data.planId === "cohort")
+            await alertCohortOverPrivate(meta.data.userId, session.id);
           break;
         }
 
