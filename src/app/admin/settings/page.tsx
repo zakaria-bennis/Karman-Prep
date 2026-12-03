@@ -9,6 +9,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { gradedReadyCount, gradedShown } from "@/lib/generator/switch";
 import { testerSwitchOn } from "@/lib/plans/tester";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
+import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 import { GradedRelease, ViewAs } from "./SettingsControls";
 
@@ -28,6 +29,19 @@ const TOOLS: Array<[string, string, string]> = [
 export default async function SettingsPage() {
   await adminPage();
   const now = Date.now();
+  // Whether each launch setting is set, never its value (src/lib/admin/launch-setup.ts). Each is
+  // named here so the build inlines the two public keys, which the Worker does not hold at runtime.
+  const setup = launchSetup({
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
+    ADMIN_NOTIFICATION_EMAIL: process.env.ADMIN_NOTIFICATION_EMAIL,
+    CRON_SECRET: process.env.CRON_SECRET,
+    SITE_PASSWORD: process.env.SITE_PASSWORD,
+  });
   const [graded, ready, waiting, testers, failedEmails, failedHooks, switchRow] = await Promise.all(
     [
       gradedShown(),
@@ -141,6 +155,29 @@ export default async function SettingsPage() {
           <ViewAs />
         </Pane>
       </div>
+
+      <Pane
+        title="Launch setup"
+        id="launch-setup"
+        action={
+          setup.some((r) => r.tone === "bad") ? (
+            <Chip tone="bad">Not ready</Chip>
+          ) : (
+            <Chip tone="good">Ready</Chip>
+          )
+        }
+      >
+        <Rows label="What the live site needs set">
+          {setup.map((r) => (
+            <Row
+              key={r.label}
+              title={r.label}
+              detail={r.detail}
+              end={<Chip tone={r.tone}>{r.state}</Chip>}
+            />
+          ))}
+        </Rows>
+      </Pane>
 
       <Pane
         title="Health"
