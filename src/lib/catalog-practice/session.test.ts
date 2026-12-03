@@ -114,8 +114,9 @@ function harness(
     },
   };
   const award = vi.fn(async (input: { correct: boolean }) => (input.correct ? 10 : 0));
+  const fetchPool = vi.fn(async () => items.map((item) => item.question));
   const service = createCatalogPracticeService({
-    fetchPool: async () => items.map((item) => item.question),
+    fetchPool,
     loadEvidence: async () => new Map(items.map((item) => [item.question.id, item.evidence])),
     loadOwnedAssignment,
     store,
@@ -125,6 +126,7 @@ function harness(
   return {
     service,
     award,
+    fetchPool,
     sessions,
     abandoned,
     setItems: (next: typeof items) => {
@@ -182,6 +184,16 @@ describe("canonical practice session", () => {
     );
     expect((await service.complete(started.id, "student-1")).score).toBe(50);
     expect((await service.complete(started.id, "student-1")).score).toBe(50);
+  });
+
+  it("reads the skill's pool once to start a whole-skill session, and again for a narrower one", async () => {
+    const { service, fetchPool } = harness();
+    await service.start(startInput, "student-1");
+    expect(fetchPool).toHaveBeenCalledTimes(1);
+    fetchPool.mockClear();
+    await service.start({ ...startInput, maximumDifficulty: 5 }, "student-2");
+    // the narrower read cannot vouch for the whole skill, so the check reads it
+    expect(fetchPool).toHaveBeenCalledTimes(2);
   });
 
   it("keeps a family member the student has not answered, as every other mode does", async () => {
