@@ -25,6 +25,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* not the phone press dim (touch.css): the whole lesson board went gray under the finger at each
+   play or pause (seen in the iOS simulator, 2026-12-04) */
+.stage:active {
+  filter: none;
+}
+
 .stage:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;

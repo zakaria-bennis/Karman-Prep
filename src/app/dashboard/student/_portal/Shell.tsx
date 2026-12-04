@@ -286,7 +286,8 @@ function Shell() {
     // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
     // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
     // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
-    if (item !== page) setAim(item);
+    // a press on the page already shown clears an aim still left from a tap a moment before
+    setAim(item === page ? null : item);
     startTransition(() => {
       setAim(null);
       setPage(item);
@@ -312,10 +313,13 @@ function Shell() {
   });
 
   const choosePlan = (next: Plan) => {
-    setPlan(next);
-    setTurned(false);
-    // as go does: the page on screen stays until the plan's home has loaded
-    startTransition(() => setPage(menuOf(next, real?.school ?? false).home));
+    // as go does: the page on screen stays until the plan's home has loaded, and the plan, the bar
+    // and the page change together (never the new plan's menu over the old plan's page)
+    startTransition(() => {
+      setPlan(next);
+      setTurned(false);
+      setPage(menuOf(next, real?.school ?? false).home);
+    });
   };
 
   useEffect(() => {

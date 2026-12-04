@@ -374,9 +374,14 @@
 /* the narrowest phones (and a 393 px phone at Safari's 125% page zoom): with five tools in Math,
    Exit was pushed off the right edge. The tools and the clock (nav.module.css) give up a little width, never height. */
 @media (max-width: 359px) {
+  /* (the calculator's button keeps its 48 px: a later rule sets it, on main too) */
   .compact .tools .barButton,
   .compact .tools :global([data-calculator-trigger]) {
-    min-width: 34px;
+    min-width: 33px;
+  }
+  .compact .barButton.exit {
+    gap: 4px;
+    padding: 0 8px 0 7px;
   }
   .compact .topBar {
     padding-right: max(4px, env(safe-area-inset-right));
