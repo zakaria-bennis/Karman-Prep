@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { CatalogSkill } from "@/data/curriculum/skill-catalog";
 import {
   actionStartCatalogPractice,
@@ -30,7 +30,8 @@ import {
 import { QuizShell } from "../quiz-shell/QuizShell";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { isPlanLimit } from "@/lib/assembler/plan-limit";
-import CatalogPoolPreview from "./CatalogPoolPreview";
+import CatalogPoolLoader from "./CatalogPoolLoader";
+import type { CatalogPreviewPage } from "@/lib/catalog-practice/preview";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 
 export default function CatalogPractice({
@@ -39,17 +40,19 @@ export default function CatalogPractice({
   initialError = null,
   resumeSessionId,
   assignmentId,
-  availableQuestions,
+  preview,
 }: {
   skill: CatalogSkill;
   initialSession: CatalogEntrySession | null;
   initialError?: string | null;
   resumeSessionId?: string;
   assignmentId?: string;
-  availableQuestions?: StudentQuizQuestion[];
+  /** The skill's question preview, streamed after the page (a fresh entry only). */
+  preview?: Promise<CatalogPreviewPage>;
 }) {
   const router = useRouter();
   const [previewIndex, setPreviewIndex] = useState(0);
+  const [previewTotal, setPreviewTotal] = useState<number | null>(null);
   const [session, setSession] = useState(initialSession);
   // Questions by their position in the session; positions answered before a resume stay empty.
   const [seen, setSeen] = useState<(StudentQuizQuestion | undefined)[]>(() =>
@@ -65,6 +68,10 @@ export default function CatalogPractice({
   );
   // Questions whose saved markers came with the session itself (start and resume return them).
   const [studentKnown, setStudentKnown] = useState(() => knownIds(initialSession));
+  const previewLoaded = useCallback((page: CatalogPreviewPage) => {
+    setPreviewTotal(page.total);
+    if (page.error) setError(page.error);
+  }, []);
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
   // The session as the server left it after the last answer: the next question, or none when the
@@ -242,18 +249,28 @@ export default function CatalogPractice({
             </p>
             <button
               type="button"
-              disabled={pending || availableQuestions?.length === 0}
+              disabled={pending || previewTotal === 0}
               onClick={resumeSessionId ? retryResume : start}
               className="min-h-11 rounded-xl bg-gold px-6 py-3 font-semibold text-night disabled:opacity-50"
             >
               {pending ? "Loading…" : resumeSessionId ? "Retry loading practice" : "Start practice"}
             </button>
-            {availableQuestions && (
-              <CatalogPoolPreview
-                questions={availableQuestions}
-                onReload={() => router.refresh()}
-                navigation={{ index: previewIndex, onChange: setPreviewIndex }}
-              />
+            {preview && (
+              <Suspense
+                fallback={
+                  <p role="status" className="mt-8 border-t border-bronze pt-6 text-sm text-taupe">
+                    Loading questions…
+                  </p>
+                }
+              >
+                <CatalogPoolLoader
+                  skillId={skill.id}
+                  preview={preview}
+                  onReload={() => router.refresh()}
+                  navigation={{ index: previewIndex, onChange: setPreviewIndex }}
+                  onLoaded={previewLoaded}
+                />
+              </Suspense>
             )}
           </section>
         ) : session.completedAt ? (
