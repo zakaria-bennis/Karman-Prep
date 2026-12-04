@@ -6,6 +6,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
 import { earnedOf, loadAwards, loadOldBoxes, loadRewardRow } from "@/lib/portal/rewards";
 import type { CoinActivity, Earned } from "@/lib/coins/earn";
@@ -101,18 +102,16 @@ export async function challengeDays(clerkId: string): Promise<ChallengeDay[]> {
 /** Every challenge answer this student gave, oldest day first, in one read (the challenge opens on
  *  it: the days for the multiplier and today's answers for the ending). Unreadable reads as none. */
 export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAnswerRow[]> {
-  const { data, error } = await db()
-    .from("daily_challenge_answers")
-    .select("day, is_correct, subject, question_id, student_answer")
-    .eq("student_id", clerkId)
-    .order("day", { ascending: true })
-    .limit(5000)
-    .then(
-      (r) => r,
-      () => ({ data: null, error: true })
-    );
-  if (error || !data) return [];
-  return data as ChallengeAnswerRow[];
+  // every answer, a page at a time (one read stops at 1,000 rows: read-all.ts); one per subject a day
+  return readAll<ChallengeAnswerRow>((from, to) =>
+    db()
+      .from("daily_challenge_answers")
+      .select("day, is_correct, subject, question_id, student_answer")
+      .eq("student_id", clerkId)
+      .order("day", { ascending: true })
+      .order("subject", { ascending: true })
+      .range(from, to)
+  ).catch(() => []);
 }
 
 /** Days kept with a Streak saver (student_streak_saves, migration 20261122040200). A table not

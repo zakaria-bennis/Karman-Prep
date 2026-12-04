@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { clampLevel } from "@/components/portal/skill-levels";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { RunForm, RunKind, RunRecord, RunResponse, RunResult } from "./run-types";
@@ -290,22 +291,36 @@ async function writeResponses(
 export async function answeredInRuns(studentId: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const client = db();
-  const { data: runs, error } = await client
-    .from("quiz_runs")
-    .select("id")
-    .eq("student_id", studentId);
-  if (error) throw new Error("Saved runs could not be loaded");
-  const ids = (runs ?? []).map((r: { id: string }) => r.id);
+  // every run and every answer, a page at a time: one read stops at 1,000 rows (read-all.ts), which
+  // cut off a hundred runs' answers past the thousandth (data audit, 2026-12-04)
+  const runs = await readAll<{ id: string }>((from, to) =>
+    client
+      .from("quiz_runs")
+      .select("id")
+      .eq("student_id", studentId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  ).catch(() => {
+    throw new Error("Saved runs could not be loaded");
+  });
+  const ids = runs.map((r) => r.id);
   const parts: string[][] = [];
   for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
   // every chunk at once (they were read one after another; speed pass, 2026-12-03)
   const read = await Promise.all(
     parts.map((part) =>
-      client.from("quiz_run_responses").select("question_id, answered_at").in("run_id", part)
+      readAll<{ question_id: string; answered_at: string }>((from, to) =>
+        client
+          .from("quiz_run_responses")
+          .select("question_id, answered_at")
+          .in("run_id", part)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ).catch(() => [] as { question_id: string; answered_at: string }[])
     )
   );
-  for (const { data } of read) {
-    for (const row of (data ?? []) as { question_id: string; answered_at: string }[]) {
+  for (const data of read) {
+    for (const row of data) {
       const prev = out.get(row.question_id);
       if (!prev || prev < row.answered_at) out.set(row.question_id, row.answered_at);
     }
