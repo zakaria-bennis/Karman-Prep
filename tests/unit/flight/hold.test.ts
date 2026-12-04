@@ -2,7 +2,7 @@
 // When a live picture holds its last frame (src/lib/flight/hold.ts): pinched bigger, or covered by a
 // full-screen picture. Page Zoom (Safari's aA menu) is not a pinch.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { behind, cover, covered, onUncover, onZoom, show, zoomed } from "@/lib/flight/hold";
+import { behind, cover, onUncover, onZoom, show, zoomed } from "@/lib/flight/hold";
 
 function viewport(width: number, scale: number) {
   const target = new EventTarget();
@@ -49,18 +49,18 @@ describe("onZoom", () => {
 });
 
 describe("cover", () => {
-  it("is covered until the last cover goes, then calls back once", () => {
+  it("holds the page's landscape until the last cover goes, then calls back once", () => {
     const fn = vi.fn();
     const stop = onUncover(fn);
     const a = cover();
     const b = cover();
-    expect(covered()).toBe(true);
+    expect(behind("page")).toBe(true);
     a();
     a(); // a second release changes nothing
-    expect(covered()).toBe(true);
+    expect(behind("page")).toBe(true);
     expect(fn).not.toHaveBeenCalled();
     b();
-    expect(covered()).toBe(false);
+    expect(behind("page")).toBe(false);
     expect(fn).toHaveBeenCalledTimes(1);
     stop();
   });

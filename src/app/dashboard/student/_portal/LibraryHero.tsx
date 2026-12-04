@@ -11,6 +11,7 @@ import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
 import { buzz, chosen, ping, rustle, whoosh } from "./sound";
+import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover } from "@/lib/flight/hold";
 
@@ -22,7 +23,6 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
-  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [leavingNow, setLeavingNow] = useState(false);
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
@@ -96,37 +96,30 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
   };
 
-  /* the split sky can be dragged: the seam follows the pointer, and letting go far enough over chooses */
-  const moved = (e: React.PointerEvent) => {
+  /* the split sky can be dragged: the seam follows one finger, and letting go far enough over
+     chooses (seamDrag.ts); a pinch puts it back */
+  const seam = useSeamDrag(() => {
     const now = live.current;
-    const p = press.current;
-    if (!now?.hero.drag || !p || leaving.current) return;
-    if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) return;
-    p.moved = true;
-    const at = now.stage.toWorld(e.clientX, e.clientY);
-    now.run(() => now.hero.drag?.(at));
-  };
-  const lifted = () => {
-    const now = live.current;
-    const p = press.current;
-    press.current = null;
-    if (!now?.hero.drag || !p?.moved) return;
-    let side: Side | null = null;
-    now.run(() => {
-      side = now.hero.drag?.(null) ?? null;
-    });
-    if (side !== null) choose(side);
-  };
+    const drag = now?.hero.drag;
+    if (!now || !drag || leaving.current) return null;
+    return {
+      drag: (at, back) => {
+        let side = null as Side | null;
+        now.run(() => {
+          side = drag(at, back);
+        });
+        return side;
+      },
+      toWorld: (x, y) => now.stage.toWorld(x, y),
+    };
+  }, choose);
 
   return (
     <div
       className={styles.hero}
       data-leaving={leavingNow || undefined}
       data-ready={ready || undefined}
-      onPointerDown={(e) => (press.current = { x: e.clientX, y: e.clientY, moved: false })}
-      onPointerMove={moved}
-      onPointerUp={lifted}
-      onPointerCancel={lifted}
+      {...seam.handlers}
     >
       <div ref={host} className={styles.canvas} aria-hidden="true" />
       <h1 className={styles.heading}>Library</h1>
@@ -142,8 +135,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
               className={styles.pick}
               data-side={side}
               onClick={(e) => {
-                // a drag that ended on the button is not a press
-                if (e.detail > 0 && press.current?.moved) return;
+                // a drag, or a two-finger touch, that ended on the button is not a press
+                if (e.detail > 0 && seam.spentPress()) return;
                 choose(side);
               }}
               onPointerEnter={(e) => e.pointerType === "mouse" && hover(side)}

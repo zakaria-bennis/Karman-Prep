@@ -118,6 +118,8 @@ export default function PortalFlight({
       clearTimeout(kept.timer);
       const painted = kept.canvas.parentElement?.hasAttribute("data-painted");
       el.replaceWith(kept.canvas);
+      // the ref follows it, so an effect run again draws on the canvas on the page, not the old one
+      canvas.current = kept.canvas;
       live = kept.canvas;
       dispose = kept.release;
       wake = kept.wake;

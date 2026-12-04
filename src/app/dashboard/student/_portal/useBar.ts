@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { ownFinger, pressDown, pressEnd, type Press } from "./onePress";
 
 /** The bar's width, kept as it changes. Nothing is measured on the desktop rail. */
 export function useBarWidth(list: RefObject<HTMLUListElement | null>, rail: boolean) {
@@ -27,53 +28,53 @@ export function useBarWidth(list: RefObject<HTMLUListElement | null>, rail: bool
 const project = (v: number) => ((v / 1000) * 0.99) / (1 - 0.99);
 
 /** The lens follows a finger dragged along the bar, pulling back softly past either end. Let go, it
- *  is thrown: `onThrow` is told where its speed was carrying it, and that speed. */
+ *  is thrown: `onThrow` is told where its speed was carrying it, and that speed. One finger only
+ *  (onePress.ts): a second finger, or a pinch the browser takes over, ends the drag with `onBack`
+ *  (the lens goes home) and never throws it. */
 export function useLensDrag(
   x: MotionValue<number>,
   on: boolean,
-  onThrow: (to: number, velocity: number) => void
+  onThrow: (to: number, velocity: number) => void,
+  onBack: () => void
 ) {
-  const drag = useRef<{
-    startX: number;
-    from: number;
-    moved: boolean;
-    lastX: number;
-    lastT: number;
-    v: number;
-  } | null>(null);
+  const drag = useRef<(Press & { from: number; lastX: number; lastT: number; v: number }) | null>(
+    null
+  );
   const down = (e: ReactPointerEvent<HTMLUListElement>) => {
     if (!on) return;
-    drag.current = {
-      startX: e.clientX,
-      from: x.get(),
-      moved: false,
-      lastX: e.clientX,
-      lastT: e.timeStamp,
-      v: 0,
-    };
+    const p = pressDown(drag.current, e);
+    if (!p || p === drag.current) return;
+    drag.current = { ...p, from: x.get(), lastX: e.clientX, lastT: e.timeStamp, v: 0 };
   };
   const move = (e: ReactPointerEvent<HTMLUListElement>) => {
     const d = drag.current;
-    if (!d) return;
-    if (!d.moved && Math.abs(e.clientX - d.startX) < 10) return;
+    if (!ownFinger(d, e)) return;
+    if (!d.moved && Math.abs(e.clientX - d.x) < 10) return;
     if (!d.moved) {
       d.moved = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
+      e.currentTarget.setPointerCapture?.(e.pointerId);
     }
     const dt = Math.max(1, e.timeStamp - d.lastT);
     d.v = 0.6 * d.v + 0.4 * (((e.clientX - d.lastX) / dt) * 1000);
     d.lastX = e.clientX;
     d.lastT = e.timeStamp;
     const w = e.currentTarget.offsetWidth;
-    const raw = d.from + (e.clientX - d.startX);
+    const raw = d.from + (e.clientX - d.x);
     const over = raw < 28 ? raw - 28 : raw > w - 28 ? raw - (w - 28) : 0;
     x.set(raw - over + over * 0.25);
   };
-  const up = () => {
+  const end = (e: ReactPointerEvent<HTMLUListElement>, cancelled: boolean) => {
     const d = drag.current;
+    const { over, act } = pressEnd(d, e, cancelled);
+    if (!over || !d) return;
     drag.current = null;
-    if (!d?.moved) return;
-    onThrow(x.get() + project(d.v), d.v);
+    if (act === "drop") onThrow(x.get() + project(d.v), d.v);
+    else if (act === "back") onBack();
   };
-  return { down, move, up };
+  return {
+    down,
+    move,
+    up: (e: ReactPointerEvent<HTMLUListElement>) => end(e, false),
+    cancel: (e: ReactPointerEvent<HTMLUListElement>) => end(e, true),
+  };
 }

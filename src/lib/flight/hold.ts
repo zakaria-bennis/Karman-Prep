@@ -83,11 +83,6 @@ export function behind(layer: Layer): boolean {
   return layer === "page" && (fronts.size > 0 || covers > 0);
 }
 
-/** True while a full-screen picture lies over the page's own landscape. */
-export function covered(): boolean {
-  return covers > 0;
-}
-
 /** A full-screen picture now lies over the landscape. Returns the way to say it has gone (once). */
 export function cover(): () => void {
   covers++;

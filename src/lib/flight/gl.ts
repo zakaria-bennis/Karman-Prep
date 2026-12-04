@@ -57,3 +57,29 @@ export function makeProgram(gl: WebGLRenderingContext, vert: string, frag: strin
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   return { prog, buf, noise };
 }
+
+/* Giving a canvas's graphics context back at once (WEBGL_lose_context), rather than whenever the
+   browser collects it: on a phone, screens come and go faster than that. It waits one turn, so a
+   canvas drawn on again straight away (React running an effect twice, or again with new settings)
+   keeps its context: a lost one can never draw again. */
+const letting = new WeakMap<HTMLCanvasElement, ReturnType<typeof setTimeout>>();
+
+/** Nothing draws on this canvas any more: its context goes back after this turn, unless `keepCanvas`. */
+export function letCanvasGo(canvas: HTMLCanvasElement) {
+  keepCanvas(canvas);
+  letting.set(
+    canvas,
+    setTimeout(() => {
+      letting.delete(canvas);
+      canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+    }, 0)
+  );
+}
+
+/** Something draws on this canvas again: it keeps its context. */
+export function keepCanvas(canvas: HTMLCanvasElement) {
+  const t = letting.get(canvas);
+  if (t === undefined) return;
+  clearTimeout(t);
+  letting.delete(canvas);
+}

@@ -19,8 +19,9 @@ export interface Layout {
 export interface Hero {
   hover(side: Side | null): void;
   choose(side: Side, done: () => void): void;
-  /** Split sky only: the pointer is dragging at this point, or (null) was let go. */
-  drag?(at: { x: number; y: number } | null): Side | null;
+  /** Split sky only: the pointer is dragging at this point, or (null) was let go; `back` lets go
+   *  without choosing (a pinch took over), and the seam goes home. */
+  drag?(at: { x: number; y: number } | null, back?: boolean): Side | null;
 }
 
 export interface Stage {
