@@ -98,10 +98,17 @@ if (cmd === "sim-prep") {
     .filter((t) => !only || only.includes(t.slot))
     .map((t) => {
       const src = reals.find((r) => r.id === t.source);
-      const R = reals
-        .filter((r) => r.id !== t.source)
-        .map((r) => [sim(t, r), r])
-        .sort((a, b) => b[0] - a[0])[0];
+      // a structure-changed item (frame_from set) is compared with its frame donor B as R, so the
+      // grader fails anything close to B as well as to A (RUNBOOK 2026-12-04)
+      const donor = t.frame_from ? reals.find((r) => r.id === t.frame_from) : null;
+      if (t.frame_from && !donor)
+        throw new Error(`${t.slot}: frame_from ${t.frame_from} not found`);
+      const R = donor
+        ? [1, donor]
+        : reals
+            .filter((r) => r.id !== t.source)
+            .map((r) => [sim(t, r), r])
+            .sort((a, b) => b[0] - a[0])[0];
       const O = ours
         .filter((o) => o.slot !== t.slot)
         .map((o) => [sim(t, o), o])
