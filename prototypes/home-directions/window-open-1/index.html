@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Window opening 1: Sentence</title>
+<link rel="stylesheet" href="../shared/chrome.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<style>.track{height:420vh}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}html,body{background:#f3ecdf}</style>
+</head><body>
+<canvas class="stage" id="c"></canvas>
+<nav class="bar"><span class="word">Karman</span><a class="wide" href="#">The SAT Program</a><a class="wide" href="#">Private tutoring</a><a class="wide" href="#">Pricing</a><a href="#">Sign in</a><a class="go" href="#">Start free</a></nav>
+<h1 class="sr">Our average student gains 280 points. Yours doesn't have to be average.</h1>
+<p class="sr">Karman 1:1 tutoring, median 16 weeks</p>
+<h2 class="sr">We're twelve for twelve.</h2>
+<div class="track"></div>
+<script type="module">
+import { run, findZero, stack, COPY } from "../shared/window-open.js";
+import { wrap } from "../shared/kit.js";
+const serif = (px) => `400 ${px}px "Young Serif"`;
+const sans = (px, w = 500) => `${w} ${px}px "Hanken Grotesk"`;
+/* measured width of text at a size, in CSS px */
+const widthAt = (g, text, font, D) => { g.font = font; return g.measureText(text).width / D; };
+/* Option 1, Sentence: the claim reads as one sentence first. "280 points." is the line that is cut out. */
+run(({ g, k, W, H, dpr: D, phone }) => {
+  const m = phone ? 20 : Math.max(28, W * 0.07), aw = W - 2 * m;
+  const top = phone ? 64 : 84, bottom = phone ? 18 : 28, actsH = phone ? 122 : 96;
+  let f = 1, L;
+  for (let i = 0; i < 4; i++) {
+    let s2 = 200 * Math.min((aw * (phone ? 1 : 0.8)) / widthAt(g, COPY.claim, serif(200 * D), D), (H * 0.3) / 200) * f;
+    const s1 = Math.max(phone ? 27 : 30, s2 * 0.34) * (i ? f : 1);
+    const s3 = Math.max(phone ? 17 : 19, s1 * 0.6);
+    const l1 = wrap(k, COPY.head1, aw * D, serif(s1 * D)), l3 = wrap(k, COPY.head2, aw * D, serif(s3 * D));
+    L = { s1, s2, s3, l1, l3 };
+    const total = l1.length * s1 * 1.1 + s2 * 1.02 + l3.length * s3 * 1.25 + 14 + 22 + 24 + actsH;
+    if (total <= H - top - bottom) break;
+    f *= (H - top - bottom) / total;
+  }
+  const { s1, s2, s3, l1, l3 } = L;
+  const ys = stack([{ h: l1.length * s1 * 1.1 }, { h: s2 * 1.02 }, { h: l3.length * s3 * 1.25 + 14 }, { h: 22 + 24 }, { h: actsH }], { H, top, bottom });
+  k.font = serif(s1 * D);
+  l1.forEach((ln, i) => k.fillText(ln, m * D, (ys[0] + i * s1 * 1.1 + s1 * 0.84) * D));
+  g.font = serif(s2 * D);
+  const base2 = (ys[1] + s2 * 0.8) * D;
+  g.fillText(COPY.claim, m * D, base2);
+  k.font = serif(s3 * D);
+  l3.forEach((ln, i) => k.fillText(ln, m * D, (ys[2] + 8 + i * s3 * 1.25 + s3 * 0.84) * D));
+  k.font = sans(14 * D); k.globalAlpha = 0.62; k.fillText(COPY.source, m * D, (ys[3] + 14) * D); k.globalAlpha = 1;
+  return { zero: findZero(g, COPY.claim, 2, m * D, base2, s2 * D), acts: { x: m, y: ys[4], w: aw } };
+});
+</script>
+</body></html>

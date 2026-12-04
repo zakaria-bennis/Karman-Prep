@@ -20,7 +20,7 @@ F = swap(F, "float az = mix(-26., 8., P);", "float az = mix(-26., 8., PS);");
 F = swap(F, "float az = mix(-26., 8., PS);", "float az = uElev > -90. ? uAz : mix(-26., 8., PS);");
 
 export const isPhone = () => matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
-export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reduced = () => params.has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches; // ?still forces calm mode for checking
 export const params = new URLSearchParams(location.search);
 
 /** The landscape, rendered into a texture at a pixel budget (like the site's engine), for the sketch to use. */
