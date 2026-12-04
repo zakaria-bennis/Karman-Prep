@@ -390,7 +390,7 @@
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
   border-radius: 22px;
   -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
   mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);

@@ -849,7 +849,7 @@ html.claim-go .ks .claim .keep {
   display: block;
   height: clamp(500px, 74vh, 720px);
   margin-bottom: clamp(-90px, -8vh, -40px);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 /* a finger that lands on a lantern moves the lantern, in any direction; a finger between them scrolls the page */
 .ks .lanterns.live li {

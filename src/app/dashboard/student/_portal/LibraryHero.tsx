@@ -12,6 +12,7 @@ import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
 import { buzz, chosen, ping, rustle, whoosh } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
+import { cover } from "@/lib/flight/hold";
 
 export default function LibraryHero({ onPick }: { onPick: (section: Section) => void }) {
   const still = useStill();
@@ -24,6 +25,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [leavingNow, setLeavingNow] = useState(false);
+  /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
+  const uncover = useRef(() => {});
 
   useEffect(() => {
     const box = host.current;
@@ -55,8 +58,10 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
       });
       stage.start();
       live.current = { hero, stage, run: (fn) => ctx.add(fn) };
+      uncover.current = cover();
       setReady(true);
       undo = () => {
+        uncover.current();
         live.current = null;
         ctx.revert();
         stage.dispose();
@@ -83,6 +88,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     if (!now || still) return onPick(SECTIONS[side]);
     leaving.current = true;
     setLeavingNow(true);
+    // the sky is about to open onto the Library's own landscape: it draws again
+    uncover.current();
     whoosh();
     chosen();
     buzz(14);

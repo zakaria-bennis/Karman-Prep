@@ -118,6 +118,8 @@ export default function PortalFlight({
           route: [from, to],
           sky: () => skyNow.current?.() ?? null,
           world: worldNow.current,
+          // a carried world is a quiz's, drawn over the portal: the portal's own landscape rests
+          front: carry,
           // the canvas may have been carried to another screen's backdrop by then
           onReady: () => (el.parentElement ?? stage).setAttribute("data-painted", ""),
         });

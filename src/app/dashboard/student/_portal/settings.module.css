@@ -313,7 +313,7 @@
   height: 44px;
   border-radius: 14px;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 
 .track[data-held] {

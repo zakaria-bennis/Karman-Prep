@@ -11,6 +11,7 @@
  * - A page may ask for an opening (open): the landscape performs once, over a few seconds, then rests.
  *   Held still, it does not play.
  * - If the browser cannot draw it, start() says so and the page keeps its plain sky.
+ * - Pinched bigger, or covered by a full-screen picture, it holds its last frame and its size (hold.ts).
  */
 import { FRAG, VERT } from "./shader";
 import {
@@ -27,6 +28,8 @@ import {
 } from "./world";
 import { WORLD_PHOTOS, WORLD_PHOTO_DIR, photoSampler } from "./world-tex";
 import { keepSky, keepWorld, keptClock, keptFlown, keptSky } from "./carry";
+import { covered, onUncover, onZoom, zoomed } from "./hold";
+import { makeProgram, type Made } from "./gl";
 
 export type FlightLight = "dawn" | "day" | "sunset" | "night";
 
@@ -73,6 +76,9 @@ export interface FlightOptions {
   /** False for a second, small view of the world (the Daily 10's picture): it does not remember how
    *  far it flew, so the page's own landscape carries on from where it was. */
   keep?: boolean;
+  /** Drawn in front of the page's own landscape (a quiz's world over the portal): while it is up, the
+   *  page's own landscape holds its last frame, as it does behind a small picture (keep: false). */
+  front?: boolean;
   /** The first picture is on the canvas. */
   onReady?: () => void;
   /** The light now on screen, for the page's own colours. */
@@ -109,15 +115,18 @@ const paceFor = (): Pace =>
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-/* Every landscape on the page, and among them the small pictures in start pages (keep: false). While a
-   picture is up, the page's own landscape behind the glass holds its last frame, so the graphics card
-   draws one landscape at a time (speed pass, 2026-12-03: two at once held the picture under 50 frames a
-   second, with stalls of 50 ms). */
+/* Every landscape on the page, and among them the ones drawn in front of it: the small pictures in start
+   pages (keep: false) and a quiz's world (front). While one is up, the page's own landscape behind the
+   glass holds its last frame, so the graphics card draws one landscape at a time (speed pass, 2026-12-03:
+   two at once held the picture under 50 frames a second, with stalls of 50 ms; and on a phone, two
+   full-screen canvases at once is twice the graphics memory). */
 const flights = new Set<Flight>();
 const pictures = new Set<Flight>();
 
 export class Flight {
   private gl: WebGLRenderingContext | null = null;
+  /** What build() made on the graphics card, so dispose() can give it back at once. */
+  private made: Made | null = null;
   private uniforms: Record<
     | "uRes"
     | "uTime"
@@ -216,6 +225,9 @@ export class Flight {
     for (const type of ["scroll", "pointermove", "pointerdown", "keydown", "resize"] as const)
       addEventListener(type, touch, { passive: true, signal });
     document.addEventListener("visibilitychange", touch, { signal });
+    /* carry on once the page is back at its own size, or the picture over it has gone */
+    onZoom(touch, signal);
+    signal.addEventListener("abort", onUncover(touch));
     this.canvas.addEventListener("webglcontextlost", (e) => e.preventDefault(), { signal });
     this.canvas.addEventListener(
       "webglcontextrestored",
@@ -257,7 +269,7 @@ export class Flight {
       (window as unknown as { __photos?: unknown }).__photos = () => this.photosAt >= 0;
     }
     flights.add(this);
-    if (this.o.keep === false) pictures.add(this);
+    if (this.o.keep === false || this.o.front) pictures.add(this);
     return true;
   }
 
@@ -289,72 +301,46 @@ export class Flight {
     this.stop.abort();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.free();
     this.gl = null;
     flights.delete(this);
     /* the last picture is gone: the page's own landscape flies on */
     if (pictures.delete(this) && pictures.size === 0) for (const f of flights) f.wake();
   }
 
-  /** True while a start page's picture is up and this is the page's own landscape behind it, which
-   *  then holds its last frame (unless its canvas changed size, which clears it). */
+  /** True while this is the page's own landscape and a picture is up in front of it (a start page's
+   *  picture, a quiz's world, the Library's sky): it then holds its last frame (unless its canvas changed
+   *  size, which clears it). */
   private resting(): boolean {
-    if (this.o.keep === false || pictures.size === 0 || !this.ready) return false;
+    if (this.o.keep === false || this.o.front || !this.ready) return false;
+    if (pictures.size === 0 && !covered()) return false;
     const [cw, ch] = this.target();
     return this.canvas.width === cw && this.canvas.height === ch;
+  }
+
+  /** Gives back the textures, the buffer and the program now, rather than whenever the browser
+   *  collects the old context: on a phone, screens come and go faster than that. The canvas itself is
+   *  left as it is, so a screen that takes it over (PortalFlight's carry) never shows it blank. */
+  private free() {
+    const gl = this.gl;
+    if (gl && !gl.isContextLost()) {
+      for (const tex of [this.made?.noise, this.landTex, ...this.photoTex])
+        if (tex) gl.deleteTexture(tex);
+      if (this.made?.buf) gl.deleteBuffer(this.made.buf);
+      if (this.made) gl.deleteProgram(this.made.prog);
+    }
+    this.made = null;
+    this.landTex = null;
+    this.photoTex = [];
   }
 
   private build(): boolean {
     const gl = this.gl;
     if (!gl) return false;
-    const shader = (type: number, src: string) => {
-      const s = gl.createShader(type);
-      if (!s) return null;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        console.error("[flight] shader:", gl.getShaderInfoLog(s));
-        return null;
-      }
-      return s;
-    };
-    const vs = shader(gl.VERTEX_SHADER, VERT);
-    const fs = shader(gl.FRAGMENT_SHADER, this.o.world ? `#define WORLD\n${FRAG}` : FRAG);
-    const prog = gl.createProgram();
-    if (!vs || !fs || !prog) return false;
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      console.error("[flight] link:", gl.getProgramInfoLog(prog));
-      return false;
-    }
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const at = gl.getAttribLocation(prog, "a");
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    /* one small sheet of random numbers; every hill, cloud, ripple and star is built from it */
-    const data = new Uint8Array(256 * 256);
-    let seed = 20261111;
-    for (let i = 0; i < data.length; i++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      data[i] = seed >>> 24;
-    }
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.LUMINANCE,
-      256,
-      256,
-      0,
-      gl.LUMINANCE,
-      gl.UNSIGNED_BYTE,
-      data
-    );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const made = makeProgram(gl, VERT, this.o.world ? `#define WORLD\n${FRAG}` : FRAG);
+    if (!made) return false;
+    this.made = made;
+    const prog = made.prog;
     for (const name of Object.keys(this.uniforms) as (keyof Flight["uniforms"])[])
       this.uniforms[name] = gl.getUniformLocation(prog, name);
     if (this.o.world) {
@@ -448,6 +434,8 @@ export class Flight {
   private size() {
     const gl = this.gl;
     if (!gl || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
+    /* pinched bigger: no new pixel budget while Safari is painting the page bigger (hold.ts) */
+    if (this.ready && zoomed()) return;
     const [cw, ch] = this.target();
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
       this.canvas.width = cw;
@@ -618,8 +606,8 @@ export class Flight {
   private frame = (now: number) => {
     this.raf = 0;
     if (!this.gl || this.frozen || document.hidden) return;
-    /* woken again when the picture in front goes (dispose) */
-    if (this.resting()) return;
+    /* woken again when the picture in front goes (dispose), or the page is back at its own size */
+    if (this.resting() || (this.ready && zoomed())) return;
     const still = this.o.still();
     const max = document.documentElement.scrollHeight - innerHeight;
     const scrolled = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;

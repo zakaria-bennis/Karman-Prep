@@ -987,7 +987,7 @@
 }
 .ks .pd-stack[role="group"] {
   --dx: 0px;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;

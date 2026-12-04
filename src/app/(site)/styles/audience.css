@@ -77,7 +77,7 @@
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 .ks .au-dial input::-webkit-slider-runnable-track {
   height: 12px;
