@@ -18,7 +18,7 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RIVER_LANDS } from "@/lib/flight/world";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionEndlessBest } from "@/app/learn/play-actions";
+import { readPlay } from "./play/readPlay";
 import go from "./play/go.module.css";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
@@ -108,7 +108,7 @@ function EndlessPage({ run }: { run: EndlessRun }) {
   useEffect(() => {
     if (!real || !scope) return;
     let live = true;
-    actionEndlessBest({ scope })
+    readPlay("endless-best", scope)
       .then((r) => {
         if (!live || !r.ok) return;
         const when = r.value.when

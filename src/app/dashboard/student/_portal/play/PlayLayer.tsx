@@ -24,7 +24,8 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionFinishStrategy, actionSecondChances } from "@/app/learn/play-actions";
+import { actionFinishStrategy } from "@/app/learn/play-actions";
+import { readPlay } from "./readPlay";
 import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
@@ -160,7 +161,9 @@ export function PlayLayer({
   // open the activity (again after Try again)
   // the Daily 10 opens once Clerk has loaded (its read is kept under the signed-in id) or the wait
   // is over; every other activity opens at once
-  const loaded = clerk.ready || !waitsForClerk(request.kind);
+  // a read handed in by the start page (usePlay) was already made under the right id: no second wait
+  const handedIn = attempt === 0 && request === asked && !!starting;
+  const loaded = clerk.ready || !waitsForClerk(request.kind) || handedIn;
   useEffect(() => {
     if (!begun || !loaded) return;
     let live = true;
@@ -180,10 +183,10 @@ export function PlayLayer({
         if (r.kind === "run" && r.view.completedAt)
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
         setPhase({ at: "playing", opened: r });
-        // a skill set's second chances, once its first question is on screen (asking with the start
-        // kept that question waiting: actions run one at a time)
+        // a skill set's second chances, once its first question is on screen (a GET, so the first
+        // answer never waits behind it: actions run one at a time)
         if (r.kind === "run" && request.kind === "set")
-          actionSecondChances()
+          readPlay("second-chances")
             .then((chances) => {
               if (!live || !chances.ok) return;
               setPhase((now) =>

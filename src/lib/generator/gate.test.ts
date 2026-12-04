@@ -233,6 +233,39 @@ describe("servableOnly", () => {
   });
 });
 
+describe("the rule as it stands (20261204040000: written once, in servable_given)", () => {
+  const sql = readFileSync(
+    join(ROOT, "supabase/migrations/20261204040000_catalog_pool_rows_gate_once.sql"),
+    "utf8"
+  ).replace(/\s+/g, " ");
+  const bodyOf = (head: string) => {
+    const from = sql.slice(sql.indexOf(head));
+    return from.slice(0, from.indexOf("$$;") + 3);
+  };
+  const given = bodyOf("create or replace function public.servable_given(");
+  const gate = bodyOf("create or replace function public.servable(q public.quiz_questions)");
+
+  it("keeps the same rule, given the switch, and servable passes the switch", () => {
+    expect(given).toContain(
+      "select q.origin is distinct from 'generated' or (q.release_tier = 'graded' and shown);"
+    );
+    expect(gate).toContain("select public.servable_given(q, public.graded_generated_shown());");
+  });
+
+  it("both still inline: plain SQL, security invoker, no SET clause, no subquery", () => {
+    for (const body of [given, gate]) {
+      expect(body).toContain("language sql stable security invoker as $$");
+      expect(body).not.toMatch(/security definer|set search_path|\(select /i);
+    }
+  });
+
+  it("closes servable_given to anon and authenticated", () => {
+    expect(sql).toContain(
+      "revoke execute on function public.servable_given(public.quiz_questions, boolean) from anon, authenticated;"
+    );
+  });
+});
+
 describe("the rule in the database", () => {
   const sql = readFileSync(
     join(ROOT, "supabase/migrations/20261202030000_graded_release.sql"),

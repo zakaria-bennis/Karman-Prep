@@ -7,7 +7,8 @@ import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionSaverOffer, actionSpendSaver } from "@/app/learn/play-actions";
+import { actionSpendSaver } from "@/app/learn/play-actions";
+import { readPlay } from "./play/readPlay";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import { usePortalData } from "./portalData";
@@ -42,7 +43,7 @@ export function StreakSaverAsk() {
   useEffect(() => {
     if (!real) return;
     let live = true;
-    actionSaverOffer()
+    readPlay("saver-offer")
       .then((r) => live && r.ok && r.value && !wasAsked(r.value.day) && setOffer(r.value))
       .catch(() => undefined);
     return () => {

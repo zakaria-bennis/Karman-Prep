@@ -10,17 +10,29 @@ export const CLERK_WAIT_MS = 4000;
 
 /** Whose Daily 10 read this is. `ready` is false until Clerk has loaded or the wait is over, and
  *  stays true after; `who` is the signed-in id once Clerk knows it, undefined before. */
+/** Once one wait on this page is over, a later one (the layer after its start page) does not wait
+ *  again: a browser that blocks Clerk would otherwise keep the Daily 10 waiting twice. */
+let waitedOnPage = false;
+
 export function useClerkWho(enabled = true): { ready: boolean; who: string | null | undefined } {
   const { isLoaded, userId } = useAuth();
-  const [waited, setWaited] = useState(false);
+  const [waited, setWaited] = useState(waitedOnPage);
   useEffect(() => {
-    if (!enabled || isLoaded) return;
-    const timer = window.setTimeout(() => setWaited(true), CLERK_WAIT_MS);
+    if (!enabled || isLoaded || waited) return;
+    const timer = window.setTimeout(() => {
+      waitedOnPage = true;
+      setWaited(true);
+    }, CLERK_WAIT_MS);
     return () => window.clearTimeout(timer);
-  }, [enabled, isLoaded]);
+  }, [enabled, isLoaded, waited]);
   return { ready: isLoaded || waited, who: isLoaded ? userId : undefined };
 }
 
 /** Only the Daily 10 waits for Clerk (its read is kept under the signed-in id); every other
  *  activity opens at once. */
 export const waitsForClerk = (kind: string) => kind === "daily";
+
+/** Forget an earlier wait (tests). */
+export function forgetClerkWait(): void {
+  waitedOnPage = false;
+}

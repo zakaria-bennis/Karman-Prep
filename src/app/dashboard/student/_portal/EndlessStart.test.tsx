@@ -9,7 +9,7 @@ import { EndlessStart } from "./EndlessStart";
 const mocks = vi.hoisted(() => ({ best: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("./portalData", () => ({ usePortalData: () => ({}) }));
-vi.mock("@/app/learn/play-actions", () => ({ actionEndlessBest: mocks.best }));
+vi.mock("./play/readPlay", () => ({ readPlay: mocks.best }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
 vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
 vi.mock("./WorldWindow", () => ({ WorldWindow: () => <canvas data-testid="river" /> }));
