@@ -183,24 +183,14 @@ export async function loadDailySlot(subject: DailySubject, asOf = new Date()): P
   }
 }
 
-/** Public response lane: no learner record is created and no key is sent before an answer. */
+/** Grades a daily answer: no learner record is created and no key is sent before an answer. The
+ *  question's difficulty and skill come back beside the review (for points), never to the client. */
 export async function reviewDailyAnswer(
   subject: DailySubject,
   day: string,
   questionId: string,
-  answer: string,
-  /** Signed-in students earn points; the public lane passes nothing and keeps no record. */
-  reward?: {
-    clerkId: string;
-    award(input: {
-      key: string;
-      clerkId: string;
-      correct: boolean;
-      difficulty: number;
-      skillId: string | null;
-    }): Promise<0 | 10 | 15>;
-  }
-): Promise<StudentQuizReview> {
+  answer: string
+): Promise<{ review: StudentQuizReview; difficulty: number; skillId: string | null }> {
   if (day !== utcDayKey(new Date()))
     throw new Error("A new daily question is available. Refresh the page.");
   const found = await loadDailyQuestion(subject, day);
@@ -217,14 +207,10 @@ export async function reviewDailyAnswer(
     throw new Error("Choose one of the displayed answers.");
   }
   const isCorrect = evaluateQuizAnswer(answer, question);
-  const points = reward
-    ? await reward.award({
-        key: `daily:${day}:${subject}`,
-        clerkId: reward.clerkId,
-        correct: isCorrect,
-        difficulty: question.difficulty_level,
-        skillId,
-      })
-    : 0;
-  return { ...toStudentQuizReview(question, isCorrect, answer), points };
+  // points are the caller's: only a student's first answer of the day earns (daily-challenge-actions)
+  return {
+    review: { ...toStudentQuizReview(question, isCorrect, answer), points: 0 },
+    difficulty: question.difficulty_level,
+    skillId,
+  };
 }

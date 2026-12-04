@@ -3,7 +3,7 @@
 /** Where an award came from, by the start of its key. The keys as they are written: the portal's
  *  activities and the exams bank under "play:<source>:" and "exam:" (loadPlayAwards,
  *  loadExamAwards); a quiz run's answers under "run:<runId>:<question>", named by the run's kind;
- *  the challenge under "daily:<day>:<subject>"; catalog practice and lessons under "catalog:" and
+ *  the challenge under "daily:<day>:<subject>:<student>" (older rows without the student); catalog practice and lessons under "catalog:" and
  *  "lesson:". */
 const PLAY: Record<string, string> = {
   "skill-set": "Skill sets",
