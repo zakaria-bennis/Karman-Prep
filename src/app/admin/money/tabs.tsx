@@ -6,6 +6,8 @@ import { loadAnalytics } from "@/lib/analytics/load";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { adb, DAY, fullName, rows } from "@/lib/admin/portal/db";
+import { answerTimesSince } from "@/lib/admin/portal/answers-since";
+import { readAll } from "@/lib/db/read-all";
 import { alertKind } from "@/lib/admin/portal/today";
 import {
   BarChart,
@@ -291,15 +293,17 @@ export async function Due({ now }: { now: number }) {
 export async function Growth({ now }: { now: number }) {
   const since = new Date(now - 84 * DAY).toISOString();
   const [users, answers, analytics] = await Promise.all([
-    rows<{ created_at: string; role: string }>(
-      adb().from("users").select("created_at, role").gte("created_at", since).limit(20_000)
-    ),
-    rows<{ answered_at: string }>(
+    readAll<{ created_at: string; role: string }>((from, to) =>
       adb()
-        .from("question_responses")
-        .select("answered_at")
-        .gte("answered_at", new Date(now - 30 * DAY).toISOString())
-        .limit(50_000)
+        .from("users")
+        .select("created_at, role")
+        .gte("created_at", since)
+        .order("id")
+        .range(from, to)
+    ).catch(() => []),
+    // every answer of the last 30 days, wherever it was saved (data audit, 2026-12-04)
+    answerTimesSince(adb(), new Date(now - 30 * DAY).toISOString()).then((times) =>
+      times.map((answered_at) => ({ answered_at }))
     ),
     loadAnalytics(30, false, new Date(now)).catch(() => null),
   ]);

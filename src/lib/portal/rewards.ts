@@ -10,6 +10,7 @@ import { summarisePoints, type PointAward } from "@/lib/student/skill-points";
 import { dayKey } from "@/lib/student/streak";
 import { challengeDaysOf, multiplierPath } from "@/lib/coins/multiplier";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { readAll } from "@/lib/db/read-all";
 import { runOf, sourceOf } from "./coin-sources";
 
 export interface RealRewards {
@@ -190,15 +191,16 @@ export async function loadRewards(
     loadAwards(db, clerkId),
     loadRewardRow(db, clerkId).catch(() => null),
     loadOldBoxes(db, clerkId).catch(() => null),
-    db
-      .from("daily_challenge_answers")
-      .select("day, is_correct")
-      .eq("student_id", clerkId)
-      .limit(5000)
-      .then(
-        (r) => (r.data ?? []) as { day: string; is_correct: boolean }[],
-        () => []
-      ),
+    // every answer, a page at a time (one read stops at 1,000 rows; data audit, 2026-12-04)
+    readAll<{ day: string; is_correct: boolean }>((from, to) =>
+      db
+        .from("daily_challenge_answers")
+        .select("day, is_correct")
+        .eq("student_id", clerkId)
+        .order("day")
+        .order("subject")
+        .range(from, to)
+    ).catch(() => []),
     db
       .from("student_streak_saves")
       .select("day")

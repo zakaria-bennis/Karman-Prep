@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { countOpenHomework } from "./homework";
 import { getPlan } from "@/lib/plans";
 import { isTesterPlan } from "@/lib/plans/tester";
@@ -52,38 +53,56 @@ export interface StudentContext {
 /** Untyped: the generated types predate the catalog practice tables. */
 type Db = SupabaseClient;
 
-/** Days with practice: point awards (right answers) and saved practice answers. */
+/** Days with practice: point awards (right answers) and saved practice answers. Every row, a page
+ *  at a time: one read stops at 1,000 rows, and a busy student passes that in point awards (one a
+ *  right answer) within months, so days dropped out of the streak (data audit, 2026-12-04). A read
+ *  that fails counts as no rows, as before. */
 async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
   const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
+  const all = <T>(
+    page: (
+      from: number,
+      to: number
+    ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
+  ) => readAll<T>(page).catch(() => [] as T[]);
   const [awards, sessions, runs] = await Promise.all([
-    db
-      .from("student_point_awards")
-      .select("created_at")
-      .eq("student_id", clerkId)
-      .gte("created_at", since)
-      .limit(5000),
-    db
-      .from("catalog_practice_sessions")
-      .select("started_at, completed_at")
-      .eq("student_id", clerkId)
-      .gte("started_at", since)
-      .limit(2000),
+    all<{ created_at: string }>((from, to) =>
+      db
+        .from("student_point_awards")
+        .select("created_at")
+        .eq("student_id", clerkId)
+        .gte("created_at", since)
+        .order("award_key")
+        .range(from, to)
+    ),
+    all<{ started_at: string; completed_at: string | null }>((from, to) =>
+      db
+        .from("catalog_practice_sessions")
+        .select("started_at, completed_at")
+        .eq("student_id", clerkId)
+        .gte("started_at", since)
+        .order("id")
+        .range(from, to)
+    ),
     // The quiz flows' runs (Daily 10, sets, quizzes, tests); absent before that merge.
-    db
-      .from("quiz_runs")
-      .select("completed_at")
-      .eq("student_id", clerkId)
-      .not("completed_at", "is", null)
-      .gte("completed_at", since)
-      .limit(2000),
+    all<{ completed_at: string }>((from, to) =>
+      db
+        .from("quiz_runs")
+        .select("completed_at")
+        .eq("student_id", clerkId)
+        .not("completed_at", "is", null)
+        .gte("completed_at", since)
+        .order("id")
+        .range(from, to)
+    ),
   ]);
   const days = new Set<string>();
-  for (const r of (awards.data ?? []) as { created_at: string }[]) days.add(dayKey(r.created_at));
-  for (const r of (sessions.data ?? []) as { started_at: string; completed_at: string | null }[]) {
+  for (const r of awards) days.add(dayKey(r.created_at));
+  for (const r of sessions) {
     days.add(dayKey(r.started_at));
     if (r.completed_at) days.add(dayKey(r.completed_at));
   }
-  for (const r of (runs.data ?? []) as { completed_at: string }[]) days.add(dayKey(r.completed_at));
+  for (const r of runs) days.add(dayKey(r.completed_at));
   return [...days].sort();
 }
 

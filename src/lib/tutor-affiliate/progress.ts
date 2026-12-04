@@ -5,6 +5,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { creditOf } from "@/lib/subskills/map";
 import {
@@ -82,19 +83,25 @@ export async function fetchStudentGlances(
 ): Promise<Map<string, StudentGlance>> {
   const result = new Map<string, StudentGlance>();
   if (!clerkIds.length) return result;
-  const { data, error } = await db()
-    .from("catalog_practice_sessions")
-    .select(
-      // a variant counts where its real question is filed: its origin comes on this read
-      `student_id, skill_id, catalog_practice_responses(question_id, is_correct, answered_at, ${QUESTION_ORIGIN})`
-    )
-    .in("student_id", [...clerkIds])
-    .limit(5000);
-  if (error) throw new Error("Student progress could not be loaded.");
+  // every session, a page at a time: one read stops at 1,000 rows, and a tutor's students pass that
+  // together, so some students' practice went missing (data audit, 2026-12-04)
+  const data = await readAll<SessionRow>((from, to) =>
+    db()
+      .from("catalog_practice_sessions")
+      .select(
+        // a variant counts where its real question is filed: its origin comes on this read
+        `student_id, skill_id, catalog_practice_responses(question_id, is_correct, answered_at, ${QUESTION_ORIGIN})`
+      )
+      .in("student_id", [...clerkIds])
+      .order("id")
+      .range(from, to)
+  ).catch(() => {
+    throw new Error("Student progress could not be loaded.");
+  });
 
   const answers = new Map<string, Map<string, { right: boolean; at: string }[]>>();
   const lastActive = new Map<string, string>();
-  for (const row of (data ?? []) as SessionRow[]) {
+  for (const row of data) {
     const bySkill = answers.get(row.student_id) ?? new Map();
     answers.set(row.student_id, bySkill);
     for (const r of row.catalog_practice_responses ?? []) {

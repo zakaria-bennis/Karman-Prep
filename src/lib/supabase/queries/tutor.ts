@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import type { CohortStatus, CohortTier } from "@/lib/supabase/queries/cohorts";
 
 // ── Student roster ────────────────────────────────────────────
@@ -124,19 +125,19 @@ async function lastActiveByClerkId(clerkIds: string[]): Promise<Map<string, stri
   const out = new Map<string, string>();
   if (!clerkIds.length) return out;
   const supabase = createAdminClient() as unknown as SupabaseClient;
+  // every finished run and sitting, a page at a time: one read stops at 1,000 rows, so one busy
+  // student's newest runs could crowd the rest of the roster out (data audit, 2026-12-04)
   const [runs, exams] = await Promise.all(
     ["quiz_runs", "exam_sittings"].map((table) =>
-      supabase
-        .from(table)
-        .select("student_id, completed_at")
-        .in("student_id", clerkIds)
-        .not("completed_at", "is", null)
-        .order("completed_at", { ascending: false })
-        .limit(5000)
-        .then(
-          (r) => (r.data ?? []) as { student_id: string; completed_at: string }[],
-          () => []
-        )
+      readAll<{ student_id: string; completed_at: string }>((from, to) =>
+        supabase
+          .from(table)
+          .select("student_id, completed_at")
+          .in("student_id", clerkIds)
+          .not("completed_at", "is", null)
+          .order("id")
+          .range(from, to)
+      ).catch(() => [])
     )
   );
   for (const r of [...runs, ...exams]) {
