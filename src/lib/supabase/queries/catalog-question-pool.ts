@@ -15,6 +15,7 @@ import { practiceOnly, practicePlanOnly } from "@/lib/assembler/pools";
 import { servableOnly } from "@/lib/generator/gate";
 import { servedMaxDifficulty } from "@/lib/plans/access";
 import { VARIANT_PREFIX, variantFamilyOf } from "@/lib/assembler/variant-family";
+import { readPoolRows, type PoolRow } from "./catalog-pool-rows";
 
 /** One bad row is left out with a log line; it never breaks the whole skill. */
 function skipQuestion(questionId: string | null, reason: string) {
@@ -184,6 +185,48 @@ function evidenceOf(
   return out;
 }
 
+/** The pools rows of public.catalog_pool_rows (catalog-pool-rows.ts) make, by catalog skill, each
+ *  checked here exactly as the reads below check theirs: skillEvidence on its key rows, then
+ *  sealedQuestion; `evidence` is what evidenceOf gives, `groups` each question's groups as asked. */
+export function poolsFromRows(rows: readonly PoolRow[]): {
+  pools: Map<string, PoolWithEvidence>;
+  groups: Map<string, string[]>;
+} {
+  const pools = new Map<string, PoolWithEvidence>();
+  const groups = new Map<string, string[]>();
+  const bySkill = new Map<string, Map<string, PoolRow>>();
+  for (const row of rows) {
+    const id = row.question?.id as string | undefined;
+    if (!id) continue;
+    // a question asked for under two groups is one key row of its skill, not two
+    const mine = bySkill.get(row.skill_id) ?? new Map<string, PoolRow>();
+    mine.set(id, row);
+    bySkill.set(row.skill_id, mine);
+    const list = groups.get(id) ?? [];
+    if (!list.includes(row.group_id)) list.push(row.group_id);
+    groups.set(id, list);
+  }
+  for (const [skillId, mine] of bySkill) {
+    const read = skillEvidence(
+      skillId,
+      [...mine.values()].map((row) => ({
+        question_id: row.question.id as string,
+        raw_model_response: row.evidence,
+      }))
+    );
+    const questions: QuizQuestionWithChoices[] = [];
+    for (const [id, row] of mine) {
+      if (!read.has(id)) continue;
+      const sealed = sealedQuestion(row.question, read.get(id));
+      if (sealed) questions.push(sealed);
+    }
+    questions.sort((left, right) => left.id.localeCompare(right.id));
+    const counts = new Map([...mine].map(([id, row]) => [id, row.key_rows]));
+    pools.set(skillId, { questions, evidence: evidenceOf(questions, read, counts) });
+  }
+  return { pools, groups };
+}
+
 async function readPool(
   input: unknown,
   lane: "practice" | "whole-bank",
@@ -207,6 +250,30 @@ async function readPool(
   const pageSize = 500;
   const only = options.onlyIds ? [...new Set(options.onlyIds)] : null;
   if (only && !only.length) return none;
+  // one round trip, with only the evidence the check reads (catalog-pool-rows.ts); the old reads
+  // below when it cannot be used
+  const oneRead =
+    lane === "practice"
+      ? await readPoolRows({
+          skills: [skill.id],
+          ...(only ? { onlyIds: only } : { groups: [{ id: skill.id, kind: "catalog" as const }] }),
+          minimumDifficulty: scope.minimumDifficulty,
+          maximumDifficulty,
+          practiceSet: options.practiceSet === true,
+        })
+      : null;
+  if (oneRead) {
+    const read = poolsFromRows(oneRead).pools.get(skill.id) ?? none;
+    const pool = options.deferSourceCheck
+      ? read.questions
+      : await withPracticeSources(read.questions);
+    if (!withEvidence) return { questions: pool, evidence: new Map() };
+    const kept = new Set(pool.map((q) => q.id));
+    return {
+      questions: pool,
+      evidence: new Map([...read.evidence].filter(([id]) => kept.has(id))),
+    };
+  }
   const keys = () =>
     db.from("answer_key_entries").select("id, question_id, raw_model_response").or(filter);
   const rows: KeyRow[] = [];
@@ -310,6 +377,29 @@ export async function fetchCatalogQuestionPoolsByIds(
   const wanted = new Map(skills.map(({ skill }) => [skill.id, new Set(only.get(skill.id) ?? [])]));
   const all = [...new Set([...wanted.values()].flatMap((ids) => [...ids]))];
   if (!all.length) return out;
+  // one round trip (catalog-pool-rows.ts); the reads below when it cannot be used
+  const rows = await readPoolRows({
+    skills: skills.map(({ skill }) => skill.id),
+    onlyIds: all,
+    minimumDifficulty: difficulty.minimumDifficulty,
+    maximumDifficulty,
+    practiceSet: options.practiceSet === true,
+  });
+  if (rows) {
+    const { pools } = poolsFromRows(rows);
+    for (const { skill } of skills) {
+      const mine = wanted.get(skill.id)!;
+      const read = pools.get(skill.id);
+      if (!read) continue;
+      const questions = read.questions.filter((q) => mine.has(q.id));
+      const kept = new Set(questions.map((q) => q.id));
+      out.set(skill.id, {
+        questions,
+        evidence: new Map([...read.evidence].filter(([id]) => kept.has(id))),
+      });
+    }
+    return out;
+  }
   const db = createAdminClient();
   const tried = async <T>(work: () => PromiseLike<{ data: T | null; error: unknown }>) => {
     for (let attempt = 1; ; attempt++) {

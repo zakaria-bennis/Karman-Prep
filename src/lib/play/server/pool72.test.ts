@@ -38,6 +38,8 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const admitted: { skills: readonly string[]; only?: ReadonlyMap<string, readonly string[]> }[] = [];
 vi.mock("@/lib/assembler/bank", () => ({
+  // the one-read pool (public.catalog_pool_rows) cannot be used: the sample and reads it replaces
+  loadAdmittedGroups: async () => null,
   loadAdmittedBank: async (
     skills: readonly string[],
     _max: number,

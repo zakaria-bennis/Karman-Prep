@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryBank } from "@/test/memory-bank";
 import { memorySupabase } from "@/test/memory-supabase";
+import { memoryPoolRows } from "@/test/memory-pool-rows";
 import type { RunView } from "@/lib/assembler/run-types";
 
 vi.mock("server-only", () => ({}));
@@ -80,6 +81,9 @@ const rpc = {
     });
     return response;
   },
+  // the one-read pool (migration 20261204010000_catalog_pool_rows.sql); SPEED_OLD_READS=1 leaves it
+  // out, so the flows read the way they did before it (a missing function costs one request a minute)
+  ...(process.env.SPEED_OLD_READS ? {} : { catalog_pool_rows: memoryPoolRows(() => db.tables) }),
   catalog_practice_complete(a: Record<string, unknown>) {
     const s = sessions.get(String(a.p_session_id))!;
     s.completedAt = new Date().toISOString();
@@ -98,7 +102,13 @@ const db = memorySupabase(
     catalog_practice_sessions: [],
     catalog_practice_responses: [],
   },
-  { latencyMs: latency, perKbMs: latency ? 0.05 : 0, slots: 6, rpc }
+  {
+    latencyMs: latency,
+    // 0.1 ms a kilobyte is about 80 Mbps between the Worker and the database
+    perKbMs: latency ? Number(process.env.SPEED_PER_KB_MS ?? 0.1) : 0,
+    slots: 6,
+    rpc,
+  }
 );
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db.client }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: STUDENT }) }));
@@ -107,22 +117,26 @@ vi.mock("react", async (real) => ({
   cache: <T>(fn: T) => fn,
 }));
 
-/** The most requests (and, where a whole pool once was read, kilobytes) each step may take. Before
- *  the speed pass (2026-12-03), on this bank: endless on the Math section 135 requests, the Daily 10
- *  83, a time trial 49, an answer in skill practice 13 requests and about 1,000 KB. */
+/** The most requests (and, where a pool is read, kilobytes) each step may take, on the default bank.
+ *  Before the speed pass (2026-12-03): endless on the Math section 135 requests, the Daily 10 83, a
+ *  time trial 49, an answer in skill practice 13 requests and about 1,000 KB. Before the one-read
+ *  pool (public.catalog_pool_rows, 2026-12-04; SPEED_OLD_READS=1 reads the old way, and fails these): endless on the
+ *  Math section 95 requests and 4,382 KB, the Daily 10 61 and 5,436 KB, the practice page's preview
+ *  5 and 306 KB. */
 const LIMITS: Record<string, { requests: number; kb?: number }> = {
-  "endless start: Math section": { requests: 112 },
+  "endless start: Math section": { requests: 18, kb: 1300 },
   "endless answer to next (section)": { requests: 17 },
-  "endless start: Algebra domain": { requests: 46 },
-  "endless start: one skill": { requests: 22 },
-  "skill set start": { requests: 20 },
+  "endless start: Algebra domain": { requests: 20, kb: 800 },
+  "endless start: one skill": { requests: 20, kb: 150 },
+  "skill set start": { requests: 18, kb: 150 },
   "skill set answer to next": { requests: 17 },
-  "time trial start: Algebra domain": { requests: 32 },
-  "Daily 10 start": { requests: 64 },
+  "time trial start: Algebra domain": { requests: 16, kb: 700 },
+  "Daily 10 start": { requests: 22, kb: 1500 },
   "Daily 10 answer to next": { requests: 14 },
-  "daily challenge (first of the day)": { requests: 10 },
+  "daily challenge (first of the day)": { requests: 10, kb: 450 },
   "review of mistakes start": { requests: 14, kb: 100 },
-  "skill practice start": { requests: 12 },
+  "practice page preview": { requests: 5, kb: 300 },
+  "skill practice start": { requests: 12, kb: 330 },
   "skill practice answer": { requests: 13, kb: 300 },
   "skill practice resume (a reload)": { requests: 11, kb: 300 },
 };
@@ -139,14 +153,18 @@ async function measure<T>(name: string, work: () => Promise<T>) {
   lines.push(
     `${name.padEnd(36)} ${String(db.stats.requests).padStart(4)} req ${String(
       Math.round(db.stats.bytes / 1024)
-    ).padStart(6)} KB${latency ? ` ${String(ms).padStart(6)} ms` : ""}   ${tables}`
+    ).padStart(6)} KB ${String(Math.round(db.stats.sent / 1024)).padStart(5)} KB sent${
+      latency ? ` ${String(ms).padStart(6)} ms` : ""
+    }   ${tables}`
   );
   if (process.env.SPEED_TRACE && name.includes(process.env.SPEED_TRACE))
     lines.push(db.stats.trace.map((t) => `    ${t.at} ${t.table} ${t.kb}KB`).join("\n"));
   const limit = LIMITS[name];
   expect(limit, `a limit for "${name}"`).toBeTruthy();
   expect(db.stats.requests, `${name}: requests`).toBeLessThanOrEqual(limit.requests);
-  if (limit.kb) expect(db.stats.bytes / 1024, `${name}: KB`).toBeLessThanOrEqual(limit.kb);
+  // kilobytes grow with the bank, so they are held only on the default one
+  if (limit.kb && !process.env.SPEED_PER_SKILL)
+    expect(db.stats.bytes / 1024, `${name}: KB`).toBeLessThanOrEqual(limit.kb);
   return { value, requests: db.stats.requests, bytes: db.stats.bytes, ms };
 }
 
@@ -258,6 +276,12 @@ describe("Start to first question, and an answer to the next", { timeout: 120_00
     const { actionStartCatalogPractice, actionSubmitCatalogPractice, actionResumeCatalogPractice } =
       await import("@/app/learn/catalog-quiz-actions");
     const skillId = "ma-skill-linear-functions";
+    // the practice page's preview of the skill's questions, read when the page opens
+    const { actionCatalogPracticePool } = await import("@/app/learn/catalog-actions");
+    const preview = await measure("practice page preview", () =>
+      actionCatalogPracticePool({ skillId })
+    );
+    expect(preview.value.length).toBeGreaterThan(0);
     const started = await measure("skill practice start", () =>
       actionStartCatalogPractice({ skillId })
     );

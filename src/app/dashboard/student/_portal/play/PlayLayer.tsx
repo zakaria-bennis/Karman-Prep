@@ -279,14 +279,16 @@ export function PlayLayer({
     return () => void tl.kill();
   }, [from, opening]);
 
-  // the first question rises into place when it arrives
+  // the first question settles into place when it arrives: readable from its first frame (it rose
+  // from nothing over 0.55 s, so a question that had arrived still could not be read; sub-second
+  // starts, 2026-12-04)
   const playing = phase.at === "playing";
   useLayoutEffect(() => {
     if (!playing || prefersStill() || !quiz.current) return;
     const tween = gsap.fromTo(
       quiz.current,
-      { opacity: 0, y: 28, scale: 0.985 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power3.out" }
+      { opacity: 0.85, y: 10 },
+      { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }
     );
     return () => void tween.kill();
   }, [playing]);
