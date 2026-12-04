@@ -20,7 +20,7 @@ import { catalogQuestionPayloadHash } from "@/lib/question-bank/catalog-question
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { canonicalJson, sha256Hex } from "../../../scripts/pdf-pipeline/reviewed-input-hash";
 import type { MathItem } from "./math/core/types";
-import { placementFor, type Placement } from "./placement";
+import { placementFor, placementIn, type Placement } from "./placement";
 
 export const GENERATED_SCHEMA = "KARMAN_GENERATED_V1";
 
@@ -46,6 +46,16 @@ export interface StorableQuestion {
   difficulty: number;
   /** What it passed: names of checks, or a record of the helpers' verdicts. */
   checks: unknown;
+  /**
+   * The catalog skill to file it under: a v2 variant's source's quiz_questions.skill_id (the loader
+   * reads it). Absent: the first catalog skill its 72-skill bridges to (placementFor).
+   */
+  catalogSkillId?: string;
+}
+
+/** Where a question is filed: its source's catalog skill when given, else the bridge's first. */
+export function placeOf(q: Pick<StorableQuestion, "skill72" | "catalogSkillId">): Placement {
+  return q.catalogSkillId ? placementIn(q.skill72, q.catalogSkillId) : placementFor(q.skill72);
 }
 
 export function stableMathId(templateId: string, seed: number): string {
@@ -91,7 +101,7 @@ const sha = (value: unknown) => sha256Hex(canonicalJson(JSON.parse(JSON.stringif
 /** Hash of a batch's bindings, stored with every question of it as the tag manifest. */
 export function batchManifestSha(batch: string, questions: readonly StorableQuestion[]): string {
   const rows = questions
-    .map((q) => [q.stableId, placementFor(q.skill72).catalogSkillId, q.skill72])
+    .map((q) => [q.stableId, placeOf(q).catalogSkillId, q.skill72])
     .sort((a, b) => a[0].localeCompare(b[0]));
   return sha({ batch, schema: GENERATED_SCHEMA, rows });
 }
@@ -108,7 +118,7 @@ export function rowsFor(
   batch: string,
   ids: { question: string; choices: string[] }
 ): Rows {
-  const place = placementFor(q.skill72);
+  const place = placeOf(q);
   const isMath = place.subject === "math";
   const question: Record<string, unknown> = {
     id: ids.question,
@@ -192,7 +202,7 @@ export function evidenceFor(
   manifestSha: string,
   seal: string
 ): Record<string, unknown> {
-  const place: Placement = placementFor(q.skill72);
+  const place: Placement = placeOf(q);
   const hashes = contentHashes(q);
   const record = {
     skill: place.skillLabel,

@@ -42,6 +42,7 @@ import { parseFigureSpec } from "@/lib/figures/engine/spec";
 import { HIDE } from "@/lib/generator/persist";
 import {
   batchManifestSha,
+  placeOf,
   evidenceFor,
   fingerprint,
   rowsFor,
@@ -51,7 +52,7 @@ import {
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { markGraded, storedV2Rows } from "./mark-graded";
 import { hasRawHtml } from "./raw-html";
-import { readSources, sourcePoolProblem, sourceSkillProblem } from "./source-pool";
+import { readSources, sourceCatalogOf, sourcePoolProblem, sourceSkillProblem } from "./source-pool";
 
 const BACKUP_ROOT = "/Users/zakariabennis/Karman-Prep-wt/generator-backups";
 // every skill folder in --dir that holds grades/grades.jsonl
@@ -454,6 +455,21 @@ async function main() {
     throw new Error(
       `refusing: ${badSrc.length} rows whose source is not an original practice-pool question of the same skill: ${badSrc.map((x) => `${x.p.q.stableId} (${x.why})`).join(", ")}`
     );
+  // File each stem-based row under its SOURCE's catalog skill (its evidence tag, else skill_id), so serving
+  // puts it in the same sets as its source (orchestrator, 2026-12-04). Rows graded "new" have no
+  // source and keep the bridge's first catalog skill (placementFor), as does a row whose source is
+  // filed under no catalog skill.
+  for (const p of plan) {
+    const id = srcId(p);
+    const filed = id ? sourceCatalogOf(srcs.get(id)) : null;
+    if (!filed) continue;
+    p.q.catalogSkillId = filed;
+    try {
+      placeOf(p.q);
+    } catch (e) {
+      throw new Error(`refusing: ${p.q.stableId}: ${(e as Error).message}`);
+    }
+  }
   // Cross-batch cap (orchestrator, 2026-12-02), counting rows already stored (any batch, either
   // session) plus this batch: at most 3 number variants of one real stem per level (pure math), and
   // at most 2 other rows of one real stem at any level (setting skills' variants).
