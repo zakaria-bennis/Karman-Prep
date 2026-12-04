@@ -87,6 +87,8 @@ const SAY: Record<string, string> = {
   "Your streak saver was not used. Try again.": "Your streak saver was not used. Try again.",
   "You have no streak savers left.": "No Streak savers left.",
   "You already answered this one today.": "You already answered this one today.",
+  "Your challenge answer was not saved. Try again.":
+    "Your challenge answer was not saved. Try again.",
   "Question is not next in this session":
     "This question was already answered in another tab. Reload to continue.",
 };
@@ -352,6 +354,26 @@ export type ChallengeDone = {
   results: ChallengeResult[];
 };
 
+const CHALLENGE_NOT_SAVED = "Your challenge answer was not saved. Try again.";
+
+/** Banks a finished challenge day's coins (once: the key is unique) and gives what it earned. */
+async function bankChallengeDay(
+  id: string,
+  day: string,
+  days: Awaited<ReturnType<typeof challengeDays>>,
+  multiplier: number
+) {
+  const today = days.find((d) => d.day === day)?.answers ?? [];
+  const earned = coinsFor({
+    activity: "challenge",
+    answers: today.map((a) => ({ ok: a.ok, difficulty: 5, level: 1, before: 0 })),
+    levelsUp: 0,
+    multiplier,
+  });
+  await bankCoins(id, challengeCoinKey(id, day).key, "challenge", earned);
+  return earned;
+}
+
 /** Each of today's answers by this student, with how everyone did on the same question. */
 async function challengeResults(id: string, day: string): Promise<ChallengeResult[]> {
   const mine = await challengeAnswersOf(id, day);
@@ -383,7 +405,7 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
       parsed.questionId,
       parsed.answer
     );
-    await recordChallengeAnswer({
+    const kept = await recordChallengeAnswer({
       day: parsed.day,
       subject: parsed.subject,
       clerkId: id,
@@ -393,19 +415,16 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
       activeMs: parsed.activeMs,
     });
     const left = await challengeSubjectsLeft(id, parsed.day);
+    // not written, and still open: the save failed. Never show the key then, or the question could
+    // be answered again knowing it (data audit, 2026-12-04). Not written and closed: another tab
+    // answered first, and that answer stands.
+    if (!kept && left.includes(parsed.subject)) throw new Error(CHALLENGE_NOT_SAVED);
     if (left.length) return { review, done: null };
     const days = await challengeDays(id);
     const after = multiplierOn(days, parsed.day, saved);
-    const today = days.find((d) => d.day === parsed.day)?.answers ?? [];
     const walletBefore = await coinBalance(id);
-    const earned = coinsFor({
-      activity: "challenge",
-      answers: today.map((a) => ({ ok: a.ok, difficulty: 5, level: 1, before: 0 })),
-      levelsUp: 0,
-      multiplier: after,
-    });
     // each subject is answered once a day (above), so the challenge finishes once: no old-key check
-    await bankCoins(id, challengeCoinKey(id, parsed.day).key, "challenge", earned);
+    const earned = await bankChallengeDay(id, parsed.day, days, after);
     const run = streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), parsed.day);
     const done: ChallengeDone = {
       multiplier: { before, after },
