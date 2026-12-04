@@ -5,7 +5,7 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope } from "@/lib/play/types";
@@ -51,12 +51,16 @@ export function usePlay(
   // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
   // that is (or the wait is over); otherwise the layer opens it when it does
   const clerk = useClerkWho();
+  // a second tap while an activity is already open is ignored: it would start a run nobody plays
+  const open = useRef(false);
   const play = useCallback(
     (
       request: PlayRequest,
       from?: Element | null,
       intro?: (start: (from?: Element | null) => void) => ReactNode
     ) => {
+      if (open.current) return;
+      open.current = true;
       // with a start page shown first (intro), nothing starts until its own Start is pressed
       let starting: Opening | undefined;
       if (!intro && (clerk.ready || !waitsForClerk(request.kind))) {
@@ -81,6 +85,7 @@ export function usePlay(
           starting={now.starting}
           actions={actions}
           onClose={(finished) => {
+            open.current = false;
             setNow(null);
             onClosed?.(finished);
           }}
@@ -88,5 +93,13 @@ export function usePlay(
         document.body
       )
     : null;
-  return { layer, play, playing: now?.request ?? null, close: () => setNow(null) };
+  return {
+    layer,
+    play,
+    playing: now?.request ?? null,
+    close: () => {
+      open.current = false;
+      setNow(null);
+    },
+  };
 }

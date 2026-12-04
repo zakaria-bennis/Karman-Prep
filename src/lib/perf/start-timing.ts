@@ -2,7 +2,7 @@
  * Server only. One log line per quiz start, so `wrangler tail` shows where a start's wall time goes
  * (owner, 2026-12-04: "I need sub second quiz and question launches on all modes and skills"):
  *
- *   [start-timing] mode=endless:section total=812ms rows=304 steps=db:users 31,db:quiz_runs 44,...
+ *   [start-timing] mode=endless total=812ms rows=304 steps=db:users 31,db:quiz_runs 44,...
  *
  * `timedStart` wraps a start; inside it, every database request the admin client makes
  * (src/lib/supabase/server.ts) is timed by `timedFetch`, and `timedStep` times any other step and

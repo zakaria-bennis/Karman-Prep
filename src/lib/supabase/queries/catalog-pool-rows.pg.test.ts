@@ -1,6 +1,7 @@
 // The SQL of migrations 20261204010000_catalog_pool_rows.sql, 20261204020000_catalog_pool_rows_sample.sql
-// (which replaces the function's window and ranking) and 20261204030000_catalog_pool_rows_gate_first.sql
-// (which reads the same rows the gate first) on a real Postgres, held to its port in
+// (which replaces the function's window and ranking), 20261204030000_catalog_pool_rows_gate_first.sql
+// (which reads the same rows the gate first) and 20261204040000_catalog_pool_rows_gate_once.sql (which
+// reads the graded-release switch once a call) on a real Postgres, held to its port in
 // src/test/memory-pool-rows.ts (which catalog-pool-rows.test.ts holds to the old reads): the same rows
 // for the same arguments, the same slim evidence, and only the service role may call it.
 //
@@ -53,6 +54,7 @@ const MIGRATIONS = [
   "20261204010000_catalog_pool_rows.sql",
   "20261204020000_catalog_pool_rows_sample.sql",
   "20261204030000_catalog_pool_rows_gate_first.sql",
+  "20261204040000_catalog_pool_rows_gate_once.sql",
 ];
 /** Starts spread over the uuid range, for the sampled reads. */
 const STARTS = Array.from(
@@ -299,6 +301,91 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
       "[]"
     );
   });
+
+  it("reads the switch once a call and lets through exactly what public.servable does, off or on", () => {
+    const file = (name: string) => readFileSync(path.join(ROOT, name), "utf8");
+    const source = () =>
+      psql(DATABASE, `select prosrc from pg_proc where proname = 'catalog_pool_rows';`);
+    const setSwitch = (on: boolean) =>
+      psql(
+        DATABASE,
+        `update public.admin_switches set on_value = ${on} where key = 'show_graded_generated';`
+      );
+    const generated = (tables.quiz_questions ?? [])
+      .filter((q) => q.origin === "generated")
+      .map((q) => q.id as string);
+    const calls: Row[] = [
+      { p_groups: [{ id: MATH.id, kind: "catalog" }] },
+      { p_groups: [{ id: MATH.id, kind: "catalog" }], p_practice_set: true, p_max: 6 },
+      {
+        p_groups: [
+          { id: MATH.id, kind: "catalog" },
+          ...tag72().map((id) => ({ id, kind: "tag72" })),
+        ],
+        p_per_group: 3,
+        p_from: STARTS[4],
+        p_scan: 6,
+        p_single_key: true,
+      },
+      { p_only_ids: [...fixture.math, ...generated] },
+    ].map((call) => ({
+      p_catalog: catalog,
+      p_groups: null,
+      p_only_ids: null,
+      p_min: 1,
+      p_max: 7,
+      p_practice_set: false,
+      p_per_group: null,
+      p_from: null,
+      p_scan: null,
+      p_single_key: false,
+      p_student: null,
+      ...call,
+    }));
+    const ids = (rows: Row[]) => rows.map((r) => (r.question as Row).id as string);
+    /** public.servable itself, on the rows returned. */
+    const allServable = (list: string[]) =>
+      list.length === 0 ||
+      psql(
+        DATABASE,
+        `select bool_and(public.servable(q)) from public.quiz_questions q where q.id = any(array[${list
+          .map((id) => `'${id}'`)
+          .join(",")}]::uuid[]);`,
+        "service_role"
+      ) === "t";
+    psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[3]}`));
+    expect(source()).toContain("(select public.graded_generated_shown())");
+    expect(source()).not.toContain("public.servable(q)");
+    const plain = tables.quiz_questions;
+    try {
+      for (const on of [false, true]) {
+        setSwitch(on);
+        tables.quiz_questions = plain.map((q) => ({
+          ...q,
+          servable: q.origin !== "generated" || (q.release_tier === "graded" && on),
+        }));
+        const once = calls.map((call) => callSql(call) as Row[]);
+        once.forEach((rows, n) => {
+          expect(sorted(rows)).toEqual(sorted(memory()(calls[n]) as Row[]));
+          expect(allServable(ids(rows))).toBe(true);
+        });
+        const shown = once.flatMap(ids).filter((id) => generated.includes(id));
+        if (on) expect(shown.length).toBeGreaterThan(0);
+        else expect(shown).toEqual([]);
+        // the rollback (the gate as public.servable(q)) returns the same rows
+        psql(
+          DATABASE,
+          file("supabase/rollbacks/20261204040000_catalog_pool_rows_gate_once.down.sql")
+        );
+        expect(source()).toContain("public.servable(q)");
+        expect(calls.map((call) => callSql(call))).toEqual(once);
+        psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[3]}`));
+      }
+    } finally {
+      setSwitch(false);
+      tables.quiz_questions = plain;
+    }
+  }, 60_000);
 
   it("the gate-first read gives the sample fix's rows; its rollback restores that definition", () => {
     const file = (name: string) => readFileSync(path.join(ROOT, name), "utf8");

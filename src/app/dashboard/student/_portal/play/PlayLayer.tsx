@@ -160,7 +160,9 @@ export function PlayLayer({
   // open the activity (again after Try again)
   // the Daily 10 opens once Clerk has loaded (its read is kept under the signed-in id) or the wait
   // is over; every other activity opens at once
-  const loaded = clerk.ready || !waitsForClerk(request.kind);
+  // a read handed in by the start page (usePlay) was already made under the right id: no second wait
+  const handedIn = attempt === 0 && request === asked && !!starting;
+  const loaded = clerk.ready || !waitsForClerk(request.kind) || handedIn;
   useEffect(() => {
     if (!begun || !loaded) return;
     let live = true;

@@ -11,10 +11,11 @@ vi.mock("@clerk/nextjs", () => ({ useAuth: () => auth }));
 vi.mock("@/app/learn/play-actions", () => ({ actionDailyMix: read }));
 
 import { forgetDailyMix, takeDailyMix } from "./dailyMix";
-import { CLERK_WAIT_MS, waitsForClerk } from "./useClerkWho";
+import { CLERK_WAIT_MS, forgetClerkWait, useClerkWho, waitsForClerk } from "./useClerkWho";
 import { useDailyMix } from "./useDailyMix";
 
 beforeEach(() => {
+  forgetClerkWait();
   read.mockClear();
   auth.isLoaded = false;
   auth.userId = undefined;
@@ -61,6 +62,18 @@ describe("the Daily 10 start page's read", () => {
     // Start then plays that same read (both read without an id)
     await takeDailyMix(Intl.DateTimeFormat().resolvedOptions().timeZone, undefined);
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for Clerk once a page: after the start page's wait, the layer does not wait again", async () => {
+    vi.useFakeTimers();
+    const first = renderHook(() => useClerkWho());
+    expect(first.result.current.ready).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CLERK_WAIT_MS + 10);
+    });
+    expect(first.result.current.ready).toBe(true);
+    const later = renderHook(() => useClerkWho());
+    expect(later.result.current.ready).toBe(true);
   });
 
   it("holds only the Daily 10 for Clerk: every other activity opens at once", () => {

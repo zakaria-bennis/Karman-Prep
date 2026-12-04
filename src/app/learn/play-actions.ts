@@ -133,7 +133,8 @@ export async function actionStartSkillSet(input: { skillId: string }) {
 
 export async function actionStartEndless(input: { scope: PlayScope }) {
   return wrap(() =>
-    timedStart(`endless:${input?.scope?.kind ?? "?"}`, async (): Promise<Started> => {
+    // a fixed label: the input is not trusted until Zod has parsed it, inside
+    timedStart("endless", async (): Promise<Started> => {
       const id = await startingStudentId();
       const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
       return { view: await startEndless(id, scope, serveNext), seed: seedOf(id) };
@@ -176,7 +177,7 @@ export async function actionTrialStanding(input: { scope: PlayScope }) {
 
 export async function actionStartTrial(input: { scope: PlayScope }) {
   return wrap(() =>
-    timedStart(`trial:${input?.scope?.kind ?? "?"}`, async (): Promise<Started> => {
+    timedStart("trial", async (): Promise<Started> => {
       const id = await startingStudentId();
       const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
       return { view: await startTrial(id, scope), seed: seedOf(id) };

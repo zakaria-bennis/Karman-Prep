@@ -31,6 +31,9 @@ function Page() {
   return layer;
 }
 const play: Play = (...args) => player.play!(...args);
+/** The layer's own close (its onClose prop, as the last render handed it). */
+const closeLayer = () =>
+  (layer.mock.lastCall![0] as { onClose: (finished: boolean) => void }).onClose(false);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -63,7 +66,23 @@ it("before Clerk has loaded, starts every activity at once but leaves the Daily 
   act(() => play({ kind: "daily" }));
   expect(start).not.toHaveBeenCalled();
   expect(layer).toHaveBeenLastCalledWith(expect.objectContaining({ starting: undefined }));
+  act(() => closeLayer());
   const request = { kind: "set", skillId: "k", skill: "K" } as const;
   act(() => play(request));
   expect(start).toHaveBeenCalledExactlyOnceWith(request, undefined);
+});
+
+it("ignores a second tap while an activity is open, and starts again once it closes", () => {
+  start.mockReturnValue(Promise.resolve({ kind: "local", questions: [], title: "" }));
+  render(<Page />);
+  const request = { kind: "set", skillId: "k", skill: "K" } as const;
+  act(() => {
+    play(request);
+    play(request);
+  });
+  act(() => play(request));
+  expect(start).toHaveBeenCalledTimes(1);
+  act(() => closeLayer());
+  act(() => play(request));
+  expect(start).toHaveBeenCalledTimes(2);
 });
