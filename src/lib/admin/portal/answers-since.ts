@@ -4,7 +4,8 @@
  * the daily challenge, and the retired lesson quizzes. The same sources the admin person page counts
  * (answeredBy, people.ts). The admin Growth pane once read only the retired lesson quizzes, a single
  * read cut at 1,000 rows, so its "Answers" showed about none (data audit, 2026-12-04). Every row, a
- * page at a time; a source that cannot be read gives none.
+ * page at a time. A source that cannot be read, or holds more than 200,000 answers in the window,
+ * makes the whole answer unknown (null, logged), never a smaller count shown as if complete.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll } from "@/lib/db/read-all";
@@ -15,13 +16,14 @@ type Page<T> = (
 ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
 const times = <T>(page: Page<T>, at: (r: T) => string | null) =>
-  readAll<T>(page, 200_000).then(
-    (rows) => rows.map(at).filter((t): t is string => !!t),
-    () => [] as string[]
-  );
+  readAll<T>(page, 200_000).then((rows) => rows.map(at).filter((t): t is string => !!t));
 
-/** Every answer's time since `since` (ISO), in no particular order. */
-export async function answerTimesSince(db: SupabaseClient, since: string): Promise<string[]> {
+/** Every answer's time since `since` (ISO), in no particular order; null when any source could not
+ *  be read in full. */
+export async function answerTimesSince(
+  db: SupabaseClient,
+  since: string
+): Promise<string[] | null> {
   const lists = await Promise.all([
     times<{ answered_at: string }>(
       (from, to) =>
@@ -79,6 +81,9 @@ export async function answerTimesSince(db: SupabaseClient, since: string): Promi
           .range(from, to),
       (r) => r.answered_at
     ),
-  ]);
-  return lists.flat();
+  ]).catch((e: unknown) => {
+    console.error("[admin] answers since", since, "not read in full:", (e as Error).message);
+    return null;
+  });
+  return lists && lists.flat();
 }

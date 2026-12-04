@@ -63,7 +63,6 @@ function group<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
   return m;
 }
 
-/** Everyone, newest first, with the plan each is on now. Filtered by words, role and plan. */
 /** Every answer the student has saved: quiz runs (Daily 10, sets, endless, reviews, trials, tests),
  *  skill practice, full-length exams, the daily challenge, and the retired lesson quizzes. This once
  *  read only the retired lesson quizzes, so it showed about none for every student (data audit,
@@ -108,6 +107,7 @@ export async function answeredBy(db: ReturnType<typeof adb>, clerkId: string): P
   return counts.reduce((a, b) => a + b, 0);
 }
 
+/** Everyone, newest first, with the plan each is on now. Filtered by words, role and plan. */
 export async function listPeople(opts: {
   q?: string;
   role?: RoleFilter;

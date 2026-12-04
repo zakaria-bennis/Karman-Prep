@@ -53,10 +53,13 @@ export interface StudentContext {
 /** Untyped: the generated types predate the catalog practice tables. */
 type Db = SupabaseClient;
 
-/** Days with practice: point awards (right answers) and saved practice answers. Every row, a page
- *  at a time: one read stops at 1,000 rows, and a busy student passes that in point awards (one a
- *  right answer) within months, so days dropped out of the streak (data audit, 2026-12-04). A read
- *  that fails counts as no rows, as before. */
+/** Days with practice: daily questions answered, and practice sessions and quiz runs started or
+ *  finished. Every row, a page at a time (one read stops at 1,000 rows). This once read every point
+ *  award, one a right answer, which a busy student passes 1,000 of within months, so it cost a read
+ *  per 1,000 on every page (data audit review, 2026-12-04). Point awards come only from the daily
+ *  question (its days are read here, at most two rows a day), skill practice (its sessions are read
+ *  here), quizzes outside the portal (their runs are read here) and the retired lesson quizzes. A
+ *  read that fails counts as no rows, as before: the streak is a nudge, not a record. */
 async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
   const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
   const all = <T>(
@@ -65,14 +68,15 @@ async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
       to: number
     ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
   ) => readAll<T>(page).catch(() => [] as T[]);
-  const [awards, sessions, runs] = await Promise.all([
-    all<{ created_at: string }>((from, to) =>
+  const [answers, sessions, runs] = await Promise.all([
+    all<{ answered_at: string }>((from, to) =>
       db
-        .from("student_point_awards")
-        .select("created_at")
+        .from("daily_challenge_answers")
+        .select("answered_at")
         .eq("student_id", clerkId)
-        .gte("created_at", since)
-        .order("award_key")
+        .gte("answered_at", since)
+        .order("day")
+        .order("subject")
         .range(from, to)
     ),
     all<{ started_at: string; completed_at: string | null }>((from, to) =>
@@ -97,7 +101,7 @@ async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
     ),
   ]);
   const days = new Set<string>();
-  for (const r of awards) days.add(dayKey(r.created_at));
+  for (const r of answers) days.add(dayKey(r.answered_at));
   for (const r of sessions) {
     days.add(dayKey(r.started_at));
     if (r.completed_at) days.add(dayKey(r.completed_at));

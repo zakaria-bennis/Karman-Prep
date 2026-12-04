@@ -17,6 +17,7 @@ vi.mock("@/lib/supabase/server", () => ({
     const q = {
       select: () => q,
       eq: () => q,
+      in: () => q,
       order: () => q,
       limit: () => q,
       // the misses are read a page at a time (read-all.ts): one short page holds them all

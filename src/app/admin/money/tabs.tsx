@@ -301,10 +301,9 @@ export async function Growth({ now }: { now: number }) {
         .order("id")
         .range(from, to)
     ).catch(() => []),
-    // every answer of the last 30 days, wherever it was saved (data audit, 2026-12-04)
-    answerTimesSince(adb(), new Date(now - 30 * DAY).toISOString()).then((times) =>
-      times.map((answered_at) => ({ answered_at }))
-    ),
+    // every answer of the last 30 days, wherever it was saved (data audit, 2026-12-04); null
+    // when a source could not be read in full
+    answerTimesSince(adb(), new Date(now - 30 * DAY).toISOString()),
     loadAnalytics(30, false, new Date(now)).catch(() => null),
   ]);
   const weeks = Array.from({ length: 12 }, (_, i) => {
@@ -323,20 +322,23 @@ export async function Growth({ now }: { now: number }) {
       }).length,
     };
   });
+  // each answer's day worked out once, then counted (it was worked out 30 times per answer)
+  const chicago = (t: number | string) =>
+    new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  const perDay = new Map<string, number>();
+  for (const t of answers ?? []) {
+    const key = chicago(t);
+    perDay.set(key, (perDay.get(key) ?? 0) + 1);
+  }
   const days = Array.from({ length: 30 }, (_, i) => {
     const t = now - (29 - i) * DAY;
-    const key = new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
     return {
       label: new Date(t).toLocaleDateString("en-US", {
         timeZone: "America/Chicago",
         month: "short",
         day: "numeric",
       }),
-      value: answers.filter(
-        (a) =>
-          new Date(a.answered_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }) ===
-          key
-      ).length,
+      value: perDay.get(chicago(t)) ?? 0,
     };
   });
   const active = analytics?.daily ?? [];
@@ -349,7 +351,7 @@ export async function Growth({ now }: { now: number }) {
             value={show(weeks.reduce((t, w) => t + w.value, 0))}
             note="Last 12 weeks"
           />
-          <Figure label="Answers" value={show(answers.length)} note="Last 30 days" />
+          <Figure label="Answers" value={show(answers?.length)} note="Last 30 days" />
           <Figure
             label="Active students"
             value={show(analytics?.totals.students ?? null)}
@@ -365,9 +367,12 @@ export async function Growth({ now }: { now: number }) {
       <Pane title="Sign-ups">
         <BarChart tall bars={weeks} label="New students each week" />
       </Pane>
-      <Pane title="Practice">
-        <BarChart tall bars={days} label="Questions answered each day" />
-      </Pane>
+      {/* not drawn when the answers could not all be read: a short chart would look real */}
+      {answers && (
+        <Pane title="Practice">
+          <BarChart tall bars={days} label="Questions answered each day" />
+        </Pane>
+      )}
       <Fold title="Active" wide>
         {active.length === 0 ? (
           <Empty title="No visits counted yet">

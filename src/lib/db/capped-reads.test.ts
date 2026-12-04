@@ -60,4 +60,26 @@ describe("reads past 1,000 rows", () => {
     const times = await answerTimesSince(memorySupabase(t.tables).client as never, since);
     expect(times).toHaveLength(1200 + 1100);
   });
+
+  it("the admin 30-day answers are unknown, not short, when a source cannot be read", async () => {
+    const chain = (table: string): unknown =>
+      new Proxy(
+        {},
+        {
+          get: (_, key) =>
+            key === "range"
+              ? () =>
+                  Promise.resolve(
+                    table === "exam_responses"
+                      ? { data: null, error: { message: "down" } }
+                      : { data: [{ answered_at: "2026-12-03T12:00:00Z" }], error: null }
+                  )
+              : () => chain(table),
+        }
+      );
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const times = await answerTimesSince({ from: chain } as never, "2026-11-04T00:00:00Z");
+    expect(times).toBeNull();
+    quiet.mockRestore();
+  });
 });

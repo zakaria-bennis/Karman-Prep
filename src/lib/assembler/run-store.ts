@@ -306,7 +306,8 @@ export async function answeredInRuns(studentId: string): Promise<Map<string, str
   const ids = runs.map((r) => r.id);
   const parts: string[][] = [];
   for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
-  // every chunk at once (they were read one after another; speed pass, 2026-12-03)
+  // every chunk at once (they were read one after another; speed pass, 2026-12-03). A chunk that
+  // cannot be read fails the whole list: a hole would offer questions as never seen (review).
   const read = await Promise.all(
     parts.map((part) =>
       readAll<{ question_id: string; answered_at: string }>((from, to) =>
@@ -316,9 +317,11 @@ export async function answeredInRuns(studentId: string): Promise<Map<string, str
           .in("run_id", part)
           .order("id", { ascending: true })
           .range(from, to)
-      ).catch(() => [] as { question_id: string; answered_at: string }[])
+      )
     )
-  );
+  ).catch(() => {
+    throw new Error("Saved answers could not be loaded");
+  });
   for (const data of read) {
     for (const row of data) {
       const prev = out.get(row.question_id);

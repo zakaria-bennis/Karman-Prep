@@ -15,8 +15,13 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       const rows = () => m.tables[table] ?? [];
+      let head = false;
       const q = {
-        select: () => q,
+        // a head count (readAllCounted) gives the total and no rows, as the database does
+        select: (_columns?: string, opts?: { head?: boolean }) => {
+          head = !!opts?.head;
+          return q;
+        },
         eq: () => q,
         in: () => q,
         neq: () => q,
@@ -33,7 +38,13 @@ vi.mock("@/lib/supabase/server", () => ({
             error: null,
           }),
         then: (done: (v: unknown) => unknown) =>
-          Promise.resolve(done({ data: rows().slice(0, CAP), error: null })),
+          Promise.resolve(
+            done(
+              head
+                ? { data: null, count: rows().length, error: null }
+                : { data: rows().slice(0, CAP), error: null }
+            )
+          ),
       };
       return q;
     },

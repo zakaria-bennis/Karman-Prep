@@ -15,7 +15,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { clampLevel } from "@/components/portal/skill-levels";
 import { creditOf } from "@/lib/subskills/map";
 import {
@@ -46,7 +46,8 @@ type ResponseRow = {
 export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> {
   // The generated types predate the catalog practice tables, so read them untyped.
   const db = createAdminClient() as unknown as SupabaseClient;
-  // every row, a page at a time: a read stops at 1,000 rows however many are asked for (read-all.ts)
+  // every row, a page at a time: a read stops at 1,000 rows however many are asked for (read-all.ts).
+  // A failed read throws (data audit, 2026-12-04): an empty list would read as "never practiced".
   const sessions = await readAll<SessionRow>((from, to) =>
     db
       .from("catalog_practice_sessions")
@@ -54,27 +55,31 @@ export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> 
       .eq("student_id", clerkId)
       .order("id", { ascending: true })
       .range(from, to)
-  ).catch(() => [] as SessionRow[]);
+  );
   if (!sessions.length) return [];
   const bySession = new Map(sessions.map((s) => [s.id, s.skill_id]));
   const ids = [...bySession.keys()];
-  const rows: ResponseRow[] = [];
-  for (let i = 0; i < ids.length; i += 200) {
-    const part = ids.slice(i, i + 200);
-    const got = await readAll<ResponseRow>((from, to) =>
-      db
-        .from("catalog_practice_responses")
-        // a variant counts where its real question is filed: its origin comes on this read
-        .select(
-          `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += 200) parts.push(ids.slice(i, i + 200));
+  // the chunks side by side, not one after another
+  const rows = (
+    await Promise.all(
+      parts.map((part) =>
+        readAll<ResponseRow>((from, to) =>
+          db
+            .from("catalog_practice_responses")
+            // a variant counts where its real question is filed: its origin comes on this read
+            .select(
+              `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+            )
+            .in("session_id", part)
+            .order("session_id", { ascending: true })
+            .order("question_id", { ascending: true })
+            .range(from, to)
         )
-        .in("session_id", part)
-        .order("session_id", { ascending: true })
-        .order("question_id", { ascending: true })
-        .range(from, to)
-    ).catch(() => [] as ResponseRow[]);
-    rows.push(...got);
-  }
+      )
+    )
+  ).flat();
   return rows
     .map((r) => ({
       ...creditOf(r.question_id ?? "", sourceOfAnswer(r), bySession.get(r.session_id) ?? ""),
@@ -105,25 +110,29 @@ type RunAnswerRow = {
  */
 export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
   const db = createAdminClient() as unknown as SupabaseClient;
-  // every answer, a page at a time: one read stops at 1,000 rows, and ordered oldest first that
-  // kept a busy student's OLDEST thousand and dropped every newer answer (data audit, 2026-12-04)
-  let data: RunAnswerRow[];
-  try {
-    data = await readAll<RunAnswerRow>((from, to) =>
+  // every answer: one read stops at 1,000 rows, and ordered oldest first that kept a busy student's
+  // OLDEST thousand and dropped every newer answer (data audit, 2026-12-04). Counted first, then the
+  // pages side by side; a failed read throws, never an empty list that reads as "never practiced".
+  const kinds = ["daily-ten", "practice-set", "domain-quiz"];
+  const data = await readAllCounted<RunAnswerRow>(
+    () =>
+      db
+        .from("quiz_run_responses")
+        .select("id, quiz_runs!inner(student_id, kind)", { count: "exact", head: true })
+        .eq("quiz_runs.student_id", clerkId)
+        .in("quiz_runs.kind", kinds),
+    (from, to) =>
       db
         .from("quiz_run_responses")
         .select(
           `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(student_id, kind), ${QUESTION_ORIGIN}`
         )
         .eq("quiz_runs.student_id", clerkId)
-        .in("quiz_runs.kind", ["daily-ten", "practice-set", "domain-quiz"])
+        .in("quiz_runs.kind", kinds)
         .order("answered_at", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to)
-    );
-  } catch {
-    return [];
-  }
+  );
   return data.map((r) => ({
     ...creditOf(r.question_id ?? "", sourceOfAnswer(r), r.skill_id),
     sessionId: r.run_id,

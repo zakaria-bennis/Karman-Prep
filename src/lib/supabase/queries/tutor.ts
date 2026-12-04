@@ -4,7 +4,6 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAll } from "@/lib/db/read-all";
 import type { CohortStatus, CohortTier } from "@/lib/supabase/queries/cohorts";
 
 // ── Student roster ────────────────────────────────────────────
@@ -125,25 +124,29 @@ async function lastActiveByClerkId(clerkIds: string[]): Promise<Map<string, stri
   const out = new Map<string, string>();
   if (!clerkIds.length) return out;
   const supabase = createAdminClient() as unknown as SupabaseClient;
-  // every finished run and sitting, a page at a time: one read stops at 1,000 rows, so one busy
-  // student's newest runs could crowd the rest of the roster out (data audit, 2026-12-04)
-  const [runs, exams] = await Promise.all(
-    ["quiz_runs", "exam_sittings"].map((table) =>
-      readAll<{ student_id: string; completed_at: string }>((from, to) =>
-        supabase
-          .from(table)
-          .select("student_id, completed_at")
-          .in("student_id", clerkIds)
-          .not("completed_at", "is", null)
-          .order("id")
-          .range(from, to)
-      ).catch(() => [])
-    )
+  // the newest finished run and sitting of each student, one short read apiece, side by side: a
+  // single read of the roster stops at 1,000 rows, so one busy student's runs could crowd the rest
+  // out (data audit, 2026-12-04). A read that fails leaves that student's time unknown (blank).
+  const newest = (table: string, id: string) =>
+    Promise.resolve(
+      supabase
+        .from(table)
+        .select("completed_at")
+        .eq("student_id", id)
+        .not("completed_at", "is", null)
+        .order("completed_at", { ascending: false })
+        .limit(1)
+    ).then(
+      ({ data }) => (data?.[0] as { completed_at: string } | undefined)?.completed_at ?? "",
+      () => ""
+    );
+  await Promise.all(
+    clerkIds.map(async (id) => {
+      const [run, exam] = await Promise.all([newest("quiz_runs", id), newest("exam_sittings", id)]);
+      const last = run > exam ? run : exam;
+      if (last) out.set(id, last);
+    })
   );
-  for (const r of [...runs, ...exams]) {
-    const seen = out.get(r.student_id);
-    if (!seen || r.completed_at > seen) out.set(r.student_id, r.completed_at);
-  }
   return out;
 }
 

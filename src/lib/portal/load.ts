@@ -50,6 +50,9 @@ const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) 
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
   NAMES.filter((name) => bridgedLevel(name, levels) === 3).length;
 
+/** The runs whose saved result holds a predicted score. */
+const SCORED_KINDS = ["full-test", "diagnostic"];
+
 type RunRow = {
   kind: string;
   completed_at: string;
@@ -106,16 +109,32 @@ export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
     daily: quiet(dailyTenDays(clerkId)),
     // every row, a page at a time: one read stops at 1,000 rows however many are asked for, and
     // these were cut off unordered, so a busy student's latest exam could drop out of the
-    // predicted score (data audit, 2026-12-04)
-    runs: everyRow<RunRow>((from, to) =>
-      db
-        .from("quiz_runs")
-        .select("kind, completed_at, result")
-        .eq("student_id", clerkId)
-        .not("completed_at", "is", null)
-        .order("id", { ascending: true })
-        .range(from, to)
-    ),
+    // predicted score (data audit, 2026-12-04). Only full tests and diagnostics carry a score
+    // worth reading, so the large `result` is read for those alone (data audit review).
+    runs: Promise.all([
+      everyRow<RunRow>((from, to) =>
+        db
+          .from("quiz_runs")
+          .select("kind, completed_at")
+          .eq("student_id", clerkId)
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+      everyRow<RunRow>((from, to) =>
+        db
+          .from("quiz_runs")
+          .select("kind, completed_at, result")
+          .eq("student_id", clerkId)
+          .in("kind", SCORED_KINDS)
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+    ]).then(([all, scored]) => [
+      ...all.filter((r) => !SCORED_KINDS.includes(r.kind)).map((r) => ({ ...r, result: null })),
+      ...scored,
+    ]),
     challenges: everyRow<{ day: string }>((from, to) =>
       db
         .from("daily_challenge_answers")
