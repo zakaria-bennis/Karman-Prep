@@ -8,6 +8,9 @@ const t = vi.hoisted(() => ({
   who: "synthetic_a" as string | null,
   tables: {} as Record<string, Record<string, unknown>[]>,
   failWrite: false,
+  // the database down: the write fails and every read after it fails too
+  down: false,
+  readsDown: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
@@ -30,8 +33,23 @@ vi.mock("@/lib/daily-ten/challenge", async (real) => {
   const mod = await real<typeof import("@/lib/daily-ten/challenge")>();
   return {
     ...mod,
-    recordChallengeAnswer: (input: Parameters<typeof mod.recordChallengeAnswer>[0]) =>
-      t.failWrite ? Promise.resolve(false) : mod.recordChallengeAnswer(input),
+    recordChallengeAnswer: (input: Parameters<typeof mod.recordChallengeAnswer>[0]) => {
+      if (t.down) t.readsDown = true;
+      return t.failWrite || t.down ? Promise.resolve(false) : mod.recordChallengeAnswer(input);
+    },
+    // as the real read answers when the database cannot be read: nothing
+    challengeAnswersOf: (clerkId: string, day: string) =>
+      t.readsDown ? Promise.resolve([]) : mod.challengeAnswersOf(clerkId, day),
+  };
+});
+
+// the subjects-left read answers [] on a failed read, which once read as "the day is finished"
+vi.mock("@/lib/assembler/plan-gate", async (real) => {
+  const mod = await real<typeof import("@/lib/assembler/plan-gate")>();
+  return {
+    ...mod,
+    challengeSubjectsLeft: (clerkId: string, day: string) =>
+      t.readsDown ? Promise.resolve([]) : mod.challengeSubjectsLeft(clerkId, day),
   };
 });
 
@@ -47,6 +65,8 @@ beforeEach(() => {
   t.tables = memorySupabase({}).tables;
   t.who = "synthetic_a";
   t.failWrite = false;
+  t.down = false;
+  t.readsDown = false;
 });
 
 describe("a challenge answer the database did not keep", () => {
@@ -69,5 +89,15 @@ describe("a challenge answer the database did not keep", () => {
     const second = await answer("reading", "A");
     expect(second.ok).toBe(false);
     expect(kept()).toHaveLength(1);
+  });
+
+  it("the database down (the write and the read after it both fail): an error, no key, no coins", async () => {
+    // the other subject is already answered, so this answer would finish the day
+    await answer("reading", "A");
+    t.down = true;
+    const r = await answer("math", "A");
+    expect(r.ok).toBe(false);
+    expect(JSON.stringify(r)).not.toContain("correct_answer");
+    expect(t.tables.student_coin_awards ?? []).toEqual([]);
   });
 });

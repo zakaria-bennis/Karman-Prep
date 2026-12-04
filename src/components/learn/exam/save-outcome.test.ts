@@ -16,4 +16,12 @@ describe("an exam autosave's answer (data audit, 2026-12-04)", () => {
   it("a kept save is done", () => {
     expect(saveOutcome({ ok: true, value: { saved: 12 } })).toBe("saved");
   });
+  it("an expired sign-in is not saved: sent again; refused input is not sent again", () => {
+    expect(
+      saveOutcome({ ok: false, error: "Sign in with a student account.", kind: "state" })
+    ).toBe("retry");
+    expect(saveOutcome({ ok: false, error: "That did not go through.", kind: "invalid" })).toBe(
+      "invalid"
+    );
+  });
 });

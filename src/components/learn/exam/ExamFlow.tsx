@@ -39,6 +39,8 @@ export function ExamFlow({
 }) {
   const [view, setView] = useState<SittingView | null>(initial);
   const [busy, setBusy] = useState(false);
+  // a save the checks refuse is logged once, not on every tick
+  const toldRefused = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // The last module is submitted: its screen is pulled into a point that bursts open into the
   // result, with its own sound (founder, 2026-11-28: the "jump to hyperspace" the Daily 10 ends
@@ -98,6 +100,10 @@ export function ExamFlow({
             if (outcome === "late") refresh();
             // thrown, so the module keeps its answers to save again on the next tick
             if (outcome === "retry") throw new Error("Exam answers not saved");
+            if (outcome === "invalid" && !toldRefused.current) {
+              toldRefused.current = true;
+              console.error("[exam] autosave refused by the checks; not sent again:", res);
+            }
           }}
           onSubmit={async (answers) => {
             const res = await actionExamSubmit({

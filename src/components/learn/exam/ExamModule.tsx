@@ -15,6 +15,7 @@ import {
   saveWorkspaces,
 } from "@/lib/quiz/workspace";
 import type { ModuleView } from "@/lib/exams/service";
+import { EXIT_NOTICE } from "./exit-notice";
 import s from "./exam.module.css";
 
 type Entry = { answer: string | null; seconds: number; changes: number; flagged: boolean };
@@ -60,6 +61,10 @@ export function ExamModule({
   const [submitting, setSubmitting] = useState(false);
   const entries = useRef<Record<string, Entry>>({});
   const dirty = useRef(false);
+  // the save on its way, if any: one at a time, so a slow save never lands after a newer one
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const leaving = useRef(false);
+  const [unsaved, setUnsaved] = useState(false);
 
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
   const startedAtMs = useMemo(() => {
@@ -90,22 +95,69 @@ export function ExamModule({
       changed = true;
     }
     if (changed) saveWorkspaces(attemptKey, stored);
+    // an answer this tab kept that the server does not hold (a save that failed before a reload or
+    // an Exit): back into the answers, to be saved, never sent empty at submit (data audit review)
+    for (const q of module.questions) {
+      const kept = stored[q.id];
+      if (kept?.answer == null || seeded[q.id].answer !== null) continue;
+      seeded[q.id] = { ...seeded[q.id], answer: kept.answer, flagged: kept.markedForReview };
+      dirty.current = true;
+    }
   }, [attemptKey, module.questions, module.saved]);
 
   const list = () =>
     Object.entries(entries.current).map(([questionId, e]) => ({ questionId, ...e }));
 
-  // Save as the student works; a failed save simply waits for the next one.
+  const leave = () => router.push("/learn/tests");
+
+  /** One save of every answer; false when it failed, and the answers wait for the next one. */
+  function save(): Promise<boolean> {
+    if (inFlight.current) return inFlight.current;
+    dirty.current = false;
+    const run = onSave(list())
+      .then(
+        () => true,
+        () => {
+          dirty.current = true;
+          return false;
+        }
+      )
+      .finally(() => {
+        inFlight.current = null;
+      });
+    inFlight.current = run;
+    return run;
+  }
+
+  // Save as the student works; a failed save waits for the next tick, and a tick is skipped while
+  // a save is still on its way. After a failed Exit, a save that goes through leaves.
   useEffect(() => {
     const timer = setInterval(() => {
-      if (!dirty.current || submitting) return;
-      dirty.current = false;
-      void onSave(list()).catch(() => {
-        dirty.current = true;
+      if (!dirty.current || submitting || inFlight.current) return;
+      void save().then((ok) => {
+        if (ok && leaving.current) leave();
       });
     }, SAVE_EVERY_MS);
     return () => clearInterval(timer);
+    // save and leave read refs only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onSave, submitting]);
+
+  /** Exit: the last save, and one retry, before leaving (data audit review, 2026-12-04). */
+  async function exit() {
+    if (inFlight.current) await inFlight.current;
+    const ok = !dirty.current || (await save()) || (await save());
+    if (!ok) {
+      console.error("[exam] answers not saved on Exit");
+      // the notice is new words, off until approved (exit-notice.ts); off, Exit leaves as before
+      if (EXIT_NOTICE.on) {
+        leaving.current = true;
+        setUnsaved(true);
+        return;
+      }
+    }
+    leave();
+  }
 
   async function finish() {
     if (submitting) return;
@@ -149,12 +201,16 @@ export function ExamModule({
           }
         }}
         onFinish={() => void finish()}
-        onExit={() => {
-          // a last save on the way out; one that fails is not retried (the page is leaving)
-          if (dirty.current) void onSave(list()).catch(() => undefined);
-          router.push("/learn/tests");
-        }}
+        onExit={() => void exit()}
       />
+      {unsaved && (
+        <div className={s.veil} role="alert">
+          <p>{EXIT_NOTICE.text}</p>
+          <button type="button" onClick={leave}>
+            {EXIT_NOTICE.leave}
+          </button>
+        </div>
+      )}
       {submitting && (
         <div className={s.veil} role="status">
           Saving your answers…
