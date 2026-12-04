@@ -12,9 +12,13 @@ export const metadata: Metadata = { title: "Your portal" };
 export const dynamic = "force-dynamic";
 
 export default async function StudentPortalPage() {
-  // the portal's own reads start as soon as the student is known, beside the account and plan reads
+  // the portal's own reads start as soon as the student is known, beside the account and plan reads;
+  // those that need the account and plan, the moment both are in
   let early: PortalReads | undefined;
-  const ctx = await loadStudentContext((clerkId) => (early = startPortalReads(clerkId)));
+  const ctx = await loadStudentContext(
+    (clerkId) => (early = startPortalReads(clerkId)),
+    (account) => early?.onAccount(account)
+  );
   const data = await loadPortalData(ctx, early);
   return <Portal data={data} />;
 }
