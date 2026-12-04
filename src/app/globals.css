@@ -126,6 +126,19 @@ html.dark {
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* no gray box over a tapped link or button on a phone; each one shows its own press instead */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* a tap acts at once: Safari does not wait to see whether it is a double tap (pinch-zoom stays) */
+  :where(a[href], button, [role="button"], [role="tab"], summary, label, select) {
+    touch-action: manipulation;
+  }
+  /* the press on a touch screen: a quick dim while the finger is down. In this base layer, so any
+     control's own pressed or opacity style wins (founder, 2026-12-04: taps felt unresponsive) */
+  @media (hover: none) {
+    :where(a[href], button:not(:disabled), [role="button"], summary):active {
+      opacity: 0.72;
+    }
   }
   body {
     color: var(--foreground);
@@ -451,15 +464,33 @@ html[data-theme="observatory"] {
 
 /* October study-studio motion: one entry, then respond to a deliberate action. */
 @keyframes studio-arrive {
-  from { opacity: 0; transform: translateY(12px) rotate(-1deg); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes navigation-arrive {
-  from { transform: translateX(-24px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .study-preview { animation: studio-arrive 550ms var(--ease-standard) both; }
-  .portal-shell dialog[open] { animation: navigation-arrive 220ms var(--ease-standard) both; }
+  .study-preview {
+    animation: studio-arrive 550ms var(--ease-standard) both;
+  }
+  .portal-shell dialog[open] {
+    animation: navigation-arrive 220ms var(--ease-standard) both;
+  }
 }
-html:has(.portal-shell dialog[open]) { overflow: hidden; }
+html:has(.portal-shell dialog[open]) {
+  overflow: hidden;
+}

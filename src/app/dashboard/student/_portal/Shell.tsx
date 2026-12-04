@@ -14,6 +14,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -276,12 +277,20 @@ function Shell() {
   useEffect(preloadTabs, []);
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
-    setPage(item);
-    setViaProgress(false);
-    setSkill(null);
-    setSection(null);
-    setDomain(null);
-    setStat(null);
+    // a transition: the tab on screen stays until the next one's code has loaded. Without it the
+    // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
+    // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
+    // The lens goes to the pressed item at once, so the bar answers the tap while the page loads.
+    const slot = seen.includes(item) ? items.indexOf(item) : -1;
+    if (slot >= 0) send(slot);
+    startTransition(() => {
+      setPage(item);
+      setViaProgress(false);
+      setSkill(null);
+      setSection(null);
+      setDomain(null);
+      setStat(null);
+    });
   };
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
      to the item its speed was carrying it to */
@@ -504,8 +513,10 @@ function Shell() {
               className={`${styles.back} ${styles.forth}`}
               onClick={() => {
                 dir.current = 1;
-                setPage("mistakes");
-                setViaProgress(true);
+                startTransition(() => {
+                  setPage("mistakes");
+                  setViaProgress(true);
+                });
                 window.scrollTo({ top: 0 });
               }}
             >
@@ -571,62 +582,65 @@ function Shell() {
             </motion.div>
           </AnimatePresence>
         )}
-        {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-        {page === "progress" && mounted && (
-          <AnimatePresence mode="wait" initial={false} custom={dir.current}>
-            <motion.div
-              key={stat ?? "progress"}
-              custom={dir.current}
-              variants={SLIDE_OVER}
-              initial={still ? false : "from"}
-              animate="here"
-              exit={still ? undefined : "gone"}
-            >
-              <Progress
-                rail={rail}
-                student={student}
-                stat={stat}
-                onStat={(next) => {
-                  dir.current = 1;
-                  setStat(next);
-                  window.scrollTo({ top: 0 });
-                }}
-                extraTime={extraTime}
-                free={real ? real.planId === "free" : free && plan === "practice"}
-                onSkill={openSkill}
-              />
-            </motion.div>
-          </AnimatePresence>
-        )}
-        {page === "chat" && plan !== "practice" && mounted && (
-          <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
-        )}
-        {page === "homework" && !welcome && !entering && mounted && (
-          <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
-        )}
-        {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
-        {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
-        {page === "account" && (
-          <Settings
-            rail={rail}
-            folder={q.get("folder")}
-            plan={plan}
-            dark={dark}
-            onDark={chooseDark}
-            onGo={go}
-            onTrail={setTrail}
-          />
-        )}
-        {page === "mistakes" && mounted && (
-          <MistakeLog
-            key={student}
-            rail={rail}
-            student={realOrStandIn}
-            flags={plan !== "practice"}
-            onSkill={openSkill}
-            onTrail={setTrail}
-          />
-        )}
+        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal */}
+        <Suspense fallback={null}>
+          {/* Progress: choosing a number slides its own page in, the same way a skill does */}
+          {page === "progress" && mounted && (
+            <AnimatePresence mode="wait" initial={false} custom={dir.current}>
+              <motion.div
+                key={stat ?? "progress"}
+                custom={dir.current}
+                variants={SLIDE_OVER}
+                initial={still ? false : "from"}
+                animate="here"
+                exit={still ? undefined : "gone"}
+              >
+                <Progress
+                  rail={rail}
+                  student={student}
+                  stat={stat}
+                  onStat={(next) => {
+                    dir.current = 1;
+                    setStat(next);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  extraTime={extraTime}
+                  free={real ? real.planId === "free" : free && plan === "practice"}
+                  onSkill={openSkill}
+                />
+              </motion.div>
+            </AnimatePresence>
+          )}
+          {page === "chat" && plan !== "practice" && mounted && (
+            <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
+          )}
+          {page === "homework" && !welcome && !entering && mounted && (
+            <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
+          )}
+          {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
+          {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
+          {page === "account" && (
+            <Settings
+              rail={rail}
+              folder={q.get("folder")}
+              plan={plan}
+              dark={dark}
+              onDark={chooseDark}
+              onGo={go}
+              onTrail={setTrail}
+            />
+          )}
+          {page === "mistakes" && mounted && (
+            <MistakeLog
+              key={student}
+              rail={rail}
+              student={realOrStandIn}
+              flags={plan !== "practice"}
+              onSkill={openSkill}
+              onTrail={setTrail}
+            />
+          )}
+        </Suspense>
       </main>
 
       <ShellOverlays
