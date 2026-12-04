@@ -17,16 +17,27 @@
 // wrangler.toml [triggers].crons) to a route + method + Bearer
 // CRON_SECRET, invoking the existing fetch handler in-process.
 //
+// It also answers 404 for the shared cache's path (/__kp-cache, src/lib/cache/shared.ts) before
+// anything else in the Worker runs: the copies kept there may hold an answer key, and no visitor
+// may ever be served one, whatever later serves from the cache.
+//
 // Idempotent — if the patch is already applied, it's a no-op.
+//
+// It also fails the build if any source map (*.map) is left under
+// .open-next/assets: those files are served publicly, and Sentry
+// deletes the browser maps after upload (next.config.mjs).
 // ============================================================
 
-import { readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { latin1Worker } from "./latin1-worker.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // scripts/build/ → repo root is two parents up.
 const WORKER_PATH = path.resolve(__dirname, "..", "..", ".open-next", "worker.js");
+const OPEN_NEXT_DIR = path.resolve(__dirname, "..", "..", ".open-next");
+const ASSETS_DIR = path.join(OPEN_NEXT_DIR, "assets");
 
 const PATCH_MARKER = "// __KARMANPREP_CRON_PATCH__";
 
@@ -73,7 +84,65 @@ const __karmanScheduledHandler = async (event, env, ctx) => {
 };
 `;
 
+/** Fail the build if a source map would be served publicly. */
+async function assertNoPublicSourceMaps() {
+    let entries;
+    try {
+        entries = await readdir(ASSETS_DIR, { recursive: true });
+    } catch (err) {
+        console.error("[patch-cf-worker] cannot read " + ASSETS_DIR + ": " + err.message);
+        process.exit(1);
+    }
+    const maps = entries.filter((name) => name.endsWith(".map"));
+    if (maps.length > 0) {
+        console.error("[patch-cf-worker] " + maps.length + " source map(s) left in " + ASSETS_DIR + ", e.g. " + maps.slice(0, 5).join(", "));
+        console.error("[patch-cf-worker] source maps must not be served; check sourcemaps in next.config.mjs.");
+        process.exit(1);
+    }
+}
+
+/** The front door: the shared cache's path never reaches the app. Kept in step with
+ *  SHARED_CACHE_PATH in src/lib/cache/shared.ts (a test checks both). */
+export const CACHE_PATH = "/__kp-cache";
+const FRONT_DOOR = `
+const __karmanFetch = (request, env, ctx) => {
+    const p = new URL(request.url).pathname;
+    if (p === "${CACHE_PATH}" || p.startsWith("${CACHE_PATH}/")) return new Response(null, { status: 404 });
+    return __karmanDefaultExport.fetch(request, env, ctx);
+};
+`;
+
+/** worker.js with the front door and the cron handler added; null when its shape is unexpected. */
+export function patchWorkerSource(src) {
+    if (src.includes(PATCH_MARKER)) return src;
+    // The file ends with:
+    //     export default {
+    //         async fetch(request, env, ctx) { ... },
+    //     };
+    //
+    // We need to:
+    //   1. Capture the default-export object so we can reference it
+    //      from the scheduled handler (so `this` style isn't required).
+    //   2. Re-export it WITH a scheduled handler attached, and its fetch behind the front door.
+    //
+    // Strategy: replace `export default {` with `const __karmanDefaultExport = {`
+    // and append a new `export default { fetch, scheduled }`.
+    const exportPattern = /export default \{/;
+    if (!exportPattern.test(src)) return null;
+    let patched = src.replace(exportPattern, "const __karmanDefaultExport = {");
+    patched += SCHEDULED_HANDLER;
+    patched += FRONT_DOOR;
+    patched += "\nexport default { fetch: __karmanFetch, scheduled: __karmanScheduledHandler };\n";
+    return patched;
+}
+
 async function main() {
+    await assertNoPublicSourceMaps();
+
+    // One byte per character for the whole Worker script (see latin1-worker.mjs).
+    const rewritten = await latin1Worker(OPEN_NEXT_DIR);
+    console.log("[patch-cf-worker] wrote " + rewritten + " server file(s) without characters above U+00FF");
+
     let src;
     try {
         src = await readFile(WORKER_PATH, "utf-8");
@@ -88,35 +157,20 @@ async function main() {
         return;
     }
 
-    // The file ends with:
-    //     export default {
-    //         async fetch(request, env, ctx) { ... },
-    //     };
-    //
-    // We need to:
-    //   1. Capture the default-export object so we can reference it
-    //      from the scheduled handler (so `this` style isn't required).
-    //   2. Re-export it WITH a scheduled handler attached.
-    //
-    // Strategy: replace `export default {` with `const __karmanDefaultExport = {`
-    // and append a new `export default { ...__karmanDefaultExport, scheduled }`.
-    const exportPattern = /export default \{/;
-    if (!exportPattern.test(src)) {
+    const patched = patchWorkerSource(src);
+    if (patched === null) {
         console.error("[patch-cf-worker] unexpected worker.js shape — no `export default {` found.");
         process.exit(1);
     }
-
-    let patched = src.replace(exportPattern, "const __karmanDefaultExport = {");
-
-    // Append: scheduled handler + final default export.
-    patched += SCHEDULED_HANDLER;
-    patched += "\nexport default { fetch: __karmanDefaultExport.fetch, scheduled: __karmanScheduledHandler };\n";
 
     await writeFile(WORKER_PATH, patched, "utf-8");
     console.log("[patch-cf-worker] injected scheduled handler into " + WORKER_PATH);
 }
 
-main().catch((err) => {
-    console.error(err);
-    process.exit(1);
-});
+// run as a build step, not when a test imports it
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    main().catch((err) => {
+        console.error(err);
+        process.exit(1);
+    });
+}

@@ -37,7 +37,9 @@
 }
 
 /* the ring takes the color it has filled to; room is kept above for a hat */
-.ring {
+.ring,
+.ring > svg {
+  /* the glow reaches past the ring's own box; nothing may cut it */
   overflow: visible;
 }
 
@@ -221,6 +223,7 @@
   }
 
   .levelRow,
+  .moves,
   .coinRow {
     grid-column: 1 / -1;
   }
@@ -345,8 +348,9 @@
   opacity: 0.8;
 }
 
-/* the Daily 10's skills that moved */
+/* the Daily 10's skills that moved, in the left pane above the coins */
 .moves {
+  justify-self: stretch;
   display: grid;
   gap: 6px;
   margin: 0;

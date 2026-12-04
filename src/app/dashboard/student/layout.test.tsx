@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({
   user: vi.fn(),
   plan: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: mock.auth }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ resolveEffectiveClerkId: mock.effective }));
 vi.mock("@/lib/supabase/server", () => ({

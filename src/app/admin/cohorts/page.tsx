@@ -3,7 +3,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { listClasses, satDatesAhead, seatsToPlace, tutorsList } from "@/lib/admin/portal/classes";
+import { listClasses, satDatesAhead, tutorsList } from "@/lib/admin/portal/classes";
+import { seatsToPlace } from "@/lib/admin/portal/to-place";
 import {
   Chip,
   Empty,
@@ -34,11 +35,11 @@ export default async function ClassesPage() {
     tutorsList(),
     satDatesAhead(now),
   ]);
-  const live = classes.filter((c) => !c.archived && c.status !== "completed");
+  const live = classes.filter((c) => !c.ended);
   const seats = live.reduce((t, c) => t + c.seats, 0);
   const filled = live.reduce((t, c) => t + c.filled, 0);
   const open = live.filter((c) => c.filled < c.seats);
-  const past = classes.filter((c) => c.archived || c.status === "completed");
+  const past = classes.filter((c) => c.ended);
 
   return (
     <div className={ui.stack}>
@@ -48,16 +49,16 @@ export default async function ClassesPage() {
           <Figure label="Open seats" value={show(seats - filled)} />
           <Figure
             label="To place"
-            value={show(toPlace.length)}
+            value={show(toPlace?.length)}
             note="Paid, no class yet"
-            tone={toPlace.length ? "warn" : undefined}
+            tone={toPlace?.length ? "warn" : undefined}
           />
           <Figure label="Classes" value={show(live.length)} note={`${past.length} finished`} />
         </Figures>
         <Meter value={seats ? filled / seats : 0} label={`${outOf(filled, seats)} seats filled`} />
       </Pane>
 
-      {toPlace.length > 0 && (
+      {toPlace && toPlace.length > 0 && (
         <Pane title="To place" action={<Chip tone="warn">Needs you</Chip>}>
           <Rows label="Paid seats waiting for a class">
             {toPlace.map((s) => {

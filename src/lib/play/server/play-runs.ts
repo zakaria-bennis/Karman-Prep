@@ -8,8 +8,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank } from "@/lib/assembler/bank";
+import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
-import { practiceSetPool } from "@/lib/assembler/set-pool";
+import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
 import {
   answeredInRuns,
   findOpenRun,
@@ -26,7 +27,7 @@ import type {
   RunResult,
   RunView,
 } from "@/lib/assembler/run-types";
-import { buildView } from "@/lib/assembler/run-view";
+import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
@@ -37,16 +38,17 @@ import type { Level72, PlayForm, PlayResult, PlayScope } from "../types";
 import { bankCoins, coinBalance, currentMultiplier, savedDays } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
+import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { saveReviewOutcomes } from "./reviews";
 import { makeMath } from "./generated";
+import { sourceInRun } from "@/lib/assembler/variant-source";
+import { missedQuestions } from "./missed";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
 
 /** A skill set is 8 questions (founder, 2026-11-18). */
 export const SET_SIZE = 8;
 /** Endless: misses that end a run (founder, 2026-11-21: three hearts). */
 export const HEARTS = 3;
-/** Endless: the most questions one run draws from, never repeating one. */
-const ENDLESS_POOL = 120;
 /** Review: the most mistakes in one review. */
 const REVIEW_SIZE = 10;
 
@@ -59,6 +61,17 @@ const subjectOf = (section: Section72): "math" | "reading" =>
 async function view(run: RunRecord): Promise<RunView> {
   return buildView(run, await loadResponses(run.id));
 }
+
+/** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
+const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+
+/** What `serveNext` is given (runs.ts): the run, its answers, and the student's earlier answers
+ *  when the caller has read them. */
+type ServeNext = (
+  run: RunRecord,
+  responses: RunResponse[],
+  history?: Map<string, string> | Promise<Map<string, string>>
+) => Promise<RunView>;
 
 /** Skills a scope draws from. */
 export function skillsOf(scope: PlayScope) {
@@ -85,19 +98,26 @@ export function scopeName(scope: PlayScope): string {
 export async function startSkillSet(
   clerkId: string,
   skillId: string,
-  serveNext: (run: RunRecord, responses: RunResponse[]) => Promise<RunView>
+  serveNext: ServeNext
 ): Promise<RunView> {
   const skill = skill72(skillId);
   if (!skill) throw new Error("Practice session is unavailable");
   const scope = `set72:${skill.id}`;
-  const open = await findOpenRun(clerkId, "practice-set", scope);
+  // the open run, the plan, the levels and the student's answers are read at the same time
+  // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
+  const openRead = findOpenRun(clerkId, "practice-set", scope);
+  const accessRead = early(assertQuestionsLeft(clerkId));
+  const levelsRead = early(loadLevels72(clerkId));
+  const heard = early(answeredInRuns(clerkId));
+  const open = await openRead;
   if (open) return view(open);
-  const access = await assertQuestionsLeft(clerkId);
+  const access = await accessRead;
+  // a set of eight steps through difficulties: the set's pool (practiceSetPool) and a few more
+  const asked = { answered: heard, student: clerkId, wanted: SET_POOL_LIMIT + 6 };
   const [{ levels }, history, pool] = await Promise.all([
-    loadLevels72(clerkId),
-    answeredInRuns(clerkId),
-    // a set of eight steps through difficulties: a few dozen to choose from is plenty
-    pool72([skill.id], access.maxDifficulty, access.practiceSet, 80),
+    levelsRead,
+    heard,
+    pool72([skill.id], access.maxDifficulty, access.practiceSet, 80, asked),
   ]);
   const level = levels.get(skill.id) ?? 0;
   const startDifficulty = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
@@ -151,8 +171,9 @@ export async function startSkillSet(
     form,
     snapshots: frozen.map((id) => pool.snapshots.get(id)!),
     sequence: [],
+    items: pool.items,
   });
-  return serveNext(run, []);
+  return serveNext(run, [], history);
 }
 
 /**
@@ -162,24 +183,29 @@ export async function startSkillSet(
 export async function startEndless(
   clerkId: string,
   scope: PlayScope,
-  serveNext: (run: RunRecord, responses: RunResponse[]) => Promise<RunView>
+  serveNext: ServeNext
 ): Promise<RunView> {
   const skills = skillsOf(scope);
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = `endless:${scopeKey(scope)}`;
-  const open = await findOpenRun(clerkId, "practice-set", key);
+  // as a skill set: everything the start needs at once, the open run first
+  const openRead = findOpenRun(clerkId, "practice-set", key);
+  const accessRead = early(assertQuestionsLeft(clerkId));
+  const levelsRead = early(loadLevels72(clerkId));
+  const heard = early(answeredInRuns(clerkId));
+  // a run takes about ENDLESS_POOL questions spread over its skills (`share` each, below): the one
+  // read (pool72) returns only questions that pass, never-answered first, so it asks for the share
+  // and two more; the old reads, when it cannot be used, sample a few times that
+  const ids = skills.map((s) => s.id);
+  const perSkill = Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3);
+  const asked = { answered: heard, student: clerkId, wanted: endlessShare(skills.length) + 2 };
+  const open = await openRead;
   if (open) return view(open);
-  const access = await assertQuestionsLeft(clerkId);
+  const access = await accessRead;
   const [{ levels }, history, pool] = await Promise.all([
-    loadLevels72(clerkId),
-    answeredInRuns(clerkId),
-    // a run takes about ENDLESS_POOL questions spread over its skills: read a few times that
-    pool72(
-      skills.map((s) => s.id),
-      access.maxDifficulty,
-      access.practiceSet,
-      Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3)
-    ),
+    levelsRead,
+    heard,
+    pool72(ids, access.maxDifficulty, access.practiceSet, perSkill, asked),
   ]);
   const average = skills.reduce((n, s) => n + (levels.get(s.id) ?? 0), 0) / skills.length;
   const startDifficulty = targetDifficulty(OLD_LEVEL[Math.floor(average)], access.maxDifficulty);
@@ -203,7 +229,7 @@ export async function startEndless(
   const bySkill = new Map<string, typeof pool.items>();
   for (const item of pool.items)
     bySkill.set(item.skill72, [...(bySkill.get(item.skill72) ?? []), item]);
-  const share = Math.max(8, Math.ceil(ENDLESS_POOL / Math.max(1, bySkill.size)));
+  const share = endlessShare(bySkill.size);
   const frozen = [...bySkill.values()]
     .flatMap((items) => practiceSetPool(items, history, share))
     .slice(0, 400);
@@ -246,13 +272,9 @@ export async function startEndless(
     form,
     snapshots: frozen.map((id) => pool.snapshots.get(id)!),
     sequence: [],
+    items: pool.items,
   });
-  return serveNext(run, []);
-}
-
-function lexLess(a: readonly number[], b: readonly number[]): boolean {
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
-  return false;
+  return serveNext(run, [], history);
 }
 
 /** Misses so far in a run. */
@@ -328,40 +350,6 @@ export function nextEndless(
   return best?.id ?? null;
 }
 
-/** The student's mistakes still to put right: questions whose latest answer was wrong, newest first. */
-export async function missedQuestions(
-  clerkId: string
-): Promise<{ questionId: string; catalogSkillId: string; at: string }[]> {
-  const { data } = await db()
-    .from("quiz_run_responses")
-    .select("question_id, skill_id, is_correct, answered_at, quiz_runs!inner(student_id)")
-    .eq("quiz_runs.student_id", clerkId)
-    .order("answered_at", { ascending: false })
-    .limit(3000)
-    .then(
-      (r) => r,
-      () => ({ data: null })
-    );
-  const latest = new Map<
-    string,
-    { questionId: string; catalogSkillId: string; at: string; ok: boolean }
-  >();
-  for (const r of (data ?? []) as {
-    question_id: string;
-    skill_id: string;
-    is_correct: boolean;
-    answered_at: string;
-  }[])
-    if (!latest.has(r.question_id))
-      latest.set(r.question_id, {
-        questionId: r.question_id,
-        catalogSkillId: r.skill_id,
-        at: r.answered_at,
-        ok: r.is_correct,
-      });
-  return [...latest.values()].filter((m) => !m.ok).map(({ ok: _ok, ...m }) => m);
-}
-
 /**
  * A review of mistakes: the student's misses on one 72-skill (from the skill's page), or the
  * questions picked in the Mistake Log. Up to ten, newest first, graded as they go.
@@ -372,9 +360,14 @@ export async function startReview(
 ): Promise<RunView> {
   const skill = input.skillId ? skill72(input.skillId) : undefined;
   const scope = `review:${skill?.id ?? "log"}`;
-  const open = await findOpenRun(clerkId, "practice-set", scope);
+  // the open run, the misses and the plan are read at the same time (speed pass, 2026-12-03); an
+  // open run still wins, and "nothing to review" still comes before the plan's limit
+  const openRead = findOpenRun(clerkId, "practice-set", scope);
+  const missedRead = early(missedQuestions(clerkId));
+  const accessRead = early(assertQuestionsLeft(clerkId));
+  const open = await openRead;
   if (open && !input.questionIds?.length) return view(open);
-  const missed = await missedQuestions(clerkId);
+  const missed = await missedRead;
   const filed = await skills72Of(missed);
   const picked = missed
     .filter((m) =>
@@ -384,14 +377,25 @@ export async function startReview(
     )
     .slice(0, REVIEW_SIZE);
   if (!picked.length) throw new Error("Nothing to review");
-  const access = await assertQuestionsLeft(clerkId);
+  const access = await accessRead;
   // the student's own misses, so not only the Practice set; but level 7 stays Pro's (a Practice
   // student may have missed one in the daily challenge, which is free on every plan)
-  const bank = await loadAdmittedBank(
-    [...new Set(picked.map((m) => m.catalogSkillId))],
-    access.maxDifficulty
-  );
-  const ids = picked.map((m) => m.questionId).filter((id) => bank.snapshots.has(id));
+  // the student's own misses are looked up, never dropped by the load's variant rule; the rule runs
+  // among the picks instead, so the set never holds a miss beside a variant of it (variant-family.ts)
+  // only the picked questions are read and checked, not their skills' whole pools
+  const only = new Map<string, string[]>();
+  for (const m of picked)
+    only.set(m.catalogSkillId, [...(only.get(m.catalogSkillId) ?? []), m.questionId]);
+  const bank = await loadAdmittedBank([...only.keys()], access.maxDifficulty, false, only, {
+    separate: false,
+  });
+  const familyOf = new Map(bank.items.map((i) => [i.id, i.family]));
+  const ids = oneOfEachVariantFamily(
+    picked
+      .map((m) => m.questionId)
+      .filter((id) => bank.snapshots.has(id))
+      .map((id) => ({ id, family: familyOf.get(id) ?? "" }))
+  ).map((m) => m.id);
   if (!ids.length) throw new Error("Nothing to review");
   const subject = bank.items.find((i) => i.id === ids[0])?.section ?? "reading";
   const title = skill?.name ?? "Mistakes";
@@ -414,6 +418,7 @@ export async function startReview(
       },
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: ids,
+      items: bank.items,
     })
   );
 }
@@ -510,7 +515,13 @@ export async function finishPlay(
     const [filed, { levels, stored }, before, multiplier, walletBefore] = await Promise.all([
       play.skillId && play.mode === "set"
         ? Promise.resolve(new Map<string, ReturnType<typeof skill72>>())
-        : skills72Of(rows.map((r) => ({ questionId: r.questionId, catalogSkillId: r.skillId }))),
+        : skills72Of(
+            rows.map((r) => ({
+              questionId: r.questionId,
+              catalogSkillId: r.skillId,
+              sourceId: sourceInRun(run.form, r.questionId),
+            }))
+          ),
       loadLevels72(clerkId),
       answeredBefore(
         clerkId,

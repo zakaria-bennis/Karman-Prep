@@ -60,7 +60,9 @@ describe("coins", () => {
     const a = { ok: true, difficulty: 3, level: 3, before: 0 };
     const one = coinsFor({ activity: "skill-set", answers: [a], levelsUp: 1, multiplier: 1 });
     const three = coinsFor({ activity: "skill-set", answers: [a], levelsUp: 1, multiplier: 9 });
-    expect(one.total).toBe(COIN_STAND_INS.right + COIN_STAND_INS.finish["skill-set"] + 40);
+    expect(one.total).toBe(
+      COIN_STAND_INS.right + COIN_STAND_INS.finish["skill-set"] + COIN_STAND_INS.levelUp
+    );
     expect(three.total).toBe(one.total * 3);
     expect(three.multiplier).toBe(3);
   });
@@ -70,7 +72,7 @@ describe("coins", () => {
       coinsFor({ activity: "endless", answers: [miss], levelsUp: 0, multiplier: 1 }).total
     ).toBe(0);
   });
-  it("comes to roughly 1,100 a week for a steady student before the multiplier", () => {
+  it("comes to roughly 1,000 a week for a steady student before the multiplier", () => {
     const day = (right: number, total: number, level = 1) =>
       Array.from({ length: total }, (_, i) => ({ ok: i < right, difficulty: 3, level, before: 0 }));
     let week = 0;
@@ -97,6 +99,26 @@ describe("coins", () => {
     }
     expect(week).toBeGreaterThan(900);
     expect(week).toBeLessThan(1400);
+  });
+
+  it("pays a Daily 10 mostly for answers and progress, not for showing up", () => {
+    const answers = Array.from({ length: 10 }, (_, i) => ({
+      ok: i < 7,
+      difficulty: 3,
+      level: 1,
+      before: 0,
+    }));
+    const run = coinsFor({
+      activity: "daily-ten",
+      answers,
+      levelsUp: 0,
+      streakDays: 5,
+      multiplier: 1,
+    });
+    const showingUp = run.lines
+      .filter((l) => l.label === "Finished" || l.label.endsWith("streak"))
+      .reduce((n, l) => n + l.coins, 0);
+    expect(showingUp / run.total).toBeLessThan(0.35);
   });
 });
 

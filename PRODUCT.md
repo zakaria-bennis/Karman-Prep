@@ -86,8 +86,8 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
 
 ## Brand Commitments
 
-- Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear.
-  Nabil Kafil Asrar must not appear anywhere.
+- Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear, and
+  neither may the former partner's name.
 - Voice (founder, 2026-11-09, replacing `docs/archive/brand.md`'s "confident, not cocky"):
   confident, a little cocky, and fun, with offer-first sales language in the manner
   of Alex Hormozi. Karman speaks as "we" and "our", straight to the parent. Nothing

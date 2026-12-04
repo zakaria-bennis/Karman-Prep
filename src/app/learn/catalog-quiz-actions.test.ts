@@ -10,6 +10,10 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: mocks.u
 vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => mocks.role }));
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
   fetchCatalogQuestionPool: mocks.pool,
+  fetchCatalogQuestionPoolWithEvidence: async (...args: unknown[]) => ({
+    questions: await mocks.pool(...args),
+    evidence: new Map(),
+  }),
 }));
 vi.mock("@/lib/catalog-assignments/server", () => ({
   loadActiveAssignment: mocks.assignment,

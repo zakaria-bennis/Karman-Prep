@@ -12,6 +12,7 @@
 //   squares.
 // Card details are typed into Stripe's own frames and never touch this site. A sheet from the
 // bottom on a phone, a card in the middle on a wide screen; a press outside it, or Escape, closes it.
+import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -42,7 +43,14 @@ const BRAND: Record<string, string> = {
 };
 
 // ---- the payment is made ready before it is asked for ----
-let ready: Promise<Opened> | null = null;
+// It is kept for one account (its Clerk id, "-" when signed out): this module lives as long as the
+// tab, and the payment holds that account's saved card and a key to pay with it, so another account
+// signing in here never sees or uses it.
+let ready: { who: string; at: Promise<Opened> } | null = null;
+function opening(who: string): Promise<Opened> {
+  if (ready?.who !== who) ready = { who, at: open() };
+  return ready.at;
+}
 async function open(): Promise<Opened> {
   const res = await fetch("/api/schedule/hours", {
     method: "POST",
@@ -68,10 +76,9 @@ async function open(): Promise<Opened> {
   };
 }
 /** Called when the Schedule tab opens, so paying is ready the moment hours are wanted. */
-export function warm() {
-  ready ??= open();
+export function warm(who: string) {
   // a failure is said when the sheet is opened, not here
-  ready.catch(() => {});
+  opening(who).catch(() => {});
 }
 
 function look(dark: boolean): Appearance {
@@ -218,11 +225,12 @@ export default function Pay({
   };
 
   // Stripe's buttons and fields are placed in the sheet
+  const { isLoaded, userId } = useAuth();
   useEffect(() => {
+    if (!isLoaded) return;
     let live = true;
     const place = async () => {
-      ready ??= open();
-      const at = await ready;
+      const at = await opening(userId ?? "-");
       if (!live) return;
       opened.current = at;
       setCard(at.card);
@@ -304,7 +312,7 @@ export default function Pay({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoaded, userId]);
 
   // how many hours: the same payment is changed, so nothing reloads
   const timer = useRef(0);

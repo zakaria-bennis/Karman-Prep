@@ -38,7 +38,7 @@ describe("answer choices", () => {
     const { props } = setup();
     const group = screen.getByRole("radiogroup", { name: "Answer choices" });
     const b = within(group).getAllByRole("radio")[1];
-    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(b);
     expect(b).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
@@ -54,7 +54,7 @@ describe("answer choices", () => {
     expect(radios[1]).toHaveAttribute("aria-checked", "false");
     // jsdom cannot compute names through KaTeX; real-browser name checks live in Playwright.
     expect(within(radios[1]).getByText(", crossed out")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Restore choice B" }));
     expect(within(radios[1]).queryByText(", crossed out")).toBeNull();
   });

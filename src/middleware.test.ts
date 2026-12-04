@@ -168,3 +168,17 @@ it("after launch, serves marketing pages without Clerk, sends www home and retir
   expect(soon.status).toBe(307);
   expect(soon.headers.get("location")).toBe("https://karmanprep.com/");
 });
+
+it("answers 404 for the shared cache's path, signed in or not, before the site lock", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("SITE_PASSWORD", "stand-in-lock");
+  const { default: middleware } = await import("./middleware");
+  for (const path of ["/__kp-cache", "/__kp-cache/build/daily-pick-math-2026-12-03"]) {
+    const result = await middleware(
+      new NextRequest("https://karmanprep.com" + path),
+      {} as import("next/server").NextFetchEvent
+    );
+    expect(result?.status).toBe(404);
+  }
+});

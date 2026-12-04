@@ -7,6 +7,7 @@ import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
@@ -40,6 +41,8 @@ export interface ClassRow {
   name: string;
   status: string;
   archived: boolean;
+  /** Finished (cohortEnded): closed, archived, completed or its SAT past. Never offered for placing. */
+  ended: boolean;
   seats: number;
   filled: number;
   tutor: string | null;
@@ -56,6 +59,7 @@ type C = {
   max_size: number | null;
   tutor_user_id: string | null;
   sat_date: string | null;
+  ended_at: string | null;
   archived_at: string | null;
   created_at: string;
 };
@@ -66,7 +70,9 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
     rows<C>(
       db
         .from("cohorts")
-        .select("id, name, status, max_size, tutor_user_id, sat_date, archived_at, created_at")
+        .select(
+          "id, name, status, max_size, tutor_user_id, sat_date, ended_at, archived_at, created_at"
+        )
         .order("created_at", { ascending: false })
     ),
     rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
@@ -95,6 +101,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       name: c.name,
       status: c.status,
       archived: !!c.archived_at,
+      ended: cohortEnded(c, new Date(now).toISOString().slice(0, 10)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
       filled: members.filter((m) => m.cohort_id === c.id).length,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
@@ -102,71 +109,6 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,
       held: mine.filter((s) => Date.parse(s.scheduled_start) < now).length,
       total: mine.length,
-    };
-  });
-}
-
-export interface ToPlace {
-  id: string;
-  who: string;
-  parent: string | null;
-  startScore: number | null;
-  band: string | null;
-  paidAt: string | null;
-  userId: string | null;
-  payment: string | null;
-}
-
-/** Paid cohort seats not yet placed in a class, with the band their starting score points to. */
-export async function seatsToPlace(): Promise<ToPlace[]> {
-  const db = adb();
-  const res = await rows<{
-    id: string;
-    student_first_name: string | null;
-    parent_name: string | null;
-    parent_email: string | null;
-    start_score: number | null;
-    paid_at: string | null;
-    clerk_user_id: string | null;
-    payment_option: string | null;
-  }>(
-    db
-      .from("seat_reservations")
-      .select(
-        "id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option"
-      )
-      .eq("status", "paid")
-      .order("paid_at")
-  );
-  const clerks = res.map((r) => r.clerk_user_id).filter((x): x is string => !!x);
-  const users = new Map(
-    (clerks.length
-      ? await rows<{
-          id: string;
-          clerk_id: string;
-          first_name: string | null;
-          last_name: string | null;
-          email: string | null;
-        }>(
-          db
-            .from("users")
-            .select("id, clerk_id, first_name, last_name, email")
-            .in("clerk_id", clerks)
-        )
-      : []
-    ).map((u) => [u.clerk_id, u])
-  );
-  return res.map((r) => {
-    const u = r.clerk_user_id ? users.get(r.clerk_user_id) : undefined;
-    return {
-      id: r.id,
-      who: u ? fullName(u) : (r.student_first_name ?? "A student"),
-      parent: r.parent_name ?? r.parent_email,
-      startScore: r.start_score,
-      band: bandOf(r.start_score),
-      paidAt: r.paid_at,
-      userId: u?.id ?? null,
-      payment: r.payment_option,
     };
   });
 }

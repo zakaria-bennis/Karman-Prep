@@ -337,7 +337,15 @@
 /* Words straight on the night landscape keep 4.5:1 (3:1 when large) over its brightest patches, measured
    against the real pixels on 2026-12-02 (CLAUDE.md). A soft dusk halo behind the letters, as the footer's
    word has: no box, no edge, and the painting still shows between the lines. */
-.ks.lit[data-mode="dark"] :is(.pg-hero .pg-say :is(h1, .lede), .claim .say .fine) {
+/* Pricing's headline too, 2.4 to 2.6:1 over the sky at every size; and FAQ's floating questions, 1.3 to 3:1
+   as they drift (founder, 2026-12-02: the same dusk halo as the openings) */
+.ks.lit[data-mode="dark"]
+  :is(
+    .pg-hero .pg-say :is(h1, .lede),
+    .pg-hero.pz .pg-in > h1,
+    .fq-hero .cloud,
+    .claim .say .fine
+  ) {
   text-shadow:
     0 1px 2px rgb(8 10 30 / 0.65),
     0 0 12px rgb(8 10 30 / 0.6),
@@ -348,10 +356,10 @@
 .ks.lit[data-mode="dark"] .pg-hero .pg-say .lede {
   color: rgb(232 225 212);
 }
-/* the gold "Save" ribbon on Pricing: white words read at 1.7:1 on its gold, so they take the dark ink the
-   marigold buttons use */
+/* the gold "Save" ribbon on Pricing: cream words read 1.3 to 1.7:1 on its gold, so they take a dark ink (not
+   --on-mari, which is cream on the lit site; measured 2026-12-02) */
 .ks .pz .pl-rib span {
-  color: var(--on-mari, #17130b);
+  color: #17130b;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
 }
 /* links alone in a legal table's cell get a full press area without moving the table (WCAG 2.5.8) */
@@ -359,4 +367,10 @@
   display: inline-block;
   padding-block: 11px;
   margin-block: -11px;
+}
+
+/* reading lines stay near 70 characters on wide screens (Baymard: 50 to 75): Guarantee's note ran 90, Program's
+   small print 85 and the legal pages 76 to 95 a line at 1440 px (measured 2026-12-02) */
+.ks :is(.gq-note, .pg-say .pg-small, .legal p, .legal li) {
+  max-width: 62ch;
 }

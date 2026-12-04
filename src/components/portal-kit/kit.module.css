@@ -14,7 +14,9 @@
   /* an empty bar or ring: a soft fill of the ink, never an outline (the student portal's own
      free-questions bar and homework ring) */
   --track: color-mix(in srgb, var(--ink) 10%, transparent);
-  --soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  /* 90%: at 72% the quieter lines (emails, dates, notes) in the tutor and admin
+     portals measured 3.7 to 4.4:1 on the glass, and at 84% still 4.1 to 4.4:1 (2026-12-02) */
+  --soft: color-mix(in srgb, var(--ink) 90%, transparent);
 }
 
 :global([data-kp-mode="dark"]) .kit {
@@ -315,11 +317,11 @@
   opacity: 0.78;
 }
 
-.bars[data-many] li:first-child > span {
+.bars[data-edge] li:first-child > span {
   justify-self: start;
 }
 
-.bars[data-many] li:last-child > :is(span, b) {
+.bars[data-edge] li:last-child > :is(span, b) {
   justify-self: end;
 }
 

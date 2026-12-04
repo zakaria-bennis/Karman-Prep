@@ -21,10 +21,26 @@ import type { PlanState } from "./settings-rules";
 import { emptySchema } from "./settings-schemas";
 import { packageReceipts } from "@/lib/checkout/package-receipts";
 import type { UntypedAdmin } from "@/lib/school/db";
+import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { holdsCohort } from "@/lib/checkout/cohort-now";
 
 /** Renewing plans that still hold the student (start-checkout.ts refuses a second one). */
 const LIVE = new Set(["active", "trialing", "past_due", "incomplete"]);
+
+/** The Cohort check, given at most `ms`; unsure means no offer (checkout would refuse too). */
+async function cohortWithin(clerkId: string, ms: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      holdsCohort(clerkId).catch(() => true),
+      new Promise<boolean>((done) => {
+        timer = setTimeout(() => done(true), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function actionPlanState(
   input: unknown
@@ -52,7 +68,8 @@ export async function actionPlanState(
           ])
         : Promise.resolve([]),
       // the same check checkout refuses with; unsure means no offer (checkout would refuse too)
-      holdsCohort(who.student.clerkId).catch(() => true),
+      // Stripe can be read here (a paused seat's checkout): no longer than the receipts may take
+      cohortWithin(who.student.clerkId, 5000),
     ]);
     const rows = (subs.data ?? []) as { status: string; stripe_customer_id: string | null }[];
     const source = resolved.sources.find((s) => s.planId === resolved.planId) ?? null;
@@ -61,7 +78,7 @@ export async function actionPlanState(
       planId: resolved.planId,
       source: source?.kind ?? null,
       endsAt: source?.endsAt ?? null,
-      status: source?.kind === "subscription" ? (rows[0]?.status ?? null) : null,
+      status: source?.kind === "subscription" ? (pickSubscription(rows)?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),
       hoursOffered: !onCohort,

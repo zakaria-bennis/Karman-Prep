@@ -13,15 +13,29 @@ import { challengeDaysOf, multiplierOn, type ChallengeDay } from "@/lib/coins/mu
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-/** Banks an activity's coins once (the key is unique). True when they were banked now. */
+/** Banks an activity's coins once (the key is unique). True when they were banked now. `oldKey`:
+ *  the same award's key before day keys named the student (coins/award-keys.ts); held by this
+ *  student, it counts as banked. DELETE the `oldKey` check the day after PR 384 is deployed (not
+ *  deployed as of 2026-12-03): from then on no old-shape key can match the day being banked. */
 export async function bankCoins(
   clerkId: string,
   key: string,
   source: CoinActivity,
-  earned: Earned
+  earned: Earned,
+  oldKey?: string
 ): Promise<boolean> {
   if (earned.total <= 0) return false;
   try {
+    if (oldKey) {
+      const { data: held, error: heldError } = await db()
+        .from("student_coin_awards")
+        .select("award_key")
+        .eq("award_key", oldKey)
+        .eq("student_id", clerkId)
+        .maybeSingle();
+      if (heldError) throw heldError;
+      if (held) return false;
+    }
     const { data, error } = await db()
       .from("student_coin_awards")
       .upsert(
@@ -43,6 +57,18 @@ export async function bankCoins(
   }
 }
 
+/** How many earlier days this student banked the strategy quiz for this skill: the same questions
+ *  answered again, so the repeat rule (coins/earn.ts) shrinks the pay. Unreadable counts as none. */
+export async function strategyDaysBanked(clerkId: string, skillId: string): Promise<number> {
+  const { count, error } = await db()
+    .from("student_coin_awards")
+    .select("award_key", { count: "exact", head: true })
+    .eq("student_id", clerkId)
+    .eq("source", "strategy")
+    .like("award_key", `strategy:${skillId}:%`);
+  return error ? 0 : (count ?? 0);
+}
+
 /** The coins a student holds now: everything earned less what was spent. */
 export async function coinBalance(clerkId: string): Promise<number> {
   try {
@@ -58,11 +84,26 @@ export async function coinBalance(clerkId: string): Promise<number> {
   }
 }
 
+/** One challenge answer as kept: enough for the days and the multiplier, and for today's ending. */
+export type ChallengeAnswerRow = {
+  day: string;
+  is_correct: boolean;
+  subject: "math" | "reading";
+  question_id: string;
+  student_answer: string;
+};
+
 /** Every day the student answered a challenge question, with each answer right or wrong. */
 export async function challengeDays(clerkId: string): Promise<ChallengeDay[]> {
+  return challengeDaysOf(await challengeAnswerRows(clerkId));
+}
+
+/** Every challenge answer this student gave, oldest day first, in one read (the challenge opens on
+ *  it: the days for the multiplier and today's answers for the ending). Unreadable reads as none. */
+export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAnswerRow[]> {
   const { data, error } = await db()
     .from("daily_challenge_answers")
-    .select("day, is_correct")
+    .select("day, is_correct, subject, question_id, student_answer")
     .eq("student_id", clerkId)
     .order("day", { ascending: true })
     .limit(5000)
@@ -71,7 +112,7 @@ export async function challengeDays(clerkId: string): Promise<ChallengeDay[]> {
       () => ({ data: null, error: true })
     );
   if (error || !data) return [];
-  return challengeDaysOf(data as { day: string; is_correct: boolean }[]);
+  return data as ChallengeAnswerRow[];
 }
 
 /** Days kept with a Streak saver (student_streak_saves, migration 20261122040200). A table not

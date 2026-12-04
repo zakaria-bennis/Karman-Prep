@@ -28,5 +28,7 @@ select coalesce(json_agg(json_build_object(
 ) order by q.id), '[]')
 from quiz_questions q join tagged t on t.question_id = q.id
 where q.is_live and q.publish_status in ('publish_ready', 'publish_ready_with_verified_repair')
+  -- real questions only: a generated variant is never filed in the map (variant-source.ts)
+  and q.origin = 'original'
   and t.skill is not null;
 SQL

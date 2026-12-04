@@ -77,7 +77,6 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   const [rail, setRail] = useState(false);
   useMode(dark);
   useRail(setRail);
-  const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
@@ -189,7 +188,6 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
     [data, child, rail, still, dark, setDark, go, say, refresh]
   );
   const who = data.parent.firstName || data.parent.email || "You";
-  const wide = rail && (open || menu);
 
   return (
     <Ctx.Provider value={value}>
@@ -203,16 +201,13 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
         <motion.nav
           className={shell.nav}
           aria-label="Parent portal"
-          data-open={wide || undefined}
+          // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
+          data-open={rail || undefined}
           initial={false}
-          animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+          animate={rail ? { width: 232 } : { width: "auto" }}
           transition={still ? STILL : OPEN}
-          onPointerEnter={() => setOpen(true)}
-          onPointerLeave={() => setOpen(false)}
-          onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-          onBlur={() => setOpen(false)}
         >
-          <Wordmark whole />
+          <Wordmark />
           <ul ref={list} className={`${shell.items} ${styles.items}`}>
             <motion.li
               className={shell.lens}

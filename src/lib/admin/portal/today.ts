@@ -35,6 +35,8 @@ export interface TodayData {
 }
 
 type Alert = {
+  source: string;
+  processed: boolean | null;
   event_type: string;
   received_at: string;
   raw_payload: { subject?: string; lines?: string[] } | null;
@@ -49,6 +51,8 @@ type UserRow = {
   created_at: string;
 };
 
+/** webhook_events source of an email to a buyer (billing/alerts.ts emailBuyerUntilSent). */
+const BUYER_NOTICE = "buyer-notice";
 const TZ = "America/Chicago";
 const dayKey = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: TZ });
 
@@ -71,13 +75,13 @@ export async function loadToday(now = Date.now()): Promise<TodayData> {
   const since30 = new Date(now - 30 * DAY).toISOString();
   const since14 = new Date(now - 14 * DAY).toISOString();
   const today = dayKey(now);
-  const [input, alerts, users, bookings, leads] = await Promise.all([
+  const [input, recorded, users, bookings, leads] = await Promise.all([
     loadRevenueOrNull(now),
     rows<Alert>(
       db
         .from("webhook_events")
-        .select("event_type, received_at, raw_payload")
-        .eq("source", "billing-alert")
+        .select("source, processed, event_type, received_at, raw_payload")
+        .in("source", ["billing-alert", BUYER_NOTICE])
         .gte("received_at", since30)
         .order("received_at", { ascending: false })
         .limit(200)
@@ -117,6 +121,10 @@ export async function loadToday(now = Date.now()): Promise<TodayData> {
         .limit(30)
     ),
   ]);
+
+  /* the founder's alerts, and an email to a buyer (a refund they must hear of) only while it is unsent */
+  const alerts = recorded.filter((a) => a.source !== BUYER_NOTICE);
+  const unsentNotices = recorded.filter((a) => a.source === BUYER_NOTICE && !a.processed);
 
   /* money: null when a read failed, so Today says so instead of showing $0 */
   const moneyOf = async (): Promise<TodayData["money"]> => {
@@ -217,6 +225,13 @@ export async function loadToday(now = Date.now()): Promise<TodayData> {
         href: "/admin/money?tab=ledger",
       };
     }),
+    ...unsentNotices.map((a) => ({
+      at: a.received_at,
+      kind: "failed" as const,
+      title: `Email to the buyer not sent: ${a.raw_payload?.subject ?? "a notice"}`,
+      detail: (a.raw_payload?.lines ?? [])[0] ?? "",
+      href: "/admin/money?tab=ledger",
+    })),
     ...users.slice(0, 40).map((u) => ({
       at: u.created_at,
       kind: "signup" as const,

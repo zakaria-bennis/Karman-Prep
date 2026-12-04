@@ -117,10 +117,20 @@ export async function actionResumeRun(input: { runId: string }) {
 
 export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema>) {
   return wrap(async () => {
-    const id = await studentId();
-    // faster than a person can read and answer: the next answer waits out the minute
-    await assertAnswerPace(id);
-    return answerQuestion(id, answerSchema.parse(input));
+    // faster than a person can read and answer: the next answer waits out the minute. The pace is
+    // read beside the role (it only reads; speed pass, 2026-12-03), and a caller who is not a
+    // student is refused as such either way.
+    const { userId } = await safeAuth();
+    if (!userId) throw new Error("Student access required");
+    const [role, pace] = await Promise.allSettled([
+      fetchUserRole(userId),
+      assertAnswerPace(userId),
+    ]);
+    if (role.status === "rejected") throw role.reason;
+    if (!["student", "admin"].includes(role.value ?? ""))
+      throw new Error("Student access required");
+    if (pace.status === "rejected") throw pace.reason;
+    return answerQuestion(userId, answerSchema.parse(input));
   });
 }
 

@@ -5,6 +5,9 @@ const m = vi.hoisted(() => ({
   rows: true,
   clientError: false,
   email: null as null | string,
+  // when set, `subscriptions` behaves like a small table keyed on the Stripe subscription id
+  store: null as null | Map<string, Record<string, unknown>>,
+  sentryMessage: vi.fn(),
   writes: vi.fn(),
   welcome: vi.fn(),
   grant: vi.fn(),
@@ -14,6 +17,7 @@ const m = vi.hoisted(() => ({
   cohort: new Set<string>(),
   order: [] as string[],
   endPlans: vi.fn(),
+  overPrivate: vi.fn(async () => {}),
   cohortAlert: vi.fn(async () => {}),
   billing: {
     alertCheckoutSale: vi.fn(),
@@ -27,7 +31,7 @@ vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
   addBreadcrumb: vi.fn(),
   captureException: vi.fn(),
-  captureMessage: vi.fn(),
+  captureMessage: m.sentryMessage,
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { webhooks: { constructEventAsync: async () => m.event } },
@@ -46,6 +50,7 @@ vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
   endReplacedPlans: m.endPlans,
+  alertCohortOverPrivate: m.overPrivate,
 }));
 vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.cohortAlert }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -53,22 +58,46 @@ vi.mock("@/lib/supabase/server", () => ({
     if (m.clientError) throw new Error("Synthetic client failure");
     return {
       from: (table: string) => {
+        let updating = false;
+        let key = "";
+        let change: Record<string, unknown> = {};
+        const store = table === "subscriptions" ? m.store : null;
         const query = {
-          upsert: (payload: unknown, options: unknown) => {
+          upsert: (payload: Record<string, unknown>, options: unknown) => {
             m.writes(table, "upsert", payload, options);
+            if (store) {
+              const id = String(payload.stripe_subscription_id);
+              store.set(id, { ...store.get(id), ...payload });
+            }
             return query;
           },
-          update: (payload: unknown) => {
+          update: (payload: Record<string, unknown>) => {
             m.writes(table, "update", payload);
+            updating = true;
+            change = payload;
             return query;
           },
           select: () => query,
-          eq: () => query,
+          eq: (_column: string, value: string) => {
+            key = value;
+            return query;
+          },
           single: async () => ({
             data: m.rows ? { id: "persisted-fixture" } : null,
             error: m.error,
           }),
-          maybeSingle: async () => ({ data: m.email ? { email: m.email } : null, error: null }),
+          maybeSingle: async () => {
+            if (store && updating) {
+              const row = store.get(key);
+              if (row) store.set(key, { ...row, ...change });
+              return { data: row ? { id: key } : null, error: m.error };
+            }
+            if (store) return { data: store.get(key) ?? null, error: null };
+            if (updating)
+              return { data: m.rows ? { id: "persisted-fixture" } : null, error: m.error };
+            if (table === "subscriptions") return { data: null, error: null };
+            return { data: m.email ? { email: m.email } : null, error: null };
+          },
         };
         return query;
       },
@@ -83,6 +112,7 @@ const subscription = (
 ) => ({
   id: "sub_fixture",
   customer: "cus_fixture",
+  created: 1764547200, // 2025-12-01T00:00:00Z
   status: "active",
   metadata: meta,
   items: { data: [{ current_period_end: PERIOD_END, price: { metadata: priceMeta } }] },
@@ -124,6 +154,7 @@ beforeEach(() => {
   m.rows = true;
   m.clientError = false;
   m.email = null;
+  m.store = null;
   m.grant.mockResolvedValue(undefined);
   setEvent(events[0]);
   vi.stubGlobal("fetch", () => {
@@ -136,10 +167,116 @@ it.each(events)("returns retryable failure when %s persistence errors", async (t
   expect((await POST(request())).status).toBe(500);
   expect(m.welcome).not.toHaveBeenCalled();
 });
-it.each(events)("does not acknowledge an unpersisted %s row", async (type) => {
-  setEvent(type);
-  m.rows = false;
-  expect((await POST(request())).status).toBe(500);
+it.each(events.filter((e) => e !== "customer.subscription.deleted"))(
+  "does not acknowledge an unpersisted %s row",
+  async (type) => {
+    setEvent(type);
+    m.rows = false;
+    expect((await POST(request())).status).toBe(500);
+  }
+);
+describe("a subscription that ends", () => {
+  it("a Cohort installment schedule (never a row) is acknowledged, with nothing written or warned", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    setEvent(
+      "customer.subscription.deleted",
+      subscription(
+        {
+          userId: "synthetic",
+          planId: "cohort",
+          term: "installments",
+          checkout_session: "cs_fixture",
+        },
+        {}
+      )
+    );
+    m.rows = false;
+    expect((await POST(request())).status).toBe(200);
+    // the one update matched no row, so nothing changed; no warning for a schedule
+    expect(m.writes.mock.calls.filter((c) => c[1] !== "update")).toEqual([]);
+    expect(warn.mock.calls.flat().join(" ")).not.toContain("no saved row");
+    warn.mockRestore();
+  });
+
+  it("a known plan is still canceled", async () => {
+    setEvent("customer.subscription.deleted");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.writes).toHaveBeenCalledWith(
+      "subscriptions",
+      "update",
+      expect.objectContaining({ status: "canceled" })
+    );
+  });
+
+  it("any other plan with no row is acknowledged and logged once, by its Stripe id only", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    setEvent("customer.subscription.deleted");
+    m.rows = false;
+    expect((await POST(request())).status).toBe(200);
+    const lines = warn.mock.calls.map((c) => c.join(" ")).filter((l) => l.includes("no saved row"));
+    expect(lines).toEqual(["[webhook] subscription sub_fixture ended with no saved row"]);
+    expect(m.sentryMessage).toHaveBeenCalledWith(
+      "[webhook] subscription sub_fixture ended with no saved row",
+      "warning"
+    );
+    // saved as canceled, so a late created event cannot start it again
+    expect(m.writes).toHaveBeenCalledWith(
+      "subscriptions",
+      "upsert",
+      expect.objectContaining({
+        stripe_subscription_id: "sub_fixture",
+        status: "canceled",
+        // Stripe's own start date, so the row never reads as the student's newest plan
+        created_at: "2025-12-01T00:00:00.000Z",
+      }),
+      { onConflict: "stripe_subscription_id" }
+    );
+    warn.mockRestore();
+  });
+
+  it("a schedule or a known plan sends Sentry nothing", async () => {
+    setEvent("customer.subscription.deleted");
+    await POST(request());
+    expect(m.sentryMessage).not.toHaveBeenCalled();
+  });
+
+  it("deleted, then a late created: no live row, and no welcome", async () => {
+    m.store = new Map();
+    setEvent("customer.subscription.deleted");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await POST(request())).status).toBe(200);
+    setEvent("customer.subscription.created");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.store.get("sub_fixture")?.status).toBe("canceled");
+    expect(m.welcome).not.toHaveBeenCalled();
+  });
+
+  it("an updated event after the cancel does not bring the plan back", async () => {
+    m.store = new Map();
+    setEvent("customer.subscription.created");
+    await POST(request());
+    expect(m.store.get("sub_fixture")?.status).toBe("active");
+    setEvent("customer.subscription.deleted");
+    await POST(request());
+    setEvent("customer.subscription.updated", { ...subscription(), status: "past_due" });
+    expect((await POST(request())).status).toBe(200);
+    expect(m.store.get("sub_fixture")?.status).toBe("canceled");
+  });
+
+  it("created then updated still save as before", async () => {
+    m.store = new Map();
+    setEvent("customer.subscription.created");
+    await POST(request());
+    setEvent("customer.subscription.updated", { ...subscription(), status: "past_due" });
+    await POST(request());
+    expect(m.store.get("sub_fixture")?.status).toBe("past_due");
+  });
+
+  it("a read error still asks Stripe to retry", async () => {
+    setEvent("customer.subscription.deleted");
+    m.error = new Error("Synthetic database rejection");
+    expect((await POST(request())).status).toBe(500);
+  });
 });
 it.each(events)("acknowledges a successfully persisted %s", async (type) => {
   setEvent(type);
@@ -232,6 +369,19 @@ it("records a purchase grant for a paid one-payment checkout", async () => {
     planId: "cohort",
     checkoutSessionId: "cs_fixture",
   });
+  // the Cohort on top of Private hours is checked for the founder, the bank's late payment included
+  expect(m.overPrivate).toHaveBeenCalledWith("synthetic", "cs_fixture");
+});
+it("365: a failing Cohort-over-Private check never holds up the installments or the sale alert", async () => {
+  m.overPrivate.mockRejectedValueOnce(new Error("Synthetic read failure"));
+  setEvent(
+    "checkout.session.completed",
+    session({ metadata: { userId: "synthetic", planId: "cohort", term: "installments" } })
+  );
+  expect((await POST(request())).status).toBe(500); // retried for the alert
+  expect(m.schedule).toHaveBeenCalledTimes(1);
+  expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
+  expect(m.overPrivate).toHaveBeenCalledTimes(1);
 });
 it.each(["private-10", "private-20"])("records a %s purchase grant", async (planId) => {
   setEvent(

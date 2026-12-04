@@ -29,7 +29,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
 
-export { holdsCohort, holdsCohortCached } from "./cohort-now";
+export { holdsCohort } from "./cohort-now";
 
 /** Renewing plans a package replaces: Private includes all of them. */
 const REPLACED = new Set(["practice", "pro"]);
@@ -363,4 +363,61 @@ export async function endClaimedPlan(
     );
   }
   return [];
+}
+
+/** What Private the student holds now: a package that counts, and hours bought on the Schedule tab
+ *  (private_hour_purchases). Throws when something cannot be read. */
+async function privateHeld(studentClerkId: string): Promise<string[]> {
+  const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
+  const held = plan.planIds.filter((id) => id === "private-10" || id === "private-20").map(nameOf);
+  const { data: user, error } = await db()
+    .from("users")
+    .select("id")
+    .eq("clerk_id", studentClerkId)
+    .maybeSingle();
+  if (error) throw new Error(`the account could not be read: ${error.message}`);
+  const id = (user as { id?: string } | null)?.id;
+  if (!id) return held;
+  const { data: bought, error: hoursError } = await db()
+    .from("private_hour_purchases")
+    .select("hours")
+    .eq("user_id", id);
+  if (hoursError) throw new Error(`the Schedule hours could not be read: ${hoursError.message}`);
+  const hours = ((bought ?? []) as { hours: number }[]).reduce((t, r) => t + r.hours, 0);
+  if (hours > 0) held.push(`${hours} hours bought on the Schedule tab`);
+  return held;
+}
+
+/**
+ * A Cohort seat just paid for a student who already holds Private hours (a package that counts, or
+ * hours bought on the Schedule tab): Cohort students cannot have hours (founder, 2026-12-02), and
+ * nothing is cancelled by itself (the hours were paid), so the founder is told, once per payment, to
+ * sort it out with the family. The alert is recorded before it is sent, so an unsent one shows on the
+ * admin portal's Today; when the hours cannot be checked, the founder is told to check by hand. Throws
+ * when anything failed, so the webhook retries; a caller that must not block catches it.
+ */
+export async function alertCohortOverPrivate(studentClerkId: string, ref: string): Promise<void> {
+  let held: string[];
+  try {
+    held = await privateHeld(studentClerkId);
+  } catch (error) {
+    await alertUntilSent(`cohort-over-private-check:${ref}`, "cohort-over-private", {
+      subject: "Cohort paid: check by hand for Private hours",
+      lines: [
+        "A student just paid for the Cohort, but whether they also hold Private hours could not be checked.",
+        "Cohort students cannot have Private hours. Look at their plans and Schedule hours, and if they hold any, ask the family which they want, then refund one.",
+        `Payment ${ref}. Student ${studentClerkId}.`,
+      ],
+    });
+    throw error;
+  }
+  if (!held.length) return;
+  await alertUntilSent(`cohort-over-private:${ref}`, "cohort-over-private", {
+    subject: "Cohort paid for a student who holds Private hours",
+    lines: [
+      `A student who holds ${held.join(" and ")} just paid for the Cohort.`,
+      "Cohort students cannot have Private hours. Nothing was cancelled or refunded: ask the family which they want, then refund one.",
+      `Payment ${ref}.`,
+    ],
+  });
 }

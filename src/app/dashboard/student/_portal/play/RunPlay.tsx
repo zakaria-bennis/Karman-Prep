@@ -21,23 +21,30 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { actionUseSecondChance } from "@/app/learn/play-actions";
-import { useGenerated } from "./useGenerated";
+import { takeNew, useGenerated } from "./useGenerated";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import type { NoteSignals } from "@/lib/quiz/signals";
 
 type Saved = Record<string, "bookmark" | "tutor_flag">;
 
-/** The student's bookmarks and whether they have a tutor, for the questions on screen. */
+/** The student's bookmarks and whether they have a tutor, for the questions on screen. Each question
+ *  is asked about once: an endless run adds a question at a time, and asking again for all of them
+ *  put one more action in front of every answer (actions run one at a time). The quiz keeps its own
+ *  changes to the marks on top of these. */
 function useStudentState(ids: string) {
   const [student, setStudent] = useState<{ hasTutor: boolean; saved: Saved }>({
     hasTutor: false,
     saved: {},
   });
+  const asked = useRef(new Set<string>());
   useEffect(() => {
-    if (!ids) return;
-    actionQuizStudentState({ questionIds: ids.split(",") })
-      .then(setStudent)
-      .catch(() => undefined);
+    const fresh = takeNew(asked.current, ids);
+    if (!fresh.length) return;
+    actionQuizStudentState({ questionIds: fresh })
+      .then((found) =>
+        setStudent((now) => ({ hasTutor: found.hasTutor, saved: { ...now.saved, ...found.saved } }))
+      )
+      .catch(() => fresh.forEach((id) => asked.current.delete(id)));
   }, [ids]);
   return student;
 }
@@ -65,7 +72,9 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
   const [after, setAfter] = useState<RunView | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const [rescued, setRescued] = useState<Record<string, true>>({});
-  const [chances, setChances] = useState(secondChances);
+  // second chances spent here; those held can arrive after the first question (PlayLayer asks then)
+  const [spent, setSpent] = useState(0);
+  const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
   // questions whose hint was opened: their answers do not count toward a skill's level
@@ -75,7 +84,9 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
   const reviews = { ...shown.reviews, ...extra };
   const open = questions.findIndex((q) => !reviews[q.id]);
   const currentIndex = open === -1 ? questions.length - 1 : open;
-  const ids = questions.map((q) => q.id).join(",");
+  // the next question too, once an answer brings it: its marks are asked while the student reads the
+  // feedback, not when Next is pressed
+  const ids = [...questions, ...(after?.sections[0]?.questions ?? [])].map((q) => q.id).join(",");
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
   const endless = isEndless(shown);
@@ -154,7 +165,7 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
                   return false;
                 }
                 setRescued({ [questionId]: true });
-                setChances((n) => n - 1);
+                setSpent((n) => n + 1);
                 // a set that already finished comes back with its level worked out again
                 if (after?.completedAt && r.value.completedAt) setAfter(r.value);
                 return true;

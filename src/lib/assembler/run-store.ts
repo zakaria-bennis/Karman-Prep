@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { clampLevel } from "@/components/portal/skill-levels";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { RunForm, RunKind, RunRecord, RunResponse, RunResult } from "./run-types";
+import { variantSourcesOf } from "./variant-family";
 
 function db(): SupabaseClient {
   return createAdminClient() as unknown as SupabaseClient;
@@ -148,21 +149,40 @@ export async function insertRun(input: {
   form: RunForm;
   snapshots: CatalogDeliverySnapshot[];
   sequence: string[];
+  /** The bank items the run was built from: its variants keep their real question (RunForm.sources). */
+  items?: readonly { id: string; family: string }[];
 }): Promise<RunRecord> {
+  const sources = variantSourcesOf(
+    input.items ?? [],
+    input.snapshots.map((s) => s.binding.questionId)
+  );
+  const form = sources ? { ...input.form, sources } : input.form;
+  const row = {
+    student_id: input.studentId,
+    kind: input.kind,
+    run_key: input.runKey,
+    scope: input.scope,
+    form,
+    snapshots: input.snapshots,
+    sequence: input.sequence,
+  };
+  // only the new row's id and start come back: the run itself is already here, and an endless
+  // run's snapshots are a megabyte or more (speed pass, 2026-12-03)
   const { data, error } = await db()
     .from("quiz_runs")
-    .insert({
-      student_id: input.studentId,
-      kind: input.kind,
-      run_key: input.runKey,
-      scope: input.scope,
-      form: input.form,
-      snapshots: input.snapshots,
-      sequence: input.sequence,
-    })
-    .select(RUN_COLUMNS)
+    .insert(row)
+    .select("id, started_at")
     .single();
-  if (!error && data) return toRecord(data);
+  if (!error && data) {
+    const saved = data as { id: string; started_at: string };
+    return toRecord({
+      ...row,
+      id: saved.id,
+      started_at: saved.started_at,
+      completed_at: null,
+      result: null,
+    });
+  }
   const existing = await findRunByKey(input.studentId, input.runKey);
   if (existing) return existing;
   throw new Error("Run could not be started");
@@ -188,15 +208,20 @@ export async function updateRun(
   if (error) throw new Error("Run could not be saved");
 }
 
+const RESPONSE_COLUMNS =
+  "ordinal, section_key, question_id, skill_id, difficulty, student_answer, is_correct, used_hint, response_time_seconds, answered_at, level_before, level_after";
+
 export async function loadResponses(runId: string): Promise<RunResponse[]> {
   const { data, error } = await db()
     .from("quiz_run_responses")
-    .select(
-      "ordinal, section_key, question_id, skill_id, difficulty, student_answer, is_correct, used_hint, response_time_seconds, answered_at, level_before, level_after"
-    )
+    .select(RESPONSE_COLUMNS)
     .eq("run_id", runId)
     .order("ordinal", { ascending: true });
   if (error) throw new Error("Saved answers could not be loaded");
+  return toResponses(data);
+}
+
+function toResponses(data: unknown): RunResponse[] {
   return z
     .array(responseRow)
     .parse(data ?? [])
@@ -218,8 +243,26 @@ export async function loadResponses(runId: string): Promise<RunResponse[]> {
 
 /** First answers only: a question already answered in this run keeps its saved answer. */
 export async function insertResponses(runId: string, rows: RunResponse[]): Promise<void> {
-  if (!rows.length) return;
-  const { error } = await db()
+  await writeResponses(runId, rows, false);
+}
+
+/** `insertResponses`, giving back the rows it saved as the database keeps them (an answer already
+ *  saved for the question, by another tab, is not among them), so the caller need not read the
+ *  run's answers again. */
+export async function insertResponsesReturning(
+  runId: string,
+  rows: RunResponse[]
+): Promise<RunResponse[]> {
+  return writeResponses(runId, rows, true);
+}
+
+async function writeResponses(
+  runId: string,
+  rows: RunResponse[],
+  returning: boolean
+): Promise<RunResponse[]> {
+  if (!rows.length) return [];
+  const write = db()
     .from("quiz_run_responses")
     .upsert(
       rows.map((r) => ({
@@ -238,7 +281,9 @@ export async function insertResponses(runId: string, rows: RunResponse[]): Promi
       })),
       { onConflict: "run_id,question_id", ignoreDuplicates: true }
     );
+  const { data, error } = returning ? await write.select(RESPONSE_COLUMNS) : await write;
   if (error) throw new Error("Answer could not be saved");
+  return returning ? toResponses(data) : [];
 }
 
 /** Every question this student answered in any run, with the latest time. */
@@ -251,11 +296,15 @@ export async function answeredInRuns(studentId: string): Promise<Map<string, str
     .eq("student_id", studentId);
   if (error) throw new Error("Saved runs could not be loaded");
   const ids = (runs ?? []).map((r: { id: string }) => r.id);
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data } = await client
-      .from("quiz_run_responses")
-      .select("question_id, answered_at")
-      .in("run_id", ids.slice(i, i + 100));
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+  // every chunk at once (they were read one after another; speed pass, 2026-12-03)
+  const read = await Promise.all(
+    parts.map((part) =>
+      client.from("quiz_run_responses").select("question_id, answered_at").in("run_id", part)
+    )
+  );
+  for (const { data } of read) {
     for (const row of (data ?? []) as { question_id: string; answered_at: string }[]) {
       const prev = out.get(row.question_id);
       if (!prev || prev < row.answered_at) out.set(row.question_id, row.answered_at);

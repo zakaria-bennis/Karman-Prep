@@ -11,13 +11,19 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadAdmittedBank } from "@/lib/assembler/bank";
+import {
+  loadAdmittedBank,
+  loadAdmittedByIds,
+  loadAdmittedGroups,
+  type LoadOptions,
+} from "@/lib/assembler/bank";
+import { sourceOf } from "@/lib/assembler/variant-family";
 import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { BRIDGE } from "@/lib/portal/skill-bridge";
 import { SKILLS72, skill72, type Skill72 } from "@/lib/skills/ids72";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf, subSkillOfQuestion } from "@/lib/subskills/map";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -80,38 +86,70 @@ export async function sampleTagged(
   const each = Math.max(1, Math.min(perSkill, Math.floor(POOL72_CAP / Math.max(1, ids.length))));
   const out = new Map<string, string>();
   let read = false;
-  for (let i = 0; i < ids.length; i += 8) {
-    const batch = ids.slice(i, i + 8);
-    const got = await Promise.all(batch.map((id) => sampleSkill(id, each, from)));
-    got.forEach((list, k) => {
-      if (!list) return;
-      read = true;
-      for (const q of list) out.set(q, batch[k]);
-    });
-  }
+  // every skill's sample at once (they were read eight skills at a time; speed pass, 2026-12-03)
+  const got = await Promise.all(ids.map((id) => sampleSkill(id, each, from)));
+  got.forEach((list, k) => {
+    if (!list) return;
+    read = true;
+    for (const q of list) out.set(q, ids[k]);
+  });
   return read && out.size ? out : null;
 }
 
-/** The catalog skill each tagged question was filed under, read in small batches. */
-async function catalogSkillsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  for (let i = 0; i < questionIds.length; i += 150) {
-    const { data } = await db()
-      .from("answer_key_entries")
-      .select(
-        "question_id, a:raw_model_response->approved_tags->>catalog_skill_id, b:raw_model_response->evidence->approved_tags->>catalog_skill_id"
+/** `list` in chunks of `size`, every chunk read at once; a failed chunk gives no rows. */
+async function readChunks<R>(
+  list: readonly string[],
+  size: number,
+  read: (ids: string[]) => PromiseLike<{ data: unknown }>
+): Promise<R[]> {
+  const parts: string[][] = [];
+  for (let i = 0; i < list.length; i += size) parts.push(list.slice(i, i + size));
+  const got = await Promise.all(
+    parts.map((ids) =>
+      Promise.resolve(read(ids)).then(
+        (r) => (r.data ?? []) as R[],
+        () => [] as R[]
       )
-      .in("question_id", questionIds.slice(i, i + 150) as string[])
-      .then(
-        (r) => r,
-        () => ({ data: null })
-      );
-    for (const r of (data ?? []) as { question_id: string; a: string | null; b: string | null }[]) {
-      const skill = r.a ?? r.b;
-      if (skill) out.set(r.question_id, skill);
-    }
-  }
+    )
+  );
+  return got.flat();
+}
+
+/** Each question's 72-skill tag (question_skills72); a failed read gives none. */
+async function tagsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const rows = await readChunks<{ question_id: string; skill_id: string }>(
+    questionIds,
+    200,
+    (ids) => db().from("question_skills72").select("question_id, skill_id").in("question_id", ids)
+  );
+  for (const r of rows) out.set(r.question_id, r.skill_id);
   return out;
+}
+
+/** How pool72 loads: bank.ts's options, and how many admitted questions a skill needs (the one-read
+ *  pool asks for that many; it is `perSkill` unless given). */
+export type Pool72Options = LoadOptions & { wanted?: number };
+
+/** A sampled bank's items filed under their 72-skills: each under its own tag (`tagOf`), a variant
+ *  under its real question's, so a family is never split between two 72-skills (its own tag is the
+ *  skill it was generated for, which can differ). */
+async function filed(
+  bank: { items: BankItem[]; snapshots: Map<string, CatalogDeliverySnapshot> },
+  byId: ReadonlyMap<string, Skill72>,
+  tagOf: (item: BankItem) => string | undefined
+): Promise<Pool72> {
+  const sources = [
+    ...new Set(bank.items.filter((i) => sourceOf(i) !== i.id).map((i) => sourceOf(i))),
+  ];
+  const sourceTags = sources.length ? await tagsOf(sources) : new Map<string, string>();
+  const items: Item72[] = [];
+  for (const item of bank.items) {
+    const tag = sourceTags.get(sourceOf(item)) ?? tagOf(item);
+    const skill = byId.get(tag ?? "");
+    if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
+  }
+  return { items, snapshots: bank.snapshots };
 }
 
 /** Admitted questions behind `skillIds` (72-skill ids), each filed under one of them: a sample of
@@ -123,52 +161,64 @@ export async function pool72(
   maxDifficulty: number,
   /** From the student's plan: core plans read only the Practice plan's fixed set. */
   practiceSet = false,
-  perSkill = POOL72_PER_SKILL
+  perSkill = POOL72_PER_SKILL,
+  /** How variants are kept apart (bank.ts LoadOptions): the student's answers, when known. */
+  options: Pool72Options = {}
 ): Promise<Pool72> {
   const skills = skillIds.map((id) => skill72(id)).filter((s): s is Skill72 => !!s);
   if (!skills.length) return { items: [], snapshots: new Map() };
   const byId = new Map(skills.map((s) => [s.id, s]));
+  // one round trip for every skill's questions, only admissible ones, never-answered first
+  // (sub-second starts, 2026-12-03); the sample and reads below when it cannot be used or finds
+  // nothing (no tags yet: the bridge decides)
+  const each = Math.max(
+    1,
+    Math.min(options.wanted ?? perSkill, Math.floor(POOL72_CAP / skills.length))
+  );
+  const one = await loadAdmittedGroups(
+    skills.map((s) => ({ id: s.id, kind: "tag72" as const })),
+    each,
+    maxDifficulty,
+    practiceSet,
+    options
+  );
+  if (one?.items.length) return filed(one, byId, (item) => one.groupOf.get(item.id));
   const tags = await sampleTagged(
     skills.map((s) => s.id),
     perSkill
   );
   if (tags) {
-    const filed = await catalogSkillsOf([...tags.keys()]);
-    const only = new Map<string, string[]>();
-    for (const [questionId, catalog] of filed)
-      only.set(catalog, [...(only.get(catalog) ?? []), questionId]);
-    const bank = await loadAdmittedBank([...only.keys()], maxDifficulty, practiceSet, only);
-    const items: Item72[] = [];
-    for (const item of bank.items) {
-      const skill = byId.get(tags.get(item.id) ?? "");
-      if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
-    }
-    return { items, snapshots: bank.snapshots };
+    // each sampled question is checked under the catalog skill its reviewed tag names, read with
+    // it (a separate read of those tags first was one more round; speed pass, 2026-12-03)
+    const bank = await loadAdmittedByIds([...tags.keys()], maxDifficulty, practiceSet, options);
+    return filed(bank, byId, (item) => tags.get(item.id));
   }
   // no tags yet: the bridge, from whole catalog skills
   const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.name] ?? []).map(catalogOf)));
-  const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet);
+  const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet, undefined, options);
   const items: Item72[] = [];
   for (const item of bank.items) {
-    const skill = bridged72(item.id, item.skillId, skills);
+    // a variant is filed where its real question is (variant-family.ts), so its family stays whole
+    // a variant bridges as its real question does: that question's catalog skill (map.ts creditOf)
+    const source = sourceOf(item);
+    const skill = bridged72(source, creditOf(item.id, source, item.skillId).skillId, skills);
     if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
   }
   return { items, snapshots: bank.snapshots };
 }
 
-/** A question's 72-skill for results (any of the 72), by its tag when there is one, else the bridge. */
+/** A question's 72-skill for results (any of the 72), by its tag when there is one, else the bridge.
+ *  A variant's is its real question's (`sourceId`, variant-source.ts), so its result counts there. */
 export async function skills72Of(
-  questions: readonly { questionId: string; catalogSkillId: string }[]
+  questions: readonly { questionId: string; catalogSkillId: string; sourceId?: string }[]
 ): Promise<Map<string, Skill72>> {
   const out = new Map<string, Skill72>();
   if (!questions.length) return out;
+  const sourceOf = (q: (typeof questions)[number]) => q.sourceId ?? q.questionId;
   const { data } = await db()
     .from("question_skills72")
     .select("question_id, skill_id")
-    .in(
-      "question_id",
-      questions.map((q) => q.questionId)
-    )
+    .in("question_id", [...new Set(questions.map(sourceOf))])
     .then(
       (r) => r,
       () => ({ data: null })
@@ -180,8 +230,10 @@ export async function skills72Of(
     ])
   );
   for (const q of questions) {
+    const source = sourceOf(q);
     const skill =
-      skill72(tags.get(q.questionId) ?? "") ?? bridged72(q.questionId, q.catalogSkillId);
+      skill72(tags.get(source) ?? "") ??
+      bridged72(source, creditOf(q.questionId, source, q.catalogSkillId).skillId);
     if (skill) out.set(q.questionId, skill);
   }
   return out;

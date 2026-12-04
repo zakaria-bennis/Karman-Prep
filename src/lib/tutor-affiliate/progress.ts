@@ -6,7 +6,12 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
+import {
+  QUESTION_ORIGIN,
+  sourceOfAnswer,
+  type WithQuestionOrigin,
+} from "@/lib/assembler/variant-source";
 import { officialSkillsIn } from "@/lib/subskills/taxonomy";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import { levelFromHistory } from "@/lib/levels/rules";
@@ -37,7 +42,11 @@ type SessionRow = {
   student_id: string;
   skill_id: string;
   catalog_practice_responses:
-    | { question_id: string | null; is_correct: boolean; answered_at: string }[]
+    | ({
+        question_id: string | null;
+        is_correct: boolean;
+        answered_at: string;
+      } & WithQuestionOrigin)[]
     | null;
 };
 
@@ -76,7 +85,8 @@ export async function fetchStudentGlances(
   const { data, error } = await db()
     .from("catalog_practice_sessions")
     .select(
-      "student_id, skill_id, catalog_practice_responses(question_id, is_correct, answered_at)"
+      // a variant counts where its real question is filed: its origin comes on this read
+      `student_id, skill_id, catalog_practice_responses(question_id, is_correct, answered_at, ${QUESTION_ORIGIN})`
     )
     .in("student_id", [...clerkIds])
     .limit(5000);
@@ -88,7 +98,7 @@ export async function fetchStudentGlances(
     const bySkill = answers.get(row.student_id) ?? new Map();
     answers.set(row.student_id, bySkill);
     for (const r of row.catalog_practice_responses ?? []) {
-      const key = subSkillOfQuestion(r.question_id ?? "", row.skill_id);
+      const key = creditOf(r.question_id ?? "", sourceOfAnswer(r), row.skill_id).subSkillId;
       const list = bySkill.get(key) ?? [];
       bySkill.set(key, list);
       list.push({ right: r.is_correct, at: r.answered_at });

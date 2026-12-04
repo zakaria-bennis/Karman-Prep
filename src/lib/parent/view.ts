@@ -129,6 +129,13 @@ export interface ParentView {
   day: { report: DailyReport; today: string } | null;
 }
 
+/** A paid seat whose student has no account yet: its own link brings the seat with it. While one
+ *  waits, the plain "send a link" card stays away, because that link makes a free account with no
+ *  seat (parent walk, 2026-12-01). */
+export function seatLinkWaiting(seats: Pick<ParentView["seats"][number], "path">[]): boolean {
+  return seats.some((s) => s.path !== null);
+}
+
 // ---------------------------------------------------------------- the week, worked out
 
 export interface Week {

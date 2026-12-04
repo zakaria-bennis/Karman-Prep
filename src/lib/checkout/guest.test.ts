@@ -13,8 +13,10 @@ const rules = vi.hoisted(() => ({
   endReplacedPlans: vi.fn(async () => [] as string[]),
   endClaimedPlan: vi.fn(async () => [] as string[]),
   alert: vi.fn(async () => {}),
+  overPrivate: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/checkout/package-rules", () => ({
+  alertCohortOverPrivate: rules.overPrivate,
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   endReplacedPlans: rules.endReplacedPlans,
   endClaimedPlan: rules.endClaimedPlan,
@@ -143,6 +145,15 @@ describe("finishing a purchase paid before having an account", () => {
       checkoutSessionId: ID,
     });
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("365 MEDIUM 2c: a Cohort claimed here tells the founder about Private hours, and never blocks", async () => {
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "cohort", term: "once" }, subscription: null })
+    );
+    rules.overPrivate.mockRejectedValueOnce(new Error("Synthetic read failure"));
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(rules.overPrivate).toHaveBeenCalledWith("user_1", ID);
   });
 
   it("ends the claiming student's Practice or Pro plan after granting a package", async () => {

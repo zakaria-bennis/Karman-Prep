@@ -152,6 +152,34 @@
   --fg-wrong: var(--quiz-wrong);
 }
 
+/* ---- One look for the question's panes on every screen (founder, 2026-12-03) ----
+   A question sits on a page of glass, or two side by side on a wide screen, each the same
+   distance from the screen's edges and the bars as from each other (--pane-gap), with the same
+   rounded corners, and its words the same distance in from the glass's edges. Only the numbers
+   change with the screen; the look does not. */
+.shell {
+  --pane-pad-top: 24px;
+  --pane-pad-bottom: 40px;
+  /* side by side, the passage and the question sit close: this much on each side of the
+     divider (founder, 2026-11-23: "too far apart") */
+  --pane-pad-inner: clamp(16px, 2vw, 24px);
+}
+.wide {
+  --pane-gap: 12px;
+  --pane-radius: 22px;
+  --pane-pad-x: 36px;
+}
+.medium {
+  --pane-gap: 12px;
+  --pane-radius: 22px;
+  --pane-pad-x: 32px;
+}
+.compact {
+  --pane-gap: 6px;
+  --pane-radius: 18px;
+  --pane-pad-x: 16px;
+}
+
 /* The landscape, behind everything on the screen. */
 .world {
   position: absolute;
@@ -197,20 +225,26 @@
   border-top: 1px solid color-mix(in srgb, var(--quiz-line) 55%, transparent);
   justify-content: space-between;
 }
+/* The quiz's name sits in the middle of the bar, whatever is at its sides, and never runs into
+   them: three columns, Exit and the clock as wide as they need, the tools as wide as they need,
+   and the name in the room left between, shortened with "…" when the room runs out (an upright
+   iPad with five tools, 2026-12-03). On a phone the bar is one row of its own (below). */
+.topBar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+}
 .barStart {
+  grid-column: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   flex: 1;
   min-width: 0;
 }
-/* The quiz's name sits in the middle of the bar, whatever is at its sides. */
 .barTitle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  max-width: min(40%, 34rem);
-  transform: translate(-50%, -50%);
+  grid-column: 2;
+  min-width: 0;
+  max-width: 34rem;
   text-align: center;
   pointer-events: none;
 }
@@ -235,6 +269,7 @@
   flex: 0 0 auto;
 }
 .tools {
+  grid-column: 3;
   display: flex;
   flex: 1;
   justify-content: flex-end;
@@ -343,10 +378,10 @@
 .primary,
 .counter {
   transition:
-    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease;
+    transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 80ms ease,
+    color 80ms ease,
+    border-color 80ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 .barButton:not(:disabled):active,
@@ -364,7 +399,7 @@
   }
   .barButton:not(:disabled):active,
   .tool:not(:disabled):active,
-  .primary:not(:disabled):active,
+  .primary:not(:disabled, [aria-disabled="true"]):active,
   .counter:active {
     transform: none;
   }
@@ -461,8 +496,8 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 160ms ease;
+    transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 80ms ease;
 }
 .tools :global([data-calculator-trigger]) :global(svg) {
   width: 20px;
@@ -476,7 +511,7 @@
   box-shadow: 0 0 16px -4px var(--quiz-pick);
 }
 .tools :global([data-calculator-trigger]) :global(svg) {
-  transition: transform 320ms cubic-bezier(0.34, 1.7, 0.5, 1);
+  transition: transform 160ms cubic-bezier(0.34, 1.7, 0.5, 1);
 }
 .tools :global([data-calculator-trigger][aria-pressed="true"]) :global(svg) {
   transform: translateY(-1px) scale(1.12);
@@ -564,16 +599,16 @@
     0 2px 0 color-mix(in srgb, var(--quiz-go) 60%, #000),
     0 12px 24px -10px color-mix(in srgb, var(--quiz-go) 85%, transparent);
   transition:
-    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 200ms ease,
-    filter 160ms ease,
-    opacity 200ms ease;
+    transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 100ms ease,
+    filter 80ms ease,
+    opacity 100ms ease;
 }
 .primary > * {
   position: relative;
 }
 @media (hover: hover) {
-  .primary:not(:disabled):hover {
+  .primary:not(:disabled, [aria-disabled="true"]):hover {
     transform: translateY(-2px);
     filter: brightness(1.06);
     box-shadow:
@@ -582,14 +617,14 @@
       0 4px 0 color-mix(in srgb, var(--quiz-go) 60%, #000),
       0 18px 30px -12px color-mix(in srgb, var(--quiz-go) 90%, transparent);
   }
-  .primary:not(:disabled):hover svg {
+  .primary:not(:disabled, [aria-disabled="true"]):hover svg {
     transform: translateX(3px);
   }
 }
 .primary svg {
-  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 100ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.primary:not(:disabled):active {
+.primary:not(:disabled, [aria-disabled="true"]):active {
   transform: translateY(2px) scale(0.98);
   box-shadow:
     inset 0 2px 4px rgb(0 0 0 / 0.25),
@@ -599,7 +634,7 @@
   outline: 2px solid var(--quiz-text);
   outline-offset: 3px;
 }
-.primary:disabled {
+.primary:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
   box-shadow: none;
@@ -660,7 +695,8 @@
   position: absolute;
   inset: 0;
   display: grid;
-  transition: right 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  grid-template-rows: minmax(0, 1fr);
+  transition: right 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* After a miss on a wide screen the question's page draws in to the left and the explanation
    comes in at the right as a page of its own: about a third narrower, the same height, with a
@@ -670,15 +706,15 @@
 }
 .aside {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  bottom: 12px;
+  top: var(--pane-gap);
+  right: var(--pane-gap);
+  bottom: var(--pane-gap);
   z-index: 1;
-  width: calc(40% - 12px);
+  width: calc(40% - var(--pane-gap));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 28px 30px 40px;
-  border-radius: 22px;
+  border-radius: var(--pane-radius);
   background: var(--quiz-panel);
   -webkit-backdrop-filter: var(--quiz-frost);
   backdrop-filter: var(--quiz-frost);
@@ -699,6 +735,8 @@
 }
 .scroll {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   min-width: 0;
   overflow-x: hidden;
@@ -706,14 +744,72 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-.pane {
+/* The page of glass: at least as tall as its scroll, drawn behind its pane(s) a --pane-gap in
+   from every edge. The panes stay full size over it, so the pencil also writes in the margin of
+   the world around the glass. */
+.page {
   position: relative;
   isolation: isolate;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.page::before {
+  content: "";
+  position: absolute;
+  inset: var(--pane-gap);
+  z-index: -1;
+  border-radius: var(--pane-radius);
   background: var(--quiz-panel);
   -webkit-backdrop-filter: var(--quiz-frost);
   backdrop-filter: var(--quiz-frost);
-  min-height: 100%;
-  padding: 24px clamp(16px, 4vw, 48px) 48px;
+  box-shadow:
+    inset 0 0 0 1px var(--quiz-edge),
+    0 24px 60px -30px rgb(0 0 0 / 0.55);
+}
+/* side by side, the two pages meet at the divider, which is the gap between them */
+.page[data-quiz-page="left"]::before {
+  right: 0;
+}
+.page[data-quiz-page="right"]::before {
+  left: 0;
+}
+.pane {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding: calc(var(--pane-gap) + var(--pane-pad-top)) calc(var(--pane-gap) + var(--pane-pad-x))
+    calc(var(--pane-gap) + var(--pane-pad-bottom));
+}
+.page > .pane:last-child {
+  flex-grow: 1;
+}
+.page[data-quiz-page="left"] > .pane {
+  padding-right: var(--pane-pad-inner);
+}
+.page[data-quiz-page="right"] > .pane {
+  padding-left: var(--pane-pad-inner);
+}
+/* One pane on a phone or a tablet held upright: the passage, a line, then the question, all on
+   the one page of glass. */
+.page > .pane:not(:last-child) {
+  padding-bottom: var(--pane-pad-top);
+}
+.page > .pane + .pane {
+  padding-top: var(--pane-pad-top);
+}
+.page > .pane + .pane::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: calc(var(--pane-gap) + var(--pane-pad-x));
+  left: calc(var(--pane-gap) + var(--pane-pad-x));
+  border-top: 1px solid var(--quiz-line);
+}
+/* the header measures the page by this (pane.module.css) */
+.page[data-quiz-page="one"] > [data-quiz-pane="question"] {
+  container-type: inline-size;
 }
 .column {
   position: relative;
@@ -728,6 +824,10 @@
   font-size: 1.06rem;
   line-height: 1.7;
   text-wrap: pretty;
+}
+/* with the passage above the question on one page, the two start at the same left edge */
+.page[data-quiz-page="one"] .passageText {
+  max-width: 44rem;
 }
 .stem {
   margin: 0 0 20px;
@@ -793,18 +893,18 @@
 .topBar .barButton,
 .tools :global([data-calculator-trigger]) {
   transition:
-    min-height 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    min-width 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    gap 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    padding 380ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    font-size 320ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 160ms ease;
+    min-height 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    min-width 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    gap 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    padding 190ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    font-size 160ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 80ms ease;
 }
 .topBar .barWord {
   transition:
-    font-size 320ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    opacity 200ms ease;
+    font-size 160ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    opacity 100ms ease;
 }
 /* the host's own picture shows through (noWorld): no sky of the shell's, and the page's glass as
    see-through as its panels, so the picture moves behind it */
@@ -856,10 +956,10 @@
   min-width: 0;
   min-height: 0;
   transition:
-    margin-top 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    margin-right 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    margin-bottom 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-radius 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    margin-top 210ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-right 210ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-bottom 210ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .shell[data-calc]:has(:global([data-calculator-window][data-mode="docked"])) .stage {
   margin: 12px 12px 12px 0;
@@ -874,9 +974,7 @@
   background: var(--quiz-panel);
   box-shadow: none;
 }
-.shell[data-calc]:has(:global([data-calculator-window][data-mode="docked"]))
-  [data-quiz-scroll]
-  > [data-quiz-pane]:only-child::before {
+.shell[data-calc]:has(:global([data-calculator-window][data-mode="docked"])) .page::before {
   inset: 0;
   border-radius: 0;
   box-shadow: none;
@@ -1064,61 +1162,34 @@
 /* On a phone the calculator stops under the top bar. */
 .frame :global([data-calculator-window][data-mode="fullscreen"]) {
   top: calc(var(--quiz-bar-h, 64px) + 8px);
-  transition: top 380ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  transition: top 190ms cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 
-/* compact: one scroll for everything. */
-.compact .frame {
-  grid-template-rows: minmax(0, 1fr);
-}
-.compact .pane + .pane {
-  border-top: 1px solid var(--quiz-line);
-  min-height: auto;
-}
-/* medium reading: passage above question; wide reading: side by side. */
-.medium.split .frame {
-  grid-template-rows: minmax(0, var(--split)) auto minmax(0, 1fr);
-}
+/* Two panes, side by side, only on a wide screen (QuestionArea.tsx). */
 .wide.split .frame {
   grid-template-columns: minmax(0, var(--split)) auto minmax(0, 1fr);
 }
-/* side by side, the passage and the question sit close: half the inner space on each side of the
-   divider (founder, 2026-11-23: "too far apart") */
-.wide.split .frame > .pane:first-child {
-  padding-right: clamp(8px, 2vw, 24px);
-}
-.wide.split .frame > .pane:last-child {
-  padding-left: clamp(8px, 2vw, 24px);
-}
 
+/* Two pages of glass side by side sit as far apart as each sits from the screen's edges and the
+   bars: one gap everywhere, with the divider's grip in it (founder, 2026-11-26). */
 .divider {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: none;
-}
-.wide .divider {
-  width: 14px;
+  width: var(--pane-gap);
   cursor: col-resize;
-}
-/* Two panes of glass side by side sit as far apart as each sits from the screen's edges and the
-   bars: one 12px gap everywhere, with the divider's grip in it (founder, 2026-11-26). */
-.wide.split .divider {
-  width: 12px;
-}
-.wide.split [data-quiz-scroll] > [data-quiz-pane="passage"]:only-child::before {
-  right: 0;
-}
-.wide.split [data-quiz-scroll] > [data-quiz-pane="question"]:only-child::before {
-  left: 0;
+  touch-action: none;
 }
 /* A figure in the left pane is drawn large, nine tenths of the pane's width, and the pane's
    content sits in its middle rather than at its top; a long passage still starts at the top,
-   as it fills the pane (founder, 2026-11-26). */
+   as it fills the pane (founder, 2026-11-26). A short passage with no figure sits in the middle
+   too, so every left pane places its content the same way (2026-12-03, "consistent"). */
 /* side padding, not width: a table measures its title from this box less its padding */
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] {
+  --figure-max-w: none;
+  --figure-max-h: 70vh;
   padding-inline: 5%;
 }
 /* a table's words need the room more than a graph does */
@@ -1127,7 +1198,6 @@
 }
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] > * {
   width: 100%;
-  max-width: none;
 }
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] :global(.themed-question-table) {
   display: block;
@@ -1135,31 +1205,20 @@
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] :is(svg, img) {
   width: 100%;
   height: auto;
-  max-height: 70vh;
 }
-.wide.split [data-quiz-pane="passage"]:has([data-ink-figure]) {
+.wide.split [data-quiz-pane="passage"] {
   display: flex;
   flex-direction: column;
 }
-.wide.split [data-quiz-pane="passage"]:has([data-ink-figure]) > :first-child {
+.wide.split [data-quiz-pane="passage"] > :first-child {
   width: 100%;
   margin-block: auto;
 }
-.medium .divider {
-  height: 14px;
-  cursor: row-resize;
-}
 .dividerGrip {
-  border-radius: 99px;
-  background: var(--quiz-line);
-}
-.wide .dividerGrip {
   width: 4px;
   height: 44px;
-}
-.medium .dividerGrip {
-  width: 44px;
-  height: 4px;
+  border-radius: 99px;
+  background: var(--quiz-line);
 }
 .divider:focus-visible {
   outline: 2px solid var(--quiz-accent);
@@ -1232,39 +1291,11 @@
   background: color-mix(in srgb, var(--quiz-accent) 14%, var(--quiz-panel));
 }
 
-/* On a wide screen the question's page of glass covers almost the whole screen, a small margin
-   from its edges, with the question in its middle (founder, 2026-11-17). The room at its left
-   and right is a whiteboard: the pencil writes there, and nothing about the glass changes when
-   it is picked up. The glass is drawn behind the pane, which stays full width. */
-.wide [data-quiz-scroll] > [data-quiz-pane]:only-child {
-  background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.wide [data-quiz-scroll] > [data-quiz-pane]:only-child::before {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  z-index: -1;
-  border-radius: 22px;
-  background: var(--quiz-panel);
-  -webkit-backdrop-filter: var(--quiz-frost);
-  backdrop-filter: var(--quiz-frost);
-  box-shadow:
-    inset 0 0 0 1px var(--quiz-edge),
-    0 24px 60px -30px rgb(0 0 0 / 0.55);
-}
-.wide [data-quiz-scroll] > [data-quiz-pane]:only-child {
-  padding: 36px 48px 48px;
-  /* the header measures the page by this (pane.module.css) */
-  container-type: inline-size;
-}
-
 /* A tool's drawing answers the pointer: it lifts and tips a little under a mouse, and dips when
    pressed (which is all a finger gets). */
 .barButton svg,
 .tool svg {
-  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @media (hover: hover) {
   .barButton:not(:disabled):hover svg,
@@ -1320,12 +1351,9 @@
 .compact .aside,
 .medium .aside {
   top: calc(50% + 3px);
-  right: 6px;
-  bottom: 6px;
-  left: 6px;
+  left: var(--pane-gap);
   width: auto;
   padding: 26px 18px 28px;
-  border-radius: 18px;
 }
 /* the grip: a short bar at the explanation's top edge, with room around it for a thumb */
 .asideGrip {
@@ -1353,24 +1381,14 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--quiz-text) 45%, transparent);
   transition:
-    width 160ms ease,
-    margin-left 160ms ease,
-    background-color 160ms ease;
+    width 80ms ease,
+    margin-left 80ms ease,
+    background-color 80ms ease;
 }
 .asideGrip:active::before {
   width: 56px;
   margin-left: -28px;
   background: var(--quiz-text);
-}
-/* On a phone the question is a page too, with the world showing in a thin margin round it. */
-.compact [data-quiz-scroll] > [data-quiz-pane] {
-  margin: 6px;
-  min-height: calc(100% - 12px);
-  border-radius: 18px;
-  box-shadow: inset 0 0 0 1px var(--quiz-edge);
-}
-.compact .pane + .pane {
-  border-top: 0;
 }
 
 /* ---- keeping questions on the screen (use-guard.ts) ---- */
@@ -1398,12 +1416,12 @@
 }
 
 /* ...and its padding tightens, so nothing is spent on empty glass while typing. */
-.compact [data-quiz-scroll] > [data-quiz-pane] {
-  transition: padding 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.compact .pane {
+  transition: padding 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.shell:has(:global([data-answer-keys])) [data-quiz-scroll] > [data-quiz-pane] {
-  padding-top: 14px;
-  padding-bottom: 14px;
+.shell:has(:global([data-answer-keys])) .page > .pane {
+  padding-top: calc(var(--pane-gap) + 14px);
+  padding-bottom: calc(var(--pane-gap) + 14px);
 }
 
 /* One continuous world (lib/flight/carry.ts): a page opened from another page of the world shows

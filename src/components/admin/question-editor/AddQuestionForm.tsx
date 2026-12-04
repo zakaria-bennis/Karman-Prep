@@ -266,7 +266,7 @@ export function AddQuestionForm({
           <input
             ref={imageInputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/gif,image/webp"
             className="hidden"
             onChange={(e) => setImageFromFile(e.target.files?.[0] ?? null)}
           />

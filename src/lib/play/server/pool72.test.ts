@@ -38,6 +38,8 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const admitted: { skills: readonly string[]; only?: ReadonlyMap<string, readonly string[]> }[] = [];
 vi.mock("@/lib/assembler/bank", () => ({
+  // the one-read pool (public.catalog_pool_rows) cannot be used: the sample and reads it replaces
+  loadAdmittedGroups: async () => null,
   loadAdmittedBank: async (
     skills: readonly string[],
     _max: number,
@@ -45,6 +47,11 @@ vi.mock("@/lib/assembler/bank", () => ({
     only?: ReadonlyMap<string, readonly string[]>
   ) => {
     admitted.push({ skills, only });
+    return { items: [], snapshots: new Map() };
+  },
+  // the sampled questions, each under the catalog skill its tag names (read with its answer key)
+  loadAdmittedByIds: async (ids: readonly string[]) => {
+    admitted.push({ skills: [], only: new Map([["by-tag", ids]]) });
     return { items: [], snapshots: new Map() };
   },
 }));

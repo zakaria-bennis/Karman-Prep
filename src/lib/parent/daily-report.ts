@@ -15,6 +15,7 @@ import "server-only";
  *   plan      getPlan (subscriptions.plan_id + plan_grants), then subscriptions.tier
  */
 import { getPlan } from "@/lib/plans";
+import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -93,12 +94,15 @@ export async function childHasDailyReport(child: Child): Promise<boolean> {
         console.error("[parent] plan could not be read for the daily report", error);
         return [] as string[];
       }),
+    // a family can hold more than one row (an ended plan, then a new one): the shared pick rule
     supabase
       .from("subscriptions")
       .select("tier, status")
       .eq("user_id", child.clerkId)
-      .maybeSingle()
-      .then(({ data }) => (data as { tier: string | null; status: string | null } | null) ?? null),
+      .order("created_at", { ascending: false })
+      .then(({ data }) =>
+        pickSubscription((data ?? []) as { tier: string | null; status: string | null }[])
+      ),
   ]);
   return hasDailyReport(planIds, legacy);
 }

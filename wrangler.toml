@@ -50,6 +50,15 @@ routes = [
   { pattern = "www.karmanprep.com", custom_domain = true },
 ]
 
+# ── Placement ─────────────────────────────────────────────────
+# Run the Worker beside the database, not beside the visitor (speed pass, 2026-12-03). The database
+# (Supabase) is in AWS us-west-2 (see .github/workflows/supabase-backup.yml), and a portal page asks
+# it many things in turn; from Texas each answer took a long trip, measured at 4 to 7 seconds for the
+# student portal. Static files are still served from the visitor's nearest Cloudflare location.
+# If the database ever moves region, change this with it.
+[placement]
+region = "aws:us-west-2"
+
 # Static assets bundled with the worker (Next.js public/ + build output).
 # OpenNext writes these to .open-next/assets during build.
 [assets]

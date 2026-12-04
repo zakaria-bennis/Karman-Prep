@@ -29,7 +29,7 @@ node --env-file=.env.local scripts/admin/grant-admin.mjs <email>
 ### Seed test data (dev)
 
 ```bash
-# Create 7 fake sessions (5 1:1 + 1 small_group + 1 seminar) for the admin tutor.
+# Create 6 fake sessions (5 1:1 + 1 Cohort class) for the admin tutor.
 # --reset clears existing test data first.
 node --env-file=.env.local scripts/seed/seed-test-payout-data.mjs [--reset]
 ```

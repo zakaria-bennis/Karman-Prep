@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { CatalogSkill } from "@/data/curriculum/skill-catalog";
 import {
   actionStartCatalogPractice,
@@ -14,8 +14,9 @@ import {
   catalogPracticeError,
   catalogSessionHref,
   requireEntrySkill,
-  type CatalogStudentSession,
+  type CatalogEntrySession,
   type CatalogSavedReview,
+  type QuizStudentState,
 } from "@/lib/catalog-practice/student-entry";
 import MathText from "../MathText";
 import { modeFor } from "@/lib/quiz/mode";
@@ -29,7 +30,8 @@ import {
 import { QuizShell } from "../quiz-shell/QuizShell";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { isPlanLimit } from "@/lib/assembler/plan-limit";
-import CatalogPoolPreview from "./CatalogPoolPreview";
+import CatalogPoolLoader from "./CatalogPoolLoader";
+import type { CatalogPreviewPage } from "@/lib/catalog-practice/preview";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 
 export default function CatalogPractice({
@@ -38,17 +40,19 @@ export default function CatalogPractice({
   initialError = null,
   resumeSessionId,
   assignmentId,
-  availableQuestions,
+  preview,
 }: {
   skill: CatalogSkill;
-  initialSession: CatalogStudentSession | null;
+  initialSession: CatalogEntrySession | null;
   initialError?: string | null;
   resumeSessionId?: string;
   assignmentId?: string;
-  availableQuestions?: StudentQuizQuestion[];
+  /** The skill's question preview, streamed after the page (a fresh entry only). */
+  preview?: Promise<CatalogPreviewPage>;
 }) {
   const router = useRouter();
   const [previewIndex, setPreviewIndex] = useState(0);
+  const [previewTotal, setPreviewTotal] = useState<number | null>(null);
   const [session, setSession] = useState(initialSession);
   // Questions by their position in the session; positions answered before a resume stay empty.
   const [seen, setSeen] = useState<(StudentQuizQuestion | undefined)[]>(() =>
@@ -59,20 +63,29 @@ export default function CatalogPractice({
   const [error, setError] = useState(initialError);
   const [limit, setLimit] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [student, setStudent] = useState<{
-    hasTutor: boolean;
-    saved: Record<string, "bookmark" | "tutor_flag">;
-  }>({ hasTutor: false, saved: {} });
+  const [student, setStudent] = useState<QuizStudentState>(
+    initialSession?.student ?? { hasTutor: false, saved: {} }
+  );
+  // Questions whose saved markers came with the session itself (start and resume return them).
+  const [studentKnown, setStudentKnown] = useState(() => knownIds(initialSession));
+  const previewLoaded = useCallback((page: CatalogPreviewPage) => {
+    setPreviewTotal(page.total);
+    if (page.error) setError(page.error);
+  }, []);
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
+  // The session as the server left it after the last answer: the next question, or none when the
+  // set is done, so Next needs no round trip (speed pass, 2026-12-03).
+  const upcoming = useRef<CatalogEntrySession | null>(null);
 
   const ids = seen.flatMap((q) => (q ? [q.id] : [])).join(",");
   useEffect(() => {
-    if (!ids) return;
+    // Only when the session came without them (an older server, or a read that failed).
+    if (!ids || ids.split(",").every((id) => studentKnown.has(id))) return;
     actionQuizStudentState({ questionIds: ids.split(",") })
       .then(setStudent)
       .catch(() => undefined);
-  }, [ids]);
+  }, [ids, studentKnown]);
 
   async function run(action: () => Promise<void>) {
     if (busy.current) return;
@@ -89,11 +102,15 @@ export default function CatalogPractice({
     }
   }
 
-  function accept(next: CatalogStudentSession) {
+  function accept(next: CatalogEntrySession) {
     requireEntrySkill(next, skill.id);
-    // A session whose questions changed is closed and replaced by the server; follow it.
-    if (session && session.id !== next.id) {
-      router.replace(catalogSessionHref(skill.id, next.id), { scroll: false });
+    // A new session (or one the server closed and replaced because its questions changed): put it
+    // in the address bar so a reload resumes it. No server round trip and no remount: the session
+    // is already here (speed pass, 2026-12-03; it used to re-render the whole page on the server).
+    if (!session || session.id !== next.id) showSessionInUrl(skill.id, next.id);
+    if (next.student) {
+      setStudent(next.student);
+      setStudentKnown(knownIds(next));
     }
     setSession(next);
     setReviewIndex(null);
@@ -104,9 +121,7 @@ export default function CatalogPractice({
 
   function start() {
     return run(async () => {
-      const next = await actionStartCatalogPractice({ skillId: skill.id, assignmentId });
-      accept(next);
-      router.replace(catalogSessionHref(skill.id, next.id), { scroll: false });
+      accept(await actionStartCatalogPractice({ skillId: skill.id, assignmentId }));
     });
   }
 
@@ -133,14 +148,19 @@ export default function CatalogPractice({
       if (isPlanLimit(saved)) return setLimit(saved.message);
       if (saved.questionId !== current.id) throw new Error("Practice session is unavailable");
       // Use the server's saved first response even after a retry or another open tab.
-      setFeedback(saved);
+      const { session: after, ...review } = saved;
+      upcoming.current = after && after.id === session.id ? after : null;
+      setFeedback(review);
     });
   }
 
   function next() {
     if (!session) return;
     return run(async () => {
-      const resumed = await actionResumeCatalogPractice(session.id);
+      const held = upcoming.current;
+      upcoming.current = null;
+      const resumed =
+        held && held.id === session.id ? held : await actionResumeCatalogPractice(session.id);
       requireEntrySkill(resumed, skill.id);
       if (!resumed.question && !resumed.completedAt) {
         const done = await actionCompleteCatalogPractice(session.id);
@@ -229,18 +249,28 @@ export default function CatalogPractice({
             </p>
             <button
               type="button"
-              disabled={pending || availableQuestions?.length === 0}
+              disabled={pending || previewTotal === 0}
               onClick={resumeSessionId ? retryResume : start}
               className="min-h-11 rounded-xl bg-gold px-6 py-3 font-semibold text-night disabled:opacity-50"
             >
               {pending ? "Loading…" : resumeSessionId ? "Retry loading practice" : "Start practice"}
             </button>
-            {availableQuestions && (
-              <CatalogPoolPreview
-                questions={availableQuestions}
-                onReload={() => router.refresh()}
-                navigation={{ index: previewIndex, onChange: setPreviewIndex }}
-              />
+            {preview && (
+              <Suspense
+                fallback={
+                  <p role="status" className="mt-8 border-t border-bronze pt-6 text-sm text-taupe">
+                    Loading questions…
+                  </p>
+                }
+              >
+                <CatalogPoolLoader
+                  skillId={skill.id}
+                  preview={preview}
+                  onReload={() => router.refresh()}
+                  navigation={{ index: previewIndex, onChange: setPreviewIndex }}
+                  onLoaded={previewLoaded}
+                />
+              </Suspense>
             )}
           </section>
         ) : session.completedAt ? (
@@ -296,10 +326,27 @@ export default function CatalogPractice({
   );
 }
 
+/** Shows the session's own address (?session=) without asking the server for the page again. Next.js
+ *  keeps its router in step with window.history.replaceState. */
+function showSessionInUrl(skillId: string, sessionId: string) {
+  const href = catalogSessionHref(skillId, sessionId);
+  if (window.location.pathname + window.location.search !== href) {
+    window.history.replaceState(null, "", href);
+  }
+}
+
+/** The questions whose saved markers a session brought with it. */
+function knownIds(session: CatalogEntrySession | null): Set<string> {
+  if (!session?.student) return new Set();
+  const ids = session.reviews.map((review) => review.questionId);
+  if (session.question) ids.push(session.question.id);
+  return new Set(ids);
+}
+
 /** Puts a session's current question at its position in the session. */
 function placed(
   old: (StudentQuizQuestion | undefined)[],
-  next: CatalogStudentSession | null
+  next: CatalogEntrySession | null
 ): (StudentQuizQuestion | undefined)[] {
   if (!next?.question) return old;
   const out = old.slice();

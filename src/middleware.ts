@@ -25,6 +25,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
 import { SITE_PAGES } from "@/components/site/routes";
 import { siteLock } from "@/lib/site-lock/lock";
+import { isSharedCachePath } from "@/lib/cache/shared";
 
 /** Dev-only auth bypass. When NODE_ENV !== "production" and
  *  DEV_IMPERSONATE_CLERK_ID is set, the entire Clerk gate is
@@ -196,6 +197,8 @@ const innerMiddleware = DEV_AUTH_BYPASS_ACTIVE
  *  the Worker has no SITE_PASSWORD secret. www still goes to karmanprep.com first, so the lock's cookie is
  *  set on the one address the site uses. */
 export default async function middleware(request: NextRequest, event: NextFetchEvent) {
+  // the Worker's shared cache lives under this path and may hold an answer key: never a page
+  if (isSharedCachePath(request.nextUrl.pathname)) return new NextResponse(null, { status: 404 });
   if (request.headers.get("host") !== "www.karmanprep.com") {
     const locked = await siteLock(request, process.env.SITE_PASSWORD);
     if (locked) return locked;

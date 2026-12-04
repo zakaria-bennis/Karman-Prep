@@ -8,6 +8,7 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import { dueSkills, nextReview, outcomesOf, REVIEWS_MAX, type ReviewState } from "../reviews";
 import { makeMath } from "./generated";
 import { pool72, type Item72 } from "./pool72";
+import { inTakenGroup, variantGroup } from "@/lib/assembler/variant-family";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -64,6 +65,33 @@ export async function saveReviewOutcomes(
 
 export type ReviewPick = { item: Item72; snapshot: CatalogDeliverySnapshot };
 
+/** The skills due for review today (at most `max`) and a dozen questions of each to choose from. */
+export type ReviewPool = { due: string[]; pool: Awaited<ReturnType<typeof pool72>> };
+
+/** The reads behind `pickReviews`, which a caller can start before it knows what else is taken
+ *  (the Daily 10 reads them beside its own questions; speed pass, 2026-12-03). */
+export async function loadReviewPool(
+  clerkId: string,
+  today: string,
+  opts: {
+    maxDifficulty: number;
+    practiceSet: boolean;
+    answered: ReadonlyMap<string, string> | ReadonlySet<string>;
+    max?: number;
+  }
+): Promise<ReviewPool> {
+  const due = dueSkills(await loadReviews(clerkId), today, opts.max ?? REVIEWS_MAX);
+  if (!due.length) return { due, pool: { items: [], snapshots: new Map() } };
+  // one fresh question a due skill: a dozen of each to choose from
+  const pool = (await pool72(due, opts.maxDifficulty, opts.practiceSet, 12, {
+    answered: opts.answered,
+  }).catch(() => null)) ?? {
+    items: [],
+    snapshots: new Map(),
+  };
+  return { due, pool };
+}
+
 /** Up to five review questions for today's Daily 10: one for each due skill, the most overdue
  *  first, a question of that skill the student has never answered and that is not already in
  *  `taken`. A due Math skill with none left gets one made on demand; any other is skipped. */
@@ -75,17 +103,17 @@ export async function pickReviews(
     practiceSet: boolean;
     answered: ReadonlyMap<string, string> | ReadonlySet<string>;
     taken: ReadonlySet<string>;
+    /** Variant families of the questions already in the set (variant-family.ts): never one more. */
+    takenGroups?: ReadonlySet<string>;
     max?: number;
+    /** `loadReviewPool` with the same options, when the caller started it already. */
+    loaded?: Promise<ReviewPool>;
   }
 ): Promise<ReviewPick[]> {
-  const due = dueSkills(await loadReviews(clerkId), today, opts.max ?? REVIEWS_MAX);
+  const { due, pool } = await (opts.loaded ?? loadReviewPool(clerkId, today, opts));
   if (!due.length) return [];
-  // one fresh question a due skill: a dozen of each to choose from
-  const pool = (await pool72(due, opts.maxDifficulty, opts.practiceSet, 12).catch(() => null)) ?? {
-    items: [],
-    snapshots: new Map(),
-  };
   const out: ReviewPick[] = [];
+  const groups = new Set(opts.takenGroups ?? []);
   for (const skillId of due) {
     const fresh = pool.items
       .filter(
@@ -93,6 +121,7 @@ export async function pickReviews(
           i.skill72 === skillId &&
           !opts.answered.has(i.id) &&
           !opts.taken.has(i.id) &&
+          !inTakenGroup(i, groups) &&
           pool.snapshots.has(i.id)
       )
       .sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -103,6 +132,7 @@ export async function pickReviews(
       continue;
     }
     const item = fresh[stableHash(`review:${clerkId}:${today}:${skillId}`) % fresh.length];
+    groups.add(variantGroup(item));
     out.push({ item, snapshot: pool.snapshots.get(item.id)! });
   }
   return out;
