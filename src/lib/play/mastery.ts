@@ -32,6 +32,19 @@ export function bestRun(answers: readonly { ok: boolean; rescued?: boolean; hint
   return best;
 }
 
+/** A set's saved answers as the level rule reads them, in order: right, put right with the Second
+ *  chance (`rescuedId`), or given with the hint open (which never counts toward the run). */
+export function setAnswersOf(
+  rows: readonly { questionId: string; isCorrect: boolean; usedHint: boolean }[],
+  rescuedId?: string
+): { ok: boolean; rescued: boolean; hint: boolean }[] {
+  return rows.map((r) => ({
+    ok: r.isCorrect,
+    rescued: !!rescuedId && r.questionId === rescuedId,
+    hint: r.usedHint,
+  }));
+}
+
 /** A finished skill set's move: up one level when its best run reaches the next level's mark. */
 export function setMove(
   from: Level72,

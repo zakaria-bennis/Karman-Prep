@@ -19,6 +19,8 @@ vi.mock("@/lib/supabase/server", () => ({
       eq: () => q,
       order: () => q,
       limit: () => q,
+      // the misses are read a page at a time (read-all.ts): one short page holds them all
+      range: () => Promise.resolve({ data: m.misses, error: null }),
       then: (done: (v: unknown) => unknown) => Promise.resolve(done({ data: m.misses })),
     };
     return { from: () => q };
