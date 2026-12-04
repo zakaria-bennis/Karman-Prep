@@ -80,6 +80,12 @@
     border-radius: 14px;
   }
 
+  /* the three hearts fit inside the smaller box */
+  .lives svg {
+    width: 15px;
+    height: 15px;
+  }
+
   .how li b {
     font-size: 17px;
   }

@@ -309,7 +309,7 @@
 .compact .topBar {
   display: flex;
   gap: 2px;
-  min-height: 52px;
+  min-height: 56px;
   padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
   padding-top: max(6px, env(safe-area-inset-top));
 }
@@ -336,7 +336,7 @@
 .compact .barButton.exit {
   order: 2;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px 0 10px;
 }
 /* the tools lose their words; Exit keeps its own, so it reads as the way out */
@@ -359,12 +359,25 @@
 .compact .tools .barButton,
 .compact .tools :global([data-calculator-trigger]) {
   gap: 0;
-  min-width: 38px;
-  min-height: 40px;
+  /* a fingertip's height (44 px); the width gives a little on the narrowest phones */
+  min-width: 40px;
+  min-height: 44px;
   padding: 0;
 }
 .compact .tools :global([data-calculator-trigger]) {
   font-size: 0;
+}
+/* the narrowest phones (and a 393 px phone at Safari's 125% page zoom): with five tools in Math,
+   Exit was pushed off the right edge. The tools and the clock (nav.module.css) give up a little width, never height. */
+@media (max-width: 359px) {
+  .compact .tools .barButton,
+  .compact .tools :global([data-calculator-trigger]) {
+    min-width: 34px;
+  }
+  .compact .topBar {
+    padding-right: max(4px, env(safe-area-inset-right));
+    padding-left: max(4px, env(safe-area-inset-left));
+  }
 }
 .compact .bottomBar {
   min-height: 60px;
@@ -1358,10 +1371,11 @@
 /* the grip: a short bar at the explanation's top edge, with room around it for a thumb */
 .asideGrip {
   position: absolute;
-  top: 0;
+  /* a fingertip's height (44 px), reaching a little above the sheet's edge */
+  top: -10px;
   left: 50%;
   width: 96px;
-  height: 26px;
+  height: 44px;
   margin-left: -48px;
   padding: 0;
   border: 0;
@@ -1373,7 +1387,7 @@
 .asideGrip::before {
   content: "";
   position: absolute;
-  top: 9px;
+  top: 19px;
   left: 50%;
   width: 40px;
   height: 5px;

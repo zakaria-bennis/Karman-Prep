@@ -507,7 +507,7 @@
 .pager button {
   position: relative;
   flex: none;
-  height: 40px;
+  height: 44px; /* a fingertip's height */
   padding: 0 14px;
   border-radius: var(--r-lens);
   font-weight: 500;

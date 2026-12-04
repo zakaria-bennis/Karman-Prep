@@ -229,7 +229,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px 0 10px;
   border: 0;
   border-radius: 12px;
@@ -246,6 +246,13 @@
 }
 .clock:active {
   transform: scale(0.94);
+}
+/* the narrowest phones: a little less room around the time, so Exit stays on the screen */
+@media (max-width: 359px) {
+  .clock {
+    gap: 5px;
+    padding: 0 8px 0 7px;
+  }
 }
 @media (hover: hover) {
   .clock:hover {
