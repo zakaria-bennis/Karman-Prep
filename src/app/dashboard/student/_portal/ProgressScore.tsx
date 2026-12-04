@@ -37,6 +37,7 @@ import {
   predict,
   short,
   pointOf,
+  sectionsKnown,
   type Series,
   type Student,
   type StudentKey,
@@ -175,6 +176,8 @@ export default function ProgressScore({
   const student: Student = useStudent(key);
   const all = useMemo(() => predict(student), [student]);
   const [series, setSeries] = useState<Series>("total");
+  // an exam with only a total has no section scores: the total alone, never a made-up split
+  const sections = sectionsKnown(student);
   const [at, setAt] = useState<number | null>(null);
   const [was, setWas] = useState(key);
   if (was !== key) {
@@ -235,7 +238,7 @@ export default function ProgressScore({
               {examOn > 0 && takenExamName(student.exams[examOn - 1]?.form)}
             </p>
             <div className={styles.sections} role="group" aria-label="Score shown on the graph">
-              {(["total", "rw", "math"] as const)
+              {(sections ? (["total", "rw", "math"] as const) : [])
                 .filter((k) => k !== "total" || series !== "total")
                 .map((k) => (
                   <button

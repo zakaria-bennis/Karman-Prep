@@ -114,6 +114,13 @@ export const pointOf = (exam: Exam): Point =>
     ? { day: exam.day, total: exam.score, rw: exam.rw, math: exam.math }
     : split(exam.day, exam.score);
 
+/** Whether every exam on the graph has its own two section scores. A real student's exam with only
+ *  a total (an older diagnostic, kept as a score range) has none: their section lines would be the
+ *  stand-in split below, so the graph shows the total alone (data audit, 2026-12-04). The made-up
+ *  students on the design pages keep their split. */
+export const sectionsKnown = (student: Student): boolean =>
+  !student.log || student.exams.every((e) => e.rw !== undefined && e.math !== undefined);
+
 /** A total split into its two sections (stand-in arithmetic). */
 export const split = (day: number, total: number): Point => {
   const math = round10(total * (0.51 + 0.015 * Math.sin(day / 9)));
@@ -145,7 +152,10 @@ export function predict(student: Student): Point[] {
 /** A real student's line: straight from exam to exam, held level from the last exam to today. No
  *  texture is added; nothing between two exams is known. */
 function predictReal(exams: readonly Exam[], days: number): Point[] {
-  const marks = [...exams].sort((a, b) => a.day - b.day).map(pointOf);
+  const sorted = [...exams].sort((a, b) => a.day - b.day);
+  const marks = sorted.map(pointOf);
+  // the total from the exams' own totals, never from a split of one: an exam with only a total keeps it
+  const whole = sorted.every((e) => e.rw !== undefined && e.math !== undefined);
   const points: Point[] = [];
   for (let day = marks[0].day; day <= days; day++) {
     const next = marks.findIndex((m) => m.day >= day);
@@ -157,7 +167,12 @@ function predictReal(exams: readonly Exam[], days: number): Point[] {
     const b = marks[next];
     const t = b.day === a.day ? 1 : (day - a.day) / (b.day - a.day);
     const at = (k: Series) => round10(a[k] + (b[k] - a[k]) * t);
-    points.push({ day, total: at("rw") + at("math"), rw: at("rw"), math: at("math") });
+    points.push({
+      day,
+      total: whole ? at("rw") + at("math") : at("total"),
+      rw: at("rw"),
+      math: at("math"),
+    });
   }
   return points;
 }

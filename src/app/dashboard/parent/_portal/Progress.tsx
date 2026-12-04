@@ -18,6 +18,7 @@ import {
   NAMES,
   dateOf as dayDate,
   pointOf,
+  sectionsKnown,
   predict,
   short,
   type Series,
@@ -78,7 +79,8 @@ function Score() {
           {sat && <p className={styles.satIn}>{sat}</p>}
         </div>
         <div className={`${lib.filter} ${styles.series}`} role="group" aria-label="Section">
-          {SERIES.map((s) => (
+          {/* an exam with only a total has no section scores: the total alone, never a made-up split */}
+          {(sectionsKnown(student) ? SERIES : []).map((s) => (
             <button
               key={s}
               type="button"
