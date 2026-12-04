@@ -92,6 +92,10 @@ export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> 
     .sort((a, b) => Date.parse(a.at as string) - Date.parse(b.at as string));
 }
 
+/** The quiz flows whose answers move skill levels; a full test, the diagnostic, a time trial and the
+ *  rest do not (the student's portal and the school roster read the same list). */
+export const LEVEL_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz"] as const;
+
 type RunAnswerRow = {
   run_id: string;
   question_id: string;
@@ -113,7 +117,7 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
   // every answer: one read stops at 1,000 rows, and ordered oldest first that kept a busy student's
   // OLDEST thousand and dropped every newer answer (data audit, 2026-12-04). Counted first, then the
   // pages side by side; a failed read throws, never an empty list that reads as "never practiced".
-  const kinds = ["daily-ten", "practice-set", "domain-quiz"];
+  const kinds = [...LEVEL_RUN_KINDS];
   const data = await readAllCounted<RunAnswerRow>(
     () =>
       db

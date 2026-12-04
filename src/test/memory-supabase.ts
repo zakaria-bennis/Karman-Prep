@@ -46,6 +46,12 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "run_id",
     remote: "id",
   },
+  "catalog_practice_responses.quiz_questions": {
+    table: "quiz_questions",
+    many: false,
+    local: "question_id",
+    remote: "id",
+  },
   "quiz_run_responses.quiz_questions": {
     table: "quiz_questions",
     many: false,

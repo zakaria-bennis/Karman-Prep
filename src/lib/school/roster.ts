@@ -6,10 +6,11 @@ import "server-only";
  * the last nudge; and each class's homework with how many finished. One read of practice serves every
  * class on the page, so a student in two classes is read once. Never question-level detail.
  */
-import { buildProgressGlance, type PracticeAnswer } from "@/lib/progress-glance/levels";
+import type { PracticeAnswer } from "@/lib/progress-glance/levels";
 import type { SkillLevel } from "@/components/portal/skill-levels";
-import { readAll } from "@/lib/db/read-all";
-import { loadPracticeActivity } from "@/lib/progress-glance/server";
+import { readAll, readAllCounted } from "@/lib/db/read-all";
+import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
+import { levelsBySubSkill, withStored } from "@/lib/student/skill-levels-server";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
 import {
@@ -81,6 +82,34 @@ type UserRow = {
   email: string | null;
 };
 
+type Saved72Row = { student_id: string; skill_id: string; level: number };
+
+/** The saved 72-skill levels, by student Clerk id, then by skill id. */
+export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<string, number>> {
+  const out = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const one = out.get(r.student_id) ?? new Map<string, number>();
+    one.set(r.skill_id, r.level);
+    out.set(r.student_id, one);
+  }
+  return out;
+}
+
+/** A student's sub-skill levels as their own portal reads them (portal/load.ts): their answers in the
+ *  flows that move levels (hints counted), by the level rule, beside the levels the quiz flows saved.
+ *  The roster once rebuilt them from every run, full tests included, by an older rule, so a student
+ *  could read one level here and another in their Library (data audit review, 2026-12-04). */
+export function subLevelsOf(act: PracticeActivity | undefined, now: Date): Map<string, SkillLevel> {
+  const answers = (act?.answers ?? [])
+    .filter((a) => a.levels !== false)
+    .map((a) => ({
+      subSkillId: a.subSkillId ?? a.skillId,
+      correct: a.correct,
+      at: a.at,
+      hint: a.hint,
+    }));
+  return withStored(levelsBySubSkill(answers, now.getTime()), act?.stored ?? new Map());
+}
 export async function loadClasses(
   schoolId: string,
   classes: readonly ClassRecord[],
@@ -125,7 +154,7 @@ export async function loadClasses(
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
   // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
-  const [activity, finishedRows, runRows, examRows, nudges] = await Promise.all([
+  const [activity, finishedRows, runRows, examRows, nudges, saved72] = await Promise.all([
     loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
     clerkIds.length
       ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
@@ -172,7 +201,27 @@ export async function loadClasses(
             .range(from, to)
         ).catch(() => [])
       : [],
+    // the 72 skills' saved levels (student_skill72_levels), read first, as the student's portal does
+    // (up to 72 rows a student: counted first, then the pages side by side)
+    clerkIds.length
+      ? readAllCounted<Saved72Row>(
+          () =>
+            supabase
+              .from("student_skill72_levels")
+              .select("student_id", { count: "exact", head: true })
+              .in("student_id", clerkIds),
+          (from, to) =>
+            supabase
+              .from("student_skill72_levels")
+              .select("student_id, skill_id, level")
+              .in("student_id", clerkIds)
+              .order("student_id", { ascending: true })
+              .order("skill_id", { ascending: true })
+              .range(from, to)
+        ).catch(() => [])
+      : [],
   ]);
+  const savedBy = savedLevelsBy(saved72);
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
   const finishedBy = new Map<string, FinishedPractice[]>();
@@ -211,11 +260,7 @@ export async function loadClasses(
   for (const u of people.values()) {
     const act = activity.get(u.clerk_id);
     answers.set(u.id, act?.answers ?? []);
-    const glance = buildProgressGlance(act?.answers ?? [], now, act?.stored);
-    const subLevels = new Map<string, SkillLevel>(
-      glance.domains.flatMap((d) => d.skills.map((k) => [k.id, k.level] as const))
-    );
-    const domains = levels72(subLevels);
+    const domains = levels72(subLevelsOf(act, now), savedBy.get(u.clerk_id));
     const name = [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || "Student";
     base.set(u.id, {
       userId: u.id,

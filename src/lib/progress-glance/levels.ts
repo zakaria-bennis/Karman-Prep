@@ -23,6 +23,10 @@ export interface PracticeAnswer {
   correct: boolean;
   /** ISO time the answer was given. */
   at: string;
+  /** False for an answer that moves no level (a full test, the diagnostic, a time trial). */
+  levels?: boolean;
+  /** A hint was used on it (the level rule counts such an answer as wrong). */
+  hint?: boolean;
 }
 
 export interface SkillGlance {

@@ -14,6 +14,7 @@ import { clampLevel, type SkillLevel } from "@/components/portal/skill-levels";
 import { decayedLevel } from "@/lib/levels/rules";
 import { readAll } from "@/lib/db/read-all";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { LEVEL_RUN_KINDS } from "@/lib/student/skill-levels-server";
 import type { PracticeAnswer } from "./levels";
 
 export interface PracticeActivity {
@@ -168,16 +169,21 @@ async function addQuizRuns(
   add: AddAnswer,
   finished: Finished
 ) {
-  const runRows = await readAll<{ id: string; student_id: string; completed_at: string | null }>(
-    (from, to) =>
-      supabase
-        .from("quiz_runs")
-        .select("id, student_id, completed_at")
-        .in("student_id", [...studentClerkIds])
-        .order("id", { ascending: true })
-        .range(from, to)
+  const runRows = await readAll<{
+    id: string;
+    student_id: string;
+    kind: string;
+    completed_at: string | null;
+  }>((from, to) =>
+    supabase
+      .from("quiz_runs")
+      .select("id, student_id, kind, completed_at")
+      .in("student_id", [...studentClerkIds])
+      .order("id", { ascending: true })
+      .range(from, to)
   );
   const byId = new Map(runRows.map((r) => [r.id, r]));
+  const levelKinds = new Set<string>(LEVEL_RUN_KINDS);
   for (const r of runRows) finished(r.student_id, r.completed_at);
   const ids = runRows.map((r) => r.id);
   for (let i = 0; i < ids.length; i += 200) {
@@ -188,6 +194,7 @@ async function addQuizRuns(
         question_id: string;
         skill_id: string;
         is_correct: boolean;
+        used_hint: boolean | null;
         answered_at: string;
         response_time_seconds: number | null;
       } & WithQuestionOrigin
@@ -195,7 +202,7 @@ async function addQuizRuns(
       supabase
         .from("quiz_run_responses")
         .select(
-          `run_id, question_id, skill_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
         )
         .in("run_id", ids.slice(i, i + 200))
         .order("id", { ascending: true })
@@ -210,6 +217,9 @@ async function addQuizRuns(
           ...creditOf(r.question_id, sourceOfAnswer(r), r.skill_id),
           correct: r.is_correct,
           at: r.answered_at,
+          // the levels read only the flows the student's portal reads, with the hint (data audit)
+          levels: levelKinds.has(run.kind),
+          hint: !!r.used_hint,
         },
         r.response_time_seconds
       );

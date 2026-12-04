@@ -12,8 +12,9 @@
  */
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
-import { BRIDGE, bridgedLevel, type PortalLevel } from "@/lib/portal/skill-bridge";
-import { SKILLS72, isSkill72Id, skill72, type Section72 } from "@/lib/skills/ids72";
+import { BRIDGE, type PortalLevel } from "@/lib/portal/skill-bridge";
+import { level72, type Saved72 } from "@/lib/skills/level72";
+import { SKILLS72, isSkill72Id, type Section72 } from "@/lib/skills/ids72";
 
 /** The prefix the student portal's skill sets store as their scope (src/lib/play/server). */
 const SET72 = "set72:";
@@ -72,17 +73,18 @@ export interface Domain72Levels extends Domain72 {
 }
 
 /**
- * A student's level on each of the 72, by Domain, from their sub-skill levels: the same reading
- * the student's own portal makes (bridgedLevel), in its four levels (Not started, Learning,
- * Understanding, Proficient).
+ * A student's level on each of the 72, by Domain, in its four levels (Not started, Learning,
+ * Understanding, Proficient): the one rule the quiz and the student's own portal read
+ * (src/lib/skills/level72.ts), the saved level first, else the bridge from the sub-skill levels.
  */
-export function levels72(subLevels: ReadonlyMap<string, SkillLevel>): Domain72Levels[] {
+export function levels72(
+  subLevels: ReadonlyMap<string, SkillLevel>,
+  /** The levels the skill set and Daily 10 rules saved, by 72-skill id. */
+  saved: Saved72 = new Map()
+): Domain72Levels[] {
   return DOMAINS72.map((d) => ({
     ...d,
-    skills: d.skills.map((k) => ({
-      ...k,
-      level: bridgedLevel(skill72(k.id)?.name ?? "", subLevels),
-    })),
+    skills: d.skills.map((k) => ({ ...k, level: level72(k.id, saved, subLevels) })),
   }));
 }
 

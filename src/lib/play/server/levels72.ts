@@ -7,7 +7,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { bridgedLevel } from "@/lib/portal/skill-bridge";
+import { level72 } from "@/lib/skills/level72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { loadSkillLevels, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { clampLevel72 } from "../mastery";
@@ -35,7 +35,7 @@ export async function readStored72(clerkId: string): Promise<Stored72> {
   return out;
 }
 
-/** Every 72-skill's level by id: a saved row first, else the bridge from the old levels.
+/** Every 72-skill's level by id, by the one rule every screen reads (src/lib/skills/level72.ts).
  *  `exceptRun`: the level before that run. A run finishing reads levels after its answers are saved,
  *  and the bridge would count them (data audit, 2026-12-04: a first Daily 10 took untouched skills
  *  from Not started to Understanding, one level from the bridge and one from the move). */
@@ -50,8 +50,7 @@ export async function loadLevels72(
     loadSkillLevels(clerkId, exceptRun, reads).catch(() => new Map()),
   ]);
   const levels = new Map<string, Level72>();
-  for (const s of SKILLS72)
-    levels.set(s.id, stored.get(s.id)?.level ?? (bridgedLevel(s.name, subs) as Level72));
+  for (const s of SKILLS72) levels.set(s.id, level72(s.id, stored, subs));
   return { levels, stored };
 }
 
