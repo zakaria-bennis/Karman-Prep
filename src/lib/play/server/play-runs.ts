@@ -10,7 +10,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank } from "@/lib/assembler/bank";
 import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
-import { practiceSetPool } from "@/lib/assembler/set-pool";
+import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
 import {
   answeredInRuns,
   findOpenRun,
@@ -37,7 +37,8 @@ import { dailyMoves, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult, PlayScope } from "../types";
 import { bankCoins, coinBalance, currentMultiplier, savedDays } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
-import { pool72, samplePool72, skills72Of } from "./pool72";
+import { pool72, skills72Of } from "./pool72";
+import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { saveReviewOutcomes } from "./reviews";
 import { makeMath } from "./generated";
 import { sourceInRun } from "@/lib/assembler/variant-source";
@@ -48,8 +49,6 @@ import { utcDayKey } from "@/lib/daily-challenge/selection";
 export const SET_SIZE = 8;
 /** Endless: misses that end a run (founder, 2026-11-21: three hearts). */
 export const HEARTS = 3;
-/** Endless: the most questions one run draws from, never repeating one. */
-const ENDLESS_POOL = 120;
 /** Review: the most mistakes in one review. */
 const REVIEW_SIZE = 10;
 
@@ -110,15 +109,15 @@ export async function startSkillSet(
   const accessRead = early(assertQuestionsLeft(clerkId));
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
-  // a set of eight steps through difficulties: a few dozen to choose from is plenty
-  const sampled = samplePool72([skill.id], 80);
   const open = await openRead;
   if (open) return view(open);
   const access = await accessRead;
+  // a set of eight steps through difficulties: the set's pool (practiceSetPool) and a few more
+  const asked = { answered: heard, student: clerkId, wanted: SET_POOL_LIMIT + 6 };
   const [{ levels }, history, pool] = await Promise.all([
     levelsRead,
     heard,
-    pool72([skill.id], access.maxDifficulty, access.practiceSet, 80, { answered: heard }, sampled),
+    pool72([skill.id], access.maxDifficulty, access.practiceSet, 80, asked),
   ]);
   const level = levels.get(skill.id) ?? 0;
   const startDifficulty = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
@@ -194,18 +193,19 @@ export async function startEndless(
   const accessRead = early(assertQuestionsLeft(clerkId));
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
-  // a run takes about ENDLESS_POOL questions spread over its skills: read a few times that. Which
-  // questions to read does not wait on the plan, so it is sampled beside the reads above.
+  // a run takes about ENDLESS_POOL questions spread over its skills (`share` each, below): the one
+  // read (pool72) returns only questions that pass, never-answered first, so it asks for the share
+  // and two more; the old reads, when it cannot be used, sample a few times that
   const ids = skills.map((s) => s.id);
   const perSkill = Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3);
-  const sampled = samplePool72(ids, perSkill);
+  const asked = { answered: heard, student: clerkId, wanted: endlessShare(skills.length) + 2 };
   const open = await openRead;
   if (open) return view(open);
   const access = await accessRead;
   const [{ levels }, history, pool] = await Promise.all([
     levelsRead,
     heard,
-    pool72(ids, access.maxDifficulty, access.practiceSet, perSkill, { answered: heard }, sampled),
+    pool72(ids, access.maxDifficulty, access.practiceSet, perSkill, asked),
   ]);
   const average = skills.reduce((n, s) => n + (levels.get(s.id) ?? 0), 0) / skills.length;
   const startDifficulty = targetDifficulty(OLD_LEVEL[Math.floor(average)], access.maxDifficulty);
@@ -229,7 +229,7 @@ export async function startEndless(
   const bySkill = new Map<string, typeof pool.items>();
   for (const item of pool.items)
     bySkill.set(item.skill72, [...(bySkill.get(item.skill72) ?? []), item]);
-  const share = Math.max(8, Math.ceil(ENDLESS_POOL / Math.max(1, bySkill.size)));
+  const share = endlessShare(bySkill.size);
   const frozen = [...bySkill.values()]
     .flatMap((items) => practiceSetPool(items, history, share))
     .slice(0, 400);

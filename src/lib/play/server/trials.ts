@@ -27,7 +27,7 @@ import {
 } from "@/lib/student/time-trial";
 import type { PlayScope } from "../types";
 import { scopeKey, scopeName, skillsOf } from "./play-runs";
-import { pool72, samplePool72 } from "./pool72";
+import { pool72 } from "./pool72";
 
 /** Questions in a skill trial and a domain trial (a section trial is a whole module). */
 export const TRIAL_SIZE = { skill: 8, domain: 12 } as const;
@@ -86,7 +86,6 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
     12,
     Math.ceil((TRIAL_SIZE[scope.kind === "skill" ? "skill" : "domain"] * 3) / skills.length)
   );
-  const sampled = samplePool72(skillIds, perSkill);
   const open = await openRead;
   if (open) return buildView(open, await loadResponses(open.id));
   const access = await accessRead;
@@ -96,14 +95,10 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
   const [finished, history, pool, answers] = await Promise.all([
     finishedRead,
     heard,
-    pool72(
-      skillIds,
-      access.maxDifficulty,
-      access.practiceSet,
-      perSkill,
-      { answered: heard },
-      sampled
-    ),
+    pool72(skillIds, access.maxDifficulty, access.practiceSet, perSkill, {
+      answered: heard,
+      student: clerkId,
+    }),
     answersRead,
   ]);
   const start: TrialStart = {
