@@ -237,21 +237,23 @@ export default function ProgressScore({
             <p className={styles.examNote} aria-live="polite">
               {examOn > 0 && takenExamName(student.exams[examOn - 1]?.form)}
             </p>
-            <div className={styles.sections} role="group" aria-label="Score shown on the graph">
-              {(sections ? (["total", "rw", "math"] as const) : [])
-                .filter((k) => k !== "total" || series !== "total")
-                .map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={series === k}
-                    onClick={() => choose(series === k ? "total" : k)}
-                  >
-                    {CHIPS[k]}
-                    <b>{shown[k]}</b>
-                  </button>
-                ))}
-            </div>
+            {sections && (
+              <div className={styles.sections} role="group" aria-label="Score shown on the graph">
+                {(["total", "rw", "math"] as const)
+                  .filter((k) => k !== "total" || series !== "total")
+                  .map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={series === k}
+                      onClick={() => choose(series === k ? "total" : k)}
+                    >
+                      {CHIPS[k]}
+                      <b>{shown[k]}</b>
+                    </button>
+                  ))}
+              </div>
+            )}
           </div>
 
           <Spans
@@ -276,8 +278,11 @@ export default function ProgressScore({
             )}
             marked={exams.map((e) => ({ day: e.day, value: e[series] }))}
             label={NAMES[series]}
+            // the sections are read aloud only when they are known, never a made-up split
             say={(i) =>
-              `${points[i].total}. Reading and Writing ${points[i].rw}, Math ${points[i].math}.`
+              sections
+                ? `${points[i].total}. Reading and Writing ${points[i].rw}, Math ${points[i].math}.`
+                : `${points[i].total}.`
             }
             at={at}
             setAt={setAt}
