@@ -3,18 +3,17 @@
 // review or time trial; the Daily 10's mix; the two challenge questions; a strategy quiz's coins; a
 // Second chance; and the admin-only "Generated" mark. Answers to runs go through the existing
 // actionAnswerRunQuestion and actionResumeRun (quiz-run-actions.ts). Every input is checked with Zod.
+// What a page reads when it opens is not here: GET /api/play/state (actions run one at a time).
 import { createHash } from "node:crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
-import { createAdminClient } from "@/lib/supabase/server";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
 import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
-import { saverOffer, spendStreakSaver, type SaverOffer } from "@/lib/play/server/saver";
+import { spendStreakSaver } from "@/lib/play/server/saver";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
 import {
   challengeAnswersOf,
@@ -25,7 +24,7 @@ import type { Crowd } from "@/lib/daily-challenge/crowd";
 import { coinsFor } from "@/lib/coins/earn";
 import { challengeDaysOf, multiplierOn } from "@/lib/coins/multiplier";
 import { challengeCoinKey, strategyCoinKey } from "@/lib/coins/award-keys";
-import { isSkill72Id, skill72 } from "@/lib/skills/ids72";
+import { skill72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
@@ -40,28 +39,22 @@ import {
 import { STRATEGY_QUIZ_MAX, strategyQuizFor } from "@/lib/lessons";
 import { loadLevels72 } from "@/lib/play/server/levels72";
 import {
-  endlessBest,
   startEndless,
   startReview,
   startSkillSet,
   spendSecondChance,
 } from "@/lib/play/server/play-runs";
 import { skills72Of } from "@/lib/play/server/pool72";
-import { startTrial, trialStanding } from "@/lib/play/server/trials";
+import { startTrial } from "@/lib/play/server/trials";
 import type { Level72, PlayScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { timedStart, timedStep } from "@/lib/perf/start-timing";
+import { scopeSchema, skill72IdSchema } from "@/lib/play/scope-schema";
+import { studentId } from "@/lib/play/server/student-id";
 
 export type PlayActionResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: string; limit?: boolean };
-
-async function studentId(): Promise<string> {
-  const { userId } = await safeAuth();
-  if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
-    throw new Error("Student access required");
-  return userId;
-}
 
 /** `studentId`, for a start: the pace check (pace-guard.ts) is read beside the role, not after it
  *  (speed pass, 2026-12-03). A caller who is not a student is refused as such either way. */
@@ -107,12 +100,7 @@ async function wrap<T>(work: () => Promise<T>): Promise<PlayActionResult<T>> {
   }
 }
 
-const skillId = z.string().refine(isSkill72Id, "Unknown skill");
-const scopeSchema: z.ZodType<PlayScope> = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("skill"), skillId }),
-  z.object({ kind: z.literal("domain"), domain: z.string().min(2).max(80) }),
-  z.object({ kind: z.literal("section"), section: z.enum(["Reading and Writing", "Math"]) }),
-]);
+const skillId = skill72IdSchema;
 
 /** A short value fixed per student that orders their answer choices (the same order every time). */
 function seedOf(clerkId: string): string {
@@ -158,23 +146,6 @@ export async function actionStartReview(input: { skillId?: string; questionIds?:
   );
 }
 
-/** The best endless run on a scope, and when it was set. */
-export async function actionEndlessBest(input: { scope: PlayScope }) {
-  return wrap(async () => {
-    const id = await studentId();
-    const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-    return endlessBest(id, scope);
-  });
-}
-
-export async function actionTrialStanding(input: { scope: PlayScope }) {
-  return wrap(async () => {
-    const id = await studentId();
-    const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-    return trialStanding(id, scope);
-  });
-}
-
 export async function actionStartTrial(input: { scope: PlayScope }) {
   return wrap(() =>
     timedStart("trial", async (): Promise<Started> => {
@@ -193,20 +164,6 @@ export async function actionUseSecondChance(input: { runId: string; questionId: 
       .strict()
       .parse(input);
     return spendSecondChance(id, parsed.runId, parsed.questionId);
-  });
-}
-
-/** The Second chances a student holds (bought on Rewards). */
-export async function actionSecondChances() {
-  return wrap(async () => {
-    const id = await studentId();
-    const { data } = await (createAdminClient() as unknown as SupabaseClient)
-      .from("portal_rewards")
-      .select("passes")
-      .eq("student_id", id)
-      .maybeSingle();
-    const passes = (data as { passes?: Record<string, number> } | null)?.passes ?? {};
-    return passes["Second chance"] ?? 0;
   });
 }
 
@@ -465,11 +422,6 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
       skill: skill72(parsed.skillId)?.name ?? "",
     };
   });
-}
-
-/** Yesterday, when the student's streak broke there and they hold a Streak saver; else null. */
-export async function actionSaverOffer() {
-  return wrap(async (): Promise<SaverOffer | null> => saverOffer(await studentId()));
 }
 
 /** Spends one Streak saver on yesterday. */

@@ -24,7 +24,8 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionFinishStrategy, actionSecondChances } from "@/app/learn/play-actions";
+import { actionFinishStrategy } from "@/app/learn/play-actions";
+import { readPlay } from "./readPlay";
 import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
@@ -182,10 +183,10 @@ export function PlayLayer({
         if (r.kind === "run" && r.view.completedAt)
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
         setPhase({ at: "playing", opened: r });
-        // a skill set's second chances, once its first question is on screen (asking with the start
-        // kept that question waiting: actions run one at a time)
+        // a skill set's second chances, once its first question is on screen (a GET, so the first
+        // answer never waits behind it: actions run one at a time)
         if (r.kind === "run" && request.kind === "set")
-          actionSecondChances()
+          readPlay("second-chances")
             .then((chances) => {
               if (!live || !chances.ok) return;
               setPhase((now) =>

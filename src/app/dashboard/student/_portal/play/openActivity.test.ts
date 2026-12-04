@@ -8,13 +8,13 @@ const actions = vi.hoisted(() => ({
 vi.mock("@/app/learn/play-actions", () => ({
   actionStartSkillSet: actions.set,
   actionStartEndless: actions.endless,
-  actionSecondChances: actions.chances,
   actionStartReview: vi.fn(),
   actionStartTrial: vi.fn(),
   actionChallengeToday: vi.fn(),
 }));
 vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn() }));
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));
+vi.mock("./readPlay", () => ({ readPlay: actions.chances }));
 
 const { openActivity } = await import("./openActivity");
 const view = { id: "run-1", completedAt: null, sections: [] };

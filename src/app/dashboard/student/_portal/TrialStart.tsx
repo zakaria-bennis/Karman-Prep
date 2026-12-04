@@ -15,7 +15,7 @@ import { prefersStill } from "@/lib/painting/motion";
 import { formatClock, TRIAL_FLOOR, TRIAL_START, TRIAL_STEP } from "@/lib/student/time-trial";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "@/lib/play/types";
-import { actionTrialStanding } from "@/app/learn/play-actions";
+import { readPlay } from "./play/readPlay";
 import { closeEndless, type EndlessRun } from "./endless";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
@@ -66,7 +66,7 @@ export function TrialStart({ run }: { run: EndlessRun }) {
   useEffect(() => {
     if (!real || !scope) return;
     let live = true;
-    actionTrialStanding({ scope })
+    readPlay("trial-standing", scope)
       .then((r) => {
         if (!live || !r.ok) return;
         const s = r.value.start;
