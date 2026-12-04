@@ -77,6 +77,8 @@ export function ExamModule({
   const inFlight = useRef<Promise<boolean> | null>(null);
   const leaving = useRef(false);
   const [unsaved, setUnsaved] = useState(false);
+  // Exit is waiting for the last save: its controls show busy (no new words)
+  const [exiting, setExiting] = useState(false);
 
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
   const startedAtMs = useMemo(() => {
@@ -157,7 +159,10 @@ export function ExamModule({
   /** Exit: the last save, and one retry, for at most a few seconds, then leave (data audit
    *  review, 2026-12-04: on a stalled connection Exit once did nothing). */
   async function exit() {
+    if (exiting) return;
+    setExiting(true);
     const ok = await within(lastSave(), EXIT_WAITS_MS, false);
+    setExiting(false);
     if (!ok) {
       console.error("[exam] answers not saved on Exit");
       // the notice is new words, off until approved (exit-notice.ts); off, Exit leaves as before
@@ -215,6 +220,7 @@ export function ExamModule({
           }
         }}
         onFinish={() => void finish()}
+        exiting={exiting}
         onExit={() => void exit()}
       />
       {unsaved && (

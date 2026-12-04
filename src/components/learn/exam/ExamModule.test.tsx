@@ -14,12 +14,13 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     onSelectAnswer(id: string, a: string): void;
     onExit(): void;
     onFinish(): void;
+    exiting?: boolean;
   }) => (
     <div>
       <button type="button" onClick={() => p.onSelectAnswer(QID, "B")}>
         pick
       </button>
-      <button type="button" onClick={() => p.onExit()}>
+      <button type="button" disabled={p.exiting} onClick={() => p.onExit()}>
         exit
       </button>
       <button type="button" onClick={() => p.onFinish()}>
@@ -138,6 +139,8 @@ describe("the exam's autosave", () => {
     fireEvent.click(screen.getByText("exit"));
     await act(async () => void (await vi.advanceTimersByTimeAsync(2_900)));
     expect(nav.push).not.toHaveBeenCalled();
+    // busy while it waits, so a second press does nothing
+    expect((screen.getByText("exit") as HTMLButtonElement).disabled).toBe(true);
     await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
     expect(nav.push).toHaveBeenCalledWith("/learn/tests");
     quiet.mockRestore();

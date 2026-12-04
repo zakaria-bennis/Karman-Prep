@@ -365,6 +365,8 @@ export function QuizShell(props: QuizShellProps) {
                       word="Exit"
                       flow="row"
                       className={styles.exit}
+                      disabled={props.exiting}
+                      aria-busy={props.exiting || undefined}
                       onClick={exit}
                     />
                   )
@@ -554,6 +556,7 @@ export function QuizShell(props: QuizShellProps) {
               setDialog(null);
               go(i);
             }}
+            leaving={props.exiting}
             onLeave={() => props.onExit?.()}
           />
         </div>

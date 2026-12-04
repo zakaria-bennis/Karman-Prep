@@ -28,6 +28,8 @@ export type QuizShellProps = {
   /** "time" when a countdown ran out and the section submitted itself. */
   onFinish?(reason?: "time"): void;
   onExit?(): void;
+  /** Exit is waiting on the host (an exam's last save): the Exit controls are busy until it leaves. */
+  exiting?: boolean;
   reviews: Record<string, StudentQuizReview>;
   startedAtMs?: number;
   accommodation?: TimingAccommodation;

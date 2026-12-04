@@ -20,6 +20,7 @@ export function ShellDialogs({
   onClose,
   onJump,
   onLeave,
+  leaving = false,
 }: {
   dialog: ShellDialog;
   compact: boolean;
@@ -31,6 +32,8 @@ export function ShellDialogs({
   onClose(): void;
   onJump(index: number): void;
   onLeave(): void;
+  /** Leave was pressed and the host is still saving: the button is busy. */
+  leaving?: boolean;
 }) {
   if (dialog === "nav")
     return (
@@ -58,7 +61,13 @@ export function ShellDialogs({
           <button type="button" className={styles.tool} onClick={onClose}>
             Stay
           </button>
-          <button type="button" className={styles.tool} onClick={onLeave}>
+          <button
+            type="button"
+            className={styles.tool}
+            disabled={leaving}
+            aria-busy={leaving || undefined}
+            onClick={onLeave}
+          >
             Leave
           </button>
         </div>

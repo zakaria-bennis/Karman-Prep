@@ -15,6 +15,8 @@ const t = vi.hoisted(() => ({
   readsFailAfterWrite: false,
   // another tab answered first: its row is there, and this write keeps nothing
   raced: false,
+  // the Streak saver days cannot be read (they set the multiplier)
+  saverDown: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
@@ -71,6 +73,8 @@ vi.mock("@/lib/play/server/coins", async (real) => {
       t.readsDown ? Promise.resolve([]) : mod.challengeAnswerRows(clerkId),
     challengeDays: (clerkId: string) =>
       t.readsDown ? Promise.resolve([]) : mod.challengeDays(clerkId),
+    savedDaysRead: (clerkId: string) =>
+      t.saverDown ? Promise.resolve(null) : mod.savedDaysRead(clerkId),
   };
 });
 
@@ -90,6 +94,7 @@ beforeEach(() => {
   t.readsDown = false;
   t.readsFailAfterWrite = false;
   t.raced = false;
+  t.saverDown = false;
 });
 
 describe("a challenge answer the database did not keep", () => {
@@ -146,5 +151,20 @@ describe("a challenge answer the database did not keep", () => {
     const r = await answer("math", "A");
     expect(r).toMatchObject({ ok: true, value: { review: { isCorrect: true }, done: null } });
     expect(kept().map((k) => k.subject)).toEqual(["math"]);
+  });
+
+  it("the saver days unread: nothing banked, the key unused; the next open banks the day", async () => {
+    await answer("reading", "A");
+    t.saverDown = true;
+    const r = await answer("math", "A");
+    expect(r).toMatchObject({ ok: true, value: { review: { isCorrect: true }, done: null } });
+    // an open while they still cannot be read banks nothing either
+    expect((await actionChallengeToday()).ok).toBe(true);
+    expect(t.tables.student_coin_awards ?? []).toEqual([]);
+    t.saverDown = false;
+    expect((await actionChallengeToday()).ok).toBe(true);
+    const awards = (t.tables.student_coin_awards ?? []) as { coins: number }[];
+    expect(awards).toHaveLength(1);
+    expect(awards[0].coins).toBeGreaterThan(0);
   });
 });
