@@ -20,6 +20,7 @@ import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
+import { saveOutcome } from "./save-outcome";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
@@ -92,8 +93,11 @@ export function ExamFlow({
               module: view.module.key,
               answers,
             });
+            const outcome = saveOutcome(res);
             // Time ran out on the server: move on with what it kept.
-            if (!res.ok && res.kind === "late") refresh();
+            if (outcome === "late") refresh();
+            // thrown, so the module keeps its answers to save again on the next tick
+            if (outcome === "retry") throw new Error("Exam answers not saved");
           }}
           onSubmit={async (answers) => {
             const res = await actionExamSubmit({

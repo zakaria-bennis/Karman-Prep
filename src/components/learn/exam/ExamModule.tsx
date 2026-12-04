@@ -150,7 +150,8 @@ export function ExamModule({
         }}
         onFinish={() => void finish()}
         onExit={() => {
-          if (dirty.current) void onSave(list());
+          // a last save on the way out; one that fails is not retried (the page is leaving)
+          if (dirty.current) void onSave(list()).catch(() => undefined);
           router.push("/learn/tests");
         }}
       />
