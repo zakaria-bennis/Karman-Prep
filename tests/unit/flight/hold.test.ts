@@ -2,7 +2,7 @@
 // When a live picture holds its last frame (src/lib/flight/hold.ts): pinched bigger, or covered by a
 // full-screen picture. Page Zoom (Safari's aA menu) is not a pinch.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cover, covered, onUncover, onZoom, zoomed } from "@/lib/flight/hold";
+import { behind, cover, covered, onUncover, onZoom, show, zoomed } from "@/lib/flight/hold";
 
 function viewport(width: number, scale: number) {
   const target = new EventTarget();
@@ -63,5 +63,72 @@ describe("cover", () => {
     expect(covered()).toBe(false);
     expect(fn).toHaveBeenCalledTimes(1);
     stop();
+  });
+});
+
+describe("zoomed, reading the page's width", () => {
+  it("reads the width once while nothing is pinched, and again when it looks pinched", () => {
+    viewport(383, 1);
+    const read = vi.fn(() => 383);
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      get: read,
+      configurable: true,
+    });
+    zoomed();
+    const before = read.mock.calls.length;
+    for (let i = 0; i < 10; i++) expect(zoomed()).toBe(false);
+    expect(read.mock.calls.length).toBe(before);
+    Object.assign(window.visualViewport!, { width: 135 });
+    expect(zoomed()).toBe(true);
+    expect(read.mock.calls.length).toBe(before + 1);
+  });
+
+  it("reads it again when the window is resized", () => {
+    viewport(383, 1);
+    let page = 383;
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      get: () => page,
+      configurable: true,
+    });
+    zoomed();
+    page = 700; // turned sideways: the page and what shows of it both widen
+    Object.assign(window.visualViewport!, { width: 700 });
+    window.dispatchEvent(new Event("resize"));
+    expect(zoomed()).toBe(false);
+  });
+});
+
+describe("layers", () => {
+  it("holds a quiz world while a small picture is up, and the page while the world is up", () => {
+    const fn = vi.fn();
+    const stop = onUncover(fn);
+    const world = {};
+    const picture = {};
+    const worldGone = show(world, "front");
+    expect(behind("page")).toBe(true);
+    expect(behind("front")).toBe(false);
+    const pictureGone = show(picture, "small");
+    expect(behind("front")).toBe(true);
+    expect(behind("page")).toBe(true);
+    expect(behind("small")).toBe(false);
+    pictureGone();
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(behind("front")).toBe(false);
+    expect(behind("page")).toBe(true);
+    worldGone();
+    worldGone(); // a second release changes nothing
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(behind("page")).toBe(false);
+    stop();
+  });
+
+  it("holds the page, not a quiz world, under a full-screen cover", () => {
+    const worldGone = show({}, "front");
+    const gone = cover();
+    worldGone();
+    expect(behind("page")).toBe(true);
+    expect(behind("front")).toBe(false);
+    gone();
+    expect(behind("page")).toBe(false);
   });
 });

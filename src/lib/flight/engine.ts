@@ -28,7 +28,7 @@ import {
 } from "./world";
 import { WORLD_PHOTOS, WORLD_PHOTO_DIR, photoSampler } from "./world-tex";
 import { keepSky, keepWorld, keptClock, keptFlown, keptSky } from "./carry";
-import { covered, onUncover, onZoom, zoomed } from "./hold";
+import { behind, onUncover, onZoom, show, zoomed, type Layer } from "./hold";
 import { makeProgram, type Made } from "./gl";
 
 export type FlightLight = "dawn" | "day" | "sunset" | "night";
@@ -77,7 +77,8 @@ export interface FlightOptions {
    *  far it flew, so the page's own landscape carries on from where it was. */
   keep?: boolean;
   /** Drawn in front of the page's own landscape (a quiz's world over the portal): while it is up, the
-   *  page's own landscape holds its last frame, as it does behind a small picture (keep: false). */
+   *  page's own landscape holds its last frame, as it does behind a small picture (keep: false). It
+   *  holds its own while a small picture is up in front of it (hold.ts). */
   front?: boolean;
   /** The first picture is on the canvas. */
   onReady?: () => void;
@@ -114,14 +115,6 @@ const paceFor = (): Pace =>
   matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700 ? PHONE : DESK;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-
-/* Every landscape on the page, and among them the ones drawn in front of it: the small pictures in start
-   pages (keep: false) and a quiz's world (front). While one is up, the page's own landscape behind the
-   glass holds its last frame, so the graphics card draws one landscape at a time (speed pass, 2026-12-03:
-   two at once held the picture under 50 frames a second, with stalls of 50 ms; and on a phone, two
-   full-screen canvases at once is twice the graphics memory). */
-const flights = new Set<Flight>();
-const pictures = new Set<Flight>();
 
 export class Flight {
   private gl: WebGLRenderingContext | null = null;
@@ -268,8 +261,7 @@ export class Flight {
       (window as unknown as { __where?: unknown }).__where = () => this.flown;
       (window as unknown as { __photos?: unknown }).__photos = () => this.photosAt >= 0;
     }
-    flights.add(this);
-    if (this.o.keep === false || this.o.front) pictures.add(this);
+    this.up();
     return true;
   }
 
@@ -303,17 +295,45 @@ export class Flight {
     this.raf = 0;
     this.free();
     this.gl = null;
-    flights.delete(this);
-    /* the last picture is gone: the page's own landscape flies on */
-    if (pictures.delete(this) && pictures.size === 0) for (const f of flights) f.wake();
+    /* gone from in front: whatever was behind it flies on */
+    this.down();
   }
 
-  /** True while this is the page's own landscape and a picture is up in front of it (a start page's
-   *  picture, a quiz's world, the Library's sky): it then holds its last frame (unless its canvas changed
-   *  size, which clears it). */
+  /** Which layer it is drawn as (hold.ts): a small picture, a world in front, or the page's own. */
+  private get layer(): Layer {
+    return this.o.keep === false ? "small" : this.o.front ? "front" : "page";
+  }
+
+  private down = () => {};
+
+  private up() {
+    this.down();
+    this.down = show(this, this.layer);
+  }
+
+  /** Put away for a moment between two screens (PortalFlight's carry), off screen: it holds its last
+   *  frame and no longer counts as in front, so the page's own landscape flies on at once. Taken up
+   *  again (false), it counts once more and draws on. */
+  park(on: boolean) {
+    if (this.parked === on || !this.gl) return;
+    this.parked = on;
+    if (on) {
+      this.down();
+      this.down = () => {};
+    } else {
+      this.up();
+      this.wake();
+    }
+  }
+
+  private parked = false;
+
+  /** True while it is parked, or something is up in front of it (hold.ts: a start page's picture, a
+   *  quiz's world, the Library's sky): it then holds its last frame (unless its canvas changed size,
+   *  which clears it). */
   private resting(): boolean {
-    if (this.o.keep === false || this.o.front || !this.ready) return false;
-    if (pictures.size === 0 && !covered()) return false;
+    if (this.parked) return true;
+    if (!this.ready || !behind(this.layer)) return false;
     const [cw, ch] = this.target();
     return this.canvas.width === cw && this.canvas.height === ch;
   }
