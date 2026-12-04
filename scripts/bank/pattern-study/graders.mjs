@@ -152,6 +152,9 @@ if (cmd === "sim-prep") {
   // check (render-*-out: {slot, verdict, png_sha}, the engine's PNG of the final figure_spec)
   const figV = readOuts(g, "fig");
   const renV = readOuts(g, "render");
+  // structure-changed items (frame_from set): the code check's outs, grades/frame-*-out.jsonl
+  // (scripts/generator/frame-check-cli.ts lines { slot, pass, why })
+  const frmV = readOuts(g, "frame");
   // sources are looked up among every fetched real of the skill (reals-v2 holds the figure reals
   // that real-clean leaves out)
   const srcPool = [...reals, ...rd(join(dir, "reals-v2.jsonl"))];
@@ -225,9 +228,11 @@ if (cmd === "sim-prep") {
     const e = eyes.get(q.slot) || [];
     const flagged = e.filter((x) => x.off);
     const caughtN = j.filter((x) => x.caught).length;
+    // a structure-changed item needs BOTH judge rounds and student-eye (proposal of 2026-12-03)
+    const structure = !!q.frame_from;
+    const measured = structure ? j.length && e.length : j.length || e.length;
     const identifiability = {
-      verdict:
-        flagged.length || caughtN >= 2 ? "stopped" : j.length || e.length ? "pass" : "unmeasured",
+      verdict: flagged.length || caughtN >= 2 ? "stopped" : measured ? "pass" : "unmeasured",
       judge: j,
       student_eye: e,
       reason: flagged.length
@@ -274,6 +279,22 @@ if (cmd === "sim-prep") {
     const numberVariant = pureMath && similarity.verdict === "number-variant";
     const stopped = [];
     if (similarity.verdict === "near-copy") stopped.push("similarity");
+    // a structure-changed item must read as new or a variant (a near-copy of A or of B fails above)
+    if (structure && similarity.verdict === "number-variant")
+      stopped.push("similarity (structure-changed but read as a number variant)");
+    const fc = structure ? frmV.get(q.slot) : null;
+    const frame = structure
+      ? fc
+        ? { verdict: fc.pass ? "pass" : "stopped", why: fc.why }
+        : { verdict: "ungraded" }
+      : null;
+    if (frame && frame.verdict === "stopped") stopped.push("frame check");
+    if (structure) {
+      const b = srcPool.find((r) => r.id === q.frame_from);
+      if (!b) stopped.push("frame_from not found among the skill's reals");
+      else if (b.origin !== "original" || b.pool !== "practice")
+        stopped.push(`frame_from in pool ${b.pool} (practice only)`);
+    }
     if (similarity.verdict === "number-variant" && !pureMath)
       stopped.push("similarity (number variant: strict rule for this skill)");
     if (choices && choices.verdict === "stopped") stopped.push("choices");
@@ -317,6 +338,7 @@ if (cmd === "sim-prep") {
       difficulty.verdict === "pass" &&
       (!choices || choices.verdict === "pass") &&
       (!figure || figure.verdict === "pass") &&
+      (!frame || frame.verdict === "pass") &&
       (!render || (render.verdict === "pass" && !!render.png_sha));
     out.push({
       slot: q.slot,
@@ -329,10 +351,13 @@ if (cmd === "sim-prep") {
       choices,
       figure,
       render,
+      ...(structure ? { frame_from: q.frame_from, change: q.change ?? null, frame } : {}),
       // the player keeps a variant out of any set holding its source or a sibling variant; setting
       // skills' "variant" rows carry it too (orchestrator, 2026-12-02); only "new" rows go without
       variant_family:
-        q.source && (numberVariant || similarity.verdict === "variant") ? `vf:${q.source}` : null,
+        q.source && (structure || numberVariant || similarity.verdict === "variant")
+          ? `vf:${q.source}`
+          : null,
       // kept only when all three PASS (founder: "If it's able to pass all three"); an unmeasured or
       // ungraded item waits (pending), it is not kept
       kept: stopped.length === 0 && allPass,
