@@ -3,6 +3,7 @@
  * weak-skills-first pick. Split out of runs.ts.
  */
 import { loadStoredLevels } from "@/lib/levels/server";
+import type { LevelState } from "@/lib/levels/rules";
 import { estimateSkill } from "@/lib/student/mastery";
 import { creditOf } from "@/lib/subskills/map";
 import { subSkillsOfSkill } from "@/lib/subskills/taxonomy";
@@ -11,8 +12,13 @@ import { answeredInRuns } from "./run-store";
 import { QUESTION_ORIGIN, sourceOfAnswer, type WithQuestionOrigin } from "./variant-source";
 
 /** Mastery estimates per skill from the student's run answers (for weak skills first). */
-export async function masteryBySkill(clerkId: string, now: Date): Promise<Map<string, number>> {
-  const levels = await loadStoredLevels(clerkId);
+export async function masteryBySkill(
+  clerkId: string,
+  now: Date,
+  /** The skills' states, when the caller has them (with the answer-read ones: answer-states.ts). */
+  known?: ReadonlyMap<string, LevelState>
+): Promise<Map<string, number>> {
+  const levels = known ?? (await loadStoredLevels(clerkId));
   const out = new Map<string, number>();
   const history = await answeredInRuns(clerkId);
   if (!history.size) return out;

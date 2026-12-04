@@ -6,6 +6,8 @@
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { effective } from "@/lib/levels/rules";
 import { loadStoredLevels, skillStateOf } from "@/lib/levels/server";
+import { loadRunAnswers, loadSkillAnswers } from "@/lib/student/skill-levels-server";
+import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
 import { loadAdmittedSample, separateVariants } from "./bank";
@@ -44,8 +46,23 @@ export async function openDailyTenRun(
   // (speed pass, 2026-12-03); the saved run still wins, and the plan's limit is met only after it
   const savedRead = findRunByKey(clerkId, runKey);
   const accessRead = early(assertQuestionsLeft(clerkId));
+  // the levels the old flows saved, and every answer: a portal student's practice reaches the
+  // ranking only through their answers (answer-states.ts)
+  const levelsRead = early(
+    Promise.all([
+      loadStoredLevels(clerkId),
+      loadSkillAnswers(clerkId).catch(() => []),
+      loadRunAnswers(clerkId).catch(() => []),
+    ]).then(([stored, practice, runs]) =>
+      withAnswerStates(stored, [...practice, ...runs], now.getTime())
+    )
+  );
   const others = early(
-    Promise.all([loadStoredLevels(clerkId), masteryBySkill(clerkId, now), answeredInRuns(clerkId)])
+    Promise.all([
+      levelsRead,
+      levelsRead.then((levels) => masteryBySkill(clerkId, now, levels)),
+      answeredInRuns(clerkId),
+    ])
   );
   const saved = await savedRead;
   if (saved) return { view: await view(saved), run: saved };
