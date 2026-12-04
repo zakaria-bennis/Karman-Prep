@@ -1,20 +1,38 @@
 /* Kept apart from globals.css, which the calculator's tests require to stay unchanged. */
 /* Taps on a phone (founder, 2026-12-04: taps felt unresponsive). */
 
-/* no gray box over a tapped link or button; each one shows its own press instead */
-html {
-  -webkit-tap-highlight-color: transparent;
-}
+/* No gray box over a tapped control: Tailwind's base styles already make it transparent on
+   every page (the calculator too), so nothing here touches it. */
 
-/* a tap acts at once: Safari does not wait to see whether it is a double tap (pinch-zoom stays) */
-:where(a[href], button, [role="button"], [role="tab"], summary, label, select) {
+/* a tap acts at once: Safari does not wait to see whether it is a double tap (pinch-zoom stays).
+   Not in the calculator, which keeps its own. */
+:where(a[href], button, [role="button"], [role="tab"], summary, label, select):where(
+  :not(
+    [data-calculator-window],
+    [data-calculator-window] *,
+    [data-calculator-window-fallback],
+    [data-calculator-window-fallback] *
+  )
+) {
   touch-action: manipulation;
 }
 
-/* the press on a touch screen: a quick dim while the finger is down. Loaded before every page's
-   own styles and as light as a rule can be, so any control's own pressed or opacity style wins */
+/* the press on a touch screen: a quick dim while the finger is down. A brightness filter, not
+   opacity: on an iPhone, opacity on a frosted glass button (Exit, Sign out) drops its blur and the
+   world shows sharp through it; brightness keeps the frost (checked in the simulator, 2026-12-04).
+   Every part sits inside :where(), so the rule weighs nothing and any control's own pressed or
+   filter style wins. Not on a control marked disabled, and never in the calculator. */
 @media (hover: none) {
-  :where(a[href], button:not(:disabled), [role="button"], summary):active {
-    opacity: 0.72;
+  :where(a[href], button:not(:disabled), [role="button"], summary):where(:active):where(
+      :not([aria-disabled="true"])
+    ):where(
+      :not(
+        [data-calculator-window],
+        [data-calculator-window] *,
+        [data-calculator-window-fallback],
+        [data-calculator-window-fallback] *
+      )
+    ) {
+    filter: brightness(0.8);
   }
 }

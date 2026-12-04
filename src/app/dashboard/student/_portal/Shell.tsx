@@ -165,13 +165,17 @@ function Shell() {
     section && domain && !openDomain
       ? LEVEL_NAMES.indexOf(domain as (typeof LEVEL_NAMES)[number])
       : -1;
+  /* the tab pressed while its page is still loading (go): the bar shows it at once, and the page
+     follows when it is ready */
+  const [aim, setAim] = useState<Page | null>(null);
+  const want = aim ?? page;
   /* the lit item: the page, when its picture is in view; if not, where it was opened from */
-  const lit: Page = seen.includes(page)
-    ? page
+  const lit: Page = seen.includes(want)
+    ? want
     : tucked && seen.includes("progress")
       ? "progress"
       : rail
-        ? page
+        ? want
         : "more";
   const at = Math.max(0, items.indexOf(lit));
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
@@ -280,10 +284,11 @@ function Shell() {
     // a transition: the tab on screen stays until the next one's code has loaded. Without it the
     // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
     // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
-    // The lens goes to the pressed item at once, so the bar answers the tap while the page loads.
-    const slot = seen.includes(item) ? items.indexOf(item) : -1;
-    if (slot >= 0) send(slot);
+    // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
+    // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
+    if (item !== page) setAim(item);
     startTransition(() => {
+      setAim(null);
       setPage(item);
       setViaProgress(false);
       setSkill(null);
@@ -309,7 +314,8 @@ function Shell() {
   const choosePlan = (next: Plan) => {
     setPlan(next);
     setTurned(false);
-    setPage(menuOf(next, real?.school ?? false).home);
+    // as go does: the page on screen stays until the plan's home has loaded
+    startTransition(() => setPage(menuOf(next, real?.school ?? false).home));
   };
 
   useEffect(() => {
@@ -404,7 +410,7 @@ function Shell() {
                 >
                   <motion.span
                     className={styles.art}
-                    animate={{ scale: item === page ? 1.12 : 1 }}
+                    animate={{ scale: item === want ? 1.12 : 1 }}
                     transition={still ? STILL : POP}
                   >
                     {item === "account" ? (
@@ -617,7 +623,7 @@ function Shell() {
           {page === "homework" && !welcome && !entering && mounted && (
             <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
           )}
-          {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
+          {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
           {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
           {page === "account" && (
             <Settings

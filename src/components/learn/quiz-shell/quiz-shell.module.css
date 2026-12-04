@@ -1375,8 +1375,9 @@
 /* the grip: a short bar at the explanation's top edge, with room around it for a thumb */
 .asideGrip {
   position: absolute;
-  /* a fingertip's height (44 px), reaching a little above the sheet's edge */
-  top: -10px;
+  /* a fingertip's height (44 px), growing down from the sheet's edge: the sheet scrolls and
+     clips, so anything above its edge could not be touched */
+  top: 0;
   left: 50%;
   width: 96px;
   height: 44px;
@@ -1391,7 +1392,7 @@
 .asideGrip::before {
   content: "";
   position: absolute;
-  top: 19px;
+  top: 9px;
   left: 50%;
   width: 40px;
   height: 5px;
