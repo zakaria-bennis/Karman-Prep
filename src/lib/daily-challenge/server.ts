@@ -44,7 +44,8 @@ const PICK_CHECKED_MS = 10 * 60_000;
 
 type CheckedPick = { pick: DailyPick; checkedAt: number };
 /** This server's last pick for each subject today, kept past its ten minutes so that it is checked
- *  again rather than found again. Only finished values, never a read in flight (see ./keep.ts).
+ *  again rather than found again. Only finished values, never a read in flight: on Cloudflare Workers a promise started by one
+ *  request must not be awaited by another.
  *  Every copy is served only while its own last check is under ten minutes old, wherever it was
  *  checked: a server that takes a nine-minute-old shared copy serves it one more minute, not ten (the
  *  first version timed memory from the moment it took the copy, so a question taken down could stay

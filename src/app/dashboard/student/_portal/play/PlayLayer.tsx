@@ -190,7 +190,11 @@ export function PlayLayer({
   const portal = usePortalData();
   // whose Daily 10 read Start may take (play/dailyMix.ts); read when the activity opens
   const who = useRef<string | null | undefined>(null);
-  who.current = useAuth().userId;
+  const auth = useAuth();
+  who.current = auth.userId;
+  // nothing opens before Clerk has loaded: the Daily 10 read is kept under the signed-in id, and a
+  // read under no id would be dropped and made again
+  const loaded = auth.isLoaded;
   // the activity now: the one asked for, then perhaps a review of its mistakes or another set
   const [request, setRequest] = useState<PlayRequest>(asked);
   const wallet = portal?.rewards?.coins ?? 0;
@@ -230,7 +234,7 @@ export function PlayLayer({
 
   // open the activity (again after Try again)
   useEffect(() => {
-    if (!begun) return;
+    if (!begun || !loaded) return;
     let live = true;
     setPhase({ at: "opening" });
     speedStart("quiz_start");
@@ -253,7 +257,7 @@ export function PlayLayer({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request, attempt, begun]);
+  }, [request, attempt, begun, loaded]);
 
   // the Start button's glass grows into the screen
   const opening = phase.at === "opening";

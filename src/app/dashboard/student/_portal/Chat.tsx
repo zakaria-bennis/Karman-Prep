@@ -5,6 +5,7 @@
 // they write to. A Private student has their tutor only, so there is no list.
 // With room, the chats are listed at the left and the open one is at the right. On a phone the list
 // has the page, and a chat opened from it takes the page, with the way back in the title row.
+import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import ChatThread, { Face, Here, gist } from "./ChatThread";
@@ -127,7 +128,11 @@ export default function Chat({
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const signedIn = usePortalData() !== null;
   const [tried, setTried] = useState(false);
+  const { isLoaded, userId } = useAuth();
   useEffect(() => {
+    // the chats are this account's: connected only once Clerk knows who is signed in
+    if (!isLoaded) return;
+    chat.account(userId ?? null);
     let stop: (() => void) | null = null;
     let gone = false;
     void connectLive().then((s) => {
@@ -139,7 +144,7 @@ export default function Chat({
       gone = true;
       stop?.();
     };
-  }, []);
+  }, [isLoaded, userId]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   // with room a chat is always open: the one chosen, or the class chat to begin with

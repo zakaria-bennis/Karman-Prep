@@ -2,8 +2,10 @@
  * The Cloudflare Worker's shared cache (caches.default), for a value that is slow to find and the same
  * for every student, such as the day's challenge question or the 72-skill counts. Every server in the
  * same place reads it, so a fresh server does not have to find the value again. Outside a Worker
- * (tests, scripts, `next dev`) there is none: reads find nothing and writes do nothing. It holds no
- * secret and reads no setting but the site's address, so it is safe to import anywhere on the server.
+ * (tests, scripts, `next dev`) there is none: reads find nothing and writes do nothing. A copy can hold
+ * what no visitor may see (the day's challenge pick carries its answer key), so its address answers 404
+ * to every visitor (SHARED_CACHE_PATH below). It reads no setting but the site's address and the build
+ * stamp; import it on the server only.
  */
 
 function sharedCache(): Cache | null {

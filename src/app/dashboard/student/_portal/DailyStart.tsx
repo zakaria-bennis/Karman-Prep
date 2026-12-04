@@ -11,12 +11,11 @@
 // Never skipped, and nothing starts until Start is pressed. A signed-in student's ten are today's
 // real ones (the same all day), and Start plays them over the page (play/PlayLayer.tsx); the design
 // page shows ten stand-in skills.
-import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import type { DailyPick } from "@/app/learn/play-actions";
-import { dailyMix } from "./play/dailyMix";
+import { useDailyMix } from "./play/useDailyMix";
 import { TailsMark } from "./play/fox/TailsStage";
 import go from "./play/go.module.css";
 import { usePlay } from "./play/usePlay";
@@ -121,21 +120,20 @@ export function DailyStart({
   const first = portal?.firstName || "Maya";
   const ref = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLButtonElement>(null);
-  const [mix, setMix] = useState<typeof MIX | null>(real ? null : MIX);
-  const { userId } = useAuth();
+  // read once, after Clerk has loaded: Start plays this same answer (play/dailyMix.ts)
+  const read = useDailyMix(real);
+  const mix = useMemo<typeof MIX | null>(
+    () =>
+      !real
+        ? MIX
+        : read === null
+          ? null
+          : read !== "failed" && read.ok
+            ? grouped(read.value.picks)
+            : [],
+    [real, read]
+  );
   const { layer, play } = usePlay(undefined, (finished) => finished && onFinished?.());
-  useEffect(() => {
-    if (!real) return;
-    let live = true;
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    // read once: Start plays this same answer (play/dailyMix.ts)
-    dailyMix(timeZone, userId)
-      .then((r) => live && setMix(r.ok ? grouped(r.value.picks) : []))
-      .catch(() => live && setMix([]));
-    return () => {
-      live = false;
-    };
-  }, [real, userId]);
   // the time is read in the browser only, so the scene the server drew never disagrees with it
   const [now, setNow] = useState<Date | null>(null);
   const [cheer, setCheer] = useState(0);

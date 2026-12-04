@@ -1,5 +1,6 @@
 // Small pieces of the portal's frame, kept out of page.tsx.
-import { useEffect } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useEffect, useLayoutEffect } from "react";
 import { chat, presenceNow, useChat, waiting } from "./chatStore";
 import type { Plan } from "./plans";
 import { useSettings } from "./settingsStore";
@@ -53,6 +54,11 @@ export function Unread() {
 /** Chat begins as the plan has it (a Cohort student has every kind of chat, a Private student their
  *  tutor only), and knows whether the tutor's hours are over. */
 export function useChatPlan(plan: Plan, real = false) {
+  const { isLoaded, userId } = useAuth();
+  // before anything is painted: another account's chats, left in this tab, are let go
+  useLayoutEffect(() => {
+    if (isLoaded) chat.account(userId ?? null);
+  }, [isLoaded, userId]);
   useEffect(() => {
     // a signed-in student sees only their real chats, never the design page's
     if (real) chat.empty();
