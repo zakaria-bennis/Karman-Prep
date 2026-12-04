@@ -9,7 +9,7 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
-import { challengeSubjectsOpen } from "@/lib/plans";
+import { CHALLENGE_SUBJECTS, challengeSubjectsOpen } from "@/lib/plans";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
 import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
@@ -259,6 +259,10 @@ export async function actionChallengeToday() {
       // one read gives the days for the multiplier and today's answers for the ending
       const days = challengeDaysOf(rows);
       const mine = rows.filter((r) => r.day === day);
+      // today finished but its coins never banked (the answer's read-back failed): bank them now,
+      // once (the key is unique). Today only: earlier days were also paid by the old daily page.
+      if (!challengeSubjectsOpen(mine.map((r) => r.subject)).length)
+        await bankChallengeDay(id, day, days, multiplierOn(days, day, saved));
       const questions: ChallengeToday["questions"] = [];
       for (const slot of [reading, math])
         if (slot.state === "ready")
@@ -380,12 +384,21 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     // shown, or the question, still open, could be answered again knowing it (data audit,
     // 2026-12-04). A read that fails counts as nothing kept, so in an outage the key stays hidden and
     // the day's coins are never banked from a short list under its one-time key (data audit review).
-    // Not written but there: another tab answered first, and that answer stands.
-    const mine = await challengeAnswersOf(id, parsed.day);
-    const left = challengeSubjectsOpen(mine.map((a) => a.subject));
+    // Not written but there: another tab answered first, and that answer stands. Written but not read
+    // back (a failed read): read once more, and count this answer as kept either way.
+    const has = (rows: { subject: string }[]) => rows.some((a) => a.subject === parsed.subject);
+    let mine = await challengeAnswersOf(id, parsed.day);
+    if (kept && !has(mine)) mine = await challengeAnswersOf(id, parsed.day);
+    const subjects = new Set(mine.map((a) => a.subject));
+    if (kept) subjects.add(parsed.subject);
+    const left = challengeSubjectsOpen([...subjects]);
     if (!kept && left.includes(parsed.subject)) throw new Error(CHALLENGE_NOT_SAVED);
     if (left.length) return { review, done: null };
     const days = await challengeDays(id);
+    // the coins come from the day as read: a read short of the day's answers banks nothing now (the
+    // key is one-time), and the challenge banks the finished day when it next opens
+    const today = days.find((d) => d.day === parsed.day)?.answers.length ?? 0;
+    if (today < CHALLENGE_SUBJECTS.length) return { review, done: null };
     const after = multiplierOn(days, parsed.day, saved);
     const walletBefore = await coinBalance(id);
     // each subject is answered once a day (above), so the challenge finishes once: no old-key check

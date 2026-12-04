@@ -11,6 +11,10 @@ const t = vi.hoisted(() => ({
   // the database down: the write fails and every read after it fails too
   down: false,
   readsDown: false,
+  // the write goes through, then every read fails
+  readsFailAfterWrite: false,
+  // another tab answered first: its row is there, and this write keeps nothing
+  raced: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
@@ -26,7 +30,7 @@ vi.mock("@/lib/daily-challenge/server", () => ({
     difficulty: 6,
     skillId: null,
   }),
-  loadDailySlot: vi.fn(),
+  loadDailySlot: async () => ({ state: "empty" }),
 }));
 // the write itself, made to fail when asked (a dropped connection, a database error)
 vi.mock("@/lib/daily-ten/challenge", async (real) => {
@@ -35,7 +39,12 @@ vi.mock("@/lib/daily-ten/challenge", async (real) => {
     ...mod,
     recordChallengeAnswer: (input: Parameters<typeof mod.recordChallengeAnswer>[0]) => {
       if (t.down) t.readsDown = true;
-      return t.failWrite || t.down ? Promise.resolve(false) : mod.recordChallengeAnswer(input);
+      if (t.failWrite || t.down) return Promise.resolve(false);
+      if (t.raced) return mod.recordChallengeAnswer(input).then(() => false);
+      return mod.recordChallengeAnswer(input).then((ok) => {
+        if (t.readsFailAfterWrite) t.readsDown = true;
+        return ok;
+      });
     },
     // as the real read answers when the database cannot be read: nothing
     challengeAnswersOf: (clerkId: string, day: string) =>
@@ -53,7 +62,19 @@ vi.mock("@/lib/assembler/plan-gate", async (real) => {
   };
 });
 
-import { actionAnswerChallenge } from "./play-actions";
+// every challenge answer, read for the days and the multiplier: [] when the database cannot be read
+vi.mock("@/lib/play/server/coins", async (real) => {
+  const mod = await real<typeof import("@/lib/play/server/coins")>();
+  return {
+    ...mod,
+    challengeAnswerRows: (clerkId: string) =>
+      t.readsDown ? Promise.resolve([]) : mod.challengeAnswerRows(clerkId),
+    challengeDays: (clerkId: string) =>
+      t.readsDown ? Promise.resolve([]) : mod.challengeDays(clerkId),
+  };
+});
+
+import { actionAnswerChallenge, actionChallengeToday } from "./play-actions";
 
 const DAY = new Date().toISOString().slice(0, 10);
 const QID = "00000000-0000-4000-8000-000000000001";
@@ -67,6 +88,8 @@ beforeEach(() => {
   t.failWrite = false;
   t.down = false;
   t.readsDown = false;
+  t.readsFailAfterWrite = false;
+  t.raced = false;
 });
 
 describe("a challenge answer the database did not keep", () => {
@@ -99,5 +122,29 @@ describe("a challenge answer the database did not keep", () => {
     expect(r.ok).toBe(false);
     expect(JSON.stringify(r)).not.toContain("correct_answer");
     expect(t.tables.student_coin_awards ?? []).toEqual([]);
+  });
+
+  it("kept, but the read after it failed: reviewed, no coins yet; the challenge banks the day when it opens", async () => {
+    await answer("reading", "A");
+    t.readsFailAfterWrite = true;
+    const r = await answer("math", "A");
+    expect(r).toMatchObject({ ok: true, value: { review: { isCorrect: true }, done: null } });
+    expect(t.tables.student_coin_awards ?? []).toEqual([]);
+    // the database back: opening the challenge banks the finished day, once
+    t.readsDown = false;
+    t.readsFailAfterWrite = false;
+    expect((await actionChallengeToday()).ok).toBe(true);
+    expect((await actionChallengeToday()).ok).toBe(true);
+    const awards = (t.tables.student_coin_awards ?? []) as { source: string; coins: number }[];
+    expect(awards).toHaveLength(1);
+    expect(awards[0]).toMatchObject({ source: "challenge" });
+    expect(awards[0].coins).toBeGreaterThan(0);
+  });
+
+  it("another tab answered first: its answer stands and this one is reviewed, not refused", async () => {
+    t.raced = true;
+    const r = await answer("math", "A");
+    expect(r).toMatchObject({ ok: true, value: { review: { isCorrect: true }, done: null } });
+    expect(kept().map((k) => k.subject)).toEqual(["math"]);
   });
 });

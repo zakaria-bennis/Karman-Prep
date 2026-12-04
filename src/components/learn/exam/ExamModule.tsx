@@ -21,6 +21,18 @@ import s from "./exam.module.css";
 type Entry = { answer: string | null; seconds: number; changes: number; flagged: boolean };
 
 const SAVE_EVERY_MS = 15_000;
+/** A save that has not answered by then counts as failed, so the next tick can save (a request that
+ *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
+const SAVE_GIVES_UP_MS = 8_000;
+/** The longest Exit waits for the last save before leaving. */
+const EXIT_WAITS_MS = 3_000;
+
+/** `read`, or `late` once `ms` have passed without an answer. */
+function within<T>(read: Promise<T>, ms: number, late: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const gaveUp = new Promise<T>((done) => (timer = setTimeout(() => done(late), ms)));
+  return Promise.race([read, gaveUp]).finally(() => clearTimeout(timer));
+}
 
 export function ExamModule({
   sittingId,
@@ -95,14 +107,6 @@ export function ExamModule({
       changed = true;
     }
     if (changed) saveWorkspaces(attemptKey, stored);
-    // an answer this tab kept that the server does not hold (a save that failed before a reload or
-    // an Exit): back into the answers, to be saved, never sent empty at submit (data audit review)
-    for (const q of module.questions) {
-      const kept = stored[q.id];
-      if (kept?.answer == null || seeded[q.id].answer !== null) continue;
-      seeded[q.id] = { ...seeded[q.id], answer: kept.answer, flagged: kept.markedForReview };
-      dirty.current = true;
-    }
   }, [attemptKey, module.questions, module.saved]);
 
   const list = () =>
@@ -114,14 +118,15 @@ export function ExamModule({
   function save(): Promise<boolean> {
     if (inFlight.current) return inFlight.current;
     dirty.current = false;
-    const run = onSave(list())
-      .then(
-        () => true,
-        () => {
-          dirty.current = true;
-          return false;
-        }
-      )
+    const sent = onSave(list()).then(
+      () => true,
+      () => false
+    );
+    const run = within(sent, SAVE_GIVES_UP_MS, false)
+      .then((ok) => {
+        if (!ok) dirty.current = true;
+        return ok;
+      })
       .finally(() => {
         inFlight.current = null;
       });
@@ -143,10 +148,16 @@ export function ExamModule({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onSave, submitting]);
 
-  /** Exit: the last save, and one retry, before leaving (data audit review, 2026-12-04). */
-  async function exit() {
+  /** The last save, and one retry. */
+  async function lastSave(): Promise<boolean> {
     if (inFlight.current) await inFlight.current;
-    const ok = !dirty.current || (await save()) || (await save());
+    return !dirty.current || (await save()) || (await save());
+  }
+
+  /** Exit: the last save, and one retry, for at most a few seconds, then leave (data audit
+   *  review, 2026-12-04: on a stalled connection Exit once did nothing). */
+  async function exit() {
+    const ok = await within(lastSave(), EXIT_WAITS_MS, false);
     if (!ok) {
       console.error("[exam] answers not saved on Exit");
       // the notice is new words, off until approved (exit-notice.ts); off, Exit leaves as before
@@ -163,6 +174,9 @@ export function ExamModule({
     if (submitting) return;
     setSubmitting(true);
     try {
+      // a save still on its way lands before the submit (it gives up after a few seconds); one that
+      // lands after the module ended is refused by the server (exams/plan.ts acceptsAnswers)
+      if (inFlight.current) await inFlight.current;
       await onSubmit(list());
       clearWorkspaces(attemptKey);
     } finally {
