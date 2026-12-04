@@ -522,7 +522,8 @@ export async function finishPlay(
               sourceId: sourceInRun(run.form, r.questionId),
             }))
           ),
-      loadLevels72(clerkId),
+      // the levels before this run: its own answers, saved already, must not move them twice
+      loadLevels72(clerkId, run.id),
       answeredBefore(
         clerkId,
         run.id,

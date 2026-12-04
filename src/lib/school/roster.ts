@@ -125,7 +125,7 @@ export async function loadClasses(
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
   // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
-  const [activity, finishedRows, runRows, examRows, nudges] = await Promise.all([
+  const [activity, finishedRows, runRows, examRows, nudges, saved72] = await Promise.all([
     loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
     clerkIds.length
       ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
@@ -172,7 +172,25 @@ export async function loadClasses(
             .range(from, to)
         ).catch(() => [])
       : [],
+    // the 72 skills' saved levels (student_skill72_levels), read first, as the student's portal does
+    clerkIds.length
+      ? readAll<{ student_id: string; skill_id: string; level: number }>((from, to) =>
+          supabase
+            .from("student_skill72_levels")
+            .select("student_id, skill_id, level")
+            .in("student_id", clerkIds)
+            .order("student_id", { ascending: true })
+            .order("skill_id", { ascending: true })
+            .range(from, to)
+        ).catch(() => [])
+      : [],
   ]);
+  const savedBy = new Map<string, Map<string, number>>();
+  for (const r of saved72) {
+    const one = savedBy.get(r.student_id) ?? new Map<string, number>();
+    one.set(r.skill_id, Math.max(0, Math.min(3, Math.round(r.level))));
+    savedBy.set(r.student_id, one);
+  }
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
   const finishedBy = new Map<string, FinishedPractice[]>();
@@ -215,7 +233,7 @@ export async function loadClasses(
     const subLevels = new Map<string, SkillLevel>(
       glance.domains.flatMap((d) => d.skills.map((k) => [k.id, k.level] as const))
     );
-    const domains = levels72(subLevels);
+    const domains = levels72(subLevels, savedBy.get(u.clerk_id));
     const name = [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || "Student";
     base.set(u.id, {
       userId: u.id,

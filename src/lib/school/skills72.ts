@@ -76,12 +76,19 @@ export interface Domain72Levels extends Domain72 {
  * the student's own portal makes (bridgedLevel), in its four levels (Not started, Learning,
  * Understanding, Proficient).
  */
-export function levels72(subLevels: ReadonlyMap<string, SkillLevel>): Domain72Levels[] {
+export function levels72(
+  subLevels: ReadonlyMap<string, SkillLevel>,
+  /** The levels the skill set and Daily 10 rules saved, by 72-skill id: read first, as the student's
+   *  own portal and the quiz read them (data audit, 2026-12-04). */
+  saved: ReadonlyMap<string, number> = new Map()
+): Domain72Levels[] {
   return DOMAINS72.map((d) => ({
     ...d,
     skills: d.skills.map((k) => ({
       ...k,
-      level: bridgedLevel(skill72(k.id)?.name ?? "", subLevels),
+      level:
+        (saved.get(k.id) as PortalLevel | undefined) ??
+        bridgedLevel(skill72(k.id)?.name ?? "", subLevels),
     })),
   }));
 }

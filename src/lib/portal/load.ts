@@ -38,6 +38,8 @@ import { generatedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
+import { readStored72 } from "@/lib/play/server/levels72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
 import { reachableCounts } from "@/lib/bank/skills72";
 import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
@@ -45,6 +47,9 @@ import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { knownSatDates } from "@/lib/sat-dates-static";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
+
+/** Each of the 72 by its name, to its id (the saved levels are keyed by id). */
+const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
   NAMES.filter((name) => bridgedLevel(name, levels) === 3).length;
@@ -90,6 +95,8 @@ export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
     answers: quiet(loadSkillAnswers(clerkId)),
     runAnswers: quiet(loadRunAnswers(clerkId)),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
+    // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
+    saved72: quiet(readStored72(clerkId)),
     daily: quiet(dailyTenDays(clerkId)),
     runs: rows<RunRow>(
       db
@@ -240,11 +247,16 @@ export async function loadPortalData(
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];
   const levels = withStored(levelsBySubSkill(every, nowMs), stored);
+  // a skill's saved level first, as the quiz reads it (levels72.ts), else the bridge from the old
+  // levels: the Library once showed only the bridge, so a level a set earned showed on its ending
+  // and not here (data audit, 2026-12-04)
+  const saved72 = (await early.saved72.catch(() => undefined)) ?? new Map();
   const skills = Object.fromEntries(
     NAMES.map((name) => [
       name,
       {
-        level: bridgedLevel(name, levels),
+        level: (saved72.get(ID_OF.get(name) ?? "")?.level ??
+          bridgedLevel(name, levels)) as ReturnType<typeof bridgedLevel>,
         questions: libraryQuestionCount(tagged, name, () =>
           bridgedQuestions(name, subSkillQuestionCount)
         ),
