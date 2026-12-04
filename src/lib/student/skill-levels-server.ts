@@ -202,15 +202,30 @@ export function withStored(
   return out;
 }
 
+/** The student's two answer reads, started once, for everything one request needs them for: the
+ *  Daily 10's start read every answer twice (data audit review, 2026-12-04). A failure surfaces
+ *  only where a read is awaited. */
+export type AnswerReads = { practice: Promise<SkillAnswer[]>; runs: Promise<SkillAnswer[]> };
+
+export function startAnswerReads(clerkId: string): AnswerReads {
+  const practice = loadSkillAnswers(clerkId);
+  const runs = loadRunAnswers(clerkId);
+  practice.catch(() => undefined);
+  runs.catch(() => undefined);
+  return { practice, runs };
+}
+
 /** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved.
- *  `exceptRun`: leave one run's answers out, for the level a skill stood at before that run. */
+ *  `exceptRun`: leave one run's answers out, for the level a skill stood at before that run.
+ *  `reads`: answer reads already started for this student (startAnswerReads). */
 export async function loadSkillLevels(
   clerkId: string,
-  exceptRun?: string
+  exceptRun?: string,
+  reads: AnswerReads = startAnswerReads(clerkId)
 ): Promise<Map<string, SkillLevel>> {
   const [answers, runs, stored] = await Promise.all([
-    loadSkillAnswers(clerkId),
-    loadRunAnswers(clerkId),
+    reads.practice,
+    reads.runs,
     loadStoredLevels(clerkId),
   ]);
   const earlier = exceptRun ? runs.filter((r) => r.sessionId !== exceptRun) : runs;

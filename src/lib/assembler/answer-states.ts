@@ -5,10 +5,11 @@
  * student who practices in the portal, every skill read as never practiced and "weak skills first"
  * picked at random (data audit, 2026-12-04). A sub-skill with saved answers and no saved level now
  * reads the level its answers give (the same rule, src/lib/student/levels.ts) and its last answer.
- * Server only (its level rule is read from skill-levels-server.ts).
+ * The level is the one before decay: the ranking applies decay from the last answer itself
+ * (effective, levels/rules.ts), so a decayed level here was decayed twice (data audit review).
  */
 import type { LevelState } from "@/lib/levels/rules";
-import { levelsBySubSkill } from "@/lib/student/skill-levels-server";
+import { climb } from "@/lib/student/levels";
 
 export interface AnsweredInSubSkill {
   subSkillId: string;
@@ -20,27 +21,24 @@ export interface AnsweredInSubSkill {
 /** `stored`, with a state for every sub-skill that has answers and no saved level. */
 export function withAnswerStates(
   stored: ReadonlyMap<string, LevelState>,
-  answers: readonly AnsweredInSubSkill[],
-  nowMs = Date.now()
+  answers: readonly AnsweredInSubSkill[]
 ): Map<string, LevelState> {
   const out = new Map(stored);
-  const missing = answers.filter((a) => a.subSkillId && !stored.has(a.subSkillId));
-  if (!missing.length) return out;
-  const levels = levelsBySubSkill(missing, nowMs);
-  const last = new Map<string, number>();
-  const count = new Map<string, number>();
-  for (const a of missing) {
-    const at = typeof a.at === "number" ? a.at : Date.parse(a.at);
-    if (Number.isFinite(at)) last.set(a.subSkillId, Math.max(last.get(a.subSkillId) ?? 0, at));
-    count.set(a.subSkillId, (count.get(a.subSkillId) ?? 0) + 1);
+  const time = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
+  const bySub = new Map<string, AnsweredInSubSkill[]>();
+  for (const a of answers) {
+    if (!a.subSkillId || stored.has(a.subSkillId)) continue;
+    bySub.set(a.subSkillId, [...(bySub.get(a.subSkillId) ?? []), a]);
   }
-  for (const [id, level] of levels) {
-    const at = last.get(id);
+  for (const [id, list] of bySub) {
+    const sorted = [...list].sort((x, y) => time(x.at) - time(y.at));
+    const { level, run } = climb(sorted);
+    const last = Math.max(...sorted.map((a) => time(a.at)).filter(Number.isFinite));
     out.set(id, {
       level,
-      run: 0,
-      answered: count.get(id) ?? 0,
-      lastPracticedAt: at ? new Date(at).toISOString() : null,
+      run,
+      answered: sorted.length,
+      lastPracticedAt: Number.isFinite(last) ? new Date(last).toISOString() : null,
     });
   }
   return out;

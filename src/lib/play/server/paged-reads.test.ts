@@ -55,6 +55,7 @@ import { missedQuestions } from "./missed";
 import { answeredInRuns } from "@/lib/assembler/run-store";
 import { loadRunAnswers } from "@/lib/student/skill-levels-server";
 import { loadLevels72 } from "./levels72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const qid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const at = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 60_000).toISOString();
@@ -123,5 +124,30 @@ describe("a run's level before it finishes (data audit, 2026-12-04)", () => {
     expect(moved.length).toBeGreaterThan(0);
     const before = await loadLevels72("student", "run-now");
     expect([...before.levels].filter(([, level]) => level > 0)).toEqual([]);
+  });
+
+  const fourRight = (run: string, from: number) =>
+    Array.from({ length: 4 }, (_, i) => ({
+      run_id: run,
+      question_id: qid(from + i),
+      skill_id: "rw-skill-central-ideas-and-details",
+      is_correct: true,
+      used_hint: false,
+      answered_at: at(from + i),
+      response_time_seconds: 30,
+    }));
+
+  it("leaves out only that run: another run's answers still count", async () => {
+    m.tables.quiz_run_responses = [...fourRight("run-before", 0), ...fourRight("run-now", 10)];
+    const before = await loadLevels72("student", "run-now");
+    expect([...before.levels].filter(([, level]) => level > 0).length).toBeGreaterThan(0);
+  });
+
+  it("a saved level stands beside a left-out run", async () => {
+    const saved = SKILLS72[0].id;
+    m.tables.student_skill72_levels = [{ skill_id: saved, level: 2, sets: 1 }];
+    m.tables.quiz_run_responses = fourRight("run-now", 0);
+    const before = await loadLevels72("student", "run-now");
+    expect(before.levels.get(saved)).toBe(2);
   });
 });

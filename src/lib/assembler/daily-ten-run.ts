@@ -4,9 +4,9 @@
  * skills first, up to five spaced reviews among them (src/lib/play/reviews.ts).
  */
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
-import { effective } from "@/lib/levels/rules";
+import { effective, type LevelState } from "@/lib/levels/rules";
 import { loadStoredLevels, skillStateOf } from "@/lib/levels/server";
-import { loadRunAnswers, loadSkillAnswers } from "@/lib/student/skill-levels-server";
+import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
@@ -37,7 +37,9 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
  *  does not read it a second time. */
 export async function openDailyTenRun(
   clerkId: string,
-  timeZone: string
+  timeZone: string,
+  /** The student's answer reads, when the caller reads them too (startAnswerReads): read once. */
+  reads: AnswerReads = startAnswerReads(clerkId)
 ): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
   const day = dayKeyIn(now, safeTimeZone(timeZone));
@@ -50,18 +52,22 @@ export async function openDailyTenRun(
   // ranking only through their answers (answer-states.ts)
   const levelsRead = early(
     Promise.all([
-      loadStoredLevels(clerkId),
-      loadSkillAnswers(clerkId).catch(() => []),
-      loadRunAnswers(clerkId).catch(() => []),
-    ]).then(([stored, practice, runs]) =>
-      withAnswerStates(stored, [...practice, ...runs], now.getTime())
-    )
+      // a failed read of the saved levels ranks from the answers alone, never blocks the start
+      loadStoredLevels(clerkId).catch((e: unknown) => {
+        console.error("[daily 10] saved levels could not be read:", e);
+        return new Map<string, LevelState>();
+      }),
+      reads.practice.catch(() => []),
+      reads.runs.catch(() => []),
+    ]).then(([stored, practice, runs]) => withAnswerStates(stored, [...practice, ...runs]))
   );
+  // read once: the ranking's mastery and the question picks both use it
+  const historyRead = early(answeredInRuns(clerkId));
   const others = early(
     Promise.all([
       levelsRead,
-      levelsRead.then((levels) => masteryBySkill(clerkId, now, levels)),
-      answeredInRuns(clerkId),
+      levelsRead.then((levels) => masteryBySkill(clerkId, now, levels, historyRead)),
+      historyRead,
     ])
   );
   const saved = await savedRead;
