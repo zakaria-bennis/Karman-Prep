@@ -12,6 +12,8 @@ export type MemoryStats = {
   requests: number;
   /** Bytes of JSON sent back. */
   bytes: number;
+  /** Bytes of JSON sent: written rows and function arguments. */
+  sent: number;
   byTable: Record<string, number>;
   /** Each request: when it started (ms after the reset), its table and its size, in order. */
   trace: { at: number; table: string; kb: number }[];
@@ -98,7 +100,7 @@ function compare(a: unknown, b: unknown): number {
 }
 
 export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
-  const stats: MemoryStats = { requests: 0, bytes: 0, byTable: {}, trace: [] };
+  const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [] };
   let zero = performance.now();
   const { latencyMs = 0, perKbMs = 0, slots = Infinity, maxRows = 1000 } = options;
   let busy = 0;
@@ -359,6 +361,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
             stats.requests++;
             stats.byTable[table] = (stats.byTable[table] ?? 0) + 1;
             const result = run();
+            if (payload !== null) stats.sent += JSON.stringify(payload).length;
             const size = JSON.stringify(result.data ?? null).length;
             stats.bytes += size;
             stats.trace.push({
@@ -382,21 +385,29 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
   async function rpc(
     name: string,
     args: Record<string, unknown> = {}
-  ): Promise<{ data: unknown; error: { message: string } | null }> {
+  ): Promise<{ data: unknown; error: { message: string; code?: string } | null }> {
     await turn();
     try {
       stats.requests++;
       stats.byTable[`rpc:${name}`] = (stats.byTable[`rpc:${name}`] ?? 0) + 1;
       const handler = options.rpc?.[name];
-      let result: { data: unknown; error: { message: string } | null };
+      let result: { data: unknown; error: { message: string; code?: string } | null };
       try {
         result = handler
           ? { data: handler(args) ?? null, error: null }
-          : { data: null, error: { message: `memory supabase: no rpc ${name}` } };
+          : {
+              data: null,
+              // as PostgREST answers for a function that is not in the database
+              error: {
+                code: "PGRST202",
+                message: `Could not find the function public.${name} in the schema cache`,
+              },
+            };
       } catch (error) {
         result = { data: null, error: { message: String(error) } };
       }
       stats.bytes += JSON.stringify(result.data).length;
+      stats.sent += JSON.stringify(args).length;
       if (latencyMs > 0) await new Promise((go) => setTimeout(go, latencyMs));
       return result;
     } finally {
@@ -411,6 +422,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     reset() {
       stats.requests = 0;
       stats.bytes = 0;
+      stats.sent = 0;
       stats.byTable = {};
       stats.trace = [];
       zero = performance.now();
