@@ -62,6 +62,7 @@ type Graders = {
 };
 type Checks = {
   source_id?: string | null;
+  frame_from?: string | null;
   variant_family?: string | null;
   graders?: Graders;
   render?: { verdict?: string; png_sha?: string };
@@ -80,6 +81,12 @@ export function markRefusals(r: StoredRow, sources?: Map<string, SourceRow>): st
     const skill = (r.generator as { skill72?: string } | null)?.skill72;
     const k = skill ? sourceSkillProblem(skill, c.source_id, sources.get(c.source_id)) : null;
     if (k && k !== p) why.push(k);
+    // a structure-changed row's frame donor obeys the same rules (frame-check.ts, 2026-12-04)
+    if (c.frame_from) {
+      const fp = sourcePoolProblem(c.frame_from, sources.get(c.frame_from));
+      const fk = skill ? sourceSkillProblem(skill, c.frame_from, sources.get(c.frame_from)) : null;
+      for (const w of new Set([fp, fk])) if (w) why.push(`frame_from: ${w}`);
+    }
   }
   const g = c.graders ?? {};
   const sim = g.similarity?.verdict;
@@ -120,7 +127,10 @@ export async function markGraded(
   const open = rows.filter((r) => r.release_tier !== "graded");
   const srcs = await readSources(
     db,
-    open.map((r) => String((r.generator as { checks?: Checks }).checks?.source_id ?? ""))
+    open.flatMap((r) => {
+      const c = (r.generator as { checks?: Checks }).checks;
+      return [String(c?.source_id ?? ""), String(c?.frame_from ?? "")];
+    })
   );
   const why = (r: StoredRow) => markRefusals(r, srcs);
   const mark = open.filter((r) => !why(r).length);

@@ -51,6 +51,7 @@ import {
 } from "@/lib/generator/store";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { markGraded, storedV2Rows } from "./mark-graded";
+import { CHANGES, type Change } from "./frame-check";
 import { hasRawHtml } from "./raw-html";
 import { readSources, sourceCatalogOf, sourcePoolProblem, sourceSkillProblem } from "./source-pool";
 
@@ -126,6 +127,9 @@ type Item = {
   choices: { letter: "A" | "B" | "C" | "D"; text: string }[];
   correct_answer: string;
   solution?: string;
+  /** a structure-changed question (frame-check.ts): the real whose ask and data form it takes */
+  frame_from?: string;
+  change?: string;
 };
 
 /** The first accepted form of a typed key ("13/27 or .4814 or .4815" is stored as "13/27"), as the
@@ -144,8 +148,22 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
   // every row built on a real stem carries its family (number variants and setting-skill variants
   // alike, orchestrator 2026-12-02), so the player keeps siblings apart and the cap can count them;
   // only a row the similarity grader called "new" goes without
+  // a structure-changed row keeps its source's family even when graded "new" (frame-check.ts), so the
+  // player keeps it away from its source; it must not be a near-copy or a number variant
+  const structure = !!it.frame_from;
+  if (structure) {
+    if (!it.source) problems.push("a structure-changed row needs its source");
+    if (!CHANGES.includes(it.change as Change))
+      problems.push(`change must be one of ${CHANGES.join(", ")}`);
+    if (!["new", "variant"].includes(g.similarity.verdict))
+      problems.push("a structure-changed row must be graded new or variant");
+    if (it.figure_spec != null || it.figure_table_data)
+      problems.push("a structure-changed row has a figure");
+  }
   const family =
-    it.source && g.similarity.verdict !== "new" ? (g.variant_family ?? `vf:${it.source}`) : null;
+    it.source && (structure || g.similarity.verdict !== "new")
+      ? (g.variant_family ?? `vf:${it.source}`)
+      : null;
   if (family && family !== `vf:${it.source}`)
     problems.push(`its family ${family} does not match its source`);
   // raw HTML copied from a source (orchestrator, 2026-12-02: a copied <i>xy</i> reached a dry run)
@@ -190,6 +208,7 @@ function toStorable(skill: string, it: Item, g: Grade, batch: string): StorableQ
       batch,
       source_id: it.source ?? null,
       variant_family: family,
+      ...(structure ? { frame_from: it.frame_from, change: it.change } : {}),
       graders: {
         similarity: g.similarity,
         identifiability: g.identifiability.verdict,
@@ -261,11 +280,15 @@ async function removeIds(db: SupabaseClient, list: string[], label: string) {
 
 type Checks = {
   variant_family?: string | null;
+  frame_from?: string | null;
   graders?: { similarity?: { verdict?: string } };
 };
-/** Cap key: number variants count per family per level; any other variant counts per family. */
-const capKey = (fam: string, verdict: string | undefined, level: number) =>
-  verdict === "number-variant" ? `nv|${fam}|${level}` : `v|${fam}`;
+/** Cap key: number variants count per family per level; a structure-changed row counts per family on
+ *  its own (at most 1, apart from the number-variant cap; frame-check.ts); any other variant counts
+ *  per family. */
+const capKey = (fam: string, verdict: string | undefined, level: number, frame?: string | null) =>
+  frame ? `sc|${fam}` : verdict === "number-variant" ? `nv|${fam}|${level}` : `v|${fam}`;
+const CAP = (k: string) => (k.startsWith("nv|") ? 3 : k.startsWith("sc|") ? 1 : 2);
 
 /** Backfill variant_family = vf:<checks.source_id> on hidden generated v2 rows of the given skills that
  *  were loaded before the field existed. Dry run, then --apply-backfill <sha>; backup first; reads back. */
@@ -436,10 +459,12 @@ async function main() {
   // tryout real. Rows graded "new" carry no source and pass.
   const srcId = (p: (typeof plan)[number]) =>
     (p.q.checks as { source_id?: string | null }).source_id ?? null;
-  const srcs = await readSources(
-    db,
-    plan.map((p) => srcId(p) ?? "")
-  );
+  const frameOf = (p: (typeof plan)[number]) =>
+    (p.q.checks as { frame_from?: string | null }).frame_from ?? null;
+  const srcs = await readSources(db, [
+    ...plan.map((p) => srcId(p) ?? ""),
+    ...plan.map((p) => frameOf(p) ?? ""),
+  ]);
   // and the source must carry the skill this row is bound to in question_skills72 (orchestrator,
   // 2026-12-03)
   const badSrc = plan
@@ -448,6 +473,15 @@ async function main() {
       const why = id
         ? [sourcePoolProblem(id, srcs.get(id)), sourceSkillProblem(p.skill, id, srcs.get(id))]
         : [];
+      // a structure-changed row's frame donor obeys the same rules as its source (frame-check.ts)
+      const frame = frameOf(p);
+      if (frame)
+        why.push(
+          ...[
+            sourcePoolProblem(frame, srcs.get(frame)),
+            sourceSkillProblem(p.skill, frame, srcs.get(frame)),
+          ].map((w) => w && `frame_from: ${w}`)
+        );
       return { p, why: [...new Set(why.filter(Boolean))].join("; ") };
     })
     .filter((x) => x.why);
@@ -483,19 +517,25 @@ async function main() {
   for (const r of fams.length ? await storedV2Rows(db) : []) {
     const c = (r.generator as { checks?: Checks }).checks;
     if (!c?.variant_family || !famSet.has(c.variant_family)) continue;
-    const k = capKey(c.variant_family, c.graders?.similarity?.verdict, r.difficulty_level);
+    const k = capKey(
+      c.variant_family,
+      c.graders?.similarity?.verdict,
+      r.difficulty_level,
+      c.frame_from
+    );
     famCount.set(k, (famCount.get(k) ?? 0) + 1);
   }
   for (const p of plan) {
     const f = famOf(p);
     if (!f) continue;
-    const k = capKey(f, (p.q.checks as Checks).graders?.similarity?.verdict, p.q.difficulty);
+    const c = p.q.checks as Checks;
+    const k = capKey(f, c.graders?.similarity?.verdict, p.q.difficulty, c.frame_from);
     famCount.set(k, (famCount.get(k) ?? 0) + 1);
   }
-  const over = [...famCount].filter(([k, n]) => n > (k.startsWith("nv|") ? 3 : 2));
+  const over = [...famCount].filter(([k, n]) => n > CAP(k));
   if (over.length)
     throw new Error(
-      `refusing: over the cap (3 number variants of one stem per level, 2 other variants of one stem): ${over.map(([k, n]) => `${k} (${n})`).join(", ")}`
+      `refusing: over the cap (3 number variants of one stem per level, 2 other variants of one stem, 1 structure-changed per stem): ${over.map(([k, n]) => `${k} (${n})`).join(", ")}`
     );
   const seenFp = new Set<string>();
   for (const p of plan) {
