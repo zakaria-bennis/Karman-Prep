@@ -14,6 +14,7 @@ function fakeDb(counts: Record<string, number | "fail">) {
         select: () => q,
         eq: () => q,
         not: () => q,
+        neq: () => q,
         then: (done: (v: { count: number | null }) => unknown, fail: (e: unknown) => unknown) =>
           counts[table] === "fail"
             ? Promise.reject(new Error("boom")).then(undefined, fail)

@@ -81,6 +81,8 @@ export async function answeredBy(db: ReturnType<typeof adb>, clerkId: string): P
         .from("quiz_run_responses")
         .select("id, quiz_runs!inner(student_id)", head)
         .eq("quiz_runs.student_id", clerkId)
+        // a time trial keeps its unanswered questions as blank rows: not answers
+        .neq("student_answer", "")
     ),
     count(
       db
