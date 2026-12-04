@@ -137,6 +137,20 @@ export async function connectLive(): Promise<(() => void) | null> {
   let begun = false;
   let openId: string | null = null;
   let typedAt = 0;
+  /** Set when the page lets go of this connection: a read already on its way when it stops writes
+   *  nothing, so it can never put one account's chats back after another has signed in. */
+  let stopped = false;
+  const own = {
+    set: (patch: Parameters<typeof store.set>[0]) => {
+      if (!stopped) store.set(patch);
+    },
+    change: (...args: Parameters<typeof store.change>) => {
+      if (!stopped) store.change(...args);
+    },
+  };
+  const know = (...args: Parameters<typeof meet>) => {
+    if (!stopped) meet(...args);
+  };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
   /** The newest message of each private chat when it was last fetched. */
@@ -173,7 +187,7 @@ export async function connectLive(): Promise<(() => void) | null> {
     const msgs = await directMessages(thread.peerId);
     if (!msgs) return;
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
-    store.change(thread.id, (t) => ({ ...t, msgs: withLocal(msgs, t.msgs), loaded: true }));
+    own.change(thread.id, (t) => ({ ...t, msgs: withLocal(msgs, t.msgs), loaded: true }));
   };
 
   const load = async () => {
@@ -183,14 +197,14 @@ export async function connectLive(): Promise<(() => void) | null> {
       if (again?.ok && again.body.selfUuid) me = again.body;
       meAt = now;
     }
-    if (me.tutor) meet(me.tutor.clerkId, me.tutor.name, "tutor");
+    if (me.tutor) know(me.tutor.clerkId, me.tutor.name, "tutor");
     if (classes.length > 0 && now - peersAt > PEERS_MS) {
       const res = await json<{ peers?: Peer[] }>("/api/chat/cohort-members");
       if (res.ok) {
         peers = res.body.peers ?? [];
         peersAt = now;
         for (const p of peers) {
-          meet(p.clerkId, p.displayName);
+          know(p.clerkId, p.displayName);
           byName.set(p.displayName, p.clerkId);
         }
       }
@@ -223,7 +237,7 @@ export async function connectLive(): Promise<(() => void) | null> {
         if (m.message_type === "announcement" && tutorId()) return tutorId()!;
         const known = byName.get(m.display_name);
         if (known) return known;
-        meet(`name:${m.display_name}`, m.display_name);
+        know(`name:${m.display_name}`, m.display_name);
         return `name:${m.display_name}`;
       };
       for (const m of rows) {
@@ -298,7 +312,7 @@ export async function connectLive(): Promise<(() => void) | null> {
     if (me.tutor) threads.push(fromEntry("tutor", "tutor", me.tutor.name, me.tutor.clerkId));
     for (const entry of entries) {
       if (entry.otherClerkId === tutorId()) continue;
-      meet(entry.otherClerkId, entry.displayName);
+      know(entry.otherClerkId, entry.displayName);
       threads.push(
         fromEntry(`dm-${entry.otherClerkId}`, "dm", entry.displayName, entry.otherClerkId)
       );
@@ -307,7 +321,7 @@ export async function connectLive(): Promise<(() => void) | null> {
     for (const t of before)
       if (t.kind === "dm" && t.peerId && !threads.some((x) => x.id === t.id)) threads.push(t);
 
-    store.set({
+    own.set({
       live: true,
       threads,
       peers: peers.map((p) => p.clerkId),
@@ -353,7 +367,7 @@ export async function connectLive(): Promise<(() => void) | null> {
       watch: place,
     }).catch(() => null);
     const other = res?.ok ? res.body.typing?.[0] : undefined;
-    if (other) meet(other.clerkId, other.name);
+    if (other) know(other.clerkId, other.name);
     const waiting =
       thread.kind === "tutor" && assistantSince > 0 && Date.now() - assistantSince < 45_000;
     const typing = other
@@ -361,7 +375,7 @@ export async function connectLive(): Promise<(() => void) | null> {
       : waiting
         ? "assistant"
         : undefined;
-    store.change(thread.id, (t) => (t.typing === typing ? t : { ...t, typing }));
+    own.change(thread.id, (t) => (t.typing === typing ? t : { ...t, typing }));
   };
 
   const remote: Remote = {
@@ -406,9 +420,9 @@ export async function connectLive(): Promise<(() => void) | null> {
         state: "sending",
       };
       typedAt = 0;
-      store.change(thread.id, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
+      own.change(thread.id, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
       const mark = (patch: Partial<Msg>) =>
-        store.change(thread.id, (t) => ({
+        own.change(thread.id, (t) => ({
           ...t,
           msgs: t.msgs.map((m) => (m.id === id ? { ...m, ...patch } : m)),
         }));
@@ -457,7 +471,7 @@ export async function connectLive(): Promise<(() => void) | null> {
               : (sent.body.error ?? "Not sent.");
           mark({ state: "blocked", note: said });
           if (sent.body.warning || sent.body.paused)
-            store.set({
+            own.set({
               warning: !!sent.body.warning,
               paused: !!sent.body.paused || store.get().paused,
             });
@@ -477,6 +491,7 @@ export async function connectLive(): Promise<(() => void) | null> {
     if (!document.hidden) void beat();
   }, PRESENCE_MS);
   return () => {
+    stopped = true;
     window.clearInterval(poll);
     window.clearInterval(pulse);
     store.release(remote);

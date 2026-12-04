@@ -11,7 +11,7 @@ vi.mock("@clerk/nextjs", () => ({ useAuth: () => auth }));
 vi.mock("@/app/learn/play-actions", () => ({ actionDailyMix: read }));
 
 import { forgetDailyMix, takeDailyMix } from "./dailyMix";
-import { useDailyMix } from "./useDailyMix";
+import { CLERK_WAIT_MS, useDailyMix, waitsForClerk } from "./useDailyMix";
 
 beforeEach(() => {
   read.mockClear();
@@ -19,6 +19,7 @@ beforeEach(() => {
   auth.userId = undefined;
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   forgetDailyMix();
 });
@@ -43,5 +44,27 @@ describe("the Daily 10 start page's read", () => {
     renderHook(() => useDailyMix(false));
     await act(async () => {});
     expect(read).not.toHaveBeenCalled();
+  });
+  it("reads without an id when Clerk's script never loads, after the wait", async () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useDailyMix(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CLERK_WAIT_MS - 100);
+    });
+    expect(read).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(result.current).toEqual({ ok: true, value: { picks: [] } });
+    // Start then plays that same read (both read without an id)
+    await takeDailyMix(Intl.DateTimeFormat().resolvedOptions().timeZone, undefined);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds only the Daily 10 for Clerk: every other activity opens at once", () => {
+    expect(waitsForClerk("daily")).toBe(true);
+    for (const kind of ["set", "endless", "review", "trial", "challenge", "strategy", "demo"])
+      expect(waitsForClerk(kind)).toBe(false);
   });
 });

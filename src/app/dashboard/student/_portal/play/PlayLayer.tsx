@@ -9,7 +9,6 @@
 //            the server banked the coins when the run finished
 // Done closes it and asks the portal to read the student again, so levels and coins are current.
 // With less motion asked for, nothing animates.
-import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import {
@@ -41,6 +40,7 @@ import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
 import { takeDailyMix } from "./dailyMix";
+import { useClerkWho, waitsForClerk } from "./useDailyMix";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
 import { holdFocus } from "./hold-focus";
@@ -190,11 +190,8 @@ export function PlayLayer({
   const portal = usePortalData();
   // whose Daily 10 read Start may take (play/dailyMix.ts); read when the activity opens
   const who = useRef<string | null | undefined>(null);
-  const auth = useAuth();
-  who.current = auth.userId;
-  // nothing opens before Clerk has loaded: the Daily 10 read is kept under the signed-in id, and a
-  // read under no id would be dropped and made again
-  const loaded = auth.isLoaded;
+  const clerk = useClerkWho();
+  who.current = clerk.who;
   // the activity now: the one asked for, then perhaps a review of its mistakes or another set
   const [request, setRequest] = useState<PlayRequest>(asked);
   const wallet = portal?.rewards?.coins ?? 0;
@@ -233,6 +230,9 @@ export function PlayLayer({
   }, []);
 
   // open the activity (again after Try again)
+  // the Daily 10 opens once Clerk has loaded (its read is kept under the signed-in id) or the wait
+  // is over; every other activity opens at once
+  const loaded = clerk.ready || !waitsForClerk(request.kind);
   useEffect(() => {
     if (!begun || !loaded) return;
     let live = true;
