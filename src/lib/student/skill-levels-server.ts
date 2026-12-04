@@ -202,12 +202,17 @@ export function withStored(
   return out;
 }
 
-/** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved. */
-export async function loadSkillLevels(clerkId: string): Promise<Map<string, SkillLevel>> {
+/** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved.
+ *  `exceptRun`: leave one run's answers out, for the level a skill stood at before that run. */
+export async function loadSkillLevels(
+  clerkId: string,
+  exceptRun?: string
+): Promise<Map<string, SkillLevel>> {
   const [answers, runs, stored] = await Promise.all([
     loadSkillAnswers(clerkId),
     loadRunAnswers(clerkId),
     loadStoredLevels(clerkId),
   ]);
-  return withStored(levelsBySubSkill([...answers, ...runs]), stored);
+  const earlier = exceptRun ? runs.filter((r) => r.sessionId !== exceptRun) : runs;
+  return withStored(levelsBySubSkill([...answers, ...earlier]), stored);
 }

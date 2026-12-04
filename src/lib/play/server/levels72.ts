@@ -35,13 +35,17 @@ export async function readStored72(clerkId: string): Promise<Stored72> {
   return out;
 }
 
-/** Every 72-skill's level by id: a saved row first, else the bridge from the old levels. */
+/** Every 72-skill's level by id: a saved row first, else the bridge from the old levels.
+ *  `exceptRun`: the level before that run. A run finishing reads levels after its answers are saved,
+ *  and the bridge would count them (data audit, 2026-12-04: a first Daily 10 took untouched skills
+ *  from Not started to Understanding, one level from the bridge and one from the move). */
 export async function loadLevels72(
-  clerkId: string
+  clerkId: string,
+  exceptRun?: string
 ): Promise<{ levels: Map<string, Level72>; stored: Stored72 }> {
   const [stored, subs] = await Promise.all([
     readStored72(clerkId),
-    loadSkillLevels(clerkId).catch(() => new Map()),
+    loadSkillLevels(clerkId, exceptRun).catch(() => new Map()),
   ]);
   const levels = new Map<string, Level72>();
   for (const s of SKILLS72)
