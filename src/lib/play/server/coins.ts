@@ -84,11 +84,26 @@ export async function coinBalance(clerkId: string): Promise<number> {
   }
 }
 
+/** One challenge answer as kept: enough for the days and the multiplier, and for today's ending. */
+export type ChallengeAnswerRow = {
+  day: string;
+  is_correct: boolean;
+  subject: "math" | "reading";
+  question_id: string;
+  student_answer: string;
+};
+
 /** Every day the student answered a challenge question, with each answer right or wrong. */
 export async function challengeDays(clerkId: string): Promise<ChallengeDay[]> {
+  return challengeDaysOf(await challengeAnswerRows(clerkId));
+}
+
+/** Every challenge answer this student gave, oldest day first, in one read (the challenge opens on
+ *  it: the days for the multiplier and today's answers for the ending). Unreadable reads as none. */
+export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAnswerRow[]> {
   const { data, error } = await db()
     .from("daily_challenge_answers")
-    .select("day, is_correct")
+    .select("day, is_correct, subject, question_id, student_answer")
     .eq("student_id", clerkId)
     .order("day", { ascending: true })
     .limit(5000)
@@ -97,7 +112,7 @@ export async function challengeDays(clerkId: string): Promise<ChallengeDay[]> {
       () => ({ data: null, error: true })
     );
   if (error || !data) return [];
-  return challengeDaysOf(data as { day: string; is_correct: boolean }[]);
+  return data as ChallengeAnswerRow[];
 }
 
 /** Days kept with a Streak saver (student_streak_saves, migration 20261122040200). A table not

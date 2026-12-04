@@ -498,9 +498,14 @@ export async function fetchCatalogQuestionPoolsByIds(
  * full-length exams or tryouts (founder's ruling pending: 138 and 7 on 2026-12-03), or pulled for a
  * fault, takes its variants with it (orchestrator's decision, 2026-12-03, noted for the founder).
  * One read for everything given, only when it holds a variant. When that read fails, the variants
- * are left out and the rest is served (logged once), so a skill never empties over it.
+ * are left out and the rest is served (logged once), so a skill never empties over it. A caller that
+ * must tell a failed read from a question that is gone (the day's challenge check) passes
+ * `{ onReadError: "throw" }`.
  */
-export async function withPracticeSources<T extends { id: string }>(questions: T[]): Promise<T[]> {
+export async function withPracticeSources<T extends { id: string }>(
+  questions: T[],
+  options: { onReadError?: "leave-out" | "throw" } = {}
+): Promise<T[]> {
   const sourceOf = new Map<string, string>();
   for (const q of questions) {
     const family = variantFamilyOf(q);
@@ -532,6 +537,7 @@ export async function withPracticeSources<T extends { id: string }>(questions: T
       for (const row of (data ?? []) as { id: string }[]) allowed.add(row.id);
     }
   } catch (error) {
+    if (options.onReadError === "throw") throw error;
     console.error(
       `[catalog pool] the real questions behind ${sourceOf.size} variants could not be read; the variants are left out: ${message(error)}`
     );

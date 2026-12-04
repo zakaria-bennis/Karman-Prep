@@ -70,7 +70,13 @@ const SECURITY_HEADERS = [
     : [{ key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY }]),
 ];
 
+/** One stamp per build, read by the server as process.env.KP_BUILD_ID (inlined at build time). The app had
+ *  no build id of its own to read: the Worker's shared cache keys its copies with it, so a deploy never
+ *  reads a copy an older build wrote in another shape (src/lib/cache/shared.ts). */
+const KP_BUILD_ID = process.env.KP_BUILD_ID || Date.now().toString(36);
+
 const nextConfig = {
+  env: { KP_BUILD_ID },
   // No "x-powered-by: Next.js" on responses.
   poweredByHeader: false,
   // No Next.js badge in the corner of the page while developing: it sits on top of the design.

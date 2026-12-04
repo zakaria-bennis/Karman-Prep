@@ -12,6 +12,7 @@ import type { PlayScope } from "@/lib/play/types";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
+import { useClerkWho, waitsForClerk } from "./useClerkWho";
 
 const load = () => import("./PlayLayer");
 const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
@@ -47,6 +48,9 @@ export function usePlay(
     intro?: (start: (from?: Element | null) => void) => ReactNode;
     starting?: Opening;
   } | null>(null);
+  // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
+  // that is (or the wait is over); otherwise the layer opens it when it does
+  const clerk = useClerkWho();
   const play = useCallback(
     (
       request: PlayRequest,
@@ -55,16 +59,16 @@ export function usePlay(
     ) => {
       // with a start page shown first (intro), nothing starts until its own Start is pressed
       let starting: Opening | undefined;
-      if (!intro) {
+      if (!intro && (clerk.ready || !waitsForClerk(request.kind))) {
         speedStart("quiz_start");
         speedStart("quiz_fetch");
-        starting = openActivity(request);
+        starting = openActivity(request, clerk.who);
         // the layer reports a failure; an unhandled rejection here would only be noise
         starting.catch(() => undefined);
       }
       setNow({ request, from: from?.getBoundingClientRect() ?? null, intro, starting });
     },
-    []
+    [clerk.ready, clerk.who]
   );
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
   const layer = now

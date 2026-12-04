@@ -1141,8 +1141,7 @@
 }
 
 /* a quiz has taken the whole screen (the challenge, HomeworkChallenge.tsx): the menu steps away */
-:global(html[data-quiz-up]) .nav,
-:global(html[data-quiz-up]) .edge {
+:global(html[data-quiz-up]) .nav {
   visibility: hidden;
 }
 

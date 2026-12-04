@@ -23,7 +23,7 @@ import {
 } from "@/lib/daily-ten/challenge";
 import type { Crowd } from "@/lib/daily-challenge/crowd";
 import { coinsFor } from "@/lib/coins/earn";
-import { multiplierOn } from "@/lib/coins/multiplier";
+import { challengeDaysOf, multiplierOn } from "@/lib/coins/multiplier";
 import { challengeCoinKey, strategyCoinKey } from "@/lib/coins/award-keys";
 import { isSkill72Id, skill72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
@@ -31,6 +31,7 @@ import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
   bankCoins,
   challengeDays,
+  challengeAnswerRows,
   coinBalance,
   currentMultiplier,
   savedDays,
@@ -284,21 +285,37 @@ export async function actionChallengeToday() {
       const id = await studentId();
       const now = new Date();
       const day = utcDayKey(now);
-      const [reading, math, open, days, saved] = await Promise.all([
+      const [reading, math, open, rows, saved] = await Promise.all([
         loadDailySlot("reading", now),
         loadDailySlot("math", now),
         challengeSubjectsLeft(id, day),
-        challengeDays(id),
+        challengeAnswerRows(id),
         savedDays(id),
       ]);
+      // one read gives the days for the multiplier and today's answers for the ending
+      const days = challengeDaysOf(rows);
+      const mine = rows.filter((r) => r.day === day);
       const questions: ChallengeToday["questions"] = [];
       for (const slot of [reading, math])
         if (slot.state === "ready")
           questions.push({ subject: slot.value.subject, question: slot.value.question });
+      // answers given on an earlier visit today, graded again (nothing is written), so the ending
+      // and its Review cover both questions however the day was split
+      const answered: ChallengeToday["answered"] = {};
+      for (const m of mine)
+        if (questions.some((q) => q.question.id === m.question_id))
+          answered[m.subject] = await reviewDailyAnswer(
+            m.subject,
+            day,
+            m.question_id,
+            m.student_answer
+          )
+            .then((r) => r.review)
+            .catch(() => undefined);
       return {
         day,
         questions,
-        answered: {},
+        answered,
         open,
         multiplier: multiplierOn(days, day, saved),
         streak: streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), day).current,

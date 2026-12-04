@@ -29,8 +29,7 @@ const SHARED_SECONDS = 24 * 60 * 60;
 const READING_MS = 30_000;
 let kept: { at: number; rows: Skill72Reach[] } | null = null;
 /* When a read behind the page began (0: none). Only the time is shared between pages, never the read
-   itself: on Cloudflare Workers a promise started by one request must not be awaited by another (see
-   src/lib/daily-challenge/keep.ts). */
+   itself: on Cloudflare Workers a promise started by one request must not be awaited by another. */
 let readingSince = 0;
 
 const SHARED_NAME = "skill72-reachable-counts";

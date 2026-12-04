@@ -13,6 +13,11 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 vi.mock("./openActivity", () => ({ openActivity: start }));
+const auth = vi.hoisted(() => ({
+  isLoaded: true,
+  userId: "user_a" as string | null | undefined,
+}));
+vi.mock("@clerk/nextjs", () => ({ useAuth: () => auth }));
 
 const { usePlay } = await import("./usePlay");
 type Play = ReturnType<typeof usePlay>["play"];
@@ -27,7 +32,11 @@ function Page() {
 }
 const play: Play = (...args) => player.play!(...args);
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  auth.isLoaded = true;
+  auth.userId = "user_a";
+});
 
 it("calls the start action when Start is pressed, before the layer's code has loaded", async () => {
   const opening = Promise.resolve({ kind: "local", questions: [], title: "" });
@@ -35,7 +44,7 @@ it("calls the start action when Start is pressed, before the layer's code has lo
   render(<Page />);
   const request = { kind: "endless", scope: { kind: "section", section: "math" } } as const;
   act(() => play(request as never));
-  expect(start).toHaveBeenCalledExactlyOnceWith(request);
+  expect(start).toHaveBeenCalledExactlyOnceWith(request, "user_a");
   expect(layer).toHaveBeenLastCalledWith(expect.objectContaining({ starting: opening }));
 });
 
@@ -44,4 +53,17 @@ it("starts nothing while a start page is shown first", () => {
   act(() => play({ kind: "daily" }, null, () => null));
   expect(start).not.toHaveBeenCalled();
   expect(layer).toHaveBeenLastCalledWith(expect.objectContaining({ starting: undefined }));
+});
+
+it("before Clerk has loaded, starts every activity at once but leaves the Daily 10 to the layer", () => {
+  auth.isLoaded = false;
+  auth.userId = undefined;
+  start.mockReturnValue(Promise.resolve({ kind: "local", questions: [], title: "" }));
+  render(<Page />);
+  act(() => play({ kind: "daily" }));
+  expect(start).not.toHaveBeenCalled();
+  expect(layer).toHaveBeenLastCalledWith(expect.objectContaining({ starting: undefined }));
+  const request = { kind: "set", skillId: "k", skill: "K" } as const;
+  act(() => play(request));
+  expect(start).toHaveBeenCalledExactlyOnceWith(request, undefined);
 });

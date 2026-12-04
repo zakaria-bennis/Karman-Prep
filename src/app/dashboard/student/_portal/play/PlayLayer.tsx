@@ -28,6 +28,7 @@ import { actionFinishStrategy, actionSecondChances } from "@/app/learn/play-acti
 import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
+import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
 import { holdFocus } from "./hold-focus";
@@ -115,6 +116,10 @@ export function PlayLayer({
 }) {
   const router = useRouter();
   const portal = usePortalData();
+  // whose Daily 10 read Start may take (play/dailyMix.ts); read when the activity opens
+  const who = useRef<string | null | undefined>(null);
+  const clerk = useClerkWho();
+  who.current = clerk.who;
   // the activity now: the one asked for, then perhaps a review of its mistakes or another set
   const [request, setRequest] = useState<PlayRequest>(asked);
   const wallet = portal?.rewards?.coins ?? 0;
@@ -153,8 +158,11 @@ export function PlayLayer({
   }, []);
 
   // open the activity (again after Try again)
+  // the Daily 10 opens once Clerk has loaded (its read is kept under the signed-in id) or the wait
+  // is over; every other activity opens at once
+  const loaded = clerk.ready || !waitsForClerk(request.kind);
   useEffect(() => {
-    if (!begun) return;
+    if (!begun || !loaded) return;
     let live = true;
     setPhase({ at: "opening" });
     const early = attempt === 0 && request === asked ? starting : undefined;
@@ -162,7 +170,7 @@ export function PlayLayer({
       speedStart("quiz_start");
       speedStart("quiz_fetch");
     }
-    (early ?? openActivity(request))
+    (early ?? openActivity(request, who.current))
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
@@ -193,7 +201,7 @@ export function PlayLayer({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request, attempt, begun]);
+  }, [request, attempt, begun, loaded]);
 
   // the Start button's glass grows into the screen
   const opening = phase.at === "opening";
@@ -275,10 +283,11 @@ export function PlayLayer({
         onExit={close}
         onError={error}
         onFinished={({ answers, done, results, reviews }) => {
-          // Review on the challenge's ending looks over both questions, right or not
+          // Review on the challenge's ending looks over both questions, right or not, including
+          // one answered on an earlier visit today
           setGraded({
             questions: opened.today.questions
-              .filter((q) => opened.today.open.includes(q.subject))
+              .filter((q) => reviews[q.question.id])
               .map((q) => q.question),
             reviews,
             seed: opened.today.seed,
@@ -387,6 +396,7 @@ export function PlayLayer({
           noWorld={request.kind === "challenge" && request.noWorld}
           intro={phase.at === "ending" ? { kind: "singularity", card } : undefined}
           onGone={() => setPhase({ at: "ended", end })}
+          paused={looking}
           actions={endActions(request, {
             ...actions,
             done: close,

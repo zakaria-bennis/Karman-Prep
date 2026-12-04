@@ -30,7 +30,11 @@ const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** Calls the request's start action. A skill set's second chances are not asked here: actions run
  *  one at a time, so asking with the start kept the first question waiting a whole round trip more;
  *  the layer asks once the run is on screen. */
-export async function openActivity(request: PlayRequest): Opening {
+export async function openActivity(
+  request: PlayRequest,
+  /** The signed-in Clerk id the Daily 10 read is kept under (play/dailyMix.ts). */
+  who?: string | null
+): Opening {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
   const run = async (
     start: Promise<
@@ -47,7 +51,7 @@ export async function openActivity(request: PlayRequest): Opening {
       return run(actionStartSkillSet({ skillId: request.skillId }));
     case "daily":
       // the start page's read of today's ten, when it made one (dailyMix.ts)
-      return run(takeDailyMix(timeZone()));
+      return run(takeDailyMix(timeZone(), who));
     case "endless":
       return run(actionStartEndless({ scope: request.scope }));
     case "review":

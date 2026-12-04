@@ -82,7 +82,7 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
-import { fetchCatalogQuestionPool } from "./catalog-question-pool";
+import { fetchCatalogQuestionPool, withPracticeSources } from "./catalog-question-pool";
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -213,6 +213,29 @@ describe("canonical skill pool query", () => {
       .mocked(console.error)
       .mock.calls.filter((c) => String(c[0]).includes("could not be read"));
     expect(said).toHaveLength(1);
+  });
+
+  it("a caller that must tell a failed read from a gone question gets the error, not a shorter list", async () => {
+    const variant = {
+      ...catalogQuestion("v1"),
+      origin: "generated",
+      generator: { checks: { source_id: "real-1", variant_family: "vf:real-1" } },
+    } as unknown as QuizQuestionWithChoices;
+    const rows = [catalogQuestion("q1"), variant];
+    fixture.sourceError = true;
+    // the strict caller (the day's challenge check): the read failure comes through
+    await expect(withPracticeSources(rows, { onReadError: "throw" })).rejects.toThrow(
+      "synthetic failure"
+    );
+    // every other caller keeps the leave-out rule
+    expect((await withPracticeSources(rows)).map((q) => q.id)).toEqual(["q1"]);
+    // and when the read works, the strict caller gets the variant whose real question is live
+    fixture.sourceError = false;
+    fixture.sources = [{ id: "real-1" }];
+    expect((await withPracticeSources(rows, { onReadError: "throw" })).map((q) => q.id)).toEqual([
+      "q1",
+      "v1",
+    ]);
   });
 
   it("a caller that checks a whole load itself gets the variants unchecked", async () => {
