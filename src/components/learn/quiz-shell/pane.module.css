@@ -129,7 +129,7 @@
   padding: 13px 16px;
   /* firmer than the page's hairlines: on a phone each answer must read as its own pill against the
      glass (founder, 2026-12-04: the answer choices are hard to see on a phone) */
-  border: 1.5px solid color-mix(in srgb, var(--quiz-text) 40%, transparent);
+  border: 1.5px solid var(--quiz-choice-edge);
   border-radius: 16px;
   background: var(--quiz-lens);
   color: var(--quiz-text);
