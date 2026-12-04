@@ -3,7 +3,9 @@
 // (which reads the same rows the gate first) and 20261204040000_catalog_pool_rows_gate_once.sql (which
 // reads the graded-release switch once a call) on a real Postgres, held to its port in
 // src/test/memory-pool-rows.ts (which catalog-pool-rows.test.ts holds to the old reads): the same rows
-// for the same arguments, the same slim evidence, and only the service role may call it.
+// for the same arguments, the same slim evidence, and only the service role may call it. Also
+// 20261204050000_skill72_reachable_counts_gate_once.sql (the reachable counts view, the switch read
+// once a query): the same counts as the view it replaces, with the switch off and on.
 //
 // Needs psql and a Postgres it may create a throwaway database on, so it runs only when
 // CATALOG_POOL_PG names one, as psql arguments:
@@ -427,6 +429,78 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
       setSwitch(false);
       setTier("graded");
       tables.quiz_questions = plain;
+    }
+  }, 60_000);
+
+  it("the reachable counts view reads the switch once a query and counts exactly what it did: original, ungraded and graded generated rows, switch off or on", () => {
+    const file = (name: string) => readFileSync(path.join(ROOT, name), "utf8");
+    const up = file("supabase/migrations/20261204050000_skill72_reachable_counts_gate_once.sql");
+    // the view as 20261202030000_graded_release.sql made it (the test schema has no view of its own)
+    const old = file(
+      "supabase/rollbacks/20261204050000_skill72_reachable_counts_gate_once.down.sql"
+    );
+    const definition = () =>
+      psql(DATABASE, `select pg_get_viewdef('public.skill72_reachable_counts'::regclass);`);
+    const counts = () =>
+      psql(
+        DATABASE,
+        // as the owner: the test schema has none of Supabase's default grants to service_role
+        `select coalesce(jsonb_object_agg(skill_id, cells), '{}'::jsonb) from public.skill72_reachable_counts;`
+      );
+    const generatedCells = () =>
+      Object.values(JSON.parse(counts()) as Record<string, { generated: boolean }[]>)
+        .flat()
+        .filter((cell) => cell.generated).length;
+    const setSwitch = (on: boolean) =>
+      psql(
+        DATABASE,
+        `update public.admin_switches set on_value = ${on} where key = 'show_graded_generated';`
+      );
+    const generated = (tables.quiz_questions ?? [])
+      .filter((q) => q.origin === "generated")
+      .map((q) => `'${q.id}'`);
+    // half the generated rows ungraded: never counted, whatever the switch says
+    const setTier = (tier: string) =>
+      psql(
+        DATABASE,
+        `update public.quiz_questions set release_tier = ${tier} where id = any(array[${generated
+          .filter((_, n) => n % 2 === 0)
+          .join(",")}]::uuid[]);`
+      );
+    setTier("null");
+    try {
+      for (const on of [false, true]) {
+        setSwitch(on);
+        psql(DATABASE, old);
+        expect(definition()).toContain("servable(q.*)");
+        const before = counts();
+        // safe to run twice
+        psql(DATABASE, up);
+        psql(DATABASE, up);
+        expect(definition()).toContain("servable_given(q.*, ( SELECT graded_generated_shown()");
+        expect(counts()).toBe(before);
+        if (on) expect(generatedCells()).toBeGreaterThan(0);
+        else expect(generatedCells()).toBe(0);
+        // only the graded half is counted with the switch on
+        setTier("'graded'");
+        if (on) expect(counts()).not.toBe(before);
+        setTier("null");
+        // the rollback restores the view, and the same counts
+        psql(DATABASE, old);
+        expect(definition()).not.toContain("servable_given");
+        expect(counts()).toBe(before);
+      }
+      psql(DATABASE, up);
+      for (const role of ["anon", "authenticated"])
+        expect(
+          psql(
+            DATABASE,
+            `select has_table_privilege('${role}', 'public.skill72_reachable_counts', 'select');`
+          )
+        ).toBe("f");
+    } finally {
+      setSwitch(false);
+      setTier("'graded'");
     }
   }, 60_000);
 
