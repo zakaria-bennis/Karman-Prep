@@ -76,6 +76,34 @@ describe("the Daily 10 start page's read", () => {
     expect(later.result.current.ready).toBe(true);
   });
 
+  it("forgets the page's wait when the student changes (a sign-out without a reload)", async () => {
+    vi.useFakeTimers();
+    const first = renderHook(() => useClerkWho());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CLERK_WAIT_MS + 10);
+    });
+    expect(first.result.current.ready).toBe(true);
+    // Clerk arrives late as user_a: the same student, the wait stays spent
+    auth.isLoaded = true;
+    auth.userId = "user_a";
+    await act(async () => first.rerender());
+    auth.isLoaded = false;
+    auth.userId = undefined;
+    expect(renderHook(() => useClerkWho()).result.current.ready).toBe(true);
+    // user_a signs out in this tab: the next student's Daily 10 waits for Clerk again
+    auth.isLoaded = true;
+    auth.userId = null;
+    await act(async () => first.rerender());
+    auth.isLoaded = false;
+    auth.userId = undefined;
+    const next = renderHook(() => useClerkWho());
+    expect(next.result.current.ready).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CLERK_WAIT_MS + 10);
+    });
+    expect(next.result.current.ready).toBe(true);
+  });
+
   it("holds only the Daily 10 for Clerk: every other activity opens at once", () => {
     expect(waitsForClerk("daily")).toBe(true);
     for (const kind of ["set", "endless", "review", "trial", "challenge", "strategy", "demo"])

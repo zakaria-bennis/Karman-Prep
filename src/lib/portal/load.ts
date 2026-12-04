@@ -6,7 +6,7 @@ import "server-only";
 import { placementPending } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
-import type { StudentContext } from "@/lib/student/context";
+import type { StudentAccount, StudentContext } from "@/lib/student/context";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeAnsweredCount } from "@/lib/daily-ten/challenge";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
@@ -101,6 +101,45 @@ function quiet<T>(read: Promise<T>): Promise<T> {
 }
 
 /**
+ * The portal's reads that need the student's account id and plan but nothing more of the context:
+ * they start the moment the account row and plan are in, not after the teachers and open homework
+ * are counted (portal load, 2026-12-04: a wait of one more round trip).
+ */
+function startAccountReads(db: SupabaseClient, clerkId: string, account: StudentAccount) {
+  // only a plan with limits (Free) needs its usage counted
+  const limited = account.plan.entitlements.questionLimit !== null;
+  return {
+    userId: account.userId,
+    planId: account.plan.id,
+    limited,
+    diagnostics: rows<{
+      taken_at: string;
+      score_range_low: number;
+      score_range_high: number;
+    }>(
+      db
+        .from("diagnostic_results")
+        .select("taken_at, score_range_low, score_range_high")
+        .eq("user_id", account.userId)
+        .limit(100)
+    ),
+    settings: db
+      .from("student_settings")
+      .select("prefs, welcomed_at")
+      .eq("user_id", account.userId)
+      .maybeSingle()
+      .then(
+        (r) =>
+          r.data as { prefs: Record<string, unknown> | null; welcomed_at: string | null } | null,
+        () => null
+      ),
+    usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
+  };
+}
+
+type AccountReads = ReturnType<typeof startAccountReads>;
+
+/**
  * The portal's reads that need only the student's Clerk id. The page starts them the moment it knows
  * who is signed in, while the student's account and plan are still being read (speed pass,
  * 2026-12-03: the portal used to read in five waves, one after another).
@@ -108,9 +147,15 @@ function quiet<T>(read: Promise<T>): Promise<T> {
 export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
   const db = createAdminClient() as unknown as SupabaseClient;
   const today = dayKey(nowMs);
+  let byAccount: AccountReads | undefined;
   return {
     clerkId,
     nowMs,
+    /** Starts the reads that need the account id and plan (loadStudentContext's onAccount). */
+    onAccount: (account: StudentAccount) => {
+      byAccount = startAccountReads(db, clerkId, account);
+    },
+    accountReads: () => byAccount,
     // these throw rather than hand back part of the answers; the portal still opens without them,
     // with levels at Not started, as it did before (data audit review, 2026-12-04)
     answers: orNone(loadSkillAnswers(clerkId), [], "practice answers"),
@@ -218,29 +263,17 @@ export async function loadPortalData(
   const plan = portalPlanOf(ctx.plan.id);
   const limited = ctx.plan.entitlements.questionLimit !== null;
 
-  // what needs the student's account or plan starts now, alongside the reads above
-  const diagnosticsRead = rows<{
-    taken_at: string;
-    score_range_low: number;
-    score_range_high: number;
-  }>(
-    db
-      .from("diagnostic_results")
-      .select("taken_at, score_range_low, score_range_high")
-      .eq("user_id", ctx.userId)
-      .limit(100)
-  );
-  const settingsRead = db
-    .from("student_settings")
-    .select("prefs, welcomed_at")
-    .eq("user_id", ctx.userId)
-    .maybeSingle()
-    .then(
-      (r) => r.data as { prefs: Record<string, unknown> | null; welcomed_at: string | null } | null,
-      () => null
-    );
-  // only a plan with limits (Free) needs its usage counted
-  const usageRead = limited ? getUsage(ctx.clerkId).catch(() => undefined) : undefined;
+  // what needs the account id and plan: started as they came in, or now; taken only if they were
+  // started for this same account and plan
+  const held = early.accountReads();
+  const byAccount =
+    held && held.userId === ctx.userId && held.planId === ctx.plan.id && held.limited === limited
+      ? held
+      : startAccountReads(db, ctx.clerkId, { userId: ctx.userId, plan: ctx.plan });
+  const diagnosticsRead = byAccount.diagnostics;
+  const settingsRead = byAccount.settings;
+  const usageRead = byAccount.usage;
+  // what needs more of the context starts now, alongside the reads above
   const calendarRead = ctx.showCalendar
     ? loadCalendar(ctx, nowMs).catch(() => null)
     : Promise.resolve(null);

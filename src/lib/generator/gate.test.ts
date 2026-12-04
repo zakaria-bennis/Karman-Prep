@@ -259,6 +259,19 @@ describe("the rule as it stands (20261204040000: written once, in servable_given
     }
   });
 
+  it("counts only gated questions in what a student can reach, the switch read once a query", () => {
+    const view = readFileSync(
+      join(ROOT, "supabase/migrations/20261204050000_skill72_reachable_counts_gate_once.sql"),
+      "utf8"
+    ).replace(/\s+/g, " ");
+    expect(view).toMatch(
+      /skill72_reachable_counts .* and public\.servable_given\(q, \(select public\.graded_generated_shown\(\)\)\)/
+    );
+    expect(view).toContain(
+      "revoke all on public.skill72_reachable_counts from anon, authenticated;"
+    );
+  });
+
   it("closes servable_given to anon and authenticated", () => {
     expect(sql).toContain(
       "revoke execute on function public.servable_given(public.quiz_questions, boolean) from anon, authenticated;"

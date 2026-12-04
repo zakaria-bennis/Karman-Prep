@@ -157,6 +157,8 @@ export async function readSittings(
       return [];
     }
   };
+  // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
+  // keeps a copy of every question it might ask, up to 400, and the log draws only those answered
   const [catalog, runs, saved] = await Promise.all([
     safe<{
       id: string;
@@ -168,7 +170,7 @@ export async function readSittings(
       db
         .from("catalog_practice_sessions")
         .select(
-          `id, skill_id, snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
+          `id, skill_id, snapshots:answered_snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
         )
         .eq("student_id", clerkId)
         .order("started_at", { ascending: false })
@@ -186,7 +188,7 @@ export async function readSittings(
       db
         .from("quiz_runs")
         .select(
-          `id, kind, form, snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
+          `id, kind, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
         )
         .eq("student_id", clerkId)
         .order("started_at", { ascending: false })

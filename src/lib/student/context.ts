@@ -50,6 +50,13 @@ export interface StudentContext {
   showCalendar: boolean;
 }
 
+/** The student's account id and plan: known before the rest of the context (teachers, open
+ *  homework), so a page's reads that need only these can start then. */
+export interface StudentAccount {
+  userId: string;
+  plan: StudentPlan;
+}
+
 /** Untyped: the generated types predate the catalog practice tables. */
 type Db = SupabaseClient;
 
@@ -162,16 +169,24 @@ async function teachersFor(
   };
 }
 
+/** The plan the student holds: the resolved one, or Free when there is none or it could not be read. */
+const planOf = (resolved: Awaited<ReturnType<typeof getPlan>> | null): StudentPlan =>
+  resolved ? studentPlan(resolved.planId, resolved.entitlements) : studentPlan("free");
+
 export async function loadStudentContext(
   /** Called with the student's Clerk id the moment it is known, before their account is read: the
    *  portal starts its own reads there (speed pass, 2026-12-03). */
-  onKnown?: (clerkId: string) => void
+  onKnown?: (clerkId: string) => void,
+  /** Called with the account id and plan the moment both are in, before the student's teachers and
+   *  open homework are counted (portal load, 2026-12-04: the page's own account reads waited for
+   *  those). Never called for a student sent to onboarding. */
+  onAccount?: (account: StudentAccount) => void
 ): Promise<StudentContext> {
   const who = await signedInStudent();
   if (!who) redirect("/auth/sign-in");
   const { clerkId, isImpersonating } = who;
   onKnown?.(clerkId);
-  const ctx = await studentContextFor(clerkId, isImpersonating);
+  const ctx = await studentContextFor(clerkId, isImpersonating, onAccount);
   if (!ctx) redirect("/onboarding");
   return ctx;
 }
@@ -180,7 +195,8 @@ export async function loadStudentContext(
  *  see them (their tutor, their parent). Null when there is no such account yet. */
 export async function studentContextFor(
   clerkId: string,
-  isImpersonating = false
+  isImpersonating = false,
+  onAccount?: (account: StudentAccount) => void
 ): Promise<StudentContext | null> {
   const db = createAdminClient() as unknown as Db;
 
@@ -203,13 +219,17 @@ export async function studentContextFor(
   if (!row || typeof row.id !== "string") return null;
 
   const userId = row.id as string;
+  if (onAccount)
+    planRead
+      .then((resolved) => onAccount({ userId, plan: planOf(resolved) }))
+      .catch(() => undefined);
   const [resolved, days, teachers, homeworkOpen] = await Promise.all([
     planRead,
     daysRead,
     teachersFor(db, userId),
     countOpenHomework({ userId, clerkId }),
   ]);
-  const plan = resolved ? studentPlan(resolved.planId, resolved.entitlements) : studentPlan("free");
+  const plan = planOf(resolved);
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
   return {
