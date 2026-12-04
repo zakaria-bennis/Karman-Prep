@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sketch B: One Day</title>
+<link rel="stylesheet" href="../shared/chrome.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<style>.track{height:500vh}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{transition:color .6s}.bar.night{color:var(--cream)}</style>
+</head><body>
+<canvas class="stage" id="c"></canvas>
+<nav class="bar" id="bar"><span class="word">Karman</span><a class="wide" href="#">The SAT Program</a><a class="wide" href="#">Private tutoring</a><a class="wide" href="#">Pricing</a><a href="#">Sign in</a><a class="go" href="#">Start free</a></nav>
+<h1 class="sr">Our average student gains 280 points. Yours doesn't have to be average.</h1>
+<h2 class="sr">Up to +200 points, or your money back.</h2>
+<div class="track"></div>
+<script type="module">
+import { THREE, Landscape, makeRenderer, pass, clock, fonts, params, isPhone, reduced, smooth, mix, clamp01, drawLines, wrap } from "../shared/kit.js";
+await fonts();
+const canvas = document.getElementById("c");
+const r = makeRenderer(canvas);
+const L = new Landscape(r);
+/* the words live in a 2D canvas: drawn as ink, and also used as the thing that blocks the sun */
+const words = document.createElement("canvas");
+const g = words.getContext("2d");
+const tex = new THREE.CanvasTexture(words); tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+const comp = pass(`
+uniform sampler2D tL, tW; uniform vec2 uDir; uniform float uLen, uSoft, uShade, uHorizon; uniform vec3 uInk;
+varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tL, vUv).rgb;
+  /* the words' shadow: the type mask looked up back toward the sun, softer the further it falls */
+  float sh = 0.;
+  float rnd = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  for (int i = 0; i < 64; i++) {
+    float k = (float(i) + rnd) / 64.;
+    vec2 o = uDir * uLen * k;
+    float a = rnd * 6.283 + float(i) * 2.4;
+    vec2 j = vec2(cos(a), sin(a)) * uSoft * k * 3.;
+    sh = max(sh, texture2D(tW, vUv + o + j).a * (1. - k * .6));
+  }
+  /* shadows fall only on the land and the water, below the horizon */
+  float ground = smoothstep(uHorizon + .015, uHorizon - .03, vUv.y);
+  c *= 1. - sh * uShade * ground;
+  vec4 w = texture2D(tW, vUv);
+  c = mix(c, uInk, w.a);
+  gl_FragColor = vec4(c, 1.);
+}`, { tL: { value: L.texture }, tW: { value: tex }, uDir: { value: new THREE.Vector2(0, 1) }, uLen: { value: 0 }, uSoft: { value: 0 }, uShade: { value: 0 }, uHorizon: { value: 0.52 }, uInk: { value: new THREE.Color(0x1d1a22) } });
+
+const phone = isPhone() || innerWidth < 760;
+let W = 0, H = 0, dpr = 1;
+function size() {
+  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, phone ? 2 : 1.5);
+  r.setSize(W, H, false); L.resize(W, H);
+  words.width = Math.round(W * dpr); words.height = Math.round(H * dpr);
+}
+size(); addEventListener("resize", size);
+
+const HEAD = "Our average student gains 280 points.";
+const OFFER = "Up to +200 points, or your money back.";
+let s = 0, sv = 0;
+if (!params.has("rec")) {
+  const lenis = new Lenis({ lerp: 0.08 });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+  ScrollTrigger.create({ trigger: ".track", start: "top top", end: "bottom bottom", onUpdate: (st) => (s = st.progress) });
+}
+const out = gsap.parseEase("expo.out"), io = gsap.parseEase("sine.inOut");
+const bar = document.getElementById("bar");
+function frame(t, rec) {
+  if (rec !== undefined) s = rec;
+  sv += (s - sv) * (params.has("rec") ? 1 : 0.16);
+  const q = sv;
+  /* one view; the scroll is the clock. Afternoon at the top of the page, night at the bottom. */
+  /* the sun falls fast through the bright hours and slows near the horizon, where the light changes most */
+  const day = clamp01(q / 0.72);
+  const elev = -9 + 43 * Math.pow(1 - day, 1.6);
+  L.u.uP.value = 0.47;
+  L.u.uElev.value = elev;
+  L.u.uAz.value = mix(-12, 6, day);
+  L.u.uNight.value = smooth(0.62, 0.9, q);
+  if (L.u.uNight.value > 0.001) L.u.uElev.value = mix(elev, -24, smooth(0.66, 0.95, q));
+  L.u.uTime.value = reduced() ? 40 : t;
+  L.render();
+
+  /* the shadow grows as the sun drops (length ~ 1 / tan of its height) and fades out once it is gone */
+  const e = Math.max(1.5, elev);
+  comp.mat.uniforms.uLen.value = Math.min(0.78, 0.085 / Math.tan((e * Math.PI) / 180));
+  comp.mat.uniforms.uSoft.value = 0.002 + comp.mat.uniforms.uLen.value * 0.02;
+  comp.mat.uniforms.uShade.value = 0.5 * smooth(-3, 4, elev);
+  comp.mat.uniforms.uDir.value.set(-0.08 * (1 - day), 1).normalize();
+  const night = smooth(0.53, 0.575, q); // quick, so the words are never grey on grey for long
+  comp.mat.uniforms.uInk.value.setRGB(mix(0.114, 0.965, night), mix(0.102, 0.937, night), mix(0.133, 0.886, night));
+  bar.classList.toggle("night", night > 0.5);
+
+  /* the words: the headline by day; at sunset it gives way to the offer, line by line */
+  g.clearRect(0, 0, words.width, words.height);
+  const size = (phone ? 40 : Math.min(84, W * 0.056)) * dpr;
+  const x = (phone ? 22 : W * 0.07) * dpr;
+  const font = `400 ${size}px "Young Serif"`;
+  const maxW = (phone ? W - 44 : W * 0.62) * dpr;
+  const a = wrap(g, HEAD, maxW, font), b = wrap(g, OFFER, maxW, font);
+  const top = (phone ? H * 0.2 : H * 0.17) * dpr;
+  const swap = smooth(0.34, 0.5, q);
+  drawLines(g, a, { x, y: top, size, color: "#000", show: a.map((_, i) => 1 + out(clamp01(swap * 1.6 - i * 0.12))) });
+  drawLines(g, b, { x, y: top, size, color: "#000", show: b.map((_, i) => out(clamp01((swap - 0.35) * 1.8 - i * 0.12))) });
+  tex.needsUpdate = true;
+  r.render(comp.scene, comp.cam);
+}
+const recS = (t) => io(clamp01((t - 0.8) / 12.6));
+clock((t) => frame(t, params.has("rec") ? recS(t) : undefined));
+</script></body></html>
