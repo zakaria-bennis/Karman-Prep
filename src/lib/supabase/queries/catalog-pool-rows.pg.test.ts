@@ -16,6 +16,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { noteSkippedPg } from "@/test/pg/skipped-note";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { clusterLabelsForDomain, type SATDomain } from "@/lib/question-bank/taxonomy";
@@ -25,6 +26,7 @@ import { admissionEvidence } from "./catalog-pool-rows";
 
 type Row = Record<string, unknown>;
 const target = process.env.CATALOG_POOL_PG;
+noteSkippedPg("catalog-pool-rows.pg.test.ts");
 const ROOT = path.resolve(__dirname, "../../../..");
 const DATABASE = `catalog_pool_test_${process.pid}`;
 const work = target ? mkdtempSync(path.join(tmpdir(), "catalog-pool-")) : "";

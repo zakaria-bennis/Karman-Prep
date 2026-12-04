@@ -12,7 +12,7 @@
 -- through a scalar sub-select, which Postgres runs once for the whole query (an InitPlan):
 --   public.servable_given(q, (select public.graded_generated_shown()))
 -- The same rule, word for word: the counts do not change, with the switch off or on
--- (skill72-reachable-counts.pg.test.ts holds every cell to the old view both ways).
+-- (catalog-pool-rows.pg.test.ts holds every cell to the old view both ways).
 --
 -- Everything else is the view as 20261202030000 made it: the columns, security_invoker, the grouping,
 -- and its grants (anon and authenticated stay refused). No table, column or row is touched. Safe to
