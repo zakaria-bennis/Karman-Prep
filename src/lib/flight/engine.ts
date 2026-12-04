@@ -261,7 +261,7 @@ export class Flight {
       (window as unknown as { __where?: unknown }).__where = () => this.flown;
       (window as unknown as { __photos?: unknown }).__photos = () => this.photosAt >= 0;
     }
-    this.up();
+    this.down = show(this, this.layer);
     return true;
   }
 
@@ -304,26 +304,17 @@ export class Flight {
     return this.o.keep === false ? "small" : this.o.front ? "front" : "page";
   }
 
+  /** The way to say it is no longer in front (hold.ts). */
   private down = () => {};
 
-  private up() {
-    this.down();
-    this.down = show(this, this.layer);
-  }
-
   /** Put away for a moment between two screens (PortalFlight's carry), off screen: it holds its last
-   *  frame and no longer counts as in front, so the page's own landscape flies on at once. Taken up
-   *  again (false), it counts once more and draws on. */
+   *  frame and no longer counts as in front, so the page's own landscape flies on at once. */
   park(on: boolean) {
     if (this.parked === on || !this.gl) return;
     this.parked = on;
-    if (on) {
-      this.down();
-      this.down = () => {};
-    } else {
-      this.up();
-      this.wake();
-    }
+    this.down();
+    this.down = on ? () => {} : show(this, this.layer);
+    if (!on) this.wake();
   }
 
   private parked = false;
