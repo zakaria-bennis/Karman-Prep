@@ -302,7 +302,7 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
     );
   });
 
-  it("reads the switch once a call and lets through exactly what public.servable does, off or on", () => {
+  it("reads the switch once a call and lets through exactly what public.servable does: original, ungraded and graded generated rows, switch off or on", () => {
     const file = (name: string) => readFileSync(path.join(ROOT, name), "utf8");
     const source = () =>
       psql(DATABASE, `select prosrc from pg_proc where proname = 'catalog_pool_rows';`);
@@ -314,6 +314,21 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
     const generated = (tables.quiz_questions ?? [])
       .filter((q) => q.origin === "generated")
       .map((q) => q.id as string);
+    // half the generated rows ungraded: never servable, whatever the switch says
+    const ungraded = generated.filter((_, n) => n % 2 === 0);
+    const list = (ids: string[]) => `array[${ids.map((id) => `'${id}'`).join(",")}]::uuid[]`;
+    const setTier = (tier: string | null) =>
+      psql(
+        DATABASE,
+        `update public.quiz_questions set release_tier = ${tier ? `'${tier}'` : "null"} where id = any(${list(ungraded)});`
+      );
+    /** Rows where a gate disagrees with the rule as 20261202030000 wrote it. */
+    const disagree = (gate: string, on: boolean) =>
+      psql(
+        DATABASE,
+        `select count(*) from public.quiz_questions q where (${gate}) is distinct from (q.origin is distinct from 'generated' or (q.release_tier = 'graded' and ${on}));`,
+        "service_role"
+      );
     const calls: Row[] = [
       { p_groups: [{ id: MATH.id, kind: "catalog" }] },
       { p_groups: [{ id: MATH.id, kind: "catalog" }], p_practice_set: true, p_max: 6 },
@@ -354,13 +369,35 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
         "service_role"
       ) === "t";
     psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[3]}`));
-    expect(source()).toContain("(select public.graded_generated_shown())");
+    expect(source()).toContain(
+      "public.servable_given(q, (select public.graded_generated_shown()))"
+    );
     expect(source()).not.toContain("public.servable(q)");
+    // the rule is written once: servable passes the switch to servable_given
+    expect(
+      psql(DATABASE, `select prosrc from pg_proc where proname = 'servable';`).replace(/\s+/g, " ")
+    ).toContain("select public.servable_given(q, public.graded_generated_shown());");
+    // like servable, only the service role may call servable_given
+    for (const role of ["anon", "authenticated", "public"])
+      expect(
+        psql(
+          DATABASE,
+          `select has_function_privilege('${role}', 'public.servable_given(public.quiz_questions, boolean)', 'execute');`
+        )
+      ).toBe("f");
     const plain = tables.quiz_questions;
+    const tiered = plain.map((q) =>
+      ungraded.includes(q.id as string) ? { ...q, release_tier: null } : q
+    );
+    setTier(null);
     try {
       for (const on of [false, true]) {
         setSwitch(on);
-        tables.quiz_questions = plain.map((q) => ({
+        expect(disagree("public.servable(q)", on)).toBe("0");
+        expect(
+          disagree("public.servable_given(q, (select public.graded_generated_shown()))", on)
+        ).toBe("0");
+        tables.quiz_questions = tiered.map((q) => ({
           ...q,
           servable: q.origin !== "generated" || (q.release_tier === "graded" && on),
         }));
@@ -372,17 +409,23 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
         const shown = once.flatMap(ids).filter((id) => generated.includes(id));
         if (on) expect(shown.length).toBeGreaterThan(0);
         else expect(shown).toEqual([]);
-        // the rollback (the gate as public.servable(q)) returns the same rows
+        expect(shown.filter((id) => ungraded.includes(id))).toEqual([]);
+        // the rollback (servable as it was, the gate as public.servable(q)) returns the same rows
         psql(
           DATABASE,
           file("supabase/rollbacks/20261204040000_catalog_pool_rows_gate_once.down.sql")
         );
         expect(source()).toContain("public.servable(q)");
+        expect(
+          psql(DATABASE, `select count(*) from pg_proc where proname = 'servable_given';`)
+        ).toBe("0");
+        expect(disagree("public.servable(q)", on)).toBe("0");
         expect(calls.map((call) => callSql(call))).toEqual(once);
         psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[3]}`));
       }
     } finally {
       setSwitch(false);
+      setTier("graded");
       tables.quiz_questions = plain;
     }
   }, 60_000);

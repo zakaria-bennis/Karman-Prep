@@ -8,20 +8,51 @@
 -- generated practice questions), one Daily 10 read (39 catalog skills, 15 each) called it 29,235
 -- times and took 0.97 to 3.1 seconds; an endless start on the Math section (38 skills) 0.49 to 1.1.
 --
--- Now each of the function's five gates is the same rule written out with the switch read through a
--- scalar sub-select, which Postgres runs once for the whole call (an InitPlan):
---   q.origin is distinct from 'generated'
---     or (q.release_tier = 'graded' and (select public.graded_generated_shown()))
--- That is public.servable's own body, word for word, apart from the sub-select. Which questions pass
--- does not change, with the switch off or on: catalog-pool-rows.pg.test.ts holds the function's rows
--- to the TypeScript port both ways, and checks that every row returned is servable by
--- public.servable itself. If servable's rule ever changes, change it here in the same migration.
+-- The rule stays written once. It moves, word for word, into public.servable_given(q, shown), which
+-- takes the switch as an argument:
+--   q.origin is distinct from 'generated' or (q.release_tier = 'graded' and shown)
+-- public.servable(q) becomes servable_given(q, public.graded_generated_shown()): the same rule, still
+-- one plain expression with no sub-select, so it is still inlined wherever it is used (PostgREST's
+-- "servable" column, the counts view). catalog_pool_rows calls
+--   public.servable_given(q, (select public.graded_generated_shown()))
+-- and a scalar sub-select is run once for the whole call (an InitPlan). Which questions pass does not
+-- change, with the switch off or on: catalog-pool-rows.pg.test.ts checks it, for non-generated,
+-- ungraded generated and graded generated rows alike.
 --
--- Everything else is that of 20261204030000_catalog_pool_rows_gate_first.sql: the window, the ranking,
--- the signature, security invoker, stable, the empty search path, jit off, and the grants (service_role
--- only). No table, column or row is touched. Safe to run twice.
--- Rollback: supabase/rollbacks/20261204040000_catalog_pool_rows_gate_once.down.sql (the function as
--- 20261204030000 made it).
+-- Everything else in catalog_pool_rows is that of 20261204030000_catalog_pool_rows_gate_first.sql: the
+-- window, the ranking, the signature, security invoker, stable, the empty search path, jit off, and
+-- the grants (service_role only). No table, column or row is touched. Safe to run twice.
+-- Rollback: supabase/rollbacks/20261204040000_catalog_pool_rows_gate_once.down.sql (servable as
+-- 20261202030000 made it, catalog_pool_rows as 20261204030000 made it, servable_given dropped).
+
+-- The gate's rule, given the switch. One plain expression with no sub-select, so Postgres inlines it.
+create or replace function public.servable_given(q public.quiz_questions, shown boolean)
+returns boolean
+language sql
+stable
+security invoker
+as $$
+  select q.origin is distinct from 'generated'
+    or (q.release_tier = 'graded' and shown);
+$$;
+
+-- The gate. Still one plain expression with no subquery, so Postgres inlines it into every query.
+create or replace function public.servable(q public.quiz_questions)
+returns boolean
+language sql
+stable
+security invoker
+as $$
+  select public.servable_given(q, public.graded_generated_shown());
+$$;
+
+-- revoke from public does not remove Supabase's default grants to anon and authenticated
+revoke all on function public.servable_given(public.quiz_questions, boolean) from public;
+revoke execute on function public.servable_given(public.quiz_questions, boolean) from anon, authenticated;
+grant execute on function public.servable_given(public.quiz_questions, boolean) to service_role;
+
+comment on function public.servable_given(public.quiz_questions, boolean) is
+  'The gate''s rule given the show_graded_generated switch: not generated, or graded while shown. public.servable(q) passes the switch; catalog_pool_rows reads it once a call.';
 
 create or replace function public.catalog_pool_rows(
   p_catalog jsonb,
@@ -77,10 +108,7 @@ as $$
               and q.is_live
               and q.publish_status in ('publish_ready', 'publish_ready_with_verified_repair')
               and q.pool = 'practice'
-              and (
-                q.origin is distinct from 'generated'
-                or (q.release_tier = 'graded' and (select public.graded_generated_shown()))
-              )
+              and public.servable_given(q, (select public.graded_generated_shown()))
               and (not p_practice_set or q.practice_plan)
               and q.difficulty_level between p_min and p_max
             order by s.question_id
@@ -96,10 +124,7 @@ as $$
               and q.is_live
               and q.publish_status in ('publish_ready', 'publish_ready_with_verified_repair')
               and q.pool = 'practice'
-              and (
-                q.origin is distinct from 'generated'
-                or (q.release_tier = 'graded' and (select public.graded_generated_shown()))
-              )
+              and public.servable_given(q, (select public.graded_generated_shown()))
               and (not p_practice_set or q.practice_plan)
               and q.difficulty_level between p_min and p_max
             order by s.question_id
@@ -143,10 +168,7 @@ as $$
               and q.is_live
               and q.publish_status in ('publish_ready', 'publish_ready_with_verified_repair')
               and q.pool = 'practice'
-              and (
-                q.origin is distinct from 'generated'
-                or (q.release_tier = 'graded' and (select public.graded_generated_shown()))
-              )
+              and public.servable_given(q, (select public.graded_generated_shown()))
               and (not p_practice_set or q.practice_plan)
               and q.difficulty_level between p_min and p_max
             order by e.question_id
@@ -165,10 +187,7 @@ as $$
               and q.is_live
               and q.publish_status in ('publish_ready', 'publish_ready_with_verified_repair')
               and q.pool = 'practice'
-              and (
-                q.origin is distinct from 'generated'
-                or (q.release_tier = 'graded' and (select public.graded_generated_shown()))
-              )
+              and public.servable_given(q, (select public.graded_generated_shown()))
               and (not p_practice_set or q.practice_plan)
               and q.difficulty_level between p_min and p_max
             order by e.question_id
@@ -227,10 +246,7 @@ as $$
         and q.is_live
         and q.publish_status in ('publish_ready', 'publish_ready_with_verified_repair')
         and q.pool = 'practice'
-        and (
-          q.origin is distinct from 'generated'
-          or (q.release_tier = 'graded' and (select public.graded_generated_shown()))
-        )
+        and public.servable_given(q, (select public.graded_generated_shown()))
         and (not p_practice_set or q.practice_plan)
         and q.difficulty_level between p_min and p_max
       offset 0

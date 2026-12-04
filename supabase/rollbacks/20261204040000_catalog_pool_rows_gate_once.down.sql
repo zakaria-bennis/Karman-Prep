@@ -1,6 +1,7 @@
 -- Rollback of 20261204040000_catalog_pool_rows_gate_once.sql: public.catalog_pool_rows as
 -- 20261204030000_catalog_pool_rows_gate_first.sql defined it (the gate as public.servable(q), the switch
--- read once a row). Same signature, security, search path and grants. Nothing was written.
+-- read once a row), public.servable as 20261202030000_graded_release.sql defined it, and
+-- public.servable_given dropped. Same signatures, security, search paths and grants. Nothing was written.
 
 create or replace function public.catalog_pool_rows(
   p_catalog jsonb,
@@ -367,5 +368,18 @@ comment on function public.catalog_pool_rows(
   jsonb, jsonb, uuid[], integer, integer, boolean, integer, uuid, integer, boolean, text
 ) is
   'One read of practice questions with their admission evidence (src/lib/supabase/queries/catalog-pool-rows.ts). Same filters as the pool reader, the gate first; the seal and reviewed tags are still checked in TypeScript. Service role only; writes nothing.';
+
+-- The gate, as 20261202030000_graded_release.sql wrote it.
+create or replace function public.servable(q public.quiz_questions)
+returns boolean
+language sql
+stable
+security invoker
+as $$
+  select q.origin is distinct from 'generated'
+    or (q.release_tier = 'graded' and public.graded_generated_shown());
+$$;
+
+drop function if exists public.servable_given(public.quiz_questions, boolean);
 
 notify pgrst, 'reload schema';
