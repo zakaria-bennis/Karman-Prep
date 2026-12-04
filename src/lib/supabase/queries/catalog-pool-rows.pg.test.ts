@@ -1,5 +1,6 @@
-// The SQL of migrations 20261204010000_catalog_pool_rows.sql and 20261204020000_catalog_pool_rows_sample.sql
-// (which replaces the function's window and ranking) on a real Postgres, held to its port in
+// The SQL of migrations 20261204010000_catalog_pool_rows.sql, 20261204020000_catalog_pool_rows_sample.sql
+// (which replaces the function's window and ranking) and 20261204030000_catalog_pool_rows_gate_first.sql
+// (which reads the same rows the gate first) on a real Postgres, held to its port in
 // src/test/memory-pool-rows.ts (which catalog-pool-rows.test.ts holds to the old reads): the same rows
 // for the same arguments, the same slim evidence, and only the service role may call it.
 //
@@ -51,6 +52,7 @@ function psql(database: string, sql: string, role?: string) {
 const MIGRATIONS = [
   "20261204010000_catalog_pool_rows.sql",
   "20261204020000_catalog_pool_rows_sample.sql",
+  "20261204030000_catalog_pool_rows_gate_first.sql",
 ];
 /** Starts spread over the uuid range, for the sampled reads. */
 const STARTS = Array.from(
@@ -297,6 +299,47 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
       "[]"
     );
   });
+
+  it("the gate-first read gives the sample fix's rows; its rollback restores that definition", () => {
+    const file = (name: string) => readFileSync(path.join(ROOT, name), "utf8");
+    const source = () =>
+      psql(DATABASE, `select prosrc from pg_proc where proname = 'catalog_pool_rows';`);
+    const settings = () =>
+      psql(
+        DATABASE,
+        `select array_to_string(proconfig, ' ') from pg_proc where proname = 'catalog_pool_rows';`
+      );
+    const calls = [
+      { p_catalog: catalog, p_groups: [{ id: MATH.id, kind: "catalog" }] },
+      {
+        p_catalog: catalog,
+        p_groups: [{ id: MATH.id, kind: "catalog" }],
+        p_practice_set: true,
+        p_max: 6,
+      },
+      {
+        p_catalog: catalog,
+        p_groups: [{ id: MATH.id, kind: "catalog" }],
+        p_per_group: 3,
+        p_from: STARTS[2],
+        p_scan: 5,
+        p_single_key: true,
+      },
+      { p_catalog: catalog, p_only_ids: [...fixture.math, ...fixture.reading] },
+    ];
+    expect(source()).toContain("gated as");
+    expect(settings()).toContain("jit=off");
+    const gateFirst = calls.map(callSql);
+    psql(DATABASE, file("supabase/rollbacks/20261204030000_catalog_pool_rows_gate_first.down.sql"));
+    expect(source()).not.toContain("gated as");
+    expect(source()).toContain("a.pos, a.question_id");
+    // the definition before takes seconds a call on this small bank where the gate first takes tens
+    // of milliseconds (hence the long timeout)
+    expect(calls.map(callSql)).toEqual(gateFirst);
+    psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[2]}`));
+    expect(source()).toContain("gated as");
+    expect(calls.map(callSql)).toEqual(gateFirst);
+  }, 60_000);
 
   it("the sample fix's rollback restores the first definition, grants kept, and it applies again", () => {
     const sampled = {

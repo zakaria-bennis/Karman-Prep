@@ -14,6 +14,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { clusterLabelsForDomain, type SATDomain } from "@/lib/question-bank/taxonomy";
+import { timedStep } from "@/lib/perf/start-timing";
 
 /** The evidence fields the admission check reads (readCatalogQuestionScope,
  *  numericAnswerSetFromEvidence), wherever the evidence sits. */
@@ -122,19 +123,25 @@ export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[] | nu
       ) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
     };
     if (typeof db.rpc !== "function") return null;
-    const { data, error } = await db.rpc("catalog_pool_rows", {
-      p_catalog: catalog,
-      p_groups: query.groups?.length ? query.groups : null,
-      p_only_ids: query.onlyIds?.length ? [...new Set(query.onlyIds)] : null,
-      p_min: query.minimumDifficulty,
-      p_max: query.maximumDifficulty,
-      p_practice_set: query.practiceSet,
-      p_per_group: query.perGroup ?? null,
-      p_from: query.from ?? null,
-      p_scan: query.scan ?? null,
-      p_single_key: query.singleKey === true,
-      p_student: query.student ?? null,
-    });
+    const call = db.rpc;
+    const { data, error } = await timedStep(
+      "pool_rows",
+      () =>
+        call.call(db, "catalog_pool_rows", {
+          p_catalog: catalog,
+          p_groups: query.groups?.length ? query.groups : null,
+          p_only_ids: query.onlyIds?.length ? [...new Set(query.onlyIds)] : null,
+          p_min: query.minimumDifficulty,
+          p_max: query.maximumDifficulty,
+          p_practice_set: query.practiceSet,
+          p_per_group: query.perGroup ?? null,
+          p_from: query.from ?? null,
+          p_scan: query.scan ?? null,
+          p_single_key: query.singleKey === true,
+          p_student: query.student ?? null,
+        }),
+      (read) => (Array.isArray(read.data) ? read.data.length : undefined)
+    );
     if (error) {
       if (missingFunction(error)) missingUntil = Date.now() + MISSING_RETRY_MS;
       console.error("[catalog pool] one-read pool failed; reading the old way", error.message);

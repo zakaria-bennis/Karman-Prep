@@ -24,36 +24,20 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { prefersStill } from "@/lib/painting/motion";
-import {
-  actionChallengeToday,
-  actionFinishStrategy,
-  actionSecondChances,
-  actionStartEndless,
-  actionStartReview,
-  actionStartSkillSet,
-  actionStartTrial,
-  type ChallengeToday,
-} from "@/app/learn/play-actions";
-import type { RunView } from "@/lib/assembler/run-types";
-import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
+import { actionFinishStrategy, actionSecondChances } from "@/app/learn/play-actions";
 import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
-import { takeDailyMix } from "./dailyMix";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
 import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
-import { LocalPlay, type LocalQuestion } from "./LocalPlay";
+import { LocalPlay } from "./LocalPlay";
+import { openActivity, type Opened, type Opening } from "./openActivity";
 import { RunPlay } from "./RunPlay";
 import type { PlayRequest } from "./usePlay";
 import shellStyles from "../shell.module.css";
 import styles from "./play.module.css";
-
-type Opened =
-  | { kind: "run"; view: RunView; seed: string; chances: number }
-  | { kind: "challenge"; today: ChallengeToday }
-  | { kind: "local"; questions: LocalQuestion[]; title: string; seed?: string };
 
 type Phase =
   | { at: "intro" }
@@ -62,63 +46,6 @@ type Phase =
   | { at: "playing"; opened: Opened }
   | { at: "ending"; opened: Opened; end: EndView }
   | { at: "ended"; end: EndView };
-
-const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-type Failed = { error: string; limit?: boolean; done?: boolean };
-
-async function open(request: PlayRequest): Promise<Opened | Failed> {
-  const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
-  const run = async (
-    start: Promise<
-      | { ok: true; value: { view: RunView; seed: string } }
-      | { ok: false; error: string; limit?: boolean }
-    >,
-    set = false
-  ): Promise<Opened | Failed> => {
-    const [r, chances] = await Promise.all([start, set ? actionSecondChances() : null]);
-    if (!r.ok) return fail(r);
-    return {
-      kind: "run",
-      view: r.value.view,
-      seed: r.value.seed,
-      chances: chances?.ok ? chances.value : 0,
-    };
-  };
-  switch (request.kind) {
-    case "set":
-      return run(actionStartSkillSet({ skillId: request.skillId }), true);
-    case "daily":
-      // the start page's read of today's ten, when it made one (dailyMix.ts)
-      return run(takeDailyMix(timeZone()));
-    case "endless":
-      return run(actionStartEndless({ scope: request.scope }));
-    case "review":
-      if (request.setId) return run(actionStartReviewSet({ setId: request.setId }));
-      return run(actionStartReview({ skillId: request.skillId, questionIds: request.questionIds }));
-    case "trial":
-      return run(actionStartTrial({ scope: request.scope }));
-    case "challenge": {
-      const r = await actionChallengeToday();
-      if (!r.ok) return fail(r);
-      // with nothing left to answer the quiz screen would wait on its questions forever (seen on the
-      // live site, 2026-12-03, after the day's challenge was answered): say so instead
-      const today = r.value;
-      if (!today.open.length)
-        return {
-          error: "You've answered today's challenge. New questions come tomorrow.",
-          done: true,
-        };
-      if (!today.questions.some((q) => today.open.includes(q.subject)))
-        return { error: "Today's challenge isn't ready yet. Try again in a little while." };
-      return { kind: "challenge", today };
-    }
-    case "strategy":
-      return { kind: "local", questions: request.questions, title: request.skill };
-    case "demo":
-      return { kind: "local", questions: request.questions, title: request.title };
-  }
-}
 
 /** The made-up ending of a local play (a strategy quiz's coins come from the server). */
 function localEnd(request: PlayRequest, right: boolean[], wallet: number): EndView {
@@ -168,10 +95,14 @@ export function PlayLayer({
   request: asked,
   from: startedFrom,
   intro,
+  starting,
   actions,
   onClose,
 }: {
   request: PlayRequest;
+  /** The start action, already called when Start was pressed (usePlay), so the questions were on
+   *  their way while this layer's code loaded. Used for the first opening only. */
+  starting?: Opening;
   /** Where the Start button was, for the glass to grow from. */
   from?: DOMRect | null;
   /** A start page shown first, inside the layer (the Daily 10's, opened from the Library):
@@ -226,9 +157,12 @@ export function PlayLayer({
     if (!begun) return;
     let live = true;
     setPhase({ at: "opening" });
-    speedStart("quiz_start");
-    speedStart("quiz_fetch");
-    open(request)
+    const early = attempt === 0 && request === asked ? starting : undefined;
+    if (!early) {
+      speedStart("quiz_start");
+      speedStart("quiz_fetch");
+    }
+    (early ?? openActivity(request))
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
@@ -238,6 +172,19 @@ export function PlayLayer({
         if (r.kind === "run" && r.view.completedAt)
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
         setPhase({ at: "playing", opened: r });
+        // a skill set's second chances, once its first question is on screen (asking with the start
+        // kept that question waiting: actions run one at a time)
+        if (r.kind === "run" && request.kind === "set")
+          actionSecondChances()
+            .then((chances) => {
+              if (!live || !chances.ok) return;
+              setPhase((now) =>
+                now.at === "playing" && now.opened === r
+                  ? { ...now, opened: { ...r, chances: chances.value } }
+                  : now
+              );
+            })
+            .catch(() => undefined);
       })
       .catch(
         () => live && setPhase({ at: "error", text: "We could not reach Karman. Try again." })

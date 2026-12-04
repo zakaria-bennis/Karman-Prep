@@ -25,6 +25,7 @@ import type {
 } from "@/lib/catalog-practice/student-entry";
 import { getSavedFor } from "@/lib/supabase/queries/quiz/saved";
 import { hasTutor } from "@/lib/supabase/queries/quiz/tutor-link";
+import { timedStart, timedStep } from "@/lib/perf/start-timing";
 
 const deps = {
   fetchPool: fetchCatalogQuestionPool,
@@ -75,7 +76,7 @@ async function studentId(): Promise<string> {
 /** The student check and the plan's pool are read at the same time; nothing touches a session
  *  until the role is known to be a student's (or an admin's). */
 async function studentService() {
-  const { userId } = await safeAuth();
+  const { userId } = await timedStep("auth", () => safeAuth());
   if (!userId) throw new Error("Student access required");
   const [role, service] = await Promise.all([fetchUserRole(userId), serviceFor(userId)]);
   if (!["student", "admin"].includes(role ?? "")) throw new Error("Student access required");
@@ -105,13 +106,17 @@ async function withStudentState(
 }
 
 export async function actionStartCatalogPractice(input: StartCatalogPracticeInput) {
-  const { id, service } = await studentService();
-  return withStudentState(service.start(input, id), id);
+  return timedStart("practice", async () => {
+    const { id, service } = await studentService();
+    return withStudentState(service.start(input, id), id);
+  });
 }
 
 export async function actionResumeCatalogPractice(sessionId: string) {
-  const { id, service } = await studentService();
-  return withStudentState(service.resume(sessionId, id), id);
+  return timedStart("practice:resume", async () => {
+    const { id, service } = await studentService();
+    return withStudentState(service.resume(sessionId, id), id);
+  });
 }
 
 export async function actionSubmitCatalogPractice(input: {
