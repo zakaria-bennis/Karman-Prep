@@ -1,4 +1,5 @@
-// The SQL of migration 20261204010000_catalog_pool_rows.sql on a real Postgres, held to its port in
+// The SQL of migrations 20261204010000_catalog_pool_rows.sql and 20261204020000_catalog_pool_rows_sample.sql
+// (which replaces the function's window and ranking) on a real Postgres, held to its port in
 // src/test/memory-pool-rows.ts (which catalog-pool-rows.test.ts holds to the old reads): the same rows
 // for the same arguments, the same slim evidence, and only the service role may call it.
 //
@@ -6,7 +7,7 @@
 // CATALOG_POOL_PG names one, as psql arguments:
 //   CATALOG_POOL_PG="-h /path/to/socket-dir -p 5499 -U postgres" npx vitest run catalog-pool-rows.pg
 // It loads src/test/pg/catalog-pool-schema.sql (stand-ins for the production tables) and the
-// migration, then drops the database.
+// migrations in order, then drops the database.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -46,6 +47,17 @@ function psql(database: string, sql: string, role?: string) {
   if (run.status !== 0) throw new Error(run.stderr || `psql failed (${run.status})`);
   return run.stdout.trim();
 }
+
+const MIGRATIONS = [
+  "20261204010000_catalog_pool_rows.sql",
+  "20261204020000_catalog_pool_rows_sample.sql",
+];
+/** Starts spread over the uuid range, for the sampled reads. */
+const STARTS = Array.from(
+  { length: 6 },
+  (_, k) =>
+    `${(k * 0x2aaaaaaa + 0x08000000).toString(16).padStart(8, "0")}-0000-4000-8000-000000000000`
+);
 
 const json = (value: unknown) => `$json$${JSON.stringify(value)}$json$`;
 
@@ -92,21 +104,10 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
   beforeAll(() => {
     psql("postgres", `drop database if exists ${DATABASE}; create database ${DATABASE};`);
     psql(DATABASE, readFileSync(path.join(ROOT, "src/test/pg/catalog-pool-schema.sql"), "utf8"));
-    psql(
-      DATABASE,
-      readFileSync(
-        path.join(ROOT, "supabase/migrations/20261204010000_catalog_pool_rows.sql"),
-        "utf8"
-      )
-    );
-    // and once more: the migration is safe to run twice
-    psql(
-      DATABASE,
-      readFileSync(
-        path.join(ROOT, "supabase/migrations/20261204010000_catalog_pool_rows.sql"),
-        "utf8"
-      )
-    );
+    // in order, and each once more: they are safe to run twice
+    for (const migration of MIGRATIONS)
+      for (let pass = 0; pass < 2; pass++)
+        psql(DATABASE, readFileSync(path.join(ROOT, "supabase/migrations", migration), "utf8"));
     const order = [
       "quiz_questions",
       "answer_choices",
@@ -201,6 +202,19 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
       }),
     ],
     ["whole 72-skills", () => ({ p_groups: tag72().map((id) => ({ id, kind: "tag72" })) })],
+    ...STARTS.map((from): [string, () => Row] => [
+      `a sampled catalog skill and 72-skills, no student, from ${from.slice(0, 8)}`,
+      () => ({
+        p_groups: [
+          { id: MATH.id, kind: "catalog" },
+          ...tag72().map((id) => ({ id, kind: "tag72" })),
+        ],
+        p_per_group: 3,
+        p_from: from,
+        p_scan: 5,
+        p_single_key: true,
+      }),
+    ]),
   ];
 
   it.each(cases)("%s: the same rows as its port", (_name, make) => {
@@ -224,6 +238,30 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
     expect(sorted(sql)).toEqual(sorted(port));
   });
 
+  it("a sampled read starts where p_from says, not at the lowest ids", () => {
+    const ids = (from: string) =>
+      (
+        callSql({
+          p_catalog: catalog,
+          p_groups: [{ id: MATH.id, kind: "catalog" }],
+          p_per_group: 3,
+          p_from: from,
+          p_scan: 5,
+          p_single_key: true,
+        }) as Row[]
+      )
+        .map((r) => (r.question as Row).id as string)
+        .sort();
+    const samples = STARTS.map(ids);
+    for (const s of samples) expect(s.length).toBeGreaterThan(0);
+    expect(new Set(samples.map((s) => s.join())).size).toBeGreaterThanOrEqual(3);
+    // 20261204010000 gave the same lowest ids whatever the start
+    const lowest = [...fixture.math].sort().slice(0, 5);
+    expect(samples.filter((s) => s.every((id) => lowest.includes(id))).length).toBeLessThanOrEqual(
+      1
+    );
+  });
+
   it("the slim evidence is the same in SQL and TypeScript", () => {
     const raw = [
       ...(tables.answer_key_entries ?? []).map((k) => k.raw_model_response),
@@ -244,13 +282,46 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
     expect(sql).toEqual(raw.map(admissionEvidence));
   });
 
+  // Asked of the catalog, not by calling it as anon: on the local Supabase image (Postgres 17.6 with
+  // supautils, 2026-12-03) any "permission denied for function" as anon crashes the server.
   it("only the service role may call it", () => {
-    for (const role of ["anon", "authenticated"])
-      expect(() => psql(DATABASE, `select public.catalog_pool_rows('[]'::jsonb);`, role)).toThrow(
-        /permission denied/
-      );
+    const signature =
+      "public.catalog_pool_rows(jsonb, jsonb, uuid[], integer, integer, boolean, integer, uuid, integer, boolean, text)";
+    const may = (role: string) =>
+      psql(DATABASE, `select has_function_privilege('${role}', '${signature}', 'execute');`);
+    expect(may("anon")).toBe("f");
+    expect(may("authenticated")).toBe("f");
+    expect(may("public")).toBe("f");
+    expect(may("service_role")).toBe("t");
     expect(psql(DATABASE, `select public.catalog_pool_rows('[]'::jsonb);`, "service_role")).toBe(
       "[]"
     );
+  });
+
+  it("the sample fix's rollback restores the first definition, grants kept, and it applies again", () => {
+    const sampled = {
+      p_catalog: catalog,
+      p_groups: [{ id: MATH.id, kind: "catalog" }],
+      p_per_group: 3,
+      p_from: STARTS[3],
+      p_scan: 5,
+      p_single_key: true,
+    };
+    const fixed = callSql(sampled);
+    const file = (name: string) => readFileSync(path.join(ROOT, name), "utf8");
+    psql(DATABASE, file("supabase/rollbacks/20261204020000_catalog_pool_rows_sample.down.sql"));
+    expect(
+      psql(
+        DATABASE,
+        `select has_function_privilege('anon', 'public.catalog_pool_rows(jsonb, jsonb, uuid[], integer, integer, boolean, integer, uuid, integer, boolean, text)', 'execute');`
+      )
+    ).toBe("f");
+    const before = psql(
+      DATABASE,
+      `select prosrc from pg_proc where proname = 'catalog_pool_rows';`
+    );
+    expect(before).toContain("order by (n.question_id is not null), a.question_id");
+    psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[1]}`));
+    expect(callSql(sampled)).toEqual(fixed);
   });
 });

@@ -127,14 +127,6 @@ async function tagsOf(questionIds: readonly string[]): Promise<Map<string, strin
   return out;
 }
 
-/** The tag sample `pool72` takes for the same skills and `perSkill`, started by a caller before it
- *  knows the student's plan (it does not depend on it), to hand to `pool72` as `sampled`. A failed
- *  read gives no sample. */
-export function samplePool72(skillIds: readonly string[], perSkill = POOL72_PER_SKILL) {
-  const ids = skillIds.map((id) => skill72(id)?.id).filter((id): id is string => !!id);
-  return ids.length ? sampleTagged(ids, perSkill).catch(() => null) : Promise.resolve(null);
-}
-
 /** How pool72 loads: bank.ts's options, and how many admitted questions a skill needs (the one-read
  *  pool asks for that many; it is `perSkill` unless given). */
 export type Pool72Options = LoadOptions & { wanted?: number };
@@ -171,9 +163,7 @@ export async function pool72(
   practiceSet = false,
   perSkill = POOL72_PER_SKILL,
   /** How variants are kept apart (bank.ts LoadOptions): the student's answers, when known. */
-  options: Pool72Options = {},
-  /** `samplePool72` of the same skills and `perSkill`, when the caller started it already. */
-  sampled?: Promise<Map<string, string> | null>
+  options: Pool72Options = {}
 ): Promise<Pool72> {
   const skills = skillIds.map((id) => skill72(id)).filter((s): s is Skill72 => !!s);
   if (!skills.length) return { items: [], snapshots: new Map() };
@@ -181,25 +171,22 @@ export async function pool72(
   // one round trip for every skill's questions, only admissible ones, never-answered first
   // (sub-second starts, 2026-12-03); the sample and reads below when it cannot be used or finds
   // nothing (no tags yet: the bridge decides)
-  if (!sampled) {
-    const each = Math.max(
-      1,
-      Math.min(options.wanted ?? perSkill, Math.floor(POOL72_CAP / skills.length))
-    );
-    const one = await loadAdmittedGroups(
-      skills.map((s) => ({ id: s.id, kind: "tag72" as const })),
-      each,
-      maxDifficulty,
-      practiceSet,
-      options
-    );
-    if (one?.items.length) return filed(one, byId, (item) => one.groupOf.get(item.id));
-  }
-  const tags = await (sampled ??
-    sampleTagged(
-      skills.map((s) => s.id),
-      perSkill
-    ));
+  const each = Math.max(
+    1,
+    Math.min(options.wanted ?? perSkill, Math.floor(POOL72_CAP / skills.length))
+  );
+  const one = await loadAdmittedGroups(
+    skills.map((s) => ({ id: s.id, kind: "tag72" as const })),
+    each,
+    maxDifficulty,
+    practiceSet,
+    options
+  );
+  if (one?.items.length) return filed(one, byId, (item) => one.groupOf.get(item.id));
+  const tags = await sampleTagged(
+    skills.map((s) => s.id),
+    perSkill
+  );
   if (tags) {
     // each sampled question is checked under the catalog skill its reviewed tag names, read with
     // it (a separate read of those tags first was one more round; speed pass, 2026-12-03)
