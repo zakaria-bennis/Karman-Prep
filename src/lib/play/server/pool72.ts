@@ -11,7 +11,12 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadAdmittedBank, loadAdmittedByIds, type LoadOptions } from "@/lib/assembler/bank";
+import {
+  loadAdmittedBank,
+  loadAdmittedByIds,
+  loadAdmittedGroups,
+  type LoadOptions,
+} from "@/lib/assembler/bank";
 import { sourceOf } from "@/lib/assembler/variant-family";
 import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
@@ -130,6 +135,31 @@ export function samplePool72(skillIds: readonly string[], perSkill = POOL72_PER_
   return ids.length ? sampleTagged(ids, perSkill).catch(() => null) : Promise.resolve(null);
 }
 
+/** How pool72 loads: bank.ts's options, and how many admitted questions a skill needs (the one-read
+ *  pool asks for that many; it is `perSkill` unless given). */
+export type Pool72Options = LoadOptions & { wanted?: number };
+
+/** A sampled bank's items filed under their 72-skills: each under its own tag (`tagOf`), a variant
+ *  under its real question's, so a family is never split between two 72-skills (its own tag is the
+ *  skill it was generated for, which can differ). */
+async function filed(
+  bank: { items: BankItem[]; snapshots: Map<string, CatalogDeliverySnapshot> },
+  byId: ReadonlyMap<string, Skill72>,
+  tagOf: (item: BankItem) => string | undefined
+): Promise<Pool72> {
+  const sources = [
+    ...new Set(bank.items.filter((i) => sourceOf(i) !== i.id).map((i) => sourceOf(i))),
+  ];
+  const sourceTags = sources.length ? await tagsOf(sources) : new Map<string, string>();
+  const items: Item72[] = [];
+  for (const item of bank.items) {
+    const tag = sourceTags.get(sourceOf(item)) ?? tagOf(item);
+    const skill = byId.get(tag ?? "");
+    if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
+  }
+  return { items, snapshots: bank.snapshots };
+}
+
 /** Admitted questions behind `skillIds` (72-skill ids), each filed under one of them: a sample of
  *  each skill's tagged questions (`perSkill`, never more than POOL72_CAP in all), checked the way
  *  every practice pool is. Until the Bank has tagged them, the bridge decides from whole catalog
@@ -141,13 +171,30 @@ export async function pool72(
   practiceSet = false,
   perSkill = POOL72_PER_SKILL,
   /** How variants are kept apart (bank.ts LoadOptions): the student's answers, when known. */
-  options: LoadOptions = {},
+  options: Pool72Options = {},
   /** `samplePool72` of the same skills and `perSkill`, when the caller started it already. */
   sampled?: Promise<Map<string, string> | null>
 ): Promise<Pool72> {
   const skills = skillIds.map((id) => skill72(id)).filter((s): s is Skill72 => !!s);
   if (!skills.length) return { items: [], snapshots: new Map() };
   const byId = new Map(skills.map((s) => [s.id, s]));
+  // one round trip for every skill's questions, only admissible ones, never-answered first
+  // (sub-second starts, 2026-12-03); the sample and reads below when it cannot be used or finds
+  // nothing (no tags yet: the bridge decides)
+  if (!sampled) {
+    const each = Math.max(
+      1,
+      Math.min(options.wanted ?? perSkill, Math.floor(POOL72_CAP / skills.length))
+    );
+    const one = await loadAdmittedGroups(
+      skills.map((s) => ({ id: s.id, kind: "tag72" as const })),
+      each,
+      maxDifficulty,
+      practiceSet,
+      options
+    );
+    if (one?.items.length) return filed(one, byId, (item) => one.groupOf.get(item.id));
+  }
   const tags = await (sampled ??
     sampleTagged(
       skills.map((s) => s.id),
@@ -157,19 +204,7 @@ export async function pool72(
     // each sampled question is checked under the catalog skill its reviewed tag names, read with
     // it (a separate read of those tags first was one more round; speed pass, 2026-12-03)
     const bank = await loadAdmittedByIds([...tags.keys()], maxDifficulty, practiceSet, options);
-    // a variant is filed under its real question's tag, so a family is never split between two
-    // 72-skills (its own tag is the skill it was generated for, which can differ)
-    const sources = [
-      ...new Set(bank.items.filter((i) => sourceOf(i) !== i.id).map((i) => sourceOf(i))),
-    ];
-    const sourceTags = sources.length ? await tagsOf(sources) : new Map<string, string>();
-    const items: Item72[] = [];
-    for (const item of bank.items) {
-      const tag = sourceTags.get(sourceOf(item)) ?? tags.get(item.id);
-      const skill = byId.get(tag ?? "");
-      if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
-    }
-    return { items, snapshots: bank.snapshots };
+    return filed(bank, byId, (item) => tags.get(item.id));
   }
   // no tags yet: the bridge, from whole catalog skills
   const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.name] ?? []).map(catalogOf)));
