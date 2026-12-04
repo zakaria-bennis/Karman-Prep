@@ -28,7 +28,7 @@ import { actionFinishStrategy, actionSecondChances } from "@/app/learn/play-acti
 import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
-import { useClerkWho, waitsForClerk } from "./useDailyMix";
+import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
 import { holdFocus } from "./hold-focus";

@@ -11,7 +11,8 @@ vi.mock("@clerk/nextjs", () => ({ useAuth: () => auth }));
 vi.mock("@/app/learn/play-actions", () => ({ actionDailyMix: read }));
 
 import { forgetDailyMix, takeDailyMix } from "./dailyMix";
-import { CLERK_WAIT_MS, useDailyMix, waitsForClerk } from "./useDailyMix";
+import { CLERK_WAIT_MS, waitsForClerk } from "./useClerkWho";
+import { useDailyMix } from "./useDailyMix";
 
 beforeEach(() => {
   read.mockClear();

@@ -12,7 +12,7 @@ import type { PlayScope } from "@/lib/play/types";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
-import { useClerkWho, waitsForClerk } from "./useDailyMix";
+import { useClerkWho, waitsForClerk } from "./useClerkWho";
 
 const load = () => import("./PlayLayer");
 const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
