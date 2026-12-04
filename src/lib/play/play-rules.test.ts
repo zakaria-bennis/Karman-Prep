@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answerCoins, coinsFor, COIN_STAND_INS } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
-import { bestRun, dailyMoves, setMove } from "./mastery";
+import { bestRun, dailyMoves, setAnswersOf, setMove } from "./mastery";
 import type { Level72 } from "./types";
 
 const oks = (pattern: string) => [...pattern].map((c) => ({ ok: c === "1" }));
@@ -19,6 +19,23 @@ describe("skill set mastery (3, 4, 5 right in a row)", () => {
     expect(setMove(2, oks("11110111"), true).to).toBe(2);
     expect(setMove(2, oks("01111100"), true).to).toBe(3);
     expect(setMove(3, oks("11111111"), true).to).toBe(3);
+  });
+  it("reads saved answers with their hint, so a hinted answer breaks the run (data audit, 2026-12-04)", () => {
+    const row = (n: number, isCorrect: boolean, usedHint = false) => ({
+      questionId: `q${n}`,
+      isCorrect,
+      usedHint,
+    });
+    // three right in a row, but the middle one was given with the hint open: not Learning
+    const hinted = [row(1, true), row(2, true, true), row(3, true), row(4, false)];
+    expect(setMove(0, setAnswersOf(hinted), true).to).toBe(0);
+    expect(setMove(0, setAnswersOf(hinted.map((r) => ({ ...r, usedHint: false }))), true).to).toBe(
+      1
+    );
+    // a Second chance puts the named miss right, and only that one
+    const rescued = setAnswersOf([row(1, true), row(2, false), row(3, true), row(4, false)], "q2");
+    expect(rescued.map((a) => a.rescued)).toEqual([false, true, false, false]);
+    expect(setMove(0, rescued, true).to).toBe(1);
   });
   it("never moves a half-finished set, and never more than one level", () => {
     expect(setMove(0, oks("11111"), false).to).toBe(0);

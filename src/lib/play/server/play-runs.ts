@@ -7,6 +7,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { loadAdmittedBank } from "@/lib/assembler/bank";
 import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
@@ -33,7 +34,7 @@ import { targetDifficulty } from "@/lib/daily-ten/select";
 import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
-import { dailyMoves, setMove } from "../mastery";
+import { dailyMoves, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult, PlayScope } from "../types";
 import { bankCoins, coinBalance, currentMultiplier, savedDays } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
@@ -431,19 +432,18 @@ async function answeredBefore(
 ): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (!questionIds.length) return out;
-  const { data } = await db()
-    .from("quiz_run_responses")
-    .select("question_id, run_id, quiz_runs!inner(student_id)")
-    .eq("quiz_runs.student_id", clerkId)
-    .in("question_id", questionIds as string[])
-    .neq("run_id", runId)
-    .limit(5000)
-    .then(
-      (r) => r,
-      () => ({ data: null })
-    );
-  for (const r of (data ?? []) as { question_id: string }[])
-    out.set(r.question_id, (out.get(r.question_id) ?? 0) + 1);
+  // every earlier answer, a page at a time (one read stops at 1,000 rows: read-all.ts)
+  const data = await readAll<{ question_id: string }>((from, to) =>
+    db()
+      .from("quiz_run_responses")
+      .select("question_id, run_id, quiz_runs!inner(student_id)")
+      .eq("quiz_runs.student_id", clerkId)
+      .in("question_id", questionIds as string[])
+      .neq("run_id", runId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  ).catch(() => [] as { question_id: string }[]);
+  for (const r of data) out.set(r.question_id, (out.get(r.question_id) ?? 0) + 1);
   return out;
 }
 
@@ -554,7 +554,8 @@ export async function finishPlay(
       const skill = skill72(play.skillId)!;
       const from = levels.get(skill.id) ?? 0;
       const complete = rows.length >= (run.form.adaptive?.size ?? SET_SIZE);
-      const move = setMove(from, answers, complete);
+      // an answer given with the hint open does not count toward the run (mastery.ts)
+      const move = setMove(from, setAnswersOf(rows, play.rescued), complete);
       levelsUp = move.to - move.from;
       out.level = { skillId: skill.id, skill: skill.name, from: move.from, to: move.to };
       if (complete)
@@ -651,11 +652,7 @@ export async function spendSecondChance(
   if (run.completedAt && run.result?.play?.level && play.skillId) {
     const level = run.result.play.level;
     const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
-    const move = setMove(
-      level.from,
-      rows.map((r) => ({ ok: r.isCorrect, rescued: r.questionId === questionId })),
-      true
-    );
+    const move = setMove(level.from, setAnswersOf(rows, questionId), true);
     const answers = run.result.play.answers.map((a) =>
       a.questionId === questionId ? { ...a, rescued: true } : a
     );

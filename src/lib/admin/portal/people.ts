@@ -63,6 +63,50 @@ function group<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
   return m;
 }
 
+/** Every answer the student has saved: quiz runs (Daily 10, sets, endless, reviews, trials, tests),
+ *  skill practice, full-length exams, the daily challenge, and the retired lesson quizzes. This once
+ *  read only the retired lesson quizzes, so it showed about none for every student (data audit,
+ *  2026-12-04). A count each, never the rows; an unreadable one counts as none. */
+export async function answeredBy(db: ReturnType<typeof adb>, clerkId: string): Promise<number> {
+  const count = (q: PromiseLike<{ count: number | null }>) =>
+    Promise.resolve(q).then(
+      (r) => r.count ?? 0,
+      () => 0
+    );
+  const head = { count: "exact" as const, head: true };
+  const counts = await Promise.all([
+    count(
+      db
+        .from("quiz_run_responses")
+        .select("id, quiz_runs!inner(student_id)", head)
+        .eq("quiz_runs.student_id", clerkId)
+        // a time trial keeps its unanswered questions as blank rows: not answers
+        .neq("student_answer", "")
+    ),
+    count(
+      db
+        .from("catalog_practice_responses")
+        .select("id, catalog_practice_sessions!inner(student_id)", head)
+        .eq("catalog_practice_sessions.student_id", clerkId)
+    ),
+    count(
+      db
+        .from("exam_responses")
+        .select("question_id, exam_sittings!inner(student_id)", head)
+        .eq("exam_sittings.student_id", clerkId)
+        .not("answer", "is", null)
+    ),
+    count(db.from("daily_challenge_answers").select("day", head).eq("student_id", clerkId)),
+    count(
+      db
+        .from("question_responses")
+        .select("id, quiz_attempts!inner(student_id)", head)
+        .eq("quiz_attempts.student_id", clerkId)
+    ),
+  ]);
+  return counts.reduce((a, b) => a + b, 0);
+}
+
 /** Everyone, newest first, with the plan each is on now. Filtered by words, role and plan. */
 export async function listPeople(opts: {
   q?: string;
@@ -236,14 +280,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .order("created_at", { ascending: false })
         .limit(30)
     ),
-    db
-      .from("question_responses")
-      .select("id, quiz_attempts!inner(student_id)", { count: "exact", head: true })
-      .eq("quiz_attempts.student_id", clerkId)
-      .then(
-        (r) => r.count ?? 0,
-        () => 0
-      ),
+    answeredBy(db, clerkId),
     rows<{ started_at: string }>(
       db
         .from("quiz_runs")

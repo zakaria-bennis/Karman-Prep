@@ -7,6 +7,7 @@ import "server-only";
  */
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { untypedAdmin } from "@/lib/school/db";
+import { readAll } from "@/lib/db/read-all";
 import { dailyHtml, dailySubject } from "./daily-email";
 import { readDailyEmailTimes } from "./daily-email-settings";
 import {
@@ -30,14 +31,19 @@ const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
 const USER_COLUMNS = "id, clerk_id, email, first_name, last_name, time_zone";
 
 export async function loadLinks(): Promise<DailyEmailLink[]> {
-  const { data, error } = await untypedAdmin()
-    .from("parent_student_links")
-    .select(
-      `parent:users!parent_student_links_parent_user_id_fkey (${USER_COLUMNS}), student:users!parent_student_links_student_user_id_fkey (${USER_COLUMNS})`
-    )
-    .limit(5000);
-  if (error) throw error;
-  return ((data ?? []) as { parent: One<User>; student: One<User> }[]).flatMap((row) => {
+  // every link, a page at a time: one read stops at 1,000 rows, so past 1,000 families some would
+  // never get the email (data audit, 2026-12-04). A failed page throws, as the single read did.
+  const data = await readAll<{ parent: One<User>; student: One<User> }>((from, to) =>
+    untypedAdmin()
+      .from("parent_student_links")
+      .select(
+        `parent:users!parent_student_links_parent_user_id_fkey (${USER_COLUMNS}), student:users!parent_student_links_student_user_id_fkey (${USER_COLUMNS})`
+      )
+      .order("parent_user_id")
+      .order("student_user_id")
+      .range(from, to)
+  );
+  return data.flatMap((row) => {
     const parent = pick(row.parent);
     const student = pick(row.student);
     if (!parent || !student) return [];

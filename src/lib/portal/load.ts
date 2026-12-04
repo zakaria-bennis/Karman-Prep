@@ -38,6 +38,7 @@ import { generatedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
+import { readAll } from "@/lib/db/read-all";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
 import { reachableCounts } from "@/lib/bank/skills72";
 import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
@@ -48,6 +49,9 @@ const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) 
 
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
   NAMES.filter((name) => bridgedLevel(name, levels) === 3).length;
+
+/** The runs whose saved result holds a predicted score. */
+const SCORED_KINDS = ["full-test", "diagnostic"];
 
 type RunRow = {
   kind: string;
@@ -69,6 +73,26 @@ async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promi
   }
 }
 
+/** Every row of a paged read (readAll), or none when it fails, as `rows` reads one page. */
+function everyRow<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>
+): Promise<T[]> {
+  return readAll<T>(
+    page as (
+      from: number,
+      to: number
+    ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
+  ).catch(() => [] as T[]);
+}
+
+/** A read the page opens without: a failure is logged and counts as `none`. */
+function orNone<T>(read: Promise<T>, none: T, what: string): Promise<T> {
+  return read.catch((e: unknown) => {
+    console.error(`[portal] ${what} could not be read:`, e);
+    return none;
+  });
+}
+
 /** Keeps a read's failure for whoever awaits it, without counting as unhandled in the meantime (the
  *  page may never await it: a student sent to onboarding first). */
 function quiet<T>(read: Promise<T>): Promise<T> {
@@ -87,31 +111,65 @@ export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
   return {
     clerkId,
     nowMs,
-    answers: quiet(loadSkillAnswers(clerkId)),
-    runAnswers: quiet(loadRunAnswers(clerkId)),
+    // these throw rather than hand back part of the answers; the portal still opens without them,
+    // with levels at Not started, as it did before (data audit review, 2026-12-04)
+    answers: orNone(loadSkillAnswers(clerkId), [], "practice answers"),
+    runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers"),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     daily: quiet(dailyTenDays(clerkId)),
-    runs: rows<RunRow>(
+    // every row, a page at a time: one read stops at 1,000 rows however many are asked for, and
+    // these were cut off unordered, so a busy student's latest exam could drop out of the
+    // predicted score (data audit, 2026-12-04). Only full tests and diagnostics carry a score
+    // worth reading, so the large `result` is read for those alone (data audit review).
+    runs: Promise.all([
+      everyRow<RunRow>((from, to) =>
+        db
+          .from("quiz_runs")
+          .select("kind, completed_at")
+          .eq("student_id", clerkId)
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+      everyRow<RunRow>((from, to) =>
+        db
+          .from("quiz_runs")
+          .select("kind, completed_at, result")
+          .eq("student_id", clerkId)
+          .in("kind", SCORED_KINDS)
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+    ]).then(([all, scored]) => [
+      ...all.filter((r) => !SCORED_KINDS.includes(r.kind)).map((r) => ({ ...r, result: null })),
+      ...scored,
+    ]),
+    challenges: everyRow<{ day: string }>((from, to) =>
       db
-        .from("quiz_runs")
-        .select("kind, completed_at, result")
+        .from("daily_challenge_answers")
+        .select("day")
         .eq("student_id", clerkId)
-        .not("completed_at", "is", null)
-        .limit(2000)
+        .order("day", { ascending: true })
+        .order("subject", { ascending: true })
+        .range(from, to)
     ),
-    challenges: rows<{ day: string }>(
-      db.from("daily_challenge_answers").select("day").eq("student_id", clerkId).limit(2000)
-    ),
-    sessions: rows<{ completed_at: string | null }>(
+    sessions: everyRow<{ completed_at: string | null }>((from, to) =>
       db
         .from("catalog_practice_sessions")
         .select("completed_at")
         .eq("student_id", clerkId)
         .not("completed_at", "is", null)
-        .limit(2000)
+        .order("id", { ascending: true })
+        .range(from, to)
     ),
-    trials: rows<{ started_at: string }>(
-      db.from("time_trial_runs").select("started_at").eq("student_id", clerkId).limit(2000)
+    trials: everyRow<{ started_at: string }>((from, to) =>
+      db
+        .from("time_trial_runs")
+        .select("started_at")
+        .eq("student_id", clerkId)
+        .order("id", { ascending: true })
+        .range(from, to)
     ),
     // The full-length exams (src/lib/exams): each finished one is a scored exam for the prediction.
     examSittings: rows<{ completed_at: string; form: number; result: ExamResult | null }>(

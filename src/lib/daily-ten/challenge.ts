@@ -5,6 +5,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { crowdOf, type Crowd, type CrowdRow } from "@/lib/daily-challenge/crowd";
 
 export type ChallengeStats = { answered: number; right: number };
@@ -44,22 +45,30 @@ export async function recordChallengeAnswer(input: {
   return !error && !!data?.length;
 }
 
-/** How every student did on today's question. Never throws: the review shows without it. */
+/** How every student did on today's question. Never throws: the review shows without it. Counted in
+ *  the database: a read of the rows stops at 1,000, so past 1,000 students a day the share was
+ *  taken from a slice (data audit, 2026-12-04). */
 export async function challengeStats(
   day: string,
   subject: "math" | "reading",
   questionId: string
 ): Promise<ChallengeStats | null> {
-  const { data, error } = await db()
-    .from("daily_challenge_answers")
-    .select("is_correct")
-    .eq("day", day)
-    .eq("subject", subject)
-    .eq("question_id", questionId)
-    .limit(10000);
-  if (error) return null;
-  const rows = (data ?? []) as { is_correct: boolean }[];
-  return { answered: rows.length, right: rows.filter((r) => r.is_correct).length };
+  const count = (onlyRight: boolean) => {
+    let q = db()
+      .from("daily_challenge_answers")
+      .select("day", { count: "exact", head: true })
+      .eq("day", day)
+      .eq("subject", subject)
+      .eq("question_id", questionId);
+    if (onlyRight) q = q.eq("is_correct", true);
+    return q.then(
+      (r) => (r.error ? null : (r.count ?? 0)),
+      () => null
+    );
+  };
+  const [answered, right] = await Promise.all([count(false), count(true)]);
+  if (answered === null || right === null) return null;
+  return { answered, right };
 }
 
 /** "6 of 10 students got it right" style line; null until anyone has answered. */
@@ -91,15 +100,18 @@ export async function challengeCrowd(
   subject: "math" | "reading",
   questionId: string
 ): Promise<Crowd | null> {
-  const { data, error } = await db()
-    .from("daily_challenge_answers")
-    .select("student_answer, is_correct, active_ms")
-    .eq("day", day)
-    .eq("subject", subject)
-    .eq("question_id", questionId)
-    .limit(10000);
-  if (error) return null;
-  return crowdOf((data ?? []) as CrowdRow[]);
+  // every answer, a page at a time (one read stops at 1,000 rows; data audit, 2026-12-04)
+  const rows = await readAll<CrowdRow>((from, to) =>
+    db()
+      .from("daily_challenge_answers")
+      .select("student_answer, is_correct, active_ms")
+      .eq("day", day)
+      .eq("subject", subject)
+      .eq("question_id", questionId)
+      .order("student_id")
+      .range(from, to)
+  ).catch(() => null);
+  return rows ? crowdOf(rows) : null;
 }
 
 /** This student's answers today, Reading and Writing first. Empty on a failed read. */
