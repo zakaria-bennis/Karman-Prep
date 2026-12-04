@@ -2,12 +2,17 @@
 // A start page's player (split out of PlayLayer.tsx for speed, 2026-11-23). The quiz screen, the
 // calculator and the endings are large; the portal now opens without them and fetches them in the
 // background (preloadPlay, called once the portal is on screen), so Start does not wait for them.
+// Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
+// their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
 import { useCallback, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope } from "@/lib/play/types";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
+import { openActivity, type Opening } from "./openActivity";
+import { useClerkWho, waitsForClerk } from "./useDailyMix";
 
 const load = () => import("./PlayLayer");
 const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
@@ -41,16 +46,29 @@ export function usePlay(
     request: PlayRequest;
     from: DOMRect | null;
     intro?: (start: (from?: Element | null) => void) => ReactNode;
+    starting?: Opening;
   } | null>(null);
+  // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
+  // that is (or the wait is over); otherwise the layer opens it when it does
+  const clerk = useClerkWho();
   const play = useCallback(
     (
       request: PlayRequest,
       from?: Element | null,
       intro?: (start: (from?: Element | null) => void) => ReactNode
     ) => {
-      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro });
+      // with a start page shown first (intro), nothing starts until its own Start is pressed
+      let starting: Opening | undefined;
+      if (!intro && (clerk.ready || !waitsForClerk(request.kind))) {
+        speedStart("quiz_start");
+        speedStart("quiz_fetch");
+        starting = openActivity(request, clerk.who);
+        // the layer reports a failure; an unhandled rejection here would only be noise
+        starting.catch(() => undefined);
+      }
+      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro, starting });
     },
-    []
+    [clerk.ready, clerk.who]
   );
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
   const layer = now
@@ -60,6 +78,7 @@ export function usePlay(
           request={now.request}
           from={now.from}
           intro={now.intro}
+          starting={now.starting}
           actions={actions}
           onClose={(finished) => {
             setNow(null);

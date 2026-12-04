@@ -50,6 +50,7 @@ import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial, trialStanding } from "@/lib/play/server/trials";
 import type { Level72, PlayScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
+import { timedStart, timedStep } from "@/lib/perf/start-timing";
 
 export type PlayActionResult<T> =
   | { ok: true; value: T }
@@ -65,7 +66,7 @@ async function studentId(): Promise<string> {
 /** `studentId`, for a start: the pace check (pace-guard.ts) is read beside the role, not after it
  *  (speed pass, 2026-12-03). A caller who is not a student is refused as such either way. */
 async function startingStudentId(): Promise<string> {
-  const { userId } = await safeAuth();
+  const { userId } = await timedStep("auth", () => safeAuth());
   if (!userId) throw new Error("Student access required");
   const [role, pace] = await Promise.allSettled([fetchUserRole(userId), assertStartPace(userId)]);
   if (role.status === "rejected") throw role.reason;
@@ -121,33 +122,39 @@ function seedOf(clerkId: string): string {
 export type Started = { view: RunView; seed: string };
 
 export async function actionStartSkillSet(input: { skillId: string }) {
-  return wrap(async (): Promise<Started> => {
-    const id = await startingStudentId();
-    const parsed = z.object({ skillId }).strict().parse(input);
-    return { view: await startSkillSet(id, parsed.skillId, serveNext), seed: seedOf(id) };
-  });
+  return wrap(() =>
+    timedStart("set", async (): Promise<Started> => {
+      const id = await startingStudentId();
+      const parsed = z.object({ skillId }).strict().parse(input);
+      return { view: await startSkillSet(id, parsed.skillId, serveNext), seed: seedOf(id) };
+    })
+  );
 }
 
 export async function actionStartEndless(input: { scope: PlayScope }) {
-  return wrap(async (): Promise<Started> => {
-    const id = await startingStudentId();
-    const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-    return { view: await startEndless(id, scope, serveNext), seed: seedOf(id) };
-  });
+  return wrap(() =>
+    timedStart(`endless:${input?.scope?.kind ?? "?"}`, async (): Promise<Started> => {
+      const id = await startingStudentId();
+      const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
+      return { view: await startEndless(id, scope, serveNext), seed: seedOf(id) };
+    })
+  );
 }
 
 export async function actionStartReview(input: { skillId?: string; questionIds?: string[] }) {
-  return wrap(async (): Promise<Started> => {
-    const id = await studentId();
-    const parsed = z
-      .object({
-        skillId: skillId.optional(),
-        questionIds: z.array(z.string().uuid()).max(50).optional(),
-      })
-      .strict()
-      .parse(input);
-    return { view: await startReview(id, parsed), seed: seedOf(id) };
-  });
+  return wrap(() =>
+    timedStart("review", async (): Promise<Started> => {
+      const id = await studentId();
+      const parsed = z
+        .object({
+          skillId: skillId.optional(),
+          questionIds: z.array(z.string().uuid()).max(50).optional(),
+        })
+        .strict()
+        .parse(input);
+      return { view: await startReview(id, parsed), seed: seedOf(id) };
+    })
+  );
 }
 
 /** The best endless run on a scope, and when it was set. */
@@ -168,11 +175,13 @@ export async function actionTrialStanding(input: { scope: PlayScope }) {
 }
 
 export async function actionStartTrial(input: { scope: PlayScope }) {
-  return wrap(async (): Promise<Started> => {
-    const id = await startingStudentId();
-    const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-    return { view: await startTrial(id, scope), seed: seedOf(id) };
-  });
+  return wrap(() =>
+    timedStart(`trial:${input?.scope?.kind ?? "?"}`, async (): Promise<Started> => {
+      const id = await startingStudentId();
+      const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
+      return { view: await startTrial(id, scope), seed: seedOf(id) };
+    })
+  );
 }
 
 export async function actionUseSecondChance(input: { runId: string; questionId: string }) {
@@ -211,48 +220,50 @@ export type DailyPick = {
 
 /** Today's Daily 10 (opened, the same ten all day) and the skills its ten come from. */
 export async function actionDailyMix(input: { timeZone?: string }) {
-  return wrap(async () => {
-    const id = await studentId();
-    const zone = z
-      .object({ timeZone: z.string().max(64).optional() })
-      .strict()
-      .parse(input);
-    // the student's levels are read beside the run, and the run is not read a second time
-    // (speed pass, 2026-12-03)
-    const levelsRead = loadLevels72(id);
-    levelsRead.catch(() => undefined);
-    const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "");
-    const ids = run.form.sections[0]?.questionIds ?? [];
-    const catalog = new Map(
-      (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
-    );
-    const [filed, { levels }] = await Promise.all([
-      // a variant shows under its real question's skill, which the run kept (variant-source.ts)
-      skills72Of(
-        ids.map((q) => ({
-          questionId: q,
-          catalogSkillId: catalog.get(q) ?? "",
-          sourceId: sourceInRun(run.form, q),
-        }))
-      ),
-      levelsRead,
-    ]);
-    const play = run.form.play;
-    const picks: DailyPick[] = ids.flatMap((q) => {
-      const s = skill72(play?.skills?.[q]?.s ?? "") ?? filed.get(q);
-      if (!s) return [];
-      return [
-        {
-          skill: s.name,
-          skillId: s.id,
-          level: levels.get(s.id) ?? 0,
-          section: s.section === "Math" ? "math" : "rw",
-          ...(play?.reviews?.includes(q) ? { review: true } : {}),
-        },
-      ];
-    });
-    return { view, picks, seed: seedOf(id) };
-  });
+  return wrap(() =>
+    timedStart("daily10", async () => {
+      const id = await studentId();
+      const zone = z
+        .object({ timeZone: z.string().max(64).optional() })
+        .strict()
+        .parse(input);
+      // the student's levels are read beside the run, and the run is not read a second time
+      // (speed pass, 2026-12-03)
+      const levelsRead = loadLevels72(id);
+      levelsRead.catch(() => undefined);
+      const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "");
+      const ids = run.form.sections[0]?.questionIds ?? [];
+      const catalog = new Map(
+        (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
+      );
+      const [filed, { levels }] = await Promise.all([
+        // a variant shows under its real question's skill, which the run kept (variant-source.ts)
+        skills72Of(
+          ids.map((q) => ({
+            questionId: q,
+            catalogSkillId: catalog.get(q) ?? "",
+            sourceId: sourceInRun(run.form, q),
+          }))
+        ),
+        levelsRead,
+      ]);
+      const play = run.form.play;
+      const picks: DailyPick[] = ids.flatMap((q) => {
+        const s = skill72(play?.skills?.[q]?.s ?? "") ?? filed.get(q);
+        if (!s) return [];
+        return [
+          {
+            skill: s.name,
+            skillId: s.id,
+            level: levels.get(s.id) ?? 0,
+            section: s.section === "Math" ? "math" : "rw",
+            ...(play?.reviews?.includes(q) ? { review: true } : {}),
+          },
+        ];
+      });
+      return { view, picks, seed: seedOf(id) };
+    })
+  );
 }
 
 export type ChallengeToday = {
@@ -269,47 +280,49 @@ export type ChallengeToday = {
 
 /** Today's two challenge questions (one Reading and Writing, one Math), on every plan. */
 export async function actionChallengeToday() {
-  return wrap(async (): Promise<ChallengeToday> => {
-    const id = await studentId();
-    const now = new Date();
-    const day = utcDayKey(now);
-    const [reading, math, open, rows, saved] = await Promise.all([
-      loadDailySlot("reading", now),
-      loadDailySlot("math", now),
-      challengeSubjectsLeft(id, day),
-      challengeAnswerRows(id),
-      savedDays(id),
-    ]);
-    // one read gives the days for the multiplier and today's answers for the ending
-    const days = challengeDaysOf(rows);
-    const mine = rows.filter((r) => r.day === day);
-    const questions: ChallengeToday["questions"] = [];
-    for (const slot of [reading, math])
-      if (slot.state === "ready")
-        questions.push({ subject: slot.value.subject, question: slot.value.question });
-    // answers given on an earlier visit today, graded again (nothing is written), so the ending
-    // and its Review cover both questions however the day was split
-    const answered: ChallengeToday["answered"] = {};
-    for (const m of mine)
-      if (questions.some((q) => q.question.id === m.question_id))
-        answered[m.subject] = await reviewDailyAnswer(
-          m.subject,
-          day,
-          m.question_id,
-          m.student_answer
-        )
-          .then((r) => r.review)
-          .catch(() => undefined);
-    return {
-      day,
-      questions,
-      answered,
-      open,
-      multiplier: multiplierOn(days, day, saved),
-      streak: streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), day).current,
-      seed: seedOf(id),
-    };
-  });
+  return wrap(() =>
+    timedStart("challenge", async (): Promise<ChallengeToday> => {
+      const id = await studentId();
+      const now = new Date();
+      const day = utcDayKey(now);
+      const [reading, math, open, rows, saved] = await Promise.all([
+        loadDailySlot("reading", now),
+        loadDailySlot("math", now),
+        challengeSubjectsLeft(id, day),
+        challengeAnswerRows(id),
+        savedDays(id),
+      ]);
+      // one read gives the days for the multiplier and today's answers for the ending
+      const days = challengeDaysOf(rows);
+      const mine = rows.filter((r) => r.day === day);
+      const questions: ChallengeToday["questions"] = [];
+      for (const slot of [reading, math])
+        if (slot.state === "ready")
+          questions.push({ subject: slot.value.subject, question: slot.value.question });
+      // answers given on an earlier visit today, graded again (nothing is written), so the ending
+      // and its Review cover both questions however the day was split
+      const answered: ChallengeToday["answered"] = {};
+      for (const m of mine)
+        if (questions.some((q) => q.question.id === m.question_id))
+          answered[m.subject] = await reviewDailyAnswer(
+            m.subject,
+            day,
+            m.question_id,
+            m.student_answer
+          )
+            .then((r) => r.review)
+            .catch(() => undefined);
+      return {
+        day,
+        questions,
+        answered,
+        open,
+        multiplier: multiplierOn(days, day, saved),
+        streak: streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), day).current,
+        seed: seedOf(id),
+      };
+    })
+  );
 }
 
 const challengeAnswer = z

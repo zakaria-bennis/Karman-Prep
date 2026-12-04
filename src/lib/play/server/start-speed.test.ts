@@ -277,11 +277,15 @@ describe("Start to first question, and an answer to the next", { timeout: 120_00
       await import("@/app/learn/catalog-quiz-actions");
     const skillId = "ma-skill-linear-functions";
     // the practice page's preview of the skill's questions, read when the page opens
-    const { actionCatalogPracticePool } = await import("@/app/learn/catalog-actions");
+    const { actionCatalogPracticePreview } = await import("@/app/learn/catalog-actions");
     const preview = await measure("practice page preview", () =>
-      actionCatalogPracticePool({ skillId })
+      actionCatalogPracticePreview({ skillId })
     );
-    expect(preview.value.length).toBeGreaterThan(0);
+    // the page carries the first few questions and the count, not the whole pool (it carried
+    // every question, 672 KB of HTML on a live skill, before 2026-12-04)
+    expect(preview.value.total).toBeGreaterThan(3);
+    expect(preview.value.questions).toHaveLength(3);
+    expect(JSON.stringify(preview.value).length).toBeLessThan(30_000);
     const started = await measure("skill practice start", () =>
       actionStartCatalogPractice({ skillId })
     );

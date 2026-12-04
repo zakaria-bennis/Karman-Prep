@@ -221,3 +221,20 @@ describe("admissionEvidence keeps what the check reads", () => {
     expect(slim).toBeLessThan(whole);
   });
 });
+
+describe("the start's timing line", () => {
+  it("times the one read as pool_rows, with the rows it brought", async () => {
+    const { timedStart } = await import("@/lib/perf/start-timing");
+    rpc.catalog_pool_rows = memoryPoolRows(() => db.tables);
+    forgetPoolRowsState();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const input = { skillId: MATH.id, minimumDifficulty: 1, maximumDifficulty: 7 };
+    const pool = await timedStart("practice", () => fetchCatalogQuestionPool(input));
+    const line = log.mock.calls.map((call) => String(call[0])).find((l) => l.startsWith("[start"));
+    log.mockRestore();
+    expect(pool.length).toBeGreaterThan(0);
+    expect(line).toMatch(
+      /^\[start-timing\] mode=practice total=\d+ms rows=\d+ steps=.*pool_rows \d+\/\d+/
+    );
+  });
+});
