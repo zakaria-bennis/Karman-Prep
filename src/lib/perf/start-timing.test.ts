@@ -86,7 +86,7 @@ describe("one log line per quiz start", () => {
         await tick();
       }),
     ]);
-    const byMode = Object.fromEntries(lines(log).map((l) => [l.split(" ")[1], l]));
+    const byMode = Object.fromEntries(lines(log).map((l: string) => [l.split(" ")[1], l]));
     expect(byMode["mode=a"]).toMatch(/steps=one \d+$/);
     expect(byMode["mode=b"]).toMatch(/steps=two \d+$/);
   });

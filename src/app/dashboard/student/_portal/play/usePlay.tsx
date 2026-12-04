@@ -2,12 +2,16 @@
 // A start page's player (split out of PlayLayer.tsx for speed, 2026-11-23). The quiz screen, the
 // calculator and the endings are large; the portal now opens without them and fetches them in the
 // background (preloadPlay, called once the portal is on screen), so Start does not wait for them.
+// Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
+// their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
 import { useCallback, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope } from "@/lib/play/types";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
+import { openActivity, type Opening } from "./openActivity";
 
 const load = () => import("./PlayLayer");
 const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
@@ -41,6 +45,7 @@ export function usePlay(
     request: PlayRequest;
     from: DOMRect | null;
     intro?: (start: (from?: Element | null) => void) => ReactNode;
+    starting?: Opening;
   } | null>(null);
   const play = useCallback(
     (
@@ -48,7 +53,16 @@ export function usePlay(
       from?: Element | null,
       intro?: (start: (from?: Element | null) => void) => ReactNode
     ) => {
-      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro });
+      // with a start page shown first (intro), nothing starts until its own Start is pressed
+      let starting: Opening | undefined;
+      if (!intro) {
+        speedStart("quiz_start");
+        speedStart("quiz_fetch");
+        starting = openActivity(request);
+        // the layer reports a failure; an unhandled rejection here would only be noise
+        starting.catch(() => undefined);
+      }
+      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro, starting });
     },
     []
   );
@@ -60,6 +74,7 @@ export function usePlay(
           request={now.request}
           from={now.from}
           intro={now.intro}
+          starting={now.starting}
           actions={actions}
           onClose={(finished) => {
             setNow(null);
