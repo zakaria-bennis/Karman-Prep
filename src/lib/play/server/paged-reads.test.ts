@@ -54,6 +54,8 @@ vi.mock("@/lib/supabase/server", () => ({
 import { missedQuestions } from "./missed";
 import { answeredInRuns } from "@/lib/assembler/run-store";
 import { loadRunAnswers } from "@/lib/student/skill-levels-server";
+import { loadLevels72 } from "./levels72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const qid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const at = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 60_000).toISOString();
@@ -100,5 +102,52 @@ describe("student answer reads past 1,000 rows", () => {
     // every one of the 1,800 answers is seen (each chunk of runs pages through all of them here)
     expect(heard.size).toBe(1800);
     expect(heard.get(qid(1799))).toBe(at(1799));
+  });
+});
+
+describe("a run's level before it finishes (data audit, 2026-12-04)", () => {
+  it("leaves the finishing run's own answers out of the bridge", async () => {
+    // a student whose only answers are in the run that is finishing now: four right answers in one
+    // catalog skill. Read as they stand, the bridge already gives some 72-skill a level for them, and
+    // the run's move would then be counted on top (a first Daily 10 went Not started to Understanding)
+    m.tables.quiz_run_responses = Array.from({ length: 4 }, (_, i) => ({
+      run_id: "run-now",
+      question_id: qid(i),
+      skill_id: "rw-skill-central-ideas-and-details",
+      is_correct: true,
+      used_hint: false,
+      answered_at: at(i),
+      response_time_seconds: 30,
+    }));
+    const after = await loadLevels72("student");
+    const moved = [...after.levels].filter(([, level]) => level > 0);
+    expect(moved.length).toBeGreaterThan(0);
+    const before = await loadLevels72("student", "run-now");
+    expect([...before.levels].filter(([, level]) => level > 0)).toEqual([]);
+  });
+
+  const fourRight = (run: string, from: number) =>
+    Array.from({ length: 4 }, (_, i) => ({
+      run_id: run,
+      question_id: qid(from + i),
+      skill_id: "rw-skill-central-ideas-and-details",
+      is_correct: true,
+      used_hint: false,
+      answered_at: at(from + i),
+      response_time_seconds: 30,
+    }));
+
+  it("leaves out only that run: another run's answers still count", async () => {
+    m.tables.quiz_run_responses = [...fourRight("run-before", 0), ...fourRight("run-now", 10)];
+    const before = await loadLevels72("student", "run-now");
+    expect([...before.levels].filter(([, level]) => level > 0).length).toBeGreaterThan(0);
+  });
+
+  it("a saved level stands beside a left-out run", async () => {
+    const saved = SKILLS72[0].id;
+    m.tables.student_skill72_levels = [{ skill_id: saved, level: 2, sets: 1 }];
+    m.tables.quiz_run_responses = fourRight("run-now", 0);
+    const before = await loadLevels72("student", "run-now");
+    expect(before.levels.get(saved)).toBe(2);
   });
 });

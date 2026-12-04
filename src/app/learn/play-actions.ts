@@ -11,6 +11,7 @@ import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
 import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
+import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
 import { spendStreakSaver } from "@/lib/play/server/saver";
@@ -187,9 +188,11 @@ export async function actionDailyMix(input: { timeZone?: string }) {
         .parse(input);
       // the student's levels are read beside the run, and the run is not read a second time
       // (speed pass, 2026-12-03)
-      const levelsRead = loadLevels72(id);
+      // every answer is read once for both (it was read twice; data audit review, 2026-12-04)
+      const reads = startAnswerReads(id);
+      const levelsRead = loadLevels72(id, undefined, reads);
       levelsRead.catch(() => undefined);
-      const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "");
+      const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "", reads);
       const ids = run.form.sections[0]?.questionIds ?? [];
       const catalog = new Map(
         (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
