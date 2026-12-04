@@ -38,11 +38,18 @@ export default async function PracticeSetPage({ params, searchParams }: Params) 
   if (!found) notFound();
   const { skill } = found;
   const { clerkId, user } = await loadFlowUser();
-  // a whole skill's level is its weakest practiced sub-skill's; a sub-skill has its own
-  const level =
+  // a whole skill's level is its weakest practiced sub-skill's; a sub-skill has its own. The answer
+  // reads throw rather than hand back part; the set still opens, from level 0 (data audit review)
+  const level = await (
     found.id === skill.id
-      ? ((await loadCatalogLevels(clerkId)).find((v) => v.skillId === skill.id)?.level ?? 0)
-      : ((await loadSkillLevels(clerkId)).get(found.id) ?? 0);
+      ? loadCatalogLevels(clerkId).then(
+          (all) => all.find((v) => v.skillId === skill.id)?.level ?? 0
+        )
+      : loadSkillLevels(clerkId).then((all) => all.get(found.id) ?? 0)
+  ).catch((e: unknown) => {
+    console.error("[practice set] levels could not be read:", e);
+    return 0;
+  });
   // The skill's written lesson (no videos exist yet): the first legacy lesson it covers.
   const lesson = getCoveredLegacyNodes(skill.id)[0];
   return (

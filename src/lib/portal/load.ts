@@ -85,6 +85,14 @@ function everyRow<T>(
   ).catch(() => [] as T[]);
 }
 
+/** A read the page opens without: a failure is logged and counts as `none`. */
+function orNone<T>(read: Promise<T>, none: T, what: string): Promise<T> {
+  return read.catch((e: unknown) => {
+    console.error(`[portal] ${what} could not be read:`, e);
+    return none;
+  });
+}
+
 /** Keeps a read's failure for whoever awaits it, without counting as unhandled in the meantime (the
  *  page may never await it: a student sent to onboarding first). */
 function quiet<T>(read: Promise<T>): Promise<T> {
@@ -103,8 +111,10 @@ export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
   return {
     clerkId,
     nowMs,
-    answers: quiet(loadSkillAnswers(clerkId)),
-    runAnswers: quiet(loadRunAnswers(clerkId)),
+    // these throw rather than hand back part of the answers; the portal still opens without them,
+    // with levels at Not started, as it did before (data audit review, 2026-12-04)
+    answers: orNone(loadSkillAnswers(clerkId), [], "practice answers"),
+    runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers"),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     daily: quiet(dailyTenDays(clerkId)),
     // every row, a page at a time: one read stops at 1,000 rows however many are asked for, and

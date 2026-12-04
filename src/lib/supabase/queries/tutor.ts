@@ -2,7 +2,6 @@
 // Supabase queries — Tutor portal
 // ============================================================
 
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { CohortStatus, CohortTier } from "@/lib/supabase/queries/cohorts";
 
@@ -40,114 +39,6 @@ export async function fetchStudentById(clerkId: string): Promise<StudentRosterRo
     .eq("clerk_id", clerkId)
     .maybeSingle();
   return (data as StudentRosterRow | null) ?? null;
-}
-
-// ── Aggregate / dashboard queries ────────────────────────────
-
-export interface StudentDashboardRow {
-  clerk_id: string;
-  email: string;
-  first_name: string | null;
-  last_name: string | null;
-  flagged_open: number;
-  /** When they last finished a quiz, activity or exam; null if never. */
-  last_active: string | null;
-  /** Most-recent active subscription tier; null if none. */
-  plan_tier: "group" | "small_group" | "private" | "elite" | "annual" | null;
-  /** Cohort_ids the student is currently an active member of. */
-  cohort_ids: string[];
-}
-
-export async function fetchStudentDashboardRows(
-  onlyClerkIds?: string[] | null
-): Promise<StudentDashboardRow[]> {
-  const supabase = createAdminClient();
-
-  const [students, flagsOpen, subs, members] = await Promise.all([
-    fetchStudentRoster(),
-    supabase.from("flagged_questions").select("student_id").eq("resolved", false),
-    supabase
-      .from("subscriptions")
-      .select("user_id, tier, status, created_at")
-      .in("status", ["active", "trialing"])
-      .order("created_at", { ascending: false }),
-    supabase.from("cohort_members").select("user_id, cohort_id").is("left_at", null),
-  ]);
-
-  // Optional scoping: when called with a list of clerk_ids, drop everyone else.
-  // Pass `null`/omit to keep the legacy "show all students" behavior (admin use).
-  const filteredStudents = onlyClerkIds
-    ? students.filter((s) => onlyClerkIds.includes(s.clerk_id))
-    : students;
-
-  // Most-recent tier per Clerk userid (subscriptions.user_id is TEXT).
-  const tierByClerkId = new Map<string, StudentDashboardRow["plan_tier"]>();
-  for (const r of (subs.data ?? []) as Array<{ user_id: string; tier: string }>) {
-    if (!tierByClerkId.has(r.user_id)) {
-      tierByClerkId.set(r.user_id, r.tier as StudentDashboardRow["plan_tier"]);
-    }
-  }
-  // Map student UUID → Clerk id (we have the roster) so we can correlate
-  // cohort_members (user_id UUID) back to clerk_id-keyed rows.
-  const clerkIdByUuid = new Map<string, string>();
-  for (const s of students) clerkIdByUuid.set(s.id, s.clerk_id);
-  const cohortIdsByClerkId = new Map<string, string[]>();
-  for (const r of (members.data ?? []) as Array<{ user_id: string; cohort_id: string }>) {
-    const ck = clerkIdByUuid.get(r.user_id);
-    if (!ck) continue;
-    if (!cohortIdsByClerkId.has(ck)) cohortIdsByClerkId.set(ck, []);
-    cohortIdsByClerkId.get(ck)!.push(r.cohort_id);
-  }
-
-  const flagMap = new Map<string, number>();
-  for (const f of flagsOpen.data ?? []) {
-    const r = f as { student_id: string };
-    flagMap.set(r.student_id, (flagMap.get(r.student_id) ?? 0) + 1);
-  }
-
-  const lastActive = await lastActiveByClerkId(filteredStudents.map((s) => s.clerk_id));
-
-  return filteredStudents.map((s) => ({
-    clerk_id: s.clerk_id,
-    email: s.email,
-    first_name: s.first_name ?? null,
-    last_name: s.last_name ?? null,
-    flagged_open: flagMap.get(s.clerk_id) ?? 0,
-    last_active: lastActive.get(s.clerk_id) ?? null,
-    plan_tier: tierByClerkId.get(s.clerk_id) ?? null,
-    cohort_ids: cohortIdsByClerkId.get(s.clerk_id) ?? [],
-  }));
-}
-
-/** The latest finished quiz run (every portal activity) or full-length exam, per student. */
-async function lastActiveByClerkId(clerkIds: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (!clerkIds.length) return out;
-  const supabase = createAdminClient() as unknown as SupabaseClient;
-  // the newest finished run and sitting of each student, one short read apiece, side by side: a
-  // single read of the roster stops at 1,000 rows, so one busy student's runs could crowd the rest
-  // out (data audit, 2026-12-04). A read that fails leaves that student's time unknown (blank).
-  const newest = (table: string, id: string) =>
-    Promise.resolve(
-      supabase
-        .from(table)
-        .select("completed_at")
-        .eq("student_id", id)
-        .not("completed_at", "is", null)
-        .order("completed_at", { ascending: false })
-        .limit(1)
-    ).then(
-      ({ data }) => (data?.[0] as { completed_at: string } | undefined)?.completed_at ?? "",
-      () => ""
-    );
-  await Promise.all(
-    clerkIds.map(async (id) => {
-      const [run, exam] = await Promise.all([newest("quiz_runs", id), newest("exam_sittings", id)]);
-      const last = run > exam ? run : exam;
-      if (last) out.set(id, last);
-    })
-  );
-  return out;
 }
 
 // ─────────────────────────────────────────────────────────────

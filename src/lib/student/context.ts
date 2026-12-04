@@ -53,14 +53,15 @@ export interface StudentContext {
 /** Untyped: the generated types predate the catalog practice tables. */
 type Db = SupabaseClient;
 
-/** Days with practice: daily questions answered, and practice sessions and quiz runs started or
- *  finished. Every row, a page at a time (one read stops at 1,000 rows). This once read every point
+/** Days with practice: daily questions answered, practice sessions and quiz runs started or
+ *  finished, and every answer in a session or run still open (one resumed on a later day counts
+ *  that day). Every row, a page at a time (one read stops at 1,000 rows). This once read every point
  *  award, one a right answer, which a busy student passes 1,000 of within months, so it cost a read
  *  per 1,000 on every page (data audit review, 2026-12-04). Point awards come only from the daily
- *  question (its days are read here, at most two rows a day), skill practice (its sessions are read
- *  here), quizzes outside the portal (their runs are read here) and the retired lesson quizzes. A
- *  read that fails counts as no rows, as before: the streak is a nudge, not a record. */
-async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
+ *  question, skill practice and quizzes outside the portal, all read here, and the retired lesson
+ *  quizzes, which only the admin question preview still opens. A read that fails counts as no rows,
+ *  as before: the streak is a nudge, not a record. */
+export async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
   const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
   const all = <T>(
     page: (
@@ -68,6 +69,7 @@ async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
       to: number
     ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
   ) => readAll<T>(page).catch(() => [] as T[]);
+  type Span = { id: string; started_at: string; completed_at: string | null };
   const [answers, sessions, runs] = await Promise.all([
     all<{ answered_at: string }>((from, to) =>
       db
@@ -79,34 +81,56 @@ async function practiceDaysFor(db: Db, clerkId: string): Promise<string[]> {
         .order("subject")
         .range(from, to)
     ),
-    all<{ started_at: string; completed_at: string | null }>((from, to) =>
+    all<Span>((from, to) =>
       db
         .from("catalog_practice_sessions")
-        .select("started_at, completed_at")
+        .select("id, started_at, completed_at")
         .eq("student_id", clerkId)
         .gte("started_at", since)
         .order("id")
         .range(from, to)
     ),
-    // The quiz flows' runs (Daily 10, sets, quizzes, tests); absent before that merge.
-    all<{ completed_at: string }>((from, to) =>
+    // The quiz flows' runs (Daily 10, sets, quizzes, tests), started or finished in the window
+    all<Span>((from, to) =>
       db
         .from("quiz_runs")
-        .select("completed_at")
+        .select("id, started_at, completed_at")
         .eq("student_id", clerkId)
-        .not("completed_at", "is", null)
-        .gte("completed_at", since)
+        .or(`started_at.gte.${since},completed_at.gte.${since}`)
         .order("id")
         .range(from, to)
     ),
   ]);
+  // the answers of what is still open, a hundred ids a read: open ones are few
+  const answeredIn = (table: string, column: string, open: Span[]) => {
+    const ids = open.filter((r) => !r.completed_at).map((r) => r.id);
+    const parts: string[][] = [];
+    for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+    return Promise.all(
+      parts.map((part) =>
+        all<{ answered_at: string | null }>((from, to) =>
+          db
+            .from(table)
+            .select("answered_at")
+            .in(column, part)
+            .gte("answered_at", since)
+            .order("id")
+            .range(from, to)
+        )
+      )
+    ).then((lists) => lists.flat());
+  };
+  const open = await Promise.all([
+    answeredIn("catalog_practice_responses", "session_id", sessions),
+    answeredIn("quiz_run_responses", "run_id", runs),
+  ]);
   const days = new Set<string>();
   for (const r of answers) days.add(dayKey(r.answered_at));
-  for (const r of sessions) {
-    days.add(dayKey(r.started_at));
+  for (const r of [...sessions, ...runs]) {
+    if (r.started_at >= since) days.add(dayKey(r.started_at));
     if (r.completed_at) days.add(dayKey(r.completed_at));
   }
-  for (const r of runs) days.add(dayKey(r.completed_at));
+  for (const r of open.flat()) if (r.answered_at) days.add(dayKey(r.answered_at));
   return [...days].sort();
 }
 
