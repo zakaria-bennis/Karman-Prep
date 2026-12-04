@@ -1,4 +1,4 @@
-// public.catalog_pool_rows (migration 20261204010000_catalog_pool_rows.sql) over memory-supabase.ts's
+// public.catalog_pool_rows (migration 20261204020000_catalog_pool_rows_sample.sql) over memory-supabase.ts's
 // plain rows, step for step as the SQL does it, for tests that count a flow's requests and for the test
 // that the one read and the old reads admit the same questions (catalog-pool-rows.test.ts). The SQL
 // itself is checked against this on a real Postgres by catalog-pool-rows.pg.test.ts.
@@ -84,14 +84,16 @@ export function memoryPoolRows(tables: () => Tables) {
         (q.difficulty_level as number) <= max
       );
     };
+    // the first `scan` from `from`, the lowest ids only when the skill runs out above it; a key row
+    // a question has twice for the skill takes two places (the SQL reads key rows, not questions)
     const window = (ids: string[]) => {
-      const sorted = [...new Set(ids)].filter(cheap).sort(byId);
-      return [
-        ...sorted.filter((id) => id >= from).slice(0, scan),
-        ...sorted.filter((id) => id < from).slice(0, scan),
-      ];
+      const sorted = ids.filter(cheap).sort(byId);
+      return [...sorted.filter((id) => id >= from), ...sorted.filter((id) => id < from)].slice(
+        0,
+        scan
+      );
     };
-    const cand: { group: string | null; kind: string; id: string }[] = [];
+    const cand: { group: string | null; kind: string; id: string; pos: number | null }[] = [];
     for (const g of groups) {
       const ids =
         g.kind === "tag72"
@@ -99,17 +101,26 @@ export function memoryPoolRows(tables: () => Tables) {
           : g.kind === "catalog"
             ? (taggedWith.get(g.id) ?? [])
             : [];
-      for (const id of perGroup === null ? ids : window(ids))
-        cand.push({ group: g.id, kind: g.kind, id });
+      if (perGroup === null)
+        for (const id of ids) cand.push({ group: g.id, kind: g.kind, id, pos: null });
+      else window(ids).forEach((id, n) => cand.push({ group: g.id, kind: g.kind, id, pos: n + 1 }));
     }
-    for (const id of onlyIds ?? []) cand.push({ group: null, kind: "ids", id });
+    for (const id of onlyIds ?? []) cand.push({ group: null, kind: "ids", id, pos: null });
+    // one row a question and group: its first place in the window
     const seen = new Set<string>();
     const distinct = cand.filter((c) => {
       const key = `${c.group}|${c.kind}|${c.id}`;
       return seen.has(key) ? false : (seen.add(key), true);
     });
 
-    type Keyed = { group: string | null; id: string; skill: string; total: number; r: unknown };
+    type Keyed = {
+      group: string | null;
+      id: string;
+      pos: number | null;
+      skill: string;
+      total: number;
+      r: unknown;
+    };
     const keyed: Keyed[] = [];
     for (const c of distinct) {
       const rows = keysOf.get(c.id) ?? [];
@@ -122,6 +133,7 @@ export function memoryPoolRows(tables: () => Tables) {
           keyed.push({
             group: c.group,
             id: c.id,
+            pos: c.pos,
             skill: cs.id,
             total: rows.length,
             r: k.raw_model_response,
@@ -164,6 +176,11 @@ export function memoryPoolRows(tables: () => Tables) {
         level: questions.get(k.id)!.difficulty_level as number,
         seen: answered.has(k.id),
       }));
+    // by place in the window (nulls, outside a window, last as in SQL), then id
+    const byPlace = (
+      x: { pos: number | null; id: string },
+      y: { pos: number | null; id: string }
+    ) => (x.pos ?? Infinity) - (y.pos ?? Infinity) || byId(x.id, y.id);
     // rank within (group, level), never-answered first; then place within the group
     const rank = new Map<Keyed, number>();
     const byLevel = new Map<string, typeof admitted>();
@@ -173,13 +190,13 @@ export function memoryPoolRows(tables: () => Tables) {
     }
     for (const list of byLevel.values())
       list
-        .sort((x, y) => Number(x.seen) - Number(y.seen) || byId(x.id, y.id))
+        .sort((x, y) => Number(x.seen) - Number(y.seen) || byPlace(x, y))
         .forEach((a, i) => rank.set(a, i + 1));
     const byGroup = new Map<string, typeof admitted>();
     for (const a of admitted) byGroup.set(a.group, [...(byGroup.get(a.group) ?? []), a]);
     const picked: typeof admitted = [];
     for (const list of byGroup.values()) {
-      list.sort((x, y) => rank.get(x)! - rank.get(y)! || x.level - y.level || byId(x.id, y.id));
+      list.sort((x, y) => rank.get(x)! - rank.get(y)! || x.level - y.level || byPlace(x, y));
       picked.push(...(perGroup === null ? list : list.slice(0, perGroup)));
     }
     picked.sort((x, y) => byId(x.group, y.group) || byId(x.skill, y.skill) || byId(x.id, y.id));
