@@ -5,7 +5,7 @@
  */
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { effective, type LevelState } from "@/lib/levels/rules";
-import { loadStoredLevels, skillStateOf } from "@/lib/levels/server";
+import { skillStateOf } from "@/lib/levels/server";
 import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
@@ -38,8 +38,10 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
 export async function openDailyTenRun(
   clerkId: string,
   timeZone: string,
-  /** The student's answer reads, when the caller reads them too (startAnswerReads): read once. */
-  reads: AnswerReads = startAnswerReads(clerkId)
+  /** The student's answer reads, when the caller reads them too (startAnswerReads): read once.
+   *  Without them they start only once no ten is saved for today (data audit review, 2026-12-04:
+   *  every revisit read every answer for nothing). */
+  reads?: AnswerReads
 ): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
   const day = dayKeyIn(now, safeTimeZone(timeZone));
@@ -50,16 +52,29 @@ export async function openDailyTenRun(
   const accessRead = early(assertQuestionsLeft(clerkId));
   // the levels the old flows saved, and every answer: a portal student's practice reaches the
   // ranking only through their answers (answer-states.ts)
+  const readsFor: Promise<AnswerReads | null> = reads
+    ? Promise.resolve(reads)
+    : savedRead.then(
+        (saved) => (saved ? null : startAnswerReads(clerkId)),
+        () => startAnswerReads(clerkId)
+      );
+  // a failed read ranks from what was read (saved levels that cannot be read are none, logged in
+  // startAnswerReads), never blocks the start
+  const quietly = <T>(read: Promise<T[]>, label: string) =>
+    read.catch((e: unknown) => {
+      console.error(`[daily 10] ${label} could not be read:`, (e as Error)?.message);
+      return [] as T[];
+    });
   const levelsRead = early(
-    Promise.all([
-      // a failed read of the saved levels ranks from the answers alone, never blocks the start
-      loadStoredLevels(clerkId).catch((e: unknown) => {
-        console.error("[daily 10] saved levels could not be read:", e);
-        return new Map<string, LevelState>();
-      }),
-      reads.practice.catch(() => []),
-      reads.runs.catch(() => []),
-    ]).then(([stored, practice, runs]) => withAnswerStates(stored, [...practice, ...runs]))
+    readsFor.then(async (r) => {
+      if (!r) return new Map<string, LevelState>();
+      const [stored, practice, runs] = await Promise.all([
+        r.saved,
+        quietly(r.practice, "practice answers"),
+        quietly(r.runs, "run answers"),
+      ]);
+      return withAnswerStates(stored, [...practice, ...runs]);
+    })
   );
   // read once: the ranking's mastery and the question picks both use it
   const historyRead = early(answeredInRuns(clerkId));

@@ -22,12 +22,18 @@ describe("the Daily 10 sees portal practice (data audit, 2026-12-04)", () => {
     expect(a?.lastPracticedAt).toBe(at(5));
   });
 
-  it("keeps a saved level as it is, and adds nothing without answers", () => {
-    const saved: LevelState = { level: 3, run: 2, answered: 9, lastPracticedAt: at(0) };
-    const states = withAnswerStates(new Map([["sub-a", saved]]), [
+  it("keeps a saved level, takes the newer last practice, and adds nothing without answers", () => {
+    const saved: LevelState = { level: 3, run: 2, answered: 9, lastPracticedAt: at(5) };
+    // newer portal answers: the level stays, the last practice moves up (data audit review)
+    const newer = withAnswerStates(new Map([["sub-a", saved]]), [
       { subSkillId: "sub-a", correct: false, at: at(9) },
     ]);
-    expect(states.get("sub-a")).toEqual(saved);
+    expect(newer.get("sub-a")).toEqual({ ...saved, lastPracticedAt: at(9) });
+    // older answers never move it back
+    const older = withAnswerStates(new Map([["sub-a", saved]]), [
+      { subSkillId: "sub-a", correct: true, at: at(1) },
+    ]);
+    expect(older.get("sub-a")).toEqual(saved);
     expect(withAnswerStates(new Map(), []).size).toBe(0);
   });
 
