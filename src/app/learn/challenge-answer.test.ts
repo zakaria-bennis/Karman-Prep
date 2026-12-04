@@ -102,6 +102,10 @@ describe("a challenge answer the database did not keep", () => {
     t.failWrite = true;
     const r = await answer("math");
     expect(r.ok).toBe(false);
+    // the generic failure message until the founder approves a line of its own
+    expect(r).toMatchObject({
+      error: "We could not finish that. Your saved answers are safe. Try again.",
+    });
     expect(JSON.stringify(r)).not.toContain("correct_answer");
     expect(kept()).toEqual([]);
     // the retry, once the database is back, is kept and reviewed

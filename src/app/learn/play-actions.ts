@@ -83,8 +83,6 @@ const SAY: Record<string, string> = {
   "Your streak saver was not used. Try again.": "Your streak saver was not used. Try again.",
   "You have no streak savers left.": "No Streak savers left.",
   "You already answered this one today.": "You already answered this one today.",
-  "Your challenge answer was not saved. Try again.":
-    "Your challenge answer was not saved. Try again.",
   "Question is not next in this session":
     "This question was already answered in another tab. Reload to continue.",
 };
@@ -327,7 +325,9 @@ export type ChallengeDone = {
   results: ChallengeResult[];
 };
 
-const CHALLENGE_NOT_SAVED = "Your challenge answer was not saved. Try again.";
+/** A challenge answer the database did not keep: its own error, logged by `wrap`. The student sees
+ *  the generic failure message until the founder approves a line of its own (add it to SAY). */
+const CHALLENGE_NOT_SAVED = "challenge answer not saved";
 
 /** Banks a finished challenge day's coins (once: the key is unique) and gives what it earned. */
 async function bankChallengeDay(
