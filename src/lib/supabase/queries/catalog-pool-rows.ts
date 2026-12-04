@@ -1,6 +1,7 @@
 /*
  * Server only. One database round trip for a quiz's questions: public.catalog_pool_rows (migration
- * 20261204010000_catalog_pool_rows.sql) applies the pool reader's filters in one query and returns
+ * 20261204010000_catalog_pool_rows.sql, its window and ranking replaced by
+ * 20261204020000_catalog_pool_rows_sample.sql) applies the pool reader's filters in one query and returns
  * each question with only the parts of its reviewed evidence the admission check reads. Sub-second
  * starts (owner, 2026-12-03): an endless start on the Math section made some 90 reads (7.5 MB), one
  * after another in rounds, to keep about 300 questions.
@@ -75,10 +76,11 @@ export type PoolRowsQuery = {
   minimumDifficulty: number;
   maximumDifficulty: number;
   practiceSet: boolean;
-  /** At most this many a group, from a window starting at `from` (wrapping round). */
+  /** At most this many a group, from a window starting at `from` (wrapping round to the lowest ids
+   *  only when the group runs out above it), ranked by place in that window, never by id. */
   perGroup?: number;
   from?: string;
-  /** Rows a window reads in each direction (default three times `perGroup`). */
+  /** How many rows the window holds (default three times `perGroup`). */
   scan?: number;
   /** Only questions with exactly one answer key row (every sampled caller needs its evidence). */
   singleKey?: boolean;

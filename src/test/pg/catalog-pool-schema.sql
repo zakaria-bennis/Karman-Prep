@@ -10,6 +10,82 @@ end $$;
 
 create type public.quiz_subject as enum ('math', 'reading');
 create type public.answer_letter as enum ('A', 'B', 'C', 'D');
+-- as 20261122010000_question_skills72.sql defines it: a text domain (not an enum), so the function's
+-- s.skill_id::text = g.id is a plain text comparison the (skill_id, question_id) index serves
+create domain public.skill72_id as text check (value in (
+  'rw-main-idea',
+  'rw-key-details',
+  'rw-evidence-from-a-text',
+  'rw-evidence-from-research',
+  'rw-reading-tables',
+  'rw-reading-graphs',
+  'rw-completing-an-argument',
+  'rw-inferring-from-findings',
+  'rw-precise-word-choice',
+  'rw-advanced-vocabulary',
+  'rw-meaning-in-context',
+  'rw-text-structure',
+  'rw-main-purpose',
+  'rw-function-of-a-sentence',
+  'rw-comparing-two-texts',
+  'rw-responding-across-texts',
+  'rw-notes-similarities-and-differences',
+  'rw-notes-presenting-a-study',
+  'rw-notes-writing-for-a-goal',
+  'rw-transitions-adding-on',
+  'rw-transitions-contrast',
+  'rw-transitions-cause-and-sequence',
+  'rw-sentence-boundaries',
+  'rw-linking-clauses',
+  'rw-essential-and-extra-details',
+  'rw-colons-and-dashes',
+  'rw-lists-and-series',
+  'rw-unneeded-punctuation',
+  'rw-subject-verb-agreement',
+  'rw-pronoun-agreement',
+  'rw-verb-forms',
+  'rw-verb-tense',
+  'rw-modifier-placement',
+  'rw-plurals-and-possessives',
+  'm-solving-linear-equations',
+  'm-number-of-solutions',
+  'm-equations-from-words',
+  'm-slope-and-rate-of-change',
+  'm-graphs-of-lines',
+  'm-parallel-and-perpendicular-lines',
+  'm-linear-functions',
+  'm-solving-systems',
+  'm-systems-in-context',
+  'm-linear-inequalities',
+  'm-expanding-and-factoring',
+  'm-rational-expressions',
+  'm-exponents-and-radicals',
+  'm-solving-quadratics',
+  'm-graphs-of-quadratics',
+  'm-exponential-functions',
+  'm-radical-and-rational-equations',
+  'm-nonlinear-systems',
+  'm-polynomials',
+  'm-functions-and-transformations',
+  'm-ratios-and-proportions',
+  'm-units-and-conversions',
+  'm-percentages',
+  'm-mean-median-and-spread',
+  'm-reading-data-displays',
+  'm-scatterplots',
+  'm-probability',
+  'm-samples-and-margin-of-error',
+  'm-studies-and-experiments',
+  'm-area-and-perimeter',
+  'm-volume-and-surface-area',
+  'm-lines-and-angles',
+  'm-triangles',
+  'm-right-triangles',
+  'm-trigonometric-ratios',
+  'm-circles',
+  'm-circle-equations',
+  'm-radians'
+));
 
 create table public.quiz_questions (
   id uuid primary key,
@@ -54,8 +130,9 @@ create index on public.answer_key_entries
 
 create table public.question_skills72 (
   question_id uuid primary key references public.quiz_questions (id) on delete cascade,
-  skill_id text not null
+  skill_id public.skill72_id not null
 );
+create index question_skills72_skill_question_idx on public.question_skills72 (skill_id, question_id);
 
 create table public.quiz_runs (
   id uuid primary key,
