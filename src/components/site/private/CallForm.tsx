@@ -287,6 +287,10 @@ export default function CallForm({
           w={w}
           timeLabel={timeLabel}
         />
+        {/* the time picked reads under the calendar, where the slot's message goes too */}
+        <p className="cf-sum" aria-live="polite">
+          {when}
+        </p>
         {errors.slot ? <p className="cf-msg">{errors.slot}</p> : null}
       </div>
       {/* a field people never see or reach: bots fill it, the server drops what they send */}
@@ -300,9 +304,6 @@ export default function CallForm({
         defaultValue=""
       />
       <div className="cf-end">
-        <p className="cf-sum" aria-live="polite">
-          {when}
-        </p>
         {banner ? (
           <p className="cf-msg" role="alert">
             {banner}
