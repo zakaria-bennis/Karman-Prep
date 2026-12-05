@@ -42,7 +42,7 @@ import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
-import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
+import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
 import { inView, slots, strip, waits } from "./moreBar";
@@ -281,6 +281,7 @@ function Shell() {
   useEffect(preloadTabs, []);
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
+    else speedCancel("tab_switch"); // back to the tab shown before the other arrived
     // a transition: the tab on screen stays until the next one's code has loaded. Without it the
     // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
     // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
@@ -313,8 +314,7 @@ function Shell() {
   });
 
   const choosePlan = (next: Plan) => {
-    // as go does: the page on screen stays until the plan's home has loaded, and the plan, the bar
-    // and the page change together (never the new plan's menu over the old plan's page)
+    // as go does: plan, bar and page change together once the plan's home has loaded
     startTransition(() => {
       setPlan(next);
       setTurned(false);

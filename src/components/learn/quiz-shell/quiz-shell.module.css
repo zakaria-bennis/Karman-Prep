@@ -360,23 +360,25 @@
   width: 23px;
   height: 23px;
 }
-.compact .tools .barButton,
-.compact .tools :global([data-calculator-trigger]) {
+.compact .tools .barButton {
   gap: 0;
   /* a fingertip's height (44 px); the width gives a little on the narrowest phones */
   min-width: 40px;
   min-height: 44px;
   padding: 0;
 }
+/* the calculator's button keeps its size from main (40 px tall) until the founder decides */
 .compact .tools :global([data-calculator-trigger]) {
+  gap: 0;
+  min-width: 38px;
+  min-height: 40px;
+  padding: 0;
   font-size: 0;
 }
 /* the narrowest phones (and a 393 px phone at Safari's 125% page zoom): with five tools in Math,
    Exit was pushed off the right edge. The tools and the clock (nav.module.css) give up a little width, never height. */
 @media (max-width: 359px) {
-  /* (the calculator's button keeps its 48 px: a later rule sets it, on main too) */
-  .compact .tools .barButton,
-  .compact .tools :global([data-calculator-trigger]) {
+  .compact .tools .barButton {
     min-width: 33px;
   }
   .compact .barButton.exit {
