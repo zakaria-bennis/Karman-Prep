@@ -175,13 +175,20 @@ describe("Reading and Writing order", () => {
     expect(m.slots).toHaveLength(27);
     expect(m.shrunk).toEqual([]);
     const short = Object.keys(cap) as (keyof typeof cap)[];
-    const expected = short.reduce((sum, b) => sum + Math.max(0, m.blockCounts[b] - cap[b]), 0);
-    expect(m.fallbacks.length).toBeGreaterThanOrEqual(expected - 2);
     expect(m.fallbacks.length).toBeGreaterThan(0);
     for (const f of m.fallbacks) {
       expect(short).toContain(f.block);
       expect(f.from).not.toBe(f.block);
     }
+    // The report counts what the module ended with: each short block holds only what the pool had,
+    // and the borrowed questions count in the blocks they came from, even past those blocks' maxima.
+    const spec = moduleSpec("reading", "module1");
+    for (const block of spec.blocks)
+      expect(m.blockCounts[block.id]).toBe(
+        m.slots.filter((s) => blockOf(spec, s.item) === block).length
+      );
+    for (const b of short) expect(m.blockCounts[b]).toBeLessThanOrEqual(cap[b] + 1);
+    expect(Object.values(m.blockCounts).reduce((a, n) => a + n, 0)).toBe(27);
   });
 
   it("logs a fallback to another type in the same block when a type is too thin", () => {
@@ -204,6 +211,34 @@ describe("Reading and Writing order", () => {
       expect(f.type).toBe("rw-notes-writing-for-a-goal");
       expect(f.from).toBe("rhetorical_synthesis");
     }
+  });
+});
+
+describe("whole exams", () => {
+  const { items } = syntheticPool({ seed: 9, perSkill: 40, truthNoise: 0 });
+  const build = (seed: string) =>
+    (["reading", "math"] as const).map((section) =>
+      assembleSection(section === "reading" ? rwPool(3) : items, {
+        section,
+        level: "standard",
+        seed,
+        used: new Set(),
+        pretestPool: section === "reading" ? rwPool(1, { prefix: "trial" }) : items,
+      })
+    );
+  const ids = (exam: ReturnType<typeof build>) =>
+    exam.flatMap((panel) => modules(panel).flatMap((m) => m.slots.map((s) => s.item.id)));
+
+  it("is the same exam for the same seed, and a different one for another seed", () => {
+    expect(ids(build("exam-a"))).toEqual(ids(build("exam-a")));
+    expect(ids(build("exam-b"))).not.toEqual(ids(build("exam-a")));
+  });
+
+  it("never repeats a question family inside one exam", () => {
+    const families = build("exam-a").flatMap((panel) =>
+      modules(panel).flatMap((m) => m.slots.map((s) => s.item.family))
+    );
+    expect(new Set(families).size).toBe(families.length);
   });
 });
 

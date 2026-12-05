@@ -8,13 +8,17 @@
  * Writing positions; 274 Math modules give Math positions. The bank keeps only one copy of a question
  * shared by two exam versions, so most stored modules miss a few positions:
  *
- * - Reading and Writing runs in fixed blocks, in the order below, in 94% of question pairs or more
- *   (pairs of questions from different blocks in the same module). Two pairs of types mix inside one
+ * - Reading and Writing runs in fixed blocks, in the order below, in 85 to 99% of question pairs
+ *   (pairs of questions from different blocks in the same module; most block pairs 93% or more). Two pairs of types mix inside one
  *   block on real exams and are one block here: textual and quantitative evidence (quantitative first
  *   in 70% of pairs), and Boundaries with Form, Structure and Sense (41% / 59%).
  * - A block's size is counted only in modules where both of its edges are known (12 to 72 modules a
- *   block, each from a different exam). `min` and `max` are the 10th and 90th percentile of those
- *   counts, with single outliers left out; `typical` is the average over every stored module
+ *   block, each from a different exam). `min` and `max` start from the 10th and 90th percentile of
+ *   those counts, with single outliers left out, and some are judgment calls where the low counts
+ *   look like tagging gaps: Command of evidence has a minimum of 3 though its 10th percentile is 0
+ *   (a module with no evidence question is not credible), and Central ideas in the harder Module 2
+ *   has a minimum of 1 though 7 of its 16 modules counted 0. `typical` is the average over every
+ *   stored module
  *   (position by position, 292 Module 1s, 69 harder and 71 easier Module 2s), rounded so the module
  *   adds up to its size.
  * - Inside a block the later question is harder in 66 to 75% of pairs (Karman's editorial rating,
@@ -22,9 +26,13 @@
  * - Math has no type blocks: the four domains are mixed and difficulty rises through the module.
  *   Algebra leans early (46% of the first third, 30% of the last) and Advanced Math and Geometry lean
  *   late. Domain counts are the position-by-position averages over every stored Math module (144
- *   Module 1s, 63 harder, 67 easier), with ranges from the 43 modules that miss at most three
- *   positions and from the College Board's specification (Algebra and Advanced Math about 35% each,
- *   Problem-Solving and Data Analysis and Geometry and Trigonometry about 15% each).
+ *   Module 1s, 63 harder, 67 easier), checked against the College Board's specification (Algebra
+ *   and Advanced Math about 35% each, Problem-Solving and Data Analysis and Geometry and
+ *   Trigonometry about 15% each). Module 1 ranges also rest on the 43 Module 1s that miss at most
+ *   three positions. The Module 2 ranges rest on very few near-complete modules: 4 harder (Advanced
+ *   Math 7 or 8 in all four) and 2 easier, so they lean on the published shares. The harder Module 2
+ *   is set to Advanced Math 7 to 9 (typical 8, below its position average of 8.85, matching the 4
+ *   modules and the published 7.7) and Algebra 7 to 9 (typical 8) to keep 22.
  * - Typed-answer (student-produced) questions: 6.0 a module on average over the 144 Math Module 1s,
  *   4 to 7 in the 11 near-complete ones; they appear all through the module, more often near the end
  *   (about 20% of the first questions, 40% of the last).
@@ -241,9 +249,9 @@ export const MODULE_BLUEPRINT: Record<Section, Record<ModuleKind, ModuleSpec>> =
       order: "difficulty",
       typed: TYPED,
       blocks: mathBlocks({
-        algebra: [6, 7, 8],
+        algebra: [7, 8, 9],
         data_analysis: [2, 3, 4],
-        advanced_math: [8, 9, 10],
+        advanced_math: [7, 8, 9],
         geometry: [2, 3, 4],
       }),
     },

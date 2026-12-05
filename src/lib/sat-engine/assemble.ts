@@ -32,13 +32,14 @@ import { medianCut, routingRule, type RoutingRule } from "./routing";
 export type Slot = { item: EngineItem; pretest: boolean };
 /** A question the module wanted but the pool could not give: `type` was too thin, so the slot took
  *  another question from the same block (`from` is that block) or, with the block empty, from the
- *  nearest block in order. */
+ *  nearest block in order. `from: "none"` is a slot left empty (it also counts in `shortfall`). */
 export type Fallback = { block: string; type: string; from: string };
 export type AssembledModule = {
   kind: ModuleKind;
   slots: Slot[];
   shortfall: number;
-  /** How many questions of each block the module was dealt (trial questions included). */
+  /** How many questions of each block the module ended with (trial questions included), counted from
+   *  its final slots: a question borrowed from another block counts in its own block. */
   blockCounts: Record<string, number>;
   fallbacks: Fallback[];
   /** Blocks whose range was lowered to what the pool could still give (`available` questions), so
@@ -268,6 +269,11 @@ function buildModule(
     if (item) slots.push({ item, pretest: false });
     else shortfall++;
   }
+  // A trial question with no middle block to sit in is missing: count it and say so.
+  for (let t = trials.length; t < shape.pretest; t++) {
+    fallbacks.push({ block: "trial", type: "trial", from: "none" });
+    shortfall++;
+  }
   for (const index of trials) {
     const item =
       pickByDifficulty(inBlock(pretestPool, spec.blocks[index]), pretestNeed, picker) ??
@@ -279,7 +285,9 @@ function buildModule(
     kind,
     slots: orderModule(section, slots, picker.seed),
     shortfall,
-    blockCounts: Object.fromEntries(spec.blocks.map((b, i) => [b.id, counts[i]])),
+    blockCounts: Object.fromEntries(
+      spec.blocks.map((b) => [b.id, slots.filter((slot) => blockOf(spec, slot.item) === b).length])
+    ),
     fallbacks,
     shrunk,
   };
@@ -289,7 +297,8 @@ function buildModule(
  * Question order, as measured on real exams (module-blueprint.ts): Reading and Writing goes block by
  * block in the real order, easier questions first inside each block; Math runs easiest to hardest
  * across the whole module, with ties in domain order (Algebra first, Geometry last). A trial question
- * sits by its own rating like any other, and never in the first or last two places.
+ * sits by its own rating like any other, and never in the first or last two places; after moving a
+ * trial question off an edge, the scored questions are put back in order around it.
  */
 export function orderModule(section: Section, slots: readonly Slot[], seed: string): Slot[] {
   // Every module kind of a section shares one block order.
@@ -304,14 +313,14 @@ export function orderModule(section: Section, slots: readonly Slot[], seed: stri
     return i < 0 ? types.length : i;
   };
   const tie = (p: Slot, q: Slot) => seeded(seed, p.item.id) - seeded(seed, q.item.id);
-  const ordered = [...slots].sort((p, q) =>
+  const compare = (p: Slot, q: Slot) =>
     spec.order === "blocks"
       ? blockRank(p) - blockRank(q) ||
         rating(p.item) - rating(q.item) ||
         typeRank(p) - typeRank(q) ||
         tie(p, q)
-      : rating(p.item) - rating(q.item) || blockRank(p) - blockRank(q) || tie(p, q)
-  );
+      : rating(p.item) - rating(q.item) || blockRank(p) - blockRank(q) || tie(p, q);
+  const ordered = [...slots].sort(compare);
   // Swap any trial question at the ends with the nearest scored one inside, in its own block when
   // the module goes block by block.
   const last = ordered.length - 1;
@@ -332,6 +341,11 @@ export function orderModule(section: Section, slots: readonly Slot[], seed: stri
       if (swapped) break;
     }
   }
+  // A swap can move a scored question past another; put the scored ones back in order around the
+  // trial questions, which keep their places.
+  const places = ordered.flatMap((slot, i) => (slot.pretest ? [] : [i]));
+  const scored = places.map((i) => ordered[i]).sort(compare);
+  places.forEach((place, k) => (ordered[place] = scored[k]));
   return ordered;
 }
 
