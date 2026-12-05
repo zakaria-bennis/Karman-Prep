@@ -59,6 +59,7 @@ const smalls = new Set<object>();
 const fronts = new Set<object>();
 let covers = 0;
 const uncovered = new Set<() => void>();
+const put = new Set<() => void>();
 
 /** Something in front has gone: everything behind looks again. */
 function gone() {
@@ -71,6 +72,7 @@ export function show(who: object, layer: Layer): () => void {
   const list = layer === "small" ? smalls : layer === "front" ? fronts : null;
   if (!list) return () => {};
   list.add(who);
+  for (const fn of put) fn();
   return () => {
     if (list.delete(who)) gone();
   };
@@ -99,4 +101,15 @@ export function cover(): () => void {
 export function onUncover(fn: () => void): () => void {
   uncovered.add(fn);
   return () => uncovered.delete(fn);
+}
+
+/** True while a quiz's world or a small picture is up over the portal. */
+export function inFront(): boolean {
+  return smalls.size > 0 || fronts.size > 0;
+}
+
+/** Calls `fn` whenever a small picture or a front world comes up. Returns the way to stop. */
+export function onFront(fn: () => void): () => void {
+  put.add(fn);
+  return () => put.delete(fn);
 }

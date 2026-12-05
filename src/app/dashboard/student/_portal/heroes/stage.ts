@@ -35,7 +35,7 @@ export interface Stage {
   onFrame(fn: (time: number, dt: number) => void): void;
   toWorld(clientX: number, clientY: number): { x: number; y: number };
   /** Draws one frame while the canvas is still off the page, so what a first frame costs (shaders,
-   *  textures, the reflections) is paid before the sky is shown (ready.ts). */
+   *  textures, the reflections) is paid before the sky is shown (ready.ts); then keeps a tiny buffer. */
   warm(): void;
   /** Puts the canvas in the box and draws from now on; stop() takes it out again. */
   start(box: HTMLElement): void;
@@ -159,6 +159,9 @@ export function createStage(still: boolean): Stage {
     warm: () => {
       size();
       draw();
+      // then hold a 1 by 1 drawing buffer until start(): a full-screen one with antialiasing is tens
+      // of megabytes on a phone, and the shaders and textures, the slow part, stay ready
+      renderer.setSize(1, 1, false);
     },
     start: (into) => {
       box = into;

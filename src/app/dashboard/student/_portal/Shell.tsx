@@ -36,7 +36,7 @@ import Homework from "./Homework";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
-import { whenReady } from "./heroes/ready";
+import { keepSky, whenReady } from "./heroes/ready";
 import { EndlessStart, useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
 import { Where } from "./Where";
@@ -47,7 +47,7 @@ import { startsDark } from "@/lib/portal/prefs";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
-import { inView, slots, strip, waits } from "./moreBar";
+import { inView, nearest as nearestOf, slots, strip, waits } from "./moreBar";
 import { useBarWidth, useBarLens } from "./useBar";
 import type { StudentKey } from "./Progress";
 import { useSkillLink, type Found } from "./skillLink";
@@ -273,38 +273,34 @@ function Shell() {
     return () => window.removeEventListener("resize", again);
   }, [at, send]);
 
-  const nearest = (px: number) => {
-    const mid = (i: number) => places[i].x + places[i].w / 2;
-    let best = items.indexOf(seen[0]);
-    seen.forEach((item) => {
-      const i = items.indexOf(item);
-      if (Math.abs(mid(i) - px) < Math.abs(mid(best) - px)) best = i;
-    });
-    return best;
-  };
+  const nearest = (px: number) => nearestOf(px, places, items, seen);
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
+  useEffect(() => keepSky(skills.Math, still), [skills.Math, still]);
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
     else speedCancel("tab_switch"); // back to the tab shown before the other arrived
-    // a transition: the tab on screen stays until the next one's code has loaded (else the Suspense
-    // around the Shell hid the portal for about 300 ms: a gray flash on a phone, 2026-12-04), and for
-    // the Library until its sky is built and drawn (heroes/ready.ts). The bar answers the tap at once:
-    // lens, mark and icon go to the pressed item (aim) meanwhile; a press on the page shown clears it.
+    // a transition: the tab on screen stays until the next one's code is in (else the Suspense hid the
+    // portal: a gray flash, 2026-12-04), for the Library until its sky is ready (heroes/ready.ts; a tap
+    // elsewhere cancels). The bar answers at once (aim); a press on the page shown clears it.
     setAim(item === page ? null : item);
     const sky = item === "library" && (page !== "library" || !!section);
-    whenReady(sky ? { math: skills.Math, still } : null, () =>
-      startTransition(() => {
-        setAim(null);
-        setPage(item);
-        setViaProgress(false);
-        setSkill(null);
-        setSection(null);
-        setOpening(null);
-        setDomain(null);
-        setStat(null);
-      })
+    const stay = () => (setAim(null), speedCancel("tab_switch"));
+    whenReady(
+      sky ? { math: skills.Math, still } : null,
+      () =>
+        startTransition(() => {
+          setAim(null);
+          setPage(item);
+          setViaProgress(false);
+          setSkill(null);
+          setSection(null);
+          setOpening(null);
+          setDomain(null);
+          setStat(null);
+        }),
+      stay
     );
   };
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown

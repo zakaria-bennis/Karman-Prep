@@ -5,9 +5,9 @@
 // moved by GSAP. It is one canvas; the two choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone)
 // stacks them. Reduced motion holds the scene still and skips the exit.
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useLayoutEffect, useRef, useState } from "react";
 import type { Hero, Side, Stage } from "./heroes/stage";
-import { makeSky, putBack, takeSky } from "./heroes/ready";
+import { hasSky, makeSky, putBack, takeSky } from "./heroes/ready";
 import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
@@ -33,19 +33,22 @@ export default function LibraryHero({
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
   const [ready, setReady] = useState(false);
+  /* a sky already drawn (heroes/ready.ts) is shown without the canvas's fade over the bare landscape */
+  const [drawn] = useState(() => hasSky(still));
   const [leavingNow, setLeavingNow] = useState(false);
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
 
-  useEffect(() => {
+  // before the page paints, so a sky already drawn is on screen in the same frame as the page
+  useLayoutEffect(() => {
     const box = host.current;
     if (!box) return;
     let gone = false;
     let undo = () => {};
     leaving.current = false;
     (async () => {
-      // built and drawn when the Library was pressed (Shell, heroes/ready.ts), or here when it opened
-      // another way
+      // built and drawn ahead or when the Library was pressed (heroes/ready.ts), or here when it
+      // opened another way
       let sky = takeSky(still);
       if (!sky) {
         await makeSky(mathAtStart.current, still).catch(() => {});
@@ -58,11 +61,16 @@ export default function LibraryHero({
       const shown = sky;
       const { stage, hero, ctx } = shown;
       stage.start(box);
-      shown.play();
       live.current = { hero, stage, run: (fn) => ctx.add(fn) };
       uncover.current = cover();
-      setReady(true);
+      // the entrance starts on the first frame painted, so none of it plays unseen while the page is
+      // still being put together
+      const first = requestAnimationFrame(() => {
+        shown.play();
+        setReady(true);
+      });
       undo = () => {
+        cancelAnimationFrame(first);
         uncover.current();
         live.current = null;
         putBack(shown, !leaving.current);
@@ -122,6 +130,7 @@ export default function LibraryHero({
       className={styles.hero}
       data-leaving={leavingNow || undefined}
       data-ready={ready || undefined}
+      data-drawn={drawn || undefined}
       {...seam.handlers}
     >
       <div ref={host} className={styles.canvas} aria-hidden="true" />
