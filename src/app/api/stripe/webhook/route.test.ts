@@ -307,8 +307,28 @@ it("stores the plan id, billing term, status and period end", async () => {
       billing_term: "month",
       status: "active",
       current_period_end: "2027-01-01T00:00:00.000Z",
+      cancel_at_period_end: false,
+      cancel_at: null,
       canceled_at: null,
     },
+    { onConflict: "stripe_subscription_id" }
+  );
+});
+it("stores a plan set to end at the close of its paid time, still active until then", async () => {
+  setEvent("customer.subscription.updated", {
+    ...subscription(),
+    cancel_at_period_end: true,
+    cancel_at: PERIOD_END,
+  });
+  expect((await POST(request())).status).toBe(200);
+  expect(m.writes).toHaveBeenCalledWith(
+    "subscriptions",
+    "upsert",
+    expect.objectContaining({
+      status: "active",
+      cancel_at_period_end: true,
+      cancel_at: "2027-01-01T00:00:00.000Z",
+    }),
     { onConflict: "stripe_subscription_id" }
   );
 });

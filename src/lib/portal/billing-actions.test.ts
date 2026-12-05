@@ -1,0 +1,341 @@
+// Karman's own billing page: the server actions, with Stripe and the database faked. They act only
+// on the signed-in student's own plan, end it at the close of its paid time (never at once), keep
+// the reason, let the student keep the plan after all, and accept a card only once Stripe says the
+// card set-up belongs to that student and succeeded.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { billingView, cancelInputSchema, endsAt, planPrice } from "./billing-model";
+
+const CLERK = "user_student";
+const PERIOD_END = 1799020800; // 2027-01-04T00:00:00Z
+const PERIOD_END_ISO = "2027-01-04T00:00:00.000Z";
+
+type Rec = { table: string; op: string; values?: unknown; filters: [string, string, unknown][] };
+const writes: Rec[] = [];
+let rows: Record<string, unknown>[] = [];
+let openCancels: { id: string }[] = [];
+
+/** A tiny stand-in for the Supabase query builder: reads return the rows above, writes are kept. */
+function from(table: string) {
+  const rec: Rec = { table, op: "select", filters: [] };
+  const chain: Record<string, unknown> = {};
+  const self = () => chain;
+  Object.assign(chain, {
+    select: self,
+    order: self,
+    limit: self,
+    eq: (k: string, v: unknown) => (rec.filters.push(["eq", k, v]), chain),
+    is: (k: string, v: unknown) => (rec.filters.push(["is", k, v]), chain),
+    update: (values: unknown) => (
+      (rec.op = "update"),
+      (rec.values = values),
+      writes.push(rec),
+      chain
+    ),
+    insert: (values: unknown) => (
+      (rec.op = "insert"),
+      (rec.values = values),
+      writes.push(rec),
+      chain
+    ),
+    then: (done: (r: { data: unknown; error: null }) => unknown) =>
+      done({
+        data:
+          rec.op !== "select"
+            ? null
+            : table === "subscriptions"
+              ? rows
+              : table === "plan_cancellations"
+                ? openCancels
+                : [],
+        error: null,
+      }),
+  });
+  return chain;
+}
+
+const row = (over: Record<string, unknown> = {}) => ({
+  user_id: CLERK,
+  stripe_customer_id: "cus_real",
+  stripe_subscription_id: "sub_real",
+  plan_id: "practice",
+  billing_term: "month",
+  status: "active",
+  current_period_end: PERIOD_END_ISO,
+  cancel_at_period_end: false,
+  cancel_at: null,
+  created_at: "2026-12-04T00:00:00Z",
+  ...over,
+});
+
+const stripeSub = (over: Record<string, unknown> = {}) => ({
+  id: "sub_real",
+  cancel_at_period_end: false,
+  cancel_at: null,
+  items: { data: [{ current_period_end: PERIOD_END }] },
+  default_payment_method: {
+    id: "pm_1",
+    card: { brand: "visa", last4: "6380", exp_month: 12, exp_year: 2031 },
+  },
+  ...over,
+});
+
+const stripe = {
+  subscriptions: { retrieve: vi.fn(), update: vi.fn() },
+  customers: { retrieve: vi.fn(), update: vi.fn() },
+  invoices: { list: vi.fn() },
+  setupIntents: { create: vi.fn(), retrieve: vi.fn() },
+};
+const who = { ok: true as boolean, error: "" };
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
+vi.mock("./own-student", () => ({
+  ownStudent: vi.fn(async () =>
+    who.ok
+      ? { ok: true, student: { id: "u1", clerkId: CLERK, role: "student" } }
+      : { ok: false, error: who.error }
+  ),
+  viewedStudent: vi.fn(async () => ({
+    ok: true,
+    student: { id: "u1", clerkId: CLERK, role: "student" },
+  })),
+  portalDb: () => ({ from }),
+}));
+
+const { actionBillingDetails, actionCancelPlan, actionKeepPlan, actionCardSaved } =
+  await import("./billing-actions");
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  writes.length = 0;
+  rows = [row()];
+  openCancels = [{ id: "c1" }];
+  who.ok = true;
+  stripe.subscriptions.retrieve.mockResolvedValue(stripeSub());
+  stripe.subscriptions.update.mockImplementation(async (_id: string, p: Record<string, unknown>) =>
+    stripeSub({
+      cancel_at_period_end: p.cancel_at_period_end === true,
+    })
+  );
+  stripe.invoices.list.mockResolvedValue({
+    data: [
+      {
+        id: "in_1",
+        amount_paid: 3900,
+        created: 1796342400,
+        status_transitions: { paid_at: 1796342400 },
+        hosted_invoice_url: "https://invoice.stripe.com/i/1",
+      },
+      { id: "in_0", amount_paid: 0, created: 1796342000, status_transitions: {} },
+    ],
+  });
+});
+
+describe("the rules", () => {
+  it("reads the last day from Stripe's set time first, then the flag", () => {
+    const base = { status: "active", current_period_end: PERIOD_END_ISO, cancel_at: null };
+    expect(endsAt({ ...base, cancel_at_period_end: false })).toBeNull();
+    expect(endsAt({ ...base, cancel_at_period_end: true })).toBe(PERIOD_END_ISO);
+    expect(
+      endsAt({ ...base, cancel_at_period_end: false, cancel_at: "2027-01-02T00:00:00Z" })
+    ).toBe("2027-01-02T00:00:00Z");
+  });
+
+  it("takes prices from offer.ts", () => {
+    expect(planPrice("practice", "month")).toBe("$39 a month");
+    expect(planPrice("pro", "month")).toBe("$69 a month");
+  });
+
+  it("shows renews while it renews, and ends once it is set to end", () => {
+    const side = { card: null, receipts: [] };
+    expect(billingView(row(), side)).toMatchObject({ renewsOn: PERIOD_END_ISO, endsOn: null });
+    expect(billingView(row({ cancel_at_period_end: true }), side)).toMatchObject({
+      renewsOn: null,
+      endsOn: PERIOD_END_ISO,
+    });
+  });
+
+  it("needs a reason from the list, and keeps a note to 500 letters", () => {
+    expect(cancelInputSchema.safeParse({ reason: "too_expensive" }).success).toBe(true);
+    expect(cancelInputSchema.safeParse({ reason: "bored" }).success).toBe(false);
+    expect(cancelInputSchema.safeParse({}).success).toBe(false);
+    expect(cancelInputSchema.safeParse({ reason: "other", note: "x".repeat(501) }).success).toBe(
+      false
+    );
+    expect(cancelInputSchema.parse({ reason: "other", note: "   " }).note).toBeUndefined();
+    expect(cancelInputSchema.safeParse({ reason: "other", extra: 1 }).success).toBe(false);
+  });
+});
+
+describe("reading billing", () => {
+  it("shows the plan, price, next payment, card and paid receipts", async () => {
+    const r = await actionBillingDetails({});
+    expect(r).toEqual({
+      ok: true,
+      view: {
+        planId: "practice",
+        term: "month",
+        price: "$39 a month",
+        status: "active",
+        renewsOn: PERIOD_END_ISO,
+        endsOn: null,
+        card: { brand: "visa", last4: "6380", expMonth: 12, expYear: 2031 },
+        receipts: [
+          {
+            id: "in_1",
+            at: new Date(1796342400 * 1000).toISOString(),
+            cents: 3900,
+            url: "https://invoice.stripe.com/i/1",
+          },
+        ],
+      },
+    });
+  });
+
+  it("is empty with no renewing plan", async () => {
+    rows = [];
+    expect(await actionBillingDetails({})).toEqual({ ok: true, view: null });
+  });
+
+  it("never sends a development seed to Stripe", async () => {
+    rows = [row({ stripe_subscription_id: "sub_dev_1", stripe_customer_id: "cus_dev_1" })];
+    const r = await actionBillingDetails({});
+    expect(r.ok && r.view?.card).toBeNull();
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancelling", () => {
+  it("ends the plan at the close of its paid time and keeps the reason", async () => {
+    const r = await actionCancelPlan({ reason: "too_expensive", note: "  money is tight " });
+    expect(r).toEqual({ ok: true, endsOn: PERIOD_END_ISO });
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
+      cancel_at_period_end: true,
+      cancellation_details: { feedback: "too_expensive", comment: "money is tight" },
+    });
+    // never cancelled on the spot
+    expect(JSON.stringify(stripe.subscriptions.update.mock.calls)).not.toContain('"cancel"');
+    const saved = writes.find((w) => w.table === "subscriptions" && w.op === "update");
+    expect(saved?.values).toMatchObject({ cancel_at_period_end: true });
+    expect(saved?.filters).toContainEqual(["eq", "user_id", CLERK]);
+    const reason = writes.find((w) => w.table === "plan_cancellations");
+    expect(reason?.values).toMatchObject({
+      user_id: CLERK,
+      plan_id: "practice",
+      reason: "too_expensive",
+      note: "money is tight",
+      ends_at: PERIOD_END_ISO,
+    });
+  });
+
+  it("refuses without a reason and touches nothing", async () => {
+    expect(await actionCancelPlan({ reason: "nope" })).toEqual({
+      ok: false,
+      error: "Pick a reason first.",
+    });
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+    expect(writes).toHaveLength(0);
+  });
+
+  it("refuses for an admin previewing the student", async () => {
+    who.ok = false;
+    who.error = "You're previewing this student, so changes are off.";
+    const r = await actionCancelPlan({ reason: "other" });
+    expect(r.ok).toBe(false);
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it("does not cancel twice", async () => {
+    rows = [row({ cancel_at_period_end: true })];
+    expect(await actionCancelPlan({ reason: "other" })).toEqual({
+      ok: true,
+      endsOn: PERIOD_END_ISO,
+    });
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it("says so when there is no live plan", async () => {
+    rows = [row({ status: "canceled" })];
+    const r = await actionCancelPlan({ reason: "other" });
+    expect(r.ok).toBe(false);
+  });
+
+  it("tells the truth when Stripe fails: the plan has not changed", async () => {
+    stripe.subscriptions.update.mockRejectedValueOnce(new Error("stripe down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const r = await actionCancelPlan({ reason: "other" });
+    expect(r).toEqual({
+      ok: false,
+      error: "That didn't go through, and your plan hasn't changed. Try again.",
+    });
+    expect(writes).toHaveLength(0);
+  });
+});
+
+describe("keeping the plan after all", () => {
+  it("turns the renewal back on and marks the reason as kept", async () => {
+    rows = [row({ cancel_at_period_end: true })];
+    expect(await actionKeepPlan({})).toEqual({ ok: true, renewsOn: PERIOD_END_ISO });
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
+      cancel_at_period_end: false,
+    });
+    const kept = writes.find((w) => w.table === "plan_cancellations" && w.op === "update");
+    expect(kept?.filters).toContainEqual(["eq", "id", "c1"]);
+  });
+
+  it("clears an end time Stripe set on its own page", async () => {
+    rows = [row({ cancel_at: "2027-01-04T00:00:00Z" })];
+    await actionKeepPlan({});
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", { cancel_at: "" });
+  });
+
+  it("does nothing for a plan that still renews", async () => {
+    await actionKeepPlan({});
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("a new card", () => {
+  const intent = (over: Record<string, unknown> = {}) => ({
+    status: "succeeded",
+    customer: "cus_real",
+    metadata: { userId: CLERK },
+    payment_method: {
+      id: "pm_new",
+      card: { brand: "mastercard", last4: "4444", exp_month: 3, exp_year: 2030 },
+    },
+    ...over,
+  });
+
+  it("charges the plan to it once Stripe says it is this student's", async () => {
+    stripe.setupIntents.retrieve.mockResolvedValue(intent());
+    const r = await actionCardSaved({ setupIntentId: "seti_123" });
+    expect(r).toEqual({
+      ok: true,
+      card: { brand: "mastercard", last4: "4444", expMonth: 3, expYear: 2030 },
+    });
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
+      default_payment_method: "pm_new",
+    });
+    expect(stripe.customers.update).toHaveBeenCalledWith("cus_real", {
+      invoice_settings: { default_payment_method: "pm_new" },
+    });
+  });
+
+  it.each([
+    ["another customer's", { customer: "cus_other" }],
+    ["another student's", { metadata: { userId: "user_other" } }],
+    ["an unfinished", { status: "requires_payment_method" }],
+  ])("refuses %s card set-up", async (_name, over) => {
+    stripe.setupIntents.retrieve.mockResolvedValue(intent(over));
+    const r = await actionCardSaved({ setupIntentId: "seti_123" });
+    expect(r.ok).toBe(false);
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+    expect(stripe.customers.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses an id that is not a card set-up", async () => {
+    expect((await actionCardSaved({ setupIntentId: "pi_123" })).ok).toBe(false);
+    expect(stripe.setupIntents.retrieve).not.toHaveBeenCalled();
+  });
+});
