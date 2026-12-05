@@ -257,8 +257,8 @@
 
 /* the words cast shadows from the landscape's own sun as the day goes by (DayClock sets the light) */
 .ks.pv main :is(.sect h2, .pv-lede, .pv-vow) {
-  text-shadow: var(--sun-x, 0) var(--sun-y, 0.04em) var(--sun-blur, 0.04em)
-    var(--sun-shade, rgb(40 36 44 / 0.16));
+  text-shadow: var(--sun-x, 0) var(--sun-y, 0.03em) var(--sun-blur, 0.08em)
+    var(--sun-shade, rgb(40 36 44 / 0.08));
 }
 
 /* the wrappers that let a whole block fly as one keep the full width the live sections give it */

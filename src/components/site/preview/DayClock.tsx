@@ -43,8 +43,8 @@ function shadow(p: number, dark: boolean): [dx: number, dy: number, blur: number
     1 - smoothstep(6, 26, elev); /* how much of a sunrise or sunset there is in the light */
   const dx = -Math.sin(lightAz * rad) * length * 1.6;
   const dy = length;
-  const blur = 0.015 + length * 0.35;
-  const alpha = mix(0.16, mix(0.2, 0.34, low), sun);
+  const blur = 0.05 + length * 0.9; /* soft, as light falls, never a crisp drop shadow */
+  const alpha = mix(0.06, mix(0.1, 0.2, low), sun);
   const [r, g, b] =
     sun > 0.5 ? [mix(40, 92, low), mix(36, 44, low), mix(44, 20, low)] : [10, 18, 40];
   return [dx, dy, blur, `rgb(${r | 0} ${g | 0} ${b | 0} / ${alpha.toFixed(3)})`];
