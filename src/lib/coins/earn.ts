@@ -109,10 +109,21 @@ export function coinsFor(input: EarnInput): Earned {
       label: `${input.streakDays}-day streak`,
       coins: Math.min(COIN_STAND_INS.streakCap, input.streakDays * COIN_STAND_INS.streakPerDay),
     });
-  const before = lines.reduce((n, l) => n + l.coins, 0);
-  const multiplier = Math.max(1, Math.min(MAX_MULTIPLIER, input.multiplier || 1));
+  return withMultiplier(lines, input.multiplier);
+}
+
+/** Lines earned before the multiplier, with it applied: the total and its own line. A run whose
+ *  multiplier could not be read keeps its lines at x1 and is paid later at its day's multiplier
+ *  (play/server/unpaid-coins.ts). */
+export function withMultiplier(
+  lines: readonly { label: string; coins: number }[],
+  input: number
+): Earned {
+  const out = lines.filter((l) => !l.label.startsWith("Multiplier ×"));
+  const before = out.reduce((n, l) => n + l.coins, 0);
+  const multiplier = Math.max(1, Math.min(MAX_MULTIPLIER, input || 1));
   const total = round(before * multiplier);
   if (total > before)
-    lines.push({ label: `Multiplier ×${multiplier.toFixed(2)}`, coins: total - before });
-  return { total, lines, multiplier };
+    out.push({ label: `Multiplier ×${multiplier.toFixed(2)}`, coins: total - before });
+  return { total, lines: out, multiplier };
 }

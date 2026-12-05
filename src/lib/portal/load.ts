@@ -34,6 +34,7 @@ import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
+import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
@@ -152,7 +153,13 @@ type AccountReads = ReturnType<typeof startAccountReads>;
  * who is signed in, while the student's account and plan are still being read (speed pass,
  * 2026-12-03: the portal used to read in five waves, one after another).
  */
-export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
+export function startPortalReads(
+  clerkId: string,
+  nowMs: number = Date.now(),
+  /** The student's own portal: a run's coins kept unpaid are banked first. Never from a parent's
+   *  or a summary's view, so a view writes nothing. */
+  own = false
+) {
   const db = createAdminClient() as unknown as SupabaseClient;
   const today = dayKey(nowMs);
   let byAccount: AccountReads | undefined;
@@ -252,7 +259,13 @@ export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
       db.from("sat_dates").select("test_date").gte("test_date", today).order("test_date")
     ),
     sittings: quiet(readSittings(db, clerkId)),
-    rewards: quiet(loadRewards(db, clerkId, nowMs)),
+    // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished)
+    // are banked first, so the balance read after holds them (play/server/unpaid-coins.ts)
+    rewards: quiet(
+      (own ? payUnpaidRunCoins(clerkId) : Promise.resolve(0)).then(() =>
+        loadRewards(db, clerkId, nowMs)
+      )
+    ),
     // admins only (users.role): original and generated counts per skill for the Library
     generatedAdmin: quiet(generatedAdminView()),
   };

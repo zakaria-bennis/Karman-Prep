@@ -11,6 +11,7 @@ import { utcDayKey } from "@/lib/daily-challenge/selection";
 import { earnedOf, loadAwards, loadOldBoxes, loadRewardRow } from "@/lib/portal/rewards";
 import type { CoinActivity, Earned } from "@/lib/coins/earn";
 import { challengeDaysOf, multiplierOn, type ChallengeDay } from "@/lib/coins/multiplier";
+import type { PlayCoins } from "../types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -102,6 +103,11 @@ export async function challengeDays(clerkId: string): Promise<ChallengeDay[]> {
 /** Every challenge answer this student gave, oldest day first, in one read (the challenge opens on
  *  it: the days for the multiplier and today's answers for the ending). Unreadable reads as none. */
 export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAnswerRow[]> {
+  return (await challengeAnswerRowsRead(clerkId)) ?? [];
+}
+
+/** Every challenge answer, or null when they could not be read (for what banks coins). */
+async function challengeAnswerRowsRead(clerkId: string): Promise<ChallengeAnswerRow[] | null> {
   // every answer, a page at a time (one read stops at 1,000 rows: read-all.ts); one per subject a day
   return readAll<ChallengeAnswerRow>((from, to) =>
     db()
@@ -111,7 +117,10 @@ export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAns
       .order("day", { ascending: true })
       .order("subject", { ascending: true })
       .range(from, to)
-  ).catch(() => []);
+  ).catch((e: unknown) => {
+    console.error("[play] challenge answers not read", (e as Error)?.message);
+    return null;
+  });
 }
 
 /** Days kept with a Streak saver (student_streak_saves, migration 20261122040200). A table not
@@ -159,8 +168,43 @@ export async function coinsBanked(clerkId: string, key: string): Promise<boolean
   return !error && (count ?? 0) > 0;
 }
 
-/** The challenge multiplier now (x1 to x3). */
-export async function currentMultiplier(clerkId: string, now = new Date()): Promise<number> {
-  const [days, saved] = await Promise.all([challengeDays(clerkId), savedDays(clerkId)]);
-  return multiplierOn(days, utcDayKey(now), saved);
+/** The challenge days and the Streak saver days, or null when either could not be read. They set
+ *  coins banked once under a one-time key, so a failed read must bank nothing rather than a smaller
+ *  award for good (data audit review, 2026-12-05). */
+export async function multiplierFacts(
+  clerkId: string
+): Promise<{ days: ChallengeDay[]; saved: string[] } | null> {
+  const [rows, saved] = await Promise.all([
+    challengeAnswerRowsRead(clerkId),
+    savedDaysRead(clerkId),
+  ]);
+  return rows && saved ? { days: challengeDaysOf(rows), saved } : null;
+}
+
+/** The challenge multiplier now (x1 to x3), or null when it could not be read. */
+export async function currentMultiplierRead(
+  clerkId: string,
+  now = new Date()
+): Promise<number | null> {
+  const facts = await multiplierFacts(clerkId);
+  return facts && multiplierOn(facts.days, utcDayKey(now), facts.saved);
+}
+
+/** A finished run's coins, banked once under its key when its multiplier was read. With it unread
+ *  nothing is banked or shown, and the lines (at x1) are kept as unpaid, banked later at `day`'s
+ *  multiplier (unpaid-coins.ts). The coins as the ending shows them. */
+export async function bankRunCoins(
+  clerkId: string,
+  key: string,
+  source: CoinActivity,
+  earned: Earned,
+  multiplier: number | null,
+  day: string
+): Promise<Pick<PlayCoins, "total" | "lines" | "unpaid">> {
+  if (multiplier === null) {
+    console.error("[play] coins kept unpaid: the multiplier could not be read");
+    return { total: 0, lines: [], unpaid: { day, source, lines: earned.lines } };
+  }
+  await bankCoins(clerkId, key, source, earned);
+  return { total: earned.total, lines: earned.lines };
 }

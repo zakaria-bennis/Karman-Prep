@@ -9,7 +9,7 @@
  * (effective, levels/rules.ts), so a decayed level here was decayed twice (data audit review).
  */
 import type { LevelState } from "@/lib/levels/rules";
-import { climb } from "@/lib/student/levels";
+import { climbState } from "@/lib/student/levels";
 
 export interface AnsweredInSubSkill {
   subSkillId: string;
@@ -18,28 +18,37 @@ export interface AnsweredInSubSkill {
   hint?: boolean;
 }
 
-/** `stored`, with a state for every sub-skill that has answers and no saved level. */
+const msOf = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
+
+/** `stored`, with a state for every sub-skill that has answers and no saved level. A saved level
+ *  with newer answers keeps its level and takes the newer last practice, so the ranking does not
+ *  read a skill practiced today as long untouched (data audit review, 2026-12-04). */
 export function withAnswerStates(
   stored: ReadonlyMap<string, LevelState>,
   answers: readonly AnsweredInSubSkill[]
 ): Map<string, LevelState> {
   const out = new Map(stored);
-  const time = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
   const bySub = new Map<string, AnsweredInSubSkill[]>();
   for (const a of answers) {
-    if (!a.subSkillId || stored.has(a.subSkillId)) continue;
-    bySub.set(a.subSkillId, [...(bySub.get(a.subSkillId) ?? []), a]);
+    if (!a.subSkillId) continue;
+    const list = bySub.get(a.subSkillId);
+    if (list) list.push(a);
+    else bySub.set(a.subSkillId, [a]);
   }
   for (const [id, list] of bySub) {
-    const sorted = [...list].sort((x, y) => time(x.at) - time(y.at));
-    const { level, run } = climb(sorted);
-    const last = Math.max(...sorted.map((a) => time(a.at)).filter(Number.isFinite));
-    out.set(id, {
-      level,
-      run,
-      answered: sorted.length,
-      lastPracticedAt: Number.isFinite(last) ? new Date(last).toISOString() : null,
-    });
+    const saved = stored.get(id);
+    if (saved) {
+      let last = saved.lastPracticedAt ? Date.parse(saved.lastPracticedAt) : -Infinity;
+      for (const a of list) {
+        const ms = msOf(a.at);
+        if (Number.isFinite(ms) && ms > last) last = ms;
+      }
+      if (Number.isFinite(last))
+        out.set(id, { ...saved, lastPracticedAt: new Date(last).toISOString() });
+      continue;
+    }
+    // the level before decay, its run, the answers counted and the last answer (foldAnswers)
+    out.set(id, climbState(list));
   }
   return out;
 }

@@ -187,7 +187,12 @@ export function ActivityEnd({
   const tone = toneOf(view.activity === "endless" ? (view.endless?.newBest ? 1 : share) : share);
   const up = view.activity === "set" && !!view.level && view.level.to > view.level.from;
   const shown = view.level ? (leveled ? view.level.to : view.level.from) : 0;
-  const { burst, coins } = useCoins({ coins: view.coins, wallet: view.wallet }, corner, 2.4, begun);
+  const { burst, coins } = useCoins(
+    { coins: view.coins, wallet: view.wallet, unpaid: view.unpaid },
+    corner,
+    2.4,
+    begun
+  );
   const next = nextFor(view, share, actions);
   const final = ringColor(share);
 

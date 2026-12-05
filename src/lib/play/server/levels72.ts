@@ -47,7 +47,10 @@ export async function loadLevels72(
 ): Promise<{ levels: Map<string, Level72>; stored: Stored72 }> {
   const [stored, subs] = await Promise.all([
     readStored72(clerkId),
-    loadSkillLevels(clerkId, exceptRun, reads).catch(() => new Map()),
+    loadSkillLevels(clerkId, exceptRun, reads).catch((e: unknown) => {
+      console.error("[play] skill levels could not be read:", (e as Error)?.message);
+      return new Map();
+    }),
   ]);
   const levels = new Map<string, Level72>();
   for (const s of SKILLS72) levels.set(s.id, level72(s.id, stored, subs));

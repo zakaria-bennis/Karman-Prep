@@ -7,7 +7,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAll } from "@/lib/db/read-all";
 import { loadAdmittedBank } from "@/lib/assembler/bank";
 import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
@@ -36,11 +35,13 @@ import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
 import { dailyMoves, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult, PlayScope } from "../types";
-import { bankCoins, coinBalance, currentMultiplier, savedDays } from "./coins";
+import { answeredBefore } from "./answered-before";
+import { bankCoins, bankRunCoins, coinBalance, currentMultiplierRead, savedDays } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { saveReviewOutcomes } from "./reviews";
+import { payUnpaidRunCoins, runMultiplier } from "./unpaid-coins";
 import { makeMath } from "./generated";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { missedQuestions } from "./missed";
@@ -424,29 +425,6 @@ export async function startReview(
   );
 }
 
-/** How many times the student answered each question before this run. */
-async function answeredBefore(
-  clerkId: string,
-  runId: string,
-  questionIds: readonly string[]
-): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
-  if (!questionIds.length) return out;
-  // every earlier answer, a page at a time (one read stops at 1,000 rows: read-all.ts)
-  const data = await readAll<{ question_id: string }>((from, to) =>
-    db()
-      .from("quiz_run_responses")
-      .select("question_id, run_id, quiz_runs!inner(student_id)")
-      .eq("quiz_runs.student_id", clerkId)
-      .in("question_id", questionIds as string[])
-      .neq("run_id", runId)
-      .order("id", { ascending: true })
-      .range(from, to)
-  ).catch(() => [] as { question_id: string }[]);
-  for (const r of data) out.set(r.question_id, (out.get(r.question_id) ?? 0) + 1);
-  return out;
-}
-
 const ACTIVITY: Record<PlayForm["mode"], CoinActivity> = {
   set: "skill-set",
   daily: "daily-ten",
@@ -529,8 +507,9 @@ export async function finishPlay(
         run.id,
         rows.map((r) => r.questionId)
       ),
-      currentMultiplier(clerkId),
-      coinBalance(clerkId),
+      currentMultiplierRead(clerkId),
+      // an earlier run's unpaid coins are banked first, so the count-up starts from the true balance
+      payUnpaidRunCoins(clerkId).then(() => coinBalance(clerkId)),
     ]);
     const skillOf = (r: RunResponse) =>
       skill72(play.skills?.[r.questionId]?.s ?? "") ??
@@ -548,7 +527,7 @@ export async function finishPlay(
     const out: PlayResult = {
       mode: play.mode,
       answers: answers.map(({ skillId: _id, ...a }) => a),
-      coins: { total: 0, lines: [], multiplier, walletBefore },
+      coins: { total: 0, lines: [], multiplier: multiplier ?? 1, walletBefore },
     };
     let levelsUp = 0;
     if (play.mode === "set" && play.skillId) {
@@ -610,10 +589,17 @@ export async function finishPlay(
       })),
       levelsUp,
       streakDays: out.streak?.days,
-      multiplier,
+      multiplier: multiplier ?? 1,
     });
-    await bankCoins(clerkId, `run:${run.id}`, ACTIVITY[play.mode], earned);
-    out.coins = { total: earned.total, lines: earned.lines, multiplier, walletBefore };
+    const paid = await bankRunCoins(
+      clerkId,
+      `run:${run.id}`,
+      ACTIVITY[play.mode],
+      earned,
+      multiplier,
+      utcDayKey(new Date())
+    );
+    out.coins = { ...paid, multiplier: multiplier ?? 1, walletBefore };
     return out;
   } catch (error) {
     console.error("[play] finish extras", error instanceof Error ? error.message : error);
@@ -662,22 +648,26 @@ export async function spendSecondChance(
       play: { ...run.result.play, answers, level: { ...level, to: move.to as Level72 } },
     };
     if (move.to > level.to) {
-      const multiplier = run.result.play.coins.multiplier;
+      // the run's multiplier (its day's when its coins are still unpaid; null: unread, none banked)
+      const multiplier = await runMultiplier(clerkId, run.result.play.coins);
       const earned = coinsFor({
         activity: "skill-set",
         answers: [],
         levelsUp: move.to - level.to,
-        multiplier,
+        multiplier: multiplier ?? 1,
       });
-      await bankCoins(clerkId, `run:${run.id}:second-chance`, "skill-set", earned);
-      result.play!.coins = {
-        ...result.play!.coins,
-        total: result.play!.coins.total + earned.total,
-        lines: [
-          ...result.play!.coins.lines,
-          { label: "Second chance level up", coins: earned.total },
-        ],
-      };
+      // its own one-time key, apart from the run's (paid or unpaid)
+      if (multiplier !== null) {
+        await bankCoins(clerkId, `run:${run.id}:second-chance`, "skill-set", earned);
+        result.play!.coins = {
+          ...result.play!.coins,
+          total: result.play!.coins.total + earned.total,
+          lines: [
+            ...result.play!.coins.lines,
+            { label: "Second chance level up", coins: earned.total },
+          ],
+        };
+      }
       const { stored } = await loadLevels72(clerkId);
       await saveLevels72(clerkId, [
         {

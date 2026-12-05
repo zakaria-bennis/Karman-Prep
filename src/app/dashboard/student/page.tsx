@@ -16,7 +16,7 @@ export default async function StudentPortalPage() {
   // those that need the account and plan, the moment both are in
   let early: PortalReads | undefined;
   const ctx = await loadStudentContext(
-    (clerkId) => (early = startPortalReads(clerkId)),
+    (clerkId) => (early = startPortalReads(clerkId, Date.now(), true)),
     (account) => early?.onAccount(account)
   );
   const data = await loadPortalData(ctx, early);

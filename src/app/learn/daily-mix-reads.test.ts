@@ -1,0 +1,52 @@
+// The Daily 10 in the portal reads every answer once (data audit review, 2026-12-04): the reads
+// actionDailyMix starts go to both the levels and the ten. Every read is a stub. Invented ids only.
+import { describe, expect, it, vi } from "vitest";
+
+const m = vi.hoisted(() => ({
+  reads: {
+    practice: Promise.resolve([]),
+    runs: Promise.resolve([]),
+    saved: Promise.resolve(new Map()),
+  },
+  started: vi.fn(),
+  levels: vi.fn(),
+  open: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase } = await import("@/test/memory-supabase");
+  const db = memorySupabase({}).client;
+  return { createAdminClient: () => db };
+});
+vi.mock("@/lib/play/server/student-id", () => ({ studentId: async () => "synthetic_a" }));
+vi.mock("@/lib/student/skill-levels-server", async (real) => ({
+  ...(await real<typeof import("@/lib/student/skill-levels-server")>()),
+  startAnswerReads: m.started,
+}));
+vi.mock("@/lib/play/server/levels72", async (real) => ({
+  ...(await real<typeof import("@/lib/play/server/levels72")>()),
+  loadLevels72: m.levels,
+}));
+vi.mock("@/lib/assembler/runs", async (real) => ({
+  ...(await real<typeof import("@/lib/assembler/runs")>()),
+  openDailyTenRun: m.open,
+}));
+vi.mock("@/lib/play/server/pool72", () => ({ skills72Of: async () => new Map() }));
+
+import { actionDailyMix } from "./play-actions";
+
+describe("the portal's Daily 10", () => {
+  it("hands one set of answer reads to the levels and the ten", async () => {
+    m.started.mockReturnValue(m.reads);
+    m.levels.mockResolvedValue({ levels: new Map(), stored: new Map() });
+    m.open.mockResolvedValue({
+      view: { runId: "run-today" },
+      run: { id: "run-today", form: { sections: [{ questionIds: [] }] }, snapshots: [] },
+    });
+    const r = await actionDailyMix({ timeZone: "America/Chicago" });
+    expect(r.ok).toBe(true);
+    expect(m.started).toHaveBeenCalledTimes(1);
+    expect(m.levels.mock.calls[0][2]).toBe(m.reads);
+    expect(m.open.mock.calls[0][2]).toBe(m.reads);
+  });
+});

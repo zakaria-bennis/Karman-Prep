@@ -13,6 +13,7 @@ import {
   levelFromHistory,
   runToNext,
   type HistoryAnswer,
+  type LevelState,
   type SkillLevel,
 } from "@/lib/levels/rules";
 import type { ConfidenceBand } from "@/types/quiz";
@@ -39,6 +40,12 @@ const toHistory = (a: LevelAnswer): HistoryAnswer => ({
 export function climb(answers: readonly LevelAnswer[]): { level: SkillLevel; run: number } {
   const state = foldAnswers(answers.map(toHistory));
   return { level: state.level, run: state.run };
+}
+
+/** The whole state before decay (level, run, answers counted, last answer), from answers in any
+ *  order. */
+export function climbState(answers: readonly LevelAnswer[]): LevelState {
+  return foldAnswers(answers.map(toHistory));
 }
 
 /** Levels lost to decay since the last answer, floored at New. */
