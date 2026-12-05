@@ -419,24 +419,39 @@
    get the same move from FlyFallback.tsx. ---------- */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* the timeline is inset by the top bar, so words have gone before they reach it */
+    /* Words leave over a fixed 16vh of scroll that ends before any part of them reaches the top bar (it ends
+       between 64 and 88px; nothing visible may cross 96px). The fade starts when a word's top is 21vh + 110px
+       from the top and ends when its top is at 5vh + 110px; the move up (5vh) and the growth (4% of its
+       height, under 8px) still leave it below 96px. Kept in step with FlyFallback.tsx. */
     .ks.pv:not(.still-motion, .pv-nosdt) .fly {
       animation:
         pv-near linear both,
         pv-past linear both;
-      animation-timeline: view(block 110px 0px), view(block 110px 0px);
+      animation-timeline: view(block 110px 0px), view(block calc(110px + 21vh) 0px);
       animation-range:
         entry 0% entry 90%,
-        exit 25% exit 100%;
+        exit 0px exit 16vh;
     }
     /* blocks taller than a line or two arrive and leave over a fixed stretch of scroll, without growing, so
        they are whole and full strength the whole time they are read */
     .ks.pv:not(.still-motion, .pv-nosdt) :is(.pv-block, .inner, .pv-sheet).fly {
       animation-name: pv-near-block, pv-past-block;
+      animation-timeline: view(block 110px 0px), view(block 110px 0px);
       animation-range:
         entry 0% entry 30vh,
         exit calc(100% - 30vh) exit 100%;
     }
+    /* a block's own headings scroll up with it, so each fades out on its own before it reaches the top bar */
+    .ks.pv:not(.still-motion, .pv-nosdt) :is(.pv-block, .inner, .pv-sheet).fly :is(h2, h3) {
+      animation: pv-gone linear both;
+      animation-timeline: view(block calc(100px + 16vh) 0px);
+      animation-range: exit 0px exit 16vh;
+    }
+  }
+}
+@keyframes pv-gone {
+  to {
+    opacity: 0;
   }
 }
 @keyframes pv-near-block {
