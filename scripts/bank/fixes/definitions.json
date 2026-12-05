@@ -1,0 +1,1116 @@
+{
+  "about": "Skill audit, phase 1 (2026-11-29). One tight definition for each of the 72 skills, written from its entry in src/lib/skills/ids72.ts (names as renamed on 2026-11-29) and its lesson in src/lib/lessons/skills/. Used to decide which skill a real question belongs to, and reusable by the explanation work. Ids never change. Phase 2 (2026-11-29) applies the orchestrator's rulings on the four phase-1 flags; no skill is renamed, split or merged.",
+  "rules": [
+    "Judge by the task, never by the topic: what the question asks the student to do, and what the choices differ in.",
+    "Choose only among the 72 ids below.",
+    "Reading and Writing: the question stem decides the skill in Information and Ideas, Craft and Structure and Expression of Ideas. In Standard English Conventions, the skill is the rule that separates the right choice from the wrong ones.",
+    "Tie-break when a question uses several skills: the skill that the deciding step of the solution depends on wins. The deciding step is the one a student who fails the question most likely could not do; routine arithmetic, routine algebra and reading a value off a given figure are never the deciding step when a harder idea is also needed.",
+    "When the setting is a word problem but the deciding step is a skill that has no word-problem twin, choose that skill (a percent story goes to Percentages, not to a word-problem skill).",
+    "Confidence: high when the question is a textbook case of the skill; medium when a close neighbor is defensible; low when no skill fits well or two fit equally."
+  ],
+  "skills": [
+    {
+      "id": "rw-main-idea",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Central ideas",
+      "asks": "State the one idea the whole short text is working to make (in prose, a story or a poem).",
+      "tells": [
+        "Which choice best states the main idea of the text?",
+        "the right choice covers the whole text, often the point after a turn (but, however)"
+      ],
+      "notThis": [
+        "rw-main-purpose: asks WHY the author wrote it (a verb such as explain or argue plus a target), not WHAT the point is.",
+        "rw-key-details: asks about one stated detail (According to the text...).",
+        "rw-text-structure: asks how the text is organized, not its point."
+      ]
+    },
+    {
+      "id": "rw-key-details",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Supporting details",
+      "asks": "Find what the text states directly about one person, cause, result or time, and match it to a paraphrase.",
+      "tells": [
+        "According to the text, ...",
+        "Based on the text, what is true about ...",
+        "the answer sits in one line of the text"
+      ],
+      "notThis": [
+        "rw-completing-an-argument / rw-inferring-from-findings: the text ends in a blank to complete with a conclusion that must follow.",
+        "rw-main-idea: asks for the point of the whole text.",
+        "rw-evidence-from-a-text: the choices are quotations supporting a claim.",
+        "rw-inferring-from-findings / rw-completing-an-argument: 'Information in the text best supports which statement' when the answer must be reasoned out from a study or argument rather than read off one line."
+      ]
+    },
+    {
+      "id": "rw-evidence-from-a-text",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Textual evidence: quotations",
+      "asks": "Choose the QUOTATION that best illustrates or supports a stated claim.",
+      "tells": [
+        "Which quotation from [a novel, poem, play, speech, letter, memoir, textbook or scholar] most effectively illustrates the claim?",
+        "all four choices are quotations, usually in quotation marks"
+      ],
+      "notThis": [
+        "rw-evidence-from-research: the choices are findings or results (if true, would support or weaken a hypothesis), not quotations.",
+        "rw-reading-tables / rw-reading-graphs: the support comes from a table or graph."
+      ],
+      "tieBreak": "If the choices are quotations, this skill wins whatever the source (literary work, historian, scientist, survey respondent, textbook) and whatever the task (illustrate, support or weaken). (Orchestrator ruling, 2026-11-29.)"
+    },
+    {
+      "id": "rw-evidence-from-research",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Textual evidence: research",
+      "asks": "Choose the finding that, if true, would most directly support, weaken or challenge a hypothesis, claim or conclusion described in the text.",
+      "tells": [
+        "Which finding, if true, would most directly support / weaken ...",
+        "choices are hypothetical results, observations or data in words"
+      ],
+      "notThis": [
+        "rw-evidence-from-a-text: the choices are quotations, even when they would support or weaken a hypothesis. (Orchestrator ruling, 2026-11-29.)",
+        "rw-reading-tables / rw-reading-graphs: the answer needs data from a table or graph.",
+        "rw-inferring-from-findings: the text gives the result and ends in a blank asking what it implies."
+      ]
+    },
+    {
+      "id": "rw-reading-tables",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Quantitative evidence: tables",
+      "asks": "Use figures from a TABLE to complete a statement or support a claim made in the text.",
+      "tells": [
+        "a table beside the text",
+        "Which choice most effectively uses data from the table to ...",
+        "or a blank completed from the table's values"
+      ],
+      "notThis": [
+        "rw-reading-graphs: the data are in a bar, line or scatter graph or other chart.",
+        "rw-evidence-from-research: findings in words, no table needed.",
+        "m-reading-data-displays: Math section questions are never in this skill."
+      ]
+    },
+    {
+      "id": "rw-reading-graphs",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Quantitative evidence: graphs",
+      "asks": "Use a bar graph, line graph, scatterplot or other chart to complete a statement or support a claim.",
+      "tells": [
+        "a graph beside the text",
+        "Which choice most effectively uses data from the graph to ..."
+      ],
+      "notThis": [
+        "rw-reading-tables: the data are in a table (rows and columns of numbers or words)."
+      ]
+    },
+    {
+      "id": "rw-completing-an-argument",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Inferences: completing an argument",
+      "asks": "Choose the ending that must follow from the facts and reasoning in the text, when the text is not mainly a report of a study's results.",
+      "tells": [
+        "the text ends in a blank, often after This suggests that or Therefore",
+        "Which choice most logically completes the text?",
+        "history, art, literature, a belief and a fact that does not fit it"
+      ],
+      "notThis": [
+        "rw-inferring-from-findings: the same task, but the text reports a study, experiment, survey or measurement and the blank says what its results imply.",
+        "rw-precise-word-choice: the blank is a single word or short phrase chosen for meaning, not a conclusion.",
+        "rw-transitions-*: the blank is a transition word."
+      ],
+      "tieBreak": "If the text describes what researchers did and found, and the blank is about what the result shows, choose rw-inferring-from-findings; otherwise this skill."
+    },
+    {
+      "id": "rw-inferring-from-findings",
+      "section": "Reading and Writing",
+      "domain": "Information and Ideas",
+      "name": "Inferences: research findings",
+      "asks": "Choose the ending that says what a study's result shows, and no more (inside what was measured, in the group studied).",
+      "tells": [
+        "researchers studied / measured / found ...",
+        "ends in a blank: Which choice most logically completes the text?"
+      ],
+      "notThis": [
+        "rw-completing-an-argument: no study is reported; the blank completes a line of reasoning.",
+        "rw-evidence-from-research: the choices are hypothetical findings that would support or weaken a claim."
+      ]
+    },
+    {
+      "id": "rw-precise-word-choice",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Words in context: precise word",
+      "asks": "Fill a blank with the most logical and precise everyday word or phrase.",
+      "tells": [
+        "stem: the most logical and precise word (blank)",
+        "choices are common words (shows, limited, overlooked)"
+      ],
+      "notThis": [
+        "rw-advanced-vocabulary: same task, but the choices (above all the right one) are less common words (tenuous, ephemeral, obdurate).",
+        "rw-meaning-in-context: the word is already in the text, and the question asks what it most nearly means."
+      ],
+      "tieBreak": "Decide by the right answer's word: an everyday word a tenth grader knows means this skill; a word many tenth graders would not know means rw-advanced-vocabulary. Words such as tentative, fortify, deviate, reluctant count as everyday."
+    },
+    {
+      "id": "rw-advanced-vocabulary",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Words in context: advanced vocabulary",
+      "asks": "Fill a blank with the right less common word, by meaning and charge.",
+      "tells": [
+        "same stem as the precise-word skill",
+        "choices such as candid, lucid, tenuous, esoteric"
+      ],
+      "notThis": [
+        "rw-precise-word-choice: choices are everyday words.",
+        "rw-meaning-in-context: no blank; asks what a word in the text means."
+      ]
+    },
+    {
+      "id": "rw-meaning-in-context",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Words in context: meaning of a word",
+      "asks": "Say what a word or phrase already in the text most nearly means as it is used there.",
+      "tells": ["As used in the text, what does the word ___ most nearly mean?"],
+      "notThis": ["rw-precise-word-choice / rw-advanced-vocabulary: a blank to fill."]
+    },
+    {
+      "id": "rw-text-structure",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Text structure",
+      "asks": "Describe how the whole text is organized: the job of each part, in order.",
+      "tells": [
+        "Which choice best describes the overall structure of the text?",
+        "choices read like recipes: presents X, then Y"
+      ],
+      "notThis": [
+        "rw-function-of-a-sentence: asks about one underlined sentence or portion.",
+        "rw-main-purpose: asks why the author wrote it."
+      ]
+    },
+    {
+      "id": "rw-main-purpose",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Purpose of a text",
+      "asks": "Say why the author wrote the whole text: a verb plus a target.",
+      "tells": ["Which choice best states the main purpose of the text?"],
+      "notThis": [
+        "rw-main-idea: asks for the point, not the purpose.",
+        "rw-function-of-a-sentence: asks what one underlined part does.",
+        "rw-text-structure: asks for the order of parts."
+      ]
+    },
+    {
+      "id": "rw-function-of-a-sentence",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Function of a sentence",
+      "asks": "Say what one underlined sentence or portion does in the text as a whole: its job, not its content.",
+      "tells": [
+        "Which choice best describes the function of the underlined sentence / portion in the text as a whole?"
+      ],
+      "notThis": [
+        "rw-text-structure: the whole text's organization.",
+        "rw-main-purpose: the whole text's purpose."
+      ]
+    },
+    {
+      "id": "rw-comparing-two-texts",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Cross-text connections: comparing",
+      "asks": "With Text 1 and Text 2, say where the authors agree or differ, or what both would accept.",
+      "tells": [
+        "Text 1 and Text 2",
+        "both authors would most likely agree",
+        "a difference between the texts"
+      ],
+      "notThis": [
+        "rw-responding-across-texts: asks how one author would RESPOND to a specific claim in the other text."
+      ],
+      "tieBreak": "A question about what one author would say, agree with or think about a SPECIFIC claim, finding or description in the other text is rw-responding-across-texts, however it is worded (respond, agree, react). A question about where both authors stand on the shared topic, or how their views differ, is this skill. (Pilot ruling, 2026-11-29.)"
+    },
+    {
+      "id": "rw-responding-across-texts",
+      "section": "Reading and Writing",
+      "domain": "Craft and Structure",
+      "name": "Cross-text connections: responding",
+      "asks": "Predict how the author of one text would answer a claim, finding or view in the other.",
+      "tells": [
+        "stem: how would Text 2's author respond to ... in Text 1",
+        "or: which statement about [a claim / the findings / a description] in Text 1 would Text 2's author agree with"
+      ],
+      "notThis": ["rw-comparing-two-texts: agreement, difference or shared view."]
+    },
+    {
+      "id": "rw-notes-similarities-and-differences",
+      "section": "Reading and Writing",
+      "domain": "Expression of Ideas",
+      "name": "Rhetorical synthesis: similarities and differences",
+      "asks": "Use a student's notes to write the sentence that emphasizes how two things are alike or how they differ.",
+      "tells": [
+        "stem opens with a student's research notes",
+        "The student wants to emphasize a similarity / difference / contrast / compare"
+      ],
+      "notThis": [
+        "rw-notes-presenting-a-study: the goal is to present a study's aim, method or findings.",
+        "rw-notes-writing-for-a-goal: any other goal."
+      ],
+      "tieBreak": "Decide by the goal sentence alone, not by the notes' topic."
+    },
+    {
+      "id": "rw-notes-presenting-a-study",
+      "section": "Reading and Writing",
+      "domain": "Expression of Ideas",
+      "name": "Rhetorical synthesis: presenting a study",
+      "asks": "Use notes to introduce or summarize research: its aim, method, findings or conclusion.",
+      "tells": [
+        "notes",
+        "The student wants to present the study / its findings / emphasize the aim of the research / summarize the study's methodology"
+      ],
+      "notThis": [
+        "rw-notes-similarities-and-differences: the goal is a comparison (even of two studies).",
+        "rw-notes-writing-for-a-goal: the notes may describe research, but the goal is something else (introduce a person, make a generalization, emphasize a point)."
+      ],
+      "tieBreak": "A goal that names any part of a study (its aim or objective, method, a finding, how participants performed, placing a finding in context) is this skill, unless the goal is to compare. (Pilot ruling.)"
+    },
+    {
+      "id": "rw-notes-writing-for-a-goal",
+      "section": "Reading and Writing",
+      "domain": "Expression of Ideas",
+      "name": "Rhetorical synthesis: meeting a goal",
+      "asks": "Use notes to do one stated job other than comparing or presenting a study: emphasize a point, explain, give an example, generalize, introduce a person or work to an audience, specify a detail.",
+      "tells": ["notes", "The student wants to ..."],
+      "notThis": [
+        "rw-notes-similarities-and-differences: compare or contrast.",
+        "rw-notes-presenting-a-study: present research, its aim, method or findings."
+      ]
+    },
+    {
+      "id": "rw-transitions-adding-on",
+      "section": "Reading and Writing",
+      "domain": "Expression of Ideas",
+      "name": "Transitions: addition",
+      "asks": "Choose the transition that continues the same direction: adds, gives an example, restates, specifies, or names a similar case.",
+      "tells": [
+        "Which choice completes the text with the most logical transition?",
+        "the RIGHT answer is Moreover, Furthermore, Additionally, For example, In other words, Indeed, In fact, Specifically, Similarly, Likewise, That is"
+      ],
+      "notThis": [
+        "rw-transitions-contrast: right answer turns or concedes.",
+        "rw-transitions-cause-and-sequence: right answer shows result or order in time."
+      ],
+      "tieBreak": "All three transition skills share one stem; decide by the RIGHT answer's relation only, never by the distractors."
+    },
+    {
+      "id": "rw-transitions-contrast",
+      "section": "Reading and Writing",
+      "domain": "Expression of Ideas",
+      "name": "Transitions: contrast",
+      "asks": "Choose the transition that turns against the previous idea or grants it and pushes back.",
+      "tells": [
+        "most logical transition",
+        "RIGHT answer is However, Nevertheless, Still, In contrast, By contrast, Instead, Conversely, That said, Even so, Regardless, Alternatively"
+      ],
+      "notThis": ["rw-transitions-adding-on", "rw-transitions-cause-and-sequence"]
+    },
+    {
+      "id": "rw-transitions-cause-and-sequence",
+      "section": "Reading and Writing",
+      "domain": "Expression of Ideas",
+      "name": "Transitions: cause and sequence",
+      "asks": "Choose the transition that shows a result, or places an event earlier, later or at the same time.",
+      "tells": [
+        "most logical transition",
+        "RIGHT answer is Therefore, Thus, As a result, Consequently, Hence, Accordingly, Then, Later, Finally, Afterward, Subsequently, Meanwhile, Previously, First, Next, Ultimately, In conclusion"
+      ],
+      "notThis": ["rw-transitions-adding-on", "rw-transitions-contrast"],
+      "tieBreak": "Summing-up transitions (In sum, In conclusion, Ultimately) count as sequence."
+    },
+    {
+      "id": "rw-sentence-boundaries",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Boundaries: sentences",
+      "asks": "Join or separate two complete sentences correctly (period, semicolon, comma plus and/but/so), avoiding run-ons, comma splices and fragments.",
+      "tells": [
+        "choices are the same words with a different mark at one spot",
+        "both sides of the spot can stand alone (or a choice wrongly makes a fragment)",
+        "stem: which choice conforms to Standard English conventions"
+      ],
+      "notThis": [
+        "rw-linking-clauses: one side is a dependent clause or phrase; the issue is how it attaches.",
+        "rw-colons-and-dashes: the RIGHT answer is a colon or single dash introducing an explanation, example or list.",
+        "rw-unneeded-punctuation: the RIGHT answer is no mark at all inside one clause.",
+        "rw-lists-and-series: the spot is between list items."
+      ],
+      "tieBreak": "For any punctuation question, look first at the RIGHT answer's mark and at what the two sides are: two independent clauses joined by period, semicolon or comma plus conjunction means this skill; a conjunctive adverb (however, therefore) between two sentences is also this skill."
+    },
+    {
+      "id": "rw-linking-clauses",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Linking clauses",
+      "asks": "Attach a dependent clause or a phrase (although, because, when, which, who, an opening phrase) to a main clause with the right mark.",
+      "tells": [
+        "one part starts with a subordinating word or relative pronoun",
+        "choices differ in the mark between that part and the main clause"
+      ],
+      "notThis": [
+        "rw-sentence-boundaries: both sides are complete sentences.",
+        "rw-essential-and-extra-details: the part is a nonessential element needing a matching pair of marks (both sides).",
+        "rw-modifier-placement: the choices differ in WHAT comes after the opening phrase, not in punctuation."
+      ]
+    },
+    {
+      "id": "rw-essential-and-extra-details",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Nonessential elements",
+      "asks": "Put matching marks (two commas, two dashes, two parentheses) around extra information, or none around essential information, names and titles.",
+      "tells": [
+        "a name, appositive or describing phrase inside the sentence",
+        "choices differ in the comma, dash or parenthesis that closes or opens it",
+        "a title before a name (the novelist Toni Morrison)"
+      ],
+      "notThis": [
+        "rw-colons-and-dashes: a SINGLE dash or a colon introducing an explanation or list.",
+        "rw-unneeded-punctuation: no extra element is involved; a mark wrongly splits subject and verb, verb and object.",
+        "rw-lists-and-series: the commas separate list items."
+      ],
+      "tieBreak": "If the right answer closes or opens a pair of marks around an element, this skill wins even when a dash is involved."
+    },
+    {
+      "id": "rw-colons-and-dashes",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Colons and dashes",
+      "asks": "Use a colon, or a single dash doing a colon's job, after a complete sentence to introduce an explanation, example or list.",
+      "tells": ["at least one choice has a colon", "the RIGHT answer is a colon or single dash"],
+      "notThis": [
+        "rw-sentence-boundaries: the right answer is a period, semicolon or comma plus conjunction between two sentences, even if a colon is a distractor.",
+        "rw-essential-and-extra-details: a pair of dashes around an element.",
+        "rw-unneeded-punctuation: the right answer is no mark (a colon after such as or a verb is the trap)."
+      ]
+    },
+    {
+      "id": "rw-lists-and-series",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Items in a series",
+      "asks": "Choose commas, or semicolons when items have commas inside them, between items in a list of three or more.",
+      "tells": ["a list of three or more items", "choices differ in the mark after one item"],
+      "notThis": [
+        "rw-colons-and-dashes: the mark that introduces the list.",
+        "rw-unneeded-punctuation: no mark between the last item and the verb when that is the only issue."
+      ]
+    },
+    {
+      "id": "rw-unneeded-punctuation",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Unnecessary punctuation",
+      "asks": "See that no mark belongs: no comma, colon, semicolon or dash between parts that go together (subject and verb, verb and object, preposition and object, before a that-clause).",
+      "tells": [
+        "the RIGHT answer has no mark at all at the spot",
+        "the others put a comma, colon, semicolon or dash there"
+      ],
+      "notThis": [
+        "rw-essential-and-extra-details: the no-comma answer is right because the element is essential (a restrictive appositive or title).",
+        "rw-linking-clauses: a dependent clause at the end takes no comma (the issue is attaching a clause)."
+      ]
+    },
+    {
+      "id": "rw-subject-verb-agreement",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Subject-verb agreement",
+      "asks": "Match the verb's number (singular or plural) to its real subject.",
+      "tells": [
+        "choices are one verb in singular and plural forms (is/are, has/have, shows/show), often also two tenses"
+      ],
+      "notThis": [
+        "rw-verb-tense: all choices agree in number and differ only in time.",
+        "rw-verb-forms: the choices differ between a full verb and an -ing, to- or having form.",
+        "rw-pronoun-agreement: the choices are pronouns."
+      ],
+      "tieBreak": "If the choices differ in both number and tense, decide by what rules out the wrong ones: if two wrong choices fail on number, this skill."
+    },
+    {
+      "id": "rw-pronoun-agreement",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Pronoun-antecedent agreement",
+      "asks": "Choose the pronoun that matches the noun it stands for (it/they, its/their, this/these).",
+      "tells": ["choices are pronouns or determiners"],
+      "notThis": [
+        "rw-plurals-and-possessives: the choices differ in apostrophes (its/it's, their/they're) rather than in number."
+      ]
+    },
+    {
+      "id": "rw-verb-forms",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Verb forms",
+      "asks": "Choose between a full (finite) verb and an -ing, to- or having form, so the sentence has its main verb and parallel items keep one form.",
+      "tells": ["choices: stretches / stretching / to stretch / having stretched"],
+      "notThis": [
+        "rw-verb-tense: all choices are full verbs in different tenses.",
+        "rw-subject-verb-agreement: full verbs differing in number."
+      ]
+    },
+    {
+      "id": "rw-verb-tense",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Verb tense",
+      "asks": "Choose the tense or aspect the timeline of the text needs.",
+      "tells": [
+        "choices: floods / flooded / has flooded / had flooded / will flood",
+        "time words (in 1920, since, by the time)"
+      ],
+      "notThis": [
+        "rw-subject-verb-agreement: choices differ in number.",
+        "rw-verb-forms: finite against nonfinite forms."
+      ]
+    },
+    {
+      "id": "rw-modifier-placement",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Subject-modifier placement",
+      "asks": "Put the noun a describing phrase is about right after that phrase (dangling and misplaced modifiers).",
+      "tells": [
+        "the sentence opens with a describing phrase and a comma",
+        "choices finish the sentence with different words first"
+      ],
+      "notThis": ["rw-linking-clauses: the choices differ only in punctuation."]
+    },
+    {
+      "id": "rw-plurals-and-possessives",
+      "section": "Reading and Writing",
+      "domain": "Standard English Conventions",
+      "name": "Plurals and possessives",
+      "asks": "Choose plural, possessive or contraction forms (sisters, sister's, sisters'; its/it's; their/they're).",
+      "tells": ["the same word with the apostrophe moved or missing"],
+      "notThis": ["rw-pronoun-agreement: choices differ in pronoun number, not apostrophes."],
+      "tieBreak": "When the choices mix pronoun number and apostrophes (their / they're / its / it's), count which rule rules out the wrong choices: if most wrong choices fail on the apostrophe or contraction, this skill; if most fail on number, rw-pronoun-agreement. (Pilot ruling.)"
+    },
+    {
+      "id": "m-solving-linear-equations",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Linear equations in one variable",
+      "asks": "Solve a linear equation in one variable (fractions, parentheses, variables on both sides), or find an expression's value from it, or solve a literal equation for one variable.",
+      "tells": [
+        "one letter and an equals sign",
+        "What value of x is the solution?",
+        "If 3x + 5 = 20, what is 6x + 10?"
+      ],
+      "notThis": [
+        "m-number-of-solutions: asks how many solutions or for a constant giving none or infinitely many.",
+        "m-equations-from-words: the work is writing the equation from a situation.",
+        "m-linear-inequalities: an inequality sign.",
+        "m-radical-and-rational-equations: x under a root or in a denominator.",
+        "m-radical-and-rational-equations: solving for a variable that sits in a denominator, or that needs a square root, is not linear (a literal equation like y = 4z/(x + 7) solved for z stays here)."
+      ]
+    },
+    {
+      "id": "m-number-of-solutions",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Number of solutions to a linear equation",
+      "asks": "Decide whether ONE linear equation has no solution, exactly one or infinitely many, or find the constant that makes it so.",
+      "tells": [
+        "no solution / infinitely many solutions / how many solutions",
+        "a single equation, often with a constant a or k"
+      ],
+      "notThis": [
+        "m-solving-systems: TWO linear equations (with no story) with no or infinitely many solutions; m-systems-in-context if there is a story. (Orchestrator ruling, 2026-11-29.)",
+        "m-solving-quadratics: how many solutions a quadratic has (discriminant).",
+        "m-nonlinear-systems: how many points a line and a curve share."
+      ]
+    },
+    {
+      "id": "m-equations-from-words",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Linear equation word problems",
+      "asks": "Write, choose or use ONE linear equation or expression (in one or two variables) that models a situation.",
+      "tells": [
+        "a story with a fixed amount and a per-item rate, or a total built from two items (5x + 8y = 200)",
+        "choices are equations or expressions",
+        "or solve the story for one value"
+      ],
+      "notThis": [
+        "m-systems-in-context: the story gives two facts about two unknowns and needs two equations.",
+        "m-linear-inequalities: at least, at most, no more than.",
+        "m-slope-and-rate-of-change / m-linear-functions: the model is given and the question asks what a number in it means.",
+        "m-ratios-and-proportions / m-percentages / m-units-and-conversions: the deciding step is a ratio, percent or unit change."
+      ]
+    },
+    {
+      "id": "m-slope-and-rate-of-change",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Slope and rate of change",
+      "asks": "Find a slope or rate of change from points, a table, a graph or a story, or say what a slope (or intercept) of a linear model written as y = ... means in context.",
+      "tells": [
+        "slope, rate, per, each",
+        "What is the best interpretation of 4.5 in this context?"
+      ],
+      "notThis": [
+        "m-linear-functions: the model is in function notation f(x) = ... and the question reads or evaluates it.",
+        "m-graphs-of-lines: intercepts, the line's equation, or the forms of an equation.",
+        "m-scatterplots: the slope of a line of best fit for data.",
+        "m-parallel-and-perpendicular-lines: the slope of a second line from the first."
+      ],
+      "tieBreak": "Interpreting a number in a linear model: function notation means m-linear-functions; y = mx + b or an equation in words means this skill; a line of best fit means m-scatterplots."
+    },
+    {
+      "id": "m-graphs-of-lines",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Graphs of linear equations",
+      "asks": "Find intercepts, write or pick a line's equation from a graph, a table, two points or a point and slope, move between line forms, or choose which graph shows a line.",
+      "tells": [
+        "x-intercept, y-intercept",
+        "Which equation defines line l?",
+        "a graphed line in the xy-plane",
+        "a point on the line"
+      ],
+      "notThis": [
+        "m-slope-and-rate-of-change: the question is only about the slope's value or meaning.",
+        "m-parallel-and-perpendicular-lines: the line is defined by being parallel or perpendicular to another.",
+        "m-linear-inequalities: a shaded region."
+      ],
+      "tieBreak": "If the deciding step is reading a line's slope or intercept off its graph, or writing a line from points or a table, this skill wins even when the line is written as f(x) or shifted (f(x) + 13)."
+    },
+    {
+      "id": "m-parallel-and-perpendicular-lines",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Parallel and perpendicular lines",
+      "asks": "Use equal or negative-reciprocal slopes to find a slope, equation or intercept of a second line.",
+      "tells": ["parallel, perpendicular"],
+      "notThis": [
+        "m-solving-systems: parallel lines used only to say a bare system has no solution.",
+        "m-lines-and-angles: parallel lines cut by a transversal in a geometry figure."
+      ]
+    },
+    {
+      "id": "m-linear-functions",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Linear functions",
+      "asks": "Evaluate a linear f(x), find the input for an output, find a linear function from a table or values, or read what its numbers mean in context.",
+      "tells": [
+        "f(x) = mx + b, f(5), f(k) = 20",
+        "a linear function f, a table of x and f(x)",
+        "best interpretation of f(10) = 50"
+      ],
+      "notThis": [
+        "m-functions-and-transformations: nonlinear functions, composition, or transformations of a graph.",
+        "m-slope-and-rate-of-change: slope only, without function notation.",
+        "m-equations-from-words: writing a model equation that is not presented as a function."
+      ]
+    },
+    {
+      "id": "m-solving-systems",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Systems of linear equations",
+      "asks": "Solve or analyze two linear equations with no story: find x, y, an expression such as x + y, or the point (x, y); or decide when the system has no or infinitely many solutions, or the constant that makes it so.",
+      "tells": [
+        "two linear equations given as symbols",
+        "If (x, y) is the solution to the system...",
+        "For what value of k does the system have no solution?",
+        "one equation of a system with infinitely many solutions is given"
+      ],
+      "notThis": [
+        "m-systems-in-context: the system comes from a story.",
+        "m-number-of-solutions: a single equation.",
+        "m-nonlinear-systems: one equation has a squared term."
+      ],
+      "tieBreak": "No story means this skill, whatever the question asks about the system. (Orchestrator ruling, 2026-11-29.)"
+    },
+    {
+      "id": "m-systems-in-context",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Systems of linear equations word problems",
+      "asks": "Write, interpret or solve a system of two linear equations for a situation (a story), including a story whose system has no or infinitely many solutions.",
+      "tells": [
+        "two unknowns and two facts (a count and a value)",
+        "Which system of equations represents..."
+      ],
+      "notThis": [
+        "m-solving-systems: a bare system with no story, including one asking about no or infinitely many solutions. (Orchestrator ruling, 2026-11-29.)",
+        "m-number-of-solutions: one equation, not a system.",
+        "m-equations-from-words: one equation in two variables, not a system.",
+        "m-linear-inequalities: a system of inequalities."
+      ]
+    },
+    {
+      "id": "m-linear-inequalities",
+      "section": "Math",
+      "domain": "Algebra",
+      "name": "Linear inequalities",
+      "asks": "Solve, write, graph or test points in linear inequalities or systems of them, in one or two variables, with or without context.",
+      "tells": ["<, >, ≤, ≥", "at least, at most, no more than", "a shaded region or a ray"],
+      "notThis": [
+        "m-equations-from-words: an equation, not an inequality.",
+        "m-samples-and-margin-of-error: an interval from a margin of error."
+      ]
+    },
+    {
+      "id": "m-expanding-and-factoring",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Factoring and expanding expressions",
+      "asks": "Rewrite a polynomial expression in an equivalent form: expand, factor, combine like terms, or match coefficients in an identity true for all x.",
+      "tells": [
+        "Which expression is equivalent to ...",
+        "true for all values of x, what is a?",
+        "choices are polynomial expressions"
+      ],
+      "notThis": [
+        "m-rational-expressions: a variable in a denominator.",
+        "m-exponents-and-radicals: the rewriting is with exponent rules, roots or fractional powers.",
+        "m-solving-quadratics: the expression is set equal to something and solved.",
+        "m-graphs-of-quadratics: a form chosen to show a graph feature (vertex, intercepts)."
+      ]
+    },
+    {
+      "id": "m-rational-expressions",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Operations with rational expressions",
+      "asks": "Simplify, add, subtract, multiply or divide fractions with a variable in the denominator, or rewrite one (including polynomial division into quotient plus remainder over divisor).",
+      "tells": [
+        "fractions with x in the bottom",
+        "Which expression is equivalent to ..., for x > 0"
+      ],
+      "notThis": [
+        "m-radical-and-rational-equations: the fraction is in an EQUATION to solve.",
+        "m-polynomials: the remainder theorem (p(a) gives the remainder) without rewriting the expression."
+      ]
+    },
+    {
+      "id": "m-exponents-and-radicals",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Radicals and rational exponents",
+      "asks": "Rewrite expressions with exponent rules, roots and fractional or negative exponents; or solve for an exponent by matching bases.",
+      "tells": ["powers, roots, x^(a/b)", "Which expression is equivalent to ...", "for x > 0"],
+      "notThis": [
+        "m-exponential-functions: an exponential model of growth or decay (a·b^x) in a function or a story.",
+        "m-radical-and-rational-equations: solving an equation with x under a root.",
+        "m-expanding-and-factoring: plain polynomial rewriting."
+      ]
+    },
+    {
+      "id": "m-solving-quadratics",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Solving quadratic equations",
+      "asks": "Solve a quadratic equation by factoring, square roots, completing the square or the formula; or say how many real solutions it has; or work with sums and products of its solutions.",
+      "tells": [
+        "an equation with x^2 set to something",
+        "solution, root",
+        "how many real solutions"
+      ],
+      "notThis": [
+        "m-graphs-of-quadratics: a quadratic function, its graph, vertex, max/min, or a quadratic model in context.",
+        "m-nonlinear-systems: a line and a parabola together.",
+        "m-polynomials: degree 3 or higher."
+      ],
+      "tieBreak": "An equation to solve means this skill; a function or graph whose features are asked about means m-graphs-of-quadratics, even if finding them needs solving."
+    },
+    {
+      "id": "m-graphs-of-quadratics",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Quadratic graphs",
+      "asks": "Read or use a parabola's vertex, axis of symmetry, intercepts, maximum or minimum, its three forms, or a quadratic model in context (height of a ball, profit).",
+      "tells": [
+        "quadratic function f, parabola, vertex, maximum, minimum, axis of symmetry",
+        "the graph of y = a(x - h)^2 + k"
+      ],
+      "notThis": [
+        "m-solving-quadratics: an equation to solve.",
+        "m-functions-and-transformations: a shifted or reflected f(x) where the shift rule is the deciding step.",
+        "m-nonlinear-systems: the parabola meets a line."
+      ]
+    },
+    {
+      "id": "m-exponential-functions",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Exponential functions",
+      "asks": "Write, read or evaluate models that grow or decay by a constant factor (a·b^x), say what each number means, or tell exponential from linear growth.",
+      "tells": [
+        "a percent that repeats each period",
+        "doubles, half-life, growth, decay",
+        "f(x) = a(b)^x"
+      ],
+      "notThis": [
+        "m-percentages: a single or two-step percent change, without a repeated-period model.",
+        "m-exponents-and-radicals: rewriting an expression with exponent rules, no model.",
+        "m-scatterplots: choosing an exponential curve of best fit for plotted data.",
+        "m-functions-and-transformations: f(x) = 5^x + b is still exponential and stays here."
+      ],
+      "tieBreak": "A repeated percent written or read as a model or function is this skill; a percent applied once or twice is m-percentages."
+    },
+    {
+      "id": "m-radical-and-rational-equations",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Radical and rational equations",
+      "asks": "Solve equations with x under a square root, x in a denominator, or inside an absolute value, and reject extraneous solutions. Includes literal equations solved for a variable that sits in a denominator.",
+      "tells": [
+        "√(x + 1) = ...",
+        "x in the bottom of a fraction in an equation",
+        "|x - 3| = 5",
+        "extraneous"
+      ],
+      "notThis": [
+        "m-rational-expressions: rewriting an expression, no equation.",
+        "m-exponents-and-radicals: rewriting radical expressions."
+      ]
+    },
+    {
+      "id": "m-nonlinear-systems",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Linear and quadratic systems",
+      "asks": "Find where a line meets a parabola or circle (or two curves meet), or how many points they share.",
+      "tells": [
+        "two equations, one with x^2 or y^2",
+        "a line and a curve drawn together",
+        "intersect at exactly one point"
+      ],
+      "notThis": [
+        "m-solving-systems / m-systems-in-context: both equations linear.",
+        "m-circle-equations: only the circle's center or radius is asked.",
+        "m-solving-quadratics: a single quadratic equation."
+      ],
+      "tieBreak": "A horizontal line y = c touching a parabola exactly once is decided by the vertex (m-graphs-of-quadratics); a slanted line touching it once is decided by the discriminant (this skill). Borderline: keep confidence medium."
+    },
+    {
+      "id": "m-polynomials",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Polynomial functions and graphs",
+      "asks": "Link a polynomial's zeros, factors and x-intercepts, use the remainder theorem, or match an equation to the shape of its graph (degree 3 and up above all).",
+      "tells": [
+        "p(x) with x^3 or higher",
+        "zero, factor, remainder, divisible",
+        "a graph crossing the x-axis several times"
+      ],
+      "notThis": [
+        "m-graphs-of-quadratics / m-solving-quadratics: degree 2.",
+        "m-rational-expressions: rewriting a quotient as an expression."
+      ],
+      "tieBreak": "Any factored equation of degree 3 or more (sum or product of its solutions) stays here, not m-solving-quadratics."
+    },
+    {
+      "id": "m-functions-and-transformations",
+      "section": "Math",
+      "domain": "Advanced Math",
+      "name": "Functions and transformations",
+      "asks": "Use function notation for nonlinear or general functions, composition, tables of inputs and outputs, shifts and reflections of a graph, and other nonlinear function questions no other skill covers.",
+      "tells": [
+        "f(g(x))",
+        "y = f(x - 2) + 3",
+        "a table or graph of a general function f",
+        "the graph of y = f(x) is shown",
+        "a rational function f(x) = (x^2 + ax + b)/(2x + c) with zeros and an excluded value"
+      ],
+      "notThis": [
+        "m-linear-functions: the function is linear.",
+        "m-graphs-of-quadratics: a quadratic's vertex or intercepts.",
+        "m-exponential-functions: an exponential model.",
+        "m-polynomials: zeros and factors of a polynomial.",
+        "m-exponents-and-radicals: evaluating g(x) = 7x^-1 where the only idea is the exponent rule."
+      ]
+    },
+    {
+      "id": "m-ratios-and-proportions",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Ratios, rates, and proportions",
+      "asks": "Use a ratio, rate or proportional relationship to find a missing amount, scale, or split a total.",
+      "tells": ["ratio, for every, per, at this rate, proportional, scale drawing"],
+      "notThis": [
+        "m-units-and-conversions: the deciding step is changing units (feet to miles, a rate's units).",
+        "m-percentages: percent.",
+        "m-equations-from-words: a linear model with a start value."
+      ]
+    },
+    {
+      "id": "m-units-and-conversions",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Unit conversion",
+      "asks": "Change a measurement or a rate from one unit to another, including speed, density and population density.",
+      "tells": [
+        "two different units in one question",
+        "1 mile = 5,280 feet",
+        "density, mass per volume"
+      ],
+      "notThis": [
+        "m-ratios-and-proportions: same units, scaling only.",
+        "m-volume-and-surface-area: the deciding step is a volume formula."
+      ]
+    },
+    {
+      "id": "m-percentages",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Percentages",
+      "asks": "Find a percent of a number, a percent change, or the result of one or two successive changes, forward or backward.",
+      "tells": ["percent, %", "increase, decrease, discount, tax"],
+      "notThis": [
+        "m-exponential-functions: a repeated percent change modeled over many periods.",
+        "m-probability: a percent that is really a probability from a table.",
+        "m-samples-and-margin-of-error: a percent estimate from a sample."
+      ]
+    },
+    {
+      "id": "m-mean-median-and-spread",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Center and spread of data",
+      "asks": "Find or compare mean, median, mode, range or standard deviation of a data set given as a list or as summary values, and how adding, removing or changing a value moves them.",
+      "tells": ["mean, average, median, range, standard deviation", "a list of values"],
+      "notThis": [
+        "m-reading-data-displays: the data come in a dot plot, histogram, box plot or frequency table, and reading that display is the deciding step.",
+        "m-samples-and-margin-of-error: a sample mean used to estimate a population."
+      ],
+      "tieBreak": "Given a display, choose m-reading-data-displays when the student must count or read the display to get the data (weighted counts, quartiles off a box plot); choose this skill when the display only lists values and the deciding step is a property of the mean, median or spread."
+    },
+    {
+      "id": "m-reading-data-displays",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Data representations",
+      "asks": "Read values from dot plots, histograms, box plots, frequency tables, bar graphs, line graphs or other one-variable displays, and use them (counts, a weighted mean, a median, comparisons).",
+      "tells": ["a chart or table of data", "according to the graph / table, how many ..."],
+      "notThis": [
+        "m-scatterplots: two variables plotted as dots with a trend or model.",
+        "m-probability: a two-way table read for a probability.",
+        "rw-reading-tables / rw-reading-graphs: Reading and Writing questions."
+      ]
+    },
+    {
+      "id": "m-scatterplots",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Scatterplots",
+      "asks": "Use a scatterplot or a line or curve of best fit: predict, find a residual, interpret slope or intercept, or choose the model type that fits.",
+      "tells": ["scatterplot", "line of best fit", "the data points"],
+      "notThis": [
+        "m-reading-data-displays: one-variable displays or a line graph read point by point.",
+        "m-slope-and-rate-of-change: a line not fitted to data."
+      ]
+    },
+    {
+      "id": "m-probability",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Probability",
+      "asks": "Find a simple or conditional probability from counts, often in a two-way table, or a proportion of a subgroup.",
+      "tells": ["probability, chosen at random, given that, of those"],
+      "notThis": [
+        "m-reading-data-displays: counts read without a probability or subgroup fraction.",
+        "m-percentages: a percent of a total with no selection."
+      ]
+    },
+    {
+      "id": "m-samples-and-margin-of-error",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Samples and margin of error",
+      "asks": "Say what a sample's result tells about the population: estimate a count, give a plausible range from a margin of error, compare margins, or name which population the result applies to.",
+      "tells": ["random sample, margin of error, estimate, plausible, population"],
+      "notThis": [
+        "m-studies-and-experiments: the question is about study design (random assignment, cause, generalizing) rather than an estimate or margin of error."
+      ],
+      "tieBreak": "A number to estimate or a margin of error to use means this skill; a claim about cause or about who the result reaches means m-studies-and-experiments."
+    },
+    {
+      "id": "m-studies-and-experiments",
+      "section": "Math",
+      "domain": "Problem-Solving and Data Analysis",
+      "name": "Evaluating statistical claims",
+      "asks": "Decide what a study's design lets you conclude: whether the result generalizes (random selection) and whether it shows cause (random assignment).",
+      "tells": [
+        "randomly selected, randomly assigned, volunteers",
+        "which conclusion is best supported"
+      ],
+      "notThis": ["m-samples-and-margin-of-error: an estimate or a margin of error."]
+    },
+    {
+      "id": "m-area-and-perimeter",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Area and perimeter",
+      "asks": "Find the area or perimeter of flat shapes: polygons, composite shapes, and whole circles (area, circumference, radius or diameter from either), or work back to a missing side, including how area changes when sides scale.",
+      "tells": [
+        "area, perimeter, square, rectangle, parallelogram, trapezoid, regular polygon",
+        "circle with a radius, diameter, area or circumference and no arc, sector, angle, tangent or chord"
+      ],
+      "notThis": [
+        "m-right-triangles: the deciding step is the Pythagorean theorem or a special triangle.",
+        "m-volume-and-surface-area: a solid.",
+        "m-circles: an arc, sector, central or inscribed angle, tangent or chord. (Orchestrator ruling, 2026-11-29.)"
+      ],
+      "tieBreak": "A whole circle's area or circumference is this skill (Orchestrator ruling, 2026-11-29.) A composite shape with a half circle is this skill too. A perimeter or area equation for a shape stays here, not in m-equations-from-words."
+    },
+    {
+      "id": "m-volume-and-surface-area",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Volume and surface area",
+      "asks": "Find the volume or surface area of prisms, cylinders, cones, pyramids and spheres, or work back to a length, including scaling.",
+      "tells": ["volume, holds, capacity, surface area", "cube, box, can, cone, sphere"],
+      "notThis": [
+        "m-area-and-perimeter: a flat shape.",
+        "m-units-and-conversions: the deciding step is the unit change."
+      ],
+      "tieBreak": "A function or expression built from a solid's formula (what (19)(6) means in a surface area function) stays here: the deciding step is the geometry. The same holds for m-area-and-perimeter (a rectangle's perimeter equation)."
+    },
+    {
+      "id": "m-lines-and-angles",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Lines and angles",
+      "asks": "Find a missing angle where lines cross: vertical angles, angles on a line, and a transversal cutting parallel lines.",
+      "tells": [
+        "parallel lines cut by a transversal",
+        "angles like (3x + 10)°",
+        "vertical, supplementary"
+      ],
+      "notThis": [
+        "m-triangles: the deciding step is a triangle's angle sum, isosceles or similar triangles.",
+        "m-parallel-and-perpendicular-lines: slopes in the xy-plane."
+      ],
+      "tieBreak": "If the angle chase needs the 180° triangle sum to finish, choose m-triangles; if parallel-line or vertical-angle rules alone finish it, this skill."
+    },
+    {
+      "id": "m-triangles",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Triangles",
+      "asks": "Use the triangle angle sum, isosceles and equilateral facts, exterior angles, and similar or congruent triangles (scale factor, matching sides).",
+      "tells": [
+        "triangle ABC is similar to triangle DEF",
+        "a line parallel to one side of a triangle",
+        "isosceles, equilateral, congruent"
+      ],
+      "notThis": [
+        "m-right-triangles: the Pythagorean theorem or a special right triangle decides it.",
+        "m-trigonometric-ratios: sine, cosine or tangent.",
+        "m-lines-and-angles: no triangle is needed."
+      ]
+    },
+    {
+      "id": "m-right-triangles",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Right triangles",
+      "asks": "Find a side with the Pythagorean theorem or the 45-45-90 and 30-60-90 patterns (including a diagonal of a rectangle or square, or the distance between two points).",
+      "tells": [
+        "a right angle, hypotenuse, leg",
+        "a ladder or diagonal",
+        "45° or 30° and 60° with one side"
+      ],
+      "notThis": [
+        "m-trigonometric-ratios: sin, cos or tan is asked or used.",
+        "m-triangles: similarity or angle sums."
+      ]
+    },
+    {
+      "id": "m-trigonometric-ratios",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Right triangle trigonometry",
+      "asks": "Write or use sine, cosine or tangent from a right triangle's sides, or use sin x = cos(90° - x), including in similar triangles.",
+      "tells": ["sin, cos, tan of an angle in degrees or of a named angle"],
+      "notThis": [
+        "m-radians: the angle is in radians or on the unit circle.",
+        "m-right-triangles: no trig ratio involved."
+      ]
+    },
+    {
+      "id": "m-circles",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Circle theorems",
+      "asks": "Find an arc length or sector area from a central angle in degrees; use central and inscribed angles; use tangent lines and chords (tangent perpendicular to radius, equal tangent segments).",
+      "tells": ["arc, sector, central angle, inscribed angle, tangent, chord"],
+      "notThis": [
+        "m-area-and-perimeter: a whole circle's area, circumference, radius or diameter, with no arc, sector, angle, tangent or chord. (Orchestrator ruling, 2026-11-29.)",
+        "m-circle-equations: a circle given by its equation in the xy-plane.",
+        "m-radians: the angle is in radians."
+      ],
+      "tieBreak": "A tangent line or tangent segment problem whose deciding step is 'a tangent is perpendicular to the radius' belongs here, even in the xy-plane or with a right triangle."
+    },
+    {
+      "id": "m-circle-equations",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Circle equations",
+      "asks": "Read a circle's center and radius from its equation (often after completing the square), write the equation, or test a point.",
+      "tells": [
+        "(x - h)^2 + (y - k)^2 = r^2",
+        "x^2 + y^2 + ax + by = c",
+        "in the xy-plane, a circle has center ..."
+      ],
+      "notThis": [
+        "m-nonlinear-systems: a line meets the circle.",
+        "m-circles: no equation or coordinates."
+      ]
+    },
+    {
+      "id": "m-radians",
+      "section": "Math",
+      "domain": "Geometry and Trigonometry",
+      "name": "Radians",
+      "asks": "Change angles between degrees and radians, find arcs with a radian angle, or use the unit circle (sine and cosine of angles beyond a right triangle).",
+      "tells": ["an angle with π and no degree sign", "radians", "unit circle"],
+      "notThis": [
+        "m-circles: arc and sector work entirely in degrees.",
+        "m-trigonometric-ratios: a right triangle in degrees."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "skill": "m-circles",
+      "ruling": "Whole-circle area, circumference, radius and diameter questions move to m-area-and-perimeter; Circle theorems keeps arcs, sectors, central and inscribed angles, tangents and chords.",
+      "lessonGap": "m-area-and-perimeter's lesson covers circles only as half circles inside composite shapes; it has no whole-circle area or circumference example."
+    },
+    {
+      "skill": "m-nonlinear-systems",
+      "ruling": "Keep the name and the questions; no moves."
+    },
+    {
+      "skill": "rw-evidence-from-a-text",
+      "ruling": "Quotation choices mean this skill, whatever the source or task.",
+      "lessonGap": "The lesson teaches only literary quotations; it needs a non-literary example (a historian, scientist or survey respondent)."
+    },
+    {
+      "skill": "m-systems-in-context",
+      "ruling": "A bare system with no story goes to m-solving-systems, including no-solution and infinitely-many-solutions questions; m-number-of-solutions stays for single equations."
+    }
+  ]
+}
