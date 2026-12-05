@@ -107,4 +107,15 @@ describe("the sheet's words and plans", () => {
   it("sends each plan to checkout with its term", () => {
     expect(checkoutHref("pro", "quarter")).toBe("/checkout/start?plan=pro&term=quarter");
   });
+
+  it("locks the parent portal on Free and Practice and offers Pro for it", () => {
+    expect(isLocked("parent", "free", freeFresh)).toBe(true);
+    expect(isLocked("parent", "practice", freeFresh)).toBe(true);
+    expect(isLocked("parent", "school", freeFresh)).toBe(true);
+    expect(isLocked("parent", "pro", freeFresh)).toBe(false);
+    expect(isLocked("parent", "cohort", freeFresh)).toBe(false);
+    expect(upgradesFor("free", "parent")).toEqual(["pro"]);
+    expect(upgradesFor("practice", "parent")).toEqual(["pro"]);
+    expect(upgradeWords("parent", ["pro"]).title).toBe("A parent portal comes with Pro");
+  });
 });
