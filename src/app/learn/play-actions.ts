@@ -9,6 +9,7 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
+import { CHALLENGE_SUBJECTS, challengeSubjectsOpen } from "@/lib/plans";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
 import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
@@ -33,8 +34,9 @@ import {
   challengeDays,
   challengeAnswerRows,
   coinBalance,
+  coinsBanked,
   currentMultiplier,
-  savedDays,
+  savedDaysRead,
   strategyDaysBanked,
 } from "@/lib/play/server/coins";
 import { STRATEGY_QUIZ_MAX, strategyQuizFor } from "@/lib/lessons";
@@ -246,16 +248,26 @@ export async function actionChallengeToday() {
       const id = await studentId();
       const now = new Date();
       const day = utcDayKey(now);
-      const [reading, math, open, rows, saved] = await Promise.all([
+      const [reading, math, open, rows, savedRead] = await Promise.all([
         loadDailySlot("reading", now),
         loadDailySlot("math", now),
         challengeSubjectsLeft(id, day),
         challengeAnswerRows(id),
-        savedDays(id),
+        savedDaysRead(id),
       ]);
+      const saved = savedRead ?? [];
       // one read gives the days for the multiplier and today's answers for the ending
       const days = challengeDaysOf(rows);
       const mine = rows.filter((r) => r.day === day);
+      // today finished but its coins never banked (the answer's read-back failed): bank them now,
+      // once (the key is unique). Today only: earlier days were also paid by the old daily page. Not
+      // with the saver days unread (they set the multiplier), and not when banked already.
+      if (
+        savedRead &&
+        !challengeSubjectsOpen(mine.map((r) => r.subject)).length &&
+        !(await coinsBanked(id, challengeCoinKey(id, day).key))
+      )
+        await bankChallengeDay(id, day, days, multiplierOn(days, day, savedRead));
       const questions: ChallengeToday["questions"] = [];
       for (const slot of [reading, math])
         if (slot.state === "ready")
@@ -313,6 +325,28 @@ export type ChallengeDone = {
   results: ChallengeResult[];
 };
 
+/** A challenge answer the database did not keep: its own error, logged by `wrap`. The student sees
+ *  the generic failure message until the founder approves a line of its own (add it to SAY). */
+const CHALLENGE_NOT_SAVED = "challenge answer not saved";
+
+/** Banks a finished challenge day's coins (once: the key is unique) and gives what it earned. */
+async function bankChallengeDay(
+  id: string,
+  day: string,
+  days: Awaited<ReturnType<typeof challengeDays>>,
+  multiplier: number
+) {
+  const today = days.find((d) => d.day === day)?.answers ?? [];
+  const earned = coinsFor({
+    activity: "challenge",
+    answers: today.map((a) => ({ ok: a.ok, difficulty: 5, level: 1, before: 0 })),
+    levelsUp: 0,
+    multiplier,
+  });
+  await bankCoins(id, challengeCoinKey(id, day).key, "challenge", earned);
+  return earned;
+}
+
 /** Each of today's answers by this student, with how everyone did on the same question. */
 async function challengeResults(id: string, day: string): Promise<ChallengeResult[]> {
   const mine = await challengeAnswersOf(id, day);
@@ -336,7 +370,8 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     const parsed = challengeAnswer.parse(input);
     const open = await challengeSubjectsLeft(id, parsed.day);
     if (!open.includes(parsed.subject)) throw new Error("You already answered this one today.");
-    const saved = await savedDays(id);
+    const savedRead = await savedDaysRead(id);
+    const saved = savedRead ?? [];
     const before = multiplierOn(await challengeDays(id), parsed.day, saved);
     const { review } = await reviewDailyAnswer(
       parsed.subject,
@@ -344,7 +379,7 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
       parsed.questionId,
       parsed.answer
     );
-    await recordChallengeAnswer({
+    const kept = await recordChallengeAnswer({
       day: parsed.day,
       subject: parsed.subject,
       clerkId: id,
@@ -353,20 +388,33 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
       correct: review.isCorrect,
       activeMs: parsed.activeMs,
     });
-    const left = await challengeSubjectsLeft(id, parsed.day);
+    // what is kept now, read back. Not written and not there: the save failed, so the key is never
+    // shown, or the question, still open, could be answered again knowing it (data audit,
+    // 2026-12-04). A read that fails counts as nothing kept, so in an outage the key stays hidden and
+    // the day's coins are never banked from a short list under its one-time key (data audit review).
+    // Not written but there: another tab answered first, and that answer stands. Written but not read
+    // back (a failed read): read once more, and count this answer as kept either way.
+    const has = (rows: { subject: string }[]) => rows.some((a) => a.subject === parsed.subject);
+    let mine = await challengeAnswersOf(id, parsed.day);
+    if (kept && !has(mine)) mine = await challengeAnswersOf(id, parsed.day);
+    const subjects = new Set(mine.map((a) => a.subject));
+    if (kept) subjects.add(parsed.subject);
+    const left = challengeSubjectsOpen([...subjects]);
+    if (!kept && left.includes(parsed.subject)) throw new Error(CHALLENGE_NOT_SAVED);
     if (left.length) return { review, done: null };
     const days = await challengeDays(id);
+    // the coins come from the day as read: a read short of the day's answers banks nothing now (the
+    // key is one-time), and the challenge banks the finished day when it next opens
+    const today = days.find((d) => d.day === parsed.day)?.answers.length ?? 0;
+    // the saver days unread: the multiplier could read low, so nothing is banked now either
+    if (today < CHALLENGE_SUBJECTS.length || !savedRead) return { review, done: null };
     const after = multiplierOn(days, parsed.day, saved);
-    const today = days.find((d) => d.day === parsed.day)?.answers ?? [];
-    const walletBefore = await coinBalance(id);
-    const earned = coinsFor({
-      activity: "challenge",
-      answers: today.map((a) => ({ ok: a.ok, difficulty: 5, level: 1, before: 0 })),
-      levelsUp: 0,
-      multiplier: after,
-    });
+    // banked already by another tab: the wallet holds the coins, so the count-up starts below them
+    const held = await coinsBanked(id, challengeCoinKey(id, parsed.day).key);
+    const balance = await coinBalance(id);
     // each subject is answered once a day (above), so the challenge finishes once: no old-key check
-    await bankCoins(id, challengeCoinKey(id, parsed.day).key, "challenge", earned);
+    const earned = await bankChallengeDay(id, parsed.day, days, after);
+    const walletBefore = held ? Math.max(0, balance - earned.total) : balance;
     const run = streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), parsed.day);
     const done: ChallengeDone = {
       multiplier: { before, after },

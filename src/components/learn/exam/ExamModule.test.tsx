@@ -1,0 +1,172 @@
+// @vitest-environment jsdom
+// Data audit review, 2026-12-04: the exam's autosave on a timer. A failed save keeps the answers
+// unsaved and the next tick sends them again; a tick is skipped while a save is still on its way;
+// a save that never answers counts as failed after a few seconds; Exit waits for the last save and
+// retries once, for at most a few seconds. The quiz screen is a stub with two buttons (a reload's
+// tab answers are reported by the real one, QuizShell.tsx). Invented ids only.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+const nav = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => nav }));
+vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
+  QuizShell: (p: {
+    onSelectAnswer(id: string, a: string): void;
+    onExit(): void;
+    onFinish(): void;
+    exiting?: boolean;
+  }) => (
+    <div>
+      <button type="button" onClick={() => p.onSelectAnswer(QID, "B")}>
+        pick
+      </button>
+      <button type="button" disabled={p.exiting} onClick={() => p.onExit()}>
+        exit
+      </button>
+      <button type="button" onClick={() => p.onFinish()}>
+        submit
+      </button>
+    </div>
+  ),
+}));
+
+import { ExamModule } from "./ExamModule";
+
+const QID = "00000000-0000-4000-8000-000000000001";
+const SITTING = "00000000-0000-4000-8000-0000000000aa";
+const view = {
+  key: "rw1",
+  section: "rw",
+  number: 1,
+  title: "Reading and Writing",
+  questions: [{ id: QID }],
+  saved: {},
+  deadline: new Date(Date.now() + 3_600_000).toISOString(),
+  seconds: 1920,
+} as never;
+
+const show = (
+  onSave: (a: { questionId: string; answer: string | null }[]) => Promise<void>,
+  onSubmit = vi.fn()
+) =>
+  render(
+    <ExamModule
+      sittingId={SITTING}
+      module={view}
+      serverNow={new Date().toISOString()}
+      onSave={onSave}
+      onSubmit={onSubmit}
+    />
+  );
+const tick = () => act(async () => void (await vi.advanceTimersByTimeAsync(15_000)));
+const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  nav.push.mockReset();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("the exam's autosave", () => {
+  it("a failed save keeps the answers unsaved, and the next tick sends them again", async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(undefined);
+    show(onSave);
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    await tick();
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(onSave.mock.calls[1][0]).toEqual([
+      expect.objectContaining({ questionId: QID, answer: "B" }),
+    ]);
+    // saved now: nothing more to send
+    await tick();
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("a save still on its way is never overtaken: Exit waits for it, then sends the rest", async () => {
+    let done = () => undefined as void;
+    const onSave = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>((r) => (done = r)))
+      .mockResolvedValue(undefined);
+    show(onSave);
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    fireEvent.click(screen.getByText("pick"));
+    fireEvent.click(screen.getByText("exit"));
+    await flush();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    done();
+    await flush();
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(nav.push).toHaveBeenCalledWith("/learn/tests");
+  });
+
+  it("Exit waits for the last save and retries once before leaving", async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(undefined);
+    show(onSave);
+    fireEvent.click(screen.getByText("pick"));
+    fireEvent.click(screen.getByText("exit"));
+    await flush();
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(nav.push).toHaveBeenCalledWith("/learn/tests");
+  });
+
+  it("a save that never answers frees the next tick", async () => {
+    const onSave = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>(() => undefined))
+      .mockResolvedValue(undefined);
+    show(onSave);
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    // eight seconds without an answer count as a failure; the next tick sends the answers again
+    await tick();
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("Exit leaves within a few seconds on a stalled connection", async () => {
+    const onSave = vi.fn(() => new Promise<void>(() => undefined));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    show(onSave);
+    fireEvent.click(screen.getByText("pick"));
+    fireEvent.click(screen.getByText("exit"));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_900)));
+    expect(nav.push).not.toHaveBeenCalled();
+    // busy while it waits, so a second press does nothing
+    expect((screen.getByText("exit") as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
+    expect(nav.push).toHaveBeenCalledWith("/learn/tests");
+    quiet.mockRestore();
+  });
+
+  it("Submit waits for a save still on its way", async () => {
+    let done = () => undefined as void;
+    const order: string[] = [];
+    const onSave = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          done = () => {
+            order.push("save");
+            r();
+          };
+        })
+    );
+    const onSubmit = vi.fn(async () => void order.push("submit"));
+    show(onSave, onSubmit);
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    expect(onSubmit).not.toHaveBeenCalled();
+    done();
+    await flush();
+    expect(order).toEqual(["save", "submit"]);
+  });
+});

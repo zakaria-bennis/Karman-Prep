@@ -115,8 +115,18 @@ export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAns
 }
 
 /** Days kept with a Streak saver (student_streak_saves, migration 20261122040200). A table not
- *  there yet reads as none. */
+ *  there yet reads as none; any other failure reads as none too (for what only shows, not banks). */
 export async function savedDays(clerkId: string): Promise<string[]> {
+  return (await savedDaysRead(clerkId)) ?? [];
+}
+
+/** The table not there yet (Postgres and PostgREST's codes): no saver was ever kept. */
+const NO_TABLE = new Set(["42P01", "PGRST205"]);
+
+/** Days kept with a Streak saver, or null when they could not be read. Coins are banked once under
+ *  a one-time key, and saver days fill streak gaps, so a failed read would bank a lower multiplier
+ *  for good: banking skips on null and the next open banks it (data audit review, 2026-12-04). */
+export async function savedDaysRead(clerkId: string): Promise<string[] | null> {
   const { data, error } = await db()
     .from("student_streak_saves")
     .select("day")
@@ -124,10 +134,29 @@ export async function savedDays(clerkId: string): Promise<string[]> {
     .limit(1000)
     .then(
       (r) => r,
-      () => ({ data: null, error: true })
+      (e: unknown) => ({ data: null, error: { code: undefined, message: String(e) } })
     );
-  if (error || !data) return [];
-  return (data as { day: string }[]).map((r) => r.day);
+  if (error) {
+    if (NO_TABLE.has(String((error as { code?: string }).code))) return [];
+    console.error("[play] streak saves not read", (error as { message?: string }).message);
+    return null;
+  }
+  return ((data ?? []) as { day: string }[]).map((r) => r.day);
+}
+
+/** True when this award key is banked already (a failed read: false, so banking tries; the
+ *  insert itself is once-only). */
+export async function coinsBanked(clerkId: string, key: string): Promise<boolean> {
+  const { count, error } = await db()
+    .from("student_coin_awards")
+    .select("award_key", { count: "exact", head: true })
+    .eq("award_key", key)
+    .eq("student_id", clerkId)
+    .then(
+      (r) => r,
+      () => ({ count: null, error: true })
+    );
+  return !error && (count ?? 0) > 0;
 }
 
 /** The challenge multiplier now (x1 to x3). */
