@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five directions for the home page</title>
+<style>
+@font-face{font-family:"Young Serif";src:url(shared/fonts/young-serif-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url(shared/fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#1d1a22;--soft:#5b5560;--paper:#f6efe2;--line:#ddd2bf;--cobalt:#2449b8}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-size-adjust:100%}
+body{margin:0;overflow-x:hidden}
+main{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,56px) 120px}
+h1,h2,h3{font-family:"Young Serif",serif;font-weight:400;margin:0;letter-spacing:-.01em}
+a{color:var(--cobalt)}
+.top{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(40px,6vw,76px);line-height:1.02}
+.top p{max-width:60ch;color:var(--soft);margin:18px 0 0}
+.jump{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px;padding:0;list-style:none;font-weight:600}
+.jump a{text-decoration:none}
+.dir{padding:72px 0 64px;border-bottom:1px solid var(--line)}
+.dh{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.letter{font-family:"Young Serif",serif;font-size:22px;color:var(--soft)}
+.dh h2{font-size:clamp(36px,4.6vw,58px);line-height:1}
+.live{margin-left:auto;font-weight:600;font-size:15px}
+.pitch{font-size:clamp(19px,1.7vw,23px);line-height:1.45;max-width:58ch;margin:18px 0 30px}
+.clips{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.27fr);gap:18px;align-items:end}
+figure{margin:0}
+video{display:block;width:100%;height:auto;border-radius:14px;background:#d9d4ca}
+.desk video{aspect-ratio:1440/900}
+.phone video{aspect-ratio:390/844;border-radius:22px}
+figcaption{font-size:13px;color:var(--soft);margin-top:8px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 44px;margin-top:40px}
+.facts h3{font-size:19px;margin-bottom:8px}
+.facts p,.facts ul,.facts dl{margin:0 0 10px;color:#2d2932;font-size:16px}
+.facts ul{padding-left:18px}
+.facts li{margin-bottom:6px}
+.moment p{font-size:17px;color:var(--ink)}
+.story{grid-column:1/-1;border-top:1px solid var(--line);padding-top:24px}
+.facts .beats{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px 36px}
+.beats b{display:block;font-weight:650;margin-bottom:2px}
+.bend{margin:30px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:16px;max-width:80ch}
+.pick{padding:80px 0 30px}
+.pick h2,.asks h2,.read h2{font-size:clamp(34px,4vw,50px);margin-bottom:18px}
+.pick p{max-width:64ch;font-size:19px}
+.asks{padding:40px 0 30px}
+.asks ol{font-size:20px;line-height:1.5;max-width:64ch;padding-left:26px}
+.asks li{margin-bottom:12px}
+.read{padding:50px 0 0}
+.read ul{columns:2;column-gap:44px;padding:0;list-style:none;font-size:15px}
+.read li{break-inside:avoid;margin-bottom:12px}
+.read b{font-weight:650}
+.note{color:var(--soft);font-size:15px;max-width:70ch}
+@media (max-width:980px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  html{font-size:16px}.top{padding-top:48px}
+  .clips{grid-template-columns:1fr}.phone{max-width:62%;margin:0 auto}
+  .facts{grid-template-columns:1fr;gap:26px}
+  .live{margin-left:0;flex-basis:100%}
+  .read ul{columns:1}
+}
+</style></head>
+<body><main>
+<header class="top">
+  <h1>Five directions</h1>
+  <p>Five ways to rebuild the home page, each one a motion sketch you can watch. Every job the page does today stays (the list is in <a href="JOBS.md">JOBS.md</a>). Words in the sketches come from the live site. Pick one, or two to mix, and I will build it one section at a time.</p>
+  <ul class="jump"><li><a href="#descent">A. Descent</a></li><li><a href="#day">B. One Day</a></li><li><a href="#window">C. Window</a></li><li><a href="#wind">D. Wind</a></li><li><a href="#paint">E. Watercolor</a></li><li><a href="openings.html">Round two: three openings</a></li><li><a href="#pick">My pick</a></li><li><a href="#asks">Questions</a></li></ul>
+</header>
+
+<section class="dir" id="descent" aria-labelledby="descent-h">
+  <header class="dh">
+    <span class="letter" aria-hidden="true">A</span>
+    <h2 id="descent-h">Descent</h2>
+    <a class="live" href="descent/">Open the live sketch</a>
+  </header>
+  <p class="pitch">The whole page is one flight down through Karman's world, from above the clouds to the sea. The words hang in the air, and you fly straight through them.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/descent-desk.mp4" poster="clips/descent-desk.jpg" muted loop playsinline preload="none" aria-label="Descent on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/descent-phone.mp4" poster="clips/descent-phone.jpg" muted loop playsinline preload="none" aria-label="Descent on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <div class="facts">
+    <div class="moment"><h3>The moment</h3><p>The headline sits on the cloud sea at dawn. You scroll, and the camera flies through it: each line rushes past and comes apart into cloud, the deck whites out, and the valley opens below with the next heading coming into focus.</p></div>
+    <div><h3>How it moves</h3><ul><li>The page scrolls normally, smoothed so one flick settles in about 0.4 seconds (the calm sites measured 0.36 to 0.4).</li><li>One camera path from summit to sea, tied to scroll, eased in and out.</li><li>Words are flat sheets in the air at different depths. They fade into cloud as you pass them; new ones sharpen out of the mist.</li><li>No sound.</li></ul></div>
+    <div><h3>Where it comes from</h3><p>Mont-Fort (clouds between sections), Igloo (one world, one camera), David Whyte (reading pace).</p><p><b>Ours:</b> You fly through your own promise. The world is the one Karman already has.</p></div>
+    <div><h3>Phones and calm mode</h3><p>Same flight, fewer pixels (the landscape already halves its pixels on phones). Words are pictures of text, cheap to move. With reduced motion: no flight; the view steps between stops with short fades and words simply appear. Before the 3D starts: the sky colour and the real words in HTML.</p></div>
+    <div><h3>Time and risk</h3><p><b>6 to 8 days</b> to build properly. Closest to today's page, so it may feel like an upgrade rather than a new site. Flying too fast through words can make some people queasy.</p></div>
+    <div class="story"><h3>The page, top to bottom</h3><ul class="beats"><li><b>The claim</b>On the cloud sea at dawn. Start free, The guarantee and the free note under it, as now.</li><li><b>The proof</b>After the dive, the valley. The thirty schools hang at different depths and drift past as the camera moves.</li><li><b>The offer</b>The fjord narrows. &quot;Up to +200&quot; sits in the air ahead and comes closer; the three outcomes arrive one per scroll.</li><li><b>Who teaches</b>The river. The tutor kinds pass at eye level, one at a time.</li><li><b>How</b>Seven bends of the river, one way of teaching at each.</li><li><b>The receipts</b>The coast. The rows and the phone sit on the last light.</li><li><b>Their doubts</b>Over the sea at dusk, the questions are clouds you tap.</li><li><b>Footer</b>Night over the sea, the big Karman on the horizon, every link.</li><li><b>Light and dark</b>Same switch: day flight or night flight.</li></ul></div>
+  </div>
+  
+</section>
+
+<section class="dir" id="day" aria-labelledby="day-h">
+  <header class="dh">
+    <span class="letter" aria-hidden="true">B</span>
+    <h2 id="day-h">One Day</h2>
+    <a class="live" href="day/">Open the live sketch</a>
+  </header>
+  <p class="pitch">The camera holds still on one wide view of the fjord. Scrolling moves the sun instead, so the page runs from afternoon to night, and the words throw long shadows across the water.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/day-desk.mp4" poster="clips/day-desk.jpg" muted loop playsinline preload="none" aria-label="One Day on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/day-phone.mp4" poster="clips/day-phone.jpg" muted loop playsinline preload="none" aria-label="One Day on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <div class="facts">
+    <div class="moment"><h3>The moment</h3><p>At sunset the headline's shadow stretches across the fjord, the light turns gold, the headline gives way to the offer line by line, and then the stars come out and the words turn cream.</p></div>
+    <div><h3>How it moves</h3><ul><li>Scroll is the clock. The camera barely moves; the sun, the shadows and the colour of the type follow the scroll.</li><li>Each heading rises line by line out of a mask, about one second, each line a beat after the last.</li><li>The words' shadow is real: it falls away from the sun and grows longer as the sun gets lower.</li><li>No sound.</li></ul></div>
+    <div><h3>Where it comes from</h3><p>Getty Tracing Art (scroll as time), Mont-Fort (calm), Igloo (light sets the mood).</p><p><b>Ours:</b> The type is a physical thing standing in Karman's light.</p></div>
+    <div><h3>Phones and calm mode</h3><p>The lightest of the five: the view never moves, so softer pixels are hard to notice. With reduced motion: the sun steps between six hours with fades; shadows stay, they just do not move. Before the 3D starts: a sky gradient for that hour.</p></div>
+    <div><h3>Time and risk</h3><p><b>5 to 7 days</b> to build properly. One view for a long page could feel still. Each section needs its own small motion to carry it.</p></div>
+    <div class="story"><h3>The page, top to bottom</h3><ul class="beats"><li><b>The claim</b>Early afternoon, short shadows.</li><li><b>The proof</b>Late afternoon. The schools appear on the water, each as a reflection that settles.</li><li><b>The offer</b>Sunset: the signature moment. The +200 and the three outcomes in the last gold light.</li><li><b>Who teaches</b>Dusk.</li><li><b>How</b>Blue hour. The seven ways appear one by one like lights coming on along the shore.</li><li><b>The receipts</b>Night.</li><li><b>Their doubts</b>Night, under the stars and the northern lights.</li><li><b>Footer</b>First light, the big Karman on the horizon.</li><li><b>Light and dark</b>The switch chooses which half of the day you scroll: sunrise to sunset, or dusk to dawn.</li></ul></div>
+  </div>
+  <p class="bend"><b>Bends a rule:</b> The camera does not glide down the route; it stays on one view.</p>
+</section>
+
+<section class="dir" id="window" aria-labelledby="window-h">
+  <header class="dh">
+    <span class="letter" aria-hidden="true">C</span>
+    <h2 id="window-h">Window</h2>
+    <a class="live" href="window/">Open the live sketch</a>
+  </header>
+  <p class="pitch">The page opens on warm paper with the number 280 cut out of it, and the live world shows through the numerals. Scrolling dives through the zero into the landscape, and later headings open new windows the same way.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/window-desk.mp4" poster="clips/window-desk.jpg" muted loop playsinline preload="none" aria-label="Window on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/window-phone.mp4" poster="clips/window-phone.jpg" muted loop playsinline preload="none" aria-label="Window on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <div class="facts">
+    <div class="moment"><h3>The moment</h3><p>You scroll and the paper rushes toward you, the zero's stroke grows until it fills the screen, and you are out in the open air flying over the fjord, with the next heading waiting.</p></div>
+    <div><h3>How it moves</h3><ul><li>The page scrolls normally, smoothed about 0.4 seconds.</li><li>The zoom grows evenly, so every bit of scroll feels the same speed (it multiplies, it does not add).</li><li>Paper has a little tooth, and the cut edge has a thin shade, as if the paper had thickness.</li><li>After each dive, headings rise line by line. No sound.</li></ul></div>
+    <div><h3>Where it comes from</h3><p>Zentry (a window that grows into the screen), Shopify Editions (paper as a material), Lando Norris (type behind masks).</p><p><b>Ours:</b> The brand's own number is the doorway. It grows the cut-out 280 he already approved into the idea behind the whole page.</p></div>
+    <div><h3>Phones and calm mode</h3><p>One full-screen pass and a few pictures of text: cheap. The first screen is paper and type, so it appears at once; the landscape only has to fill the numerals and can start a moment later. With reduced motion: no zoom, a soft fade from paper to the world. Before the 3D starts: paper with the 280 in ink.</p></div>
+    <div><h3>Time and risk</h3><p><b>6 to 8 days</b> to build properly. Repeating the dive more than two or three times would get old; later windows should be shorter.</p></div>
+    <div class="story"><h3>The page, top to bottom</h3><ul class="beats"><li><b>The claim</b>Paper, the 280 cut out, the words printed around it, Start free and The guarantee printed on the paper.</li><li><b>The proof</b>Dive through the zero into the world. Schools appear in the open air.</li><li><b>The offer</b>A new sheet slides up with &quot;+200&quot; cut out of it; the world shows through the numbers; dive again.</li><li><b>Who teaches</b>Out in the world: the tutor kinds.</li><li><b>How</b>&quot;Seven&quot; cut out of paper; the seven ways inside.</li><li><b>The receipts</b>Out in the world.</li><li><b>Their doubts</b>Out in the world, questions as clouds.</li><li><b>Footer</b>The last sheet has &quot;Karman&quot; cut out of it, the night sky showing through, the links printed on the paper.</li><li><b>Light and dark</b>Paper by day, deep ink paper by night; the world through the cut follows the mode.</li></ul></div>
+  </div>
+  <p class="bend"><b>Bends a rule:</b> The first screen is mostly paper. The live landscape shows only through the numerals until you scroll.</p>
+</section>
+
+<section class="dir" id="wind" aria-labelledby="wind-h">
+  <header class="dh">
+    <span class="letter" aria-hidden="true">D</span>
+    <h2 id="wind-h">Wind</h2>
+    <a class="live" href="wind/">Open the live sketch</a>
+  </header>
+  <p class="pitch">You stand in a meadow above the fjord at golden hour. How fast you scroll is how hard the wind blows: the grass ripples, seeds lift, and the headline's letters lean and spring back.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/wind-desk.mp4" poster="clips/wind-desk.jpg" muted loop playsinline preload="none" aria-label="Wind on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/wind-phone.mp4" poster="clips/wind-phone.jpg" muted loop playsinline preload="none" aria-label="Wind on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <div class="facts">
+    <div class="moment"><h3>The moment</h3><p>A quick flick sends a gust rolling across the meadow from left to right. It carries the headline away letter by letter, and the next heading blows in from the left and settles.</p></div>
+    <div><h3>How it moves</h3><ul><li>Scroll speed is the wind. A gentle breeze is always there; a flick makes a gust, stronger the faster it is.</li><li>Every letter is on a spring: it leans with the gust and settles in about half a second.</li><li>Grass, seeds and letters all read the same wind, so they move together.</li><li>No sound (a soft wind would be the one place sound could help; your call).</li></ul></div>
+    <div><h3>Where it comes from</h3><p>Bruno Simon (physics invites play), Ponpon Mania (springs with character), Floema (springy controls).</p><p><b>Ours:</b> The visitor's own gesture is the weather. It is the only direction where the page answers how you scroll, not just where.</p></div>
+    <div><h3>Phones and calm mode</h3><p>About a third as many grass blades and seeds; letters are plain HTML. With reduced motion: no wind at all, a still meadow. Before the 3D starts: one still frame of the meadow, drawn ahead of time from our own code.</p></div>
+    <div><h3>Time and risk</h3><p><b>8 to 10 days</b> to build properly. The heaviest for an older iPhone's graphics chip. A heading caught mid-gust is hard to read for a second.</p></div>
+    <div class="story"><h3>The page, top to bottom</h3><ul class="beats"><li><b>The claim</b>In the meadow, letters breathing with the breeze.</li><li><b>The proof</b>The schools drift by on the wind like seeds; a finger can catch one.</li><li><b>The offer</b>A gust blows the +200 in; the three outcomes land one by one.</li><li><b>Who teaches</b>Blown in, then still.</li><li><b>How</b>Seven ways, each arriving on a gust.</li><li><b>The receipts</b>The wind drops; calm for reading.</li><li><b>Their doubts</b>Questions float like seeds; tap one to open it.</li><li><b>Footer</b>Evening, still air, the big Karman.</li><li><b>Light and dark</b>Golden hour, or a moonlit meadow.</li></ul></div>
+  </div>
+  <p class="bend"><b>Bends a rule:</b> You said things that follow the mouse feel gimmicky. Nothing here follows the pointer; the wind follows the scroll. Your call whether that is different enough.</p>
+</section>
+
+<section class="dir" id="paint" aria-labelledby="paint-h">
+  <header class="dh">
+    <span class="letter" aria-hidden="true">E</span>
+    <h2 id="paint-h">Watercolor</h2>
+    <a class="live" href="paint/">Open the live sketch</a>
+  </header>
+  <p class="pitch">The page starts as blank paper. The headline soaks in like ink, then the landscape blooms out under it in watercolor, and every scroll washes one painted view into the next.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/paint-desk.mp4" poster="clips/paint-desk.jpg" muted loop playsinline preload="none" aria-label="Watercolor on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/paint-phone.mp4" poster="clips/paint-phone.jpg" muted loop playsinline preload="none" aria-label="Watercolor on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <div class="facts">
+    <div class="moment"><h3>The moment</h3><p>The first bloom: paint spreads out from under the headline across the paper with a dark wet edge, and the fjord appears, painted, still moving.</p></div>
+    <div><h3>How it moves</h3><ul><li>The opening plays once, about five seconds; scrolling skips it.</li><li>Between sections a new wash rises from the bottom over the last view, which has dried.</li><li>Words soak in one at a time: a soft blot that sharpens.</li><li>The paint is live: the sun and the water still move, as paint. No sound.</li></ul></div>
+    <div><h3>Where it comes from</h3><p>David Whyte (a painted world won Site of the Month), Shopify Editions (paper), Messenger (hand-drawn charm).</p><p><b>Ours:</b> Karman's real, lit landscape painted live, so it keeps the light and movement of the realistic version.</p></div>
+    <div><h3>Phones and calm mode</h3><p>The paint filter reads about 25 points per pixel at the landscape's reduced size: fine on a phone. With reduced motion: no bloom; each view simply appears painted. Before the 3D starts: blank paper and the words, which is how it opens anyway.</p></div>
+    <div><h3>Time and risk</h3><p><b>7 to 9 days</b> to build properly. Hard to make look hand-painted rather than filtered; the sketch is close but not there yet.</p></div>
+    <div class="story"><h3>The page, top to bottom</h3><ul class="beats"><li><b>The claim</b>Blank paper, the headline inks in, the first bloom.</li><li><b>The proof</b>A wash to the valley; the schools painted in small.</li><li><b>The offer</b>A wash to the fjord at its brightest.</li><li><b>Who teaches</b>A wash to the river.</li><li><b>How</b>Seven small paintings, one per way.</li><li><b>The receipts</b>A wash to the coast.</li><li><b>Their doubts</b>Sea at dusk, painted.</li><li><b>Footer</b>Night, the big Karman in ink on the paper.</li><li><b>Light and dark</b>Day paint on cream paper, or night paint on dark paper.</li></ul></div>
+  </div>
+  <p class="bend"><b>Bends a rule:</b> You chose the more realistic look on 11 and 14 November. This turns the landscape back into paint (live, not a still picture).</p>
+</section>
+<section class="pick" id="pick" aria-labelledby="pick-h">
+  <h2 id="pick-h">My pick</h2>
+  <p>Window (C). It gives the page one moment nobody forgets, and that moment is our own number: you dive through the 280 into the world.</p>
+  <p>It is the fastest first screen of the five on an iPhone, because paper and type appear at once and the 3D only fills the numerals. The same move opens later sections, so the page hangs together. It builds on the cut-out you already approved.</p>
+  <p>If you want calm over drama, One Day (B) is my second choice, and its sunset could be the moment the offer arrives inside Window.</p>
+</section>
+<section class="asks" id="asks" aria-labelledby="asks-h">
+  <h2 id="asks-h">Questions</h2>
+  <ol><li>Which one: A, B, C, D or E? Or two mixed, for example Window's opening with One Day's sunset?</li><li>Is it fine for the first screen to be paper, as in Window or Watercolor, with the live landscape after the first scroll?</li><li>Should the page ever make sound, with a switch that starts off?</li><li>On phones, is a lighter version fine as long as it feels the same?</li><li>The pieces you approved (the lanterns, the stamp, the tutor arc, the question clouds): keep them as they are, or redesign them to match the new direction?</li></ol>
+</section>
+<section class="read" aria-labelledby="read-h">
+  <h2 id="read-h">What I studied</h2>
+  <p class="note">Sixteen award winners, each opened on a desktop, as an iPhone and with reduced motion, their scripts measured. The full table is in <a href="RESEARCH.md">RESEARCH.md</a>.</p>
+  <ul><li><b><a href="https://mont-fort.com/">Mont-Fort</a></b>: You start on a snowy summit and sink into a sea of cloud; each part of the company is a parting in the clouds; it ends on a dark globe.</li><li><b><a href="https://ultralight.alexstreza.dev/">Ultralight</a></b>: A painted 3D map of the Pokhara valley you glide over, framed by a torn-paper edge, places pinned with labels.</li><li><b><a href="https://davidwhyte.com/experience/">David Whyte Experience</a></b>: A tree and a valley in watercolor build up stroke by stroke as you scroll; a poem arrives line by line.</li><li><b><a href="https://ponpon-mania.com/">Ponpon Mania</a></b>: An interactive comic: panels open into small 3D scenes, everything bounces.</li><li><b><a href="https://www.igloo.inc/">Igloo Inc</a></b>: An igloo of glowing ice blocks breaks apart into frozen &quot;relics&quot;; frosted ice, drifting particles, a pulsing core.</li><li><b><a href="https://messenger.abeto.co/">Messenger</a></b>: A tiny hand-drawn planet you walk around delivering letters; flat, painted, outlined.</li><li><b><a href="https://oryzo.ai/">Oryzo</a></b>: A cork coaster presented like a tech launch: one object lit like a product film, turned by scroll, a hand reaches in.</li><li><b><a href="https://landonorris.com/">Lando Norris</a></b>: A face and helmet that morph on scroll; huge type behind masks; a signature drawn by scroll.</li><li><b><a href="https://bruno-simon.com/">Bruno Simon</a></b>: Drive a small car around a toy island; everything is physical and has sound.</li><li><b><a href="https://zentry.com/">Zentry</a></b>: Small clipped video windows grow to fill the screen; giant type; cards tilt.</li><li><b><a href="https://www.shopify.com/editions/winter2026">Shopify Editions, Winter '26</a></b>: Renaissance paintings come alive; sections tear apart like paper.</li><li><b><a href="https://www.getty.edu/tracingart/">Getty: Tracing Art</a></b>: One painting's journey through five centuries; hundreds of artworks float in 3D as the years scroll by.</li><li><b><a href="https://siena.film/">Siena Film</a></b>: Film posters as moving pictures you drag between; letters scramble in.</li><li><b><a href="https://lusion.co/">Lusion</a></b>: Soft 3D shapes and liquid-like scenes; sections hand over through render targets.</li><li><b><a href="https://www.floema.com/en">Floema</a></b>: Product pages where objects morph between states; springy interface.</li><li><b><a href="https://immersive-g.com/">Immersive Garden</a></b>: Soft 3D scenes, morphing lettering, quiet sound.</li></ul>
+  <p class="note">The sketches are rough on purpose: real motion, placeholder detail. Each is plain HTML with three.js 0.187 and GSAP 3.15 from a pinned CDN, and Karman's own landscape shader. Nothing is generated by AI and nothing touches the live site.</p>
+</section>
+</main>
+<script>
+/* play only the clips on screen, so the page stays light */
+const io = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { rootMargin: "120px" });
+document.querySelectorAll("video").forEach((v) => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { v.controls = true; return; }
+  io.observe(v);
+});
+</script>
+</body></html>

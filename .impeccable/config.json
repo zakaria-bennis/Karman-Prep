@@ -62,6 +62,60 @@
         "value": "arial",
         "createdAt": "2026-11-22T21:31:58.401Z",
         "reason": "Calculator spec TH-17 (docs/superpowers/specs/calculator): the window title uses the calculator's UI font, Arial; set in commit 82379a42, before this session"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "prototypes/home-directions/index.html"
+        ],
+        "createdAt": "2026-12-04T20:33:26.956Z",
+        "reason": "agent: internal review page for the founder, not a site surface; the paper tone matches the Window and Watercolor sketches it presents"
+      },
+      {
+        "rule": "aphoristic-cadence",
+        "value": "*",
+        "files": [
+          "prototypes/home-directions/index.html"
+        ],
+        "createdAt": "2026-12-04T20:33:26.979Z",
+        "reason": "agent: the short lines are the live site's headings quoted from site-copy.ts (e.g. 'Our tutors are overqualified. That's the point.'), not new copy"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "prototypes/home-directions/openings.html"
+        ],
+        "createdAt": "2026-12-04T21:54:32.369Z",
+        "reason": "agent: internal review page for the founder, same as index.html; the paper tone matches the Window sketches it presents"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/home-directions/window-open-1/index.html"
+        ],
+        "createdAt": "2026-12-04T21:54:32.399Z",
+        "reason": "agent: the visible headline is drawn in a WebGL canvas (claim line 2 to 3 times the lead-in); the detector only sees the hidden screen-reader h1 and the 13 to 16 px button text"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/home-directions/window-open-2/index.html"
+        ],
+        "createdAt": "2026-12-04T21:54:32.425Z",
+        "reason": "agent: the visible headline is drawn in a WebGL canvas (claim line 2 to 3 times the lead-in); the detector only sees the hidden screen-reader h1 and the 13 to 16 px button text"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/home-directions/window-open-3/index.html"
+        ],
+        "createdAt": "2026-12-04T21:54:32.450Z",
+        "reason": "agent: the visible headline is drawn in a WebGL canvas (claim line 2 to 3 times the lead-in); the detector only sees the hidden screen-reader h1 and the 13 to 16 px button text"
       }
     ]
   }

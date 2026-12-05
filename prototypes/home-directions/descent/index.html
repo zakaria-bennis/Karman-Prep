@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sketch A: Descent</title>
+<link rel="stylesheet" href="../shared/chrome.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<style>
+  .track{height:420vh}
+  .under{position:fixed;left:clamp(18px,6vw,96px);bottom:clamp(28px,9vh,96px);z-index:4;display:flex;gap:18px;align-items:center;font-weight:600}
+  .under .start{background:var(--cobalt);color:#fff;border-radius:999px;padding:14px 26px;font-size:17px;text-decoration:none}
+  .under .more{color:var(--ink);text-decoration:none}
+  .under small{display:block;font-weight:500;opacity:.8;margin-top:10px;font-size:13px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:760px){.under{flex-wrap:wrap;bottom:24px}.under .start{padding:12px 22px}}
+</style></head>
+<body>
+<canvas class="stage" id="c"></canvas>
+<nav class="bar"><span class="word">Karman</span><a class="wide" href="#">The SAT Program</a><a class="wide" href="#">Private tutoring</a><a class="wide" href="#">Pricing</a><a href="#">Sign in</a><a class="go" href="#">Start free</a></nav>
+<div class="under" id="under"><div><a class="start" href="#">Start free</a><small>100 practice questions and a full-length practice test. No card. No catch.</small></div><a class="more" href="#">The guarantee →</a></div>
+<h1 class="sr">Our average student gains 280 points. Yours doesn't have to be average.</h1>
+<h2 class="sr">We're twelve for twelve.</h2>
+<div class="track"></div>
+<script type="module">
+import { THREE, Landscape, makeRenderer, pass, clock, fonts, params, isPhone, reduced, smooth, mix, clamp01 } from "../shared/kit.js";
+await fonts();
+const canvas = document.getElementById("c");
+const r = makeRenderer(canvas);
+r.autoClear = false;
+const L = new Landscape(r);
+const bg = pass(`uniform sampler2D t;uniform float uMist;varying vec2 vUv;
+  void main(){vec3 c=texture2D(t,vUv).rgb; c=mix(c,vec3(.93,.94,.95),uMist); gl_FragColor=vec4(c,1.);}`, { t: { value: L.texture }, uMist: { value: 0 } });
+
+/* words as planes in a perspective scene laid over the landscape: they sit in the air, and the camera
+   flies through them */
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
+const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}`;
+function wordPlane(lines, { size = 120, color = "#1d1a22", italic = false, seed = 0 } = {}) {
+  const pad = size * 0.5, lh = size * 1.06;
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  g.font = `${size}px "Young Serif"`;
+  const w = Math.ceil(Math.max(...lines.map((l) => g.measureText(l).width)) + pad * 2);
+  c.width = w; c.height = Math.ceil(lh * lines.length + pad * 2);
+  g.font = `${size}px "Young Serif"`; g.fillStyle = color; g.textBaseline = "alphabetic";
+  lines.forEach((l, i) => g.fillText(l, pad, pad + size * 0.92 + i * lh));
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4;
+  const u = { t: { value: tex }, uGone: { value: 0 }, uSeed: { value: seed }, uMistCol: { value: new THREE.Color(0.96, 0.96, 0.97) } };
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `uniform sampler2D t;uniform float uGone,uSeed;uniform vec3 uMistCol;varying vec2 vUv;${NOISE}
+      void main(){vec4 s=texture2D(t,vUv);
+        /* the letters come apart into cloud: noise decides which bits go first, and the edge turns to mist */
+        float k=fbm(vUv*vec2(9.,3.)+uSeed)*.85+vUv.x*.15;
+        float g=uGone*1.25-.12;
+        float keep=smoothstep(g,g+.08,k);
+        float edge=smoothstep(g+.16,g+.02,k)*keep;
+        vec3 col=mix(s.rgb,uMistCol,edge);
+        float a=s.a*keep + edge*s.a*.0;
+        gl_FragColor=vec4(col,a);}` });
+  const aspect = c.width / c.height;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
+  mesh.userData = { u, aspect, lines };
+  scene.add(mesh);
+  return mesh;
+}
+const phone = isPhone() || innerWidth < 760;
+const heroLines = phone
+  ? [["Our average", "student gains"], ["280 points."], ["Yours doesn't", "have to be", "average."]]
+  : [["Our average student gains"], ["280 points."], ["Yours doesn't have to be average."]];
+const hero = heroLines.map((ls, i) => wordPlane(ls, { size: i === 1 ? 170 : 110, seed: i * 3.1 }));
+const next = wordPlane(phone ? ["We're twelve", "for twelve."] : ["We're twelve for twelve."], { size: 120, color: "#1d1a22", seed: 9.3 });
+
+/* layout: in world units at a given depth, so the words stay put on screen at rest */
+function place() {
+  const w = innerWidth, h = innerHeight;
+  r.setSize(w, h, false); L.resize(w, h);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+place(); addEventListener("resize", place);
+const viewH = (z) => 2 * Math.tan((cam.fov * Math.PI) / 360) * z; // visible height at distance z
+
+/* scroll: 0 to 1 over the track, smoothed by Lenis (live) or set by the recorder */
+let s = 0, sView = 0;
+if (!params.has("rec")) {
+  const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+  ScrollTrigger.create({ trigger: ".track", start: "top top", end: "bottom bottom", onUpdate: (st) => (s = st.progress) });
+}
+const under = document.getElementById("under");
+const ease = gsap.parseEase("power2.inOut"), out = gsap.parseEase("expo.out");
+const lin = (a, b, x) => clamp01((x - a) / (b - a)); // one ease per move, never two stacked
+
+function frame(t, rec) {
+  if (rec !== undefined) s = rec;
+  sView += (s - sView) * (params.has("rec") ? 1 : 0.18);
+  const q = sView;
+  const still = reduced();
+  /* the route: the cloud sea, down through the deck, into the valley */
+  const dive = ease(lin(0.06, 0.8, q));
+  L.u.uP.value = mix(0.015, 0.29, dive);
+  L.u.uTime.value = still ? 40 : t;
+  bg.mat.uniforms.uMist.value = Math.pow(Math.sin(Math.PI * smooth(0.3, 0.58, q)), 2) * 0.32;
+  L.render();
+  r.clear(); r.render(bg.scene, bg.cam);
+
+  /* the camera rushes forward through the three lines of the headline, one after another */
+  const H0 = 6; // resting distance of the headline
+  const vh = viewH(H0);
+  const gap = phone ? 0.035 : 0.03;
+  const heights = phone ? [0.15, 0.1, 0.22] : [0.08, 0.2, 0.08];
+  let y = phone ? 0.25 : 0.2; // top of the block, as a share of screen height from the centre
+  hero.forEach((m, i) => {
+    const { aspect } = m.userData;
+    const hh = heights[i] * vh * (phone ? 1 : 1.0);
+    let ww = hh * aspect;
+    const maxW = (phone ? 0.86 : 0.62) * vh * cam.aspect;
+    const sc = ww > maxW ? maxW / ww : 1;
+    const H = hh * sc, W = ww * sc;
+    const leftEdge = -vh * cam.aspect * (phone ? 0.43 : 0.42);
+    const restY = vh * y - H / 2;
+    y -= heights[i] * sc + gap;
+    /* each line leaves in turn: it rushes past the camera and comes apart into cloud as it goes */
+    const go = ease(lin(0.04 + i * 0.1, 0.46 + i * 0.1, q));
+    const z = -H0 + go * (H0 + 0.6 - i * 0.25);
+    const k = (-z) / H0; // keeps the line's screen position as it nears
+    m.scale.set(W, H, 1);
+    m.position.set((leftEdge + W / 2) * mix(1, 0.35, go), restY * mix(1, 0.2, go) + go * (i - 1) * 0.6, z);
+    m.userData.u.uGone.value = smooth(0.1, 0.95, go * 1.15 - 0.05);
+    m.visible = m.userData.u.uGone.value < 1;
+  });
+  /* the next heading comes up out of the mist below, sharpening as the valley opens */
+  const arrive = out(lin(0.62, 0.98, q));
+  {
+    const m = next, { aspect } = m.userData;
+    const zr = 7, v = viewH(zr);
+    let H = (phone ? 0.15 : 0.11) * v, W = H * aspect;
+    const maxW = (phone ? 0.86 : 0.7) * v * cam.aspect; if (W > maxW) { H *= maxW / W; W = maxW; }
+    m.scale.set(W, H, 1);
+    m.position.set(-v * cam.aspect * (phone ? 0.43 : 0.42) + W / 2, mix(-v * 0.25, v * 0.12, arrive), -mix(14, zr, arrive));
+    m.userData.u.uGone.value = 1 - arrive;
+    m.visible = arrive > 0.001;
+  }
+  r.render(scene, cam);
+  under.style.opacity = String(1 - smooth(0.02, 0.12, q));
+  under.style.transform = `translateY(${smooth(0.02, 0.12, q) * 30}px)`;
+}
+/* the recorder's scroll: rest on the opening, one long scroll down through the cloud, rest in the valley */
+const recS = (t) => gsap.parseEase("sine.inOut")(lin(1.2, 10.4, t));
+clock((t) => frame(t, params.has("rec") ? recS(t) : undefined));
+</script>
+</body></html>
