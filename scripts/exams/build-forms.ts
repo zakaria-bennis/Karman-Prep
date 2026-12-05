@@ -12,8 +12,9 @@
  *   (a hidden question is no longer live, so the checks drop it; scripts/exams/hidden.json adds any id
  *   listed by hand).
  * - Each form: per section a Module 1 and an easier and a harder Module 2 that follow the measured
- *   blueprint (src/lib/sat-engine/blueprint.ts), 2 unscored trial questions in every module. Forms
- *   alternate standard and hard (founder, 2026-11-12).
+ *   order and mix of question types (src/lib/sat-engine/module-blueprint.ts) and difficulty mix
+ *   (src/lib/sat-engine/blueprint.ts), 2 unscored trial questions in every module. Forms alternate
+ *   standard and hard (founder, 2026-11-12).
  * - No question in two forms and no question family twice anywhere: the families used are shared across
  *   all 20 forms.
  * - Fair forms: the pool is dealt into 20 equal shares, stratified by skill, difficulty and answer format,
@@ -33,12 +34,12 @@ import {
   MODULE_SHAPE,
   difficultyCounts,
   difficultyMix,
-  domainCounts,
   type FormLevel,
   type ModuleKind,
 } from "@/lib/sat-engine/blueprint";
+import { moduleSpec } from "@/lib/sat-engine/module-blueprint";
 import type { EngineItem, Section } from "@/lib/sat-engine/params";
-import { db, loadPool, poolWithMeta, readMeta, type PoolItem } from "./bank-pool";
+import { attachTypes, db, loadPool, poolWithMeta, readMeta, type PoolItem } from "./bank-pool";
 
 const FORMS = 20;
 const SEED = "karman-exams-2026-11-22";
@@ -82,7 +83,12 @@ type ModuleReport = {
   size: number;
   trial: number;
   shortfall: number;
-  domains: Record<string, { target: number; got: number }>;
+  /** Each block's count as dealt (trial questions included), in the module's order. */
+  blocks: Record<string, number>;
+  /** Slots that took another question because a type was too thin (see Fallback in assemble.ts). */
+  fallbacks: { block: string; type: string; from: string }[];
+  /** Blocks whose range was lowered because the pool had too few questions for them. */
+  shrunk: { block: string; available: number }[];
   difficulty: { target: number[]; got: number[] };
   meanDifficulty: number;
   studentProduced: number;
@@ -97,21 +103,16 @@ function moduleReport(
   const module =
     kind === "module1" ? panel.module1 : kind === "easier" ? panel.easier : panel.harder;
   const shape = MODULE_SHAPE[section];
-  const targets = domainCounts(section, kind, shape.size);
   const operational = module.slots.filter((slot) => !slot.pretest);
   const got = [0, 0, 0, 0, 0, 0, 0];
   for (const slot of operational) got[Math.max(1, Math.min(7, slot.item.difficulty)) - 1]++;
-  const domains: ModuleReport["domains"] = {};
-  for (const [domain, target] of targets)
-    domains[domain] = {
-      target,
-      got: module.slots.filter((slot) => slot.item.domainId === domain).length,
-    };
   return {
     size: module.slots.length,
     trial: module.slots.length - operational.length,
     shortfall: module.shortfall,
-    domains,
+    blocks: module.blockCounts,
+    fallbacks: module.fallbacks,
+    shrunk: module.shrunk,
     difficulty: {
       target: difficultyCounts(difficultyMix(section, kind, level), shape.size - shape.pretest),
       got,
@@ -126,21 +127,19 @@ function moduleReport(
   };
 }
 
-/** Typed-answer (student-produced) questions per Math module, as on the digital SAT: about a quarter. */
-const STUDENT_PRODUCED = { low: 4, high: 6 };
-
 /**
- * Brings each Math module's typed-answer count inside STUDENT_PRODUCED by swapping a scored question for an
- * unused one of the same skill, difficulty and the other format. Positions stay as they are.
+ * Brings each Math module's typed-answer count inside the measured range (moduleSpec(...).typed, 5 to 7)
+ * by swapping a scored question for an unused one of the same skill, difficulty and the other format. Positions stay as they are, so the order holds.
  */
 function balanceFormats(panel: SectionPanel, candidates: readonly PoolItem[], used: Set<string>) {
-  if (panel.section !== "math") return;
   for (const module of [panel.module1, panel.easier, panel.harder]) {
+    const typed = moduleSpec(panel.section, module.kind).typed;
+    if (!typed) continue;
     const count = () => module.slots.filter((s) => s.item.format === "student-produced").length;
     for (let guard = 0; guard < 22; guard++) {
       const n = count();
-      if (n >= STUDENT_PRODUCED.low && n <= STUDENT_PRODUCED.high) break;
-      const want = n < STUDENT_PRODUCED.low ? "student-produced" : "multiple-choice";
+      if (n >= typed.min && n <= typed.max) break;
+      const want = n < typed.min ? "student-produced" : "multiple-choice";
       let swapped = false;
       for (const slot of module.slots) {
         if (slot.pretest || slot.item.format === want) continue;
@@ -406,11 +405,13 @@ async function placement(eligible: readonly PoolItem[]) {
     for (const kind of ["module1", "easier", "harder"] as const) {
       const r = report[panel.section][kind];
       console.log(
-        `  ${panel.section} ${kind}: ${r.size} questions (${r.trial} trial), short ${r.shortfall}, mean ${r.meanDifficulty}, by rating ${r.difficulty.got.join(" ")}, typed ${r.studentProduced}, domains ${Object.entries(
-          r.domains
+        `  ${panel.section} ${kind}: ${r.size} questions (${r.trial} trial), short ${r.shortfall}, mean ${r.meanDifficulty}, by rating ${r.difficulty.got.join(" ")}, typed ${r.studentProduced}, blocks ${Object.entries(
+          r.blocks
         )
-          .map(([d, v]) => `${d} ${v.got}/${v.target}`)
-          .join(", ")}`
+          .map(([b, n]) => `${b} ${n}`)
+          .join(
+            ", "
+          )}, fallbacks ${r.fallbacks.length}, thin blocks ${r.shrunk.map((b) => `${b.block} (${b.available} left)`).join(", ") || "none"}`
       );
     }
   const oldIds = new Set(held.filter((r) => r.form === PLACEMENT_FORM).map((r) => r.question_id));
@@ -505,7 +506,8 @@ async function main() {
   const hidden = new Set<string>(
     existsSync(hiddenFile) ? (JSON.parse(readFileSync(hiddenFile, "utf8")) as string[]) : []
   );
-  const { pool } = await poolWithMeta(raw.filter((item) => !hidden.has(item.id)));
+  const { pool: untyped } = await poolWithMeta(raw.filter((item) => !hidden.has(item.id)));
+  const pool = await attachTypes(untyped);
   const eligible = pool.filter((item) => item.confirmed && item.original);
   console.log(
     `pool: ${raw.length} pass the checks, ${hidden.size} hidden by hand, ${eligible.length} original with a confirmed key`

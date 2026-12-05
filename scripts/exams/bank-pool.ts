@@ -115,6 +115,29 @@ export function attachMeta(
   }));
 }
 
+/**
+ * Each question's skill among the 72 (question_skills72), so exam assembly can place it in its block
+ * (src/lib/sat-engine/module-blueprint.ts). Read only. A question without a tag keeps no type and is
+ * placed by its catalog skill.
+ */
+export async function attachTypes<T extends EngineItem>(pool: readonly T[]): Promise<T[]> {
+  const types = new Map<string, string>();
+  const ids = pool.map((item) => item.id);
+  for (let offset = 0; offset < ids.length; offset += 200) {
+    const result = await db
+      .from("question_skills72" as never)
+      .select("question_id, skill_id")
+      .in("question_id" as never, ids.slice(offset, offset + 200) as never);
+    if (result.error) throw new Error(`skill tags could not be read: ${result.error.message}`);
+    for (const row of (result.data ?? []) as unknown as { question_id: string; skill_id: string }[])
+      types.set(row.question_id, row.skill_id);
+  }
+  return pool.map((item) => {
+    const type = types.get(item.id);
+    return type ? { ...item, type } : item;
+  });
+}
+
 /** The pool with each question's key status and origin attached. */
 export async function poolWithMeta(raw: Omit<PoolItem, "confirmed" | "original">[]) {
   const meta = await readMeta(raw.map((item) => item.id));
