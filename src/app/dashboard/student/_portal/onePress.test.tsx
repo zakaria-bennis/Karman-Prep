@@ -73,6 +73,42 @@ describe("the phone bar's lens", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it("a plain tap neither throws nor puts back", () => {
+    const { h, onThrow, onBack } = lens();
+    act(() => {
+      h().down(ev(1, 100));
+      h().move(ev(1, 104));
+      h().up(ev(1, 104));
+    });
+    expect(onThrow).not.toHaveBeenCalled();
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("a mouse dragged along the bar and let go throws the lens", () => {
+    const { h, onThrow } = lens();
+    act(() => {
+      h().down(ev(1, 200));
+      h().move(ev(1, 150));
+      h().move(ev(1, 90));
+      h().up(ev(1, 90));
+    });
+    expect(onThrow).toHaveBeenCalledTimes(1);
+  });
+
+  it("a mouse let go outside the bar (no pointerup) does not jam the next drag", () => {
+    const { h, onThrow, onBack } = lens();
+    act(() => {
+      h().down(ev(1, 100));
+      h().move(ev(1, 106)); // under 10 px: nothing captured, the release happens elsewhere
+      h().down(ev(1, 180));
+      h().move(ev(1, 220));
+      h().move(ev(1, 260));
+      h().up(ev(1, 260));
+    });
+    expect(onThrow).toHaveBeenCalledTimes(1);
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
   it("a finger that is not the first starts nothing", () => {
     const { h, onThrow, onBack } = lens();
     act(() => {
@@ -134,6 +170,46 @@ describe("the Library's split sky", () => {
       h().onPointerMove(ev(1, 160, 300));
       h().onPointerDown(ev(2, 240, 500));
       h().onPointerCancel(ev(1, 160, 300));
+    });
+    expect(drag).toHaveBeenLastCalledWith(null, true);
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it("a plain tap leaves the click to the button", () => {
+    const { h, choose, spent, drag } = sky(0);
+    act(() => {
+      h().onPointerDown(ev(1, 100, 300));
+      h().onPointerMove(ev(1, 103, 302));
+      h().onPointerUp(ev(1, 103, 302));
+    });
+    expect(drag).not.toHaveBeenCalled();
+    expect(choose).not.toHaveBeenCalled();
+    expect(spent()).toBe(false);
+  });
+
+  it("a mouse let go outside the sky does not leave later clicks ignored", () => {
+    const { h, choose, spent } = sky(0);
+    act(() => {
+      h().onPointerDown(ev(1, 100, 300));
+      h().onPointerMove(ev(1, 104, 300)); // released outside: no pointerup reaches the sky
+      h().onPointerDown(ev(1, 120, 320));
+      h().onPointerUp(ev(1, 120, 320));
+    });
+    expect(spent()).toBe(false);
+    act(() => {
+      h().onPointerDown(ev(1, 100, 300));
+      h().onPointerMove(ev(1, 170, 300));
+      h().onPointerUp(ev(1, 170, 300));
+    });
+    expect(choose).toHaveBeenCalledWith(0);
+  });
+
+  it("a dragged press that was never let go puts the seam back when the next press starts", () => {
+    const { h, drag, choose } = sky(0);
+    act(() => {
+      h().onPointerDown(ev(1, 100, 300));
+      h().onPointerMove(ev(1, 170, 300));
+      h().onPointerDown(ev(1, 50, 300));
     });
     expect(drag).toHaveBeenLastCalledWith(null, true);
     expect(choose).not.toHaveBeenCalled();

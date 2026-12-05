@@ -42,8 +42,11 @@ export function useLensDrag(
   );
   const down = (e: ReactPointerEvent<HTMLUListElement>) => {
     if (!on) return;
-    const p = pressDown(drag.current, e);
-    if (!p || p === drag.current) return;
+    const was = drag.current;
+    const p = pressDown(was, e);
+    if (!p || p === was) return;
+    // a press that was never let go (see pressDown) and had carried the lens: the lens goes home
+    if (was?.moved) onBack();
     drag.current = { ...p, from: x.get(), lastX: e.clientX, lastT: e.timeStamp, v: 0 };
   };
   const move = (e: ReactPointerEvent<HTMLUListElement>) => {

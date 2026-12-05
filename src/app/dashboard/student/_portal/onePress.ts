@@ -24,9 +24,13 @@ export interface Press {
   spoiled: boolean;
 }
 
-/** A finger comes down. Only a first finger starts a press; any other spoils the press under way. */
+/** A finger comes down. Only a first finger starts a press; any other spoils the press under way.
+ *  A first finger (or the same pointer) arriving while a press is still held means that press was
+ *  never ended: a mouse let go outside the element sends no pointerup there. It is dropped and a
+ *  new press starts, so one lost release never jams the drag (third review of PR 389). The caller
+ *  sees a different press come back and puts back whatever the old one had moved. */
 export function pressDown(p: Press | null, e: PointerLike): Press | null {
-  if (p) {
+  if (p && !e.isPrimary && e.pointerId !== p.id) {
     p.spoiled = true;
     return p;
   }

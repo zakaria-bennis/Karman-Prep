@@ -30,8 +30,14 @@ export function useSeamDrag(seam: () => Seam | null, choose: (side: Side) => voi
   };
   const handlers = {
     onPointerDown: (e: ReactPointerEvent) => {
-      if (!press.current) spent.current = false;
-      press.current = pressDown(press.current, e);
+      const was = press.current;
+      const next = pressDown(was, e);
+      if (next !== was || !was) {
+        spent.current = false;
+        // a press that was never let go (see pressDown) and had dragged the seam: put it back
+        if (was?.moved) seam()?.drag(null, true);
+      }
+      press.current = next;
     },
     onPointerMove: (e: ReactPointerEvent) => {
       const p = press.current;
