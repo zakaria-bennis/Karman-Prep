@@ -361,6 +361,7 @@ function Shell() {
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={cancel}
+          data-bar
         >
           {/* a faint piece of glass that follows the pointer from row to row (desktop only) */}
           <motion.li
