@@ -133,7 +133,7 @@ export function Frame({
 /** The coins earned, as a small chip, that fly up into the corner counter by themselves `after`
  *  seconds, a tick as each lands. */
 export function useCoins(
-  set: { coins: number; wallet: number },
+  set: { coins: number; wallet: number; unpaid?: boolean },
   corner: RefObject<HTMLDivElement | null>,
   after = 2.4,
   /** Whether the ending has begun: the wait for the coins starts then. */
@@ -155,8 +155,8 @@ export function useCoins(
   const burst = (
     <CoinBurst
       className={p.burst}
-      // nothing earned (or kept unpaid): no coins fly to a counter that does not move
-      coins={set.coins > 0 ? Math.max(4, Math.min(10, Math.round(set.coins / 2))) : 0}
+      // coins kept unpaid (the multiplier unread): none fly to a counter that does not move
+      coins={set.unpaid ? 0 : Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
       play={play}
       target={corner}
       from={chip}

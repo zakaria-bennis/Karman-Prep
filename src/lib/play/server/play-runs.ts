@@ -41,7 +41,7 @@ import { loadLevels72, saveLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { saveReviewOutcomes } from "./reviews";
-import { payUnpaidRunCoins } from "./unpaid-coins";
+import { payUnpaidRunCoins, runMultiplier } from "./unpaid-coins";
 import { makeMath } from "./generated";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { missedQuestions } from "./missed";
@@ -648,27 +648,24 @@ export async function spendSecondChance(
       play: { ...run.result.play, answers, level: { ...level, to: move.to as Level72 } },
     };
     if (move.to > level.to) {
-      const multiplier = run.result.play.coins.multiplier;
+      // the run's multiplier (its day's when its coins are still unpaid; null: unread, none banked)
+      const multiplier = await runMultiplier(clerkId, run.result.play.coins);
       const earned = coinsFor({
         activity: "skill-set",
         answers: [],
         levelsUp: move.to - level.to,
-        multiplier,
+        multiplier: multiplier ?? 1,
       });
-      const line = { label: "Second chance level up", coins: earned.total };
-      const unpaid = result.play!.coins.unpaid;
-      // the run's coins still unpaid (its multiplier unread): the level up joins them, paid together
-      if (unpaid)
-        result.play!.coins = {
-          ...result.play!.coins,
-          unpaid: { ...unpaid, lines: [...unpaid.lines, line] },
-        };
-      else {
+      // its own one-time key, apart from the run's (paid or unpaid)
+      if (multiplier !== null) {
         await bankCoins(clerkId, `run:${run.id}:second-chance`, "skill-set", earned);
         result.play!.coins = {
           ...result.play!.coins,
           total: result.play!.coins.total + earned.total,
-          lines: [...result.play!.coins.lines, line],
+          lines: [
+            ...result.play!.coins.lines,
+            { label: "Second chance level up", coins: earned.total },
+          ],
         };
       }
       const { stored } = await loadLevels72(clerkId);

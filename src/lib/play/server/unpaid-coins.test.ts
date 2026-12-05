@@ -35,7 +35,7 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 
 import { bankRunCoins, currentMultiplierRead } from "./coins";
-import { payUnpaidRunCoins } from "./unpaid-coins";
+import { payUnpaidRunCoins, runMultiplier } from "./unpaid-coins";
 
 const ME = "synthetic_unpaid_a";
 const RUN = "00000000-0000-4000-8000-0000000000a1";
@@ -138,5 +138,43 @@ describe("a run's coins kept unpaid when its multiplier could not be read", () =
     expect(awards()).toEqual([]);
     expect(savedCoins().unpaid).toBeDefined();
     expect(await payUnpaidRunCoins(ME)).toBe(100);
+  });
+
+  it("keeps a Second chance line saved since, beside the paid lines", async () => {
+    await finishedUnpaid();
+    // a Second chance banked its own key and wrote its line into the result after the scan read it
+    const coins = savedCoins() as { lines: { label: string; coins: number }[]; total: number };
+    coins.lines = [{ label: "Second chance level up", coins: 40 }];
+    coins.total = 40;
+    expect(await payUnpaidRunCoins(ME)).toBe(100);
+    expect(savedCoins()).toMatchObject({
+      total: 140,
+      lines: [
+        { label: "Right answers", coins: 50 },
+        { label: "Multiplier ×2.00", coins: 50 },
+        { label: "Second chance level up", coins: 40 },
+      ],
+    });
+  });
+
+  it("looks back 14 days only", async () => {
+    await finishedUnpaid();
+    vi.setSystemTime(new Date("2026-12-20T09:00:00Z"));
+    expect(await payUnpaidRunCoins(ME)).toBe(0);
+    expect(awards()).toEqual([]);
+  });
+
+  it("a Second chance on an unpaid run pays at day N's multiplier, or not at all while unread", async () => {
+    const coins = await finishedUnpaid();
+    const unpaid = { ...coins, multiplier: 1, walletBefore: 0 };
+    expect(await runMultiplier(ME, unpaid)).toBe(2);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.failing = { table: "student_streak_saves", code: "XX000" };
+    expect(await runMultiplier(ME, unpaid)).toBeNull();
+    quiet.mockRestore();
+    // a paid run: the multiplier it banked at, nothing read
+    expect(
+      await runMultiplier(ME, { total: 30, lines: [], multiplier: 1.5, walletBefore: 0 })
+    ).toBe(1.5);
   });
 });

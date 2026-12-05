@@ -128,7 +128,7 @@ describe("finished homework", () => {
     expect(read.classes[0].students[0].done.a1).toBe("1500");
   });
 
-  it("a failed practice read shows the class without practice, never fails the page", async () => {
+  it("a failed practice read fails the page, never files the class as idle", async () => {
     tables.school_seats = [
       {
         ...seat(1, "u1"),
@@ -138,7 +138,6 @@ describe("finished homework", () => {
     ];
     tables.school_assignments = [];
     vi.mocked(glance.loadPracticeActivity).mockRejectedValueOnce(new Error("a page failed"));
-    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const cls = {
       id: "c1",
       name: "Period 3",
@@ -147,12 +146,8 @@ describe("finished homework", () => {
       teacherName: null,
       createdAt: "",
     };
-    const read = await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"));
-    expect(read.classes[0].students.map((s) => s.firstName)).toEqual(["A"]);
-    expect(quiet).toHaveBeenCalledWith(
-      expect.stringContaining("could not be read"),
+    await expect(loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"))).rejects.toThrow(
       "a page failed"
     );
-    quiet.mockRestore();
   });
 });

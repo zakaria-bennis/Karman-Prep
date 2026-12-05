@@ -41,11 +41,7 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
       .eq("student_id", clerkId)
       .eq("beat", true),
     d.from("student_skill_levels").select("level, answered").eq("student_id", clerkId).limit(500),
-    // the 72 skills' levels by the one rule every screen reads (src/lib/skills/level72.ts)
-    loadLevels72(clerkId).then(
-      (r) => r.levels,
-      () => new Map<string, number>()
-    ),
+    conqueredCount(clerkId),
   ]);
   const rows = ((levels.data ?? []) as { level: number; answered: number }[]) ?? [];
   return {
@@ -55,8 +51,28 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
     answered: rows.reduce((n, r) => n + (r.answered ?? 0), 0),
     // the 72 skills at Proficient, their top level: the old store's top level, which the portal
     // never writes, once decided this (data audit review, 2026-12-04)
-    conquered: [...levels72.values()].filter((level) => level >= 3).length,
+    conquered: levels72,
   };
+}
+
+/** The 72 skills at Proficient, by the one rule every screen reads (src/lib/skills/level72.ts). Only
+ *  whether it is above 0 is read (the cat), so a saved row at Proficient settles it without the
+ *  answer reads (a saved level is what the rule reads first); only with none are they read. */
+async function conqueredCount(clerkId: string): Promise<number> {
+  const { count } = await db()
+    .from("student_skill72_levels")
+    .select("skill_id", { count: "exact", head: true })
+    .eq("student_id", clerkId)
+    .gte("level", 3)
+    .then(
+      (r) => r,
+      () => ({ count: null })
+    );
+  if (count) return count;
+  return loadLevels72(clerkId).then(
+    (r) => [...r.levels.values()].filter((level) => level >= 3).length,
+    () => 0
+  );
 }
 
 /** Saves every companion the facts earn that is not saved yet. Returns the ones added now. */

@@ -155,13 +155,7 @@ export async function loadClasses(
   const userIds = [...people.keys()];
   // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
   const [activity, finishedRows, runRows, examRows, nudges, saved72] = await Promise.all([
-    // a failed read shows the class without practice, never fails the page (as the portal does)
-    loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase).catch(
-      (e: unknown) => {
-        console.error("[school] practice could not be read:", (e as Error)?.message);
-        return new Map<string, PracticeActivity>();
-      }
-    ),
+    loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
     clerkIds.length
       ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
           supabase

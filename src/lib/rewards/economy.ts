@@ -89,7 +89,8 @@ export interface RewardFacts {
   trialBeaten: boolean;
   /** Questions answered in the quiz flows. */
   answered: number;
-  /** Skills at Proficient, the 72 skills' top level (src/lib/skills/level72.ts). */
+  /** Skills at Proficient, the 72 skills' top level (src/lib/skills/level72.ts). Only whether it is
+   *  above 0 is read; with a saved row at Proficient it counts the saved rows only. */
   conquered: number;
 }
 
