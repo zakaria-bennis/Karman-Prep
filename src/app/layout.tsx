@@ -24,6 +24,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { resolveConsentState } from "@/lib/consent/server";
 import "./globals.css";
 import "./no-select.css";
+import "./touch.css";
 import "./figure-font.css";
 
 const geistSans = localFont({

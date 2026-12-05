@@ -14,6 +14,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -41,7 +42,7 @@ import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
-import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
+import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
 import { inView, slots, strip, waits } from "./moreBar";
@@ -164,13 +165,17 @@ function Shell() {
     section && domain && !openDomain
       ? LEVEL_NAMES.indexOf(domain as (typeof LEVEL_NAMES)[number])
       : -1;
+  /* the tab pressed while its page is still loading (go): the bar shows it at once, and the page
+     follows when it is ready */
+  const [aim, setAim] = useState<Page | null>(null);
+  const want = aim ?? page;
   /* the lit item: the page, when its picture is in view; if not, where it was opened from */
-  const lit: Page = seen.includes(page)
-    ? page
+  const lit: Page = seen.includes(want)
+    ? want
     : tucked && seen.includes("progress")
       ? "progress"
       : rail
-        ? page
+        ? want
         : "more";
   const at = Math.max(0, items.indexOf(lit));
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
@@ -276,12 +281,23 @@ function Shell() {
   useEffect(preloadTabs, []);
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
-    setPage(item);
-    setViaProgress(false);
-    setSkill(null);
-    setSection(null);
-    setDomain(null);
-    setStat(null);
+    else speedCancel("tab_switch"); // back to the tab shown before the other arrived
+    // a transition: the tab on screen stays until the next one's code has loaded. Without it the
+    // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
+    // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
+    // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
+    // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
+    // a press on the page already shown clears an aim still left from a tap a moment before
+    setAim(item === page ? null : item);
+    startTransition(() => {
+      setAim(null);
+      setPage(item);
+      setViaProgress(false);
+      setSkill(null);
+      setSection(null);
+      setDomain(null);
+      setStat(null);
+    });
   };
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
      to the item its speed was carrying it to (useBar.ts) */
@@ -289,9 +305,12 @@ function Shell() {
   const { down, move, up, cancel } = useBarLens(x, !rail, lens);
 
   const choosePlan = (next: Plan) => {
-    setPlan(next);
-    setTurned(false);
-    setPage(menuOf(next, real?.school ?? false).home);
+    // as go does: plan, bar and page change together once the plan's home has loaded
+    startTransition(() => {
+      setPlan(next);
+      setTurned(false);
+      setPage(menuOf(next, real?.school ?? false).home);
+    });
   };
 
   useEffect(() => {
@@ -386,7 +405,7 @@ function Shell() {
                 >
                   <motion.span
                     className={styles.art}
-                    animate={{ scale: item === page ? 1.12 : 1 }}
+                    animate={{ scale: item === want ? 1.12 : 1 }}
                     transition={still ? STILL : POP}
                   >
                     {item === "account" ? (
@@ -495,8 +514,10 @@ function Shell() {
               className={`${styles.back} ${styles.forth}`}
               onClick={() => {
                 dir.current = 1;
-                setPage("mistakes");
-                setViaProgress(true);
+                startTransition(() => {
+                  setPage("mistakes");
+                  setViaProgress(true);
+                });
                 window.scrollTo({ top: 0 });
               }}
             >
@@ -562,62 +583,65 @@ function Shell() {
             </motion.div>
           </AnimatePresence>
         )}
-        {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-        {page === "progress" && mounted && (
-          <AnimatePresence mode="wait" initial={false} custom={dir.current}>
-            <motion.div
-              key={stat ?? "progress"}
-              custom={dir.current}
-              variants={SLIDE_OVER}
-              initial={still ? false : "from"}
-              animate="here"
-              exit={still ? undefined : "gone"}
-            >
-              <Progress
-                rail={rail}
-                student={student}
-                stat={stat}
-                onStat={(next) => {
-                  dir.current = 1;
-                  setStat(next);
-                  window.scrollTo({ top: 0 });
-                }}
-                extraTime={extraTime}
-                free={real ? real.planId === "free" : free && plan === "practice"}
-                onSkill={openSkill}
-              />
-            </motion.div>
-          </AnimatePresence>
-        )}
-        {page === "chat" && plan !== "practice" && mounted && (
-          <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
-        )}
-        {page === "homework" && !welcome && !entering && mounted && (
-          <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
-        )}
-        {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
-        {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
-        {page === "account" && (
-          <Settings
-            rail={rail}
-            folder={q.get("folder")}
-            plan={plan}
-            dark={dark}
-            onDark={chooseDark}
-            onGo={go}
-            onTrail={setTrail}
-          />
-        )}
-        {page === "mistakes" && mounted && (
-          <MistakeLog
-            key={student}
-            rail={rail}
-            student={realOrStandIn}
-            flags={plan !== "practice"}
-            onSkill={openSkill}
-            onTrail={setTrail}
-          />
-        )}
+        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal */}
+        <Suspense fallback={null}>
+          {/* Progress: choosing a number slides its own page in, the same way a skill does */}
+          {page === "progress" && mounted && (
+            <AnimatePresence mode="wait" initial={false} custom={dir.current}>
+              <motion.div
+                key={stat ?? "progress"}
+                custom={dir.current}
+                variants={SLIDE_OVER}
+                initial={still ? false : "from"}
+                animate="here"
+                exit={still ? undefined : "gone"}
+              >
+                <Progress
+                  rail={rail}
+                  student={student}
+                  stat={stat}
+                  onStat={(next) => {
+                    dir.current = 1;
+                    setStat(next);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  extraTime={extraTime}
+                  free={real ? real.planId === "free" : free && plan === "practice"}
+                  onSkill={openSkill}
+                />
+              </motion.div>
+            </AnimatePresence>
+          )}
+          {page === "chat" && plan !== "practice" && mounted && (
+            <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
+          )}
+          {page === "homework" && !welcome && !entering && mounted && (
+            <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
+          )}
+          {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
+          {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
+          {page === "account" && (
+            <Settings
+              rail={rail}
+              folder={q.get("folder")}
+              plan={plan}
+              dark={dark}
+              onDark={chooseDark}
+              onGo={go}
+              onTrail={setTrail}
+            />
+          )}
+          {page === "mistakes" && mounted && (
+            <MistakeLog
+              key={student}
+              rail={rail}
+              student={realOrStandIn}
+              flags={plan !== "practice"}
+              onSkill={openSkill}
+              onTrail={setTrail}
+            />
+          )}
+        </Suspense>
       </main>
 
       <ShellOverlays

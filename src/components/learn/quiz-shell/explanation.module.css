@@ -13,7 +13,7 @@
 /* a part's title: short, quiet, with room above it so the parts read apart */
 .heading {
   margin: 14px 0 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -135,7 +135,7 @@
   background: var(--quiz-correct-soft);
 }
 .answerLabel {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;

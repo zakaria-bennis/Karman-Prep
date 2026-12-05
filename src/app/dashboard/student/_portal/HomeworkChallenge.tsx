@@ -7,7 +7,7 @@
 //                    same row, with its own look, until it is done.
 // Coins are not spoken of here: they appear only on Rewards.
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePlay } from "./play/usePlay";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
@@ -140,8 +140,10 @@ export function ChallengeBanner({
   useEffect(() => {
     if (now) setGoing(true);
   }, [now]);
-  // it arrives: the dark comes up, the card springs in, and its pieces follow one after another
-  useEffect(() => {
+  // it arrives: the dark comes up, the card springs in, and its pieces follow one after another.
+  // Before the first paint (a layout effect), so the card is never drawn whole and then snapped
+  // away to start its entrance: that blink read as a gap on a phone (2026-12-04)
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || calm()) return;
     const tl = gsap

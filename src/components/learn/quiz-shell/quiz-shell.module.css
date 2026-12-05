@@ -25,6 +25,8 @@
   --quiz-text: #1d1a22;
   --quiz-text-muted: #4b4552;
   --quiz-line: rgb(29 26 34 / 0.2);
+  /* an answer choice's edge: firmer than the hairlines so each answer reads as its own pill on a phone */
+  --quiz-choice-edge: rgb(29 26 34 / 0.6);
   --quiz-accent: #2a4fc4;
   /* a picked answer: a bright blue */
   --quiz-pick: #0a6cff;
@@ -79,6 +81,7 @@
     --quiz-text: #f6f1e7;
     --quiz-text-muted: #cfc9d8;
     --quiz-line: rgb(255 255 255 / 0.2);
+    --quiz-choice-edge: rgb(246 241 231 / 0.4);
     --quiz-accent: #a9c1ff;
     --quiz-pick: #2e8bff;
     --quiz-correct: #3ddc84;
@@ -115,6 +118,7 @@
   --quiz-text: #f6f1e7;
   --quiz-text-muted: #cfc9d8;
   --quiz-line: rgb(255 255 255 / 0.2);
+  --quiz-choice-edge: rgb(246 241 231 / 0.4);
   --quiz-accent: #a9c1ff;
   --quiz-pick: #2e8bff;
   --quiz-correct: #3ddc84;
@@ -309,7 +313,7 @@
 .compact .topBar {
   display: flex;
   gap: 2px;
-  min-height: 52px;
+  min-height: 56px;
   padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
   padding-top: max(6px, env(safe-area-inset-top));
 }
@@ -336,7 +340,7 @@
 .compact .barButton.exit {
   order: 2;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px 0 10px;
 }
 /* the tools lose their words; Exit keeps its own, so it reads as the way out */
@@ -356,15 +360,35 @@
   width: 23px;
   height: 23px;
 }
-.compact .tools .barButton,
+.compact .tools .barButton {
+  gap: 0;
+  /* a fingertip's height (44 px); the width gives a little on the narrowest phones */
+  min-width: 40px;
+  min-height: 44px;
+  padding: 0;
+}
+/* the calculator's button keeps its size from main (40 px tall) until the founder decides */
 .compact .tools :global([data-calculator-trigger]) {
   gap: 0;
   min-width: 38px;
   min-height: 40px;
   padding: 0;
-}
-.compact .tools :global([data-calculator-trigger]) {
   font-size: 0;
+}
+/* the narrowest phones (and a 393 px phone at Safari's 125% page zoom): with five tools in Math,
+   Exit was pushed off the right edge. The tools and the clock (nav.module.css) give up a little width, never height. */
+@media (max-width: 359px) {
+  .compact .tools .barButton {
+    min-width: 33px;
+  }
+  .compact .barButton.exit {
+    gap: 4px;
+    padding: 0 8px 0 7px;
+  }
+  .compact .topBar {
+    padding-right: max(4px, env(safe-area-inset-right));
+    padding-left: max(4px, env(safe-area-inset-left));
+  }
 }
 .compact .bottomBar {
   min-height: 60px;
@@ -1358,10 +1382,12 @@
 /* the grip: a short bar at the explanation's top edge, with room around it for a thumb */
 .asideGrip {
   position: absolute;
+  /* a fingertip's height (44 px), growing down from the sheet's edge: the sheet scrolls and
+     clips, so anything above its edge could not be touched */
   top: 0;
   left: 50%;
   width: 96px;
-  height: 26px;
+  height: 44px;
   margin-left: -48px;
   padding: 0;
   border: 0;

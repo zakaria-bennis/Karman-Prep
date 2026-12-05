@@ -141,6 +141,11 @@
 .pick:active .plaque {
   transform: scale(0.96);
 }
+/* not the phone press dim (touch.css): on this half-screen button it turned the frosted plaque gray
+   (seen in the iOS simulator, 2026-12-04); the plaque's own press above is enough */
+.hero .pick:active {
+  filter: none;
+}
 
 @media (hover: hover) {
   .pick:hover .plaque,
