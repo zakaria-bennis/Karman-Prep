@@ -6,7 +6,7 @@
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -92,6 +92,8 @@ export default function Frame({
   const [rail, setRail] = useState(false);
   const [dark, setDark] = useState(true);
   const [menu, setMenu] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, menu);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const items = all;
   const lit = UNDER_SCHOOL.some((p) => path.startsWith(p))
@@ -176,13 +178,9 @@ export default function Frame({
           <motion.nav
             className={shell.nav}
             aria-label="School portal"
-            // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
-            data-open={rail || undefined}
-            initial={false}
-            animate={rail ? { width: 232 } : { width: "auto" }}
+            {...hoverRail.navProps}
             transition={still ? STILL : OPEN}
           >
-            <Wordmark />
             <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
               <motion.li
                 className={shell.lens}

@@ -5,7 +5,7 @@
 // desktop that opens on hover, a bar of five on a phone) with the lit lens that springs to the page.
 //   ?child=<id>   which student is open (a parent may have several)
 //   ?page=        home | progress | guarantee | chat | schedule | account
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import { useRouter } from "next/navigation";
 import {
@@ -78,6 +78,8 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   useMode(dark);
   useRail(setRail);
   const [menu, setMenu] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, menu);
   const [asking, setAsking] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -201,13 +203,9 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
         <motion.nav
           className={shell.nav}
           aria-label="Parent portal"
-          // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
-          data-open={rail || undefined}
-          initial={false}
-          animate={rail ? { width: 232 } : { width: "auto" }}
+          {...hoverRail.navProps}
           transition={still ? STILL : OPEN}
         >
-          <Wordmark />
           <ul ref={list} className={`${shell.items} ${styles.items}`}>
             <motion.li
               className={shell.lens}

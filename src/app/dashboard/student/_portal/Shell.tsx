@@ -2,14 +2,15 @@
 
 // The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the endless world (step 1, /dev/world).
 // Second version (founder, 2026-11-15): frosted glass, not paper; Karman's own stickers; spring physics;
-// a rail on desktop that always shows its words (2026-12-02). No screen is laid out yet.
+// a narrow rail of icons on desktop that opens over the page on hover (2026-12-05, useHoverRail.ts).
 //   ?plan=practice|cohort|private   whose menu to show
 //   ?night=0                        light mode (dark is the default for now: the founder looks at
 //                                   it that way, 2026-11-16)
 //   ?demo=0                         hide the demo switches (for pictures)
+//   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import {
@@ -313,6 +314,9 @@ function Shell() {
     });
   };
 
+  /* the desktop rail: closed to its icons, open over the page on hover; the account menu keeps it open */
+  const hoverRail = useHoverRail(rail, menu);
+
   useEffect(() => {
     if (!menu) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
@@ -340,15 +344,13 @@ function Shell() {
       <motion.nav
         className={styles.nav}
         aria-label="Portal"
-        // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit: a menu of
-        // pictures alone slows people down); the page starts to its right
-        data-open={rail || undefined}
-        initial={false}
-        animate={rail ? { width: 232 } : { width: "auto" }}
+        {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => {
+          hoverRail.navProps.onPointerLeave();
+          setHover(null);
+        }}
       >
-        <Wordmark />
         <ul
           ref={list}
           className={styles.items}

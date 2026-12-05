@@ -1,11 +1,11 @@
 "use client";
 
 // The admin portal's frame (2026-11-30 rebuild): the student portal's world and glass, with the
-// admin's own menu. The live landscape behind; a rail on desktop that always shows its words; on
-// the phone a bar of five at the bottom whose last item, More, opens the other places.
+// admin's own menu. The live landscape behind; a narrow rail of icons on desktop that opens over
+// the page on hover; on the phone a bar of five at the bottom whose last item, More, opens the other places.
 // The menu's material is the student shell's own CSS (shell.module.css), imported, not copied.
 // Dark is the default, like the student portal (founder, 2026-11-18).
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -70,6 +70,8 @@ export default function AdminPortal({
   const [rail, setRail] = useState(false);
   useRail(setRail);
   const [account, setAccount] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, account);
   const [more, setMore] = useState(false);
   const [command, setCommand] = useState(false);
   const { signOut, leaving } = useSignOut();
@@ -163,16 +165,9 @@ export default function AdminPortal({
       <motion.nav
         className={shell.nav}
         aria-label="Admin"
-        // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
-        data-open={rail || undefined}
-        initial={false}
-        animate={rail ? { width: 232 } : { width: "auto" }}
+        {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
       >
-        {/* the same wordmark as every other portal; here it also leads back to Today */}
-        <Link href="/admin" className={fr.home} aria-label="Karman admin">
-          <Wordmark />
-        </Link>
         <ul ref={list} className={shell.items}>
           <motion.li
             className={shell.lens}

@@ -7,7 +7,7 @@
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -113,6 +113,8 @@ function Shell({ data }: { data: TutorData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [account, setAccount] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, account);
   useMode(dark);
   useRail(setRail);
 
@@ -238,13 +240,9 @@ function Shell({ data }: { data: TutorData }) {
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"
-        // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
-        data-open={rail || undefined}
-        initial={false}
-        animate={rail ? { width: 232 } : { width: "auto" }}
+        {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
       >
-        <Wordmark />
         <ul ref={list} className={styles.items}>
           <motion.li
             className={styles.lens}
