@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { dailyTenDays } from "@/lib/assembler/run-store";
+import { loadLevels72 } from "@/lib/play/server/levels72";
 import { STARTER, isAccessory, isAnimal } from "./catalog";
 import type { AnimalId } from "./catalog";
 import {
@@ -26,7 +27,7 @@ type WearRow = { animal: string; accessory: string | null };
 /** The milestones behind the companions, read from the student's real records. */
 export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
   const d = db();
-  const [days, tests, trials, levels] = await Promise.all([
+  const [days, tests, trials, levels, levels72] = await Promise.all([
     dailyTenDays(clerkId).catch(() => [] as string[]),
     d
       .from("quiz_runs")
@@ -40,6 +41,11 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
       .eq("student_id", clerkId)
       .eq("beat", true),
     d.from("student_skill_levels").select("level, answered").eq("student_id", clerkId).limit(500),
+    // the 72 skills' levels by the one rule every screen reads (src/lib/skills/level72.ts)
+    loadLevels72(clerkId).then(
+      (r) => r.levels,
+      () => new Map<string, number>()
+    ),
   ]);
   const rows = ((levels.data ?? []) as { level: number; answered: number }[]) ?? [];
   return {
@@ -47,7 +53,9 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
     fullTests: tests.count ?? 0,
     trialBeaten: (trials.count ?? 0) > 0,
     answered: rows.reduce((n, r) => n + (r.answered ?? 0), 0),
-    conquered: rows.filter((r) => r.level >= 4).length,
+    // the 72 skills at Proficient, their top level: the old store's top level, which the portal
+    // never writes, once decided this (data audit review, 2026-12-04)
+    conquered: [...levels72.values()].filter((level) => level >= 3).length,
   };
 }
 

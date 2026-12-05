@@ -89,7 +89,7 @@ export interface RewardFacts {
   trialBeaten: boolean;
   /** Questions answered in the quiz flows. */
   answered: number;
-  /** Skills at Conquered, the top level. */
+  /** Skills at Proficient, the 72 skills' top level (src/lib/skills/level72.ts). */
   conquered: number;
 }
 
