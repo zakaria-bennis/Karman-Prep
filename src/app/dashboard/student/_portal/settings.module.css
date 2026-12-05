@@ -577,6 +577,11 @@
   color: #d8483d;
 }
 
+/* on the dark glass the light-mode red is too dim to read */
+:global([data-kp-mode="dark"]) .fold b[data-danger] {
+  color: #ff8f8a;
+}
+
 .fold svg {
   color: var(--soft);
   transition: transform 0.25s var(--out);
