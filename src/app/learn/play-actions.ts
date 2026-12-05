@@ -35,7 +35,7 @@ import {
   challengeAnswerRows,
   coinBalance,
   coinsBanked,
-  currentMultiplier,
+  currentMultiplierRead,
   savedDaysRead,
   strategyDaysBanked,
 } from "@/lib/play/server/coins";
@@ -343,8 +343,8 @@ async function bankChallengeDay(
     levelsUp: 0,
     multiplier,
   });
-  await bankCoins(id, challengeCoinKey(id, day).key, "challenge", earned);
-  return earned;
+  const banked = await bankCoins(id, challengeCoinKey(id, day).key, "challenge", earned);
+  return { earned, banked };
 }
 
 /** Each of today's answers by this student, with how everyone did on the same question. */
@@ -409,12 +409,14 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     // the saver days unread: the multiplier could read low, so nothing is banked now either
     if (today < CHALLENGE_SUBJECTS.length || !savedRead) return { review, done: null };
     const after = multiplierOn(days, parsed.day, saved);
-    // banked already by another tab: the wallet holds the coins, so the count-up starts below them
-    const held = await coinsBanked(id, challengeCoinKey(id, parsed.day).key);
-    const balance = await coinBalance(id);
     // each subject is answered once a day (above), so the challenge finishes once: no old-key check
-    const earned = await bankChallengeDay(id, parsed.day, days, after);
-    const walletBefore = held ? Math.max(0, balance - earned.total) : balance;
+    const { earned, banked } = await bankChallengeDay(id, parsed.day, days, after);
+    // the wallet after banking: it holds these coins when this request banked them or another tab
+    // did first, and the count-up then starts below them (data audit review, 2026-12-05)
+    const balance = await coinBalance(id);
+    const inWallet =
+      banked || (earned.total > 0 && (await coinsBanked(id, challengeCoinKey(id, parsed.day).key)));
+    const walletBefore = inWallet ? Math.max(0, balance - earned.total) : balance;
     const run = streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), parsed.day);
     const done: ChallengeDone = {
       multiplier: { before, after },
@@ -446,9 +448,9 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
     const quiz = await strategyQuizFor(parsed.skillId);
     if (!quiz.length || parsed.answers.length !== quiz.length)
       throw new Error("That strategy quiz doesn't match this lesson. Open it again.");
-    const [walletBefore, multiplier, before] = await Promise.all([
+    const [walletBefore, multiplierRead, before] = await Promise.all([
       coinBalance(id),
-      currentMultiplier(id),
+      currentMultiplierRead(id),
       strategyDaysBanked(id, parsed.skillId),
     ]);
     const earned = coinsFor({
@@ -460,11 +462,15 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
         before,
       })),
       levelsUp: 0,
-      multiplier,
+      multiplier: multiplierRead ?? 1,
     });
+    const multiplier = multiplierRead ?? 1;
     const day = new Date().toISOString().slice(0, 10);
     const { key, oldKey } = strategyCoinKey(id, parsed.skillId, day);
-    const banked = await bankCoins(id, key, "strategy", earned, oldKey);
+    // the multiplier unread: nothing banked now, so the key stays free and taking the quiz again
+    // today banks it in full (data audit review, 2026-12-05)
+    const banked =
+      multiplierRead !== null && (await bankCoins(id, key, "strategy", earned, oldKey));
     return {
       coins: banked ? earned.total : 0,
       lines: banked ? earned.lines : [],

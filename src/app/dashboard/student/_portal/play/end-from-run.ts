@@ -38,6 +38,7 @@ export function endFromRun(
     coinLines: coins?.lines ?? [],
     wallet: coins?.walletBefore ?? fallback.wallet,
     multiplier: coins?.multiplier ?? 1,
+    ...(coins?.unpaid ? { unpaid: true } : {}),
   };
   const mode =
     play?.mode ??

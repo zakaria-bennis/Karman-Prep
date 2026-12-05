@@ -19,7 +19,8 @@ vi.mock("./levels72", () => ({
 vi.mock("./coins", () => ({
   bankCoins: vi.fn(async () => undefined),
   coinBalance: vi.fn(async () => 0),
-  currentMultiplier: vi.fn(async () => 1),
+  currentMultiplierRead: vi.fn(async () => 1),
+  bankRunCoins: vi.fn(async (_c: string, _k: string, _s: string, earned: unknown) => earned),
   savedDays: vi.fn(async () => []),
 }));
 vi.mock("./pool72", () => ({ pool72: vi.fn(), skills72Of: vi.fn(async () => new Map()) }));

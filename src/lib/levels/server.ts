@@ -46,7 +46,15 @@ export async function loadStoredLevels(clerkId: string): Promise<Map<string, Lev
     .eq("student_id", clerkId);
   if (error) throw new Error("Skill levels could not be loaded");
   const out = new Map<string, LevelState>();
-  for (const row of z.array(rowSchema).parse(data ?? [])) {
+  // a bad row is skipped, never the rest (logged once a read)
+  let bad = 0;
+  for (const raw of (data ?? []) as unknown[]) {
+    const parsed = rowSchema.safeParse(raw);
+    if (!parsed.success) {
+      bad += 1;
+      continue;
+    }
+    const row = parsed.data;
     out.set(row.skill_id, {
       level: clampLevel(row.level),
       run: row.run,
@@ -54,6 +62,7 @@ export async function loadStoredLevels(clerkId: string): Promise<Map<string, Lev
       lastPracticedAt: row.last_practiced_at,
     });
   }
+  if (bad) console.error(`[levels] ${bad} saved skill level row(s) skipped: not readable`);
   return out;
 }
 

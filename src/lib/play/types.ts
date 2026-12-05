@@ -2,6 +2,7 @@
 // A run started from the portal carries `form.play` (what it is and how it ends) and, once it
 // finishes, `result.play` (the 72-skill levels it moved, the coins it banked, the endless run).
 // Pure types, safe on the client and the server.
+import type { CoinActivity } from "@/lib/coins/earn";
 
 /** The portal's four levels: 0 Not started, 1 Learning, 2 Understanding, 3 Proficient. */
 export type Level72 = 0 | 1 | 2 | 3;
@@ -50,6 +51,10 @@ export type PlayCoins = {
   multiplier: number;
   /** The coin balance before this run's coins were banked. */
   walletBefore: number;
+  /** The multiplier could not be read when the run finished: nothing was banked or shown, and these
+   *  lines (at x1) are banked later under the run's key at the multiplier of `day`
+   *  (play/server/unpaid-coins.ts), then cleared. */
+  unpaid?: { day: string; source: CoinActivity; lines: { label: string; coins: number }[] };
 };
 
 export type PlayResult = {
