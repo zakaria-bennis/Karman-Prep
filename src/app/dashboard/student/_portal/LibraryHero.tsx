@@ -5,8 +5,9 @@
 // moved by GSAP. It is one canvas; the two choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone)
 // stacks them. Reduced motion holds the scene still and skips the exit.
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import type { Hero, Side, Stage } from "./heroes/stage";
+import { makeSky, putBack, takeSky } from "./heroes/ready";
 import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
@@ -15,7 +16,15 @@ import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover } from "@/lib/flight/hold";
 
-export default function LibraryHero({ onPick }: { onPick: (section: Section) => void }) {
+export default function LibraryHero({
+  onPick,
+  onOpening,
+}: {
+  onPick: (section: Section) => void;
+  /** A side was chosen and the sky has begun to leave: the page under it may be drawn now, unseen,
+   *  so it is ready the moment the sky hands over (onPick). */
+  onOpening: (section: Section) => void;
+}) {
   const still = useStill();
   const DOMAINS = useSkills();
   /* the scene is built once; it reads the levels as they were when it was made */
@@ -35,36 +44,28 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     let undo = () => {};
     leaving.current = false;
     (async () => {
-      const [{ createStage }, { gsap }, scene] = await Promise.all([
-        import("./heroes/stage"),
-        import("gsap"),
-        import("./heroes/splitSky"),
-      ]);
-      if (gone) return;
-      let stage: Stage;
-      try {
-        stage = createStage(box, still);
-      } catch {
-        // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices
-        // still show, and choosing opens the subject at once (choose() with no scene)
-        setReady(true);
-        return;
+      // built and drawn when the Library was pressed (Shell, heroes/ready.ts), or here when it opened
+      // another way
+      let sky = takeSky(still);
+      if (!sky) {
+        await makeSky(mathAtStart.current, still).catch(() => {});
+        if (gone) return;
+        sky = takeSky(still);
       }
-      let hero!: Hero;
-      const ctx = gsap.context(() => {
-        // how much of Math is Proficient decides how many constellations are joined up
-        const math = tally(mathAtStart.current.flatMap((d) => d.skills));
-        hero = scene.build(stage, { mathShare: math[3] / math.reduce((a, b) => a + b, 0) });
-      });
-      stage.start();
+      // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices still
+      // show, and choosing opens the subject at once (choose() with no scene)
+      if (!sky) return setReady(true);
+      const shown = sky;
+      const { stage, hero, ctx } = shown;
+      stage.start(box);
+      shown.play();
       live.current = { hero, stage, run: (fn) => ctx.add(fn) };
       uncover.current = cover();
       setReady(true);
       undo = () => {
         uncover.current();
         live.current = null;
-        ctx.revert();
-        stage.dispose();
+        putBack(shown, !leaving.current);
       };
     })();
     return () => {
@@ -88,6 +89,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     if (!now || still) return onPick(SECTIONS[side]);
     leaving.current = true;
     setLeavingNow(true);
+    // drawn as a transition, so the page's first render never holds up the flight's frames
+    startTransition(() => onOpening(SECTIONS[side]));
     // the sky is about to open onto the Library's own landscape: it draws again
     uncover.current();
     whoosh();

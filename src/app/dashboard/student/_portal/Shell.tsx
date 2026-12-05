@@ -36,6 +36,7 @@ import Homework from "./Homework";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
+import { whenReady } from "./heroes/ready";
 import { EndlessStart, useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
 import { Where } from "./Where";
@@ -127,6 +128,10 @@ function Shell() {
   });
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
+  /* the side chosen on the Library's sky, drawn unseen under it while the book flies (LibraryHero) */
+  const [opening, setOpening] = useState<Section | null>(null);
+  const shown = section ?? opening;
+  const pick = (next: Section) => (setSection(next), setOpening(null));
   /* the student's settings: sound, music, text size and the glass all follow them */
   const kept = useSettings();
   const skills = useSkills();
@@ -283,22 +288,24 @@ function Shell() {
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
     else speedCancel("tab_switch"); // back to the tab shown before the other arrived
-    // a transition: the tab on screen stays until the next one's code has loaded. Without it the
-    // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
-    // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
-    // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
-    // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
-    // a press on the page already shown clears an aim still left from a tap a moment before
+    // a transition: the tab on screen stays until the next one's code has loaded (else the Suspense
+    // around the Shell hid the portal for about 300 ms: a gray flash on a phone, 2026-12-04), and for
+    // the Library until its sky is built and drawn (heroes/ready.ts). The bar answers the tap at once:
+    // lens, mark and icon go to the pressed item (aim) meanwhile; a press on the page shown clears it.
     setAim(item === page ? null : item);
-    startTransition(() => {
-      setAim(null);
-      setPage(item);
-      setViaProgress(false);
-      setSkill(null);
-      setSection(null);
-      setDomain(null);
-      setStat(null);
-    });
+    const sky = item === "library" && (page !== "library" || !!section);
+    whenReady(sky ? { math: skills.Math, still } : null, () =>
+      startTransition(() => {
+        setAim(null);
+        setPage(item);
+        setViaProgress(false);
+        setSkill(null);
+        setSection(null);
+        setOpening(null);
+        setDomain(null);
+        setStat(null);
+      })
+    );
   };
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
      to the item its speed was carrying it to (useBar.ts) */
@@ -531,15 +538,17 @@ function Shell() {
           )}
         </div>
         {!welcome && !entering && <StreakSaverAsk />}
-        {page === "library" && !section && <LibraryHero onPick={setSection} />}
+        {page === "library" && !section && <LibraryHero onPick={pick} onOpening={setOpening} />}
         {planMenu.home === "library" && page === "library" && !section && !welcome && !entering && (
           <LibraryChallenge intro={intro} />
         )}
         {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
-        {page === "library" && section && (
+        {page === "library" && shown && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
             <motion.div
-              key={endless ? "endless" : skill ? `skill ${skill.name}` : (domain ?? section)}
+              key={endless ? "endless" : skill ? `skill ${skill.name}` : (domain ?? shown)}
+              className={section ? undefined : styles.waiting}
+              inert={!section}
               custom={dir.current}
               variants={SLIDE_OVER}
               initial={still ? false : "from"}
@@ -572,7 +581,8 @@ function Shell() {
               ) : (
                 <Library
                   rail={rail}
-                  section={section}
+                  section={shown}
+                  waiting={!section}
                   taught={plan !== "practice"}
                   pro={real ? real.planId === "pro" : plan === "practice" && !free}
                   onDomain={(name) => {
