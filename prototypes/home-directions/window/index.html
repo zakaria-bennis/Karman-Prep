@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sketch C: Window</title>
+<link rel="stylesheet" href="../shared/chrome.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<style>.track{height:420vh}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}html,body{background:#f3ecdf}</style>
+</head><body>
+<canvas class="stage" id="c"></canvas>
+<nav class="bar" id="bar"><span class="word">Karman</span><a class="wide" href="#">The SAT Program</a><a class="wide" href="#">Private tutoring</a><a class="wide" href="#">Pricing</a><a href="#">Sign in</a><a class="go" href="#">Start free</a></nav>
+<h1 class="sr">Our average student gains 280 points. Yours doesn't have to be average.</h1>
+<h2 class="sr">We're twelve for twelve.</h2>
+<div class="track"></div>
+<script type="module">
+import { THREE, Landscape, makeRenderer, pass, clock, fonts, params, isPhone, reduced, smooth, mix, clamp01, drawLines, wrap } from "../shared/kit.js";
+await fonts();
+const r = makeRenderer(document.getElementById("c"));
+const L = new Landscape(r);
+/* two sheets drawn once: the window (the numerals, cut out of the paper) and the ink printed on the paper */
+const cut = document.createElement("canvas"), ink = document.createElement("canvas"), after = document.createElement("canvas");
+const mk = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+const tCut = mk(cut), tInk = mk(ink), tAfter = mk(after);
+const comp = pass(`
+uniform sampler2D tL, tCut, tInk, tAfter; uniform vec2 uC, uAsp; uniform float uZ, uAfter, uRes;
+varying vec2 vUv;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  /* the paper and everything printed on it scale about one point inside the zero's stroke */
+  vec2 p = uC + (vUv - uC) / uZ;
+  float win = texture2D(tCut, p).a;
+  vec4 ik = texture2D(tInk, p);
+  /* paper: warm, with a little tooth */
+  float tooth = n(vUv * uRes * .35) * .5 + n(vUv * uRes * .09) * .5;
+  vec3 paper = vec3(.953, .925, .875) * (.975 + .04 * tooth);
+  /* through the window, the world; a thin shade inside the cut edge, as if the paper had thickness */
+  vec2 e = vec2(.0025, -.004) / uZ;
+  float lip = clamp(texture2D(tCut, p + e).a, 0., 1.);
+  vec3 world = texture2D(tL, vUv).rgb * mix(.72, 1., lip);
+  vec3 c = mix(paper, world, win);
+  c = mix(c, vec3(.114, .102, .133), ik.a * (1. - win));
+  /* once through, the next words, printed on the air */
+  vec4 af = texture2D(tAfter, vUv);
+  c = mix(c, vec3(.114, .102, .133), af.a * uAfter);
+  gl_FragColor = vec4(c, 1.);
+}`, { tL: { value: L.texture }, tCut: { value: tCut }, tInk: { value: tInk }, tAfter: { value: tAfter }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uAsp: { value: new THREE.Vector2(1, 1) }, uZ: { value: 1 }, uAfter: { value: 0 }, uRes: { value: 1000 } });
+
+const phone = isPhone() || innerWidth < 760;
+let W, H, dpr;
+const zeroAt = { x: 0.5, y: 0.5 };
+function layout() {
+  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  r.setSize(W, H, false); L.resize(W, H);
+  comp.mat.uniforms.uRes.value = Math.max(W, H);
+  for (const c of [cut, ink, after]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const cw = cut.width, ch = cut.height;
+  /* the numerals: as big as the screen allows */
+  const g = cut.getContext("2d"), k = ink.getContext("2d");
+  g.clearRect(0, 0, cw, ch); k.clearRect(0, 0, cw, ch);
+  let size = (phone ? 0.5 : 0.62) * ch;
+  g.font = `400 ${size}px "Young Serif"`;
+  let tw = g.measureText("280").width;
+  const maxW = cw * (phone ? 0.9 : 0.5);
+  if (tw > maxW) { size *= maxW / tw; g.font = `400 ${size}px "Young Serif"`; tw = maxW; }
+  const x0 = phone ? cw * 0.05 : cw * 0.31, base = phone ? ch * 0.66 : ch * 0.76;
+  g.fillStyle = "#000"; g.fillText("280", x0, base);
+  /* ink on the paper around the window */
+  const small = (phone ? 30 : 40) * dpr;
+  k.fillStyle = "#000";
+  k.font = `400 ${small}px "Young Serif"`;
+  if (phone) {
+    k.fillText("Our average", x0, base - size * 0.78 - small * 1.15);
+    k.fillText("student gains", x0, base - size * 0.78);
+    wrap(k, "points. Yours doesn't have to be average.", cw * 0.9, k.font).forEach((l, i) => k.fillText(l, x0, base + small * 1.4 + i * small * 1.15));
+  } else {
+    k.fillText("Our average", cw * 0.07, base - size * 0.62);
+    k.fillText("student gains", cw * 0.07, base - size * 0.62 + small * 1.15);
+    k.fillText("points.", x0 + tw + 18 * dpr, base);
+    k.font = `600 ${17 * dpr}px "Hanken Grotesk"`;
+    k.fillText("Yours doesn't have to be average.", cw * 0.07, base - size * 0.62 + small * 3.1);
+  }
+  /* the CTA, printed: it travels with the paper */
+  k.font = `600 ${(phone ? 16 : 17) * dpr}px "Hanken Grotesk"`;
+  const bx = phone ? x0 : cw * 0.07, by = phone ? ch * 0.86 : base - size * 0.08;
+  k.beginPath(); k.roundRect(bx, by, 150 * dpr, 50 * dpr, 25 * dpr); k.fill();
+  k.save(); k.globalCompositeOperation = "destination-out"; k.fillText("Start free  →", bx + 26 * dpr, by + 31 * dpr); k.restore();
+  /* find a point well inside the zero's left stroke: walk along its middle until the ink starts and stops */
+  const w2 = g.measureText("28").width, w3 = g.measureText("280").width;
+  const y = Math.round(base - size * 0.36);
+  const row = g.getImageData(0, y, cw, 1).data;
+  let a = -1, b = -1;
+  for (let x = Math.round(x0 + w2); x < x0 + w3; x++) { const on = row[x * 4 + 3] > 200; if (on && a < 0) a = x; if (!on && a >= 0) { b = x; break; } }
+  zeroAt.x = (a + b) / 2 / cw; zeroAt.y = 1 - y / ch;
+  comp.mat.uniforms.uC.value.set(zeroAt.x, zeroAt.y);
+  /* the words waiting on the far side */
+  const f = after.getContext("2d"); f.clearRect(0, 0, cw, ch);
+  tCut.needsUpdate = tInk.needsUpdate = true;
+}
+layout(); addEventListener("resize", layout);
+
+let s = 0, sv = 0;
+if (!params.has("rec")) {
+  const lenis = new Lenis({ lerp: 0.08 });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+  ScrollTrigger.create({ trigger: ".track", start: "top top", end: "bottom bottom", onUpdate: (st) => (s = st.progress) });
+}
+const out = gsap.parseEase("expo.out");
+const NEXT = "We're twelve for twelve.";
+function frame(t, rec) {
+  if (rec !== undefined) s = rec;
+  sv += (s - sv) * (params.has("rec") ? 1 : 0.16);
+  const q = sv;
+  /* the dive: zoom grows exponentially, so every bit of scroll feels the same speed */
+  const z = clamp01((q - 0.08) / 0.52);
+  comp.mat.uniforms.uZ.value = Math.exp(Math.pow(z, 1.5) * Math.log(90));
+  /* the world behind waits above the clouds, then the camera flies on once the paper is gone */
+  L.u.uP.value = mix(0.44, 0.62, gsap.parseEase("power2.inOut")(smooth(0.42, 1, q)));
+  L.u.uTime.value = reduced() ? 40 : t;
+  L.render();
+  const show = smooth(0.62, 0.88, q);
+  comp.mat.uniforms.uAfter.value = show > 0 ? 1 : 0;
+  if (show > 0) {
+    const f = after.getContext("2d"); f.clearRect(0, 0, after.width, after.height);
+    const size = (phone ? 44 : Math.min(88, W * 0.06)) * dpr;
+    const lines = wrap(f, NEXT, after.width * (phone ? 0.88 : 0.75), `400 ${size}px "Young Serif"`);
+    drawLines(f, lines, { x: (phone ? 22 : W * 0.07) * dpr, y: H * (phone ? 0.2 : 0.2) * dpr, size, color: "#000", show: lines.map((_, i) => out(clamp01(show * 1.3 - i * 0.15))) });
+    tAfter.needsUpdate = true;
+  }
+  document.getElementById("bar").style.opacity = 1;
+  r.render(comp.scene, comp.cam);
+}
+const recS = (t) => gsap.parseEase("sine.inOut")(clamp01((t - 1.2) / 10.3));
+clock((t) => frame(t, params.has("rec") ? recS(t) : undefined));
+</script></body></html>

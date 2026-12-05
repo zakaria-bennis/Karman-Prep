@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Window openings</title>
+<style>
+@font-face{font-family:"Young Serif";src:url(shared/fonts/young-serif-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url(shared/fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#1d1a22;--soft:#5b5560;--paper:#f6efe2;--line:#ddd2bf;--cobalt:#2449b8}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-size-adjust:100%}
+body{margin:0;overflow-x:hidden}
+main{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,56px) 120px}
+h1,h2,h3{font-family:"Young Serif",serif;font-weight:400;margin:0;letter-spacing:-.01em}
+a{color:var(--cobalt)}
+.top{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(40px,6vw,76px);line-height:1.02}
+.top p{max-width:60ch;color:var(--soft);margin:18px 0 0}
+.jump{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px;padding:0;list-style:none;font-weight:600}
+.jump a{text-decoration:none}
+.dir{padding:72px 0 64px;border-bottom:1px solid var(--line)}
+.dh{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.letter{font-family:"Young Serif",serif;font-size:22px;color:var(--soft)}
+.dh h2{font-size:clamp(36px,4.6vw,58px);line-height:1}
+.live{margin-left:auto;font-weight:600;font-size:15px}
+.pitch{font-size:clamp(19px,1.7vw,23px);line-height:1.45;max-width:58ch;margin:18px 0 30px}
+.clips{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.27fr);gap:18px;align-items:end}
+figure{margin:0}
+video{display:block;width:100%;height:auto;border-radius:14px;background:#d9d4ca}
+.desk video{aspect-ratio:1440/900}
+.phone video{aspect-ratio:390/844;border-radius:22px}
+figcaption{font-size:13px;color:var(--soft);margin-top:8px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 44px;margin-top:40px}
+.facts h3{font-size:19px;margin-bottom:8px}
+.facts p,.facts ul,.facts dl{margin:0 0 10px;color:#2d2932;font-size:16px}
+.facts ul{padding-left:18px}
+.facts li{margin-bottom:6px}
+.moment p{font-size:17px;color:var(--ink)}
+.story{grid-column:1/-1;border-top:1px solid var(--line);padding-top:24px}
+.facts .beats{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px 36px}
+.beats b{display:block;font-weight:650;margin-bottom:2px}
+.bend{margin:30px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:16px;max-width:80ch}
+.pick{padding:80px 0 30px}
+.pick h2,.asks h2,.read h2{font-size:clamp(34px,4vw,50px);margin-bottom:18px}
+.pick p{max-width:64ch;font-size:19px}
+.asks{padding:40px 0 30px}
+.asks ol{font-size:20px;line-height:1.5;max-width:64ch;padding-left:26px}
+.asks li{margin-bottom:12px}
+.read{padding:50px 0 0}
+.read ul{columns:2;column-gap:44px;padding:0;list-style:none;font-size:15px}
+.read li{break-inside:avoid;margin-bottom:12px}
+.read b{font-weight:650}
+.note{color:var(--soft);font-size:15px;max-width:70ch}
+@media (max-width:980px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  html{font-size:16px}.top{padding-top:48px}
+  .clips{grid-template-columns:1fr}.phone{max-width:62%;margin:0 auto}
+  .facts{grid-template-columns:1fr;gap:26px}
+  .live{margin-left:0;flex-basis:100%}
+  .read ul{columns:1}
+}
+</style>
+<style>.why{font-size:clamp(18px,1.5vw,21px);max-width:62ch;margin:26px 0 0}.mixes p{max-width:66ch;font-size:18px}.mixes h3{font-size:24px;margin:28px 0 6px}</style>
+</head>
+<body><main>
+<header class="top">
+  <h1>Three openings</h1>
+  <p>You said a bare 280 means nothing to a parent who has never heard of us. So each of these leads with the meaning: a stranger should understand the claim in two seconds, before anything moves. Start free and The guarantee stay on the first screen, and the dive through the zero is still the signature move. Every word comes from the live site. All three fit a 320 px phone, and with reduced motion they open on the finished screen and fade instead of zooming.</p>
+  <ul class="jump"><li><a href="#o1">1. Sentence</a></li><li><a href="#o2">2. Plus</a></li><li><a href="#o3">3. Cut</a></li><li><a href="#mix">The other four, inside Window</a></li><li><a href="index.html">Back to the five directions</a></li></ul>
+</header>
+
+<section class="dir" id="o1" aria-labelledby="o1-h">
+  <header class="dh"><span class="letter" aria-hidden="true">1</span><h2 id="o1-h">Sentence</h2><a class="live" href="window-open-1/">Open the live sketch</a></header>
+  <p class="pitch">The whole claim is one big sentence. Only “280 points.” is cut out, and it is the largest line, so it reads as part of the sentence.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/window-open-1-desk.mp4" poster="clips/window-open-1-desk.jpg" muted loop playsinline preload="none" aria-label="Opening 1 on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/window-open-1-phone.mp4" poster="clips/window-open-1-phone.jpg" muted loop playsinline preload="none" aria-label="Opening 1 on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <p class="why"><b>Why a stranger gets it:</b> You read “Our average student gains” before you reach the number, so 280 already means points gained.</p>
+</section>
+<section class="dir" id="o2" aria-labelledby="o2-h">
+  <header class="dh"><span class="letter" aria-hidden="true">2</span><h2 id="o2-h">Plus</h2><a class="live" href="window-open-2/">Open the live sketch</a></header>
+  <p class="pitch">“+280” is the window. The plus sign says gain, and “points, on average, for our 1:1 students.” sits on the same line at a size you cannot miss.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/window-open-2-desk.mp4" poster="clips/window-open-2-desk.jpg" muted loop playsinline preload="none" aria-label="Opening 2 on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/window-open-2-phone.mp4" poster="clips/window-open-2-phone.jpg" muted loop playsinline preload="none" aria-label="Opening 2 on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <p class="why"><b>Why a stranger gets it:</b> A plus in front of a number says “more” to anyone, and the words beside it say more of what, and for whom.</p>
+</section>
+<section class="dir" id="o3" aria-labelledby="o3-h">
+  <header class="dh"><span class="letter" aria-hidden="true">3</span><h2 id="o3-h">Cut</h2><a class="live" href="window-open-3/">Open the live sketch</a></header>
+  <p class="pitch">The page opens on the plain sentence in ink. Then the first motion: a blade traces the 280 and the piece drops away, and the world shows through.</p>
+  <div class="clips">
+    <figure class="desk"><video src="clips/window-open-3-desk.mp4" poster="clips/window-open-3-desk.jpg" muted loop playsinline preload="none" aria-label="Opening 3 on a desktop"></video><figcaption>Desktop</figcaption></figure>
+    <figure class="phone"><video src="clips/window-open-3-phone.mp4" poster="clips/window-open-3-phone.jpg" muted loop playsinline preload="none" aria-label="Opening 3 on an iPhone"></video><figcaption>iPhone</figcaption></figure>
+  </div>
+  <p class="why"><b>Why a stranger gets it:</b> The meaning comes first and the window second, so the number is already understood when it starts to move.</p>
+</section>
+<section class="pick mixes" id="mix" aria-labelledby="mix-h">
+  <h2 id="mix-h">The others, inside Window</h2>
+  <p>You liked all five. Window can carry the best parts of the others.</p>
+  <h3>One Day&rsquo;s sunset</h3>
+  <p>After the dive, the camera stays on the fjord for the offer. Scrolling lowers the sun. &ldquo;Up to +200 points, or your money back.&rdquo; arrives in the last gold light, with its shadow stretching across the water. Then dusk, and the page moves on.</p>
+  <h3>Descent&rsquo;s flight</h3>
+  <p>Between sections the camera flies on down the route: valley, fjord, river, coast. It passes through a bank of cloud, and the next heading comes into focus out of the mist. Paper windows are kept for the two or three biggest moments (the 280, the +200, and Karman at the very end), so the dive never gets old.</p>
+  <h3>Wind and Watercolor</h3>
+  <p>Smaller touches: the question clouds could drift on a light breeze, and a watercolor wash could be the reduced-motion way to change sections. Only if you want them.</p>
+</section>
+<section class="pick" aria-labelledby="pick-h">
+  <h2 id="pick-h">My pick</h2>
+  <p>Opening 1, Sentence. It is the plainest read of the three: the claim is a sentence, and the window is the biggest line in it. Opening 3 is the most magical, but a visitor who reads fast sees a plain sentence for the first two seconds. Opening 2 is the boldest, but a plus sign and a number still ask a stranger to do a little work.</p>
+</section>
+</main>
+<script>
+const io = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { rootMargin: "120px" });
+document.querySelectorAll("video").forEach((v) => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) { v.controls = true; return; } io.observe(v); });
+</script>
+</body></html>

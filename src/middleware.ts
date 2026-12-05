@@ -90,6 +90,7 @@ const isPublicRoute = createRouteMatcher([
   "/terms",
   "/refunds",
   "/cookies",
+  "/preview/home", // the next home page, hidden for the founder to judge (2026-12-04)
   // old marketing addresses, redirected in next.config.mjs
   "/free-diagnostic",
   "/plans",
@@ -124,6 +125,7 @@ function bypassMiddleware(_request: NextRequest) {
  *  middleware: no handshake redirects for crawlers and link previews, and no auth headers. */
 const isMarketingPage = createRouteMatcher([
   ...SITE_PAGES,
+  "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
   "/reserve/welcome", // the page a family lands on after paying; it needs no session
   "/call",
   "/private-tutoring/start",
