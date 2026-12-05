@@ -213,9 +213,9 @@ it("RT-30 the regression's error names empty columns, a trailing text cell and a
   withData(["1", "2", "3"], []);
   expect(await message()).toBe("Can't regress an empty list against a list of numbers.");
   withData(["1", "2", "q"], ["2", "4", "7"]);
-  expect(await message()).toBe("Some of the data has errors.");
+  expect(await message()).toBe("Fix the cells marked in the table first.");
   withData(["1", "2", "3"], ["2", "\\frac{1}{0}", "7"]);
   expect(await message()).toBe("This model isn't defined for this data.");
   withData(["1", "2", "3"], ["2", "", "7"]);
-  expect(await message()).toBe("Some of the data has errors.");
+  expect(await message()).toBe("Fix the cells marked in the table first.");
 });

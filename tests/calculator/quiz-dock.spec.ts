@@ -113,7 +113,7 @@ test.fixme("AR-24 catalog and daily docks start below the learn header; the page
     }
 });
 
-test("AR-25, AR-27, L-4 the window comes back in its mode and place after Next and Previous, with fresh content; Undock returns to the last floating place; a toolbar open restores the last mode; a reload keeps the mode and place (owner decision, 2026-10-21)", async ({
+test("AR-25, AR-27, L-4 the window comes back in its mode and place after Next and Previous, with each question's own content; Undock returns to the last floating place; a toolbar open restores the last mode; a reload keeps the mode and place (owner decision, 2026-10-21)", async ({
   page,
 }, info) => {
   chromeOnly(info.project.name);

@@ -176,7 +176,7 @@ it("TABLES-13 a cell or header that cannot be read, or is a point, list, relatio
       ],
       SETTINGS
     ).byId.get("t")!.table!.columns[0].cellErrors[1]?.message;
-  const NOT_ALLOWED = "A table cell must be a simple expression.";
+  const NOT_ALLOWED = "Can't read this cell. Check for a typo.";
   for (const latex of ["2+", "\\sqrt{}", "\\left|\\right|", "\\sin", "x_{1^{2}}", "a=", "2^{}"])
     expect(cellError(latex), latex).toBe(NOT_ALLOWED);
   expect(cellError("1,2")).toBe("Write points like (1, 2).");
@@ -191,7 +191,7 @@ it("TABLES-13 a cell or header that cannot be read, or is a point, list, relatio
       ],
       SETTINGS
     ).byId.get("t")!.table!.columns[1].error?.message;
-  const HEAD_NOT_ALLOWED = "A column header must be a simple expression.";
+  const HEAD_NOT_ALLOWED = "Can't read this header. Use a name like x₁.";
   for (const latex of ["y_{1}+", "\\sqrt{}", "y_{1^{2}}", "2^{}", "\\frac{1}{}"])
     expect(headerError(latex), latex).toBe(HEAD_NOT_ALLOWED);
   expect(headerError("(1,2)")).toBe("A column header can't be a point.");

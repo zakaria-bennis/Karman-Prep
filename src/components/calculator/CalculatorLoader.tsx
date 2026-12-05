@@ -100,7 +100,8 @@ export interface CalculatorLoaderProps {
   reloadPage?: () => void; // default () => window.location.reload(); tests inject a spy
   defaultTheme?: ThemeChoice; // until the student picks a theme; the quiz leaves it out ("auto")
   fixedSideBySide?: boolean; // the /calculator page; the quiz follows the layout choice
-  memory?: string | false; // the question's key while it is bookmarked: its calculator is kept
+  memory?: string | false; // the question's key: its calculator is kept under it
+  saved?: boolean; // the question is bookmarked: its calculator is kept with the bookmark too
 }
 
 type Phase = "loading" | "ready" | "load-failed" | "mount-failed";
@@ -172,7 +173,7 @@ export function CalculatorLoader(props: CalculatorLoaderProps) {
       // In the quiz (no host default), the theme closest to the quiz's colours (founder, 2026-11-08).
       themeHint: latest.current.defaultTheme ? null : readThemeHint(frame),
       fixedSideBySide: latest.current.fixedSideBySide,
-      live: latest, // read again on destroy: a question bookmarked meanwhile keeps its calculator
+      live: latest, // read again on destroy: a bookmark made meanwhile counts
     };
     let handle: QuizCalculatorHandle;
     try {
