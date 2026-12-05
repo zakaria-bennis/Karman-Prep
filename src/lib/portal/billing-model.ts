@@ -1,0 +1,125 @@
+/*
+ * Karman's own billing page (founder, 2026-12-05), the rules that need no server: the reasons a
+ * student can give for ending a plan, the inputs the actions accept, what the page shows, and the
+ * day a plan ends. The server actions are billing-actions.ts. Every price comes from offer.ts
+ * through prices.ts. Pure, safe on the client.
+ *
+ * Cancelling never ends a plan on the spot: it stops the next payment, the plan runs to the end of
+ * the time paid for (PLAN_RENEWAL in offer.ts), and the student can keep it after all until then.
+ */
+import { z } from "zod";
+import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integrations/stripe/prices";
+
+/** The reasons, in the order shown. Proposed 2026-12-05; the founder approves the words. */
+export const CANCEL_REASONS = [
+  "test_done",
+  "too_expensive",
+  "not_using",
+  "missing",
+  "switched",
+  "hard_to_use",
+  "other",
+] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+
+/** Stripe keeps its own short list of reasons on the subscription; ours maps onto it. */
+export const STRIPE_FEEDBACK = {
+  test_done: "unused",
+  too_expensive: "too_expensive",
+  not_using: "unused",
+  missing: "missing_features",
+  switched: "switched_service",
+  hard_to_use: "too_complex",
+  other: "other",
+} as const satisfies Record<CancelReason, string>;
+
+export const NOTE_MAX = 500;
+
+/** One reason, picked from the list, and an optional note. */
+export const cancelInputSchema = z
+  .object({
+    reason: z.enum(CANCEL_REASONS),
+    note: z
+      .string()
+      .trim()
+      .max(NOTE_MAX)
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+  })
+  .strict();
+
+/** Stripe's id for a finished card set-up, handed back by the page after Stripe's own frame. */
+export const cardSavedSchema = z
+  .object({ setupIntentId: z.string().regex(/^seti_[A-Za-z0-9]+$/) })
+  .strict();
+
+export interface BillingCard {
+  /** "visa", "mastercard", "amex"... as Stripe names it. */
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+}
+
+export interface BillingReceipt {
+  id: string;
+  /** When it was paid. */
+  at: string;
+  cents: number;
+  /** Stripe's receipt page for it, or its PDF. */
+  url: string | null;
+}
+
+export type RenewingPlanId = "practice" | "pro" | "tutor-affiliate";
+
+export interface BillingView {
+  planId: RenewingPlanId;
+  term: BillingTerm;
+  /** "$39 a month", from offer.ts. Null for a price we no longer sell. */
+  price: string | null;
+  status: string;
+  /** The next payment, while the plan renews. */
+  renewsOn: string | null;
+  /** The last day of paid time, once the plan is set to end. */
+  endsOn: string | null;
+  card: BillingCard | null;
+  receipts: BillingReceipt[];
+}
+
+export interface CancelState {
+  status: string;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean | null;
+  cancel_at: string | null;
+}
+
+/** The day a renewing plan stops, or null while it renews. Stripe's set time wins over the flag. */
+export function endsAt(row: CancelState): string | null {
+  if (row.status === "canceled") return row.current_period_end;
+  if (row.cancel_at) return row.cancel_at;
+  return row.cancel_at_period_end ? row.current_period_end : null;
+}
+
+/** "$39 a month" for the plan and term, or null. */
+export function planPrice(planId: string, term: string): string | null {
+  const spec = findStripePrice(planId, term as BillingTerm);
+  return spec ? priceLabel(spec) : null;
+}
+
+/** What the page shows, from the saved row and what Stripe said. */
+export function billingView(
+  row: CancelState & { plan_id: string; billing_term: string },
+  stripeSide: { card: BillingCard | null; receipts: BillingReceipt[] }
+): BillingView {
+  const ends = endsAt(row);
+  return {
+    planId: row.plan_id as RenewingPlanId,
+    term: row.billing_term as BillingTerm,
+    price: planPrice(row.plan_id, row.billing_term),
+    status: row.status,
+    renewsOn: ends ? null : row.current_period_end,
+    endsOn: ends,
+    card: stripeSide.card,
+    receipts: stripeSide.receipts,
+  };
+}

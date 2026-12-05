@@ -2784,6 +2784,8 @@ export type Database = {
       subscriptions: {
         Row: {
           billing_term: string;
+          cancel_at: string | null;
+          cancel_at_period_end: boolean;
           canceled_at: string | null;
           created_at: string;
           current_period_end: string | null;
@@ -2798,6 +2800,8 @@ export type Database = {
         };
         Insert: {
           billing_term?: string;
+          cancel_at?: string | null;
+          cancel_at_period_end?: boolean;
           canceled_at?: string | null;
           created_at?: string;
           current_period_end?: string | null;
@@ -2812,6 +2816,8 @@ export type Database = {
         };
         Update: {
           billing_term?: string;
+          cancel_at?: string | null;
+          cancel_at_period_end?: boolean;
           canceled_at?: string | null;
           created_at?: string;
           current_period_end?: string | null;

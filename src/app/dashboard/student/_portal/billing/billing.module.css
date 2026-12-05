@@ -1,0 +1,618 @@
+/*
+ * Karman's own billing page, its three designs (Rows, Pass, Timeline) and the cancel step. Built on
+ * Settings' glass and words (settings.module.css: --ink, --soft, --line, --tray, --go). Flat tinted
+ * glass only: no colored edge, outline or glow on any piece (founder, 2026-11-28).
+ */
+.stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.serif {
+  margin: 0;
+  font-family: var(--font-young-serif), "Young Serif", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.glass {
+  border-radius: var(--r-piece, 16px);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 1px var(--glass-shine);
+}
+
+.small {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- shared: the plan set to end, with a way to keep it ---- */
+.keepBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 4px 0 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.keepBox p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ---- shared: Stripe's card fields ---- */
+.cardForm {
+  display: grid;
+  gap: 12px;
+  padding: 6px 0 0;
+}
+
+.cardSlot {
+  min-height: 152px;
+  transition: opacity 0.25s var(--out, ease-out);
+  opacity: 0.4;
+}
+
+.cardSlot[data-ready] {
+  opacity: 1;
+}
+
+/* ---- shared: the cancel step's words, reasons and note ---- */
+.sad {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0 14px;
+}
+
+.stack .sad > h2.serif {
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.sad p,
+.lead {
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.askQ {
+  margin: 6px 0 2px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.note {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0 12px;
+}
+
+.note span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.note textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tray);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  resize: vertical;
+  caret-color: #23a26d;
+}
+
+.note textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* reasons as pills that wrap (Pass) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stack .chips > button,
+.stack .tiles > button,
+.sheet .chips > button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--tray);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background 0.18s var(--out, ease-out),
+    color 0.18s var(--out, ease-out),
+    transform 0.18s var(--out, ease-out);
+  touch-action: manipulation;
+}
+
+.stack .chips > button:hover,
+.stack .tiles > button:hover,
+.sheet .chips > button:hover {
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.stack .chips > button:active,
+.stack .tiles > button:active,
+.sheet .chips > button:active {
+  transform: scale(0.96);
+}
+
+.stack .chips > button[aria-checked="true"],
+.stack .tiles > button[aria-checked="true"],
+.sheet .chips > button[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* reasons as two columns of tiles (Timeline) */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stack .tiles > button {
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  line-height: 1.25;
+}
+
+@media (max-width: 480px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Pass ---- */
+.pass {
+  display: grid;
+  gap: 14px;
+  padding: 18px 16px 16px;
+}
+
+.passTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.pass .passTop > h2 {
+  font-size: clamp(32px, 4vw, 40px);
+  line-height: 1;
+}
+
+.price {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.facts dt {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.facts dd {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts dd small {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.facts .cardLine {
+  align-items: center;
+}
+
+.cardText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+/* on a phone each fact's name sits above it */
+@media (max-width: 560px) {
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 0 12px;
+  }
+}
+
+/* the card, drawn small and flat */
+.chip {
+  position: relative;
+  flex: none;
+  display: grid;
+  align-content: space-between;
+  width: 58px;
+  height: 38px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  background: #1a2a6c;
+  color: #fffdf8;
+  box-shadow: 0 4px 10px -6px rgb(10 14 40 / 0.6);
+}
+
+.chip i {
+  width: 11px;
+  height: 8px;
+  border-radius: 2px;
+  background: #e7cf9a;
+}
+
+.chip b {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  font-size: 9px;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.chip em {
+  justify-self: end;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.ledger {
+  padding: 4px 16px 6px;
+}
+
+.ledger > h2.title {
+  margin: 0;
+  padding: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ledger ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ledger li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.ledger li span {
+  font-weight: 600;
+}
+
+.ledger li b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger li a {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.ledger li a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* Cancel plan: a full button at the end, never hidden */
+.stack > button.wide {
+  background: var(--glass);
+  min-height: 52px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform 0.18s var(--out, ease-out);
+  touch-action: manipulation;
+}
+
+.stack > button.wide:active {
+  transform: scale(0.98);
+}
+
+/* the cancel step as a sheet over the portal */
+.sheetWrap {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 16px;
+  color: var(--ink);
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 10 24 / 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.settings.sheet,
+.sheet {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: min(100%, 520px);
+  max-height: calc(100dvh - 32px);
+  margin: 0;
+  padding: 24px 20px 20px;
+  overflow-y: auto;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--glass) 40%, #fffdf8);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.6);
+}
+
+:global([data-kp-mode="dark"]) .sheet {
+  background: color-mix(in srgb, var(--glass) 30%, #1b1e33);
+}
+
+.sheet > h2.serif {
+  font-size: 28px;
+  line-height: 1.12;
+}
+
+.sheetButtons {
+  display: flex;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.sheetButtons > * {
+  flex: 1 1 0;
+}
+
+@media (max-width: 719px) {
+  .sheetWrap {
+    align-items: end;
+    padding: 0;
+  }
+
+  .settings.sheet,
+  .sheet {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+
+  .sheetButtons {
+    flex-direction: column-reverse;
+  }
+}
+
+/* ---- Timeline ---- */
+.time {
+  padding: 18px 16px 8px;
+}
+
+.timeTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-bottom: 14px;
+}
+
+.time .timeTop > h2 {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.timeTop span {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  --dot: 14px;
+  position: relative;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the line itself, behind the points */
+.line::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 30px;
+  left: calc(var(--dot) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.line > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--dot) minmax(0, 1fr);
+  gap: 14px;
+  padding: 6px 0 14px;
+}
+
+.line > li > i {
+  position: relative;
+  width: var(--dot);
+  height: var(--dot);
+  margin-top: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 70%, transparent);
+  transition:
+    background 0.3s var(--out, ease-out),
+    box-shadow 0.3s var(--out, ease-out),
+    border-radius 0.3s var(--out, ease-out);
+}
+
+/* the next payment: an open point, still to come */
+.line > li[data-kind="next"] > i {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 3px var(--go);
+}
+
+/* the end of the plan: a solid square cap, where the line stops */
+.line > li[data-kind="end"] > i {
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.line > li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.line > li b {
+  font-weight: 700;
+}
+
+.line > li span {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.useCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.useCard p {
+  display: grid;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.useCard p small {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.line > li[data-kind="paid"] {
+  padding-bottom: 6px;
+}
+
+.paidRow {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+}
+
+.paidRow p {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  margin: 0;
+}
+
+/* the cancel step, opened on the line under the next payment */
+.line > li.ask {
+  display: block;
+  overflow: hidden;
+  padding: 0;
+}
+
+.askIn {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px calc(var(--dot) + 14px);
+  padding: 16px 14px 4px;
+  border-radius: 14px;
+  background: var(--tray);
+}
+
+.askIn > h3.serif {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+@media (max-width: 480px) {
+  .askIn {
+    margin-left: 0;
+  }
+}
