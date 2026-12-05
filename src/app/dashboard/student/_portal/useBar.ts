@@ -1,4 +1,4 @@
-// The phone bar's two hooks: how wide it is, and the lens being dragged along it.
+// The phone bar's hooks: how wide it is, and the lens being dragged along it.
 import type { MotionValue } from "framer-motion";
 import {
   useLayoutEffect,
@@ -80,4 +80,37 @@ export function useLensDrag(
     up: (e: ReactPointerEvent<HTMLUListElement>) => end(e, false),
     cancel: (e: ReactPointerEvent<HTMLUListElement>) => end(e, true),
   };
+}
+
+/** The bar's lens drag wired to the bar (Shell.tsx): thrown onto an item, that page opens; thrown
+ *  onto More, the bar turns as a press would; a pinch, not a drag, sends the lens back to the lit
+ *  item. */
+export function useBarLens<T extends string>(
+  x: MotionValue<number>,
+  on: boolean,
+  bar: {
+    items: readonly T[];
+    at: number;
+    nearest: (px: number) => number;
+    send: (i: number, velocity?: number) => void;
+    turn: () => void;
+    go: (item: T) => void;
+  }
+) {
+  const { items, at, nearest, send, turn, go } = bar;
+  return useLensDrag(
+    x,
+    on,
+    (to, v) => {
+      const i = nearest(to);
+      if (items[i] === "more") {
+        send(at, v);
+        turn();
+      } else {
+        go(items[i]);
+        send(i, v);
+      }
+    },
+    () => send(at)
+  );
 }

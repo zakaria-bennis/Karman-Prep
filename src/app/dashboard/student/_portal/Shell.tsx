@@ -45,7 +45,7 @@ import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
 import { inView, slots, strip, waits } from "./moreBar";
-import { useBarWidth, useLensDrag } from "./useBar";
+import { useBarWidth, useBarLens } from "./useBar";
 import type { StudentKey } from "./Progress";
 import { useSkillLink, type Found } from "./skillLink";
 import { STATS, type StatKey } from "./progressStats";
@@ -284,24 +284,9 @@ function Shell() {
     setStat(null);
   };
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
-     to the item its speed was carrying it to */
-  const { down, move, up, cancel } = useLensDrag(
-    x,
-    !rail,
-    (to, v) => {
-      const i = nearest(to);
-      /* thrown onto More, the lens turns the bar as a press would */
-      if (items[i] === "more") {
-        send(at, v);
-        turn();
-      } else {
-        go(items[i]);
-        send(i, v);
-      }
-    },
-    /* a pinch, not a drag: the lens goes back to the lit item */
-    () => send(at)
-  );
+     to the item its speed was carrying it to (useBar.ts) */
+  const lens = { items, at, nearest, send, turn, go };
+  const { down, move, up, cancel } = useBarLens(x, !rail, lens);
 
   const choosePlan = (next: Plan) => {
     setPlan(next);
