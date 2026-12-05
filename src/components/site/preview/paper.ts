@@ -10,7 +10,9 @@
  *   paper; the paper itself stays a full sheet.
  * - A sheet (`sheet: true`) has rounded corners and a soft shadow, with `bleed` pixels of canvas round it
  *   for the shadow. Otherwise the paper fills the whole canvas.
- * - The colours come from the host's `--pv-paper` and `--pv-shade` and follow the light and dark switch.
+ * - The colors come from the host's `--pv-paper` and `--pv-shade` and follow the light and dark switch.
+ * - `ok()` says whether the canvas really draws. Under memory pressure iOS can hand back no canvas, or one
+ *   that silently draws nothing; the pages then keep their plain HTML number on plain paper.
  */
 
 export interface PaperOptions {
@@ -47,21 +49,29 @@ export class Paper {
   private dpr = 1;
   private bleed: number;
   private radius = 0;
-  private colour: [number, number, number] = [245, 238, 226];
+  private color: [number, number, number] = [245, 238, 226];
   private shade = "rgba(40, 28, 12, 0.3)";
   private keyline = "rgba(29, 26, 34, 0.5)";
   private dark = false;
   private tooth: CanvasPattern | null = null;
   private zoom = 1;
-  /** True while the edge picture (makeEdge) matches the layout and the colours. */
+  /** True while the edge picture (makeEdge) matches the layout and the colors. */
   private edged = false;
-  /** The colours changed since the edge picture was made. */
+  /** The colors changed since the edge picture was made. */
   private stale = false;
+  /** Only needed while the edge picture is made; kept at 1x1 the rest of the time. */
   private shadow: HTMLCanvasElement = document.createElement("canvas");
   private at = { x: 0, y: 0 };
+  /** Whether this browser's canvas can space letters like the page. Where it cannot, the cut text is set
+   *  with no extra spacing in the page too, so the hole and the letters stay the same width. */
+  private spaced = false;
 
   constructor(private o: PaperOptions) {
-    this.ctx = o.canvas.getContext("2d");
+    /* dev only: ?nocanvas behaves as if the canvas could not start, to check the plain number */
+    const fail = process.env.NODE_ENV !== "production" && /[?&]nocanvas\b/.test(location.search);
+    this.ctx = fail ? null : o.canvas.getContext("2d");
+    this.spaced = !!this.ctx && "letterSpacing" in this.ctx;
+    this.shadow.width = this.shadow.height = 1;
     this.bleed = o.sheet ? (o.bleed ?? 48) : 0;
     /* a canvas finds the page's own typefaces only while it sits inside the page's tree (a detached one
        falls back to Georgia), so the helper canvases live, hidden, inside the host */
@@ -89,12 +99,14 @@ export class Paper {
     const b = this.bleed;
     canvas.width = Math.max(1, Math.round((this.w + b * 2) * this.dpr));
     canvas.height = Math.max(1, Math.round((this.h + b * 2) * this.dpr));
-    this.edge.width = this.shadow.width = canvas.width;
-    this.edge.height = this.shadow.height = canvas.height;
+    this.edge.width = canvas.width;
+    this.edge.height = canvas.height;
     this.edged = false;
     const style = getComputedStyle(host);
     this.radius = parseFloat(style.borderTopLeftRadius) || 0;
-    this.cuts = [...host.querySelectorAll<HTMLElement>("[data-cut]")].map((el) => {
+    const marked = [...host.querySelectorAll<HTMLElement>("[data-cut]")];
+    if (!this.spaced) for (const el of marked) el.style.letterSpacing = "0px";
+    this.cuts = marked.map((el) => {
       const s = getComputedStyle(el);
       const size = parseFloat(s.fontSize);
       const probe = el.querySelector<HTMLElement>(".pv-bl");
@@ -111,16 +123,30 @@ export class Paper {
     this.paint();
   }
 
-  /** Reads the mode's colours from the host. The cut's edge picture is only rebuilt when they changed;
-   *  `quick` (while the light and dark switch eases) keeps the old one until the colours settle. */
+  /** True when the canvas really draws: call it after `draw(1, …)`. It reads one pixel of paper near the
+   *  top edge, where no cut falls, and expects it solid. */
+  ok(): boolean {
+    const g = this.ctx;
+    if (!g || this.w < 8 || this.h < 8) return false;
+    try {
+      const x = Math.round((this.bleed + this.w / 2) * this.dpr);
+      const y = Math.round((this.bleed + 3) * this.dpr);
+      return g.getImageData(x, y, 1, 1).data[3] > 200;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Reads the mode's colors from the host. The cut's edge picture is only rebuilt when they changed;
+   *  `quick` (while the light and dark switch eases) keeps the old one until the colors settle. */
   paint(quick = false) {
     const style = getComputedStyle(this.o.host);
-    const colour = rgb(style.getPropertyValue("--pv-paper") || "rgb(245, 238, 226)");
+    const color = rgb(style.getPropertyValue("--pv-paper") || "rgb(245, 238, 226)");
     const shade = style.getPropertyValue("--pv-shade").trim() || this.shade;
     const keyline = style.getPropertyValue("--pv-edge").trim() || this.keyline;
     const changed =
-      colour.join() !== this.colour.join() || shade !== this.shade || keyline !== this.keyline;
-    this.colour = colour;
+      color.join() !== this.color.join() || shade !== this.shade || keyline !== this.keyline;
+    this.color = color;
     this.shade = shade;
     this.keyline = keyline;
     if (changed) this.stale = true;
@@ -128,7 +154,7 @@ export class Paper {
       this.edged = false;
       this.stale = false;
     }
-    const dark = colour[0] + colour[1] + colour[2] < 300;
+    const dark = color[0] + color[1] + color[2] < 300;
     if (dark !== this.dark || !this.tooth) {
       this.dark = dark;
       this.tooth = this.makeTooth(dark);
@@ -230,6 +256,8 @@ export class Paper {
     if (!e || !sh) return;
     const W = this.edge.width,
       H = this.edge.height;
+    this.shadow.width = W;
+    this.shadow.height = H;
     const size = this.cuts[0].size;
     const place = (c: CanvasRenderingContext2D) => c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     /* the paper as a mask: everything but the cuts */
@@ -269,6 +297,8 @@ export class Paper {
     e.fillStyle = "#000";
     cutAll(e);
     e.globalCompositeOperation = "source-over";
+    /* the mask is not needed again until the next layout: give its memory back */
+    this.shadow.width = this.shadow.height = 1;
     this.edged = true;
   }
 
@@ -280,7 +310,7 @@ export class Paper {
     this.at = at;
     const { canvas } = this.o;
     const b = this.bleed;
-    const [r, gr, bl] = this.colour;
+    const [r, gr, bl] = this.color;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, canvas.width, canvas.height);

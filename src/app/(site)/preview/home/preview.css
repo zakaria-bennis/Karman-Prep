@@ -3,7 +3,7 @@
    scroll, the site's own --out curve for what arrives by itself, and one move for everything else, forward:
    words come up from far away and leave past the visitor. */
 
-/* the paper's colours are registered so they can ease with the light and dark switch, like the site's mist */
+/* the paper's colors are registered so they can ease with the light and dark switch, like the site's mist */
 @property --pv-paper {
   syntax: "<color>";
   inherits: true;
@@ -67,6 +67,10 @@
 .ks .pv-stage[data-cut-ready] {
   background: none;
 }
+/* until the canvas is known to draw, it stays out of sight, so a failed one can never hide the number */
+.ks :is(.pv-stage, .pv-sheet):not([data-cut-ready]) > .pv-paper {
+  visibility: hidden;
+}
 .ks .pv-paper {
   position: absolute;
   inset: 0;
@@ -118,7 +122,7 @@
   line-height: 0.9;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  /* before the paper is cut, the number is filled with the sky's colour */
+  /* before the paper is cut (or if it cannot be), the number is filled with the sky's color */
   color: var(--pv-sky);
 }
 .ks [data-cut-ready] .pv-cut {
@@ -194,11 +198,14 @@
   }
 }
 
-/* held still: no dive, the sheet is simply the first screen and scrolls away like a page */
-.ks.pv.still-motion .pv-open {
+/* held still, or the canvas could not start (PaperOpening marks the section .pv-plain): no dive, the sheet
+   is simply the first screen and scrolls away like a page */
+.ks.pv.still-motion .pv-open,
+.ks.pv .pv-open.pv-plain {
   height: auto;
 }
-.ks.pv.still-motion .pv-stage {
+.ks.pv.still-motion .pv-stage,
+.ks.pv .pv-plain .pv-stage {
   position: relative;
   height: 100vh;
   height: 100svh;
@@ -259,6 +266,16 @@
 .ks.pv main :is(.sect h2, .pv-lede, .pv-vow) {
   text-shadow: var(--sun-x, 0) var(--sun-y, 0.03em) var(--sun-blur, 0.08em)
     var(--sun-shade, rgb(40 36 44 / 0.08));
+}
+/* the promise link sits below the line's soft patch of mist, so its letters carry a little mist of their
+   own: it reads on bright snow by day and on moonlit sky at night */
+.ks.pv main .pv-vow a {
+  text-shadow:
+    var(--sun-x, 0) var(--sun-y, 0.03em) var(--sun-blur, 0.08em)
+      var(--sun-shade, rgb(40 36 44 / 0.08)),
+    0 0 0.25em var(--mist),
+    0 0 0.6em var(--mist),
+    0 0 1.2em color-mix(in srgb, var(--mist) 70%, transparent);
 }
 
 /* the wrappers that let a whole block fly as one keep the full width the live sections give it */

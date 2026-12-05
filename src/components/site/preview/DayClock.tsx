@@ -57,7 +57,8 @@ export default function DayClock() {
     if (!ks || !main) return;
     let marks: Mark[] = [[0, 0]];
     let raf = 0,
-      last = -1;
+      last = -1,
+      shaded = -1;
 
     const measure = () => {
       const vh = innerHeight;
@@ -97,11 +98,13 @@ export default function DayClock() {
       last = hour;
       ks.dataset.flown = String(hour);
       document.dispatchEvent(new CustomEvent("karman:fly", { detail: hour }));
-      shadeAt(hour);
+      /* the shadows move too little to see between nearby hours: restyle the words only every 0.005 */
+      if (Math.abs(hour - shaded) >= 0.005 || hour === 0 || hour === 1) shadeAt(hour);
     };
 
     /* the words' shadows, cast by the landscape's own sun (or moon) at this hour */
     const shadeAt = (hour: number) => {
+      shaded = hour;
       const [dx, dy, blur, shade] = shadow(hour, ks.dataset.mode === "dark");
       main.style.setProperty("--sun-x", `${dx.toFixed(3)}em`);
       main.style.setProperty("--sun-y", `${dy.toFixed(3)}em`);
@@ -136,8 +139,8 @@ export default function DayClock() {
     let meter = 0,
       badge: HTMLElement | null = null;
     if (process.env.NODE_ENV !== "production") {
-      /* for the walkthrough recorder (prototypes/home-directions/tools/walk.mjs): the hour the page asks for
-         at a scroll position */
+      /* for a walkthrough recorder (the one that made the review clips is kept with the design sketches):
+         the hour the page asks for at a scroll position */
       (window as unknown as { __hourAt?: (y: number) => number }).__hourAt = hourAt;
       /* ?fps: a frame counter in the corner, for reading the frame rate in the iPhone simulator */
       if (/[?&]fps\b/.test(location.search)) {
