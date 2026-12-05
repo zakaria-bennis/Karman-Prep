@@ -11,6 +11,17 @@ export interface PointerLike {
   clientX: number;
   clientY: number;
   timeStamp: number;
+  /** "mouse", "touch" or "pen"; absent in older tests. */
+  pointerType?: string;
+  /** The buttons held during the event (0: none). */
+  buttons?: number;
+}
+
+/** A mouse moving with no button held: its press was let go somewhere this element never heard
+ *  about, so the press is over (fourth review of PR 389). Touch and pen report no buttons on some
+ *  browsers, so only a mouse counts. */
+export function letGoUnseen(e: PointerLike) {
+  return e.pointerType === "mouse" && e.buttons === 0;
 }
 
 export interface Press {
