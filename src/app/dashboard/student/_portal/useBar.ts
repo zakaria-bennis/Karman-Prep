@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
-import { ownFinger, pressDown, pressEnd, type Press } from "./onePress";
+import { letGoUnseen, ownFinger, pressDown, pressEnd, type Press } from "./onePress";
 
 /** The bar's width, kept as it changes. Nothing is measured on the desktop rail. */
 export function useBarWidth(list: RefObject<HTMLUListElement | null>, rail: boolean) {
@@ -52,6 +52,8 @@ export function useLensDrag(
   const move = (e: ReactPointerEvent<HTMLUListElement>) => {
     const d = drag.current;
     if (!ownFinger(d, e)) return;
+    // the mouse came back with no button held: the release was lost, the lens goes home
+    if (letGoUnseen(e)) return end(e, true);
     if (!d.moved && Math.abs(e.clientX - d.x) < 10) return;
     if (!d.moved) {
       d.moved = true;
