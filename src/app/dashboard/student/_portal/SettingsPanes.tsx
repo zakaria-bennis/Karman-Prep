@@ -7,13 +7,13 @@
 //   SettingsPeople.tsx       Parent, tutor and class
 //   SettingsScholarship.tsx  Scholarship (Cohort only)
 //   SettingsPrefs.tsx        Display, Sounds and music, Quizzes and calculator, Notifications
-//   SettingsPlan.tsx         Plan and billing
+//   SettingsPlan.tsx         Plan and billing (billing/ holds the designs of its own billing page)
 //   SettingsAccount.tsx      Calendar sync, Help and support
 import type { ReactNode } from "react";
 import type { Page, Plan } from "./plans";
+import { PlanOrPreview } from "./billing/PlanOrPreview";
 import { Calendars, Help } from "./SettingsAccount";
 import { People } from "./SettingsPeople";
-import { PlanPane } from "./SettingsPlan";
 import { Look, Notify, Quiz, Sound } from "./SettingsPrefs";
 import { Scholarship } from "./SettingsScholarship";
 import { Profile, Sat } from "./SettingsYou";
@@ -47,7 +47,7 @@ export const PANES: Record<FolderKey, (props: PaneProps) => ReactNode> = {
   look: Look,
   quiz: Quiz,
   notify: Notify,
-  plan: PlanPane,
+  plan: PlanOrPreview,
   calendars: Calendars,
   help: Help,
 };
