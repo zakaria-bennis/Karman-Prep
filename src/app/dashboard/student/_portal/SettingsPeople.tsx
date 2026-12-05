@@ -23,7 +23,10 @@ import {
 } from "@/lib/portal/settings-actions";
 import type { StudentClaim } from "@/lib/parent/invites";
 import { redeemMessage } from "@/lib/portal/settings-rules";
+import { planHasParentPortal } from "@/lib/parent/plan-rule";
+import type { Plan } from "./plans";
 import { usePortalData } from "./portalData";
+import { askUpgrade } from "./upgradeStore";
 import { Group, Row, Say } from "./settingsControls";
 import styles from "./settings.module.css";
 
@@ -90,6 +93,20 @@ function Parents({ round }: { round: number }) {
         ) : null
       )}
       {said && <Say tone={said.tone}>{said.text}</Say>}
+    </Group>
+  );
+}
+
+/** Free and Practice have no parent portal (founder, 2026-12-05): the invite shows locked, and
+ *  Upgrade opens the sheet with Pro. The server refuses an invite on these plans too. */
+function ParentLocked() {
+  return (
+    <Group title="Invite a parent">
+      <Row name="Parent portal" note="Comes with Pro, Cohort and Private">
+        <button type="button" className={styles.soft} onClick={() => askUpgrade("parent")}>
+          Upgrade
+        </button>
+      </Row>
     </Group>
   );
 }
@@ -398,8 +415,11 @@ function SchoolClass({ state, onChange }: { state: PeopleState | null; onChange:
   );
 }
 
-export function People() {
-  const real = usePortalData() !== null;
+export function People({ plan }: { plan?: Plan }) {
+  const data = usePortalData();
+  const real = data !== null;
+  // the signed-in student's plan; on the design page, its plan switch
+  const parents = planHasParentPortal(data?.planId ?? (plan === "private" ? "private-10" : plan));
   const router = useRouter();
   const [state, setState] = useState<PeopleState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -426,7 +446,7 @@ export function People() {
   return (
     <>
       <Parents round={round} />
-      <Parent onChange={changed} />
+      {parents ? <Parent onChange={changed} /> : <ParentLocked />}
       {problem && <Say tone="problem">{problem}</Say>}
       {(!real || state) && (
         <>
