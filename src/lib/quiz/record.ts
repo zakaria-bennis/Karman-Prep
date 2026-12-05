@@ -16,7 +16,7 @@
 //   conduct   times the page was left, and anything pasted or copied
 //   setting   where the question came in the sitting, the order its choices were shown in, its
 //             difficulty at the time, and how it was answered (touch, mouse or keys)
-// Nothing here decides anything about a student: integrity.ts reads these records and lists what
+// Nothing here decides anything about a student: src/lib/integrity/signals.ts reads what is kept of them and lists what
 // a tutor may want to look at.
 
 /** A student who has touched nothing for this long is counted idle until they touch something. */

@@ -35,6 +35,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 }));
 vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
+vi.mock("@/lib/integrity/load", () => ({ loadSignals: vi.fn(async () => []) }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
 
@@ -45,6 +46,7 @@ import {
   tutorCaller,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
+import { loadSignals } from "@/lib/integrity/load";
 import { loadClassView } from "@/lib/tutor-portal/class";
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
@@ -56,6 +58,7 @@ import {
   actionClassView,
   actionMarkAttendance,
   actionStudentView,
+  actionWorthALook,
 } from "./actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -87,6 +90,36 @@ const nothingWritten = () => {
   expect(writes.update).not.toHaveBeenCalled();
   expect(writes.upsert).not.toHaveBeenCalled();
 };
+
+describe("worth a look", () => {
+  it("is read for no one but the student's tutor", async () => {
+    vi.mocked(tutorCaller).mockResolvedValue(null);
+    expect((await actionWorthALook({ clerkId: "s1", cohortId: null })).ok).toBe(false);
+    vi.mocked(tutorCaller).mockResolvedValue(tutor);
+    expect(await actionWorthALook({ clerkId: "someone-else", cohortId: ID })).toEqual({
+      ok: false,
+      error: "This student isn't one of yours.",
+    });
+    expect((await actionWorthALook({ clerkId: "s1", cohortId: "not-an-id" })).ok).toBe(false);
+    expect(loadSignals).not.toHaveBeenCalled();
+  });
+
+  it("compares classmates only for the tutor who leads the class", async () => {
+    vi.mocked(mayTeach).mockResolvedValue(true);
+    expect(await actionWorthALook({ clerkId: "s1", cohortId: ID })).toEqual({
+      ok: true,
+      value: [],
+    });
+    expect(loadSignals).toHaveBeenLastCalledWith("s1", { classmates: false });
+    await actionWorthALook({ clerkId: "s1", cohortId: null });
+    expect(leadsClass).toHaveBeenCalledTimes(1);
+    expect(loadSignals).toHaveBeenLastCalledWith("s1", { classmates: false });
+    vi.mocked(leadsClass).mockResolvedValue(true);
+    await actionWorthALook({ clerkId: "s1", cohortId: ID });
+    expect(loadSignals).toHaveBeenLastCalledWith("s1", { classmates: true });
+    nothingWritten();
+  });
+});
 
 describe("refusals", () => {
   it("refuses everyone who is not a tutor", async () => {
