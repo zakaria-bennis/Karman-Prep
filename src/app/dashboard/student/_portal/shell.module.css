@@ -134,7 +134,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
   clip-path: inset(-24px 0);
 }
 

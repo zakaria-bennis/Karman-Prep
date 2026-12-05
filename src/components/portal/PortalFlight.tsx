@@ -21,11 +21,35 @@ let parked: {
   canvas: HTMLCanvasElement;
   key: string;
   wake: () => void;
+  /** Parked (true) it holds its last frame and no longer keeps the page's landscape still. */
+  park: (on: boolean) => void;
   release: () => void;
   timer: ReturnType<typeof setTimeout>;
 } | null = null;
 /** How long a carried landscape waits for the next screen before it is put away. */
 const PARK_MS = 1500;
+
+/** The landscape now drawing on each canvas, and the canvases whose graphics context was given back. */
+const owner = new WeakMap<HTMLCanvasElement, object>();
+const spent = new WeakSet<HTMLCanvasElement>();
+
+/** Gives a put-away landscape's graphics memory back now, rather than whenever the browser collects the
+ *  old context: on a phone, screens come and go faster than that. Left alone while a newer landscape
+ *  draws on the same canvas. A canvas given back is never drawn on again (see `fresh`). */
+function lose(canvas: HTMLCanvasElement, who: object) {
+  if (owner.get(canvas) !== who) return;
+  owner.delete(canvas);
+  spent.add(canvas);
+  canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+}
+
+/** The canvas to draw on: this one, or a new one in its place if its context was given back. */
+function fresh(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  if (!spent.has(canvas)) return canvas;
+  const next = document.createElement("canvas");
+  canvas.replaceWith(next);
+  return next;
+}
 
 export default function PortalFlight({
   route = PORTAL_ROUTE,
@@ -44,7 +68,7 @@ export default function PortalFlight({
 }) {
   const [from, to] = route;
   const host = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
   const skyNow = useRef(sky);
   const worldNow = useRef(world);
   useEffect(() => {
@@ -64,6 +88,7 @@ export default function PortalFlight({
     let dispose: (() => void) | null = null;
     let live: HTMLCanvasElement = el;
     let wake = () => {};
+    let park: (still: boolean) => void = () => {};
     const leave = () => {
       disposed = true;
       if (!carry || !dispose) return dispose?.();
@@ -73,10 +98,12 @@ export default function PortalFlight({
       }
       const release = dispose;
       const mine = live;
+      park(true);
       parked = {
         canvas: mine,
         key,
         wake,
+        park,
         release,
         timer: setTimeout(() => {
           if (parked?.canvas !== mine) return;
@@ -91,10 +118,14 @@ export default function PortalFlight({
       clearTimeout(kept.timer);
       const painted = kept.canvas.parentElement?.hasAttribute("data-painted");
       el.replaceWith(kept.canvas);
+      // the ref follows it, so an effect run again draws on the canvas on the page, not the old one
+      canvas.current = kept.canvas;
       live = kept.canvas;
       dispose = kept.release;
       wake = kept.wake;
+      park = kept.park;
       if (painted) stage.setAttribute("data-painted", "");
+      kept.park(false);
       kept.wake();
       return leave;
     }
@@ -111,18 +142,25 @@ export default function PortalFlight({
       try {
         const { Flight } = await import("@/lib/flight/engine");
         if (disposed) return;
-        const flight = new Flight(el, {
+        const on = fresh(el);
+        if (on !== el) canvas.current = on;
+        live = on;
+        const flight = new Flight(on, {
           still: prefersStill,
           night: () => root.getAttribute("data-kp-mode") === "dark",
           settled: () => root.hasAttribute("data-kp-settled"),
           route: [from, to],
           sky: () => skyNow.current?.() ?? null,
           world: worldNow.current,
+          // a carried world is a quiz's, drawn over the portal: the portal's own landscape rests
+          front: carry,
           // the canvas may have been carried to another screen's backdrop by then
-          onReady: () => (el.parentElement ?? stage).setAttribute("data-painted", ""),
+          onReady: () => (on.parentElement ?? stage).setAttribute("data-painted", ""),
         });
         if (!flight.start()) return;
+        owner.set(on, flight);
         wake = () => flight.wake();
+        park = (still) => flight.park(still);
         const mode = new MutationObserver(wake);
         mode.observe(root, {
           attributes: true,
@@ -135,6 +173,7 @@ export default function PortalFlight({
           window.removeEventListener(MOTION_EVENT, wake);
           reduce.removeEventListener("change", wake);
           flight.dispose();
+          lose(on, flight);
         };
       } catch (error) {
         console.error("[portal-flight] the landscape could not load", error);

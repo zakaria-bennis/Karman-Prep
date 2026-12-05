@@ -14,7 +14,7 @@
   inset: 0;
   z-index: 1;
   border-radius: 0;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 
 :global([data-kp-mode="dark"]) .hero {

@@ -282,7 +282,7 @@
   min-height: 270px;
   border-radius: var(--r-lens);
   cursor: crosshair;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
   user-select: none;
   -webkit-user-select: none;
 }

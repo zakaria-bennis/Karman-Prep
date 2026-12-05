@@ -93,6 +93,10 @@ export function AnnotationLayer() {
     const onDown = () => {
       pressed = true;
     };
+    // a press the browser takes over (a pinch, a scroll) never lifts: it is over all the same
+    const onCancel = () => {
+      pressed = false;
+    };
     // Tapping a highlight opens it: Delete or Add a note.
     const onUp = (e: PointerEvent) => {
       pressed = false;
@@ -132,6 +136,7 @@ export function AnnotationLayer() {
     document.addEventListener("selectionchange", onChange);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onCancel);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerleave", onLeave);
     return () => {
@@ -139,6 +144,7 @@ export function AnnotationLayer() {
       document.removeEventListener("selectionchange", onChange);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onCancel);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
     };
