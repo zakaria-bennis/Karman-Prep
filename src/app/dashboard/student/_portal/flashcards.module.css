@@ -265,8 +265,7 @@
 /* the portal clears every button's fill (shell.module.css); the one green button takes it back */
 .page .know {
   min-width: 0;
-  background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%), var(--go);
+  background: var(--go);
   color: var(--on-go);
 }
 

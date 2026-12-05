@@ -181,3 +181,28 @@ it("defaults to dark and restores the visitor choice after a provider remount", 
   );
   expect(document.documentElement.dataset.theme).toBe("observatory");
 });
+
+// The switch a person just used sticks (founder, 2026-12-05): on a signed-in screen with the portal's
+// dark choice kept, choosing light keeps light, and the next page load does not undo it.
+it("keeps the darkness the switch picked as the light or dark choice", () => {
+  mock.account = { user: null, isLoaded: true };
+  window.history.replaceState(null, "", "/learn/tests");
+  localStorage.setItem("karman-site-theme", "dark");
+  const first = render(
+    <ThemeProvider>
+      <ThemeToggle />
+    </ThemeProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Toggle light and dark mode" }));
+  expect(document.documentElement.dataset.theme).toBe("ivory");
+  expect(localStorage.getItem("karman-site-theme")).toBe("light");
+  expect(document.documentElement.getAttribute("data-kp-mode")).toBe("light");
+  first.unmount();
+  render(
+    <ThemeProvider>
+      <ThemeToggle />
+    </ThemeProvider>
+  );
+  expect(document.documentElement.dataset.theme).toBe("ivory");
+  window.history.replaceState(null, "", "/");
+});

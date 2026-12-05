@@ -3,9 +3,9 @@
 // The desktop rail of every portal (student, parent, tutor, school, admin): closed, a narrow column of
 // the same icons; it opens over the page while the pointer rests on it or the keyboard is in it, and
 // closes when either leaves (founder, 2026-12-05: "save horizontal real estate ... expandable on hover
-// only"). The page never moves: it starts beside the closed rail and the open rail lies over it.
+// only"); Escape closes it from the keyboard and gives focus back to the page. The page never moves: it starts beside the closed rail and the open rail lies over it.
 // Touch screens never get the rail (useRail in useShellEffects.ts); they keep the bar at the bottom.
-import { useEffect, useRef, useState, type FocusEvent } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 
 /** The closed rail's width (one 48 px icon with 12 px all round) and the open rail's. */
 export const RAIL_CLOSED = 72;
@@ -14,6 +14,9 @@ export const RAIL_OPEN = 232;
 /** How long the pointer rests before the rail opens: a pointer only passing over (coming back from
  *  another screen sweeps it across the left edge) does not open it (founder, 2026-11-16). */
 const REST_MS = 110;
+/** How long the pointer may be off the rail before it closes: crossing its edge by a pixel on the way
+ *  to a label does not snap it shut. */
+const LEAVE_MS = 150;
 
 /**
  * `rail`: the screen has the desktop rail. `keep`: something the rail owns is open (the account
@@ -62,7 +65,20 @@ export function useHoverRail(rail: boolean, keep = false) {
       },
       onPointerLeave: () => {
         window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setOpen(false), LEAVE_MS);
+      },
+      // Escape closes it and puts focus back on the page, where the keyboard was before the rail
+      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+        if (e.key !== "Escape" || !wide || keep) return;
+        window.clearTimeout(timer.current);
         setOpen(false);
+        setHeld(false);
+        (e.target as HTMLElement).blur();
+        const main = document.querySelector<HTMLElement>("main, [role='main']");
+        if (main) {
+          if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+          main.focus({ preventScroll: true });
+        }
       },
       // the keyboard opens it by tabbing in; focus that only returns because the window did (a button
       // pressed earlier is focused again) does not

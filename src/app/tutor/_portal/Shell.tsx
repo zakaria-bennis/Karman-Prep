@@ -115,7 +115,8 @@ function Shell({ data }: { data: TutorData }) {
   const [account, setAccount] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
-  useMode(dark);
+  // a picture's ?night= look does not overwrite the tutor's kept choice
+  useMode(dark, q.get("night") === null);
   useRail(setRail);
 
   const asked = q.get("page") as TutorPage | null;

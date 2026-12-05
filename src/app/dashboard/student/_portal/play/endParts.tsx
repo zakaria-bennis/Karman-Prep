@@ -1,8 +1,8 @@
 "use client";
 // What every activity's ending is made of (ActivityEnd.tsx), moved out of the old dev demo
 // (founder, 2026-11-19): the portal's world and glass, the coin counter in the corner that the coins
-// fly up into, the character with a face for the result, the one green glowing button, and the small
-// links after it.
+// fly up into, the character with a face for the result, the one main button (the portal's kit.go),
+// and the small links after it.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";

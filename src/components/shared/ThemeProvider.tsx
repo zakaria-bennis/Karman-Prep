@@ -6,7 +6,7 @@ import { useUser } from "@clerk/nextjs";
 import { MotionConfig } from "framer-motion";
 import { applyTheme, findTheme, SITE_THEMES, type SiteTheme } from "@/lib/themes/palettes";
 import { DEVICE_LIGHT_THEME } from "@/lib/themes/device-mode";
-import { keptMode } from "@/lib/themes/portal-mode";
+import { isAppPath, keepMode, keptMode } from "@/lib/themes/portal-mode";
 
 interface ThemeCtx {
   theme: string;
@@ -151,6 +151,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     writeStorage(storageKey(user?.id), next.id);
     writeStorage("karman-theme:active", next.id);
     writeStorage(modeKey(next.dark, user?.id), next.id);
+    // the switch a person just used sticks: its darkness becomes the kept light or dark choice, so
+    // the next page's head script (portal-mode.ts) does not undo it
+    keepMode(next.dark);
+    if (isAppPath(window.location.pathname))
+      document.documentElement.setAttribute("data-kp-mode", next.dark ? "dark" : "light");
     if (!user) {
       setNotice("Saved on this device.");
       return;

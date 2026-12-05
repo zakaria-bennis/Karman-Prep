@@ -642,6 +642,12 @@
   }
 }
 
+/* Escape on the open rail hands focus back to the page (useHoverRail.ts): the page itself is no control,
+   so it shows no ring */
+.main:focus {
+  outline: none;
+}
+
 /* ---- the page's name, written on the sky ---- */
 /* the page keeps the same 12 from the screen's edge as the bar, and clears the bar at the bottom */
 .main {
