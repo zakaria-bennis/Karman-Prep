@@ -3,6 +3,7 @@
 // (founder, 2026-11-19): the portal's world and glass, the coin counter in the corner that the coins
 // fly up into, the character with a face for the result, the one green glowing button, and the small
 // links after it.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Coin } from "@/components/portal/Coin";
@@ -289,10 +290,10 @@ export function Mood({
   );
 }
 
-/** The one main button: the portal's green, glowing softly. */
+/** The one main button: the portal's own (kit.module.css .go). */
 export function Go({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" className={p.go} onClick={onClick} data-rise>
+    <button type="button" className={`${kit.go} ${p.go}`} onClick={onClick} data-rise>
       <span>{children}</span>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path

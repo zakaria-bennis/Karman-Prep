@@ -9,6 +9,7 @@
 //          card-review.ts). Keys 1, 2 and 3 do the same.
 //   Right  the decks, each with its size, and the filter.
 // Progress is kept on the device.
+import kit from "@/components/portal-kit/kit.module.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DECKS,
@@ -264,7 +265,7 @@ export function FlashcardsPage() {
             <p>Cards you know come back when they are due.</p>
             <button
               type="button"
-              className={`${go.go} ${styles.know}`}
+              className={kit.go}
               onClick={() => {
                 tick();
                 setAll(true);

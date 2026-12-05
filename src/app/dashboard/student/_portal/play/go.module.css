@@ -1,8 +1,8 @@
 /*
- * The one main button of a start page and of an ending: the portal's green, with a soft glow that
- * breathes (founder, 2026-11-19: one green glowing button, the rest small). The portal clears every
- * button's fill (shell.module.css), so a page that puts this on a <button> gives the fill back
- * (skill.module.css .start, endParts.module.css .goButton).
+ * The green answer inside Flashcards ("Know it") and Word Line ("Next word"): the portal's green, with
+ * a soft glow. Starts and endings use the portal's own main button instead (kit.module.css .go,
+ * founder 2026-12-05). The portal clears every button's fill (shell.module.css), so a page that puts
+ * this on a <button> gives the fill back (flashcards.module.css .know, wordline.module.css .next).
  */
 .go {
   position: relative;

@@ -3,6 +3,7 @@
 // The small drawn pieces of Homework: the picture that says what sort of work a piece is, the
 // picture of a Math domain, the sign of a piece's state, a piece of work itself, and the exam's
 // banner. Everything is drawn here in code and moved with GSAP (homeworkMotion.ts).
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
@@ -158,7 +159,7 @@ export function Item({
         {open && !small && onFinish && (
           <button
             type="button"
-            className={styles.begin}
+            className={kit.go}
             aria-label={`Start ${work.name}`}
             onClick={(e) => {
               const piece = e.currentTarget.closest<HTMLElement>("[data-kind]");
@@ -255,7 +256,7 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
       </p>
       <button
         type="button"
-        className={styles.begin}
+        className={kit.go}
         aria-label="Start the Daily 10"
         onClick={(e) => {
           chosen();
@@ -356,7 +357,7 @@ export function ExamBanner({
           <button
             ref={start}
             type="button"
-            className={styles.start}
+            className={kit.go}
             onClick={() => {
               tick();
               // a real student goes to the week's form; the four forms take turns

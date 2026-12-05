@@ -4,13 +4,14 @@
 //   Today     the Daily 10 and the Challenge question, each to start if it has not been done yet.
 //   Modes     time trials, endless mode, strategy quizzes, flashcards, Word Line and full-length exams,
 //             on both sides. Names only.
-//   GoButton  the one main button: an outline that fills when hovered, with an orb while it loads. Its
-//             six states are resting, hovered, focused, pressed, loading and disabled.
+//   GoButton  the one main button, the portal's own (kit.module.css .go), with its six states: resting,
+//             hovered, focused, pressed, loading and disabled.
 // The icons are Karman's own, drawn here and centred on their tiles by eye. Each moves in its own way
 // while its row is hovered or focused (practice.module.css, keyed on data-a).
 //   Time trials  the home page's racing stopwatch with flames off its back (WayArt.tsx, way 5).
 //   Endless      a marigold light that never stops going round the sideways 8.
 //   Strategy     a compass: red to north, blue to south. It spins wildly, then settles north.
+import kit from "@/components/portal-kit/kit.module.css";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePortalData, useStreak } from "./portalData";
 import { FREE_PLAN } from "@/lib/marketing/offer";
@@ -23,7 +24,6 @@ import { openEndless, openFlashcards, openTrial, openWordline } from "./endless"
 import { DailyStart } from "./DailyStart";
 import { usePlay } from "./play/usePlay";
 import { useStill } from "@/lib/painting/useStill";
-import { Orb } from "@/components/shared/Orb";
 
 const LOOP =
   "M8 8.300c-2.300 0-4 1.700-4 3.700s1.700 3.700 4 3.700c3.700 0 4.300-7.400 8-7.400 2.300 0 4 1.700 4 3.700s-1.700 3.700-4 3.700c-3.700 0-4.300-7.400-8-7.400z";
@@ -385,9 +385,9 @@ export function Tile({ name }: { name: IconName }) {
 }
 
 /**
- * The main button: an outline that fills with green when hovered. Its six states are resting, hovered,
- * focused, pressed, loading and disabled. Pressing it shows an orb while it loads (nothing really loads
- * yet), then calls `onDone`.
+ * The main button: the portal's own (kit.module.css .go, founder 2026-12-05: "in line with all the
+ * normal buttons"). Its six states are resting, hovered, focused, pressed, loading and disabled.
+ * Pressing it shows the kit's turning ring while it loads, then calls `onDone`.
  */
 export function GoButton({
   children,
@@ -408,9 +408,8 @@ export function GoButton({
   return (
     <button
       type="button"
-      className={styles.gobtn}
+      className={`${kit.go} ${styles.gobtn}`}
       data-wide={wide || undefined}
-      data-loading={loading || undefined}
       aria-label={label}
       aria-busy={loading}
       disabled={disabled}
@@ -426,14 +425,8 @@ export function GoButton({
         }, 450);
       }}
     >
-      {loading ? (
-        <Orb label="Loading" />
-      ) : (
-        <>
-          <span>{children}</span>
-          <Icon name="go" size={20} />
-        </>
-      )}
+      <span>{children}</span>
+      <Icon name="go" size={20} />
     </button>
   );
 }

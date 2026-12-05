@@ -291,8 +291,7 @@
   opacity: 0.8;
 }
 
-.done .know {
-  width: auto;
+.done button {
   margin-top: 8px;
 }
 

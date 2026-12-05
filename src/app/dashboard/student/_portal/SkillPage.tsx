@@ -13,13 +13,13 @@
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
 // eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
 // plays eight made-up questions.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useLayoutEffect, useRef } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { TailsMark } from "./play/fox/TailsStage";
-import go from "./play/go.module.css";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
 import { openEndless, openTrial } from "./endless";
@@ -220,7 +220,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
 
         <button
           type="button"
-          className={`${go.go} ${styles.start}`}
+          className={`${kit.go} ${styles.start}`}
           data-rise
           ref={startRef}
           onClick={() => start(startRef.current)}

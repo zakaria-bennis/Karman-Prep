@@ -650,8 +650,7 @@
     border-radius: 32px;
   }
 
-  .frame :global(.kp-cta),
-  .acts > [data-rise] {
+  .frame :global(.kp-cta) {
     font-size: 20px;
   }
 

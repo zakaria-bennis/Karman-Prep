@@ -178,17 +178,9 @@
   background: #3dbf86;
 }
 
-.page .start {
-  min-height: 60px;
-  /* the portal's buttons have no fill of their own (shell.module.css), so it is given back here */
-  background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%), var(--go);
-  color: var(--on-go);
-}
-
-.start svg {
-  fill: none;
-  stroke: currentColor;
+/* the start button is the portal's own (kit.module.css .go), across the column */
+.start {
+  width: 100%;
 }
 
 /* ---- the lesson: a switch between the written lesson and the video ---- */
