@@ -2,16 +2,21 @@
 
 // Small effects the portal's frame (Shell.tsx) runs, kept here so the frame stays readable.
 import { useEffect } from "react";
+import { keepMode, matchPalette } from "@/lib/themes/portal-mode";
 
 /** The desktop rail: a wide screen with a pointer that can hover. */
 const RAIL = "(min-width: 960px) and (hover: hover)";
 
-/** Light or dark on the page, and the lit look. */
-export function useMode(dark: boolean) {
+/** Light or dark on the page, and the lit look. The choice is also kept in this browser, so every
+ *  screen outside the portal (a quiz, an exam, onboarding) opens in it (portal-mode.ts); `keep` is
+ *  false only for a look asked for on the address (?night=0, for pictures). */
+export function useMode(dark: boolean, keep = true) {
   useEffect(() => {
     document.documentElement.setAttribute("data-kp-mode", dark ? "dark" : "light");
     document.documentElement.setAttribute("data-kp-look", "lit");
-  }, [dark]);
+    matchPalette(dark);
+    if (keep) keepMode(dark);
+  }, [dark, keep]);
 }
 
 /** Whether the desktop rail is shown, following the screen as it changes. */

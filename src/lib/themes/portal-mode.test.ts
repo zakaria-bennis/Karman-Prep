@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { themeBootstrapScript } from "./palettes";
+import { deviceThemeBootstrapScript } from "./device-mode";
+import { isAppPath, keepMode, keptMode, MODE_KEY, portalModeBootScript } from "./portal-mode";
+
+const original = window.matchMedia;
+const root = document.documentElement;
+const lightDevice = () => {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("light"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+};
+/** the three head scripts, in the order app/layout.tsx runs them, on a page at `path` */
+const boot = (path: string) => {
+  window.history.replaceState(null, "", path);
+  new Function(themeBootstrapScript())();
+  new Function(deviceThemeBootstrapScript())();
+  new Function(portalModeBootScript())();
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  root.className = "dark";
+  root.dataset.theme = "observatory";
+  root.removeAttribute("data-kp-mode");
+});
+afterEach(() => {
+  window.matchMedia = original;
+  window.history.replaceState(null, "", "/");
+});
+
+it("tells the signed-in screens from the website", () => {
+  for (const path of [
+    "/dashboard/student",
+    "/learn/exam",
+    "/learn/exam/3",
+    "/onboarding",
+    "/tutor",
+  ])
+    expect(isAppPath(path)).toBe(true);
+  for (const path of ["/", "/pricing", "/learning", "/dashboards", "/faq"])
+    expect(isAppPath(path)).toBe(false);
+});
+
+it("is dark on a signed-in screen when nothing is kept, even on a light device", () => {
+  lightDevice();
+  boot("/learn/exam");
+  expect(root.getAttribute("data-kp-mode")).toBe("dark");
+  expect(root.classList.contains("dark")).toBe(true);
+  expect(root.dataset.theme).toBe("observatory");
+  expect(keptMode("/learn/exam")).toBe("dark");
+});
+
+it("keeps the portal's light choice on every signed-in screen, palette included", () => {
+  keepMode(false);
+  boot("/learn/exam/2");
+  expect(root.getAttribute("data-kp-mode")).toBe("light");
+  expect(root.classList.contains("dark")).toBe(false);
+  expect(root.dataset.theme).toBe("ivory");
+});
+
+it("keeps the portal's dark choice over a light palette the device or the website picked", () => {
+  lightDevice();
+  localStorage.setItem("karman-theme:active", "ivory");
+  keepMode(true);
+  boot("/dashboard/student");
+  expect(root.getAttribute("data-kp-mode")).toBe("dark");
+  expect(root.classList.contains("dark")).toBe(true);
+});
+
+it("leaves the website to the device until a choice is kept, then follows the choice", () => {
+  lightDevice();
+  boot("/pricing");
+  expect(root.hasAttribute("data-kp-mode")).toBe(false);
+  expect(root.dataset.theme).toBe("ivory");
+  expect(keptMode("/pricing")).toBeNull();
+
+  localStorage.setItem(MODE_KEY, "dark");
+  root.className = "dark";
+  root.dataset.theme = "observatory";
+  boot("/pricing");
+  expect(root.hasAttribute("data-kp-mode")).toBe(false);
+  expect(root.classList.contains("dark")).toBe(true);
+});

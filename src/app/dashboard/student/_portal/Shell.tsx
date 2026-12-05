@@ -196,7 +196,7 @@ function Shell() {
   const [world] = useState(() => ({}));
   useSkillLink(q.get("skill"), openSkill);
 
-  useMode(dark);
+  useMode(dark, q.get("night") === null);
   useRail(setRail);
 
   /* ---- the lens: the lit piece of glass under the current item. It is moved by a spring, so a new
