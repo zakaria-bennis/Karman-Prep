@@ -7,7 +7,8 @@
 //
 // The words are ordinary HTML (readable before any script runs, then cut by paper.ts). Held still (reduced
 // motion, or the footer's "Hold the painting still"), there is no dive: the sheet scrolls away like a page.
-// The section's height gives the dive its scroll; the stage inside it is sticky.
+// The section's height gives the dive its scroll; the stage inside it is sticky. If the canvas cannot start
+// (iOS under memory pressure), the opening stays plain: the HTML number on plain paper, scrolling like a page.
 import { useEffect, useRef, type ReactNode } from "react";
 import { Paper } from "./paper";
 
@@ -32,13 +33,15 @@ export default function PaperOpening({ children }: { children: ReactNode }) {
     if (!ks || !host || !cv || !words || !section) return;
     const paper = new Paper({ host, canvas: cv });
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const still = () => reduce.matches || ks.classList.contains("still-motion");
+    let plain = false;
+    const still = () => plain || reduce.matches || ks.classList.contains("still-motion");
     let top = 0,
       span = 1,
       zMax = 60,
       at = { x: 0, y: 0 },
       raf = 0,
       shown = -1,
+      gone = false,
       ready = false;
 
     const measure = () => {
@@ -51,6 +54,7 @@ export default function PaperOpening({ children }: { children: ReactNode }) {
       span = Math.max(1, section.offsetHeight - host.offsetHeight);
       words.style.transformOrigin = `${at.x}px ${at.y}px`;
       shown = -1;
+      gone = false;
       frame();
     };
 
@@ -62,13 +66,18 @@ export default function PaperOpening({ children }: { children: ReactNode }) {
       const zoom = Math.exp(Math.pow(z, 1.5) * Math.log(zMax));
       const through = z >= 1;
       cv.style.visibility = through ? "hidden" : "";
-      if (!through) paper.draw(zoom, at);
+      if (!through && !plain) paper.draw(zoom, at);
       const fade = clamp01((zoom - 1.4) / (WORDS_GONE - 1.4));
-      words.style.transform = zoom > 1.0001 ? `scale(${zoom})` : "";
+      /* once the words have faded they stop growing and stop updating: a phone must not hold a layer
+         sixty times the screen */
+      if (fade >= 1 && gone) return;
+      gone = fade >= 1;
+      const wz = Math.min(zoom, WORDS_GONE);
+      words.style.transform = wz > 1.0001 ? `scale(${wz})` : "";
       words.style.opacity = fade > 0 ? String(1 - fade) : "";
-      words.style.visibility = fade >= 1 ? "hidden" : "";
+      words.style.visibility = gone ? "hidden" : "";
       words.toggleAttribute("inert", fade > 0.5);
-      words.style.willChange = z > 0 && z < 1 ? "transform, opacity" : "";
+      words.style.willChange = z > 0 && !gone ? "transform, opacity" : "";
     };
     const onScroll = () => {
       if (!raf && ready) raf = requestAnimationFrame(frame);
@@ -78,13 +87,20 @@ export default function PaperOpening({ children }: { children: ReactNode }) {
     const start = () => {
       if (off) return;
       ready = true;
+      paper.layout();
+      paper.draw(1, { x: host.clientWidth / 2, y: host.clientHeight / 2 });
+      plain = !paper.ok();
+      /* the cut is only shown when the canvas really draws; otherwise the plain number stays */
+      section.classList.toggle("pv-plain", plain);
+      host.toggleAttribute("data-cut-ready", !plain);
       measure();
-      host.setAttribute("data-cut-ready", "");
     };
     document.fonts.ready.then(start, start);
     const size = new ResizeObserver(() => ready && measure());
     size.observe(host);
     size.observe(section);
+    /* a late font swap moves the words without resizing the stage */
+    for (const el of host.querySelectorAll<HTMLElement>(".pv-say, [data-cut]")) size.observe(el);
     addEventListener("scroll", onScroll, { passive: true });
     /* the light and dark switch eases the paper with the page; the still button stops or starts the dive.
        Other class changes on the page (it toggles one at the first bit of scroll) are not ours. */
@@ -93,6 +109,7 @@ export default function PaperOpening({ children }: { children: ReactNode }) {
     const repaint = () => {
       paper.paint();
       shown = -1;
+      gone = false;
       if (ready) frame();
     };
     const ease = () => {

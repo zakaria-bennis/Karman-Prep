@@ -36,6 +36,8 @@ it("opens marketing pages while protecting parent, tutor, admin and student rout
   const run = middleware as unknown as (a: typeof auth, request: NextRequest) => Promise<Response>;
   for (const path of [
     "/",
+    // the next home page, hidden for the founder to judge
+    "/preview/home",
     "/about",
     "/research",
     "/free-diagnostic",
@@ -152,7 +154,7 @@ it("after launch, serves marketing pages without Clerk, sends www home and retir
   vi.stubEnv("NODE_ENV", "production");
   const { default: middleware } = await import("./middleware");
   const run = middleware as unknown as (request: NextRequest, event: unknown) => Promise<Response>;
-  for (const path of ["/", "/pricing", "/program", "/terms", "/sitemap.xml"]) {
+  for (const path of ["/", "/preview/home", "/pricing", "/program", "/terms", "/sitemap.xml"]) {
     const res = await run(new NextRequest(`https://karmanprep.com${path}`), {});
     expect(res.headers.get("x-middleware-next"), path).toBe("1");
   }
