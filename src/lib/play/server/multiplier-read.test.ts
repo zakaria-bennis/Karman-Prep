@@ -69,15 +69,16 @@ describe("the multiplier for coins that bank once", () => {
     expect(await currentMultiplierRead(ME)).toBe(1);
   });
 
-  it("banks nothing with the multiplier unread, and the key stays free", async () => {
+  it("banks nothing with the multiplier unread and keeps the coins unpaid; the key stays free", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(await bankRunCoins(ME, "run:r1", "skill-set", earned, null)).toEqual({
+    expect(await bankRunCoins(ME, "run:r1", "skill-set", earned, null, "2026-12-05")).toEqual({
       total: 0,
       lines: [],
+      unpaid: { day: "2026-12-05", source: "skill-set", lines: earned.lines },
     });
     expect(t.tables.student_coin_awards ?? []).toEqual([]);
     quiet.mockRestore();
-    expect((await bankRunCoins(ME, "run:r1", "skill-set", earned, 1)).total).toBe(30);
+    expect((await bankRunCoins(ME, "run:r1", "skill-set", earned, 1, "2026-12-05")).total).toBe(30);
     expect(t.tables.student_coin_awards).toHaveLength(1);
   });
 });

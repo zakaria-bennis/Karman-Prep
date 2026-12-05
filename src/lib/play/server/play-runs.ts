@@ -41,6 +41,7 @@ import { loadLevels72, saveLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { saveReviewOutcomes } from "./reviews";
+import { payUnpaidRunCoins } from "./unpaid-coins";
 import { makeMath } from "./generated";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { missedQuestions } from "./missed";
@@ -507,7 +508,8 @@ export async function finishPlay(
         rows.map((r) => r.questionId)
       ),
       currentMultiplierRead(clerkId),
-      coinBalance(clerkId),
+      // an earlier run's unpaid coins are banked first, so the count-up starts from the true balance
+      payUnpaidRunCoins(clerkId).then(() => coinBalance(clerkId)),
     ]);
     const skillOf = (r: RunResponse) =>
       skill72(play.skills?.[r.questionId]?.s ?? "") ??
@@ -594,7 +596,8 @@ export async function finishPlay(
       `run:${run.id}`,
       ACTIVITY[play.mode],
       earned,
-      multiplier
+      multiplier,
+      utcDayKey(new Date())
     );
     out.coins = { ...paid, multiplier: multiplier ?? 1, walletBefore };
     return out;
@@ -652,15 +655,22 @@ export async function spendSecondChance(
         levelsUp: move.to - level.to,
         multiplier,
       });
-      await bankCoins(clerkId, `run:${run.id}:second-chance`, "skill-set", earned);
-      result.play!.coins = {
-        ...result.play!.coins,
-        total: result.play!.coins.total + earned.total,
-        lines: [
-          ...result.play!.coins.lines,
-          { label: "Second chance level up", coins: earned.total },
-        ],
-      };
+      const line = { label: "Second chance level up", coins: earned.total };
+      const unpaid = result.play!.coins.unpaid;
+      // the run's coins still unpaid (its multiplier unread): the level up joins them, paid together
+      if (unpaid)
+        result.play!.coins = {
+          ...result.play!.coins,
+          unpaid: { ...unpaid, lines: [...unpaid.lines, line] },
+        };
+      else {
+        await bankCoins(clerkId, `run:${run.id}:second-chance`, "skill-set", earned);
+        result.play!.coins = {
+          ...result.play!.coins,
+          total: result.play!.coins.total + earned.total,
+          lines: [...result.play!.coins.lines, line],
+        };
+      }
       const { stored } = await loadLevels72(clerkId);
       await saveLevels72(clerkId, [
         {

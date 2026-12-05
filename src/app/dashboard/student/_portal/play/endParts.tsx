@@ -155,7 +155,8 @@ export function useCoins(
   const burst = (
     <CoinBurst
       className={p.burst}
-      coins={Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
+      // nothing earned (or kept unpaid): no coins fly to a counter that does not move
+      coins={set.coins > 0 ? Math.max(4, Math.min(10, Math.round(set.coins / 2))) : 0}
       play={play}
       target={corner}
       from={chip}

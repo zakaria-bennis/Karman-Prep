@@ -34,6 +34,7 @@ import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
+import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
@@ -252,7 +253,9 @@ export function startPortalReads(clerkId: string, nowMs: number = Date.now()) {
       db.from("sat_dates").select("test_date").gte("test_date", today).order("test_date")
     ),
     sittings: quiet(readSittings(db, clerkId)),
-    rewards: quiet(loadRewards(db, clerkId, nowMs)),
+    // a run's coins kept unpaid (its multiplier unread when it finished) are banked first, so the
+    // balance read after holds them (play/server/unpaid-coins.ts)
+    rewards: quiet(payUnpaidRunCoins(clerkId).then(() => loadRewards(db, clerkId, nowMs))),
     // admins only (users.role): original and generated counts per skill for the Library
     generatedAdmin: quiet(generatedAdminView()),
   };
