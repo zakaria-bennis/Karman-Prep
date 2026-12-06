@@ -202,7 +202,7 @@ export async function bankRunCoins(
   day: string
 ): Promise<Pick<PlayCoins, "total" | "lines" | "unpaid">> {
   if (multiplier === null) {
-    console.error("[play] coins kept unpaid: the multiplier could not be read");
+    console.error("[play] coins kept unpaid: the multiplier or the streak could not be read");
     return { total: 0, lines: [], unpaid: { day, source, lines: earned.lines } };
   }
   await bankCoins(clerkId, key, source, earned);

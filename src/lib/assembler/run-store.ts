@@ -369,15 +369,29 @@ export async function tokensForRun(runId: string, studentId: string): Promise<nu
   return ((data ?? []) as { points: number }[]).reduce((n, r) => n + r.points, 0);
 }
 
-/** Days with a finished Daily 10. */
+/** Days with a finished Daily 10 (a failed read: none, for what only shows). */
 export async function dailyTenDays(studentId: string): Promise<string[]> {
-  const { data } = await db()
+  return (await dailyTenDaysRead(studentId)) ?? [];
+}
+
+/** Days with a finished Daily 10, or null when they could not be read: the streak they make is paid
+ *  once, so a failed read must pay nothing rather than a 1-day streak for good. */
+export async function dailyTenDaysRead(studentId: string): Promise<string[] | null> {
+  const { data, error } = await db()
     .from("quiz_runs")
     .select("run_key")
     .eq("student_id", studentId)
     .eq("kind", "daily-ten")
     .not("completed_at", "is", null)
     .order("started_at", { ascending: false })
-    .limit(400);
+    .limit(400)
+    .then(
+      (r) => r,
+      (e: unknown) => ({ data: null, error: e })
+    );
+  if (error) {
+    console.error("[runs] Daily 10 days not read", (error as { message?: string })?.message);
+    return null;
+  }
   return ((data ?? []) as { run_key: string }[]).map((r) => r.run_key.replace("daily-ten:", ""));
 }

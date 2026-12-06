@@ -10,6 +10,8 @@ const t = vi.hoisted(() => ({
   failing: null as null | string,
   run: null as unknown,
   responses: [] as unknown[],
+  // run once, just before the next write of a run's result lands (to play out a race)
+  hook: null as null | (() => Promise<unknown>),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
@@ -25,12 +27,45 @@ vi.mock("@/lib/supabase/server", async () => {
             : () => failed(),
       }
     );
+  type Chain = Record<string, (...a: unknown[]) => unknown>;
+  // a query on quiz_runs, sent only when awaited: a write of `result` runs the hook first
+  const deferred = (client: { from(t: string): unknown }, table: string): unknown => {
+    const calls: [string, unknown[]][] = [];
+    const chain: unknown = new Proxy(
+      {},
+      {
+        get: (_o, k) =>
+          k === "then"
+            ? (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) =>
+                (async () => {
+                  const writes = calls.some(
+                    ([m, a]) => m === "update" && !!(a[0] as { result?: unknown })?.result
+                  );
+                  const hook = writes ? t.hook : null;
+                  if (hook) {
+                    t.hook = null;
+                    await hook();
+                  }
+                  let q = client.from(table) as Chain;
+                  for (const [m, a] of calls) q = q[m](...a) as Chain;
+                  return q;
+                })().then(ok, bad)
+            : (...a: unknown[]) => (calls.push([String(k), a]), chain),
+      }
+    );
+    return chain;
+  };
   return {
     createAdminClient: () => {
       const client = mem(t.tables, { rpc: { portal_use_pass: () => true } }).client;
       return {
         ...client,
-        from: (table: string) => (t.failing === table ? failed() : client.from(table)),
+        from: (table: string) =>
+          t.failing === table
+            ? failed()
+            : table === "quiz_runs"
+              ? deferred(client, table)
+              : client.from(table),
       };
     },
   };
@@ -49,7 +84,7 @@ vi.mock("./levels72", () => ({
   saveLevels72: async () => undefined,
 }));
 
-import { spendSecondChance } from "./play-runs";
+import { spendSecondChance } from "./second-chance";
 import { payUnpaidRunCoins } from "./unpaid-coins";
 
 const ME = "synthetic_second_chance_a";
@@ -91,7 +126,12 @@ beforeEach(() => {
     total: 5,
     play: {
       mode: "set",
-      answers: [],
+      answers: [1, 2, 3, 4, 5].map((n) => ({
+        questionId: `invented-q${n}`,
+        skill: "Circles",
+        ok: n !== 3,
+        seconds: 30,
+      })),
       level: { skillId: "m-circles", skill: "Circles", from: 1, to: 1 },
       coins: {
         total: 0,
@@ -134,11 +174,21 @@ beforeEach(() => {
   // the third answer missed: the Second chance puts it right, a run of five, Learning to Understanding
   t.responses = [1, 2, 3, 4, 5].map((n) => response(n, n !== 3));
   t.failing = null;
+  t.hook = null;
 });
 
 const awards = () => (t.tables.student_coin_awards ?? []) as { award_key: string; coins: number }[];
-const coins = () =>
-  (t.tables.quiz_runs[0].result as { play: { coins: Record<string, unknown> } }).play.coins;
+type Saved = {
+  play: {
+    coins: Record<string, unknown> & { lines: { label: string; coins: number }[] };
+    answers: { questionId: string; rescued?: boolean }[];
+    level: { to: number };
+  };
+};
+const saved = () => t.tables.quiz_runs[0].result as Saved;
+const coins = () => saved().play.coins;
+const rescued = () => saved().play.answers.find((a) => a.questionId === "invented-q3")?.rescued;
+const labels = () => coins().lines.map((l) => l.label);
 
 describe("a Second chance on an unpaid run", () => {
   it("with the multiplier still unread: kept unpaid under its own key, then paid at day N's", async () => {
@@ -163,10 +213,10 @@ describe("a Second chance on an unpaid run", () => {
     expect(keys).toEqual([`run:${RUN}`, `run:${RUN}:second-chance`]);
     const run = awards().find((a) => a.award_key === `run:${RUN}`)!;
     const chance = awards().find((a) => a.award_key === `run:${RUN}:second-chance`)!;
-    // both at x2.0, day N's multiplier
+    // both at x2.0, day N's multiplier: 50 x2, and one level up (60) x2
     expect(run.coins).toBe(100);
-    expect(chance.coins % 2).toBe(0);
-    expect(paid).toBe(run.coins + chance.coins);
+    expect(chance.coins).toBe(120);
+    expect(paid).toBe(220);
     expect(coins().unpaid).toBeUndefined();
     expect(coins()).toMatchObject({ total: paid, multiplier: 2 });
     expect((coins().lines as { label: string }[]).map((l) => l.label)).toContain(
@@ -182,5 +232,70 @@ describe("a Second chance on an unpaid run", () => {
     expect(awards().map((a) => a.award_key)).toEqual([`run:${RUN}:second-chance`]);
     expect(coins().unpaid).toMatchObject({ lines: [{ label: "Right answers", coins: 50 }] });
     expect((coins().unpaid as { secondChance?: unknown }).secondChance).toBeUndefined();
+  });
+
+  it("a failed write with the multiplier readable: no line shown, kept as unpaid, paid later", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.failing = "student_coin_awards";
+    await spendSecondChance(ME, RUN, "invented-q3");
+    t.failing = null;
+    quiet.mockRestore();
+    expect(awards()).toEqual([]);
+    expect(labels()).not.toContain("Second chance level up");
+    expect(coins().unpaid).toMatchObject({
+      day: DAY_N,
+      secondChance: [{ label: "Level up", coins: 60 }],
+    });
+    expect(rescued()).toBe(true);
+    expect(await payUnpaidRunCoins(ME)).toBe(220);
+    expect(labels()).toContain("Second chance level up");
+    expect(coins().unpaid).toBeUndefined();
+  });
+
+  it("race: a load pays and re-reads, then a Second chance lands before its write", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // the load's clear is about to be written when the Second chance (multiplier unread) lands
+    t.hook = async () => {
+      t.failing = "student_streak_saves";
+      await spendSecondChance(ME, RUN, "invented-q3");
+      t.failing = null;
+    };
+    expect(await payUnpaidRunCoins(ME)).toBe(100);
+    quiet.mockRestore();
+    // the load wrote again from a fresh read: the Second chance's part, answer and level are kept
+    expect(coins().unpaid).toMatchObject({ lines: [], secondChance: [{ coins: 60 }] });
+    expect(rescued()).toBe(true);
+    expect(saved().play.level.to).toBe(2);
+    expect(labels()).toEqual(["Right answers", "Multiplier ×2.00"]);
+    // and the next load pays it
+    expect(await payUnpaidRunCoins(ME)).toBe(120);
+    expect(coins().unpaid).toBeUndefined();
+    expect(coins().total).toBe(220);
+    expect(
+      awards()
+        .map((a) => a.coins)
+        .sort()
+    ).toEqual([100, 120]);
+  });
+
+  it("race, the other order: a Second chance re-reads, then a load pays before its write", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.failing = "student_streak_saves";
+    // the Second chance's write is about to land when a load (multiplier readable again) pays
+    t.hook = async () => {
+      t.failing = null;
+      expect(await payUnpaidRunCoins(ME)).toBe(100);
+    };
+    await spendSecondChance(ME, RUN, "invented-q3");
+    quiet.mockRestore();
+    // the Second chance wrote again from a fresh read: the run's payment stays, its own part waits
+    expect(labels()).toEqual(["Right answers", "Multiplier ×2.00"]);
+    expect(coins().total).toBe(100);
+    expect(coins().unpaid).toMatchObject({ lines: [], secondChance: [{ coins: 60 }] });
+    expect(rescued()).toBe(true);
+    expect(saved().play.level.to).toBe(2);
+    expect(await payUnpaidRunCoins(ME)).toBe(120);
+    expect(coins()).toMatchObject({ total: 220 });
+    expect(coins().unpaid).toBeUndefined();
   });
 });

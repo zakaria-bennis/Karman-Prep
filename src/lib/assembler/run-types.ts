@@ -90,6 +90,9 @@ export type RunResult = {
   trial?: TrialRoundResult;
   /** A portal run: the 72 skills' levels it moved, its coins, the endless run (src/lib/play). */
   play?: PlayResult;
+  /** Bumped by every write after the run finished (play/server/run-result.ts), so two writers never
+   *  overwrite each other. Absent until the first. */
+  rev?: number;
 };
 
 export type RunRecord = {

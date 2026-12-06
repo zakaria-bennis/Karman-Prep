@@ -104,12 +104,16 @@ export function coinsFor(input: EarnInput): Earned {
     lines.push({ label: "Finished", coins: COIN_STAND_INS.finish[input.activity] });
   if (input.levelsUp > 0)
     lines.push({ label: "Level up", coins: input.levelsUp * COIN_STAND_INS.levelUp });
-  if (input.streakDays && input.streakDays > 0)
-    lines.push({
-      label: `${input.streakDays}-day streak`,
-      coins: Math.min(COIN_STAND_INS.streakCap, input.streakDays * COIN_STAND_INS.streakPerDay),
-    });
+  if (input.streakDays && input.streakDays > 0) lines.push(streakLine(input.streakDays));
   return withMultiplier(lines, input.multiplier);
+}
+
+/** The Daily 10's streak line, before the multiplier. */
+export function streakLine(days: number): { label: string; coins: number } {
+  return {
+    label: `${days}-day streak`,
+    coins: Math.min(COIN_STAND_INS.streakCap, days * COIN_STAND_INS.streakPerDay),
+  };
 }
 
 /** Lines earned before the multiplier, with it applied: the total and its own line. A run whose

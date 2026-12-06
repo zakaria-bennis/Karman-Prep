@@ -14,10 +14,8 @@ import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
 import {
   answeredInRuns,
   findOpenRun,
-  getOwnedRun,
   insertRun,
   loadResponses,
-  updateRun,
   dailyTenDays,
 } from "@/lib/assembler/run-store";
 import type {
@@ -34,14 +32,14 @@ import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
 import { dailyMoves, setAnswersOf, setMove } from "../mastery";
-import type { Level72, PlayForm, PlayResult, PlayScope } from "../types";
+import type { PlayForm, PlayResult, PlayScope } from "../types";
 import { answeredBefore } from "./answered-before";
-import { bankCoins, bankRunCoins, coinBalance, currentMultiplierRead, savedDays } from "./coins";
+import { bankRunCoins, coinBalance, currentMultiplierRead, savedDays } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { saveReviewOutcomes } from "./reviews";
-import { payUnpaidRunCoins, runMultiplier } from "./unpaid-coins";
+import { payUnpaidRunCoins } from "./unpaid-coins";
 import { makeMath } from "./generated";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { missedQuestions } from "./missed";
@@ -530,6 +528,7 @@ export async function finishPlay(
       coins: { total: 0, lines: [], multiplier: multiplier ?? 1, walletBefore },
     };
     let levelsUp = 0;
+    let streakUnread: string | null = null;
     if (play.mode === "set" && play.skillId) {
       const skill = skill72(play.skillId)!;
       const from = levels.get(skill.id) ?? 0;
@@ -564,7 +563,9 @@ export async function finishPlay(
       ]);
       const today = run.scope ?? "";
       const run_ = streaks([...new Set([...days, ...saved, today])].filter(Boolean).sort(), today);
-      out.streak = { days: result.streak ?? run_.current, best: run_.longest };
+      // the Daily 10 days unread when the run finished (finishRun): no streak shown, coins kept unpaid
+      if (result.streak === undefined) streakUnread = run.scope ?? utcDayKey(new Date());
+      else out.streak = { days: result.streak, best: run_.longest };
     }
     // every skill touched moves along its spaced-review schedule (a miss: back tomorrow)
     await saveReviewOutcomes(
@@ -596,96 +597,14 @@ export async function finishPlay(
       `run:${run.id}`,
       ACTIVITY[play.mode],
       earned,
-      multiplier,
+      streakUnread ? null : multiplier,
       utcDayKey(new Date())
     );
+    if (paid.unpaid && streakUnread) paid.unpaid.streakDay = streakUnread;
     out.coins = { ...paid, multiplier: multiplier ?? 1, walletBefore };
     return out;
   } catch (error) {
     console.error("[play] finish extras", error instanceof Error ? error.message : error);
     return undefined;
   }
-}
-
-/** The Second chance's pass, as Rewards names it. */
-const SECOND_CHANCE = "Second chance";
-
-/**
- * A Second chance (founder, 2026-11-16): after a miss in a skill set, the student spends one they
- * bought on Rewards and the miss counts as right for the level. One a set. If the set already
- * finished, its level is worked out again.
- */
-export async function spendSecondChance(
-  clerkId: string,
-  runId: string,
-  questionId: string
-): Promise<RunView> {
-  const run = await getOwnedRun(runId, clerkId);
-  const play = run?.form.play;
-  if (!run || play?.mode !== "set" || play.rescued) throw new Error("No second chance here");
-  const responses = await loadResponses(run.id);
-  const miss = responses.find((r) => r.questionId === questionId && !r.isCorrect);
-  if (!miss) throw new Error("No second chance here");
-  // spend the pass first, in one step in the database (portal_use_pass, migration 20261122040100)
-  const { data: used, error } = await db().rpc("portal_use_pass", {
-    p_student: clerkId,
-    p_pass: SECOND_CHANCE,
-  });
-  if (error || used !== true) throw new Error("No second chances left");
-  const form: RunForm = { ...run.form, play: { ...play, rescued: questionId } };
-  let next: RunRecord = { ...run, form };
-  await updateRun(run.id, clerkId, { form });
-  // a finished set: its level again, with the miss put right
-  if (run.completedAt && run.result?.play?.level && play.skillId) {
-    const level = run.result.play.level;
-    const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
-    const move = setMove(level.from, setAnswersOf(rows, questionId), true);
-    const answers = run.result.play.answers.map((a) =>
-      a.questionId === questionId ? { ...a, rescued: true } : a
-    );
-    const result: RunResult = {
-      ...run.result,
-      play: { ...run.result.play, answers, level: { ...level, to: move.to as Level72 } },
-    };
-    if (move.to > level.to) {
-      // the run's multiplier (its day's when its coins are still unpaid; null: unread, none banked)
-      const multiplier = await runMultiplier(clerkId, run.result.play.coins);
-      const earned = coinsFor({
-        activity: "skill-set",
-        answers: [],
-        levelsUp: move.to - level.to,
-        multiplier: multiplier ?? 1,
-      });
-      const unpaid = result.play!.coins.unpaid;
-      // the multiplier still unread: kept unpaid under its own key, paid with the run's coins later
-      if (multiplier === null && unpaid)
-        result.play!.coins = {
-          ...result.play!.coins,
-          unpaid: { ...unpaid, secondChance: earned.lines },
-        };
-      // its own one-time key, apart from the run's (paid or unpaid)
-      if (multiplier !== null) {
-        await bankCoins(clerkId, `run:${run.id}:second-chance`, "skill-set", earned);
-        result.play!.coins = {
-          ...result.play!.coins,
-          total: result.play!.coins.total + earned.total,
-          lines: [
-            ...result.play!.coins.lines,
-            { label: "Second chance level up", coins: earned.total },
-          ],
-        };
-      }
-      const { stored } = await loadLevels72(clerkId);
-      await saveLevels72(clerkId, [
-        {
-          skillId: play.skillId,
-          level: move.to as Level72,
-          sets: stored.get(play.skillId)?.sets ?? 1,
-        },
-      ]);
-    }
-    await updateRun(run.id, clerkId, { result });
-    next = { ...next, result };
-  }
-  return buildView(next, responses);
 }

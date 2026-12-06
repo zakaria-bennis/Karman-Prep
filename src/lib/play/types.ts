@@ -61,6 +61,9 @@ export type PlayCoins = {
     /** A Second chance's level up while the multiplier is still unread: banked later under its own
      *  key (`run:<id>:second-chance`) at the same day's multiplier. */
     secondChance?: { label: string; coins: number }[];
+    /** A Daily 10 whose streak could not be read: its streak line is worked out for this day when
+     *  the coins are paid. */
+    streakDay?: string;
   };
 };
 
