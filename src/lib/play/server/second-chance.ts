@@ -48,48 +48,57 @@ export async function spendSecondChance(
   if (error || used !== true) throw new Error("No second chances left");
   const form: RunForm = { ...run.form, play: { ...play, rescued: questionId } };
   let next: RunRecord = { ...run, form };
-  await updateRun(run.id, clerkId, { form });
-  // a finished set: its level again, with the miss put right
-  if (run.completedAt && run.result?.play?.level && play.skillId) {
-    const level = run.result.play.level;
-    const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
-    const move = setMove(level.from, setAnswersOf(rows, questionId), true);
-    let coins: ChanceCoins = null;
-    if (move.to > level.to) {
-      // the run's multiplier (its day's when its coins are still unpaid; null: unread)
-      const multiplier = await runMultiplier(clerkId, run.result.play.coins);
-      const base = coinsFor({
-        activity: "skill-set",
-        answers: [],
-        levelsUp: move.to - level.to,
-        multiplier: 1,
-      });
-      const earned = withMultiplier(base.lines, multiplier ?? 1);
-      const key = `run:${run.id}:second-chance`;
-      const held =
-        multiplier !== null &&
-        ((await bankCoins(clerkId, key, "skill-set", earned)) || (await coinsBanked(clerkId, key)));
-      // not in the wallet (the multiplier unread, or the write failed): kept, paid later
-      coins = held
-        ? { held: earned.total }
-        : {
-            kept: base.lines,
-            day: run.result.play.coins.unpaid?.day ?? utcDayKey(new Date(run.completedAt)),
-          };
-      const { stored } = await loadLevels72(clerkId);
-      await saveLevels72(clerkId, [
-        {
-          skillId: play.skillId,
-          level: move.to as Level72,
-          sets: stored.get(play.skillId)?.sets ?? 1,
-        },
-      ]);
-    }
-    const saved = await changeRunResult(run.id, clerkId, (r) =>
-      withSecondChance(r, questionId, move.to as Level72, coins)
-    );
-    if (saved) next = { ...next, result: saved };
+  // a set not finished yet: only the miss put right
+  if (!run.completedAt || !run.result?.play?.level || !play.skillId) {
+    await updateRun(run.id, clerkId, { form });
+    return buildView(next, responses);
   }
+  // a finished set: its level again, with the miss put right
+  const { skillId } = play;
+  const { coins: runCoins, level } = run.result.play;
+  const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
+  const move = setMove(level.from, setAnswersOf(rows, questionId), true);
+  let coins: ChanceCoins = null;
+  if (move.to > level.to) {
+    // the run's multiplier (its day's when its coins are still unpaid; null: unread)
+    const multiplier = await runMultiplier(clerkId, runCoins);
+    const base = coinsFor({
+      activity: "skill-set",
+      answers: [],
+      levelsUp: move.to - level.to,
+      multiplier: 1,
+    });
+    const earned = withMultiplier(base.lines, multiplier ?? 1);
+    const key = `run:${run.id}:second-chance`;
+    const held =
+      multiplier !== null &&
+      ((await bankCoins(clerkId, key, "skill-set", earned)) || (await coinsBanked(clerkId, key)));
+    // not in the wallet (the multiplier unread, or the write failed): kept, paid later
+    coins = held
+      ? { held: earned.total }
+      : {
+          kept: base.lines,
+          day: runCoins.unpaid?.day ?? utcDayKey(new Date(run.completedAt)),
+        };
+    const { stored } = await loadLevels72(clerkId);
+    await saveLevels72(clerkId, [
+      {
+        skillId,
+        level: move.to as Level72,
+        sets: stored.get(skillId)?.sets ?? 1,
+      },
+    ]);
+  }
+  // `rescued` is saved in the same write as the result: if it fails, nothing of the Second chance
+  // is saved (its coins neither lost nor half-kept) and the student can try again
+  const saved = await changeRunResult(
+    run.id,
+    clerkId,
+    (r) => withSecondChance(r, questionId, move.to as Level72, coins),
+    { form }
+  );
+  if (saved) next = { ...next, result: saved };
+  else await updateRun(run.id, clerkId, { form });
   return buildView(next, responses);
 }
 

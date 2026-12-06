@@ -10,6 +10,9 @@ const m = vi.hoisted(() => ({
   insertRun: vi.fn(),
   loadResponses: vi.fn(),
   updateRun: vi.fn(),
+  // the guarded write: applies the change to the result as the row holds it
+  stored: null as null | Record<string, unknown>,
+  changeRunResult: vi.fn(),
   loadAdmittedBank: vi.fn(),
   loadQuizAccess: vi.fn(),
   skillAnswers: vi.fn(),
@@ -28,6 +31,7 @@ vi.mock("./run-store", () => ({
   updateRun: m.updateRun,
 }));
 vi.mock("@/lib/play/server/pool72", () => ({ pool72: m.loadAdmittedBank }));
+vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
 vi.mock("./plan-gate", async () => {
   class PlanLimitError extends Error {}
   return { PlanLimitError, loadQuizAccess: m.loadQuizAccess };
@@ -134,6 +138,14 @@ const answer = (questionId: string, isCorrect: boolean, studentAnswer = "A"): Ru
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.stored = { right: 8, total: 10, sections: [], skills: [], tokens: 0 };
+  m.changeRunResult.mockImplementation(
+    async (_id: string, _who: string, change: (r: unknown) => Record<string, unknown> | null) => {
+      const next = change(m.stored);
+      if (next) m.stored = next;
+      return next;
+    }
+  );
   m.inserts.length = 0;
   m.updates.length = 0;
   m.assigned = [];
@@ -298,7 +310,8 @@ describe("finishTimeTrial", () => {
       elapsedSeconds: 600,
       timeUp: false,
     });
-    expect(m.updateRun).toHaveBeenCalledWith(out.id, "student-1", { result: out.result });
+    expect(m.changeRunResult).toHaveBeenCalledWith(out.id, "student-1", expect.any(Function));
+    expect(m.stored).toEqual(out.result);
     const history = m.inserts.find((i) => i.table === "time_trial_runs")!.row;
     expect(history).toMatchObject({
       section: "reading",
@@ -331,6 +344,14 @@ describe("finishTimeTrial", () => {
   it("does nothing twice", async () => {
     const once = await finishTimeTrial(finished(), [answer("q1", true)], 100);
     await finishTimeTrial(once, [answer("q1", true)], 100);
-    expect(m.updateRun).toHaveBeenCalledTimes(1);
+    expect(m.changeRunResult).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps what was saved on the run since (a guarded write), and stores the round once", async () => {
+    // another request stored the round already: nothing written over, no second history row
+    m.stored = { right: 8, total: 10, sections: [], skills: [], tokens: 0, trial: { round: 2 } };
+    await finishTimeTrial(finished(), [answer("q1", true)], 100);
+    expect(m.stored).toMatchObject({ trial: { round: 2 } });
+    expect(m.inserts.filter((i) => i.table === "time_trial_runs")).toEqual([]);
   });
 });

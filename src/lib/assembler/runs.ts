@@ -44,6 +44,7 @@ import { finishTimeTrial } from "./time-trial-run";
 import { nextDiagnosticRun, recordDiagnosticResult } from "./diagnostic-record";
 import {
   answeredInRuns,
+  completeRun,
   dailyTenDaysRead,
   findOpenRun,
   getOwnedRun,
@@ -567,7 +568,9 @@ async function finishRun(run: RunRecord, responses: RunResponse[]): Promise<RunR
   // a portal run (or a Daily 10): the 72 skills' levels, the coins, the endless run's best
   if (run.form.play) result.play = await finishPlay(run, responses, result);
   const completedAt = now.toISOString();
-  await updateRun(run.id, run.studentId, { completed_at: completedAt, result });
+  // finished by another request first (two tabs): its result stands, read as it is
+  if (!(await completeRun(run.id, run.studentId, completedAt, result)))
+    return (await getOwnedRun(run.id, run.studentId)) ?? run;
   if (run.kind === "diagnostic" && result.predicted)
     await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
   return { ...run, completedAt, result };

@@ -72,7 +72,11 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 vi.mock("@/lib/assembler/run-store", async (actual) => ({
   ...(await actual<typeof import("@/lib/assembler/run-store")>()),
-  getOwnedRun: async () => t.run,
+  // the run as the database holds it now (its form and result), so a retry reads what was saved
+  getOwnedRun: async () => {
+    const row = t.tables.quiz_runs.find((r) => r.id === (t.run as { id: string }).id)!;
+    return { ...(t.run as object), form: row.form, result: row.result };
+  },
   loadResponses: async () => t.responses,
 }));
 vi.mock("@/lib/assembler/run-view", async (actual) => ({
@@ -185,8 +189,10 @@ type Saved = {
     level: { to: number };
   };
 };
-const saved = () => t.tables.quiz_runs[0].result as Saved;
-const coins = () => saved().play.coins;
+const row = (id = RUN) => t.tables.quiz_runs.find((r) => r.id === id)!;
+const saved = (id = RUN) => row(id).result as Saved;
+const formRescued = () => (row().form as { play: { rescued?: string } }).play.rescued;
+const coins = (id = RUN) => saved(id).play.coins;
 const rescued = () => saved().play.answers.find((a) => a.questionId === "invented-q3")?.rescued;
 const labels = () => coins().lines.map((l) => l.label);
 
@@ -297,5 +303,52 @@ describe("a Second chance on an unpaid run", () => {
     expect(await payUnpaidRunCoins(ME)).toBe(120);
     expect(coins()).toMatchObject({ total: 220 });
     expect(coins().unpaid).toBeUndefined();
+  });
+
+  it("the result write fails after the pass is spent: nothing half saved, and a retry keeps the coins", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.failing = "student_streak_saves";
+    t.hook = async () => {
+      throw new Error("the database is down");
+    };
+    await expect(spendSecondChance(ME, RUN, "invented-q3")).rejects.toThrow();
+    // rescued was not saved, so the Second chance can be tried again; nothing else half saved
+    expect(formRescued()).toBeUndefined();
+    expect(rescued()).toBeUndefined();
+    expect((coins().unpaid as { secondChance?: unknown }).secondChance).toBeUndefined();
+    expect(awards()).toEqual([]);
+    // the retry saves it all in one write: rescued, the answer, the level and the kept coins
+    await spendSecondChance(ME, RUN, "invented-q3");
+    expect(formRescued()).toBe("invented-q3");
+    expect(rescued()).toBe(true);
+    expect(coins().unpaid).toMatchObject({ secondChance: [{ coins: 60 }] });
+    t.failing = null;
+    quiet.mockRestore();
+    expect(await payUnpaidRunCoins(ME)).toBe(220);
+  });
+
+  it("one run's clear fails: the other runs are still paid, and the next load clears it", async () => {
+    const RUN2 = "00000000-0000-4000-8000-0000000000c2";
+    t.tables.quiz_runs.push({ ...row(), id: RUN2, result: structuredClone(row().result) });
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // the first clear written fails (its coins are banked already: the key holds them)
+    t.hook = async () => {
+      throw new Error("the database is down");
+    };
+    await payUnpaidRunCoins(ME);
+    quiet.mockRestore();
+    expect(
+      awards()
+        .map((a) => a.award_key)
+        .sort()
+    ).toEqual([`run:${RUN}`, `run:${RUN2}`]);
+    expect(coins(RUN).unpaid).toBeDefined();
+    expect(coins(RUN2).unpaid).toBeUndefined();
+    expect(coins(RUN2).total).toBe(100);
+    // the next load finds its key held: nothing paid twice, the run cleared
+    expect(await payUnpaidRunCoins(ME)).toBe(0);
+    expect(coins(RUN).unpaid).toBeUndefined();
+    expect(coins(RUN).total).toBe(100);
+    expect(awards()).toHaveLength(2);
   });
 });

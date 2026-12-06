@@ -56,27 +56,48 @@ export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Prom
       : null;
     let paid = 0;
     for (const run of runs) {
-      const unpaid = run.result!.play!.coins.unpaid!;
-      if (unpaid.streakDay && !days) continue;
-      const multiplier = multiplierOn(facts.days, unpaid.day, facts.saved);
-      const done: Paid[] = [];
-      for (const part of partsOf(run.id, unpaid, days)) {
-        const earned = withMultiplier(part.lines, multiplier);
-        const banked =
-          earned.total > 0 && (await bankCoins(clerkId, part.key, part.source, earned));
-        // not banked now and not held (a failed write): kept for the next try. Held already (another
-        // load banked it first) or nothing to pay: cleared.
-        if (!banked && earned.total > 0 && !(await coinsBanked(clerkId, part.key))) continue;
-        if (banked) paid += earned.total;
-        done.push({ part: part.part, earned });
+      // one run that fails (a lost race four times, a database error) never holds back the rest
+      try {
+        paid += await payRun(clerkId, run, facts, days);
+      } catch (error) {
+        console.error(
+          "[play] unpaid run not cleared",
+          run.id,
+          error instanceof Error ? error.message : error
+        );
       }
-      if (done.length) await changeRunResult(run.id, clerkId, (r) => afterPaid(r, done));
     }
     return paid;
   } catch (error) {
     console.error("[play] unpaid coins not banked", error instanceof Error ? error.message : error);
     return 0;
   }
+}
+
+/** Pays one unpaid run's parts and clears them. The coins banked now. Throws when the clear fails
+ *  (its coins, if banked, stay banked: the next load finds the key held and clears it). */
+async function payRun(
+  clerkId: string,
+  run: Row,
+  facts: NonNullable<Awaited<ReturnType<typeof multiplierFacts>>>,
+  days: readonly string[] | null
+): Promise<number> {
+  let paid = 0;
+  const unpaid = run.result!.play!.coins.unpaid!;
+  if (unpaid.streakDay && !days) return 0;
+  const multiplier = multiplierOn(facts.days, unpaid.day, facts.saved);
+  const done: Paid[] = [];
+  for (const part of partsOf(run.id, unpaid, days)) {
+    const earned = withMultiplier(part.lines, multiplier);
+    const banked = earned.total > 0 && (await bankCoins(clerkId, part.key, part.source, earned));
+    // not banked now and not held (a failed write): kept for the next try. Held already (another
+    // load banked it first) or nothing to pay: cleared.
+    if (!banked && earned.total > 0 && !(await coinsBanked(clerkId, part.key))) continue;
+    if (banked) paid += earned.total;
+    done.push({ part: part.part, earned });
+  }
+  if (done.length) await changeRunResult(run.id, clerkId, (r) => afterPaid(r, done));
+  return paid;
 }
 
 type Part = "run" | "secondChance";
