@@ -469,9 +469,18 @@
 
 /* ---- the main button and its quiet partner ----
    The class is doubled on purpose: the student shell resets every button inside it
-   (`.shell button`), and a single class would lose to that reset. */
+   (`.shell button`), and a single class would lose to that reset. It is the one button every start,
+   ending and page uses (founder, 2026-12-05: "calm it down ... in line with all the normal
+   buttons"); where a page has not set the portal's colors (an exam page, a pop-up outside the
+   Library), it brings its own, the Library's green. */
 .go.go,
 .quiet.quiet {
+  --kit-go: var(--go, #0a5a43);
+  --kit-on-go: var(--on-go, #fffdf8);
+  --kit-ink: var(--ink, #1d1a17);
+  --kit-edge: var(--lens-edge, rgb(29 26 23 / 0.28));
+  --kit-ring: var(--p2, #38a47b);
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -480,28 +489,39 @@
   padding: 0 20px;
   border: 0;
   border-radius: 22px;
-  font: 600 16px/1 var(--font-sans);
+  font: 600 16px/1 var(--font-sans, var(--font-hanken, system-ui));
+  letter-spacing: normal;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform 0.2s var(--out),
-    filter 0.2s var(--out),
-    background 0.2s var(--out);
+    transform 0.2s var(--out, ease-out),
+    filter 0.2s var(--out, ease-out),
+    background 0.2s var(--out, ease-out);
+}
+
+:global([data-kp-mode="dark"]) .go.go,
+:global([data-kp-mode="dark"]) .quiet.quiet {
+  --kit-go: var(--go, #8fe6c3);
+  --kit-on-go: var(--on-go, #0d241c);
+  --kit-ink: var(--ink, #f6f1e8);
+  --kit-edge: var(--lens-edge, rgb(255 255 255 / 0.32));
+  --kit-ring: var(--p2, #45b48a);
 }
 
 .go.go {
-  background: var(--go);
-  color: var(--on-go);
+  background: var(--kit-go);
+  color: var(--kit-on-go);
 }
 
-.go:hover {
+.go:hover:not(:disabled, [aria-busy="true"]) {
   filter: brightness(1.08);
 }
 
 .quiet.quiet {
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--kit-edge);
+  color: var(--kit-ink);
 }
 
 .go svg,
@@ -514,12 +534,12 @@
   stroke-linejoin: round;
 }
 
-.quiet.quiet:hover {
-  background: var(--hover);
+.quiet.quiet:hover:not(:disabled, [aria-busy="true"]) {
+  background: var(--hover, color-mix(in srgb, var(--kit-ink) 8%, transparent));
 }
 
-.go:active,
-.quiet:active {
+.go:active:not(:disabled, [aria-busy="true"]),
+.quiet:active:not(:disabled, [aria-busy="true"]) {
   transform: scale(0.96);
 }
 
@@ -531,8 +551,40 @@
 
 .go:focus-visible,
 .quiet:focus-visible {
-  outline: 3px solid var(--p2);
+  outline: 3px solid var(--kit-ring);
   outline-offset: 3px;
+}
+
+/* loading: the words stay, unseen, so the button keeps its size; a small ring turns in their place */
+.go.go[aria-busy="true"],
+.quiet.quiet[aria-busy="true"] {
+  color: transparent;
+  cursor: progress;
+}
+
+.go[aria-busy="true"]::after,
+.quiet[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  border: 2px solid var(--kit-on-go);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: busy 0.7s linear infinite;
+}
+
+.quiet[aria-busy="true"]::after {
+  border-color: var(--kit-ink);
+  border-right-color: transparent;
+}
+
+@keyframes busy {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 @keyframes grow {
@@ -572,6 +624,11 @@
   .go,
   .quiet {
     transition: none;
+  }
+
+  .go[aria-busy="true"]::after,
+  .quiet[aria-busy="true"]::after {
+    animation-duration: 2.4s;
   }
 }
 

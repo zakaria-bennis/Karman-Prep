@@ -32,7 +32,6 @@ const NAMES: Record<FolderKey, string> = {
   notify: "Notifications",
   plan: "Plan and billing",
   calendars: "Calendar sync",
-  help: "Help and support",
 };
 /* The folders in three sets, so a student looks in the right place first: who they are, how the
    portal looks and sounds, and the account itself. */
@@ -45,7 +44,7 @@ function setsFor(plan: Plan, cohort: boolean): { name: string; keys: FolderKey[]
     { name: "Preferences", keys: ["look", "sound", "quiz", "notify"] },
     {
       name: "Account",
-      keys: ["plan", ...(plan === "practice" ? [] : ["calendars" as const]), "help"],
+      keys: ["plan", ...(plan === "practice" ? [] : ["calendars" as const])],
     },
   ];
 }

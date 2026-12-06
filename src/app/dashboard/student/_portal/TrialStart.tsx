@@ -9,6 +9,7 @@
 //           faster; then one green Start, and a count of three before the first question.
 // Never skipped; nothing starts until Start. A signed-in student's round is read from the server;
 // the design page shows round 1.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
@@ -21,7 +22,6 @@ import lib from "./library.module.css";
 import { Icon } from "./practice";
 import { usePortalData } from "./portalData";
 import { usePlay } from "./play/usePlay";
-import go from "./play/go.module.css";
 import styles from "./dailyStart.module.css";
 import own from "./endlessStart.module.css";
 import t from "./trialStart.module.css";
@@ -180,7 +180,7 @@ export function TrialStart({ run }: { run: EndlessRun }) {
         <button
           ref={start}
           type="button"
-          className={`${go.go} ${styles.start} ${t.start}`}
+          className={`${kit.go} ${styles.start}`}
           onClick={() => setCount(prefersStill() ? 0 : 3)}
         >
           <span>Start time trial</span>

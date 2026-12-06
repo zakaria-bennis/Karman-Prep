@@ -3,6 +3,7 @@
 // student who holds one is asked once whether to spend it. Keep: the day is saved and the streak
 // and coin multiplier go on. Not now: asked no more about that day. Nothing shows to a student
 // with no saver or nothing to save, nor on the design page.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -12,7 +13,6 @@ import { readPlay } from "./play/readPlay";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import { usePortalData } from "./portalData";
-import go from "./play/go.module.css";
 import { chosen, tick } from "./sound";
 import s from "./streakSaver.module.css";
 
@@ -117,7 +117,7 @@ export function StreakSaverAsk() {
           <div className={s.pair}>
             <button
               type="button"
-              className={`${go.go} ${s.keep}`}
+              className={`${kit.go} ${s.keep}`}
               disabled={state === "busy"}
               onClick={keep}
               autoFocus

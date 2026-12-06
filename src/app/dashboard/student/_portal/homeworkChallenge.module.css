@@ -108,29 +108,27 @@
   margin-top: 10px;
 }
 
-.card .go,
-.card .later {
-  height: 48px;
-  padding: 0 26px;
-  border-radius: 24px;
-  font-size: 16px;
-  font-weight: 700;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+/* the card is night in either look, so the portal's main button (kit.module.css .go) wears its night
+   colors on it; the small card's glass follows the look, and so does its button */
+.card {
+  --go: #8fe6c3;
+  --on-go: #0d241c;
 }
 
-.card .go {
-  background: #ffd76a;
-  color: #2a1466;
-}
-
+/* Later: the main button's quiet partner, in the card's white */
 .card .later {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
   color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 0.2s var(--out, ease-out);
 }
 
-.card .go:active,
 .card .later:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 /* ---- the card beside the Daily 10 ---- */
@@ -181,26 +179,13 @@
   stroke-width: 3;
 }
 
-.small .begin {
+.small button {
   flex: none;
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.16);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.34),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.3);
-  color: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
 @media (hover: hover) {
-  .card .go:hover,
-  .card .later:hover,
-  .small .begin:hover {
-    transform: scale(1.05);
+  .card .later:hover {
+    background: rgb(255 255 255 / 0.12);
   }
 }
 
@@ -247,18 +232,4 @@
 /* taken on, it rises over everything, the menu too */
 .screen[data-going] {
   z-index: 60;
-}
-
-/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
-   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
-@media (pointer: coarse) {
-  .small .begin {
-    position: relative;
-  }
-
-  .small .begin::after {
-    content: "";
-    position: absolute;
-    inset: min(0px, calc(50% - 22px));
-  }
 }

@@ -387,13 +387,6 @@ const ICONS = {
       <path d="M4 10h16M12 12.500v4.500M9.750 14.750h4.500" />
     </>
   ),
-  help: (
-    <>
-      <circle cx="12" cy="12" r="7.500" />
-      <path d="M9.800 9.800a2.300 2.300 0 1 1 3.300 2.100c-.700.400-1.100.900-1.100 1.700" />
-      <circle cx="12" cy="16.300" r="0.900" fill="currentColor" stroke="none" />
-    </>
-  ),
   quiet: <path d="M5 10v4h3l4 3.500v-11l-4 3.500Z" />,
 } as const;
 export type IconName = keyof typeof ICONS;

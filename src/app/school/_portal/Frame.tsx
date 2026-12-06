@@ -6,7 +6,7 @@
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,6 +28,7 @@ import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
+import { useMode } from "@/app/dashboard/student/_portal/useShellEffects";
 import { kit, kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import { Celebration } from "./Celebrate";
@@ -92,6 +93,8 @@ export default function Frame({
   const [rail, setRail] = useState(false);
   const [dark, setDark] = useState(true);
   const [menu, setMenu] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, menu);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const items = all;
   const lit = UNDER_SCHOOL.some((p) => path.startsWith(p))
@@ -100,10 +103,8 @@ export default function Frame({
   const at = lit ? items.indexOf(lit) : -1;
 
   useEffect(() => setDark(readDark()), []);
-  useEffect(() => {
-    document.documentElement.setAttribute("data-kp-mode", dark ? "dark" : "light");
-    document.documentElement.setAttribute("data-kp-look", "lit");
-  }, [dark]);
+  // the school's light or dark, carried to the quiz, exam and onboarding screens (portal-mode.ts)
+  useMode(dark);
   useEffect(() => {
     const m = matchMedia(RAIL);
     const set = () => setRail(m.matches);
@@ -176,13 +177,9 @@ export default function Frame({
           <motion.nav
             className={shell.nav}
             aria-label="School portal"
-            // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
-            data-open={rail || undefined}
-            initial={false}
-            animate={rail ? { width: 232 } : { width: "auto" }}
+            {...hoverRail.navProps}
             transition={still ? STILL : OPEN}
           >
-            <Wordmark />
             <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
               <motion.li
                 className={shell.lens}

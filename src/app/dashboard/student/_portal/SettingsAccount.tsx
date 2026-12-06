@@ -1,13 +1,15 @@
 "use client";
 
-// Settings, the Account set's last two folders: Calendar sync and Help and support.
+// Settings, the Account set: the Calendar sync folder, and the rows that end Plan and billing.
 //   Calendar sync  the student's own calendar feed (src/app/dashboard/calendar-feed-actions.ts):
 //                  sessions, classes and due dates, kept up to date by the calendar app itself.
 //                  Apple Calendar subscribes with the webcal:// link, Google Calendar through its
 //                  add-by-link page; Copy link for any other app; a new link stops the old one.
 //                  The secret link is made the first time the folder opens.
 //   Help           report a problem, contact support, and ask for the account to be deleted (an
-//                  email to support: nothing is deleted from here, and we confirm by email).
+//                  email to support: nothing is deleted from here, and we confirm by email). Once
+//                  a folder of its own (Help and support), these rows end Plan and billing now
+//                  (founder, 2026-12-05: the folder looked empty), so every student still reaches them.
 import { useEffect, useState } from "react";
 import { getCalendarFeedLinks, resetCalendarFeedLink } from "@/app/dashboard/calendar-feed-actions";
 import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";

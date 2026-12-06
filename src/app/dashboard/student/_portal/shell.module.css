@@ -120,7 +120,6 @@
   animation: settle 0.7s var(--out) both;
 }
 
-.brand,
 .who,
 .under {
   display: none;
@@ -643,6 +642,12 @@
   }
 }
 
+/* Escape on the open rail hands focus back to the page (useHoverRail.ts): the page itself is no control,
+   so it shows no ring */
+.main:focus {
+  outline: none;
+}
+
 /* ---- the page's name, written on the sky ---- */
 /* the page keeps the same 12 from the screen's edge as the bar, and clears the bar at the bottom */
 .main {
@@ -915,7 +920,8 @@
   border-radius: 12px;
 }
 
-/* ---- with a mouse and room: a rail at the left that always shows its words (founder, 2026-12-02) ---- */
+/* ---- with a mouse and room: a narrow rail of icons at the left that opens over the page on hover
+   (founder, 2026-12-05; useHoverRail.ts). It carries no name at its head. ---- */
 @media (min-width: 960px) and (hover: hover) {
   .nav {
     --pad: 12px;
@@ -934,23 +940,7 @@
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.7) brightness(1.06);
   }
 
-  /* brand, rows and profile are all one --cell tall, so the top and the bottom of the rail match */
-  .brand {
-    display: flex;
-    align-items: center;
-    flex: none;
-    height: var(--cell);
-    padding-left: 15px;
-    font: 400 22px/1 var(--font-serif);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .brand i {
-    font-style: normal;
-  }
-
+  /* rows and profile are all one --cell tall, so the top and the bottom of the rail match */
   .items {
     display: grid;
     grid-auto-rows: var(--cell);
@@ -1042,11 +1032,31 @@
     opacity: 0.8;
   }
 
-  /* the page starts one gap to the right of the rail, which is always open */
+  /* the names come in as the rail opens, and go the way they came */
+  .nav .word {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateX(-6px);
+    transition:
+      opacity 0.16s var(--out),
+      filter 0.16s var(--out),
+      transform 0.16s var(--out);
+  }
+
+  .nav[data-open] .word {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition-duration: 0.32s;
+    transition-delay: 0.05s;
+  }
+
+  /* the page starts one gap to the right of the closed rail; the open rail lies over it, so nothing
+     on the page moves */
   .main {
     gap: 16px;
-    max-width: 1840px;
-    padding: 0 16px 16px calc(12px + 232px + 16px);
+    max-width: 1680px;
+    padding: 0 16px 16px calc(12px + 72px + 16px);
   }
 
   .title {
@@ -1057,7 +1067,12 @@
     padding-top: 16px;
   }
 
-  /* the rail is thicker glass than the page's, so its words read over any part of the scene */
+  .shell[data-mode="dark"] .nav:not([data-open]) {
+    --glass: rgb(14 16 34 / 0.46);
+    --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
+  }
+
+  /* opened over the page, the rail is thicker glass, so nothing under it shows through as clutter */
   .nav[data-open] {
     --glass: rgb(255 251 244 / 0.74);
     --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
@@ -1118,6 +1133,7 @@
     animation: none;
   }
 
+  .nav .word,
   .art svg,
   .art [data-move] {
     transition: none;

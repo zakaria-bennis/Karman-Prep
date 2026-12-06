@@ -2,7 +2,8 @@
 
 // Settings: Plan and billing. A signed-in student sees their exact plan (Free, Practice, Pro, the
 // Cohort...) and how it is held (paid through a date, from a school or a tutor, ending after the
-// SAT), the plans above it, and Stripe's own billing page for the card, receipts and plan changes.
+// SAT), the plans above it, and Stripe's own billing page for the card, receipts and plan changes;
+// last, the support rows and "Delete my account" (Help in SettingsAccount.tsx).
 // /billing sends a student here, carrying a plan picked on the pricing page (?plan=&term=), which
 // is then offered with one "Continue to payment". Stripe is untouched: checkout is /checkout/start
 // and the billing page is /api/stripe/portal, as before. The design page shows made-up ones.
@@ -27,6 +28,7 @@ import type { Plan } from "./plans";
 import { usePortalData } from "./portalData";
 import { hours, hoursText } from "./scheduleData";
 import { Group, Row, Say, Seg } from "./settingsControls";
+import { Help } from "./SettingsAccount";
 import { TesterSwitch } from "./SettingsTester";
 import { TestAccounts } from "./SettingsTestAccounts";
 import type { PaneProps } from "./SettingsPanes";
@@ -279,6 +281,9 @@ export function PlanPane({ plan, onGo }: PaneProps) {
           </Row>
         </Group>
       )}
+
+      {/* report a problem, contact support, delete my account: for every student, on every plan */}
+      <Help />
     </>
   );
 }

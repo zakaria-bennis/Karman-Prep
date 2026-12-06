@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { themeBootstrapScript, themeStyleSheet } from "@/lib/themes/palettes";
 import { deviceThemeBootstrapScript } from "@/lib/themes/device-mode";
+import { portalModeBootScript } from "@/lib/themes/portal-mode";
 import { quizRoleStyleSheet } from "@/lib/themes/quiz-roles";
 import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
@@ -213,6 +214,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           />
           <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
           <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
+          {/* the portal's light or dark choice, on every signed-in screen (lib/themes/portal-mode.ts) */}
+          <script dangerouslySetInnerHTML={{ __html: portalModeBootScript() }} />
           {/* the last picture of the landscape, for a page that carries it on (lib/flight/carry.ts) */}
           <script dangerouslySetInnerHTML={{ __html: STILL_BOOT }} />
         </head>

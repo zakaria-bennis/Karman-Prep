@@ -32,26 +32,11 @@
   text-wrap: pretty;
 }
 
+/* the exam's button is the portal's normal main button (kit.go); here only where it sits */
 .go {
-  display: flex;
   width: 100%;
-  min-height: 56px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  color: var(--on-go, #fffdf8);
-  background: var(--go, #0a5a43);
-  font-size: 17px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-.go:active {
-  transform: scale(0.97);
-}
-
-.go:focus-visible,
 .swap:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--go, #0a5a43) 70%, transparent);
   outline-offset: 3px;
@@ -68,10 +53,4 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .go {
-    transition: none;
-  }
 }

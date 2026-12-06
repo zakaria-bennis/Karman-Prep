@@ -399,103 +399,9 @@
   }
 }
 
-/* ---- the main button: an outline that fills ---- */
-.gobtn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 104px;
-  height: var(--cell);
-  padding: 0 16px 0 20px;
-  border-radius: var(--r-lens);
-  /* 1. resting: an outline */
-  background: transparent;
-  color: var(--go);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 2px var(--go);
-  overflow: hidden;
-  isolation: isolate;
-  transition:
-    color 0.25s var(--out),
-    transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1),
-    box-shadow 0.2s var(--out);
-}
-
-/* the fill: a rectangle at the heart of the button that grows outward to its edges */
-.gobtn::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--go) 82%, #fff), var(--go));
-  transform: scale(0);
-  opacity: 0.6;
-  transition:
-    transform 0.28s var(--out),
-    opacity 0.2s var(--out);
-}
-
+/* the main button is the portal's own (kit.module.css .go); here only where it sits */
 .gobtn[data-wide] {
   width: 100%;
-  height: 56px;
-}
-
-.gobtn svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-
-@media (hover: hover) {
-  /* 2. hovered: the colour fills in, and the arrow leans forward */
-  .gobtn:hover:not(:disabled, [data-loading]) {
-    color: var(--on-go);
-  }
-
-  .gobtn:hover:not(:disabled, [data-loading])::before {
-    transform: none;
-    opacity: 1;
-  }
-
-  .gobtn:hover:not(:disabled, [data-loading]) svg {
-    transform: translateX(4px);
-  }
-}
-
-/* 3. focused, from the keyboard */
-.gobtn:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
-}
-
-/* 4. pressed: filled, and it sinks */
-.gobtn:active:not(:disabled, [data-loading]) {
-  color: var(--on-go);
-  transform: scale(0.96);
-}
-
-.gobtn:active:not(:disabled, [data-loading])::before {
-  transform: none;
-  opacity: 1;
-}
-
-/* 5. loading: the orb turns and breathes while it works */
-.gobtn[data-loading] {
-  cursor: progress;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--go) 45%, transparent);
-}
-
-/* 6. disabled */
-.gobtn:disabled {
-  color: inherit;
-  opacity: 0.5;
-  box-shadow: inset 0 0 0 2px var(--p0);
-  cursor: not-allowed;
 }
 
 @media (max-width: 479px) {
@@ -506,7 +412,6 @@
   .task .gobtn {
     grid-column: 2;
     justify-self: start;
-    height: 40px;
   }
 }
 
@@ -516,12 +421,6 @@
   .tile [data-a],
   .streak [data-a="flick"] {
     animation: none !important;
-  }
-
-  .gobtn,
-  .gobtn::before,
-  .gobtn svg {
-    transition: none;
   }
 }
 

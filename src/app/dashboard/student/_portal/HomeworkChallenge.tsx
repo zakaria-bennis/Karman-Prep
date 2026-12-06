@@ -6,6 +6,7 @@
 //   ChallengeCard    once the banner is sent away, the question sits beside the Daily 10 in the
 //                    same row, with its own look, until it is done.
 // Coins are not spoken of here: they appear only on Rewards.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePlay } from "./play/usePlay";
@@ -211,7 +212,7 @@ export function ChallengeBanner({
         <div className={styles.pair} data-rise>
           <button
             type="button"
-            className={styles.go}
+            className={kit.go}
             autoFocus
             onClick={() => {
               chosen();
@@ -267,7 +268,7 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
       </p>
       <button
         type="button"
-        className={styles.begin}
+        className={kit.go}
         aria-label="Start the challenge question"
         onClick={(e) => {
           chosen();

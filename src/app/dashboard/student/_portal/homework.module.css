@@ -62,11 +62,6 @@
     0 6px 14px -10px rgb(120 50 90 / 0.5);
 }
 
-:global([data-kp-mode="light"]) .homework .start {
-  background: #3a1d4a;
-  color: #fff3d6;
-}
-
 /* ---- the scene: a beach painted and moved in code (HomeworkShore.tsx), with a soft shade at the
    left so the words stay clear ---- */
 .reel {
@@ -192,23 +187,6 @@
 
 .go .clock b {
   font-size: 16px;
-}
-
-.homework .start {
-  height: 48px;
-  padding: 0 28px;
-  border-radius: 24px;
-  background: #ffd76a;
-  color: #2a1b52;
-  font-size: 16px;
-  font-weight: 700;
-  animation: pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  50% {
-    box-shadow: 0 0 0 8px rgb(255 215 106 / 0.25);
-  }
 }
 
 /* ---- the left: the ring, the week, the next class ---- */
@@ -663,7 +641,8 @@
   stroke-width: 2.2;
 }
 
-/* Start, or Review on a finished piece: a pane of glass close to what is behind it, like Join */
+/* Review on a finished piece: a pane of glass close to what is behind it, like Join (Start is the
+   portal's own main button, kit.module.css .go) */
 .homework .begin {
   flex: none;
   height: 40px;
@@ -991,8 +970,7 @@
   .examFox,
   .hop,
   .homework .classButton,
-  .molten,
-  .homework .start {
+  .molten {
     animation: none;
   }
 }
