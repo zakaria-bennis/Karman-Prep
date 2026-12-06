@@ -189,6 +189,26 @@ export async function insertRun(input: {
   throw new Error("Run could not be started");
 }
 
+/** Finishes a run: its result and completion time, written only while it is still open. False when
+ *  another request finished it first (two tabs sending the last answers at once), so a finished
+ *  run's result (its rev, a Second chance, coins kept or paid since) is never written over. */
+export async function completeRun(
+  runId: string,
+  studentId: string,
+  completedAt: string,
+  result: RunResult
+): Promise<boolean> {
+  const { data, error } = await db()
+    .from("quiz_runs")
+    .update({ completed_at: completedAt, result })
+    .eq("id", runId)
+    .eq("student_id", studentId)
+    .is("completed_at", null)
+    .select("id");
+  if (error) throw new Error("Run could not be saved");
+  return !!data?.length;
+}
+
 export async function updateRun(
   runId: string,
   studentId: string,
@@ -369,15 +389,29 @@ export async function tokensForRun(runId: string, studentId: string): Promise<nu
   return ((data ?? []) as { points: number }[]).reduce((n, r) => n + r.points, 0);
 }
 
-/** Days with a finished Daily 10. */
+/** Days with a finished Daily 10 (a failed read: none, for what only shows). */
 export async function dailyTenDays(studentId: string): Promise<string[]> {
-  const { data } = await db()
+  return (await dailyTenDaysRead(studentId)) ?? [];
+}
+
+/** Days with a finished Daily 10, or null when they could not be read: the streak they make is paid
+ *  once, so a failed read must pay nothing rather than a 1-day streak for good. */
+export async function dailyTenDaysRead(studentId: string): Promise<string[] | null> {
+  const { data, error } = await db()
     .from("quiz_runs")
     .select("run_key")
     .eq("student_id", studentId)
     .eq("kind", "daily-ten")
     .not("completed_at", "is", null)
     .order("started_at", { ascending: false })
-    .limit(400);
+    .limit(400)
+    .then(
+      (r) => r,
+      (e: unknown) => ({ data: null, error: e })
+    );
+  if (error) {
+    console.error("[runs] Daily 10 days not read", (error as { message?: string })?.message);
+    return null;
+  }
   return ((data ?? []) as { run_key: string }[]).map((r) => r.run_key.replace("daily-ten:", ""));
 }

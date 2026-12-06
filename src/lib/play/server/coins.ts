@@ -190,6 +190,14 @@ export async function currentMultiplierRead(
   return facts && multiplierOn(facts.days, utcDayKey(now), facts.saved);
 }
 
+/** A finished run's multiplier: the one it banked at, or, its coins still unpaid, its day's (null
+ *  when that cannot be read yet). A Second chance pays at it. */
+export async function runMultiplier(clerkId: string, coins: PlayCoins): Promise<number | null> {
+  if (!coins.unpaid) return coins.multiplier;
+  const facts = await multiplierFacts(clerkId);
+  return facts && multiplierOn(facts.days, coins.unpaid.day, facts.saved);
+}
+
 /** A finished run's coins, banked once under its key when its multiplier was read. With it unread
  *  nothing is banked or shown, and the lines (at x1) are kept as unpaid, banked later at `day`'s
  *  multiplier (unpaid-coins.ts). The coins as the ending shows them. */
@@ -202,7 +210,7 @@ export async function bankRunCoins(
   day: string
 ): Promise<Pick<PlayCoins, "total" | "lines" | "unpaid">> {
   if (multiplier === null) {
-    console.error("[play] coins kept unpaid: the multiplier could not be read");
+    console.error("[play] coins kept unpaid: the multiplier or the streak could not be read");
     return { total: 0, lines: [], unpaid: { day, source, lines: earned.lines } };
   }
   await bankCoins(clerkId, key, source, earned);

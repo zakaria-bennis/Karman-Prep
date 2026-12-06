@@ -44,7 +44,8 @@ import { finishTimeTrial } from "./time-trial-run";
 import { nextDiagnosticRun, recordDiagnosticResult } from "./diagnostic-record";
 import {
   answeredInRuns,
-  dailyTenDays,
+  completeRun,
+  dailyTenDaysRead,
   findOpenRun,
   getOwnedRun,
   insertResponses,
@@ -559,14 +560,17 @@ async function finishRun(run: RunRecord, responses: RunResponse[]): Promise<RunR
     result.predicted = { reading, math, total: predictedTotal({ reading, math }) };
   }
   if (run.kind === "daily-ten") {
-    const days = await dailyTenDays(run.studentId);
+    const days = await dailyTenDaysRead(run.studentId);
     const day = run.scope ?? run.runKey.replace("daily-ten:", "");
-    result.streak = streakDays([...days, day], day);
+    // unread: no streak now (the ending shows none); its coins wait unpaid (play/server/unpaid-coins.ts)
+    if (days) result.streak = streakDays([...days, day], day);
   }
   // a portal run (or a Daily 10): the 72 skills' levels, the coins, the endless run's best
   if (run.form.play) result.play = await finishPlay(run, responses, result);
   const completedAt = now.toISOString();
-  await updateRun(run.id, run.studentId, { completed_at: completedAt, result });
+  // finished by another request first (two tabs): its result stands, read as it is
+  if (!(await completeRun(run.id, run.studentId, completedAt, result)))
+    return (await getOwnedRun(run.id, run.studentId)) ?? run;
   if (run.kind === "diagnostic" && result.predicted)
     await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
   return { ...run, completedAt, result };

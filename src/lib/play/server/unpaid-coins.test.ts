@@ -34,8 +34,8 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 
-import { bankRunCoins, currentMultiplierRead } from "./coins";
-import { payUnpaidRunCoins, runMultiplier } from "./unpaid-coins";
+import { bankRunCoins, currentMultiplierRead, runMultiplier } from "./coins";
+import { payUnpaidRunCoins } from "./unpaid-coins";
 
 const ME = "synthetic_unpaid_a";
 const RUN = "00000000-0000-4000-8000-0000000000a1";
@@ -81,7 +81,11 @@ async function finishedUnpaid() {
 
 const awards = () => (t.tables.student_coin_awards ?? []) as { award_key: string; coins: number }[];
 const savedCoins = () =>
-  (t.tables.quiz_runs[0].result as { play: { coins: Record<string, unknown> } }).play.coins;
+  (
+    t.tables.quiz_runs.find((r) => r.id === RUN)!.result as {
+      play: { coins: Record<string, unknown> };
+    }
+  ).play.coins;
 
 beforeEach(() => {
   t.tables = memorySupabase({
@@ -176,5 +180,28 @@ describe("a run's coins kept unpaid when its multiplier could not be read", () =
     expect(
       await runMultiplier(ME, { total: 30, lines: [], multiplier: 1.5, walletBefore: 0 })
     ).toBe(1.5);
+  });
+
+  it("a Daily 10's streak kept unpaid is worked out for its own day when paid", async () => {
+    // Daily 10s on the two days before day N, day N itself, and one after it
+    for (const day of ["2026-12-02", "2026-12-03", DAY_N, "2026-12-05"])
+      t.tables.quiz_runs.push({
+        id: `invented-ten-${day}`,
+        student_id: ME,
+        kind: "daily-ten",
+        run_key: `daily-ten:${day}`,
+        started_at: `${day}T10:00:00Z`,
+        completed_at: `${day}T10:10:00Z`,
+        result: { right: 10, total: 10 },
+      });
+    await finishedUnpaid();
+    const row = t.tables.quiz_runs.find((r) => r.id === RUN)!;
+    (
+      row.result as { play: { coins: { unpaid: Record<string, unknown> } } }
+    ).play.coins.unpaid.streakDay = DAY_N;
+    // a 3-day streak on day N (6 coins), with the 50 earned: 56 at x2.0
+    expect(await payUnpaidRunCoins(ME)).toBe(112);
+    expect(savedCoins().lines).toContainEqual({ label: "3-day streak", coins: 6 });
+    expect(savedCoins().unpaid).toBeUndefined();
   });
 });

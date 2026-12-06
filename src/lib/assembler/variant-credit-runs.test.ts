@@ -25,6 +25,7 @@ vi.mock("./run-store", () => ({
   insertResponses: async (_id: string, rows: unknown[]) => void m.saved.push(...rows),
   insertResponsesReturning: async (_id: string, rows: unknown[]) => (m.saved.push(...rows), rows),
   updateRun: async () => undefined,
+  completeRun: async () => true,
   tokensForRun: async () => 0,
   answeredInRuns: async () => new Map(),
   dailyTenDays: async () => [],

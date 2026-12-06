@@ -41,12 +41,8 @@ import {
 } from "@/lib/play/server/coins";
 import { STRATEGY_QUIZ_MAX, strategyQuizFor } from "@/lib/lessons";
 import { loadLevels72 } from "@/lib/play/server/levels72";
-import {
-  startEndless,
-  startReview,
-  startSkillSet,
-  spendSecondChance,
-} from "@/lib/play/server/play-runs";
+import { startEndless, startReview, startSkillSet } from "@/lib/play/server/play-runs";
+import { spendSecondChance } from "@/lib/play/server/second-chance";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial } from "@/lib/play/server/trials";
 import type { Level72, PlayScope } from "@/lib/play/types";

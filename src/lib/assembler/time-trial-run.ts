@@ -28,15 +28,16 @@ import {
 } from "@/lib/student/time-trial";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { pool72 } from "@/lib/play/server/pool72";
+import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
 import { PlanLimitError, loadQuizAccess } from "./plan-gate";
 import {
   answeredInRuns,
   findOpenRun,
+  getOwnedRun,
   insertRun,
   latestFinishedRun,
   loadResponses,
-  updateRun,
 } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { buildView, sectionQuestionIds } from "./run-view";
@@ -233,8 +234,13 @@ export async function finishTimeTrial(
   if (!run.completedAt || !run.result || run.result.trial) return run;
   const trial = trialRoundOf(run, responses, elapsedSeconds);
   if (!trial) return run;
-  const result = { ...run.result, trial };
-  await updateRun(run.id, run.studentId, { result });
+  // a guarded write: never over a Second chance or coins saved on the run since (run-result.ts)
+  const saved = await changeRunResult(run.id, run.studentId, (r) =>
+    r.trial ? null : { ...r, trial }
+  );
+  // stored by another request already (its history row too): the run as it was saved
+  if (!saved) return (await getOwnedRun(run.id, run.studentId)) ?? run;
+  const result = saved;
   await recordRound(run, trial).catch((error) =>
     console.error("[time trial] history row", error instanceof Error ? error.message : "")
   );
