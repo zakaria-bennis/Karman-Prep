@@ -1,0 +1,92 @@
+.card {
+  min-height: 100dvh;
+  padding: clamp(20px, 4vw, 56px);
+  color: #f2ebdd;
+  font-family: var(--font-hanken, system-ui), system-ui, sans-serif;
+  position: relative;
+}
+.top {
+  max-width: 62rem;
+  margin-bottom: 28px;
+}
+.letter {
+  font:
+    400 15px/1 var(--font-young-serif, Georgia),
+    Georgia,
+    serif;
+  opacity: 0.7;
+}
+.name {
+  font:
+    400 clamp(34px, 5vw, 56px) / 1.05 var(--font-young-serif, Georgia),
+    Georgia,
+    serif;
+  margin: 6px 0 10px;
+}
+.remember {
+  font-size: 18px;
+  line-height: 1.5;
+  max-width: 44rem;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+.side {
+  border-radius: 24px;
+  padding: 22px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 14px;
+}
+.split {
+  display: flex;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+}
+.split span {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sample {
+  margin-top: 16px;
+  border-radius: 18px;
+  padding: 18px;
+  border: 1px solid;
+  backdrop-filter: blur(16px);
+}
+.head {
+  font:
+    400 22px/1.2 var(--font-young-serif, Georgia),
+    Georgia,
+    serif;
+  margin-bottom: 4px;
+}
+.btn {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.codes {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+  font-size: 12px;
+}
+.codes dd {
+  font-family: ui-monospace, monospace;
+  word-break: break-all;
+}
