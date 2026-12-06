@@ -46,6 +46,17 @@ export function matchPalette(dark: boolean) {
 }
 
 /**
+ * The first thing inside a portal's root (parent, tutor, school, admin), run as the HTML is parsed:
+ * the server cannot know a choice kept in this browser, so it draws the root dark; this gives the root
+ * (`data-mode`) the kept choice before the first paint, as the head script gave the page. `look` is a
+ * look asked for on the address (the tutor's ?night=), which wins. The root says suppressHydrationWarning
+ * for this one attribute, and the portal's useKeptMode reads the same choice, so React agrees with it.
+ */
+export function shellModeScript(look: "dark" | "light" | null = null): string {
+  return `(()=>{try{var p=document.currentScript&&document.currentScript.parentElement;var m=${JSON.stringify(look)}||document.documentElement.getAttribute("data-kp-mode");if(p&&(m==="dark"||m==="light"))p.setAttribute("data-mode",m)}catch(e){}})();`;
+}
+
+/**
  * Runs while the HTML is parsed, before the first paint, on every page (app/layout.tsx), after the
  * palette scripts: on a signed-in screen it sets `data-kp-mode` (the portal's and the quiz's light or
  * dark), and on any page with a kept choice it gives the palette (`data-theme`, `.dark`) the same

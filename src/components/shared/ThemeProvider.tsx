@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { saveThemePreference } from "@/app/appearance/actions";
+import { saveModePreference, saveThemePreference } from "@/app/appearance/actions";
 import { useUser } from "@clerk/nextjs";
 import { MotionConfig } from "framer-motion";
 import { applyTheme, findTheme, SITE_THEMES, type SiteTheme } from "@/lib/themes/palettes";
@@ -156,6 +156,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     keepMode(next.dark);
     if (isAppPath(window.location.pathname))
       document.documentElement.setAttribute("data-kp-mode", next.dark ? "dark" : "light");
+    // a student's portal keeps light or dark with the account: the same choice, saved there too.
+    // The server decides whose account (a visitor's press saves nothing), so this does not wait
+    // for the browser to know who is signed in.
+    void saveModePreference(next.dark).catch(() => {});
     if (!user) {
       setNotice("Saved on this device.");
       return;

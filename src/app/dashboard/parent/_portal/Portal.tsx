@@ -24,7 +24,8 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { shellModeScript } from "@/lib/themes/portal-mode";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
@@ -46,16 +47,6 @@ import { LinkFirst } from "./LinkFirst";
 import { Sheet } from "./Sheet";
 import { ChildSwitch } from "./ChildSwitch";
 
-const THEME_KEY = "kp-parent-theme";
-
-function savedDark(): boolean {
-  try {
-    return localStorage.getItem(THEME_KEY) !== "light";
-  } catch {
-    return true;
-  }
-}
-
 export default function Portal({ data, asked }: { data: ParentView; asked: string | null }) {
   const router = useRouter();
   const still = useStill();
@@ -64,18 +55,9 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   const mounted = useMounted();
   const child = data.child;
   const [page, setPage] = useState<Page>(() => pageOf(asked, child));
-  const [dark, setDarkState] = useState(true);
-  useEffect(() => setDarkState(savedDark()), []);
-  const setDark = useCallback((next: boolean) => {
-    setDarkState(next);
-    try {
-      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    } catch {
-      /* the choice holds for this visit */
-    }
-  }, []);
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, setDark] = useKeptMode();
   const [rail, setRail] = useState(false);
-  useMode(dark);
   useRail(setRail);
   const [menu, setMenu] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
@@ -196,8 +178,10 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
       <div
         className={`kp-shell ${portalFontVars} ${shell.shell} ${styles.portal}`}
         data-mode={dark ? "dark" : "light"}
+        suppressHydrationWarning
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
+        <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
         <PortalFlight world={WORLD} />
 
         <motion.nav

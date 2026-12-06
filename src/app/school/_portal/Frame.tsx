@@ -28,7 +28,8 @@ import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { useMode } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
+import { shellModeScript } from "@/lib/themes/portal-mode";
 import { kit, kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import { Celebration } from "./Celebrate";
@@ -66,15 +67,6 @@ const ToastContext = createContext<(text: string, tone?: Toast["tone"]) => void>
 export const useToast = () => useContext(ToastContext);
 
 const RAIL = "(min-width: 960px) and (hover: hover)";
-const THEME_KEY = "kp-school-theme";
-
-function readDark(): boolean {
-  try {
-    return localStorage.getItem(THEME_KEY) !== "light";
-  } catch {
-    return true;
-  }
-}
 
 export default function Frame({
   admin,
@@ -91,7 +83,8 @@ export default function Frame({
   const still = useCalm();
   const all = admin ? ADMIN : TEACHER;
   const [rail, setRail] = useState(false);
-  const [dark, setDark] = useState(true);
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, setDark] = useKeptMode();
   const [menu, setMenu] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, menu);
@@ -102,9 +95,6 @@ export default function Frame({
     : navFor(path, all);
   const at = lit ? items.indexOf(lit) : -1;
 
-  useEffect(() => setDark(readDark()), []);
-  // the school's light or dark, carried to the quiz, exam and onboarding screens (portal-mode.ts)
-  useMode(dark);
   useEffect(() => {
     const m = matchMedia(RAIL);
     const set = () => setRail(m.matches);
@@ -126,14 +116,7 @@ export default function Frame({
     };
   }, [menu]);
 
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    } catch {
-      /* private window: the choice lasts this visit */
-    }
-  };
+  const chooseDark = setDark;
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
@@ -171,8 +154,10 @@ export default function Frame({
         <div
           className={`kp-shell ${portalFontVars} ${shell.shell} ${s.frame}`}
           data-mode={dark ? "dark" : "light"}
+          suppressHydrationWarning
           data-school-frame
         >
+          <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
           <PortalFlight />
           <motion.nav
             className={shell.nav}
