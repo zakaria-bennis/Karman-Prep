@@ -36,6 +36,7 @@ import Homework from "./Homework";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
+import { useKeepSky, whenReady } from "./heroes/ready";
 import { EndlessStart, useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
 import { Where } from "./Where";
@@ -46,7 +47,7 @@ import { startsDark } from "@/lib/portal/prefs";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
-import { inView, slots, strip, waits } from "./moreBar";
+import { inView, nearest as nearestOf, slots, strip, waits } from "./moreBar";
 import { useBarWidth, useBarLens } from "./useBar";
 import type { StudentKey } from "./Progress";
 import { useSkillLink, type Found } from "./skillLink";
@@ -127,6 +128,10 @@ function Shell() {
   });
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
+  /* the side chosen on the Library's sky, drawn unseen under it while the book flies (LibraryHero) */
+  const [opening, setOpening] = useState<Section | null>(null);
+  const shown = section ?? opening;
+  const pick = (next: Section) => (setSection(next), setOpening(null));
   /* the student's settings: sound, music, text size and the glass all follow them */
   const kept = useSettings();
   const skills = useSkills();
@@ -268,37 +273,35 @@ function Shell() {
     return () => window.removeEventListener("resize", again);
   }, [at, send]);
 
-  const nearest = (px: number) => {
-    const mid = (i: number) => places[i].x + places[i].w / 2;
-    let best = items.indexOf(seen[0]);
-    seen.forEach((item) => {
-      const i = items.indexOf(item);
-      if (Math.abs(mid(i) - px) < Math.abs(mid(best) - px)) best = i;
-    });
-    return best;
-  };
+  const nearest = (px: number) => nearestOf(px, places, items, seen);
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
+  useKeepSky(skills.Math, still, !welcome && !entering);
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
     else speedCancel("tab_switch"); // back to the tab shown before the other arrived
-    // a transition: the tab on screen stays until the next one's code has loaded. Without it the
-    // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
-    // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
-    // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
-    // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
-    // a press on the page already shown clears an aim still left from a tap a moment before
+    // a transition: the tab on screen stays until the next one's code is in (else the Suspense hid the
+    // portal: a gray flash, 2026-12-04), for the Library until its sky is ready (heroes/ready.ts; a tap
+    // elsewhere cancels). The bar answers at once (aim); a press on the page shown clears it.
     setAim(item === page ? null : item);
-    startTransition(() => {
-      setAim(null);
-      setPage(item);
-      setViaProgress(false);
-      setSkill(null);
-      setSection(null);
-      setDomain(null);
-      setStat(null);
-    });
+    const sky = item === "library" && (page !== "library" || !!section);
+    const stay = () => (setAim(null), speedCancel("tab_switch"));
+    whenReady(
+      sky ? { math: skills.Math, still } : null,
+      () =>
+        startTransition(() => {
+          setAim(null);
+          setPage(item);
+          setViaProgress(false);
+          setSkill(null);
+          setSection(null);
+          setOpening(null);
+          setDomain(null);
+          setStat(null);
+        }),
+      stay
+    );
   };
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
      to the item its speed was carrying it to (useBar.ts) */
@@ -358,6 +361,7 @@ function Shell() {
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={cancel}
+          data-bar
         >
           {/* a faint piece of glass that follows the pointer from row to row (desktop only) */}
           <motion.li
@@ -531,15 +535,17 @@ function Shell() {
           )}
         </div>
         {!welcome && !entering && <StreakSaverAsk />}
-        {page === "library" && !section && <LibraryHero onPick={setSection} />}
+        {page === "library" && !section && <LibraryHero onPick={pick} onOpening={setOpening} />}
         {planMenu.home === "library" && page === "library" && !section && !welcome && !entering && (
           <LibraryChallenge intro={intro} />
         )}
         {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
-        {page === "library" && section && (
+        {page === "library" && shown && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
             <motion.div
-              key={endless ? "endless" : skill ? `skill ${skill.name}` : (domain ?? section)}
+              key={endless ? "endless" : skill ? `skill ${skill.name}` : (domain ?? shown)}
+              className={section ? undefined : styles.waiting}
+              inert={!section}
               custom={dir.current}
               variants={SLIDE_OVER}
               initial={still ? false : "from"}
@@ -572,7 +578,8 @@ function Shell() {
               ) : (
                 <Library
                   rail={rail}
-                  section={section}
+                  section={shown}
+                  waiting={!section}
                   taught={plan !== "practice"}
                   pro={real ? real.planId === "pro" : plan === "practice" && !free}
                   onDomain={(name) => {

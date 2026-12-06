@@ -1179,3 +1179,15 @@
     font-size: 15px;
   }
 }
+
+/* the side chosen on the Library's sky, drawn under it while the book flies (Shell.tsx `opening`):
+   laid out but not shown, and every entrance animation in it holds at its first frame until the page
+   is shown, so it arrives exactly as it would have if drawn then */
+.waiting {
+  visibility: hidden;
+}
+
+.waiting,
+.waiting * {
+  animation-play-state: paused !important;
+}

@@ -34,20 +34,26 @@ export interface Stage {
   onLayout(fn: (layout: Layout) => void): void;
   onFrame(fn: (time: number, dt: number) => void): void;
   toWorld(clientX: number, clientY: number): { x: number; y: number };
-  start(): void;
+  /** Draws one frame while the canvas is still off the page, so what a first frame costs (shaders,
+   *  textures, the reflections) is paid before the sky is shown (ready.ts); then keeps a tiny buffer. */
+  warm(): void;
+  /** Puts the canvas in the box and draws from now on; stop() takes it out again. */
+  start(box: HTMLElement): void;
+  stop(): void;
   dispose(): void;
 }
 
 const FOV = 30;
 
-export function createStage(box: HTMLElement, still: boolean): Stage {
+export function createStage(still: boolean): Stage {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.localClippingEnabled = true;
   Object.assign(renderer.domElement.style, { display: "block", width: "100%", height: "100%" });
-  box.appendChild(renderer.domElement);
+  /* the box the canvas is in; until start() it is off the page and drawn at the window's size */
+  let box: HTMLElement | null = null;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -70,8 +76,8 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
   const draw = () => renderer.render(scene, camera);
 
   const size = () => {
-    const w = box.clientWidth || 1;
-    const h = box.clientHeight || 1;
+    const w = (box ? box.clientWidth : window.innerWidth) || 1;
+    const h = (box ? box.clientHeight : window.innerHeight) || 1;
     renderer.setSize(w, h, false);
     const aspect = w / h;
     const portrait = aspect < 0.95;
@@ -121,7 +127,14 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
     if (still) tick();
   };
   const sized = new ResizeObserver(resized);
-  const zoom = new AbortController();
+  let zoom = new AbortController();
+  const stop = () => {
+    gsap.ticker.remove(tick);
+    sized.disconnect();
+    zoom.abort();
+    renderer.domElement.remove();
+    box = null;
+  };
 
   return {
     scene,
@@ -137,23 +150,32 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
       frameFns.push(fn);
     },
     toWorld: (clientX, clientY) => {
-      const r = box.getBoundingClientRect();
+      const r = renderer.domElement.getBoundingClientRect();
       return {
         x: (((clientX - r.left) / r.width) * 2 - 1) * layout.halfW,
         y: -(((clientY - r.top) / r.height) * 2 - 1) * layout.halfH,
       };
     },
-    start: () => {
-      sized.observe(box);
+    warm: () => {
+      size();
+      draw();
+      // then hold a 1 by 1 drawing buffer until start(): a full-screen one with antialiasing is tens
+      // of megabytes on a phone, and the shaders and textures, the slow part, stay ready
+      renderer.setSize(1, 1, false);
+    },
+    start: (into) => {
+      box = into;
+      into.appendChild(renderer.domElement);
+      sized.observe(into);
+      zoom = new AbortController();
       onZoom(resized, zoom.signal);
       size();
       if (still) tick();
       else gsap.ticker.add(tick);
     },
+    stop,
     dispose: () => {
-      gsap.ticker.remove(tick);
-      sized.disconnect();
-      zoom.abort();
+      stop();
       pmrem.dispose();
       scene.traverse((o) => {
         const m = o as {
@@ -169,7 +191,6 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
       /* give the graphics memory back now: the canvas is never used again, and on a phone the browser
          may not collect the old context before the next screen makes its own */
       renderer.forceContextLoss();
-      renderer.domElement.remove();
     },
   };
 }
