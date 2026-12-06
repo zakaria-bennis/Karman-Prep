@@ -22,6 +22,45 @@ export interface GeneratedAdminView {
 
 const COUNTS_FRESH_MS = 5 * 60_000;
 let countsCache: { counts: OriginCounts; at: number } | null = null;
+/** When the view last failed to answer (the portal then skips it for COUNTS_FRESH_MS). */
+let viewFailedAt = 0;
+/** The view read in progress, shared by every caller that asks meanwhile. */
+let viewReading: Promise<OriginCounts | null> | null = null;
+
+const freshCounts = () =>
+  countsCache && Date.now() - countsCache.at < COUNTS_FRESH_MS ? countsCache.counts : null;
+
+/** The skill72_origin_counts view (migration 20261122060000), one read at a time; kept when it
+ *  answers, null when it does not (it can run into the database's statement timeout). */
+function readView(client: SupabaseClient): Promise<OriginCounts | null> {
+  viewReading ??= (async () => {
+    try {
+      const { data, error } = await client
+        .from("skill72_origin_counts")
+        .select("skill_id, origin, questions");
+      if (error || !data) {
+        viewFailedAt = Date.now();
+        return null;
+      }
+      const out: OriginCounts = {};
+      for (const row of data as { skill_id: string; origin: string; questions: number }[]) {
+        const name = skill72(row.skill_id)?.name;
+        if (!name) continue;
+        const entry = (out[name] ??= { original: 0, generated: 0 });
+        if (row.origin === "generated") entry.generated += row.questions;
+        else entry.original += row.questions;
+      }
+      countsCache = { counts: out, at: Date.now() };
+      return out;
+    } catch {
+      viewFailedAt = Date.now();
+      return null;
+    } finally {
+      viewReading = null;
+    }
+  })();
+  return viewReading;
+}
 
 /** One skill's live practice questions of one origin, counted directly (before the view exists). */
 async function countOne(client: SupabaseClient, skillId: string, origin: string): Promise<number> {
@@ -36,49 +75,46 @@ async function countOne(client: SupabaseClient, skillId: string, origin: string)
   return count ?? 0;
 }
 
-/** Live practice questions per skill, original and generated, by skill name. Read from the
- *  skill72_origin_counts view (migration 20261122060000); until that is applied, counted skill by
- *  skill. Kept for five minutes. Empty when unreadable. */
+/** Live practice questions per skill, original and generated, by skill name, for the admin's Bank
+ *  page. Read from the view; when it fails, counted skill by skill. Kept for five minutes. Empty
+ *  when unreadable. */
 export async function loadOriginCounts(client: SupabaseClient = db()): Promise<OriginCounts> {
-  if (countsCache && Date.now() - countsCache.at < COUNTS_FRESH_MS) return countsCache.counts;
+  const kept = freshCounts();
+  if (kept) return kept;
+  const viewed = await readView(client);
+  if (viewed) return viewed;
   const out: OriginCounts = {};
   try {
-    const { data, error } = await client
-      .from("skill72_origin_counts")
-      .select("skill_id, origin, questions");
-    if (!error && data) {
-      for (const row of data as { skill_id: string; origin: string; questions: number }[]) {
-        const name = skill72(row.skill_id)?.name;
-        if (!name) continue;
-        const entry = (out[name] ??= { original: 0, generated: 0 });
-        if (row.origin === "generated") entry.generated += row.questions;
-        else entry.original += row.questions;
-      }
-    } else {
-      for (let i = 0; i < SKILLS72.length; i += 12) {
-        await Promise.all(
-          SKILLS72.slice(i, i + 12).map(async (skill) => {
-            const [original, generated] = await Promise.all([
-              countOne(client, skill.id, "original"),
-              countOne(client, skill.id, "generated"),
-            ]);
-            out[skill.name] = { original, generated };
-          })
-        );
-      }
+    for (let i = 0; i < SKILLS72.length; i += 12) {
+      await Promise.all(
+        SKILLS72.slice(i, i + 12).map(async (skill) => {
+          const [original, generated] = await Promise.all([
+            countOne(client, skill.id, "original"),
+            countOne(client, skill.id, "generated"),
+          ]);
+          out[skill.name] = { original, generated };
+        })
+      );
     }
   } catch {
-    // an empty map: the Library shows its usual counts
+    // an empty map: the page shows its usual counts
     return out;
   }
   countsCache = { counts: out, at: Date.now() };
   return out;
 }
 
-/** The admin's view for the portal, or null when the viewer is not an admin. */
+/** The admin's view for the portal, or null when the viewer is not an admin. The counts come from
+ *  the view alone, never skill by skill, and the view is not asked again for five minutes after it
+ *  failed: empty counts then, and the Library shows its usual ones. (Portal load, 2026-12-05: the
+ *  skill-by-skill count, 144 queries, ran on every admin portal load while the view timed out, held
+ *  the founder's portal for over 40 seconds and slowed every other read.) */
 export async function generatedAdminView(): Promise<GeneratedAdminView | null> {
   if (!(await adminOrNull())) return null;
-  return { counts: await loadOriginCounts() };
+  const kept = freshCounts();
+  if (kept) return { counts: kept };
+  if (Date.now() - viewFailedAt < COUNTS_FRESH_MS) return { counts: {} };
+  return { counts: (await readView(db())) ?? {} };
 }
 
 /** Which of these questions are generated: for the admin's "Generated" mark. Empty for non-admins. */

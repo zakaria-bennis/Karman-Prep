@@ -3,6 +3,7 @@
  * The sources are the ones the old portal read (src/lib/student/), so nothing new is stored.
  */
 import "server-only";
+import { after } from "next/server";
 import { placementPending } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
@@ -107,6 +108,29 @@ function orNone<T>(read: Promise<T>, none: T, what: string): Promise<T> {
 function quiet<T>(read: Promise<T>): Promise<T> {
   read.catch(() => undefined);
   return read;
+}
+
+/** How long the page waits for a run's unpaid coins to be banked before it reads the balance. */
+export const PAY_WAIT_MS = 1500;
+/** How long the page waits for an admin's question counts (the Library's admin view). */
+export const ADMIN_COUNTS_WAIT_MS = 2500;
+
+/** A step the page waits on for at most `ms`, then goes on with `late`. The step itself runs on behind
+ *  the page and is never cut short (after(): the Worker keeps the request open until it ends).
+ *  Never throws for the step: a failure counts as `late`. (Portal load, 2026-12-05: an admin's
+ *  question counts, timing out in the database, held the founder's portal for over 40 seconds.) */
+export function within<T>(step: Promise<T>, ms: number, late: T): Promise<T> {
+  const settled = step.catch(() => late);
+  try {
+    after(() => settled.then(() => undefined));
+  } catch {
+    // not inside a request (a script or a test): the step simply runs on
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<T>((done) => {
+    timer = setTimeout(() => done(late), ms);
+  });
+  return Promise.race([settled, timeUp]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -260,14 +284,16 @@ export function startPortalReads(
     ),
     sittings: quiet(readSittings(db, clerkId)),
     // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished)
-    // are banked first, so the balance read after holds them (play/server/unpaid-coins.ts)
+    // are banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never
+    // waited on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
     rewards: quiet(
-      (own ? payUnpaidRunCoins(clerkId) : Promise.resolve(0)).then(() =>
+      (own ? within(payUnpaidRunCoins(clerkId), PAY_WAIT_MS, 0) : Promise.resolve(0)).then(() =>
         loadRewards(db, clerkId, nowMs)
       )
     ),
-    // admins only (users.role): original and generated counts per skill for the Library
-    generatedAdmin: quiet(generatedAdminView()),
+    // admins only (users.role): original and generated counts per skill for the Library; slower
+    // than ADMIN_COUNTS_WAIT_MS, the Library shows its usual counts and the read fills the cache
+    generatedAdmin: within(generatedAdminView(), ADMIN_COUNTS_WAIT_MS, null),
   };
 }
 

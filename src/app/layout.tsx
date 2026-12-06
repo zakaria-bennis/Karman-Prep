@@ -16,6 +16,7 @@ import { deviceThemeBootstrapScript } from "@/lib/themes/device-mode";
 import { portalModeBootScript } from "@/lib/themes/portal-mode";
 import { quizRoleStyleSheet } from "@/lib/themes/quiz-roles";
 import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
+import { DeploySafety } from "@/components/shared/DeploySafety";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import ReplayConsentBanner from "@/components/consent/ReplayConsentBanner";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
@@ -222,6 +223,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <body
           className={`${geistSans.variable} ${geistMono.variable} ${plexSerif.variable} ${plexSans.variable} ${plexMono.variable} ${atkinson.variable} ${figureSerif.variable} antialiased`}
         >
+          {/* a page left open across a deploy reloads once instead of breaking (lib/deploy/skew.ts) */}
+          <DeploySafety />
           <ThemeProvider>
             <ConfirmProvider>
               {impersonatedRole && (
