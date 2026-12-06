@@ -70,7 +70,7 @@ export async function loadLevels72(
 }
 
 /** Saves levels (and, for a finished skill set, one more set) for some 72-skills. Throws when the
- *  write fails, so a run's finish is applied again later (run-finish.ts) and a Second chance is
+ *  write fails, so a run's finish is applied again later (finish-run.ts) and a Second chance is
  *  finished later (second-chance.ts), never half saved without a trace. */
 export async function saveLevels72(
   clerkId: string,

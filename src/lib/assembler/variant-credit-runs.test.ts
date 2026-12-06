@@ -60,7 +60,10 @@ vi.mock("./finish-claim", async (actual) => ({
   completeFinish: async () => true,
 }));
 vi.mock("@/lib/play/server/generated", () => ({ topUpEndless: async (r: unknown) => r }));
-vi.mock("@/lib/play/server/reviews", () => ({ pickReviews: async () => [] }));
+vi.mock("@/lib/play/server/reviews", () => ({
+  pickReviews: async () => [],
+  saveReviewRows: async () => undefined,
+}));
 vi.mock("./time-trial-run", () => ({ finishTimeTrial: async (r: unknown) => r }));
 vi.mock("./diagnostic-record", () => ({
   nextDiagnosticRun: async () => null,

@@ -2,7 +2,7 @@
  * Server only. What a portal run (or a Daily 10) does when it finishes: moves the 72 skills' levels
  * by the founder's rules, works out the coins, and says what happened for the ending. It writes
  * nothing about this run: it returns the writes, as absolute values beside the values they were
- * worked out from, and the request that claims the run applies them once (run-finish.ts, note d,
+ * worked out from, and the request that claims the run applies them once (finish-run.ts, note d,
  * 2026-12-05). Earlier runs' unpaid coins and paid Second chances are settled first, so the levels
  * and the wallet are read as they truly stand.
  */

@@ -202,7 +202,7 @@ export async function runMultiplier(clerkId: string, coins: PlayCoins): Promise<
 export type RunBank = { key: string; source: CoinActivity; earned: Earned };
 
 /** A finished run's coins as the ending shows them, and what to bank. Writes nothing: the request
- *  that claims the run banks them (run-finish.ts), once under its key. With the multiplier unread
+ *  that claims the run banks them (finish-run.ts), once under its key. With the multiplier unread
  *  nothing is banked or shown, and the lines (at x1) are kept as unpaid, banked later at `day`'s
  *  multiplier (unpaid-coins.ts). */
 export function runCoinsOf(

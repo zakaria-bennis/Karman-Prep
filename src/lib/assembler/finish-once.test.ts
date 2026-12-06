@@ -58,11 +58,10 @@ function hooked(): unknown {
 }
 const writes = (table: string, key: string) => (t: string, calls: Call[]) =>
   t === table &&
-  calls.some(
-    ([m, a]) =>
-      (m === "update" || m === "upsert" || m === "insert") &&
-      !!(a[0] as Record<string, unknown> | undefined)?.[key]
-  );
+  calls.some(([m, a]) => {
+    const row = (Array.isArray(a[0]) ? a[0][0] : a[0]) as Record<string, unknown> | undefined;
+    return (m === "update" || m === "upsert" || m === "insert") && !!row && key in row;
+  });
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hooked() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: STUDENT }) }));
 vi.mock("react", async (real) => ({
@@ -332,19 +331,38 @@ const finish = (k: Kind, view: RunView) =>
 const resume = async (runId: string) =>
   ok<RunView>(await (await import("@/app/learn/quiz-run-actions")).actionResumeRun({ runId }));
 
-/** The finish as one request writes it, for comparing. The time trial's round is left out: a run
- *  finished on reopening takes its time from the answers, not the device's count. */
+/** What a finish counted, in a form that does not depend on which questions were served (some
+ *  kinds pick them at random, so a second run of the same kind gets others): every row count, each
+ *  coin award by key, each 72-skill's level and sets. The coins awarded must equal the run's own
+ *  coin total. */
+function counted(view: RunView) {
+  expect(view.completedAt).toBeTruthy();
+  const rows = (n: string) => (db.tables[n] ?? []) as Record<string, unknown>[];
+  const awards = rows("student_coin_awards");
+  const total = (view.result as { play?: { coins?: { total: number } } } | null)?.play?.coins
+    ?.total;
+  if (total !== undefined) expect(awards.reduce((sum, r) => sum + Number(r.coins), 0)).toBe(total);
+  return {
+    rows: Object.fromEntries(
+      Object.keys(db.tables)
+        .filter((name) => !KEEP.has(name) && rows(name).length)
+        .sort()
+        .map((name) => [name, rows(name).length])
+    ),
+    awards: awards.map((r) => (r.award_key === `run:${view.id}` ? "run" : r.award_key)).sort(),
+    levels72: rows("student_skill72_levels")
+      .map((r) => `${r.skill_id} ${r.level} ${r.sets}`)
+      .sort(),
+  };
+}
+
+/** One request's finish of a fresh run of this kind, counted. */
 async function single(k: Kind) {
   reset();
-  const out = written(await finish(k, await k.open()));
+  const out = counted(await finish(k, await k.open()));
   reset();
   return out;
 }
-const noTrial = (w: ReturnType<typeof written>) => {
-  const { time_trial_runs: _rounds, ...tables } = w.tables;
-  const { trial: _trial, ...result } = (w.result ?? {}) as Record<string, unknown>;
-  return { ...w, result, tables };
-};
 
 describe("two requests finishing the same run", { timeout: 60_000 }, () => {
   for (const k of KINDS)
@@ -363,11 +381,7 @@ describe("two requests finishing the same run", { timeout: 60_000 }, () => {
       // this request lost the claim: it returns the run as the other one saved it
       expect(mine.completedAt).toBe(other!.completedAt);
       expect(mine.result).toEqual(other!.result);
-      expect(noTrial(written(mine))).toEqual(noTrial(once));
-      expect(db.tables.time_trial_runs?.length ?? 0).toBe(k.name === "a time trial" ? 1 : 0);
-      expect(db.tables.diagnostic_results?.length ?? 0).toBe(
-        once.tables.diagnostic_results?.length ?? 0
-      );
+      expect(counted(mine)).toEqual(once);
     });
 });
 
@@ -394,7 +408,7 @@ describe("a request that stops after claiming the run", { timeout: 60_000 }, () 
     later(61_000);
     const view = await resume(runId);
     expect(view.completedAt).toBeTruthy();
-    expect(written(view)).toEqual(once);
+    expect(counted(view)).toEqual(once);
   });
 
   it("after its writes, before the result: taken over, nothing is counted twice", async () => {
@@ -412,7 +426,7 @@ describe("a request that stops after claiming the run", { timeout: 60_000 }, () 
     const view = await resume(opened.id);
     expect(view.completedAt).toBeTruthy();
     expect(sets()).toBe(1);
-    expect(written(view)).toEqual(once);
+    expect(counted(view)).toEqual(once);
   });
 
   it("taken over while a newer finish moved the skill on: the newer level stands", async () => {

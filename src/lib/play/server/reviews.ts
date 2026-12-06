@@ -32,7 +32,7 @@ export async function loadReviews(clerkId: string): Promise<ReviewState[]> {
 
 /** A skill's place on its review schedule after an activity, as an absolute row, and the place it
  *  was read at (null: none), so a run's finish applied again later writes only rows still as they
- *  were read (run-finish.ts). */
+ *  were read (finish-run.ts). */
 export type ReviewRow = {
   skillId: string;
   step: number;
