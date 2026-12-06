@@ -65,3 +65,26 @@ export function useEscapeStat(inStat: boolean, dir: { current: number }, close: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inStat]);
 }
+
+/** The desktop account menu closes on Escape or a press outside it. Escape closes only the menu: it is
+ *  heard first (on the way down) and goes no further, so the rail and a number's page stay open. */
+export function useAccountMenu(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      close();
+    };
+    const away = (e: PointerEvent) => {
+      if (!(e.target as Element).closest("[data-account]")) close();
+    };
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", away);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", away);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+}

@@ -24,20 +24,13 @@
 }
 
 @media (hover: hover) {
-  .go:hover:not(:disabled, [aria-disabled="true"]) {
+  .go:hover {
     filter: brightness(1.08);
   }
 }
 
-.go:active:not(:disabled, [aria-disabled="true"]) {
+.go:active {
   transform: scale(0.97);
-}
-
-/* a button that cannot be pressed yet shows it, and answers neither hover nor press (as kit.go) */
-.go:disabled,
-.go[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {
