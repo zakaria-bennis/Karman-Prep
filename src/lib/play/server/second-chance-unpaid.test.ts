@@ -17,6 +17,11 @@ const t = vi.hoisted(() => ({
   // Second chance passes held, and how many were spent
   passes: 1,
   spent: 0,
+  // the skill's level saved now, whether the level read works, and the level rows saved
+  level: 1,
+  levelsOk: true,
+  saved72: [] as unknown[],
+  owned: 0,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
@@ -98,6 +103,7 @@ vi.mock("@/lib/assembler/run-store", async (actual) => ({
   ...(await actual<typeof import("@/lib/assembler/run-store")>()),
   // the run as the database holds it now (its form and result), so a retry reads what was saved
   getOwnedRun: async (id: string) => {
+    t.owned++;
     const row = t.tables.quiz_runs.find((r) => r.id === id);
     if (!row) return null;
     return {
@@ -115,8 +121,12 @@ vi.mock("@/lib/assembler/run-view", async (actual) => ({
   buildView: () => ({}),
 }));
 vi.mock("./levels72", () => ({
-  loadLevels72: async () => ({ levels: new Map(), stored: new Map() }),
-  saveLevels72: async () => undefined,
+  loadLevels72: async () => ({
+    levels: new Map([["m-circles", t.levelsOk ? t.level : 0]]),
+    stored: t.levelsOk ? new Map([["m-circles", { level: t.level, sets: 4 }]]) : new Map(),
+    ok: t.levelsOk,
+  }),
+  saveLevels72: async (_c: string, rows: unknown[]) => void t.saved72.push(...rows),
 }));
 
 import { spendSecondChance } from "./second-chance";
@@ -212,6 +222,10 @@ beforeEach(() => {
   t.hook = null;
   t.passes = 1;
   t.spent = 0;
+  t.level = 1;
+  t.levelsOk = true;
+  t.saved72 = [];
+  t.owned = 0;
 });
 
 const awards = () => (t.tables.student_coin_awards ?? []) as { award_key: string; coins: number }[];
@@ -523,5 +537,56 @@ describe("paying for a Second chance", () => {
     expect(saved().play.level.to).toBe(2);
     expect(awards().map((a) => a.award_key)).toEqual([`run:${RUN}`]);
     expect(labels()).not.toContain("Second chance level up");
+  });
+});
+
+describe("a Second chance and the skill's level now (finish once, 2026-12-05)", () => {
+  const tap = () => spendSecondChance(ME, RUN, "invented-q3");
+
+  it("puts the level up from the level saved now, keeping the set count", async () => {
+    await tap();
+    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4 }]);
+    expect(saved().play.level.to).toBe(2);
+  });
+
+  it("never lowers it: later sets took the skill to 3, so nothing is saved and no level-up is paid", async () => {
+    // run A went 1 to 1; a Second chance on it now would make it 2, but the skill is at 3 already
+    t.level = 3;
+    await tap();
+    expect(t.saved72).toEqual([]);
+    expect(awards()).toEqual([]);
+    expect(labels()).not.toContain("Second chance level up");
+    expect((coins().unpaid as { secondChance?: unknown }).secondChance).toBeUndefined();
+    // the run's own record still shows the answer put right and where the run would have gone
+    expect(rescued()).toBe(true);
+    expect(saved().play.level.to).toBe(2);
+    expect(saved().play.rescued).toBe("invented-q3");
+    expect(t.spent).toBe(1);
+  });
+
+  it("the levels cannot be read: nothing is saved, and a retry finishes it at no cost", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.levelsOk = false;
+    await expect(tap()).rejects.toThrow("Skill levels could not be loaded");
+    // paid and marked; no level, no set count reset to 1, no coins, the result untouched
+    expect(formRescued()).toBe("invented-q3");
+    expect(t.saved72).toEqual([]);
+    expect(awards()).toEqual([]);
+    expect(rescued()).toBeUndefined();
+    t.levelsOk = true;
+    await tap();
+    quiet.mockRestore();
+    expect(t.spent).toBe(1);
+    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4 }]);
+    expect(rescued()).toBe(true);
+  });
+
+  it("a load does not read again a paid rescue it can never finish (a run with no skill)", async () => {
+    const form = row().form as { play: Record<string, unknown> };
+    const { skillId: _gone, ...play } = form.play;
+    row().form = { ...form, play: { ...play, rescued: "invented-q3" } };
+    await payUnpaidRunCoins(ME);
+    expect(t.owned).toBe(0);
+    expect(saved().play.rescued).toBeUndefined();
   });
 });

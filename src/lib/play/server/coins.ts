@@ -198,21 +198,26 @@ export async function runMultiplier(clerkId: string, coins: PlayCoins): Promise<
   return facts && multiplierOn(facts.days, coins.unpaid.day, facts.saved);
 }
 
-/** A finished run's coins, banked once under its key when its multiplier was read. With it unread
+/** Coins to bank once under a key (a finished run's, applied by the request that claimed it). */
+export type RunBank = { key: string; source: CoinActivity; earned: Earned };
+
+/** A finished run's coins as the ending shows them, and what to bank. Writes nothing: the request
+ *  that claims the run banks them (run-finish.ts), once under its key. With the multiplier unread
  *  nothing is banked or shown, and the lines (at x1) are kept as unpaid, banked later at `day`'s
- *  multiplier (unpaid-coins.ts). The coins as the ending shows them. */
-export async function bankRunCoins(
-  clerkId: string,
+ *  multiplier (unpaid-coins.ts). */
+export function runCoinsOf(
   key: string,
   source: CoinActivity,
   earned: Earned,
   multiplier: number | null,
   day: string
-): Promise<Pick<PlayCoins, "total" | "lines" | "unpaid">> {
+): { shown: Pick<PlayCoins, "total" | "lines" | "unpaid">; bank: RunBank | null } {
   if (multiplier === null) {
     console.error("[play] coins kept unpaid: the multiplier or the streak could not be read");
-    return { total: 0, lines: [], unpaid: { day, source, lines: earned.lines } };
+    return {
+      shown: { total: 0, lines: [], unpaid: { day, source, lines: earned.lines } },
+      bank: null,
+    };
   }
-  await bankCoins(clerkId, key, source, earned);
-  return { total: earned.total, lines: earned.lines };
+  return { shown: { total: earned.total, lines: earned.lines }, bank: { key, source, earned } };
 }

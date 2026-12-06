@@ -30,33 +30,50 @@ export async function loadReviews(clerkId: string): Promise<ReviewState[]> {
   return (data as Row[]).map(stateOf);
 }
 
-/** Moves each skill an activity touched along its schedule. Never breaks the activity's ending. */
-export async function saveReviewOutcomes(
+/** A skill's place on its review schedule after an activity, as an absolute row, and the place it
+ *  was read at (null: none), so a run's finish applied again later writes only rows still as they
+ *  were read (run-finish.ts). */
+export type ReviewRow = {
+  skillId: string;
+  step: number;
+  dueOn: string;
+  before: { step: number; dueOn: string } | null;
+};
+
+/** Where each skill an activity touched moves along its schedule (a miss: back tomorrow). Reads
+ *  only; empty when the schedule cannot be read. */
+export async function reviewRowsFor(
   clerkId: string,
   answers: readonly { skillId: string; ok: boolean }[],
   today: string
-): Promise<void> {
+): Promise<ReviewRow[]> {
   const outcomes = outcomesOf(answers);
-  if (!outcomes.size) return;
+  if (!outcomes.size) return [];
   const before = new Map((await loadReviews(clerkId)).map((s) => [s.skillId, s]));
-  const rows = [...outcomes].flatMap(([skillId, ok]) => {
+  return [...outcomes].flatMap(([skillId, ok]) => {
     const prev = before.get(skillId);
     const next = nextReview(prev, skillId, ok, today);
     if (prev && next.step === prev.step && next.dueOn === prev.dueOn) return [];
-    return [
-      {
-        student_id: clerkId,
-        skill_id: skillId,
-        step: next.step,
-        due_on: next.dueOn,
-        updated_at: new Date().toISOString(),
-      },
-    ];
+    const was = prev ? { step: prev.step, dueOn: prev.dueOn } : null;
+    return [{ skillId, step: next.step, dueOn: next.dueOn, before: was }];
   });
+}
+
+/** Saves review rows. Never breaks the activity's ending. */
+export async function saveReviewRows(clerkId: string, rows: readonly ReviewRow[]): Promise<void> {
   if (!rows.length) return;
+  const now = new Date().toISOString();
   await db()
     .from("student_skill72_reviews")
-    .upsert(rows)
+    .upsert(
+      rows.map((r) => ({
+        student_id: clerkId,
+        skill_id: r.skillId,
+        step: r.step,
+        due_on: r.dueOn,
+        updated_at: now,
+      }))
+    )
     .then(
       () => undefined,
       () => undefined
