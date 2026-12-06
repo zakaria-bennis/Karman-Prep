@@ -36,7 +36,7 @@ import Homework from "./Homework";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
-import { keepSky, whenReady } from "./heroes/ready";
+import { useKeepSky, whenReady } from "./heroes/ready";
 import { EndlessStart, useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
 import { Where } from "./Where";
@@ -277,7 +277,7 @@ function Shell() {
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
-  useEffect(() => keepSky(skills.Math, still), [skills.Math, still]);
+  useKeepSky(skills.Math, still, !welcome && !entering);
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
     else speedCancel("tab_switch"); // back to the tab shown before the other arrived

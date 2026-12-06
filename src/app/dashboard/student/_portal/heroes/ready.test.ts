@@ -43,8 +43,14 @@ const loadSky = vi.fn(() => code);
 vi.mock("./load", () => ({ loadSky: () => loadSky() }));
 vi.mock("../Library", () => ({ tally: () => [1, 1, 1, 1] }));
 
+let fail: "" | "stage" | "scene" = "";
 const fakeModules = () => [
-  { createStage: () => fakeStage() },
+  {
+    createStage: () => {
+      if (fail === "stage") throw new Error("no WebGL");
+      return fakeStage();
+    },
+  },
   {
     gsap: {
       core: { Animation },
@@ -55,26 +61,47 @@ const fakeModules = () => [
       },
     },
   },
-  { build: () => ({ hover() {}, choose() {} }) },
+  {
+    build: () => {
+      if (fail === "scene") throw new Error("a broken scene");
+      return { hover() {}, choose() {} };
+    },
+  },
 ];
 
 type Ready = typeof import("./ready");
 let ready: Ready;
 let hold: typeof import("@/lib/flight/hold");
+let switches: typeof import("./skyAhead");
+/* the screen matches the phone's media query */
+let phone = true;
 const math = [{ name: "Algebra", skills: [] }] as never;
+/* every keepSky is stopped after its test: its listeners are on the one document all tests share */
+const stops: (() => void)[] = [];
+const keep = (still: boolean, wanted: boolean) => {
+  const stop = ready.keepSky(math, still, wanted);
+  stops.push(stop);
+  return stop;
+};
 
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("requestAnimationFrame", (fn: () => void) => setTimeout(fn, 16));
   vi.resetModules();
+  vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: phone }));
   stages.length = 0;
+  fail = "";
+  phone = true;
   code = Promise.resolve(fakeModules());
   ready = await import("./ready");
   hold = await import("@/lib/flight/hold");
+  switches = await import("./skyAhead");
   document.body.innerHTML =
     '<nav data-bar><button id="bar">Mistakes</button></nav><main><button id="skill">Words in context</button><p id="text">A line</p></main>';
 });
 afterEach(() => {
+  stops.splice(0).forEach((stop) => stop());
+  history.replaceState(null, "", "/");
   vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -168,9 +195,12 @@ describe("a press on the Library", () => {
 
 describe("the sky built ahead", () => {
   const settle = () => vi.advanceTimersByTimeAsync(1500 + 1000 + 200);
+  beforeEach(() => {
+    switches.SKY_AHEAD.on = true;
+  });
 
   it("is built after the first screen, kept, and shown at once on a press", async () => {
-    const stop = ready.keepSky(math, false);
+    const stop = keep(false, true);
     expect(stages).toHaveLength(0);
     await settle();
     expect(stages).toHaveLength(1);
@@ -185,13 +215,13 @@ describe("the sky built ahead", () => {
   });
 
   it("is never built under reduced motion", async () => {
-    ready.keepSky(math, true);
+    keep(true, true);
     await settle();
     expect(stages).toHaveLength(0);
   });
 
   it("is given back when a quiz's world comes up, and built again when it goes", async () => {
-    ready.keepSky(math, false);
+    keep(false, true);
     await settle();
     const gone = hold.show({}, "front");
     expect(stages[0].dispose).toHaveBeenCalledTimes(1);
@@ -203,7 +233,7 @@ describe("the sky built ahead", () => {
   });
 
   it("is given back when the tab is hidden", async () => {
-    ready.keepSky(math, false);
+    keep(false, true);
     await settle();
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     document.dispatchEvent(new Event("visibilitychange"));
@@ -211,7 +241,7 @@ describe("the sky built ahead", () => {
   });
 
   it("stops being built when the browser takes a context back", async () => {
-    ready.keepSky(math, false);
+    keep(false, true);
     await settle();
     stages[0].renderer.domElement.dispatchEvent(new Event("webglcontextlost"));
     expect(stages[0].dispose).toHaveBeenCalledTimes(1);
@@ -221,7 +251,7 @@ describe("the sky built ahead", () => {
   });
 
   it("builds one sky at most, and the next only once the shown one has gone", async () => {
-    ready.keepSky(math, false);
+    keep(false, true);
     await settle();
     ready.whenReady({ math, still: false }, () => {});
     await built();
@@ -236,10 +266,137 @@ describe("the sky built ahead", () => {
   });
 
   it("is let go when the portal closes", async () => {
-    const stop = ready.keepSky(math, false);
+    const stop = keep(false, true);
     await settle();
     stop();
     await vi.advanceTimersByTimeAsync(0);
     expect(stages[0].dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("is never built on a desktop or a tablet, nor while the welcome is up", async () => {
+    phone = false;
+    keep(false, true);
+    await settle();
+    phone = true;
+    keep(false, false);
+    await settle();
+    expect(stages).toHaveLength(0);
+  });
+
+  it("is never built under Save-Data", async () => {
+    Object.defineProperty(navigator, "connection", {
+      value: { saveData: true },
+      configurable: true,
+    });
+    try {
+      keep(false, true);
+      await settle();
+      expect(stages).toHaveLength(0);
+    } finally {
+      delete (navigator as { connection?: unknown }).connection;
+    }
+  });
+
+  it("is given back while the page is pinched bigger, and built again when it is not", async () => {
+    const view = Object.assign(new EventTarget(), { width: 400 });
+    vi.stubGlobal("visualViewport", view);
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(400);
+    keep(false, true);
+    await settle();
+    expect(stages).toHaveLength(1);
+    view.width = 200;
+    view.dispatchEvent(new Event("resize"));
+    expect(stages[0].dispose).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(stages).toHaveLength(1);
+    view.width = 400;
+    view.dispatchEvent(new Event("resize"));
+    await settle();
+    expect(stages).toHaveLength(2);
+    expect(stages[1].dispose).not.toHaveBeenCalled();
+  });
+
+  it("is built again when the tab is visible again, and not kept if it was done while hidden", async () => {
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    keep(false, true);
+    await settle();
+    hidden.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(stages[0].dispose).toHaveBeenCalledTimes(1);
+    hidden.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(1000); // its build has begun
+    hidden.mockReturnValue("hidden"); // and the tab goes away before it ends
+    await built();
+    expect(stages).toHaveLength(2);
+    expect(stages[1].dispose).toHaveBeenCalledTimes(1); // let go at once, not after a while
+    hidden.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    expect(stages).toHaveLength(3);
+    expect(stages[2].dispose).not.toHaveBeenCalled();
+  });
+
+  it("keeps a sky a press made while the tab was hidden, once it is visible again", async () => {
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    keep(false, true);
+    ready.whenReady({ math, still: false }, () => {});
+    await built();
+    expect(stages).toHaveLength(1);
+    hidden.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(stages[0].dispose).not.toHaveBeenCalled();
+    expect(stages).toHaveLength(1);
+  });
+
+  it("lets go of a stage whose scene failed, and builds no more ahead", async () => {
+    fail = "scene";
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    keep(false, true);
+    await settle();
+    expect(stages).toHaveLength(1);
+    expect(stages[0].dispose).toHaveBeenCalledTimes(1);
+    fail = "";
+    await settle();
+    await settle();
+    expect(stages).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("builds no more ahead on a browser that cannot draw WebGL", async () => {
+    fail = "stage";
+    keep(false, true);
+    await settle();
+    fail = "";
+    await settle();
+    await settle();
+    expect(stages).toHaveLength(0);
+  });
+});
+
+describe("the switch", () => {
+  const settle = () => vi.advanceTimersByTimeAsync(1500 + 1000 + 200);
+
+  it("is off: nothing is built ahead, and a press builds and enters as before", async () => {
+    expect(switches.SKY_AHEAD.on).toBe(false);
+    keep(false, true);
+    await settle();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(stages).toHaveLength(0);
+    const show = vi.fn();
+    ready.whenReady({ math, still: false }, show);
+    await built();
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(ready.hasSky(false)).toBe(false); // LibraryHero then fades the canvas in, as on main
+    expect(ready.takeSky(false)?.ahead).toBe(false);
+  });
+
+  it("is turned on for one visit with ?sky=ahead in the address", async () => {
+    history.replaceState(null, "", "/dashboard/student?sky=ahead");
+    keep(false, true);
+    await settle();
+    expect(stages).toHaveLength(1);
+    expect(ready.hasSky(false)).toBe(true);
   });
 });

@@ -33,21 +33,27 @@ export default function LibraryHero({
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
   const [ready, setReady] = useState(false);
-  /* a sky already drawn (heroes/ready.ts) is shown without the canvas's fade over the bare landscape */
+  /* a sky built ahead of the press (heroes/ready.ts) is shown without the canvas's fade */
   const [drawn] = useState(() => hasSky(still));
   const [leavingNow, setLeavingNow] = useState(false);
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
 
-  // before the page paints, so a sky already drawn is on screen in the same frame as the page
+  // before the page paints, so a sky built ahead is on screen in the same frame as the page; any other
+  // sky enters as it always has, once the page has painted, the canvas fading in
   useLayoutEffect(() => {
     const box = host.current;
     if (!box) return;
     let gone = false;
     let undo = () => {};
     leaving.current = false;
+    const early = hasSky(still);
     (async () => {
-      // built and drawn ahead or when the Library was pressed (heroes/ready.ts), or here when it
+      if (!early) {
+        await new Promise((go) => requestAnimationFrame(() => setTimeout(go, 0)));
+        if (gone) return;
+      }
+      // built when the Library was pressed (heroes/ready.ts), or ahead of the press, or here when it
       // opened another way
       let sky = takeSky(still);
       if (!sky) {
@@ -63,12 +69,14 @@ export default function LibraryHero({
       stage.start(box);
       live.current = { hero, stage, run: (fn) => ctx.add(fn) };
       uncover.current = cover();
-      // the entrance starts on the first frame painted, so none of it plays unseen while the page is
-      // still being put together
-      const first = requestAnimationFrame(() => {
+      const begin = () => {
         shown.play();
         setReady(true);
-      });
+      };
+      // a sky built ahead starts its entrance on the first frame painted, so none of it plays unseen
+      // while the page is still being put together
+      const first = early ? requestAnimationFrame(begin) : 0;
+      if (!early) begin();
       undo = () => {
         cancelAnimationFrame(first);
         uncover.current();
