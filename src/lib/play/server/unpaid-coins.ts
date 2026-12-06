@@ -1,6 +1,6 @@
 /*
  * Server only. A run whose challenge multiplier (or Daily 10 streak) could not be read when it
- * finished keeps its coins as unpaid in its result (coins.ts, bankRunCoins). The student's next own
+ * finished keeps its coins as unpaid in its result (coins.ts, runCoinsOf). The student's next own
  * portal load, or their next finished run, banks them once under the run's own key at the
  * multiplier of the day it finished, then clears them (data audit review, 2026-12-05). The same
  * load finishes any paid Second chance whose result was never written (second-chance.ts). Never

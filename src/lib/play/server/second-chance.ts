@@ -76,6 +76,8 @@ export async function finishPaidRescues(clerkId: string, since: string): Promise
       .eq("student_id", clerkId)
       .gte("completed_at", since)
       .not("form->play->>rescued", "is", null)
+      // a run with no skill (not a 72-skill set) can never be finished: not read again each load
+      .not("form->play->>skillId", "is", null)
       .is("result->play->>rescued", null)
       .not("result->play->level", "is", null)
       .limit(20);
@@ -109,8 +111,11 @@ function finishedSet(run: RunRecord): run is RunRecord & { result: RunResult } {
 
 /** Puts a paid Second chance into a finished set's result: its level again with the miss put right,
  *  the level-up coins (held now, or kept to be paid later), the answer, and the mark. Safe to run
- *  twice: the coins' key is one-time and withSecondChance adds nothing twice. The result written,
- *  or null when nothing was. */
+ *  twice: the coins' key is one-time and withSecondChance adds nothing twice. It never lowers the
+ *  skill's level: when the level saved now is already as high (later sets moved it on), nothing is
+ *  saved and no level-up coins are paid, since those sets paid for that level already. A failed
+ *  read of the saved levels throws before anything is written. The result written, or null when
+ *  nothing was. */
 async function applyRescue(
   run: RunRecord & { result: RunResult },
   responses: readonly RunResponse[],
@@ -123,7 +128,10 @@ async function applyRescue(
   const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
   const move = setMove(level.from, setAnswersOf(rows, questionId), true);
   let coins: ChanceCoins = null;
-  if (move.to > level.to) {
+  // the skill's level now, read before any write (a failed read writes nothing)
+  const now = move.to > level.to ? await loadLevels72(clerkId) : null;
+  if (now && !now.ok) throw new Error("Skill levels could not be loaded");
+  if (now && (now.levels.get(skillId) ?? 0) < move.to) {
     // the run's multiplier (its day's when its coins are still unpaid; null: unread)
     const multiplier = await runMultiplier(clerkId, runCoins);
     const base = coinsFor({
@@ -144,9 +152,8 @@ async function applyRescue(
           kept: base.lines,
           day: runCoins.unpaid?.day ?? utcDayKey(new Date(run.completedAt!)),
         };
-    const { stored } = await loadLevels72(clerkId);
     await saveLevels72(clerkId, [
-      { skillId, level: move.to as Level72, sets: stored.get(skillId)?.sets ?? 1 },
+      { skillId, level: move.to as Level72, sets: now.stored.get(skillId)?.sets ?? 1 },
     ]);
   }
   return changeRunResult(run.id, clerkId, (r) =>

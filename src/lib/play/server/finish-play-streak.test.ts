@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 vi.mock("./levels72", () => ({
-  loadLevels72: async () => ({ levels: new Map(), stored: new Map() }),
+  loadLevels72: async () => ({ levels: new Map(), stored: new Map(), ok: true }),
   saveLevels72: async () => undefined,
 }));
 vi.mock("./pool72", () => ({ pool72: vi.fn(), skills72Of: vi.fn(async () => new Map()) }));
@@ -43,7 +43,7 @@ vi.mock("./coins", async (actual) => ({
 }));
 
 import { dailyTenDaysRead } from "@/lib/assembler/run-store";
-import { finishPlay } from "./play-runs";
+import { planPlay } from "./plan-play";
 
 const ME = "synthetic_streak_a";
 const DAY = "2026-12-05";
@@ -91,19 +91,24 @@ describe("the Daily 10 streak on a finish", () => {
 
   it("unread when it finished: no streak shown, nothing banked, the coins kept with the day", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const out = await finishPlay(run, responses, base as never);
+    const planned = await planPlay(run, responses, base as never);
     quiet.mockRestore();
+    const out = planned?.play;
     expect(out?.streak).toBeUndefined();
     expect(out?.coins.total).toBe(0);
     expect(out?.coins.unpaid).toMatchObject({ streakDay: DAY });
+    expect(planned?.writes.coins).toBeNull();
     expect(awards()).toEqual([]);
   });
 
-  it("read: the streak line is banked at once, nothing kept", async () => {
-    const out = await finishPlay(run, responses, { ...base, streak: 4 } as never);
+  it("read: the streak line is to be banked (by the request that claims the run), nothing kept", async () => {
+    const planned = await planPlay(run, responses, { ...base, streak: 4 } as never);
+    const out = planned?.play;
     expect(out?.streak?.days).toBe(4);
     expect(out?.coins.lines).toContainEqual({ label: "4-day streak", coins: 8 });
     expect(out?.coins.unpaid).toBeUndefined();
-    expect(awards()).toHaveLength(1);
+    expect(planned?.writes.coins).toMatchObject({ key: `run:${(run as { id: string }).id}` });
+    // planning writes nothing
+    expect(awards()).toEqual([]);
   });
 });

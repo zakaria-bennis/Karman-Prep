@@ -64,7 +64,8 @@ function toRecord(value: unknown): RunRecord {
     sequence: row.sequence,
     startedAt: row.started_at,
     completedAt: row.completed_at,
-    result: (row.result as RunResult | null) ?? null,
+    // an open run's `result` holds only a finish's claim (finish-claim.ts): never a result
+    result: row.completed_at ? ((row.result as RunResult | null) ?? null) : null,
   };
 }
 
@@ -187,26 +188,6 @@ export async function insertRun(input: {
   const existing = await findRunByKey(input.studentId, input.runKey);
   if (existing) return existing;
   throw new Error("Run could not be started");
-}
-
-/** Finishes a run: its result and completion time, written only while it is still open. False when
- *  another request finished it first (two tabs sending the last answers at once), so a finished
- *  run's result (its rev, a Second chance, coins kept or paid since) is never written over. */
-export async function completeRun(
-  runId: string,
-  studentId: string,
-  completedAt: string,
-  result: RunResult
-): Promise<boolean> {
-  const { data, error } = await db()
-    .from("quiz_runs")
-    .update({ completed_at: completedAt, result })
-    .eq("id", runId)
-    .eq("student_id", studentId)
-    .is("completed_at", null)
-    .select("id");
-  if (error) throw new Error("Run could not be saved");
-  return !!data?.length;
 }
 
 export async function updateRun(

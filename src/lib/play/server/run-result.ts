@@ -23,12 +23,14 @@ export async function changeRunResult(
   for (let i = 0; i < TRIES; i++) {
     const { data, error } = await db()
       .from("quiz_runs")
-      .select("result")
+      .select("result, completed_at")
       .eq("id", runId)
       .eq("student_id", clerkId)
       .maybeSingle();
     if (error) throw new Error("Run could not be read");
-    const now = (data as { result: RunResult | null } | null)?.result;
+    const row = data as { result: RunResult | null; completed_at: string | null } | null;
+    // a finished run's result only: an open run's holds a finish's claim (finish-claim.ts)
+    const now = row?.completed_at ? row.result : null;
     if (!now) return null;
     const changed = change(now);
     if (!changed) return null;

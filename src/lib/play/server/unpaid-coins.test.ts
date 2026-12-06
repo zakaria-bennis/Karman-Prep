@@ -34,7 +34,7 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 
-import { bankRunCoins, currentMultiplierRead, runMultiplier } from "./coins";
+import { currentMultiplierRead, runCoinsOf, runMultiplier } from "./coins";
 import { payUnpaidRunCoins } from "./unpaid-coins";
 
 const ME = "synthetic_unpaid_a";
@@ -62,7 +62,8 @@ function challengeDays() {
 async function finishedUnpaid() {
   const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
   t.failing = { table: "student_streak_saves", code: "XX000" };
-  const coins = await bankRunCoins(ME, `run:${RUN}`, "skill-set", base, null, DAY_N);
+  const { shown: coins, bank } = runCoinsOf(`run:${RUN}`, "skill-set", base, null, DAY_N);
+  expect(bank).toBeNull();
   t.failing = null;
   quiet.mockRestore();
   t.tables.quiz_runs.push({
