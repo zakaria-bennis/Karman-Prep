@@ -1,0 +1,142 @@
+/* The options round's stage (/dev/backdrops): the chosen direction sits fixed behind the real page, and
+   the live landscape, its birds, its mist and the portal's drawn hero scenes are put away. Dev only. */
+html[data-bp]:not([data-bp="live"])
+  :is(.stage.flight, .kp-flight, .kp-backdrop, .claim .mist, .flock, [data-bp-hide]) {
+  display: none !important;
+}
+/* the root layout's floating light/dark button, which the real portal pages hide (they have their own) */
+html[data-bp] button[aria-label="Toggle light and dark mode"].fixed {
+  display: none !important;
+}
+html[data-bp]:not([data-bp="live"]),
+html[data-bp]:not([data-bp="live"]) body,
+html[data-bp]:not([data-bp="live"]) .ks {
+  background: transparent !important;
+}
+.bp-stage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bp-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* A, Ink: the deep blue-black, a little lighter low down, like air under space */
+.bp-stage[data-kind="ink"] {
+  background:
+    radial-gradient(120% 80% at 18% 0%, rgb(255 255 255 / 0.035), transparent 60%),
+    linear-gradient(180deg, #0a1020 0%, #0c1426 55%, #111b33 100%);
+}
+html[data-bp-mode="light"] .bp-stage[data-kind="ink"] {
+  background:
+    radial-gradient(120% 80% at 18% 0%, rgb(255 255 255 / 0.6), transparent 60%),
+    linear-gradient(180deg, #f7f3ea 0%, #f3ede2 100%);
+}
+
+/* B, Earthlight: the photograph, placed so the thin blue line of air sits low, under the words, and
+   drifting by a few percent over a minute and back. The photo's own sky is near black; above its top edge
+   the stage carries on in the same black. */
+.bp-stage[data-kind="earth"] {
+  background: #020409;
+}
+.bp-photo {
+  position: absolute;
+  inset: auto;
+  left: 50%;
+  top: calc(var(--bp-line, 86vh) - var(--bp-w) * 0.2);
+  --bp-w: max(100vw, 150vh);
+  width: var(--bp-w);
+  height: auto;
+  max-width: none;
+  translate: -50% 0;
+  transform-origin: 30% 30%;
+  animation: bp-drift 64s ease-in-out infinite alternate;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%);
+  mask-image: linear-gradient(transparent, #000 12%);
+}
+@keyframes bp-drift {
+  from {
+    transform: scale(1.05) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.01) translate3d(-1.5%, 0.4%, 0);
+  }
+}
+/* by day the night photograph would put dark words on black: a pale high sky instead, with the same thin
+   line of blue air low down, drawn */
+html[data-bp-mode="light"] .bp-stage[data-kind="earth"] {
+  background:
+    radial-gradient(140% 18% at 50% 100%, rgb(70 140 230 / 0.35), transparent 70%),
+    linear-gradient(180deg, #f3f6fa 0%, #eaf0f7 70%, #d9e6f6 86%, #b9d2f1 93%, #e9f0f8 100%);
+}
+html[data-bp-mode="light"] .bp-stage[data-kind="earth"] picture {
+  display: none;
+}
+@media (max-width: 700px) {
+  .bp-photo {
+    --bp-w: max(100vw, 260vh);
+    --bp-line: 95vh;
+    left: 62%;
+  }
+}
+
+/* D, Watercolor: two cloud washes cross the sky, slowly */
+.bp-cloud {
+  position: absolute;
+  width: 70vw;
+  height: 30vh;
+  will-change: transform;
+}
+.bp-cloud-1 {
+  top: 3vh;
+  left: -20vw;
+  opacity: 0.9;
+  animation: bp-cloud 150s linear infinite alternate;
+}
+.bp-cloud-2 {
+  top: 25vh;
+  left: 40vw;
+  width: 55vw;
+  height: 22vh;
+  opacity: 0.75;
+  animation: bp-cloud 210s linear infinite alternate-reverse;
+}
+@keyframes bp-cloud {
+  from {
+    transform: translate3d(-6vw, 0, 0);
+  }
+  to {
+    transform: translate3d(14vw, 0, 0);
+  }
+}
+
+/* every direction: a fine, still grain, so smooth gradients never band */
+.bp-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.bp-stage[data-kind="wash"] .bp-grain {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-photo,
+  .bp-cloud {
+    animation: none;
+  }
+}
+html[data-bp-still] .bp-photo,
+html[data-bp-still] .bp-cloud {
+  animation: none;
+}
