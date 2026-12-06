@@ -537,6 +537,8 @@ export async function finishPlay(
       const move = setMove(from, setAnswersOf(rows, play.rescued), complete);
       levelsUp = move.to - move.from;
       out.level = { skillId: skill.id, skill: skill.name, from: move.from, to: move.to };
+      // a Second chance paid before the set finished is counted here, level and all
+      if (play.rescued) out.rescued = play.rescued;
       if (complete)
         await saveLevels72(clerkId, [
           { skillId: skill.id, level: move.to, sets: (stored.get(skill.id)?.sets ?? 0) + 1 },

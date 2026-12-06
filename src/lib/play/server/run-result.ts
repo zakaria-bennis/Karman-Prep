@@ -6,7 +6,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import type { RunForm, RunResult } from "@/lib/assembler/run-types";
+import type { RunResult } from "@/lib/assembler/run-types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -14,14 +14,11 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 const TRIES = 4;
 
 /** Applies `change` to the run's result as it is now and saves it, again from a fresh read if
- *  another writer got there first. `change` returns null for nothing to write. `also`: the run's form,
- *  saved in the same write (a Second chance's `rescued` lands with its result or not at all). The
- *  saved result, or null when nothing was written. Throws when the row cannot be read or written. */
+ *  another writer got there first. `change` returns null for nothing to write. The saved result, or null when nothing was written. Throws when the row cannot be read or written. */
 export async function changeRunResult(
   runId: string,
   clerkId: string,
-  change: (result: RunResult) => RunResult | null,
-  also: { form?: RunForm } = {}
+  change: (result: RunResult) => RunResult | null
 ): Promise<RunResult | null> {
   for (let i = 0; i < TRIES; i++) {
     const { data, error } = await db()
@@ -38,7 +35,7 @@ export async function changeRunResult(
     const next: RunResult = { ...changed, rev: (now.rev ?? 0) + 1 };
     const write = db()
       .from("quiz_runs")
-      .update({ result: next, ...also })
+      .update({ result: next })
       .eq("id", runId)
       .eq("student_id", clerkId);
     // `->>` reads a missing rev and a JSON null alike as null (`->` would miss the JSON null: checked

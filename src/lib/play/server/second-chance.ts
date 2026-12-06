@@ -1,33 +1,39 @@
 /*
  * Server only. A Second chance (founder, 2026-11-16): after a miss in a skill set, the student spends
- * one they bought on Rewards and the miss counts as right for the level. One a set. If the set
- * already finished, its level is worked out again and a level up pays coins under its own one-time
- * key (`run:<id>:second-chance`), now or, when they cannot be banked yet, later with the run's
- * unpaid coins (unpaid-coins.ts). The result is changed by a guarded write (run-result.ts).
+ * one they bought on Rewards and the miss counts as right for the level. One a set.
+ *
+ * The pass is spent and the question marked on the run's form (`form.play.rescued`) in one step in
+ * the database (portal_spend_second_chance, migration 20261205120000), so `rescued` on the form
+ * always means paid. If the set already finished, its level is worked out again and a level up pays
+ * coins under its own one-time key (`run:<id>:second-chance`), now or, when they cannot be banked
+ * yet, later with the run's unpaid coins (unpaid-coins.ts). The result is changed by a guarded write
+ * (run-result.ts) and marks the question as `result.play.rescued` once its level and coins are in.
+ * A paid Second chance whose result was never written (the server stopped between the two) is
+ * finished by a retry on the same question, at no cost, or by the student's next own portal load
+ * (finishPaidRescues, run from payUnpaidRunCoins).
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { getOwnedRun, loadResponses, updateRun } from "@/lib/assembler/run-store";
-import type { RunForm, RunRecord, RunResult, RunView } from "@/lib/assembler/run-types";
+import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
+import type { RunRecord, RunResponse, RunResult, RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
 import { coinsFor, withMultiplier } from "@/lib/coins/earn";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
 import { setAnswersOf, setMove } from "../mastery";
 import type { Level72 } from "../types";
-import { bankCoins, coinsBanked } from "./coins";
+import { bankCoins, coinsBanked, runMultiplier } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
 import { changeRunResult } from "./run-result";
-import { runMultiplier } from "./unpaid-coins";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
-
-/** The Second chance's pass, as Rewards names it. */
-const SECOND_CHANCE = "Second chance";
 
 type Line = { label: string; coins: number };
 /** A level up's coins: held in the wallet now, or kept to be banked later at `day`'s multiplier. */
 export type ChanceCoins = { held: number } | { kept: Line[]; day: string } | null;
+
+/** What portal_spend_second_chance did. */
+type Spend = "spent" | "already" | "other" | "none" | "missing";
 
 export async function spendSecondChance(
   clerkId: string,
@@ -36,44 +42,84 @@ export async function spendSecondChance(
 ): Promise<RunView> {
   const run = await getOwnedRun(runId, clerkId);
   const play = run?.form.play;
-  if (!run || play?.mode !== "set" || play.rescued) throw new Error("No second chance here");
-  if (play.chancePending && play.chancePending !== questionId)
+  if (!run || play?.mode !== "set" || (play.rescued && play.rescued !== questionId))
     throw new Error("No second chance here");
   const responses = await loadResponses(run.id);
-  const miss = responses.find((r) => r.questionId === questionId && !r.isCorrect);
-  if (!miss) throw new Error("No second chance here");
-  // claim it first, so only one request spends a pass: a request that finds this question claimed
-  // already (a double tap, a retry after a failed save) carries on without spending
-  if (play.chancePending !== questionId) {
-    const claimed = await claimChance(run, questionId);
-    if (claimed === "saved") {
-      // the other request saved it while this one waited: show the run as it is now
-      const now = await getOwnedRun(runId, clerkId);
-      return buildView(now ?? run, responses);
-    }
-    if (claimed === "mine") {
-      // spend the pass, in one step in the database (portal_use_pass, migration 20261122040100)
-      const { data: used, error } = await db().rpc("portal_use_pass", {
-        p_student: clerkId,
-        p_pass: SECOND_CHANCE,
-      });
-      if (error || used !== true) {
-        await releaseChance(run);
-        throw new Error("No second chances left");
+  if (!responses.some((r) => r.questionId === questionId && !r.isCorrect))
+    throw new Error("No second chance here");
+  // paid and marked in one step: a double tap or a retry finds it marked and spends nothing
+  const { data, error } = await db().rpc("portal_spend_second_chance", {
+    p_student: clerkId,
+    p_run: run.id,
+    p_question: questionId,
+  });
+  if (error) throw new Error("Second chance not saved");
+  const spend = data as Spend;
+  if (spend === "none") throw new Error("No second chances left");
+  if (spend !== "spent" && spend !== "already") throw new Error("No second chance here");
+  // read again: the form holds `rescued` now, and the set may have finished meanwhile
+  const now = (await getOwnedRun(run.id, clerkId)) ?? run;
+  // a set not finished yet: the miss is put right, and the finish counts it (play-runs.ts)
+  if (!finishedSet(now)) return buildView(now, responses);
+  const saved = await applyRescue(now, responses, questionId);
+  return buildView(saved ? { ...now, result: saved } : now, responses);
+}
+
+/** Finishes every recent paid Second chance whose finished set's result does not have it yet (the
+ *  server stopped after the pass was spent, or the set finished while it was being spent). Run on
+ *  the student's own portal load and finished runs (payUnpaidRunCoins). Never throws. */
+export async function finishPaidRescues(clerkId: string, since: string): Promise<void> {
+  try {
+    const { data, error } = await db()
+      .from("quiz_runs")
+      .select("id")
+      .eq("student_id", clerkId)
+      .gte("completed_at", since)
+      .not("form->play->>rescued", "is", null)
+      .is("result->play->>rescued", null)
+      .not("result->play->level", "is", null)
+      .limit(20);
+    if (error) throw error;
+    for (const { id } of (data ?? []) as { id: string }[]) {
+      try {
+        const run = await getOwnedRun(id, clerkId);
+        const questionId = run?.form.play?.rescued;
+        if (!run || !questionId || !finishedSet(run)) continue;
+        await applyRescue(run, await loadResponses(run.id), questionId);
+      } catch (error) {
+        console.error(
+          "[play] paid second chance not finished",
+          id,
+          error instanceof Error ? error.message : error
+        );
       }
     }
+  } catch (error) {
+    console.error(
+      "[play] paid second chances not read",
+      error instanceof Error ? error.message : error
+    );
   }
-  const { chancePending: _claim, ...rest } = play;
-  const form: RunForm = { ...run.form, play: { ...rest, rescued: questionId } };
-  let next: RunRecord = { ...run, form };
-  // a set not finished yet: only the miss put right
-  if (!run.completedAt || !run.result?.play?.level || !play.skillId) {
-    await updateRun(run.id, clerkId, { form });
-    return buildView(next, responses);
-  }
-  // a finished set: its level again, with the miss put right
-  const { skillId } = play;
-  const { coins: runCoins, level } = run.result.play;
+}
+
+/** A finished skill set with a level in its result. */
+function finishedSet(run: RunRecord): run is RunRecord & { result: RunResult } {
+  return !!run.completedAt && !!run.result?.play?.level && !!run.form.play?.skillId;
+}
+
+/** Puts a paid Second chance into a finished set's result: its level again with the miss put right,
+ *  the level-up coins (held now, or kept to be paid later), the answer, and the mark. Safe to run
+ *  twice: the coins' key is one-time and withSecondChance adds nothing twice. The result written,
+ *  or null when nothing was. */
+async function applyRescue(
+  run: RunRecord & { result: RunResult },
+  responses: readonly RunResponse[],
+  questionId: string
+): Promise<RunResult | null> {
+  const { coins: runCoins, level, rescued } = run.result.play!;
+  if (!level || rescued === questionId) return null;
+  const clerkId = run.studentId;
+  const skillId = run.form.play!.skillId!;
   const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
   const move = setMove(level.from, setAnswersOf(rows, questionId), true);
   let coins: ChanceCoins = null;
@@ -96,65 +142,22 @@ export async function spendSecondChance(
       ? { held: earned.total }
       : {
           kept: base.lines,
-          day: runCoins.unpaid?.day ?? utcDayKey(new Date(run.completedAt)),
+          day: runCoins.unpaid?.day ?? utcDayKey(new Date(run.completedAt!)),
         };
     const { stored } = await loadLevels72(clerkId);
     await saveLevels72(clerkId, [
-      {
-        skillId,
-        level: move.to as Level72,
-        sets: stored.get(skillId)?.sets ?? 1,
-      },
+      { skillId, level: move.to as Level72, sets: stored.get(skillId)?.sets ?? 1 },
     ]);
   }
-  // `rescued` is saved in the same write as the result: if it fails, nothing of the Second chance
-  // is saved (its coins neither lost nor half-kept) and the student can try again
-  const saved = await changeRunResult(
-    run.id,
-    clerkId,
-    (r) => withSecondChance(r, questionId, move.to as Level72, coins),
-    { form }
+  return changeRunResult(run.id, clerkId, (r) =>
+    withSecondChance(r, questionId, move.to as Level72, coins)
   );
-  if (saved) next = { ...next, result: saved };
-  else await updateRun(run.id, clerkId, { form });
-  return buildView(next, responses);
-}
-
-/** Claims the Second chance for this question on the run's form, written only while nothing is
- *  claimed or rescued. "mine": claimed now (spend the pass); "theirs": another request claimed this
- *  same question first (carry on, no pass); "saved": another request saved it already. Throws when
- *  something else is claimed or the form cannot be written. */
-async function claimChance(
-  run: RunRecord,
-  questionId: string
-): Promise<"mine" | "theirs" | "saved"> {
-  const play = run.form.play!;
-  const form: RunForm = { ...run.form, play: { ...play, chancePending: questionId } };
-  const { data, error } = await db()
-    .from("quiz_runs")
-    .update({ form })
-    .eq("id", run.id)
-    .eq("student_id", run.studentId)
-    .is("form->play->>chancePending", null)
-    .is("form->play->>rescued", null)
-    .select("id");
-  if (error) throw new Error("Run could not be saved");
-  if (data?.length) return "mine";
-  const now = (await getOwnedRun(run.id, run.studentId))?.form.play;
-  if (now?.rescued === questionId) return "saved";
-  if (now?.chancePending === questionId) return "theirs";
-  throw new Error("No second chance here");
-}
-
-/** Takes the claim back (the pass could not be spent), so the student can try again. */
-async function releaseChance(run: RunRecord) {
-  const { chancePending: _claim, ...play } = run.form.play!;
-  await updateRun(run.id, run.studentId, { form: { ...run.form, play } });
 }
 
 /** The run's result with the Second chance in it, applied to the result as it is now: the answer
- *  put right, the level, and the coins (a line only when they are held). Null when that answer is
- *  put right already (another request saved this Second chance): nothing is added twice. */
+ *  put right, the level, the coins (a line only when they are held) and the mark. Null when it is
+ *  in already (another request saved it): nothing is added twice. An answer put right without the
+ *  mark (counted when the set finished, or saved before the mark existed) gets the mark alone. */
 export function withSecondChance(
   result: RunResult,
   questionId: string,
@@ -162,8 +165,9 @@ export function withSecondChance(
   coins: ChanceCoins
 ): RunResult | null {
   const play = result.play;
-  if (!play?.level) return null;
-  if (play.answers.some((a) => a.questionId === questionId && a.rescued)) return null;
+  if (!play?.level || play.rescued === questionId) return null;
+  if (play.answers.some((a) => a.questionId === questionId && a.rescued))
+    return { ...result, play: { ...play, rescued: questionId } };
   const answers = play.answers.map((a) =>
     a.questionId === questionId ? { ...a, rescued: true } : a
   );
@@ -178,5 +182,8 @@ export function withSecondChance(
     const owed = c.unpaid ?? { day: coins.day, source: "skill-set" as const, lines: [] };
     c = { ...c, unpaid: { ...owed, secondChance: coins.kept } };
   }
-  return { ...result, play: { ...play, answers, level: { ...play.level, to }, coins: c } };
+  return {
+    ...result,
+    play: { ...play, answers, level: { ...play.level, to }, coins: c, rescued: questionId },
+  };
 }

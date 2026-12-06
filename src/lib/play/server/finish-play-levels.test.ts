@@ -39,3 +39,48 @@ describe("a finishing run's levels", () => {
     expect(m.loadLevels72).toHaveBeenCalledWith("student", "run-invented");
   });
 });
+
+describe("a skill set finishing with a paid Second chance", () => {
+  const answer = (n: number) => ({
+    ordinal: n,
+    sectionKey: "main",
+    questionId: `invented-q${n}`,
+    skillId: "invented-skill",
+    difficulty: 2,
+    studentAnswer: "A",
+    isCorrect: n !== 3,
+    usedHint: false,
+    seconds: 30,
+    answeredAt: "2026-12-04T19:00:00Z",
+    levelBefore: null,
+    levelAfter: null,
+  });
+  const finish = (rescued?: string) =>
+    finishPlay(
+      {
+        id: "run-invented",
+        studentId: "student",
+        form: {
+          play: { mode: "set", skillId: "m-circles", ...(rescued ? { rescued } : {}) },
+          adaptive: { size: 5 },
+          sections: [],
+        },
+      } as never,
+      [1, 2, 3, 4, 5].map(answer) as never,
+      {} as never
+    );
+
+  it("counts it and marks the result, so a later load does not put it in again", async () => {
+    m.loadLevels72.mockResolvedValue({ levels: new Map(), stored: new Map() });
+    const out = await finish("invented-q3");
+    expect(out?.rescued).toBe("invented-q3");
+    expect(out?.answers.find((a) => a.questionId === "invented-q3")?.rescued).toBe(true);
+  });
+
+  it("without one: no mark", async () => {
+    m.loadLevels72.mockResolvedValue({ levels: new Map(), stored: new Map() });
+    const out = await finish();
+    expect(out).toBeDefined();
+    expect(out?.rescued).toBeUndefined();
+  });
+});

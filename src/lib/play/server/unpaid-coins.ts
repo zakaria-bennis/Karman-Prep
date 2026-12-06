@@ -2,7 +2,9 @@
  * Server only. A run whose challenge multiplier (or Daily 10 streak) could not be read when it
  * finished keeps its coins as unpaid in its result (coins.ts, bankRunCoins). The student's next own
  * portal load, or their next finished run, banks them once under the run's own key at the
- * multiplier of the day it finished, then clears them (data audit review, 2026-12-05). Never throws.
+ * multiplier of the day it finished, then clears them (data audit review, 2026-12-05). The same
+ * load finishes any paid Second chance whose result was never written (second-chance.ts). Never
+ * throws.
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -15,6 +17,7 @@ import { multiplierOn } from "@/lib/coins/multiplier";
 import type { PlayCoins } from "../types";
 import { bankCoins, coinsBanked, multiplierFacts } from "./coins";
 import { changeRunResult } from "./run-result";
+import { finishPaidRescues } from "./second-chance";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -25,25 +28,22 @@ type Row = { id: string; result: RunResult | null };
 type Line = { label: string; coins: number };
 type Unpaid = NonNullable<PlayCoins["unpaid"]>;
 
-/** A finished run's multiplier: the one it banked at, or, its coins still unpaid, its day's (null
- *  when that cannot be read yet). A Second chance pays at it. */
-export async function runMultiplier(clerkId: string, coins: PlayCoins): Promise<number | null> {
-  if (!coins.unpaid) return coins.multiplier;
-  const facts = await multiplierFacts(clerkId);
-  return facts && multiplierOn(facts.days, coins.unpaid.day, facts.saved);
-}
-
 /** Banks every recent finished run's unpaid coins. The coins banked now. */
 export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Promise<number> {
   try {
     const since = new Date(now.getTime() - UNPAID_DAYS * 86_400_000).toISOString();
-    const { data, error } = await db()
-      .from("quiz_runs")
-      .select("id, result")
-      .eq("student_id", clerkId)
-      .gte("completed_at", since)
-      .not("result->play->coins->unpaid", "is", null)
-      .limit(50);
+    // a paid Second chance whose result was never written is finished at the same time: its kept
+    // coins, if any, are paid on the next load
+    const [{ data, error }] = await Promise.all([
+      db()
+        .from("quiz_runs")
+        .select("id, result")
+        .eq("student_id", clerkId)
+        .gte("completed_at", since)
+        .not("result->play->coins->unpaid", "is", null)
+        .limit(50),
+      finishPaidRescues(clerkId, since),
+    ]);
     if (error) throw error;
     const runs = ((data ?? []) as Row[]).filter((r) => r.result?.play?.coins?.unpaid);
     if (!runs.length) return 0;

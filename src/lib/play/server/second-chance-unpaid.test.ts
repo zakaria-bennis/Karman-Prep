@@ -1,7 +1,9 @@
 // A Second chance on a run whose coins are still unpaid, with the multiplier still unreadable: its
 // level-up coins wait as unpaid under their own key and are paid later at the run's day's
-// multiplier, never dropped (coin follow-ups, 2026-12-05). In-memory database, one table made to
-// fail. Synthetic students and invented ids only.
+// multiplier, never dropped (coin follow-ups, 2026-12-05). The pass is spent and the run marked by
+// one database function (portal_spend_second_chance), modelled here as one synchronous step, as the
+// row lock makes it; its real-Postgres concurrency check is scripts/dev/second-chance-pg-check.sh.
+// In-memory database, one table made to fail. Synthetic students and invented ids only.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
@@ -12,10 +14,8 @@ const t = vi.hoisted(() => ({
   responses: [] as unknown[],
   // run once, just before the next write of a run's result lands (to play out a race)
   hook: null as null | (() => Promise<unknown>),
-  // which write the hook waits for: a run's result, or a Second chance's claim on the form
-  hookOn: "result" as "result" | "claim",
-  // Second chance passes: whether one can be spent, and how many were
-  passOk: true,
+  // Second chance passes held, and how many were spent
+  passes: 1,
   spent: 0,
 }));
 vi.mock("server-only", () => ({}));
@@ -43,14 +43,9 @@ vi.mock("@/lib/supabase/server", async () => {
           k === "then"
             ? (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) =>
                 (async () => {
-                  const writes = calls.some(([m, a]) => {
-                    const v = a[0] as {
-                      result?: unknown;
-                      form?: { play?: { chancePending?: string } };
-                    };
-                    if (m !== "update") return false;
-                    return t.hookOn === "claim" ? !!v?.form?.play?.chancePending : !!v?.result;
-                  });
+                  const writes = calls.some(
+                    ([m, a]) => m === "update" && !!(a[0] as { result?: unknown })?.result
+                  );
                   const hook = writes ? t.hook : null;
                   if (hook) {
                     t.hook = null;
@@ -68,7 +63,24 @@ vi.mock("@/lib/supabase/server", async () => {
   return {
     createAdminClient: () => {
       const client = mem(t.tables, {
-        rpc: { portal_use_pass: () => (t.passOk ? (t.spent++, true) : false) },
+        rpc: {
+          // as the migration's function: the run's row locked, the pass spent and the question
+          // marked in one step, or nothing changed
+          portal_spend_second_chance: ({ p_student, p_run, p_question }) => {
+            const row = t.tables.quiz_runs.find(
+              (r) => r.id === p_run && r.student_id === p_student
+            );
+            const form = row?.form as { play?: { mode?: string; rescued?: string } } | undefined;
+            if (!row || form?.play?.mode !== "set") return "missing";
+            if (form.play.rescued === p_question) return "already";
+            if (form.play.rescued) return "other";
+            if (t.passes < 1) return "none";
+            t.passes--;
+            t.spent++;
+            row.form = { ...form, play: { ...form.play, rescued: p_question } };
+            return "spent";
+          },
+        },
       }).client;
       return {
         ...client,
@@ -85,9 +97,16 @@ vi.mock("@/lib/supabase/server", async () => {
 vi.mock("@/lib/assembler/run-store", async (actual) => ({
   ...(await actual<typeof import("@/lib/assembler/run-store")>()),
   // the run as the database holds it now (its form and result), so a retry reads what was saved
-  getOwnedRun: async () => {
-    const row = t.tables.quiz_runs.find((r) => r.id === (t.run as { id: string }).id)!;
-    return { ...(t.run as object), form: row.form, result: row.result };
+  getOwnedRun: async (id: string) => {
+    const row = t.tables.quiz_runs.find((r) => r.id === id);
+    if (!row) return null;
+    return {
+      ...(t.run as object),
+      id,
+      completedAt: row.completed_at,
+      form: row.form,
+      result: row.result,
+    };
   },
   loadResponses: async () => t.responses,
 }));
@@ -191,8 +210,7 @@ beforeEach(() => {
   t.responses = [1, 2, 3, 4, 5].map((n) => response(n, n !== 3));
   t.failing = null;
   t.hook = null;
-  t.hookOn = "result";
-  t.passOk = true;
+  t.passes = 1;
   t.spent = 0;
 });
 
@@ -202,6 +220,7 @@ type Saved = {
     coins: Record<string, unknown> & { lines: { label: string; coins: number }[] };
     answers: { questionId: string; rescued?: boolean }[];
     level: { to: number };
+    rescued?: string;
   };
 };
 const row = (id = RUN) => t.tables.quiz_runs.find((r) => r.id === id)!;
@@ -309,39 +328,19 @@ describe("a Second chance on an unpaid run", () => {
     };
     await spendSecondChance(ME, RUN, "invented-q3");
     quiet.mockRestore();
-    // the Second chance wrote again from a fresh read: the run's payment stays, its own part waits
-    expect(labels()).toEqual(["Right answers", "Multiplier ×2.00"]);
-    expect(coins().total).toBe(100);
-    expect(coins().unpaid).toMatchObject({ lines: [], secondChance: [{ coins: 60 }] });
+    // the load paid the run and, the pass paid already, finished the Second chance (banked at x2.0);
+    // the Second chance's own write read again and added nothing over it
+    expect(labels()).toEqual(["Right answers", "Multiplier ×2.00", "Second chance level up"]);
+    expect(coins().total).toBe(220);
+    expect(coins().unpaid).toBeUndefined();
     expect(rescued()).toBe(true);
     expect(saved().play.level.to).toBe(2);
-    expect(await payUnpaidRunCoins(ME)).toBe(120);
-    expect(coins()).toMatchObject({ total: 220 });
-    expect(coins().unpaid).toBeUndefined();
-  });
-
-  it("the result write fails after the pass is spent: nothing half saved, and a retry keeps the coins", async () => {
-    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    t.failing = "student_streak_saves";
-    t.hook = async () => {
-      throw new Error("the database is down");
-    };
-    await expect(spendSecondChance(ME, RUN, "invented-q3")).rejects.toThrow();
-    // rescued was not saved, so the Second chance can be tried again; nothing else half saved
-    expect(formRescued()).toBeUndefined();
-    expect(rescued()).toBeUndefined();
-    expect((coins().unpaid as { secondChance?: unknown }).secondChance).toBeUndefined();
-    expect(awards()).toEqual([]);
-    // the retry saves it all in one write: rescued, the answer, the level and the kept coins, and
-    // spends no second pass (it finds its own claim)
-    await spendSecondChance(ME, RUN, "invented-q3");
-    expect(t.spent).toBe(1);
-    expect(formRescued()).toBe("invented-q3");
-    expect(rescued()).toBe(true);
-    expect(coins().unpaid).toMatchObject({ secondChance: [{ coins: 60 }] });
-    t.failing = null;
-    quiet.mockRestore();
-    expect(await payUnpaidRunCoins(ME)).toBe(220);
+    expect(
+      awards()
+        .map((a) => a.coins)
+        .sort()
+    ).toEqual([100, 120]);
+    expect(await payUnpaidRunCoins(ME)).toBe(0);
   });
 
   it("one run's clear fails: the other runs are still paid, and the next load clears it", async () => {
@@ -368,43 +367,161 @@ describe("a Second chance on an unpaid run", () => {
     expect(coins(RUN).total).toBe(100);
     expect(awards()).toHaveLength(2);
   });
+});
 
-  it("a double tap, the second request first: one pass, one line, the coins added once", async () => {
-    // the first request's claim is about to land when the second one runs all the way through
-    t.hookOn = "claim";
-    t.hook = () => spendSecondChance(ME, RUN, "invented-q3");
-    await spendSecondChance(ME, RUN, "invented-q3");
+describe("paying for a Second chance", () => {
+  const tap = () => spendSecondChance(ME, RUN, "invented-q3");
+
+  it("no pass, ten requests at once: none rescues, nothing spent", async () => {
+    t.passes = 0;
+    const out = await Promise.allSettled(Array.from({ length: 10 }, tap));
+    expect(out.every((o) => o.status === "rejected")).toBe(true);
+    expect(
+      out
+        .map((o) => (o as PromiseRejectedResult).reason.message)
+        .every((m) => m === "No second chances left")
+    ).toBe(true);
+    expect(t.spent).toBe(0);
+    expect(formRescued()).toBeUndefined();
+    expect(rescued()).toBeUndefined();
+    expect(saved().play.level.to).toBe(1);
+    expect(awards()).toEqual([]);
+  });
+
+  it("one pass, ten requests at once: one pass spent, one line, the coins added once", async () => {
+    const out = await Promise.allSettled(Array.from({ length: 10 }, tap));
+    expect(out.every((o) => o.status === "fulfilled")).toBe(true);
     expect(t.spent).toBe(1);
+    expect(t.passes).toBe(0);
     expect(labels().filter((l) => l === "Second chance level up")).toHaveLength(1);
     expect(coins().total).toBe(120);
     expect(awards().map((a) => a.award_key)).toEqual([`run:${RUN}:second-chance`]);
     expect(formRescued()).toBe("invented-q3");
+    expect(saved().play.rescued).toBe("invented-q3");
   });
 
-  it("a double tap, the second request after the first claimed: it spends nothing, adds nothing", async () => {
-    // the first request claimed and spent; its result write is about to land when the second runs
-    t.hook = () => spendSecondChance(ME, RUN, "invented-q3");
-    await spendSecondChance(ME, RUN, "invented-q3");
+  it("a double tap that lands while the first is writing: it spends nothing, adds nothing", async () => {
+    // the first request paid; its result write is about to land when the second runs through
+    t.hook = tap;
+    await tap();
     expect(t.spent).toBe(1);
     expect(labels().filter((l) => l === "Second chance level up")).toHaveLength(1);
     expect(coins().total).toBe(120);
     expect(awards()).toHaveLength(1);
-    expect((row().form as { play: Record<string, unknown> }).play).toMatchObject({
-      rescued: "invented-q3",
-    });
-    expect((row().form as { play: Record<string, unknown> }).play.chancePending).toBeUndefined();
   });
 
-  it("no pass to spend: the claim is taken back and the student can try again", async () => {
-    t.passOk = false;
-    await expect(spendSecondChance(ME, RUN, "invented-q3")).rejects.toThrow(
-      "No second chances left"
+  it("a different question after a rescue: refused, nothing spent", async () => {
+    t.responses = [1, 2, 3, 4, 5].map((n) => response(n, n !== 3 && n !== 4));
+    t.passes = 2;
+    await tap();
+    await expect(spendSecondChance(ME, RUN, "invented-q4")).rejects.toThrow(
+      "No second chance here"
     );
-    expect((row().form as { play: Record<string, unknown> }).play.chancePending).toBeUndefined();
-    expect(rescued()).toBeUndefined();
-    t.passOk = true;
-    await spendSecondChance(ME, RUN, "invented-q3");
+    expect(t.spent).toBe(1);
+    expect(formRescued()).toBe("invented-q3");
+  });
+
+  it("two questions at once: the database lets one through, the other is refused", async () => {
+    t.responses = [1, 2, 3, 4, 5].map((n) => response(n, n !== 3 && n !== 4));
+    t.passes = 2;
+    const out = await Promise.allSettled([tap(), spendSecondChance(ME, RUN, "invented-q4")]);
+    expect(out.map((o) => o.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect((out.find((o) => o.status === "rejected") as PromiseRejectedResult).reason.message).toBe(
+      "No second chance here"
+    );
+    expect(t.spent).toBe(1);
+    expect(t.passes).toBe(1);
+  });
+
+  it("no pass: refused, nothing marked, and it works once one is bought", async () => {
+    t.passes = 0;
+    await expect(tap()).rejects.toThrow("No second chances left");
+    expect(formRescued()).toBeUndefined();
+    t.passes = 1;
+    await tap();
     expect(t.spent).toBe(1);
     expect(rescued()).toBe(true);
+  });
+
+  it("paid, then the result write fails: a retry on the same question finishes it for free", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.failing = "student_streak_saves";
+    t.hook = async () => {
+      throw new Error("the database is down");
+    };
+    await expect(tap()).rejects.toThrow();
+    // paid and marked; the result does not show it yet
+    expect(t.spent).toBe(1);
+    expect(formRescued()).toBe("invented-q3");
+    expect(rescued()).toBeUndefined();
+    expect(saved().play.rescued).toBeUndefined();
+    await tap();
+    expect(t.spent).toBe(1);
+    expect(rescued()).toBe(true);
+    expect(saved().play.level.to).toBe(2);
+    expect(coins().unpaid).toMatchObject({ secondChance: [{ coins: 60 }] });
+    t.failing = null;
+    quiet.mockRestore();
+    expect(await payUnpaidRunCoins(ME)).toBe(220);
+  });
+
+  it("paid, then the result write fails and the student leaves: their next load finishes it", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.hook = async () => {
+      throw new Error("the database is down");
+    };
+    await expect(tap()).rejects.toThrow();
+    quiet.mockRestore();
+    expect(rescued()).toBeUndefined();
+    // the load finishes the Second chance (banked at x2.0) beside paying the run's own coins
+    expect(await payUnpaidRunCoins(ME)).toBe(100);
+    expect(rescued()).toBe(true);
+    expect(saved().play.level.to).toBe(2);
+    expect(saved().play.rescued).toBe("invented-q3");
+    expect(labels().filter((l) => l === "Second chance level up")).toHaveLength(1);
+    expect(
+      awards()
+        .map((a) => a.award_key)
+        .sort()
+    ).toEqual([`run:${RUN}`, `run:${RUN}:second-chance`]);
+    expect(awards().find((a) => a.award_key === `run:${RUN}:second-chance`)!.coins).toBe(120);
+    expect(t.spent).toBe(1);
+    // a later load adds nothing
+    const before = structuredClone(saved());
+    expect(await payUnpaidRunCoins(ME)).toBe(0);
+    expect(saved()).toEqual(before);
+  });
+
+  it("paid mid-set, and the set finished without it: the next load puts it in", async () => {
+    const result = row().result;
+    row().completed_at = null;
+    row().result = null;
+    await tap();
+    // not finished: only the mark, no result written
+    expect(t.spent).toBe(1);
+    expect(formRescued()).toBe("invented-q3");
+    expect(row().result).toBeNull();
+    // the finish read the form just before the mark landed
+    row().completed_at = `${DAY_N}T20:00:00Z`;
+    row().result = result;
+    expect(await payUnpaidRunCoins(ME)).toBe(100);
+    expect(rescued()).toBe(true);
+    expect(saved().play.level.to).toBe(2);
+    expect(saved().play.rescued).toBe("invented-q3");
+  });
+
+  it("an answer put right before the mark existed gets the mark alone: no coins, no level again", async () => {
+    const form = row().form as { play: Record<string, unknown> };
+    row().form = { ...form, play: { ...form.play, rescued: "invented-q3" } };
+    const r = saved();
+    r.play.answers = r.play.answers.map((a) =>
+      a.questionId === "invented-q3" ? { ...a, rescued: true } : a
+    );
+    r.play.level.to = 2;
+    expect(await payUnpaidRunCoins(ME)).toBe(100);
+    expect(saved().play.rescued).toBe("invented-q3");
+    expect(saved().play.level.to).toBe(2);
+    expect(awards().map((a) => a.award_key)).toEqual([`run:${RUN}`]);
+    expect(labels()).not.toContain("Second chance level up");
   });
 });

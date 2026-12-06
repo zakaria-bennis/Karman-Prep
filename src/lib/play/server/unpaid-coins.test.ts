@@ -34,8 +34,8 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 
-import { bankRunCoins, currentMultiplierRead } from "./coins";
-import { payUnpaidRunCoins, runMultiplier } from "./unpaid-coins";
+import { bankRunCoins, currentMultiplierRead, runMultiplier } from "./coins";
+import { payUnpaidRunCoins } from "./unpaid-coins";
 
 const ME = "synthetic_unpaid_a";
 const RUN = "00000000-0000-4000-8000-0000000000a1";
