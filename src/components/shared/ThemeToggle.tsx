@@ -37,6 +37,8 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
       onClick={toggleMode}
       disabled={!ready || saving}
       aria-label="Toggle light and dark mode"
+      // a full-screen page that covers it (the two 404 pages) hides it by this mark, keyboard included
+      data-floating-mode={floating || undefined}
       title="Toggle light and dark mode"
       className={
         floating

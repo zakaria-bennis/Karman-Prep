@@ -4,6 +4,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { SITE_THEMES } from "@/lib/themes/palettes";
+import { mergePrefs, ownStudent } from "@/lib/portal/own-student";
 const themeSchema = z
   .string()
   .refine((id) => SITE_THEMES.some((theme) => theme.id === id), "Unknown theme");
@@ -17,4 +18,14 @@ export async function saveThemePreference(input: string): Promise<void> {
   if (role !== "student" && role !== "parent" && role !== "tutor") throw new Error("Forbidden");
   const client = await clerkClient();
   await client.users.updateUserMetadata(userId, { unsafeMetadata: { karmanTheme: id } });
+}
+
+/** The floating switch's light or dark, kept with a student's account too, where the portal's own
+ *  switch (Settings, Display) keeps it: one choice, whichever switch made it (founder, 2026-12-05).
+ *  Any other account keeps it in the browser only (portal-mode.ts); nothing is said if it fails. */
+export async function saveModePreference(input: unknown): Promise<void> {
+  const dark = z.boolean().parse(input);
+  const who = await ownStudent();
+  if (!who.ok) return;
+  await mergePrefs(who.student.id, { theme: dark ? "dark" : "light" });
 }

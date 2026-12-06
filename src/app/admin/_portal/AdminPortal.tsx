@@ -16,7 +16,8 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { shellModeScript } from "@/lib/themes/portal-mode";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
@@ -29,8 +30,6 @@ import ui from "./admin.module.css";
 import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
 import "../admin-shell.css";
-
-const MODE_KEY = "karman-admin-mode";
 
 export default function AdminPortal({
   name,
@@ -49,24 +48,8 @@ export default function AdminPortal({
   const still = useStill();
   const here = placeOf(pathname);
   const title = titleOf(pathname);
-  const [dark, setDark] = useState(true);
-  useEffect(() => {
-    try {
-      const kept = localStorage.getItem(MODE_KEY);
-      if (kept === "light") setDark(false);
-    } catch {
-      /* storage blocked: dark */
-    }
-  }, []);
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(MODE_KEY, next ? "dark" : "light");
-    } catch {
-      /* the choice lasts for this page */
-    }
-  };
-  useMode(dark);
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, chooseDark] = useKeptMode();
   const [rail, setRail] = useState(false);
   useRail(setRail);
   const [account, setAccount] = useState(false);
@@ -159,8 +142,10 @@ export default function AdminPortal({
     <div
       className={`kp-shell ${portalFontVars} ${shell.shell} ${ui.admin}`}
       data-mode={dark ? "dark" : "light"}
+      suppressHydrationWarning
       data-admin-root=""
     >
+      <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
       <PortalFlight />
       <motion.nav
         className={shell.nav}

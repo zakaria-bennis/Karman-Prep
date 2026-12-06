@@ -76,13 +76,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
           });
           await ctx.addInitScript((m) => {
             try {
-              for (const key of [
-                "kp-school-theme",
-                "kp-parent-theme",
-                "kp-tutor-look",
-                "karman-admin-mode",
-              ])
-                localStorage.setItem(key, m);
+              localStorage.setItem("karman-site-theme", m);
             } catch {}
           }, mode);
           await shoot(await ctx.newPage(), size, opts, mode, path);
