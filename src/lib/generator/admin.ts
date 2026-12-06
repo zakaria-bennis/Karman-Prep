@@ -16,8 +16,9 @@ export type OriginCounts = Record<string, { original: number; generated: number 
 
 /** What an admin sees about generated questions in the portal; null for everyone else. */
 export interface GeneratedAdminView {
-  /** Live practice questions behind each of the 72, by skill name. */
-  counts: OriginCounts;
+  /** Live practice questions behind each of the 72, by skill name; null when they could not be
+   *  read in time (the Library then shows its usual count). */
+  counts: OriginCounts | null;
 }
 
 const COUNTS_FRESH_MS = 5 * 60_000;
@@ -104,17 +105,32 @@ export async function loadOriginCounts(client: SupabaseClient = db()): Promise<O
   return out;
 }
 
-/** The admin's view for the portal, or null when the viewer is not an admin. The counts come from
- *  the view alone, never skill by skill, and the view is not asked again for five minutes after it
- *  failed: empty counts then, and the Library shows its usual ones. (Portal load, 2026-12-05: the
- *  skill-by-skill count, 144 queries, ran on every admin portal load while the view timed out, held
- *  the founder's portal for over 40 seconds and slowed every other read.) */
-export async function generatedAdminView(): Promise<GeneratedAdminView | null> {
-  if (!(await adminOrNull())) return null;
+/** The portal's counts: kept ones, or the view alone, never skill by skill; null when unreadable,
+ *  and for five minutes after the view failed. (Portal load, 2026-12-05: the skill-by-skill count,
+ *  144 queries, ran on every admin portal load while the view timed out, held the founder's portal
+ *  for over 40 seconds and slowed every other read.) */
+export async function portalOriginCounts(): Promise<OriginCounts | null> {
   const kept = freshCounts();
-  if (kept) return { counts: kept };
-  if (Date.now() - viewFailedAt < COUNTS_FRESH_MS) return { counts: {} };
-  return { counts: (await readView(db())) ?? {} };
+  if (kept) return kept;
+  if (Date.now() - viewFailedAt < COUNTS_FRESH_MS) return null;
+  return readView(db());
+}
+
+/** The admin's view for the portal, or null when the viewer is not an admin. Its counts are null
+ *  when they could not be read (or `limit` gave up on them): the Library then shows its usual single
+ *  count, never made-up zeros, and the viewer still counts as an admin. */
+export async function generatedAdminView(
+  limit: (counts: Promise<OriginCounts | null>) => Promise<OriginCounts | null> = (counts) => counts
+): Promise<GeneratedAdminView | null> {
+  if (!(await adminOrNull())) return null;
+  return { counts: await limit(portalOriginCounts()) };
+}
+
+/** Forget kept counts and failures (tests only). */
+export function forgetOriginCounts(): void {
+  countsCache = null;
+  viewFailedAt = 0;
+  viewReading = null;
 }
 
 /** Which of these questions are generated: for the admin's "Generated" mark. Empty for non-admins. */

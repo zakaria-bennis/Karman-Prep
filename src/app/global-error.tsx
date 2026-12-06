@@ -3,9 +3,8 @@
 // The last resort, shown only when the root layout itself fails (so no fonts, providers or site styles are
 // available): the site's colours, following the device's light or dark setting, one sentence, try again
 // and the way home. An error that only means the page is older than the server (a deploy while it was
-// open) reloads the page once instead (lib/deploy/skew.ts).
-import { useEffect, useState } from "react";
-import { isSkewError, reloadPageOnce } from "@/lib/deploy/skew";
+// open) reloads the page once instead (lib/deploy/useSkewReload.ts).
+import { useSkewReload } from "@/lib/deploy/useSkewReload";
 
 const CSS = `
 body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#0e0d0c;color:#f1ede4;font:17px/1.55 system-ui,sans-serif}
@@ -24,12 +23,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const [reloading, setReloading] = useState(() => isSkewError(error));
-  useEffect(() => {
-    if (isSkewError(error) && reloadPageOnce()) return;
-    setReloading(false);
-    console.error("[app] root layout failed:", error.digest ?? error.message);
-  }, [error]);
+  const reloading = useSkewReload(error, "root layout");
   return (
     <html lang="en">
       <head>

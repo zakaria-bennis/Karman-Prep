@@ -8,7 +8,7 @@
 //     catches that failure.
 // The error screens (app/error.tsx, app/global-error.tsx) do the same for errors they catch.
 import { useEffect } from "react";
-import { actionNotFound, recoverFromSkew, reloadPageOnce } from "@/lib/deploy/skew";
+import { actionNotFound, recoverFromSkew, reloadPageOnce, watchPage } from "@/lib/deploy/skew";
 
 /** The request headers of a fetch call, whichever way they were given. */
 function requestHeaders(input: RequestInfo | URL, init?: RequestInit): Headers {
@@ -18,6 +18,8 @@ function requestHeaders(input: RequestInfo | URL, init?: RequestInit): Headers {
 
 export function DeploySafety() {
   useEffect(() => {
+    // a redirect under way (sign-in, Stripe's checkout) is noted from the start, so no reload cancels it
+    watchPage();
     const onError = (event: ErrorEvent) => {
       recoverFromSkew(event.error);
     };

@@ -49,9 +49,12 @@ describe("isSkewError", () => {
     expect(isSkewError(new Error('Failed to find Server Action "7f3a".'))).toBe(true);
   });
 
-  it("knows a server answer cut off halfway (the Worker replaced by a deploy)", () => {
-    expect(isSkewError(new Error("Connection closed."))).toBe(true);
-    expect(isSkewError(new Error("Connection closed by the database"))).toBe(false);
+  it("counts a server answer cut off halfway only when asked (the error screens)", () => {
+    expect(isSkewError(new Error("Connection closed."), { cutOff: true })).toBe(true);
+    expect(isSkewError(new Error("Connection closed."))).toBe(false);
+    expect(isSkewError(new Error("Connection closed by the database"), { cutOff: true })).toBe(
+      false
+    );
   });
 
   it("ignores every other error", () => {

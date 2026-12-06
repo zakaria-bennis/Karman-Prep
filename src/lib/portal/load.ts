@@ -36,7 +36,7 @@ import { loadHomework, workshopOf } from "./homework";
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
 import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
-import { generatedAdminView } from "@/lib/generator/admin";
+import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
@@ -131,6 +131,15 @@ export function within<T>(step: Promise<T>, ms: number, late: T): Promise<T> {
     timer = setTimeout(() => done(late), ms);
   });
   return Promise.race([settled, timeUp]).finally(() => clearTimeout(timer));
+}
+
+/** The admin's portal view (null for everyone else), its counts waited on for at most
+ *  ADMIN_COUNTS_WAIT_MS. The admin check itself is always waited for: it is what tells an admin
+ *  from a student. Never throws. */
+export function adminView(): Promise<GeneratedAdminView | null> {
+  return generatedAdminView((counts) => within(counts, ADMIN_COUNTS_WAIT_MS, null)).catch(
+    () => null
+  );
 }
 
 /**
@@ -293,7 +302,9 @@ export function startPortalReads(
     ),
     // admins only (users.role): original and generated counts per skill for the Library; slower
     // than ADMIN_COUNTS_WAIT_MS, the Library shows its usual counts and the read fills the cache
-    generatedAdmin: within(generatedAdminView(), ADMIN_COUNTS_WAIT_MS, null),
+    // whose counts are null then: the viewer is still an admin (no Generated mark hidden, no student
+    // saves tried), and the Library shows its single count
+    generatedAdmin: adminView(),
   };
 }
 

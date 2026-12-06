@@ -12,8 +12,16 @@ vi.mock("@/lib/supabase/server", async () => {
   return { createAdminClient: () => db };
 });
 vi.mock("@/lib/play/server/unpaid-coins", () => ({ payUnpaidRunCoins: pay }));
+// an admin whose question counts never come
+const adminCounts = vi.hoisted(() => ({ is: true }));
+vi.mock("@/lib/generator/admin", () => ({
+  generatedAdminView: async (
+    limit: (counts: Promise<null>) => Promise<unknown>
+  ): Promise<unknown> =>
+    adminCounts.is ? { counts: await limit(new Promise<null>(() => undefined)) } : null,
+}));
 
-import { PAY_WAIT_MS, startPortalReads, within } from "./load";
+import { ADMIN_COUNTS_WAIT_MS, PAY_WAIT_MS, adminView, startPortalReads, within } from "./load";
 
 beforeEach(() => pay.mockClear());
 
@@ -45,6 +53,26 @@ describe("unpaid run coins on a portal load", () => {
     await startPortalReads("user_invented_student", Date.now(), false).rewards;
     await startPortalReads("user_invented_student").rewards;
     expect(pay).not.toHaveBeenCalled();
+  });
+});
+
+describe("the admin's view on a portal load", () => {
+  it("keeps the admin an admin when the counts are slow: counts null after ADMIN_COUNTS_WAIT_MS", async () => {
+    vi.useFakeTimers();
+    try {
+      adminCounts.is = true;
+      const view = adminView();
+      await vi.advanceTimersByTimeAsync(ADMIN_COUNTS_WAIT_MS);
+      await expect(view).resolves.toEqual({ counts: null });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is null for a student", async () => {
+    adminCounts.is = false;
+    await expect(adminView()).resolves.toBeNull();
+    adminCounts.is = true;
   });
 });
 
