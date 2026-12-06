@@ -54,7 +54,14 @@ export type PlayCoins = {
   /** The multiplier could not be read when the run finished: nothing was banked or shown, and these
    *  lines (at x1) are banked later under the run's key at the multiplier of `day`
    *  (play/server/unpaid-coins.ts), then cleared. */
-  unpaid?: { day: string; source: CoinActivity; lines: { label: string; coins: number }[] };
+  unpaid?: {
+    day: string;
+    source: CoinActivity;
+    lines: { label: string; coins: number }[];
+    /** A Second chance's level up while the multiplier is still unread: banked later under its own
+     *  key (`run:<id>:second-chance`) at the same day's multiplier. */
+    secondChance?: { label: string; coins: number }[];
+  };
 };
 
 export type PlayResult = {

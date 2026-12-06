@@ -656,6 +656,13 @@ export async function spendSecondChance(
         levelsUp: move.to - level.to,
         multiplier: multiplier ?? 1,
       });
+      const unpaid = result.play!.coins.unpaid;
+      // the multiplier still unread: kept unpaid under its own key, paid with the run's coins later
+      if (multiplier === null && unpaid)
+        result.play!.coins = {
+          ...result.play!.coins,
+          unpaid: { ...unpaid, secondChance: earned.lines },
+        };
       // its own one-time key, apart from the run's (paid or unpaid)
       if (multiplier !== null) {
         await bankCoins(clerkId, `run:${run.id}:second-chance`, "skill-set", earned);

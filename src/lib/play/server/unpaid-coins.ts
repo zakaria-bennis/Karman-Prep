@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { updateRun } from "@/lib/assembler/run-store";
 import type { RunResult } from "@/lib/assembler/run-types";
-import { withMultiplier } from "@/lib/coins/earn";
+import { withMultiplier, type CoinActivity } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
 import type { PlayCoins } from "../types";
 import { bankCoins, coinsBanked, multiplierFacts } from "./coins";
@@ -20,6 +20,7 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 export const UNPAID_DAYS = 14;
 
 type Row = { id: string; result: RunResult | null };
+type Line = { label: string; coins: number };
 
 /** A finished run's multiplier: the one it banked at, or, its coins still unpaid, its day's (null
  *  when that cannot be read yet). A Second chance pays at it. */
@@ -49,17 +50,19 @@ export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Prom
     let paid = 0;
     for (const run of runs) {
       const unpaid = run.result!.play!.coins.unpaid!;
-      const key = `run:${run.id}`;
-      const earned = withMultiplier(
-        unpaid.lines,
-        multiplierOn(facts.days, unpaid.day, facts.saved)
-      );
-      const banked = await bankCoins(clerkId, key, unpaid.source, earned);
-      // not banked now and not held (a failed write): kept for the next try. Held already (another
-      // load banked it first) or nothing to pay: cleared.
-      if (!banked && earned.total > 0 && !(await coinsBanked(clerkId, key))) continue;
-      if (banked) paid += earned.total;
-      await clearUnpaid(run.id, clerkId, earned);
+      const multiplier = multiplierOn(facts.days, unpaid.day, facts.saved);
+      const done: Paid[] = [];
+      for (const part of partsOf(run.id, unpaid)) {
+        const earned = withMultiplier(part.lines, multiplier);
+        const banked =
+          earned.total > 0 && (await bankCoins(clerkId, part.key, part.source, earned));
+        // not banked now and not held (a failed write): kept for the next try. Held already (another
+        // load banked it first) or nothing to pay: cleared.
+        if (!banked && earned.total > 0 && !(await coinsBanked(clerkId, part.key))) continue;
+        if (banked) paid += earned.total;
+        done.push({ part: part.part, earned });
+      }
+      if (done.length) await clearUnpaid(run.id, clerkId, done);
     }
     return paid;
   } catch (error) {
@@ -68,13 +71,27 @@ export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Prom
   }
 }
 
-/** Writes the paid lines into the run's result, read again just before, so a Second chance saved
- *  since (its rescued answer, its own level-up line) is kept. */
-async function clearUnpaid(
-  runId: string,
-  clerkId: string,
-  earned: ReturnType<typeof withMultiplier>
-) {
+type Part = "run" | "secondChance";
+type Paid = { part: Part; earned: ReturnType<typeof withMultiplier> };
+
+/** What an unpaid run still owes, each part under its own one-time key. */
+function partsOf(runId: string, unpaid: NonNullable<PlayCoins["unpaid"]>) {
+  const parts: { part: Part; key: string; source: CoinActivity; lines: Line[] }[] = [
+    { part: "run", key: `run:${runId}`, source: unpaid.source, lines: unpaid.lines },
+  ];
+  if (unpaid.secondChance)
+    parts.push({
+      part: "secondChance",
+      key: `run:${runId}:second-chance`,
+      source: "skill-set",
+      lines: unpaid.secondChance,
+    });
+  return parts;
+}
+
+/** Writes the paid parts into the run's result, read again just before, so whatever was saved since
+ *  (a Second chance's rescued answer, its line, its own unpaid part) is kept. */
+async function clearUnpaid(runId: string, clerkId: string, done: readonly Paid[]) {
   const { data, error } = await db()
     .from("quiz_runs")
     .select("id, result")
@@ -85,12 +102,30 @@ async function clearUnpaid(
   const result = (data as Row | null)?.result;
   const play = result?.play;
   if (!result || !play?.coins.unpaid) return;
-  const { unpaid: _paid, ...coins } = play.coins;
-  const next = {
-    ...coins,
-    total: coins.total + earned.total,
-    lines: [...earned.lines, ...coins.lines],
-    multiplier: earned.multiplier,
-  };
-  await updateRun(runId, clerkId, { result: { ...result, play: { ...play, coins: next } } });
+  const { unpaid, ...coins } = play.coins;
+  let left: typeof unpaid | undefined = { ...unpaid };
+  let next = { ...coins };
+  for (const { part, earned } of done) {
+    if (part === "run" && left.lines.length) {
+      left = { ...left, lines: [] };
+      next = {
+        ...next,
+        total: next.total + earned.total,
+        lines: [...earned.lines, ...next.lines],
+        multiplier: earned.multiplier,
+      };
+    }
+    if (part === "secondChance" && left.secondChance) {
+      const { secondChance: _paid, ...rest } = left;
+      left = rest;
+      next = {
+        ...next,
+        total: next.total + earned.total,
+        lines: [...next.lines, { label: "Second chance level up", coins: earned.total }],
+      };
+    }
+  }
+  if (!left.lines.length && !left.secondChance) left = undefined;
+  const paid = left ? { ...next, unpaid: left } : next;
+  await updateRun(runId, clerkId, { result: { ...result, play: { ...play, coins: paid } } });
 }

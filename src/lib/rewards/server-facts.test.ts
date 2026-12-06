@@ -41,4 +41,11 @@ describe("the companions' facts", () => {
     }).tables;
     expect((await loadRewardFacts(ME)).conquered).toBe(0);
   });
+
+  it("counts only the 72 skills: a saved row under any other id at the top level is none", async () => {
+    t.tables = memorySupabase({
+      student_skill72_levels: [{ student_id: ME, skill_id: "not-a-72-skill", level: 3, sets: 3 }],
+    }).tables;
+    expect((await loadRewardFacts(ME)).conquered).toBe(0);
+  });
 });

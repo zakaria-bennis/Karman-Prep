@@ -175,8 +175,9 @@ const planOf = (resolved: Awaited<ReturnType<typeof getPlan>> | null): StudentPl
 
 export async function loadStudentContext(
   /** Called with the student's Clerk id the moment it is known, before their account is read: the
-   *  portal starts its own reads there (speed pass, 2026-12-03). */
-  onKnown?: (clerkId: string) => void,
+   *  portal starts its own reads there (speed pass, 2026-12-03). `isImpersonating`: an admin is
+   *  viewing as the student, so nothing may be written for them. */
+  onKnown?: (clerkId: string, isImpersonating: boolean) => void,
   /** Called with the account id and plan the moment both are in, before the student's teachers and
    *  open homework are counted (portal load, 2026-12-04: the page's own account reads waited for
    *  those). Never called for a student sent to onboarding. */
@@ -185,7 +186,7 @@ export async function loadStudentContext(
   const who = await signedInStudent();
   if (!who) redirect("/auth/sign-in");
   const { clerkId, isImpersonating } = who;
-  onKnown?.(clerkId);
+  onKnown?.(clerkId, isImpersonating);
   const ctx = await studentContextFor(clerkId, isImpersonating, onAccount);
   if (!ctx) redirect("/onboarding");
   return ctx;
