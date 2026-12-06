@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { dailyTenDays } from "@/lib/assembler/run-store";
 import { loadLevels72 } from "@/lib/play/server/levels72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { STARTER, isAccessory, isAnimal } from "./catalog";
 import type { AnimalId } from "./catalog";
 import {
@@ -55,6 +56,8 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
   };
 }
 
+const SKILL72_IDS = SKILLS72.map((s) => s.id);
+
 /** The 72 skills at Proficient, by the one rule every screen reads (src/lib/skills/level72.ts). Only
  *  whether it is above 0 is read (the cat), so a saved row at Proficient settles it without the
  *  answer reads (a saved level is what the rule reads first); only with none are they read. */
@@ -63,6 +66,8 @@ async function conqueredCount(clerkId: string): Promise<number> {
     .from("student_skill72_levels")
     .select("skill_id", { count: "exact", head: true })
     .eq("student_id", clerkId)
+    // the 72 skills only: a row under any other id is no skill the rule reads
+    .in("skill_id", SKILL72_IDS)
     .gte("level", 3)
     .then(
       (r) => r,

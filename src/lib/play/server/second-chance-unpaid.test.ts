@@ -1,0 +1,186 @@
+// A Second chance on a run whose coins are still unpaid, with the multiplier still unreadable: its
+// level-up coins wait as unpaid under their own key and are paid later at the run's day's
+// multiplier, never dropped (coin follow-ups, 2026-12-05). In-memory database, one table made to
+// fail. Synthetic students and invented ids only.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { memorySupabase } from "@/test/memory-supabase";
+
+const t = vi.hoisted(() => ({
+  tables: {} as Record<string, Record<string, unknown>[]>,
+  failing: null as null | string,
+  run: null as unknown,
+  responses: [] as unknown[],
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase: mem } = await import("@/test/memory-supabase");
+  const failed = (): unknown =>
+    new Proxy(
+      {},
+      {
+        get: (_o, k) =>
+          k === "then"
+            ? (ok: (v: unknown) => unknown) =>
+                Promise.resolve({ data: null, error: { code: "XX000", message: "down" } }).then(ok)
+            : () => failed(),
+      }
+    );
+  return {
+    createAdminClient: () => {
+      const client = mem(t.tables, { rpc: { portal_use_pass: () => true } }).client;
+      return {
+        ...client,
+        from: (table: string) => (t.failing === table ? failed() : client.from(table)),
+      };
+    },
+  };
+});
+vi.mock("@/lib/assembler/run-store", async (actual) => ({
+  ...(await actual<typeof import("@/lib/assembler/run-store")>()),
+  getOwnedRun: async () => t.run,
+  loadResponses: async () => t.responses,
+}));
+vi.mock("@/lib/assembler/run-view", async (actual) => ({
+  ...(await actual<typeof import("@/lib/assembler/run-view")>()),
+  buildView: () => ({}),
+}));
+vi.mock("./levels72", () => ({
+  loadLevels72: async () => ({ levels: new Map(), stored: new Map() }),
+  saveLevels72: async () => undefined,
+}));
+
+import { spendSecondChance } from "./play-runs";
+import { payUnpaidRunCoins } from "./unpaid-coins";
+
+const ME = "synthetic_second_chance_a";
+const RUN = "00000000-0000-4000-8000-0000000000c1";
+const DAY_N = "2026-12-04";
+
+/** Five right challenge days up to day N: x2.0 on day N. */
+const challenge = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", DAY_N].flatMap((day) =>
+  ["reading", "math"].map((subject) => ({
+    student_id: ME,
+    day,
+    subject,
+    is_correct: true,
+    question_id: `invented-${day}-${subject}`,
+    student_answer: "A",
+  }))
+);
+
+const response = (n: number, ok: boolean) => ({
+  ordinal: n,
+  sectionKey: "main",
+  questionId: `invented-q${n}`,
+  skillId: "invented-skill",
+  difficulty: 2,
+  studentAnswer: "A",
+  isCorrect: ok,
+  usedHint: false,
+  seconds: 30,
+  answeredAt: `${DAY_N}T19:00:00Z`,
+  levelBefore: null,
+  levelAfter: null,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T15:00:00Z"));
+  const result = {
+    right: 4,
+    total: 5,
+    play: {
+      mode: "set",
+      answers: [],
+      level: { skillId: "m-circles", skill: "Circles", from: 1, to: 1 },
+      coins: {
+        total: 0,
+        lines: [],
+        multiplier: 1,
+        walletBefore: 0,
+        unpaid: { day: DAY_N, source: "skill-set", lines: [{ label: "Right answers", coins: 50 }] },
+      },
+    },
+  };
+  const form = { play: { mode: "set", skillId: "m-circles" }, sections: [] };
+  t.tables = memorySupabase({
+    daily_challenge_answers: challenge,
+    student_streak_saves: [],
+    student_coin_awards: [],
+    quiz_runs: [
+      {
+        id: RUN,
+        student_id: ME,
+        kind: "practice-set",
+        completed_at: `${DAY_N}T20:00:00Z`,
+        form,
+        result,
+      },
+    ],
+  }).tables;
+  t.run = {
+    id: RUN,
+    studentId: ME,
+    kind: "practice-set",
+    runKey: "invented",
+    scope: "set72:m-circles",
+    form,
+    snapshots: [],
+    sequence: [],
+    startedAt: `${DAY_N}T19:00:00Z`,
+    completedAt: `${DAY_N}T20:00:00Z`,
+    result,
+  };
+  // the third answer missed: the Second chance puts it right, a run of five, Learning to Understanding
+  t.responses = [1, 2, 3, 4, 5].map((n) => response(n, n !== 3));
+  t.failing = null;
+});
+
+const awards = () => (t.tables.student_coin_awards ?? []) as { award_key: string; coins: number }[];
+const coins = () =>
+  (t.tables.quiz_runs[0].result as { play: { coins: Record<string, unknown> } }).play.coins;
+
+describe("a Second chance on an unpaid run", () => {
+  it("with the multiplier still unread: kept unpaid under its own key, then paid at day N's", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.failing = "student_streak_saves";
+    await spendSecondChance(ME, RUN, "invented-q3");
+    // nothing banked, nothing dropped: the level up waits beside the run's own coins
+    expect(awards()).toEqual([]);
+    expect(coins().unpaid).toMatchObject({
+      lines: [{ label: "Right answers", coins: 50 }],
+      secondChance: [expect.objectContaining({ label: "Level up" })],
+    });
+    expect(await payUnpaidRunCoins(ME)).toBe(0);
+    expect(awards()).toEqual([]);
+    t.failing = null;
+    quiet.mockRestore();
+
+    const paid = await payUnpaidRunCoins(ME);
+    const keys = awards()
+      .map((a) => a.award_key)
+      .sort();
+    expect(keys).toEqual([`run:${RUN}`, `run:${RUN}:second-chance`]);
+    const run = awards().find((a) => a.award_key === `run:${RUN}`)!;
+    const chance = awards().find((a) => a.award_key === `run:${RUN}:second-chance`)!;
+    // both at x2.0, day N's multiplier
+    expect(run.coins).toBe(100);
+    expect(chance.coins % 2).toBe(0);
+    expect(paid).toBe(run.coins + chance.coins);
+    expect(coins().unpaid).toBeUndefined();
+    expect(coins()).toMatchObject({ total: paid, multiplier: 2 });
+    expect((coins().lines as { label: string }[]).map((l) => l.label)).toContain(
+      "Second chance level up"
+    );
+    // a later load pays nothing more
+    expect(await payUnpaidRunCoins(ME)).toBe(0);
+    expect(awards()).toHaveLength(2);
+  });
+
+  it("with the multiplier readable: banked at once under its own key at day N's multiplier", async () => {
+    await spendSecondChance(ME, RUN, "invented-q3");
+    expect(awards().map((a) => a.award_key)).toEqual([`run:${RUN}:second-chance`]);
+    expect(coins().unpaid).toMatchObject({ lines: [{ label: "Right answers", coins: 50 }] });
+    expect((coins().unpaid as { secondChance?: unknown }).secondChance).toBeUndefined();
+  });
+});
