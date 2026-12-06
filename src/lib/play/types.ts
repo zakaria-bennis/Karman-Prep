@@ -32,6 +32,9 @@ export type PlayForm = {
   weights?: Record<string, number>;
   /** Skill sets: the question put right with a Second chance (one a set). */
   rescued?: string;
+  /** A Second chance claimed for this question and not saved yet: a second request (a double tap,
+   *  a retry after a failed save) spends no second pass (play/server/second-chance.ts). */
+  chancePending?: string;
 };
 
 export type PlayAnswer = {

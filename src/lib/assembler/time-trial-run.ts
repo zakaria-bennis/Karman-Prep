@@ -34,6 +34,7 @@ import { PlanLimitError, loadQuizAccess } from "./plan-gate";
 import {
   answeredInRuns,
   findOpenRun,
+  getOwnedRun,
   insertRun,
   latestFinishedRun,
   loadResponses,
@@ -237,9 +238,9 @@ export async function finishTimeTrial(
   const saved = await changeRunResult(run.id, run.studentId, (r) =>
     r.trial ? null : { ...r, trial }
   );
-  const result = saved ?? { ...run.result, trial };
-  // stored by another request already: its history row is written too
-  if (!saved) return { ...run, result };
+  // stored by another request already (its history row too): the run as it was saved
+  if (!saved) return (await getOwnedRun(run.id, run.studentId)) ?? run;
+  const result = saved;
   await recordRound(run, trial).catch((error) =>
     console.error("[time trial] history row", error instanceof Error ? error.message : "")
   );

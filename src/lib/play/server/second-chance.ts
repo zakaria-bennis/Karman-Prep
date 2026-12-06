@@ -37,16 +37,34 @@ export async function spendSecondChance(
   const run = await getOwnedRun(runId, clerkId);
   const play = run?.form.play;
   if (!run || play?.mode !== "set" || play.rescued) throw new Error("No second chance here");
+  if (play.chancePending && play.chancePending !== questionId)
+    throw new Error("No second chance here");
   const responses = await loadResponses(run.id);
   const miss = responses.find((r) => r.questionId === questionId && !r.isCorrect);
   if (!miss) throw new Error("No second chance here");
-  // spend the pass first, in one step in the database (portal_use_pass, migration 20261122040100)
-  const { data: used, error } = await db().rpc("portal_use_pass", {
-    p_student: clerkId,
-    p_pass: SECOND_CHANCE,
-  });
-  if (error || used !== true) throw new Error("No second chances left");
-  const form: RunForm = { ...run.form, play: { ...play, rescued: questionId } };
+  // claim it first, so only one request spends a pass: a request that finds this question claimed
+  // already (a double tap, a retry after a failed save) carries on without spending
+  if (play.chancePending !== questionId) {
+    const claimed = await claimChance(run, questionId);
+    if (claimed === "saved") {
+      // the other request saved it while this one waited: show the run as it is now
+      const now = await getOwnedRun(runId, clerkId);
+      return buildView(now ?? run, responses);
+    }
+    if (claimed === "mine") {
+      // spend the pass, in one step in the database (portal_use_pass, migration 20261122040100)
+      const { data: used, error } = await db().rpc("portal_use_pass", {
+        p_student: clerkId,
+        p_pass: SECOND_CHANCE,
+      });
+      if (error || used !== true) {
+        await releaseChance(run);
+        throw new Error("No second chances left");
+      }
+    }
+  }
+  const { chancePending: _claim, ...rest } = play;
+  const form: RunForm = { ...run.form, play: { ...rest, rescued: questionId } };
   let next: RunRecord = { ...run, form };
   // a set not finished yet: only the miss put right
   if (!run.completedAt || !run.result?.play?.level || !play.skillId) {
@@ -102,8 +120,41 @@ export async function spendSecondChance(
   return buildView(next, responses);
 }
 
+/** Claims the Second chance for this question on the run's form, written only while nothing is
+ *  claimed or rescued. "mine": claimed now (spend the pass); "theirs": another request claimed this
+ *  same question first (carry on, no pass); "saved": another request saved it already. Throws when
+ *  something else is claimed or the form cannot be written. */
+async function claimChance(
+  run: RunRecord,
+  questionId: string
+): Promise<"mine" | "theirs" | "saved"> {
+  const play = run.form.play!;
+  const form: RunForm = { ...run.form, play: { ...play, chancePending: questionId } };
+  const { data, error } = await db()
+    .from("quiz_runs")
+    .update({ form })
+    .eq("id", run.id)
+    .eq("student_id", run.studentId)
+    .is("form->play->>chancePending", null)
+    .is("form->play->>rescued", null)
+    .select("id");
+  if (error) throw new Error("Run could not be saved");
+  if (data?.length) return "mine";
+  const now = (await getOwnedRun(run.id, run.studentId))?.form.play;
+  if (now?.rescued === questionId) return "saved";
+  if (now?.chancePending === questionId) return "theirs";
+  throw new Error("No second chance here");
+}
+
+/** Takes the claim back (the pass could not be spent), so the student can try again. */
+async function releaseChance(run: RunRecord) {
+  const { chancePending: _claim, ...play } = run.form.play!;
+  await updateRun(run.id, run.studentId, { form: { ...run.form, play } });
+}
+
 /** The run's result with the Second chance in it, applied to the result as it is now: the answer
- *  put right, the level, and the coins (a line only when they are held). */
+ *  put right, the level, and the coins (a line only when they are held). Null when that answer is
+ *  put right already (another request saved this Second chance): nothing is added twice. */
 export function withSecondChance(
   result: RunResult,
   questionId: string,
@@ -112,6 +163,7 @@ export function withSecondChance(
 ): RunResult | null {
   const play = result.play;
   if (!play?.level) return null;
+  if (play.answers.some((a) => a.questionId === questionId && a.rescued)) return null;
   const answers = play.answers.map((a) =>
     a.questionId === questionId ? { ...a, rescued: true } : a
   );

@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   insertRun: vi.fn(),
   loadResponses: vi.fn(),
   updateRun: vi.fn(),
+  getOwnedRun: vi.fn(),
   // the guarded write: applies the change to the result as the row holds it
   stored: null as null | Record<string, unknown>,
   changeRunResult: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("./run-store", () => ({
   insertRun: m.insertRun,
   loadResponses: m.loadResponses,
   updateRun: m.updateRun,
+  getOwnedRun: m.getOwnedRun,
 }));
 vi.mock("@/lib/play/server/pool72", () => ({ pool72: m.loadAdmittedBank }));
 vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
@@ -350,8 +352,11 @@ describe("finishTimeTrial", () => {
   it("keeps what was saved on the run since (a guarded write), and stores the round once", async () => {
     // another request stored the round already: nothing written over, no second history row
     m.stored = { right: 8, total: 10, sections: [], skills: [], tokens: 0, trial: { round: 2 } };
-    await finishTimeTrial(finished(), [answer("q1", true)], 100);
+    m.getOwnedRun.mockImplementation(async () => ({ ...finished(), result: m.stored }));
+    const out = await finishTimeTrial(finished(), [answer("q1", true)], 100);
     expect(m.stored).toMatchObject({ trial: { round: 2 } });
+    // the second request shows the round as the run holds it, not its own
+    expect(out.result).toEqual(m.stored);
     expect(m.inserts.filter((i) => i.table === "time_trial_runs")).toEqual([]);
   });
 });
