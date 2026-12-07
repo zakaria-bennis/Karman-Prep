@@ -2,7 +2,14 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { themeBootstrapScript } from "./palettes";
 import { deviceThemeBootstrapScript } from "./device-mode";
-import { isAppPath, keepMode, keptMode, MODE_KEY, portalModeBootScript } from "./portal-mode";
+import {
+  isAppPath,
+  keepMode,
+  keptMode,
+  MODE_KEY,
+  portalModeBootScript,
+  SITE_KEY,
+} from "./portal-mode";
 
 const original = window.matchMedia;
 const root = document.documentElement;
@@ -79,10 +86,39 @@ it("leaves the website to the device until a choice is kept, then follows the ch
   expect(root.dataset.theme).toBe("ivory");
   expect(keptMode("/pricing")).toBeNull();
 
-  localStorage.setItem(MODE_KEY, "dark");
+  localStorage.setItem(SITE_KEY, "dark");
   root.className = "dark";
   root.dataset.theme = "observatory";
   boot("/pricing");
   expect(root.hasAttribute("data-kp-mode")).toBe(false);
   expect(root.classList.contains("dark")).toBe(true);
+});
+
+it("never lets the website's light switch turn a signed-in screen light", () => {
+  localStorage.setItem(SITE_KEY, "light");
+  boot("/learn/practice/linear-equations");
+  expect(root.getAttribute("data-kp-mode")).toBe("dark");
+  expect(keptMode("/learn/practice/linear-equations")).toBe("dark");
+
+  keepMode(true);
+  localStorage.setItem(SITE_KEY, "light");
+  boot("/learn/exam/2");
+  expect(root.getAttribute("data-kp-mode")).toBe("dark");
+  expect(keptMode("/pricing")).toBe("light");
+});
+
+it("copies the portal's choice to the website, which then follows the student", () => {
+  keepMode(false);
+  expect(localStorage.getItem(MODE_KEY)).toBe("light");
+  expect(localStorage.getItem(SITE_KEY)).toBe("light");
+  expect(keptMode("/pricing")).toBe("light");
+});
+
+it("marks Reduce motion before the first paint on a signed-in screen only", () => {
+  localStorage.setItem("karman-motion", "still");
+  boot("/learn/daily-ten");
+  expect(root.hasAttribute("data-kp-still")).toBe(true);
+  root.removeAttribute("data-kp-still");
+  boot("/pricing");
+  expect(root.hasAttribute("data-kp-still")).toBe(false);
 });

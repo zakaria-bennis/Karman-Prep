@@ -299,3 +299,14 @@
 @view-transition {
   navigation: auto;
 }
+
+/* Settings, Reduce motion (data-kp-still, set before the first paint by portal-mode.ts): every
+   slide, spring and fade finishes at once, as in the portal (portal.css). DESIGN.md 11. */
+:global(:root[data-kp-still]) .stage :is(*, *::before, *::after),
+:global(:root[data-kp-still]) .stage {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
