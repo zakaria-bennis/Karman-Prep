@@ -468,6 +468,19 @@
     animation: none;
   }
 }
+/* on the hero pages the button rises in 2.3 s to 3.2 s after the page starts (hero.css .hx-go), so the
+   ring waits for it to land */
+.ks.lit .hx:not([data-go]) .btn::before {
+  animation: none;
+}
+.ks.lit .hx[data-go] .btn::before {
+  animation-delay: 3.2s;
+}
+/* no sweep of light on this button, so nothing needs clipping: the ring sits outside its edge
+   (alive.css clips a glinting button) */
+.ks.lit .btn.glint {
+  overflow: visible;
+}
 .ks.lit .btn.glint::after {
   content: none;
 }
