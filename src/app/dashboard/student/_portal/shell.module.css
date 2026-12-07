@@ -36,7 +36,10 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.shell[data-mode="dark"] {
+/* data-mode="auto" (the portal's loading frame, app/dashboard/student/loading.tsx) takes the page's own
+   light or dark, which the head script set before the first paint (portal-mode.ts) */
+.shell[data-mode="dark"],
+:global(html[data-kp-mode="dark"]) .shell[data-mode="auto"] {
   --ink: #f6f1e7;
   --clay: #eaa67c;
   --glass: rgb(14 16 34 / 0.46);

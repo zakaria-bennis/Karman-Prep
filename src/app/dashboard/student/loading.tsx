@@ -1,8 +1,8 @@
 // While the server reads the student's portal (page.tsx): the frame of the portal itself, its menu's
 // glass and the first tab's panels in their places, never a blank screen (DESIGN.md 12). It wears the
-// student's light or dark before it paints, as the portal does (portal-mode.ts).
+// student's light or dark from the page's own `data-kp-mode`, set before the first paint (portal-mode.ts);
+// no script of its own, which React would warn about when it draws this on the browser side.
 import { portalFontVars } from "@/components/portal/fonts";
-import { shellModeScript } from "@/lib/themes/portal-mode";
 import lib from "./_portal/library.module.css";
 import shell from "./_portal/shell.module.css";
 import { TabSkeleton } from "./_portal/TabSkeleton";
@@ -10,12 +10,7 @@ import l from "./loading.module.css";
 
 export default function Loading() {
   return (
-    <div
-      className={`kp-shell ${portalFontVars} ${shell.shell}`}
-      data-mode="dark"
-      suppressHydrationWarning
-    >
-      <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
+    <div className={`kp-shell ${portalFontVars} ${shell.shell}`} data-mode="auto">
       <div className={`${lib.glass} ${l.menu}`} aria-hidden="true" />
       <main className={shell.main}>
         <div className={shell.crumbs}>
