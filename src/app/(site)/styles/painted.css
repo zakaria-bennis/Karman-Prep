@@ -136,7 +136,7 @@
   position: relative;
   gap: 4px;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks.lit .hd nav a,
 .ks.lit .hd nav button {
@@ -227,7 +227,7 @@
   color: var(--cream);
   padding: 0 24px;
   min-height: 48px;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 10px 22px -12px rgba(29, 26, 34, 0.7);
   transition:
     transform var(--t-press) var(--out),
@@ -388,7 +388,7 @@
 }
 .ks.lit .num {
   font-family: var(--font-hanken), system-ui, sans-serif;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.97em;
   letter-spacing: -0.035em;
   font-variant-numeric: lining-nums;
@@ -402,7 +402,7 @@
 }
 .ks.lit .fine {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--ink);
   max-width: 34em;
 }
@@ -423,7 +423,7 @@
     ),
     var(--go);
   color: var(--cream);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(20px, 1.6vw, 23px);
   letter-spacing: -0.01em;
   transform: translate(var(--pull-x, 0px), var(--pull-y, 0px));
@@ -499,7 +499,7 @@
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 19px;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -774,7 +774,7 @@ html.claim-go .ks .claim .keep {
   align-items: center;
   gap: 8px;
   min-height: 46px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
@@ -3410,7 +3410,7 @@ html.claim-go .ks .claim .keep {
   padding: 12px 0;
   color: #c9c4ba;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -4236,7 +4236,7 @@ html.claim-go .ks .claim .keep {
   background: var(--go, #2449b8);
   color: #fffaf3;
   font: inherit;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -4335,7 +4335,7 @@ html.claim-go .ks .claim .keep {
 }
 .ks .hd .acct-wrap .acct-who b {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4369,7 +4369,7 @@ html.claim-go .ks .claim .keep {
   color: inherit;
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   text-decoration: none;
   cursor: pointer;

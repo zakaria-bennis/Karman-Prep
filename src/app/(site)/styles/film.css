@@ -102,7 +102,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .skip:focus-visible {
   top: 12px;
@@ -185,7 +185,7 @@
 .ks .hd .cta {
   border: 1.5px solid currentColor;
   margin-left: 8px;
-  font-weight: 700;
+  font-weight: 600;
   transition:
     background-color var(--t-ui) var(--ease),
     border-color var(--t-ui) var(--ease),
@@ -253,7 +253,7 @@
 .ks .hd .menu {
   display: none;
   border: 1.5px solid currentColor;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .hd .menu i {
   display: none;
@@ -326,7 +326,7 @@
 .ks .sheet nav {
   display: grid;
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .ks .sheet nav a {
@@ -344,7 +344,7 @@
 /* ---------- type ---------- */
 .ks h1,
 .ks h2 {
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 0.96;
   text-wrap: balance;
@@ -358,7 +358,7 @@
 }
 .ks h3 {
   font-size: clamp(23px, 2.1vw, 30px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.08;
   text-wrap: balance;
@@ -380,7 +380,7 @@
   padding: 0 11px 0 26px;
   background: var(--marigold);
   color: var(--on-mari);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 17px;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -591,7 +591,7 @@
 }
 .ks .feat .lede b {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .feat .note {
   padding: 18px 20px;
@@ -707,7 +707,7 @@
 }
 .ks .ft .col .h {
   color: #fff;
-  font-weight: 800;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 .ks .ft .col a {

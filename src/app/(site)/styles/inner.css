@@ -81,7 +81,7 @@
 }
 .ks .i-facts dt {
   font-size: clamp(30px, 3vw, 46px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -305,7 +305,7 @@
 }
 .ks .i-proof {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--marigold-ink);
 }
 .ks .i-more {
@@ -319,7 +319,7 @@
   padding: 0 22px;
   border-radius: 999px;
   border: 1.5px solid var(--ink);
-  font-weight: 800;
+  font-weight: 600;
   text-decoration: none;
   transition:
     background-color 0.25s var(--ease),
@@ -354,7 +354,7 @@
   border-top: 1px solid var(--line);
 }
 .ks .i-grid dt {
-  font-weight: 800;
+  font-weight: 600;
   font-size: clamp(18px, 1.5vw, 22px);
   letter-spacing: -0.015em;
 }
@@ -574,13 +574,13 @@
 }
 .ks .i-price b {
   font-size: clamp(44px, 4.2vw, 64px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1;
 }
 .ks .i-price span {
   color: var(--ink2);
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .i-pack p:last-child {
   color: var(--ink2);
@@ -595,7 +595,7 @@
 }
 .ks .i-big {
   font-size: clamp(72px, 9vw, 150px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.05em;
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 0.85;
@@ -628,7 +628,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 800;
+  font-weight: 600;
   font-size: clamp(18px, 1.5vw, 22px);
   letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;

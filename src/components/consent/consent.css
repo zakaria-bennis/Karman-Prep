@@ -406,7 +406,7 @@ body:has(#ks[data-mode="dark"]) .kc {
   color: var(--kc-on-go);
   font: inherit;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
   transition:
     transform var(--t-press) var(--out),
@@ -429,7 +429,7 @@ body:has(#ks[data-mode="dark"]) .kc {
   color: var(--kc-mute);
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {

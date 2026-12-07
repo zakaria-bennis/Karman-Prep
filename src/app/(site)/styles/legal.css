@@ -75,7 +75,7 @@
   align-items: center;
   min-height: 44px;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   text-decoration: none;
   color: inherit;
@@ -90,7 +90,7 @@
   background: color-mix(in srgb, var(--a) 14%, transparent);
   color: var(--a);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   transition:
     background-color 0.3s var(--out),
     color 0.3s var(--out),
@@ -194,7 +194,7 @@
   align-items: center;
   min-height: 44px;
   margin-top: 6px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .legal div:has(> a + a) > a,
 .ks .legal > div:last-child > a:only-child {
@@ -211,7 +211,7 @@
   margin-top: 30px;
   padding-top: 18px;
   border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  font-weight: 700;
+  font-weight: 600;
 }
 /* the Cookie Policy's name = purpose lists */
 .ks .legal dl {
@@ -248,7 +248,7 @@
 }
 .ks .legal th {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks.lit[data-mode="dark"] .legal :is(p, li, td, dd),
 .ks.lit[data-mode="dark"] .lg-intro p {
@@ -380,7 +380,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition:
     transform var(--t-press) var(--out),
