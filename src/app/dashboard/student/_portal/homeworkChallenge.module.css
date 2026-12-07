@@ -231,3 +231,13 @@
 .screen[data-going] {
   z-index: 60;
 }
+
+/* once taken on, the banner's words and buttons are gone for good: they fade (0.2 s, in the TSX),
+   then leave the page, so none of them shows through the quiz's glass or takes a tap or a Tab
+   (founder, 2026-12-07: he could still see Take it on and Later during the question) */
+.screen[data-going] [data-rise] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: visibility 0s linear 0.2s;
+}

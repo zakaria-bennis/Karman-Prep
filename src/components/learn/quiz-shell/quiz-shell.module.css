@@ -1469,7 +1469,16 @@
 .world :global(.kp-backdrop) {
   background:
     var(--kp-still, linear-gradient(transparent, transparent)) center / cover no-repeat,
-    var(--bg, transparent);
+    var(--bg, var(--quiz-floor));
+}
+/* Until the landscape has drawn, the world is a solid floor in the look's own sky, never see-through:
+   the quiz is portaled over the page, and through clear glass the page's cards and Start buttons showed
+   under the questions, then vanished when the landscape popped in (founder, 2026-12-07: flicker). */
+.world {
+  --quiz-floor: #0c1222;
+}
+:global(:root[data-kp-mode="light"]) .world {
+  --quiz-floor: #e9e5dd;
 }
 .world :global(.kp-backdrop canvas) {
   opacity: 0;
