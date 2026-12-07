@@ -385,7 +385,7 @@ function Shell() {
                   aria-label={LABEL[item]}
                   aria-expanded={pressed}
                   tabIndex={out ? -1 : undefined}
-                  whileTap={{ scale: still ? 1 : 0.9 }}
+                  whileTap={{ scale: still ? 1 : 0.92 }}
                   transition={POP}
                   onClick={() => (item === "more" ? turn() : go(item))}
                   onPointerEnter={(e) => {

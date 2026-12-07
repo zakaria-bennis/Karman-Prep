@@ -174,7 +174,12 @@ export default function CallForm({
     const gap = bad ?? (found.slot ? "slot" : null);
     if (gap) track("form_step", { form: "call", step: "book", kind: "error", field: gap });
     if (bad) return form.current.querySelector<HTMLElement>(`[name="${bad}"]`)?.focus();
-    if (found.slot) return;
+    // no time picked: the first open time (or, on a full day, the day strip) takes focus, and the
+    // message under the calendar is read out
+    if (found.slot)
+      return form.current
+        .querySelector<HTMLElement>(".sp-times [role=radio], .sp-days [aria-checked=true]")
+        ?.focus();
     setBanner("");
     setSending(true);
     let result: Awaited<ReturnType<typeof submitLead>> | null = null;
@@ -291,7 +296,11 @@ export default function CallForm({
         <p className="cf-sum" aria-live="polite">
           {when}
         </p>
-        {errors.slot ? <p className="cf-msg">{errors.slot}</p> : null}
+        {errors.slot ? (
+          <p className="cf-msg" id="call-slot-msg" role="alert">
+            {errors.slot}
+          </p>
+        ) : null}
       </div>
       {/* a field people never see or reach: bots fill it, the server drops what they send */}
       <input
