@@ -114,9 +114,11 @@
   margin: 0 auto;
   padding: var(--pad);
   border-radius: calc(var(--r-lens) + var(--pad));
-  /* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it */
-  --glass: rgb(255 251 244 / 0.66);
-  --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
+  /* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it: thick enough
+     that the words of a card passing under it can never be read, even with Settings' Frost turned down
+     (its blur never drops under 20px) */
+  --glass: rgb(255 251 244 / 0.9);
+  --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
   animation: settle var(--t-enter, 0.22s) var(--out) both;
 }
 
@@ -1119,11 +1121,12 @@
   --frost: blur(calc(30px * var(--frost-k))) saturate(1.5) brightness(0.9);
 }
 
-/* on a phone the bar at night is frosted glass, not a dark slab: thinner, and well blurred */
+/* on a phone the bar at night is frosted glass, not a dark slab: a blue-grey glass, well blurred, thick
+   enough that the words passing under it cannot be read */
 @media not ((min-width: 960px) and (hover: hover)) {
   .shell[data-mode="dark"] .nav {
-    --glass: rgb(70 74 110 / 0.34);
-    --frost: blur(calc(34px * var(--frost-k))) saturate(1.8) brightness(1.08);
+    --glass: rgb(30 34 58 / 0.86);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.6) brightness(1);
   }
 }
 
