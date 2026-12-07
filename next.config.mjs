@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 /** Clerk's Frontend API host, read from the publishable key (pk_test_ or pk_live_ + base64 of "host$").
@@ -70,13 +71,37 @@ const SECURITY_HEADERS = [
     : [{ key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY }]),
 ];
 
-/** One stamp per build, read by the server as process.env.KP_BUILD_ID (inlined at build time). The app had
- *  no build id of its own to read: the Worker's shared cache keys its copies with it, so a deploy never
- *  reads a copy an older build wrote in another shape (src/lib/cache/shared.ts). */
-const KP_BUILD_ID = process.env.KP_BUILD_ID || Date.now().toString(36);
+/** The git commit being built, short; "" outside a git checkout. */
+function gitCommit() {
+  try {
+    return execFileSync("git", ["rev-parse", "--short=10", "HEAD"], {
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .toString()
+      .trim();
+  } catch {
+    return "";
+  }
+}
+
+/** One stamp per build: the commit and the time of the build (letters, digits and dashes only, as
+ *  Next.js requires of a deploymentId). Used twice:
+ *  - read by the server as process.env.KP_BUILD_ID (inlined at build time): the Worker's shared cache
+ *    keys its copies with it, so a deploy never reads a copy an older build wrote in another shape
+ *    (src/lib/cache/shared.ts);
+ *  - as Next.js's deploymentId: a page opened before a deploy sends the old id with its next page
+ *    change, and Next.js loads the page fresh instead of asking for code the new build no longer has
+ *    (incident 2026-12-05; src/lib/deploy/skew.ts catches the rest).
+ *  Kept in process.env so every process of one build or dev server reads the same stamp. KP_BUILD_ID
+ *  may be passed in to pin it. */
+const KP_BUILD_ID = (process.env.KP_BUILD_ID ||= [gitCommit(), Date.now().toString(36)]
+  .filter(Boolean)
+  .join("-")
+  .replace(/[^a-zA-Z0-9_-]/g, "-"));
 
 const nextConfig = {
   env: { KP_BUILD_ID },
+  deploymentId: KP_BUILD_ID,
   // No "x-powered-by: Next.js" on responses.
   poweredByHeader: false,
   // No Next.js badge in the corner of the page while developing: it sits on top of the design.
