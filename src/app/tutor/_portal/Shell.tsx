@@ -25,7 +25,8 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
 import { tick } from "@/app/dashboard/student/_portal/sound";
@@ -74,8 +75,6 @@ const MENUS = {
   { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
 >;
 
-const LOOK_KEY = "kp-tutor-look";
-
 function Initial({ name }: { name: string }) {
   return (
     <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
@@ -101,22 +100,14 @@ function Shell({ data }: { data: TutorData }) {
   const still = useStill();
   const menu = MENUS[data.kind];
   const [rail, setRail] = useState(false);
-  // dark by default (founder, 2026-11-18); a tutor's own choice is kept on this device
-  const [dark, setDark] = useState(q.get("night") !== "0");
-  useEffect(() => {
-    try {
-      const kept = localStorage.getItem(LOOK_KEY);
-      if (kept && q.get("night") === null) setDark(kept === "dark");
-    } catch {
-      /* storage may be off */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // light or dark: the one choice this browser keeps for every screen, dark when none (founder,
+  // 2026-11-18); a picture's ?night= look wins and is not kept
+  const night = q.get("night");
+  const look = night === null ? null : night === "0" ? "light" : "dark";
+  const [dark, setDark] = useKeptMode(look);
   const [account, setAccount] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
-  // a picture's ?night= look does not overwrite the tutor's kept choice
-  useMode(dark, q.get("night") === null);
   useRail(setRail);
 
   const asked = q.get("page") as TutorPage | null;
@@ -195,14 +186,7 @@ function Shell({ data }: { data: TutorData }) {
   }, [account]);
 
   const [world] = useState(() => ({}));
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(LOOK_KEY, next ? "dark" : "light");
-    } catch {
-      /* storage may be off */
-    }
-  };
+  const chooseDark = setDark;
 
   const body =
     session && student ? (
@@ -236,7 +220,9 @@ function Shell({ data }: { data: TutorData }) {
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
       data-mode={dark ? "dark" : "light"}
+      suppressHydrationWarning
     >
+      <KeptModeScript look={look} />
       <PortalFlight world={world} />
       <motion.nav
         className={styles.nav}

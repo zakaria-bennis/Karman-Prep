@@ -10,6 +10,8 @@
 import { useSkewReload } from "@/lib/deploy/useSkewReload";
 
 const CSS = `
+/* the floating light and dark switch sits under this full-screen page: hide it, so Tab cannot reach it */
+[data-floating-mode]{display:none!important}
 .kp-error{position:fixed;inset:0;z-index:70;overflow-y:auto;display:grid;place-items:center;padding:24px;background:var(--background);color:var(--foreground);font:17px/1.55 var(--font-plex-sans),system-ui,sans-serif}
 .kp-error main{width:min(100%,560px);display:grid;gap:22px;justify-items:start}
 .kp-error h1{margin:0;font:500 clamp(34px,6vw,56px)/1.05 var(--font-plex-serif),Georgia,serif;letter-spacing:-0.01em;text-wrap:balance}

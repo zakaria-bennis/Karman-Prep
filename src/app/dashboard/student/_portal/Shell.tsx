@@ -60,7 +60,7 @@ import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Me, Unread, useChatPlan } from "./shellBits";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
-import { useEscapeStat, useMode, useRail } from "./useShellEffects";
+import { useAccountMenu, useEscapeStat, useMode, useRail } from "./useShellEffects";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
 import { Sticker, type StickerName } from "./stickers";
@@ -317,19 +317,7 @@ function Shell() {
   /* the desktop rail: closed to its icons, open over the page on hover; the account menu keeps it open */
   const hoverRail = useHoverRail(rail, menu);
 
-  useEffect(() => {
-    if (!menu) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    const away = (e: PointerEvent) => {
-      if (!(e.target as Element).closest("[data-account]")) setMenu(false);
-    };
-    window.addEventListener("keydown", key);
-    window.addEventListener("pointerdown", away);
-    return () => {
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("pointerdown", away);
-    };
-  }, [menu]);
+  useAccountMenu(menu, () => setMenu(false));
 
   return (
     <div

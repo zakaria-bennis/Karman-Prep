@@ -43,6 +43,8 @@ const NEAR = stars([
 ]);
 
 const CSS = `
+/* the floating light and dark switch sits under this full-screen page: hide it, so Tab cannot reach it */
+[data-floating-mode]{display:none!important}
 .sp{position:fixed;inset:0;z-index:60;overflow:hidden;background:radial-gradient(120% 90% at 70% 110%,#27305f 0%,#141a3c 38%,#080b1c 72%,#04050f 100%);color:#f4f1e8;font-family:var(--font-hanken),system-ui,sans-serif}
 .sp-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:sp-glow 26s ease-in-out infinite alternate}
 .sp-glow.a{width:60vmax;height:42vmax;left:-18vmax;top:-12vmax;background:#3b2a78}
