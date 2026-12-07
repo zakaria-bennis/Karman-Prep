@@ -24,7 +24,7 @@ const {
   fetchCatalogQuestionPoolWithEvidence,
   fetchCatalogQuestionPoolsByIds,
 } = await import("./catalog-question-pool");
-const { admissionEvidence, PoolReadError, POOL_READ_LIMIT_MS } =
+const { admissionEvidence, PoolReadError, POOL_READ_LIMIT_MS, readPoolRows } =
   await import("./catalog-pool-rows");
 
 const DROPPED = ["grader_votes", "figure_quality", "explanation_v2", "servable"];
@@ -252,6 +252,31 @@ describe("a failed or slow one read", () => {
       const failed = expect(read).rejects.toBeInstanceOf(PoolReadError);
       await vi.advanceTimersByTimeAsync(POOL_READ_LIMIT_MS + 1);
       await failed;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives up at a shared deadline sooner than the limit, and never starts past it", async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      rpc.catalog_pool_rows = () => (calls++, new Promise(() => undefined));
+      const query = {
+        skills: [MATH.id],
+        groups: [{ id: MATH.id, kind: "catalog" as const }],
+        minimumDifficulty: 1,
+        maximumDifficulty: 7,
+        practiceSet: false,
+        perGroup: 7,
+        deadline: Date.now() + 1000,
+      };
+      const read = readPoolRows(query);
+      const failed = expect(read).rejects.toBeInstanceOf(PoolReadError);
+      await vi.advanceTimersByTimeAsync(1001);
+      await failed;
+      await expect(readPoolRows(query)).rejects.toBeInstanceOf(PoolReadError);
+      expect(calls).toBe(1);
     } finally {
       vi.useRealTimers();
     }

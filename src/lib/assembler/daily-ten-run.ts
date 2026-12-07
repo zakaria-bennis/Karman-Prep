@@ -111,7 +111,7 @@ export async function openDailyTenRun(
     })
   );
   // a light sample of each ranked skill, widened only where needed (daily-ten-bank.ts)
-  const bank = await loadDailyBank(first, access, history);
+  const bank = await loadDailyBank(first, access, history, clerkId);
   const candidates = new Map<
     string,
     {

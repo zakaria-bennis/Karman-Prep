@@ -1,19 +1,29 @@
 // The light Daily 10 read (daily-ten-bank.ts) against the read it replaced, on the LOCAL copy of the
-// bank: for 24 made-up students (no rows written), the ten each read picks with the same window start.
+// bank: for 24 made-up students, the ten each read picks with the same window start. Each student's
+// answers are written to the LOCAL database for the new read (it ranks a student's unanswered
+// questions first, as live does) and deleted again after that student.
 // Runs only when DAILY10_LOCAL=1 and the Supabase URL is this Mac's local stack:
 //   DAILY10_LOCAL=1 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=... \
 //     npx vitest run daily-ten-bank.local
-// It prints how many picks differ and why; it fails on a short ten, a question the plan does not
-// allow, or a repeat the old read would have avoided.
+// It prints how many picks differ and why, and how far each pick's level is from the level the picker
+// aims at (targetDifficulty); it fails on a short ten, a question the plan does not allow, a repeat
+// the old read would have avoided, or a ten further from its targets than the old read's for a
+// student who has answered none of the window.
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { stableHash } from "@/lib/catalog-practice/picker";
-import { selectDailyTen, skillsToLoad, type DailySkill } from "@/lib/daily-ten/select";
+import {
+  selectDailyTen,
+  skillsToLoad,
+  targetDifficulty,
+  type DailySkill,
+} from "@/lib/daily-ten/select";
 import type { SkillLevel } from "@/lib/levels/rules";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedSample, separateVariants, type AdmittedBank } from "./bank";
-import { loadDailyBank, spentSkills } from "./daily-ten-bank";
+import { dailyPerSkill, loadDailyBank, spentSkills } from "./daily-ten-bank";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const local =
@@ -76,6 +86,8 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
     { timeout: 600_000 },
     async () => {
       const db = createAdminClient();
+      // quiz_runs is not in the generated types: written here untyped (local only)
+      const runs = db as unknown as SupabaseClient;
       const report = {
         students: 0,
         sameTen: 0,
@@ -89,6 +101,11 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
         avoidableRepeats: 0,
         short: 0,
         notAllowed: 0,
+        // the sum over picks of |level - target|, old and new, and per share of answered questions
+        oldDistance: 0,
+        newDistance: 0,
+        byShare: {} as Record<string, { old: number; new: number; picks: number }>,
+        furtherFresh: 0,
       };
       for (let s = 0; s < STUDENTS; s++) {
         const seed = `local-student-${s}:2026-12-07`;
@@ -121,12 +138,45 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
               new Date(now.getTime() - ((stableHash(i.id) >>> 0) % 60) * 86_400_000).toISOString()
             );
         const before = await oldBank(first, max, practiceSet, answered, from);
+        const student = `local-daily10-check-${s}`;
+        await runs.from("quiz_runs").delete().eq("student_id", student);
+        const ids = [...answered.keys()];
+        for (let at = 0; at < ids.length; at += 400) {
+          const { data: run, error } = await runs
+            .from("quiz_runs")
+            .insert({
+              student_id: student,
+              kind: "practice-set",
+              run_key: `check-${at}`,
+              form: {},
+              snapshots: [{}],
+              sequence: [],
+            })
+            .select("id")
+            .single();
+          expect(error).toBeNull();
+          const { error: wrote } = await runs.from("quiz_run_responses").insert(
+            ids.slice(at, at + 400).map((id, ordinal) => ({
+              run_id: (run as { id: string }).id,
+              ordinal,
+              section_key: "check",
+              question_id: id,
+              skill_id: "check",
+              difficulty: 1,
+              student_answer: "A",
+              is_correct: false,
+              response_time_seconds: 1,
+            }))
+          );
+          expect(wrote).toBeNull();
+        }
         const after = await loadDailyBank(
           first,
           { maxDifficulty: max, practiceSet },
           answered,
+          student,
           from
-        );
+        ).finally(() => runs.from("quiz_runs").delete().eq("student_id", student));
         const pick = (bank: AdmittedBank) =>
           selectDailyTen({
             skills,
@@ -148,6 +198,30 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
           if (bSkills.has(p.skillId)) report.sameSkillOtherQuestion++;
           else report.otherSkill++;
         }
+        const levelOf = new Map(skills.map((k) => [k.skillId, k.level]));
+        const difficultyOf = new Map(
+          [...before.items, ...after.items].map((i) => [i.id, i.difficulty])
+        );
+        const distance = (picks: typeof a) =>
+          picks.reduce(
+            (sum, p) =>
+              sum +
+              Math.abs(
+                difficultyOf.get(p.questionId)! - targetDifficulty(levelOf.get(p.skillId)!, max)
+              ),
+            0
+          );
+        const [da, db2] = [distance(a), distance(b)];
+        report.oldDistance += da;
+        report.newDistance += db2;
+        const row = (report.byShare[share] ??= { old: 0, new: 0, picks: 0 });
+        row.old += da;
+        row.new += db2;
+        row.picks += b.length;
+        // further from target: never for a student who answered none of the window. Students part
+        // way through are printed (byShare), not gated: on 2026-12-07 one student a quarter through
+        // was two levels further over ten picks, the price of a window a third as wide
+        if (share === 0 && db2 > da) report.furtherFresh++;
         report.oldRepeats += a.filter((p) => answered.has(p.questionId)).length;
         report.newRepeats += b.filter((p) => answered.has(p.questionId)).length;
         // a repeat the old read avoided for the same skill
@@ -157,7 +231,10 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
             if (old && !answered.has(old.questionId)) report.avoidableRepeats++;
           }
         // skills the light read widened (read again here only to count them)
-        const light = await loadAdmittedSample(first, max, practiceSet, 4, { answered, from });
+        const light = await loadAdmittedSample(first, max, practiceSet, dailyPerSkill(max), {
+          answered,
+          from,
+        });
         report.widened += spentSkills(light, first, answered).length;
         const { data } = await db
           .from("quiz_questions")
@@ -179,6 +256,7 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
       expect(report.short).toBe(0);
       expect(report.notAllowed).toBe(0);
       expect(report.avoidableRepeats).toBe(0);
+      expect(report.furtherFresh).toBe(0);
     }
   );
 });

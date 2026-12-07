@@ -95,6 +95,8 @@ export type LoadOptions = {
   /** Where a sampled read's window starts (a question id); a fresh random place when not given.
    *  Fixed only to compare two reads of the same window (scripts/dev/daily10-compare.ts). */
   from?: string;
+  /** When a sampled read must end (readPoolRows `deadline`): one limit shared by several reads. */
+  deadline?: number;
 };
 
 const sectionOf = (skill: CatalogSkill): Section => (skill.subject === "math" ? "math" : "reading");
@@ -221,6 +223,7 @@ export async function loadAdmittedGroups(
     // every sampled caller needs each question's evidence: one key row (evidenceOf)
     singleKey: true,
     student: options.student,
+    deadline: options.deadline,
   });
   const { pools, groups: groupsOf } = poolsFromRows(rows);
   const loaded = CATALOG_SKILLS.filter((skill) => pools.has(skill.id)).map((skill) =>

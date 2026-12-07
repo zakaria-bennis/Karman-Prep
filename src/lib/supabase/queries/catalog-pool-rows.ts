@@ -91,6 +91,9 @@ export type PoolRowsQuery = {
   singleKey?: boolean;
   /** Never-answered by this student first. */
   student?: string;
+  /** A time (ms since epoch) the read must end by, when it shares one limit with other reads of the
+   *  same start (daily-ten-bank.ts); the read never gets more than POOL_READ_LIMIT_MS. */
+  deadline?: number;
 };
 
 /** How long the one read may take before the start gives up on it: just under the 8 s statement
@@ -124,6 +127,11 @@ export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[]> {
       args: Record<string, unknown>
     ) => PromiseLike<Read> & { abortSignal?: (signal: AbortSignal) => PromiseLike<Read> };
   };
+  const limitMs = Math.min(
+    POOL_READ_LIMIT_MS,
+    query.deadline === undefined ? POOL_READ_LIMIT_MS : query.deadline - Date.now()
+  );
+  if (limitMs <= 0) throw new PoolReadError();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const { data, error } = await timedStep(
@@ -150,7 +158,7 @@ export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[]> {
           timer = setTimeout(() => {
             controller.abort();
             reject(new PoolReadError());
-          }, POOL_READ_LIMIT_MS);
+          }, limitMs);
         });
         return Promise.race([Promise.resolve(sent), late]);
       },

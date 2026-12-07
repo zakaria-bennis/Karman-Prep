@@ -18,8 +18,11 @@
 -- No table, column or row is touched; no index is dropped. Safe to run twice.
 -- Rollback: supabase/rollbacks/20261207100000_pool_rows_original_keys.down.sql
 
--- a plain index build takes a SHARE lock (writes to answer_key_entries wait, reads never do); it holds
--- about 11,000 rows and builds in well under a second. lock_timeout fails fast instead of queueing.
+-- A plain index build reads all of answer_key_entries (about 41,000 keys on live, 2026-12-07) under a
+-- SHARE lock: writes to the table wait until it is done, reads never do. The index itself holds only
+-- the about 11,000 original keys. lock_timeout fails fast instead of queueing behind a writer. It acts
+-- only inside a transaction: `supabase db push` sends each migration file as one batch (one implicit
+-- transaction), as it did for 20261206100000's.
 set local lock_timeout = '5s';
 
 create index if not exists answer_key_entries_original_catalog_skill_question_idx
