@@ -17,6 +17,8 @@ import { portalModeBootScript } from "@/lib/themes/portal-mode";
 import { quizRoleStyleSheet } from "@/lib/themes/quiz-roles";
 import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import { DeploySafety } from "@/components/shared/DeploySafety";
+import { ConnectionNotice } from "@/components/shared/ConnectionNotice";
+import { OfflineReady } from "@/components/shared/OfflineReady";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import ReplayConsentBanner from "@/components/consent/ReplayConsentBanner";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
@@ -225,6 +227,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         >
           {/* a page left open across a deploy reloads once instead of breaking (lib/deploy/skew.ts) */}
           <DeploySafety />
+          {/* a calm word when the connection drops, and when it is back (lib/connection/online.ts) */}
+          <ConnectionNotice />
+          {/* keeps Karman's own "you're offline" page on the device (public/sw.js) */}
+          <OfflineReady />
           <ThemeProvider>
             <ConfirmProvider>
               {impersonatedRole && (
