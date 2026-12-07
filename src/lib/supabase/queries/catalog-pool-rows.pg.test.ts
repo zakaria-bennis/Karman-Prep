@@ -60,6 +60,7 @@ const MIGRATIONS = [
   "20261204030000_catalog_pool_rows_gate_first.sql",
   "20261204040000_catalog_pool_rows_gate_once.sql",
   "20261206100000_pool_rows_tag_order.sql",
+  "20261207100000_pool_rows_original_keys.sql",
 ];
 /** Starts spread over the uuid range, for the sampled reads. */
 const STARTS = Array.from(
