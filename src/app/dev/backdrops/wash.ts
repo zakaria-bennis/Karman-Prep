@@ -3,9 +3,9 @@
 // then the paper's grain is pressed into it. Painted once when the page opens; only two cloud washes
 // move afterwards, and they move by CSS transform. Dev only (/dev/backdrops).
 
-type Pt = [number, number];
+export type Pt = [number, number];
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -53,7 +53,7 @@ function fill(g: CanvasRenderingContext2D, pts: Pt[]) {
 }
 
 /** One watercolor shape: many thin layers of the same pigment. */
-function wash(
+export function wash(
   g: CanvasRenderingContext2D,
   base: Pt[],
   color: string,
@@ -71,7 +71,7 @@ function wash(
 }
 
 /** A ridge line across the whole width, from a few octaves of smooth random steps. */
-function ridge(w: number, h: number, y: number, amp: number, r: () => number): Pt[] {
+export function ridge(w: number, h: number, y: number, amp: number, r: () => number): Pt[] {
   const n = 9;
   const ys = Array.from({ length: n + 1 }, () => r());
   const pts: Pt[] = [[-w * 0.1, h * 1.05]];

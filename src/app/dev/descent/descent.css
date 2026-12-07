@@ -1,0 +1,93 @@
+/* The descent's stage (/dev/descent). Dev only. The scroll changes only transform and opacity; the
+   valley's own small life runs as CSS animations on the compositor, transform and opacity only. */
+.ds-stage {
+  transition: opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.ds-wrap {
+  position: absolute;
+}
+/* only where the scroll moves the layers: a still page (the portal) keeps no layer on the GPU for nothing */
+.ds-stage[data-journey] .ds-wrap {
+  will-change: transform, opacity;
+}
+.ds-layer {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.ds-layer.ds-in {
+  opacity: 1;
+}
+.ds-fog {
+  inset: 0;
+  background: var(--ds-fog, #26314f);
+  opacity: 0;
+}
+
+/* the valley's small life: mist drifting and lifting, clouds crossing overhead, light on the river */
+.ds-mist.ds-in {
+  animation: ds-mist 46s ease-in-out infinite alternate;
+}
+.ds-wrap:nth-child(odd) > .ds-mist.ds-in {
+  animation-duration: 61s;
+  animation-direction: alternate-reverse;
+}
+.ds-drift.ds-in {
+  animation: ds-drift 150s linear infinite alternate;
+}
+.ds-glint-a.ds-in {
+  animation: ds-glint 3.4s ease-in-out infinite alternate;
+}
+.ds-glint-b.ds-in {
+  animation: ds-glint 3.4s ease-in-out infinite alternate-reverse;
+}
+@keyframes ds-mist {
+  from {
+    transform: translate3d(-3%, 0, 0);
+    opacity: 0.7;
+  }
+  to {
+    transform: translate3d(3%, -8%, 0);
+    opacity: 1;
+  }
+}
+@keyframes ds-drift {
+  from {
+    transform: translate3d(-5%, 0, 0);
+  }
+  to {
+    transform: translate3d(5%, 0, 0);
+  }
+}
+@keyframes ds-glint {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* "barely moving" (the portal, subpages): the same life at half the pace and half the travel */
+.ds-stage[data-slow] .ds-mist.ds-in {
+  animation-duration: 92s;
+}
+.ds-stage[data-slow] .ds-drift.ds-in {
+  animation-duration: 300s;
+}
+.ds-stage[data-slow] .ds-glint-a.ds-in,
+.ds-stage[data-slow] .ds-glint-b.ds-in {
+  animation-duration: 6s;
+}
+
+/* still, and reduced motion: nothing moves by itself */
+.ds-stage[data-still] .ds-layer {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-stage .ds-layer {
+    animation: none !important;
+  }
+}
