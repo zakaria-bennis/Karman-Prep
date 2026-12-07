@@ -1,8 +1,8 @@
 // An address that doesn't exist: Karman the fox adrift in a spacesuit, looking puzzled, with the stars
-// sliding past him. Two lines of words and the word Karman, top left, which is the way home. Shown for a marketing
-// page that calls notFound() and, through [...missing]/page.tsx, for any address that matches no page. It
-// carries its own styles, so nothing here adds to what the other marketing pages load; the student app's
-// missing pages use src/app/not-found.tsx.
+// sliding past him. Two lines of words, a link home under them, and the word Karman, top left, which
+// also goes home. Shown for a marketing page that calls notFound() and, through [...missing]/page.tsx,
+// for any address that matches no page. It carries its own styles, so nothing here adds to what the
+// other marketing pages load; the student app's missing pages use src/app/not-found.tsx.
 import { HEAD } from "@/components/portal/Fox";
 import { litFonts } from "@/components/site/home/fonts";
 import { ROUTES } from "@/components/site/routes";
@@ -69,6 +69,10 @@ const CSS = `
 .sp-fox .m-gloss{transform:translate(2px,-1.5px)}
 .sp-fox .why{animation:sp-why 3.4s ease-in-out infinite alternate;transform-origin:62px -70px}
 .sp h1{margin:0;font:400 clamp(34px,6vw,72px)/1.05 var(--font-young-serif),Georgia,serif;letter-spacing:-0.015em;text-wrap:balance}
+.sp-go{display:inline-flex;align-items:center;min-height:48px;margin-top:clamp(4px,1vh,10px);padding:0 22px;border-radius:999px;background:#f4f1e8;color:#141a3c;text-decoration:none;font-size:17px;font-weight:600;transition:background .2s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.sp-go:hover{background:#fff}}
+.sp-go:active{transform:scale(.97)}
+.sp-go:focus-visible{outline:3px solid #e7cf9a;outline-offset:3px}
 .sp main p{margin:0;font-size:clamp(17px,1.6vw,21px);line-height:1.5;font-weight:500;color:#c9cde0}
 @keyframes sp-far{to{transform:translate3d(-320px,160px,0)}}
 @keyframes sp-mid{to{transform:translate3d(-480px,240px,0)}}
@@ -272,6 +276,9 @@ export default function NotFound() {
         </svg>
         <h1>{SITE["not found title"]}</h1>
         <p>{SITE["not found text"]}</p>
+        <a className="sp-go" href={ROUTES.home}>
+          {SITE["not found home"]}
+        </a>
       </main>
     </div>
   );
