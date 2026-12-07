@@ -111,19 +111,36 @@
   gap: 12px;
   color: var(--ink);
 }
-/* the wash behind the bar: solid behind the logo and links, then fading, so a heading scrolled up under the
-   bar is hidden instead of printing over "Karman" (the phone's wash, now at every width: sweep, 2026-12-07) */
+/* the wash behind the bar: solid behind the logo and links, then a long soft fade, so a heading scrolled up
+   under the bar is hidden instead of printing over "Karman". At the very top of a page there is nothing to
+   hide, so it is clear there and comes in over the first 80px of scroll (sweep, 2026-12-07). Without scroll
+   timelines it is always on. */
 .ks.lit .hd::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -22px calc(var(--gutter) * -1) -54px;
+  inset: -22px calc(var(--gutter) * -1) -118px;
   pointer-events: none;
   background: linear-gradient(
-    var(--mist) 30%,
-    color-mix(in srgb, var(--mist) 92%, transparent) 62%,
+    var(--mist) calc(100% - 110px),
+    color-mix(in srgb, var(--mist) 92%, transparent) calc(100% - 88px),
+    color-mix(in srgb, var(--mist) 72%, transparent) calc(100% - 62px),
+    color-mix(in srgb, var(--mist) 45%, transparent) calc(100% - 38px),
+    color-mix(in srgb, var(--mist) 18%, transparent) calc(100% - 16px),
     transparent
   );
+}
+@supports (animation-timeline: scroll()) {
+  .ks.lit .hd::before {
+    animation: hd-wash linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80px;
+  }
+}
+@keyframes hd-wash {
+  from {
+    opacity: 0;
+  }
 }
 .ks.lit .hd .mark {
   font-family: var(--font-young-serif), Georgia, serif;
@@ -739,9 +756,6 @@ html.claim-go .ks .claim .keep {
       color-mix(in srgb, var(--mist) 62%, transparent) 70%,
       transparent 92%
     );
-  }
-  .ks.lit .hd::before {
-    inset: -22px calc(var(--gutter) * -1) -44px;
   }
 }
 
