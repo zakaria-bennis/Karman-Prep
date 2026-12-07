@@ -7,7 +7,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { createAdminClient } from "@/lib/supabase/server";
-import { SKILLS72, skill72 } from "@/lib/skills/ids72";
+import { skill72 } from "@/lib/skills/ids72";
 import { HIDE } from "./persist";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -63,52 +63,10 @@ function readView(client: SupabaseClient): Promise<OriginCounts | null> {
   return viewReading;
 }
 
-/** One skill's live practice questions of one origin, counted directly (before the view exists). */
-async function countOne(client: SupabaseClient, skillId: string, origin: string): Promise<number> {
-  const { count, error } = await client
-    .from("question_skills72")
-    .select("question_id, quiz_questions!inner(id)", { count: "exact", head: true })
-    .eq("skill_id", skillId)
-    .eq("quiz_questions.origin", origin)
-    .eq("quiz_questions.is_live", true)
-    .eq("quiz_questions.pool", "practice");
-  if (error) throw new Error(error.message);
-  return count ?? 0;
-}
-
-/** Live practice questions per skill, original and generated, by skill name, for the admin's Bank
- *  page. Read from the view; when it fails, counted skill by skill. Kept for five minutes. Empty
- *  when unreadable. */
-export async function loadOriginCounts(client: SupabaseClient = db()): Promise<OriginCounts> {
-  const kept = freshCounts();
-  if (kept) return kept;
-  const viewed = await readView(client);
-  if (viewed) return viewed;
-  const out: OriginCounts = {};
-  try {
-    for (let i = 0; i < SKILLS72.length; i += 12) {
-      await Promise.all(
-        SKILLS72.slice(i, i + 12).map(async (skill) => {
-          const [original, generated] = await Promise.all([
-            countOne(client, skill.id, "original"),
-            countOne(client, skill.id, "generated"),
-          ]);
-          out[skill.name] = { original, generated };
-        })
-      );
-    }
-  } catch {
-    // an empty map: the page shows its usual counts
-    return out;
-  }
-  countsCache = { counts: out, at: Date.now() };
-  return out;
-}
-
-/** The portal's counts: kept ones, or the view alone, never skill by skill; null when unreadable,
- *  and for five minutes after the view failed. (Portal load, 2026-12-05: the skill-by-skill count,
- *  144 queries, ran on every admin portal load while the view timed out, held the founder's portal
- *  for over 40 seconds and slowed every other read.) */
+/** The portal's counts: kept ones, or the view; null when unreadable, and for five minutes after the
+ *  view failed. (Portal load, 2026-12-05: a skill-by-skill count, 144 queries, ran on every admin
+ *  portal load while the view timed out and held the founder's portal for over 40 seconds; it is
+ *  gone.) */
 export async function portalOriginCounts(): Promise<OriginCounts | null> {
   const kept = freshCounts();
   if (kept) return kept;

@@ -84,6 +84,13 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 import { fetchCatalogQuestionPool, withPracticeSources } from "./catalog-question-pool";
 
+// The key-by-key reads below are the whole-bank lane's (admins). A practice read goes through the one
+// read (catalog-pool-rows.test.ts); its variants are checked by withPracticeSources, as here.
+const read = (
+  scope: Parameters<typeof fetchCatalogQuestionPool>[0] = { skillId: catalogSkillId }
+) => fetchCatalogQuestionPool(scope, "whole-bank");
+const practicePool = async () => withPracticeSources(await read());
+
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   fixture.keys = [];
@@ -108,7 +115,7 @@ describe("canonical skill pool query", () => {
     ];
     fixture.questions = [catalogQuestion("q1"), catalogQuestion("q2")];
     expect(
-      await fetchCatalogQuestionPool({
+      await read({
         skillId: catalogSkillId,
         minimumDifficulty: 2,
         maximumDifficulty: 5,
@@ -125,7 +132,6 @@ describe("canonical skill pool query", () => {
       ["publish_ready", "publish_ready_with_verified_repair"],
     ]);
     expect(fixture.calls).toContainEqual(["eq", "domain", "algebra"]);
-    expect(fixture.calls).toContainEqual(["filter", "pool", "eq", "practice"]);
     expect(fixture.calls).toContainEqual(["gte", "difficulty_level", 2]);
     expect(fixture.calls).toContainEqual(["lte", "difficulty_level", 5]);
     expect(fixture.calls.some((call) => call[1] === "node_id" || call[1] === "concept_slug")).toBe(
@@ -154,7 +160,7 @@ describe("canonical skill pool query", () => {
     fixture.questions = [catalogQuestion("q1"), ok.question, held.question];
     // the database returns only the real questions that are original and in the practice pool
     fixture.sources = [{ id: "real-practice" }];
-    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId });
+    const pool = await practicePool();
     expect(pool.map((row) => row.id)).toEqual(["q1", "v-practice"]);
     expect(fixture.calls.filter((c) => c[0] === "in" && c[1] === "id").at(-1)).toEqual([
       "in",
@@ -178,9 +184,7 @@ describe("canonical skill pool query", () => {
     fixture.keys = [{ question_id: "v1", raw_model_response: evidence }];
     fixture.questions = [question];
     fixture.sources = [{ id: "real-1" }];
-    expect((await fetchCatalogQuestionPool({ skillId: catalogSkillId })).map((q) => q.id)).toEqual([
-      "v1",
-    ]);
+    expect((await practicePool()).map((q) => q.id)).toEqual(["v1"]);
     const afterSourceSelect = fixture.calls.slice(
       fixture.calls.findIndex((c) => c[0] === "select" && c[1] === "id")
     );
@@ -207,7 +211,7 @@ describe("canonical skill pool query", () => {
     ];
     fixture.questions = [catalogQuestion("q1"), question];
     fixture.sourceError = true;
-    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId });
+    const pool = await practicePool();
     expect(pool.map((q) => q.id)).toEqual(["q1"]);
     const said = vi
       .mocked(console.error)
@@ -238,27 +242,10 @@ describe("canonical skill pool query", () => {
     ]);
   });
 
-  it("a caller that checks a whole load itself gets the variants unchecked", async () => {
-    const question = {
-      ...catalogQuestion("v1"),
-      origin: "generated",
-      generator: { checks: { source_id: "real-1", variant_family: "vf:real-1" } },
-    } as unknown as QuizQuestionWithChoices;
-    const evidence = approvedCatalogEvidence("stable-v1");
-    evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
-    fixture.keys = [{ question_id: "v1", raw_model_response: evidence }];
-    fixture.questions = [question];
-    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId }, "practice", {
-      deferSourceCheck: true,
-    });
-    expect(pool.map((q) => q.id)).toEqual(["v1"]);
-    expect(fixture.calls.filter((c) => c[0] === "select" && c[1] === "id")).toEqual([]);
-  });
-
   it("reads no real questions when the pool holds no variant", async () => {
     fixture.keys = [{ question_id: "q1", raw_model_response: approvedCatalogEvidence() }];
     fixture.questions = [catalogQuestion("q1")];
-    expect(await fetchCatalogQuestionPool({ skillId: catalogSkillId })).toHaveLength(1);
+    expect(await practicePool()).toHaveLength(1);
     expect(fixture.calls.filter((c) => c[0] === "select" && c[1] === "id")).toEqual([]);
   });
 
@@ -266,7 +253,7 @@ describe("canonical skill pool query", () => {
     fixture.keys = [
       { question_id: "held", raw_model_response: approvedCatalogEvidence("held", false) },
     ];
-    expect(await fetchCatalogQuestionPool({ skillId: catalogSkillId })).toEqual([]);
+    expect(await read()).toEqual([]);
     expect(fixture.calls).not.toContainEqual(["from", "quiz_questions"]);
     fixture.keys = [
       { question_id: "q1", raw_model_response: approvedCatalogEvidence("first") },
@@ -274,7 +261,7 @@ describe("canonical skill pool query", () => {
       { question_id: "q2", raw_model_response: approvedCatalogEvidence("second") },
     ];
     fixture.questions = [catalogQuestion("q2")];
-    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId });
+    const pool = await read();
     expect(pool.map((row) => row.id)).toEqual(["q2"]);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/q1.*ambiguous/));
     expect(fixture.calls).toContainEqual(["in", "id", ["q2"]]);
@@ -291,7 +278,7 @@ describe("canonical skill pool query", () => {
       { question_id: "q1", raw_model_response: approvedCatalogEvidence() },
     ];
     fixture.questions = [catalogQuestion("q1")];
-    const pool = await fetchCatalogQuestionPool({ skillId: catalogSkillId });
+    const pool = await read();
     expect(pool.map((row) => row.id)).toEqual(["q1"]);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/bad/));
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/other/));
@@ -307,21 +294,19 @@ describe("canonical skill pool query", () => {
       { ...catalogQuestion("q1"), question_text: "Changed after review" },
       catalogQuestion("q2"),
     ];
-    expect((await fetchCatalogQuestionPool({ skillId: catalogSkillId })).map((q) => q.id)).toEqual([
-      "q2",
-    ]);
+    expect((await read()).map((q) => q.id)).toEqual(["q2"]);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/q1.*snapshot differs/));
     fixture.questions = [catalogQuestion("q1")];
     const unsealed = JSON.parse(JSON.stringify(evidence));
     delete unsealed.approved_tags.question_payload_sha256;
     fixture.keys = [{ question_id: "q1", raw_model_response: unsealed }];
-    expect(await fetchCatalogQuestionPool({ skillId: catalogSkillId })).toEqual([]);
+    expect(await read()).toEqual([]);
   });
 
   it("filters the cluster by every accepted spelling of its label, not one exact string", async () => {
     fixture.keys = [{ question_id: "q1", raw_model_response: approvedCatalogEvidence() }];
     fixture.questions = [catalogQuestion("q1")];
-    await fetchCatalogQuestionPool({ skillId: catalogSkillId });
+    await read();
     expect(fixture.calls).toContainEqual(["in", "topic_cluster", ["Algebra"]]);
     expect(fixture.calls.some((call) => call[0] === "eq" && call[1] === "topic_cluster")).toBe(
       false
@@ -339,7 +324,7 @@ describe("canonical skill pool query", () => {
       },
     ];
     fixture.questions = [catalogQuestion("q1")];
-    expect(await fetchCatalogQuestionPool({ skillId: catalogSkillId })).toHaveLength(1);
+    expect(await read()).toHaveLength(1);
   });
 
   it("paginates private key metadata without truncating a pool at the API default", async () => {
@@ -347,7 +332,7 @@ describe("canonical skill pool query", () => {
       question_id: `q${index}`,
       raw_model_response: approvedCatalogEvidence(`source${index}`, false),
     }));
-    expect(await fetchCatalogQuestionPool({ skillId: catalogSkillId })).toEqual([]);
+    expect(await read()).toEqual([]);
     expect(fixture.calls).toContainEqual(["range", 0, 499]);
     expect(fixture.calls).toContainEqual(["range", 500, 999]);
   });
@@ -356,8 +341,6 @@ describe("canonical skill pool query", () => {
     await expect(fetchCatalogQuestionPool({ skillId: "ma-00" })).rejects.toThrow();
     expect(fixture.calls).toEqual([]);
     fixture.error = true;
-    await expect(fetchCatalogQuestionPool({ skillId: catalogSkillId })).rejects.toThrow(
-      /could not be loaded/
-    );
+    await expect(read()).rejects.toThrow(/could not be loaded/);
   });
 });
