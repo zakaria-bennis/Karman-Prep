@@ -5,6 +5,8 @@
  *
  *   npx tsx scripts/dev/pool-rows-timing.ts --local            # the local Docker database
  *   npx tsx scripts/dev/pool-rows-timing.ts --live             # the linked live project, read only
+ *   npx tsx scripts/dev/pool-rows-timing.ts --live --skip daily10   # leave a check out
+ *   (from a worktree: SUPABASE_WORKDIR=<main checkout> so the CLI finds the linked project)
  *   npx tsx scripts/dev/pool-rows-timing.ts --local --digest out.json
  *       also writes an md5 of every call's whole result (many windows, both plans, levels), so two
  *       versions of the function can be compared: run before and after a migration and diff the files.
@@ -24,16 +26,33 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 const args = process.argv.slice(2);
 const live = args.includes("--live");
 const digestAt = args.includes("--digest") ? args[args.indexOf("--digest") + 1] : null;
+/** Checks to leave out, comma-separated (--skip daily10): one slow call can hold a small live
+ *  machine's CPU for a minute. */
+const skip = new Set(args.includes("--skip") ? args[args.indexOf("--skip") + 1].split(",") : []);
 const COLD_MS = Number(process.env.COLD_MS ?? 1000);
 const WARM_MS = Number(process.env.WARM_MS ?? 300);
 
 function run(sql: string): string {
   if (live)
-    return execFileSync("supabase", ["db", "query", "--linked", "-o", "csv", "--agent=no", sql], {
-      encoding: "utf8",
-      maxBuffer: 64 << 20,
-      stdio: ["ignore", "pipe", "ignore"],
-    });
+    return execFileSync(
+      "supabase",
+      [
+        "db",
+        "query",
+        "--linked",
+        "-o",
+        "csv",
+        "--agent=no",
+        // the linked project lives in the main checkout (supabase/.temp), not in a worktree
+        ...(process.env.SUPABASE_WORKDIR ? ["--workdir", process.env.SUPABASE_WORKDIR] : []),
+        sql,
+      ],
+      {
+        encoding: "utf8",
+        maxBuffer: 64 << 20,
+        stdio: ["ignore", "pipe", "ignore"],
+      }
+    );
   return execFileSync(
     "docker",
     [
@@ -154,6 +173,10 @@ console.log(
   `database: ${live ? "live (read only)" : "local docker"}; cold < ${COLD_MS} ms, warm < ${WARM_MS} ms`
 );
 for (const [name, sql] of checks) {
+  if (skip.has(name)) {
+    console.log(`skip ${name}`);
+    continue;
+  }
   const runs = [timeOnce(sql), timeOnce(sql), timeOnce(sql)];
   const cold = runs[0].ms;
   const warm = Math.min(runs[1].ms, runs[2].ms);
