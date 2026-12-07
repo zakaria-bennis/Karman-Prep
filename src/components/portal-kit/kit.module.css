@@ -474,7 +474,8 @@
    buttons"); where a page has not set the portal's colors (an exam page, a pop-up outside the
    Library), it brings its own, the Library's green. */
 .go.go,
-.quiet.quiet {
+.quiet.quiet,
+.danger.danger {
   --kit-go: var(--go, #0a5a43);
   --kit-on-go: var(--on-go, #fffdf8);
   --kit-ink: var(--ink, #1d1a17);
@@ -501,7 +502,8 @@
 }
 
 :global([data-kp-mode="dark"]) .go.go,
-:global([data-kp-mode="dark"]) .quiet.quiet {
+:global([data-kp-mode="dark"]) .quiet.quiet,
+:global([data-kp-mode="dark"]) .danger.danger {
   --kit-go: var(--go, #8fe6c3);
   --kit-on-go: var(--on-go, #0d241c);
   --kit-ink: var(--ink, #f6f1e8);
@@ -514,8 +516,15 @@
   color: var(--kit-on-go);
 }
 
-.go:hover:not(:disabled, [aria-busy="true"]) {
-  filter: brightness(1.08);
+/* hover is for a mouse: on a touch screen it would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
+  .go:hover:not(:disabled, [aria-busy="true"]) {
+    filter: brightness(1.08);
+  }
+
+  .quiet.quiet:hover:not(:disabled, [aria-busy="true"]) {
+    background: var(--hover, color-mix(in srgb, var(--kit-ink) 8%, transparent));
+  }
 }
 
 .quiet.quiet {
@@ -524,18 +533,47 @@
   color: var(--kit-ink);
 }
 
+/* the one button that deletes, cancels or signs out for good: the same shape, in the kit's red
+   (DESIGN.md, "Buttons"). Not used yet; the pages' own red buttons move onto it. */
+.danger.danger {
+  background: var(--down, #c0392b);
+  color: #fffdf8;
+}
+
+:global([data-kp-mode="dark"]) .danger.danger {
+  background: var(--down, #ff8d7e);
+  color: #2a0d09;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .danger:hover:not(:disabled, [aria-busy="true"]) {
+    filter: brightness(1.08);
+  }
+}
+
+.danger:active:not(:disabled, [aria-busy="true"]) {
+  transform: scale(0.96);
+}
+
+.danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.danger:focus-visible {
+  outline: 3px solid var(--kit-ring);
+  outline-offset: 3px;
+}
+
 .go svg,
-.quiet svg {
+.quiet svg,
+.danger svg {
   flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.quiet.quiet:hover:not(:disabled, [aria-busy="true"]) {
-  background: var(--hover, color-mix(in srgb, var(--kit-ink) 8%, transparent));
 }
 
 .go:active:not(:disabled, [aria-busy="true"]),
