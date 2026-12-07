@@ -1,14 +1,17 @@
 /*
  * The stored exams on the database side, shared by build-forms.ts and restore-forms.ts: reading them
  * and every sitting, the held check, the backup, and the one-step swap (public.exam_forms_replace,
- * migration 20261206090000). Never run in the app.
+ * migration 20261206090000), through the API or, for the live database, through the Supabase CLI
+ * (no 8-second limit; first live attempt timed out through the API, 2026-12-07). Never run in the app.
  */
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FormItemRow, SittingState } from "@/lib/exams/rebuild";
+import { replaceFormsSql, type FormHead } from "@/lib/exams/replace-sql";
 import type { FormLevel } from "@/lib/sat-engine/blueprint";
 import { db } from "./bank-pool";
+import { runSqlFile } from "./sql-cli";
 
 const OUT = path.join(process.cwd(), "scripts/exams/out");
 
@@ -48,29 +51,45 @@ export async function readStored(): Promise<Stored> {
   };
 }
 
+/** A read that may hit the live database's 8-second limit: tried up to three times. */
+export async function read<T>(
+  label: string,
+  once: () => PromiseLike<{ data: T | null; error: { message: string } | null }>
+) {
+  for (let attempt = 1; ; attempt++) {
+    const { data, error } = await once();
+    if (!error) return data;
+    if (attempt >= 3 || !/timeout/i.test(error.message))
+      throw new Error(`${label} could not be read: ${error.message}`);
+    console.log(`  ${label}: read timed out, trying again (${attempt + 1} of 3)`);
+  }
+}
+
 /** Every held question's pool and the Practice plan's set, read only (for the backup). */
 export async function heldAndPractice() {
   const held: { id: string; pool: string }[] = [];
   const practice: string[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("quiz_questions")
-      .select("id, pool")
-      .in("pool" as never, ["test", "tryout"] as never)
-      .order("id")
-      .range(from, from + 999);
-    if (error) throw new Error(`held questions could not be read: ${error.message}`);
+    const data = await read("held questions", () =>
+      db
+        .from("quiz_questions")
+        .select("id, pool")
+        .in("pool" as never, ["test", "tryout"] as never)
+        .order("id")
+        .range(from, from + 999)
+    );
     held.push(...((data ?? []) as unknown as { id: string; pool: string }[]));
     if (!data || data.length < 1000) break;
   }
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("quiz_questions")
-      .select("id")
-      .eq("practice_plan" as never, true as never)
-      .order("id")
-      .range(from, from + 999);
-    if (error) throw new Error(`the Practice plan's set could not be read: ${error.message}`);
+    const data = await read("the Practice plan's set", () =>
+      db
+        .from("quiz_questions")
+        .select("id")
+        .eq("practice_plan" as never, true as never)
+        .order("id")
+        .range(from, from + 999)
+    );
     practice.push(...((data ?? []) as unknown as { id: string }[]).map((row) => row.id));
     if (!data || data.length < 1000) break;
   }
@@ -159,7 +178,8 @@ export async function commit(
   stored: Stored,
   label: string,
   forms: { form: number; level: FormLevel; seed: string; report: unknown }[],
-  items: readonly FormItemRow[]
+  items: readonly FormItemRow[],
+  via: "api" | "cli" = "api"
 ) {
   const saved = await heldAndPractice();
   const problems = heldProblems(stored, saved.held);
@@ -171,7 +191,8 @@ export async function commit(
     forms.map((f) => f.form),
     saved
   );
-  await replaceForms(forms, items);
+  if (via === "cli") await replaceFormsViaCli(stored, forms, items);
+  else await replaceForms(forms, items);
   console.log("re-picking the Practice plan's set (mark-practice-plan.ts --write)…");
   const run = spawnSync("npx", ["tsx", "scripts/exams/mark-practice-plan.ts", "--write"], {
     stdio: "inherit",
@@ -206,14 +227,78 @@ export async function replaceForms(
   return data as { forms: number; items: number; held: number; released: number };
 }
 
+const slot = (r: FormItemRow) =>
+  `${r.form}|${r.section}|${r.module}|${r.position}|${r.question_id}|${r.trial}`;
+
+/**
+ * Reads the database after a swap to learn what happened, whatever the CLI printed: "written" when the
+ * named exams hold exactly the new questions, "unchanged" when they still hold the old ones, otherwise
+ * "other" (stop and look).
+ */
+export async function swapOutcome(
+  before: Stored,
+  forms: readonly number[],
+  items: readonly FormItemRow[]
+): Promise<"written" | "unchanged" | "other"> {
+  const now = await readStored();
+  const of = (rows: readonly FormItemRow[]) =>
+    rows
+      .filter((r) => forms.includes(r.form))
+      .map(slot)
+      .sort()
+      .join("\n");
+  const current = of(now.items);
+  if (current === of(items)) return "written";
+  if (current === of(before.items)) return "unchanged";
+  return "other";
+}
+
+/**
+ * The same one-step swap as replaceForms, run as one SQL call through the Supabase CLI. Then reads the
+ * database to learn whether it committed: written, nothing changed (throws), or something else (throws:
+ * stop, do not rerun).
+ */
+export async function replaceFormsViaCli(
+  before: Stored,
+  forms: FormHead[],
+  items: readonly FormItemRow[],
+  practicePlan?: readonly string[]
+) {
+  const sql = replaceFormsSql(forms, items, practicePlan);
+  console.log(`swap through the CLI: ${forms.length} exams, ${items.length} questions…`);
+  const run = runSqlFile(sql, "exam-forms-replace");
+  console.log(
+    `  CLI: exit ${run.status ?? "none"}${run.timedOut ? " (stopped waiting)" : ""} after ${Math.round(run.ms / 1000)} s; file ${run.file}`
+  );
+  const printed = `${run.stdout}\n${run.stderr}`.trim();
+  if (printed) console.log(`  CLI printed: ${printed.slice(0, 1500)}`);
+  const outcome = await swapOutcome(
+    before,
+    forms.map((f) => f.form),
+    items
+  );
+  console.log(`  database after the swap: ${outcome}`);
+  if (outcome === "unchanged")
+    throw new Error(
+      run.timedOut
+        ? "STOP: the CLI did not answer and the exams read back unchanged; the call may still be running: read again in a few minutes before doing anything"
+        : "the exams were not changed (read back from the database)"
+    );
+  if (outcome === "other")
+    throw new Error(
+      "STOP: the exams hold neither the old nor the new questions; look before doing anything"
+    );
+}
+
 /** Every row of a table, read a thousand at a time (the API returns no more in one go). */
 export async function all<T>(table: string, columns: string, order: string): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
-    let query = db.from(table as never).select(columns);
-    for (const column of order.split(",")) query = query.order(column as never);
-    const { data, error } = await query.range(from, from + 999);
-    if (error) throw new Error(`${table} could not be read: ${error.message}`);
+    const data = await read(table, () => {
+      let query = db.from(table as never).select(columns);
+      for (const column of order.split(",")) query = query.order(column as never);
+      return query.range(from, from + 999);
+    });
     out.push(...((data ?? []) as unknown as T[]));
     if (!data || data.length < 1000) return out;
   }

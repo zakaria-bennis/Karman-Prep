@@ -6,6 +6,7 @@
  *   npx tsx --env-file=.env.local scripts/exams/restore-forms.ts scripts/exams/out/backup-forms-<time>.json          # report only
  *   npx tsx --env-file=.env.local scripts/exams/restore-forms.ts scripts/exams/out/backup-forms-<time>.json --write  # restore
  *   ... --forms 1-20   choose the exams (default: the ones the write changed, "touched" in the backup)
+ *   ... --write-via-cli   restore through `supabase db query -f` (live: its API stops a call after 8 s)
  *
  * Only the chosen exams are put back, so an exam the write did not change (the placement exam while a
  * student is sitting it) never blocks an undo. One database step (public.exam_forms_replace): all of it
@@ -14,7 +15,13 @@
  */
 import { readFileSync } from "node:fs";
 import type { FormItemRow } from "@/lib/exams/rebuild";
-import { heldAndPractice, heldProblems, readStored, replaceForms } from "./forms-store";
+import {
+  heldAndPractice,
+  heldProblems,
+  readStored,
+  replaceForms,
+  replaceFormsViaCli,
+} from "./forms-store";
 
 type Backup = {
   at: string;
@@ -27,7 +34,8 @@ type Backup = {
 
 const args = process.argv.slice(2);
 const file = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--forms");
-const write = args.includes("--write");
+const viaCli = args.includes("--write-via-cli");
+const write = args.includes("--write") || viaCli;
 const formsArg = args.includes("--forms") ? args[args.indexOf("--forms") + 1] : null;
 
 /** "1-20", "3,5,99" or "1-20,99" to exam numbers. */
@@ -83,17 +91,19 @@ async function main() {
     return;
   }
   if (busy.length) throw new Error("refused: a chosen exam has a sitting in progress");
-  const result = await replaceForms(
-    forms.map(({ form, level, seed, report, built_at }) => ({
-      form,
-      level,
-      seed,
-      report,
-      built_at,
-    })),
-    items,
-    backup.practicePlan
-  );
+  const heads = forms.map(({ form, level, seed, report, built_at }) => ({
+    form,
+    level,
+    seed,
+    report,
+    built_at,
+  }));
+  if (viaCli) {
+    await replaceFormsViaCli(stored, heads, items, backup.practicePlan);
+    console.log(`restored ${heads.length} exams, ${items.length} questions`);
+    return;
+  }
+  const result = await replaceForms(heads, items, backup.practicePlan);
   console.log(`restored ${result.forms} exams, ${result.items} questions`);
 }
 
