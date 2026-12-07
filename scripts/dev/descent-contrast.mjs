@@ -160,7 +160,10 @@ for (const url of urls) {
       });
     await page.waitForTimeout(1500);
     const later = page.getByText("Later", { exact: true }).first();
-    if (await later.count()) await later.click().catch(() => {});
+    if (await later.count()) {
+      await later.click().catch(() => {});
+      await page.waitForTimeout(1500); // let the card finish leaving before measuring
+    }
     const travels = /screen=home|screen=none/.test(url) || !/screen=/.test(url);
     const at = travels ? MOMENTS : { rest: null };
     for (const [name, p] of Object.entries(at)) {

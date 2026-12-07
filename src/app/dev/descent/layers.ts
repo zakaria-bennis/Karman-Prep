@@ -117,7 +117,7 @@ export function paintedLayers(c: Ctx): Layer[] {
       k: 0,
       top: 0,
       height: H * 1.15,
-      res: 0.6,
+      res: 1,
       paint: (g, w, h) => P.paintSky(g, w, h, sky, v.hz * H, dark),
     },
     {
@@ -127,7 +127,7 @@ export function paintedLayers(c: Ctx): Layer[] {
       height: H * 0.45,
       left: -W * 0.15,
       width: W * 1.3,
-      res: 0.5,
+      res: 0.8,
       life: "ds-drift",
       paint: (g, w, h) => P.paintCloudsOver(g, w, h, sky, 5),
     },

@@ -85,6 +85,11 @@ export default async function DescentDevPage({
     <>
       <script dangerouslySetInnerHTML={{ __html: boot(mode, still) }} />
       <style>{paletteCss(palette(mode === "dark", accent), "descent")}</style>
+      {mode === "light" && (
+        // the home footer's mist is dark on the live site in both modes, under cream words; this page's
+        // light palette makes the words dark, so the mist rising behind them turns pale to match
+        <style>{`.ks.lit .ft{--foot-mist:rgb(238 241 245)}`}</style>
+      )}
       <Descent look={look} mode={mode} time={time} stay={stay} still={still} />
       {screen === "home" && <HomePage />}
       {screen === "page" && <PricingPage />}

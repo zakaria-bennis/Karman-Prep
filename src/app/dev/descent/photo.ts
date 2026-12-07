@@ -46,6 +46,52 @@ function grade(g: CanvasRenderingContext2D, w: number, h: number, color: string,
   g.restore();
 }
 
+/** Dark mode for the valley: the photo taken down toward blue hour, but graded by height instead of
+ *  flat, so the sky keeps its first light near the horizon and the near woods stay navy, not black;
+ *  then the low sun's glow laid along the horizon on its side. */
+function dawnGrade(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  hz: number,
+  sunX: number,
+  rim: string,
+  glowBelow: number[] | null
+) {
+  g.save();
+  g.globalCompositeOperation = "multiply";
+  const down = g.createLinearGradient(0, 0, 0, h);
+  const at = (y: number) => Math.min(1, Math.max(0, y / h));
+  down.addColorStop(0, "#6a6c9e");
+  down.addColorStop(at(hz * 0.7), "#a191b8");
+  down.addColorStop(at(hz), "#d8ae9e");
+  down.addColorStop(at(hz + (h - hz) * 0.3), "#8290c8");
+  down.addColorStop(1, "#7482bc");
+  g.fillStyle = down;
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = "screen";
+  g.fillStyle = "#18213f";
+  g.fillRect(0, 0, w, h);
+  if (!glowBelow) return g.restore();
+  // the sky only: the sun is behind the hills, so its glow never sits on them
+  const n = glowBelow.length;
+  g.beginPath();
+  g.moveTo(glowBelow[0], -1);
+  for (let j = 0; j < n; j += 2) g.lineTo(glowBelow[j], glowBelow[j + 1]);
+  g.lineTo(glowBelow[n - 2], -1);
+  g.closePath();
+  g.clip();
+  g.translate(w * sunX, hz);
+  g.scale(1, 0.32);
+  const glow = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.5);
+  glow.addColorStop(0, rim);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  g.globalAlpha = 0.45;
+  g.fillStyle = glow;
+  g.fillRect(-w, -h * 4, w * 2, h * 8);
+  g.restore();
+}
+
 /** Where a photo sits so it covers the screen: its size, and its left and top in screen pixels. */
 function cover(iw: number, ih: number, W: number, H: number, focusX: number, top: number) {
   const s = Math.max(W / iw, H / ih);
@@ -92,7 +138,7 @@ export function photoLayers(c: Ctx): Layer[] {
   const sunset = sky.sunX > 0.5;
   const cut = (sunset ? sunsetData : sunriseData) as Cut;
   const src = `/dev/descent/${sunset ? "valley-sunset" : "valley-sunrise"}.jpg`;
-  const tint = dark ? "#5d6dad" : "#8293ab";
+  const tint = "#8293ab";
   const below = (k: number) => H * (1 + 0.36 * (0.3 + 0.7 * k) + 0.02);
   const focusX = sunset ? 0.55 : 0.5;
 
@@ -219,7 +265,12 @@ export function photoLayers(c: Ctx): Layer[] {
           row.width = row.height = 0;
           g.restore();
         }
-        grade(g, w, h, tint, !dark);
+        if (dark) {
+          const crest = f.dy + Math.min(...cut.lines[0]) * f.dh;
+          const sky0 =
+            i === 0 ? cut.lines[0].flatMap((_, j) => Object.values(at(cut.lines[0], j))) : null;
+          dawnGrade(g, w, h, crest + f.dh * 0.06, sky.sunX, sky.rim, sky0);
+        } else grade(g, w, h, tint, true);
         g.restore();
       },
     };

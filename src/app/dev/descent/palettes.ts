@@ -25,6 +25,8 @@ export interface Sky {
   /** five ridges, far to near */
   ridges: [string, string, string, string, string];
   sunFace: string;
+  /** the low sun's own light where it catches an edge: ridge crests, cloud bellies, the far river */
+  rim: string;
   floorHaze: string;
   meadow: string;
   forest: string;
@@ -40,19 +42,22 @@ const DARK: Sky = {
   limb: "#5d8de0",
   earth: ["#0a1222", "#25334d", "#3c4b69"],
   high: ["#060c1e", "#16244a"],
-  low: ["#0d1734", "#1d2a55", "#4a4670", "#8f7389"],
+  // first light: deep blue overhead, a rose band, and the sun's gold right at the horizon
+  low: ["#0c1533", "#26325f", "#9a6274", "#eaa877"],
   cloudLit: "#46557e",
   cloudShade: "#243056",
-  cloudBase: "#2e3a5e",
+  cloudBase: "#3a3b62",
   fog: "#26314f",
-  ridges: ["#313d66", "#283258", "#1f2848", "#171f39", "#10172b"],
-  sunFace: "#56588a",
-  floorHaze: "rgba(34, 46, 82, 0.55)",
-  meadow: "#1a2738",
+  // far ridges pale with haze, near ones dark: the steps of depth a real valley at dawn has
+  ridges: ["#5b5f8e", "#434a79", "#2e365f", "#1d2544", "#10172b"],
+  sunFace: "#7a6c95",
+  rim: "#f3b886",
+  floorHaze: "rgba(78, 86, 132, 0.6)",
+  meadow: "#1e2b42",
   forest: "#0f1825",
-  river: "#7086bd",
-  mist: "#6474a2",
-  glint: "#e2d3b2",
+  river: "#8191c8",
+  mist: "#8f97c4",
+  glint: "#ffe3b6",
   shadow: "rgba(4, 8, 20, 0.5)",
 };
 
@@ -69,6 +74,7 @@ const LIGHT: Sky = {
   fog: "#eef1f5",
   ridges: ["#cad4dd", "#b9c5ce", "#a6b5bc", "#93a5a8", "#7d9294"],
   sunFace: "#f4dbc6",
+  rim: "#fff1dc",
   floorHaze: "rgba(236, 230, 220, 0.55)",
   meadow: "#b3c09a",
   forest: "#8b9e80",
@@ -84,10 +90,11 @@ function sunset(s: Sky, dark: boolean): Sky {
     ...s,
     sunX: 0.8,
     low: dark
-      ? ["#0e1632", "#222a52", "#5a4862", "#9a7468"]
+      ? ["#0e1632", "#28305a", "#a2606a", "#f0a468"]
       : ["#c5d2e6", "#e6e4e2", "#f5d3ad", "#fff0d4"],
     cloudBase: dark ? "#3a3a5c" : "#efcfb2",
-    sunFace: dark ? "#655874" : "#f3d2a4",
+    sunFace: dark ? "#806a8a" : "#f3d2a4",
+    rim: dark ? "#f6ad74" : "#ffeccc",
     glint: dark ? "#e8cfa4" : "#fff6e2",
   };
 }

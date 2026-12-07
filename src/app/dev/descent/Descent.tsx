@@ -203,10 +203,8 @@ export default function Descent({
         style.textContent = rules.join("\n");
         stage.append(style);
         stage.setAttribute("data-driver", "scroll-timeline");
-        const onScroll = () => stage.setAttribute("data-p", target().toFixed(3));
-        onScroll();
-        addEventListener("scroll", onScroll, { passive: true });
-        cleanup = () => removeEventListener("scroll", onScroll);
+        // the browser runs it from here: no script at all while scrolling
+        cleanup = () => style.remove();
         return;
       }
 

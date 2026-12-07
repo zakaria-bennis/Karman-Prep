@@ -19,7 +19,21 @@ const COLS = 960; // how many points along each skyline
 
 /** the valleys: the photo, its web width, and the lightness steps between one ridge and the next */
 const VALLEYS = [
-  { name: "valley-sunrise", file: "valley-sunrise-1.jpg", width: 3000, cuts: [140, 82, 46] },
+  {
+    name: "valley-sunrise",
+    file: "valley-sunrise-1.jpg",
+    width: 3000,
+    cuts: [140, 82, 46],
+    // checked by eye against the photo (2026-12-07): the middle line hops up onto the hill behind
+    // between 63% and 74% across (that piece slid with the wrong ridge, like a pasted patch), and on the
+    // right the nearest line wanders through the treetops of the near hill, whose real crest is the
+    // middle line there
+    fixes: [
+      { line: 1, bridge: [0.632, 0.736] },
+      { line: 2, follow: 1, blend: [0.8, 0.9] },
+      { line: 2, soften: 4 },
+    ],
+  },
   { name: "valley-sunset", file: "valley-sunset-1.jpg", width: 2400, cuts: [114, 88, 64, 45] },
 ];
 /** the seas of cloud, cropped to the cloud and a little sky */
@@ -66,6 +80,40 @@ for (const v of VALLEYS) {
   const smooth = lines.map((l) =>
     l.map((_, x) => [l[x - 1] ?? l[x], l[x], l[x + 1] ?? l[x]].sort((a, b) => a - b)[1])
   );
+  for (const f of v.fixes ?? []) {
+    const l = smooth[f.line];
+    const at = (u) => Math.round(u * (w - 1));
+    if (f.bridge) {
+      // a straight run across a stretch where the line jumped onto another ridge
+      const [a, b] = f.bridge.map(at);
+      for (let x = a; x <= b; x++)
+        l[x] = l[a - 1] + ((l[b + 1] - l[a - 1]) * (x - a + 1)) / (b - a + 2);
+    }
+    if (f.follow !== undefined) {
+      // from here on this ridge's crest is another line's: ease into it, then keep to it
+      const o = smooth[f.follow];
+      const [a, b] = f.blend.map(at);
+      const y0 = l[a];
+      for (let x = a; x < w; x++) {
+        const t = Math.min(1, (x - a) / (b - a));
+        const ease = t * t * (3 - 2 * t);
+        l[x] = Math.max(o[x], y0 + (o[x] - y0) * ease);
+      }
+    }
+    if (f.soften) {
+      // treetops: keep their shape, lose the stair steps
+      const src2 = l.slice();
+      for (let x = 0; x < w; x++) {
+        let sum = 0,
+          n = 0;
+        for (let q = -f.soften; q <= f.soften; q++) {
+          sum += src2[Math.min(w - 1, Math.max(0, x + q))];
+          n++;
+        }
+        l[x] = Math.max(sum / n, f.line > 0 ? smooth[f.line - 1][x] : 0);
+      }
+    }
+  }
   // what shows just above each nearer ridge's skyline (the sky, for the farthest): the colour to fill
   // behind that ridge, for when the two slide apart, so the gap reads as more of the same haze
   const haze = smooth.map((_, i) => {

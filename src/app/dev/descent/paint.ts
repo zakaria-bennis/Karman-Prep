@@ -74,6 +74,44 @@ const blob = (x: number, y: number, rx: number, ry: number, n = 14, flatTop = 1)
     return [x + Math.cos(a) * rx, y + Math.sin(a) * ry * (Math.sin(a) < 0 ? flatTop : 1)];
   });
 
+/** How strongly the low sun reaches a point across the screen: full beside it, a little far away. */
+const sunNear = (s: Sky, x: number, w: number) =>
+  0.18 + 0.82 * Math.exp(-(((x / w - s.sunX) / 0.32) ** 2));
+
+/** The low sun catching a skyline from behind: a soft glow and a thin bright line just inside the edge,
+ *  strongest beside the sun. Call it while painting "source-atop" on the shape, so only the inside lights. */
+function rimLight(
+  g: CanvasRenderingContext2D,
+  line: Pt[],
+  w: number,
+  s: Sky,
+  width: number,
+  strength: number,
+  lit: (k: number) => number = () => 1
+) {
+  g.save();
+  g.strokeStyle = s.rim;
+  g.lineJoin = g.lineCap = "round";
+  for (const [lw, a, blur] of [
+    [width * 6, 0.24, width * 2.5],
+    [width, 0.45, 0],
+  ] as const) {
+    g.lineWidth = lw;
+    g.filter = blur ? `blur(${blur}px)` : "none";
+    for (let k = 0; k < line.length - 1; k += 3) {
+      const on = lit(k);
+      if (on <= 0) continue;
+      g.globalAlpha = a * strength * on * sunNear(s, line[k][0], w);
+      g.beginPath();
+      g.moveTo(line[k][0], line[k][1]);
+      for (let j = k + 1; j <= Math.min(line.length - 1, k + 3); j++)
+        g.lineTo(line[j][0], line[j][1]);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
 const band = (w: number, y0: number, y1: number): Pt[] => [
   [-w * 0.1, y0],
   [w * 1.1, y0],
@@ -229,8 +267,8 @@ export function paintSky(
   const r = rng(20261205);
   const grad = g.createLinearGradient(0, 0, 0, hz);
   grad.addColorStop(0, s.low[0]);
-  grad.addColorStop(0.5, s.low[1]);
-  grad.addColorStop(0.88, s.low[2]);
+  grad.addColorStop(0.42, s.low[1]);
+  grad.addColorStop(0.74, s.low[2]);
   grad.addColorStop(1, s.low[3]);
   g.fillStyle = grad;
   g.fillRect(0, 0, w, h);
@@ -240,8 +278,26 @@ export function paintSky(
   const halo = g.createRadialGradient(sx, hz, 0, sx, hz, Math.max(w, h) * 0.5);
   halo.addColorStop(0, s.low[3]);
   halo.addColorStop(1, clear(s.low[3]));
-  g.globalAlpha = dark ? 0.5 : 0.8;
+  g.globalAlpha = dark ? 0.6 : 0.8;
   g.fillStyle = halo;
+  g.fillRect(0, 0, w, h);
+  // the sun itself, just under the far ridges: a hot core and a long flat glow along the horizon
+  g.save();
+  g.translate(sx, hz * 0.9);
+  g.scale(1, 0.3);
+  const flat = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.55);
+  flat.addColorStop(0, s.rim);
+  flat.addColorStop(1, clear(s.rim));
+  g.globalAlpha = dark ? 0.75 : 0.6;
+  g.fillStyle = flat;
+  g.fillRect(-w * 1.2, -h * 4, w * 2.4, h * 8);
+  g.restore();
+  const core = g.createRadialGradient(sx, hz * 0.92, 0, sx, hz * 0.92, Math.max(w, h) * 0.09);
+  core.addColorStop(0, "#fff4dc");
+  core.addColorStop(0.35, s.rim);
+  core.addColorStop(1, clear(s.rim));
+  g.globalAlpha = dark ? 0.85 : 0.7;
+  g.fillStyle = core;
   g.fillRect(0, 0, w, h);
   g.globalAlpha = 1;
   for (let k = 0; k < 9; k++) {
@@ -351,14 +407,14 @@ export function paintCloudsOver(
 ) {
   const r = rng(seed);
   const toSun = s.sunX < 0.5 ? -1 : 1;
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 6; k++) {
     const x = w * (0.05 + r() * 0.9);
     const y = h * (0.12 + r() * 0.6);
     const rx = Math.max(w, h * 2) * (0.1 + r() * 0.16);
     const ry = rx * (0.1 + r() * 0.08);
     wash(g, blob(x, y, rx, ry, 18, 1.8), s.cloudBase, r, {
-      layers: 14,
-      alpha: 0.045,
+      layers: 12,
+      alpha: 0.032,
       spread: 0.16,
       depth: 4,
     });
@@ -366,6 +422,13 @@ export function paintCloudsOver(
       layers: 6,
       alpha: 0.04,
       spread: 0.18,
+      depth: 3,
+    });
+    // the belly of the cloud catching the low sun from below, more the nearer it is to the sun
+    wash(g, blob(x + rx * 0.2 * toSun, y + ry * 0.55, rx * 0.7, ry * 0.3, 14), s.rim, r, {
+      layers: 7,
+      alpha: 0.08 * sunNear(s, x, w),
+      spread: 0.2,
       depth: 3,
     });
   }
@@ -389,6 +452,7 @@ export function paintRidge(
   const haze = [0.58, 0.42, 0.25, 0.1][i] ?? 0;
   const col = (c: string) => mix(c, mix2(s.low[2], s.low[1]), haze);
   let line = skyline(w, top, amp, 300 + i * 31);
+  const crest = line;
   if (vee > 0) {
     // the ridge parts in the middle, a little or (vee = 1) right down, so the valley floor shows
     line = line.map(([x, y]) => {
@@ -454,6 +518,18 @@ export function paintRidge(
   fade.addColorStop(1, s.floorHaze);
   g.fillStyle = fade;
   g.fillRect(0, 0, w, h);
+  // last, so nothing paints over it: the sun behind the ridge lighting its edge
+  // only where the crest stands against the sky: where the ridge parts and drops into the valley, its
+  // edge is in front of farther land and catches no light from behind
+  rimLight(
+    g,
+    line,
+    w,
+    s,
+    Math.max(1.2, h / 700) * (1 + i * 0.3),
+    [1, 0.9, 0.75, 0.6][i] ?? 0.6,
+    (k) => 1 - Math.min(1, (line[k][1] - crest[k][1]) / (amp * 0.25))
+  );
   g.restore();
   grain(g, 0.09);
 }
@@ -522,6 +598,17 @@ export function paintFloor(g: CanvasRenderingContext2D, w: number, h: number, s:
   fade.addColorStop(1, clear(s.floorHaze));
   g.fillStyle = fade;
   g.fillRect(0, top, w, h - top);
+  // first light lying along the far edge of the floor, warmest on the sun's side
+  g.save();
+  g.translate(w * s.sunX, top);
+  g.scale(1, 0.32);
+  const dawn = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.75);
+  dawn.addColorStop(0, s.rim);
+  dawn.addColorStop(1, clear(s.rim));
+  g.globalAlpha = 0.6;
+  g.fillStyle = dawn;
+  g.fillRect(-w * 1.5, 0, w * 3, (h - top) * 5);
+  g.restore();
   g.restore();
   const left: Pt[] = [];
   const right: Pt[] = [];
@@ -530,12 +617,26 @@ export function paintFloor(g: CanvasRenderingContext2D, w: number, h: number, s:
     left.push([p.x - p.half, p.y]);
     right.push([p.x + p.half, p.y]);
   }
-  wash(g, [...left, ...right.reverse()], s.river, r, {
+  const water: Pt[] = [...left, ...right.reverse()];
+  wash(g, water, s.river, r, {
     layers: 7,
     alpha: 0.07,
     spread: 0.004,
     depth: 3,
   });
+  // the far reach mirrors the bright horizon, the near reach the bluer sky overhead
+  g.save();
+  g.beginPath();
+  water.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.clip();
+  const sheen = g.createLinearGradient(0, top, 0, top + (h - top) * 0.7);
+  sheen.addColorStop(0, s.rim);
+  sheen.addColorStop(1, clear(s.rim));
+  g.globalAlpha = 0.7;
+  g.fillStyle = sheen;
+  g.fillRect(0, top, w, h - top);
+  g.restore();
   // trees along the banks break the line here and there
   for (let k = 0; k < 40; k++) {
     const t = 0.1 + r() * 0.85;
@@ -563,11 +664,11 @@ export function paintGlints(
 ) {
   const r = rng(seed);
   g.fillStyle = s.glint;
-  for (let k = 0; k < 150; k++) {
+  for (let k = 0; k < 220; k++) {
     const t = Math.pow(r(), 0.8) * 0.85;
     const p = riverAt(w, h, top, t);
     const len = 1 + t * t * 12 * r();
-    g.globalAlpha = 0.2 + r() * 0.5;
+    g.globalAlpha = 0.3 + r() * 0.6;
     g.fillRect(p.x + (r() - 0.5) * p.half * 1.3 - len / 2, p.y, len, Math.max(1, t * 2));
   }
   g.globalAlpha = 1;
@@ -592,6 +693,18 @@ export function paintHills(
   });
   const body: Pt[] = [...line, [w * 1.1, h * 1.05], [-w * 0.1, h * 1.05]];
   wash(g, body, dark, r, { layers: 24, alpha: 0.12, spread: 0.006, depth: 4 });
+  g.save();
+  g.globalCompositeOperation = "source-atop";
+  rimLight(
+    g,
+    line,
+    w,
+    s,
+    Math.max(1, h / 500) * 1.6,
+    0.45,
+    (k) => 1 - Math.min(1, (line[k][1] - top) / (amp * 0.5))
+  );
+  g.restore();
   const toSun = s.sunX < 0.5 ? -1 : 1;
   const scale = Math.max(0.6, h / 1100);
   for (let k = 0; k < line.length; k++) {
@@ -607,9 +720,9 @@ export function paintHills(
         depth: 2,
       });
       if (r() < 0.3) {
-        wash(g, blob(cx + toSun * rad * 0.4, cy - rad * 0.3, rad * 0.5, rad * 0.5), s.sunFace, r, {
+        wash(g, blob(cx + toSun * rad * 0.4, cy - rad * 0.3, rad * 0.5, rad * 0.5), s.rim, r, {
           layers: 2,
-          alpha: 0.08,
+          alpha: 0.1 * sunNear(s, cx, w),
           spread: 0.2,
           depth: 2,
         });
@@ -633,7 +746,7 @@ export function paintMist(
   g.fillStyle = s.mist;
   g.filter = `blur(${Math.max(3, h * 0.14)}px)`;
   for (let k = 0; k < 8; k++) {
-    g.globalAlpha = (dark ? 0.14 : 0.24) + r() * 0.12;
+    g.globalAlpha = (dark ? 0.2 : 0.24) + r() * 0.12;
     g.beginPath();
     g.ellipse(
       w * (r() * 1.2 - 0.1),
@@ -646,5 +759,23 @@ export function paintMist(
     );
     g.fill();
   }
+  // lit from the sun's side, as mist at first light is
+  g.filter = "none";
+  g.globalCompositeOperation = "source-atop";
+  const warm = g.createLinearGradient(0, 0, w, 0);
+  for (let k = 0; k <= 6; k++) {
+    const x = k / 6;
+    warm.addColorStop(
+      x,
+      s.rim.replace(
+        /^#(..)(..)(..)$/,
+        (_, a, b, c) =>
+          `rgba(${parseInt(a, 16)},${parseInt(b, 16)},${parseInt(c, 16)},${(dark ? 0.5 : 0.3) * sunNear(s, x * w, w)})`
+      )
+    );
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = warm;
+  g.fillRect(0, 0, w, h);
   g.restore();
 }
