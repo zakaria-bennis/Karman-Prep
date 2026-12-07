@@ -1,13 +1,12 @@
 "use client";
 
 // The design page's switches (/dev/shell, signed out): whose menu to show, which made-up student,
-// the Free plan, the chat's states, the exam's banner, the challenge's intro and the music offer.
+// the Free plan, the chat's states, the exam's banner and the challenge's intro.
 // A signed-in student never sees them.
 import type { Page, Plan } from "./plans";
 import { PLANS } from "./plans";
 import { STUDENTS, type StudentKey } from "./Progress";
 import { ChatDemo } from "./shellBits";
-import { forgetMusic } from "./MusicOffer";
 import styles from "./shell.module.css";
 
 export function DemoSwitches({
@@ -21,7 +20,6 @@ export function DemoSwitches({
   examOpen,
   onExamOpen,
   onIntro,
-  onOffer,
 }: {
   plan: Plan;
   onPlan: (plan: Plan) => void;
@@ -33,7 +31,6 @@ export function DemoSwitches({
   examOpen: boolean;
   onExamOpen: (open: boolean) => void;
   onIntro: () => void;
-  onOffer: () => void;
 }) {
   return (
     <div className={styles.demo} role="group" aria-label="Demo switches">
@@ -64,16 +61,6 @@ export function DemoSwitches({
           </button>
         </>
       )}
-      {/* shows the late-night offer of music now, whatever the hour and whatever was answered */}
-      <button
-        type="button"
-        onClick={() => {
-          forgetMusic();
-          onOffer();
-        }}
-      >
-        Offer music
-      </button>
     </div>
   );
 }

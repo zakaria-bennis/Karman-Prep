@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TUTOR_AFFILIATE_PLAN, formatPrice } from "@/lib/marketing/offer";
-import { ping, tick } from "@/app/dashboard/student/_portal/sound";
 import {
   openBillingPortalAction,
   regenerateCodeAction,
@@ -50,7 +49,6 @@ export default function Code() {
       if (navigator.share && matchMedia("(pointer: coarse)").matches)
         await navigator.share({ url: link, title: "Join me on Karman" });
       else await navigator.clipboard.writeText(link);
-      tick();
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
@@ -196,7 +194,6 @@ export default function Code() {
                   : { ok: false };
             setAsk(null);
             if (res.ok) {
-              ping();
               router.refresh();
             }
           }}

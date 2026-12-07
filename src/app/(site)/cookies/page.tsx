@@ -38,7 +38,7 @@ const STORAGE: [string, string][] = [
   ["karman-motion", "Whether you paused the film on the home page."],
   [
     "karman-theme and the calculator and quiz settings",
-    "Your display, calculator and sound settings inside your account.",
+    "Your display and calculator settings inside your account.",
   ],
 ];
 

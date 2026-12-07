@@ -18,7 +18,7 @@ import { WorkshopBanner } from "./Workshops";
 import type { OpenSkill } from "./SkillPage";
 import { LEVELS, SECTIONS, type Domain, type Section, type Skill } from "./skills72";
 import { useOriginCount, useSkills } from "./portalData";
-import { buzz, tick } from "./sound";
+import { buzz } from "./buzz";
 import { useStill } from "@/lib/painting/useStill";
 import { Pips, ringOf } from "@/components/portal-kit/levels";
 
@@ -174,7 +174,6 @@ export default function Library({
               aria-pressed={page === name}
               onClick={() => {
                 setPage(name);
-                tick();
               }}
             >
               {page === name && (
@@ -211,7 +210,6 @@ export default function Library({
               <Key
                 skills={all}
                 onLevel={(level) => {
-                  tick();
                   onDomain(LEVELS[level]);
                 }}
               />
@@ -243,7 +241,6 @@ export default function Library({
                     className={styles.domain}
                     data-first={first || undefined}
                     onClick={() => {
-                      tick();
                       buzz(8);
                       onDomain(domain.name);
                     }}
@@ -311,7 +308,6 @@ export function DomainPage({
             aria-pressed={filter === key}
             onClick={() => {
               setFilter(key);
-              tick();
             }}
           >
             {filter === key && (
@@ -334,7 +330,6 @@ export function DomainPage({
                 type="button"
                 className={styles.skill}
                 onClick={() => {
-                  tick();
                   buzz(8);
                   onOpen({
                     name: skill.name,
@@ -398,7 +393,6 @@ export function LevelPage({
                   type="button"
                   className={styles.skill}
                   onClick={() => {
-                    tick();
                     buzz(8);
                     onOpen({
                       name: skill.name,

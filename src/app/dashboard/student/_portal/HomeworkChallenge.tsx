@@ -15,7 +15,6 @@ import { HeroFlight } from "./HomeworkHero";
 import { calm, finish } from "./homeworkMotion";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
-import { chosen, tick } from "./sound";
 
 /** A hexagon with a question mark that tips from side to side: the challenge question's own mark
  *  on the Homework page (he asked for this one to stay there, 2026-11-16). */
@@ -215,7 +214,6 @@ export function ChallengeBanner({
             className={kit.go}
             autoFocus
             onClick={() => {
-              chosen();
               setGoing(true);
             }}
           >
@@ -225,7 +223,6 @@ export function ChallengeBanner({
             type="button"
             className={styles.later}
             onClick={() => {
-              tick();
               leave(onLater);
             }}
           >
@@ -271,7 +268,6 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
         className={kit.go}
         aria-label="Start the challenge question"
         onClick={(e) => {
-          chosen();
           e.currentTarget.disabled = true;
           if (ref.current) finish(ref.current, onStart);
           else onStart();

@@ -1,12 +1,11 @@
 "use client";
 
 // Small interactive pieces every admin screen shares: a hook that runs a server action and says how it
-// went, a toast, a confirm-twice button, and a sheet. Sounds are the student portal's own (sound.ts).
+// went, a toast, a confirm-twice button, and a sheet.
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
@@ -31,7 +30,6 @@ export function useAction() {
         const r = await fn();
         setSaid(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
         if (r.ok) {
-          ping();
           router.refresh();
         }
         after?.(r);
@@ -90,7 +88,6 @@ export function Confirm({
       data-kind={asking ? "danger" : kind}
       disabled={disabled}
       onClick={() => {
-        tick();
         if (asking) {
           setAsking(false);
           onConfirm();

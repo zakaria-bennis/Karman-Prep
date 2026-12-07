@@ -43,8 +43,7 @@ export function ExamFlow({
   const toldRefused = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // The last module is submitted: its screen is pulled into a point that bursts open into the
-  // result, with its own sound (founder, 2026-11-28: the "jump to hyperspace" the Daily 10 ends
-  // on, not the shards). Until it lands, the module stays on screen and the result waits here.
+  // result (founder, 2026-11-28: the "jump to hyperspace" the Daily 10 ends on, not the shards). Until it lands, the module stays on screen and the result waits here.
   const [leaving, setLeaving] = useState<{ card: HTMLElement; view: SittingView } | null>(null);
   const [shards, setShards] = useState<HTMLElement | null>(null);
   const noRing = useRef<SVGSVGElement>(null);

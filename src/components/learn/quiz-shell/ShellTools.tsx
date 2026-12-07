@@ -149,7 +149,6 @@ export function ShellTools({
           s.setHighlighterOn(false);
         }}
         active={moreOpen}
-        showSounds={mode.grading === "instant"}
         tutor={
           mode.showTutorFlag && onFlagForTutor
             ? {

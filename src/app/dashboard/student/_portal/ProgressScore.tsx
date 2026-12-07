@@ -43,7 +43,6 @@ import {
   type StudentKey,
   BEFORE_EXAM,
 } from "./progressData";
-import { tick } from "./sound";
 import { usePortalData, useStudent } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
@@ -145,7 +144,6 @@ function Waiting({
             type="button"
             className={styles.sooner}
             onClick={() => {
-              tick();
               exams();
             }}
           >
@@ -209,7 +207,6 @@ export default function ProgressScore({
   const choose = (next: Series) => {
     setSeries(next);
     setAt(null);
-    tick();
   };
 
   return (

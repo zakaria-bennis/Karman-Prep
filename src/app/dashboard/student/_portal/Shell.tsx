@@ -127,7 +127,7 @@ function Shell() {
   });
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
-  /* the student's settings: sound, music, text size and the glass all follow them */
+  /* the student's settings: text size and the glass follow them */
   const kept = useSettings();
   const skills = useSkills();
   useSettingsEffects(kept);
@@ -154,8 +154,6 @@ function Shell() {
   const [examOpen, setExamOpen] = useState(false);
   useChatPlan(plan, real !== null);
   const [intro, setIntro] = useState(0);
-  /* counts each time the offer of music is asked for again (demo only) */
-  const [offer, setOffer] = useState(0);
   const [free, setFree] = useState(false);
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);
@@ -637,7 +635,6 @@ function Shell() {
       <ShellOverlays
         welcome={welcome}
         paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
-        offer={offer}
         entering={entering}
         onEntered={entered}
         onWelcomed={() => {
@@ -660,7 +657,6 @@ function Shell() {
           examOpen={examOpen}
           onExamOpen={setExamOpen}
           onIntro={() => setIntro(intro + 1)}
-          onOffer={() => setOffer(offer + 1)}
         />
       )}
     </div>
