@@ -7,6 +7,7 @@
  * with the painting; the page's content goes in a tinted, squared box (<Panel>).
  * Ported from prototypes/today-directions/ (founder approved, 2026-11-08).
  */
+import { MODE_KEY as PORTAL_MODE_KEY, keepMode } from "@/lib/themes/portal-mode";
 import "./portal.css";
 import "./portal-content.css";
 import "./portal-lit.css";
@@ -62,8 +63,8 @@ export interface PortalShellProps {
 /** Which look the portals wear: the home page's ("lit", the default) or the painted look of
  *  2026-11-08 ("painted"), for comparison until the founder picks (portal-lit.css). */
 const LOOK_KEY = "karman-portal-look";
-/** Day or night, shared with the public site's switch so a choice made on one holds on the other. */
-const MODE_KEY = "karman-site-theme";
+/** Day or night: the portal's kept choice (portal-mode.ts), never the website's own switch. */
+const MODE_KEY = PORTAL_MODE_KEY;
 
 /*
  * Runs while the HTML is parsed, before the first paint: marks Reduce motion on the root; if the
@@ -78,11 +79,7 @@ function ThemeSwitch() {
     const root = document.documentElement;
     const next = root.getAttribute("data-kp-mode") === "dark" ? "light" : "dark";
     root.setAttribute("data-kp-mode", next);
-    try {
-      localStorage.setItem(MODE_KEY, next);
-    } catch {
-      /* storage blocked: the choice lasts for this page only */
-    }
+    keepMode(next === "dark");
   }
   return (
     <button className="kp-theme" type="button" onClick={flip} aria-label="Day or night">
