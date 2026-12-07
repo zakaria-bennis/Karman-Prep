@@ -56,6 +56,9 @@ export function useHoverRail(rail: boolean, keep = false) {
     /** spread on the rail's motion.nav, beside its className and transition */
     navProps: {
       "data-open": wide || undefined,
+      // set once the rail is running in the browser: until then the rail has no width of its own (it
+      // fits its contents), so its CSS holds it at the closed width (shell.module.css)
+      "data-rail": rail || undefined,
       initial: false as const,
       animate: rail ? { width: wide ? RAIL_OPEN : RAIL_CLOSED } : { width: "auto" },
       onPointerEnter: () => {

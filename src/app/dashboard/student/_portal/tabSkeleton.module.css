@@ -1,0 +1,57 @@
+/*
+ * What a tab shows while its code or the browser is not ready yet (DESIGN.md 12): the tab's own panels
+ * of glass, in the places and sizes the real ones take, so nothing moves when the tab arrives. Inside
+ * them, soft blocks of the ink where the words and rows will be. Nothing moves: a placeholder that
+ * pulses is one more thing to look at.
+ */
+.bar,
+.dot {
+  display: block;
+  border-radius: var(--r-lens, 10px);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.dot {
+  border-radius: 50%;
+}
+
+/* a panel the height of the screen below the title, the way a tab's main panel stands */
+.tall {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 480px;
+  padding: calc(var(--pad, 12px) + 6px);
+}
+
+/* the ring's place in Homework's side panel (the ring is 168 across, drawn smaller on a phone) */
+.ring {
+  width: 148px;
+  height: 148px;
+  margin: 10px;
+}
+
+.words {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: 100%;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .tall {
+    min-height: calc(100dvh - 140px);
+  }
+}
+
+@media (max-width: 959px) {
+  .ring {
+    width: 92px;
+    height: 92px;
+    margin: 6px;
+  }
+
+  .words {
+    justify-items: start;
+  }
+}

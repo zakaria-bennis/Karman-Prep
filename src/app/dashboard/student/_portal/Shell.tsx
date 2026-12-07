@@ -10,6 +10,7 @@
 //   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
+import { TabSkeleton } from "./TabSkeleton";
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
@@ -342,6 +343,7 @@ function Shell() {
         <ul
           ref={list}
           className={styles.items}
+          data-placed={rail || barW > 0 || undefined}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -573,8 +575,13 @@ function Shell() {
             </motion.div>
           </AnimatePresence>
         )}
-        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal */}
-        <Suspense fallback={null}>
+        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
+            their code loads, and until the browser has started the page, the tab's own panels stand
+            where it will be (TabSkeleton), so nothing jumps when it arrives */}
+        <Suspense fallback={<TabSkeleton tab={page} />}>
+          {!mounted && ["progress", "chat", "homework", "mistakes"].includes(page) && !welcome && (
+            <TabSkeleton tab={page} />
+          )}
           {/* Progress: choosing a number slides its own page in, the same way a skill does */}
           {page === "progress" && mounted && (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
