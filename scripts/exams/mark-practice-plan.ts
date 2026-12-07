@@ -108,12 +108,20 @@ async function main() {
   if (chosen.length !== SIZE) throw new Error(`refused: chose ${chosen.length}, not ${SIZE}`);
   if (!write) return;
 
-  const { data: marked, error } = await db
-    .from("quiz_questions")
-    .select("id")
-    .eq("practice_plan" as never, true as never);
-  if (error) throw new Error(`marked rows could not be read: ${error.message}`);
-  const before = ((marked ?? []) as unknown as { id: string }[]).map((r) => r.id);
+  // Every marked id, a page at a time: the API returns at most 1,000 rows a read, and a single read
+  // left all but 1,000 of the old marks in place (5,556 marked after a local run, 2026-12-07).
+  const before: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: marked, error } = await db
+      .from("quiz_questions")
+      .select("id")
+      .eq("practice_plan" as never, true as never)
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw new Error(`marked rows could not be read: ${error.message}`);
+    before.push(...((marked ?? []) as unknown as { id: string }[]).map((r) => r.id));
+    if (!marked || marked.length < 1000) break;
+  }
   const backupFile = path.join(OUT, `backup-practice-plan-${report.at.replace(/[:.]/g, "-")}.json`);
   writeFileSync(
     backupFile,
@@ -134,6 +142,10 @@ async function main() {
     .select("id", { count: "exact", head: true })
     .eq("practice_plan" as never, true as never);
   console.log(`backup: ${backupFile} (${before.length} ids); marked now: ${count}`);
+  if (count !== SIZE)
+    throw new Error(
+      `the Practice plan's set holds ${count}, not ${SIZE}: restore from ${backupFile}`
+    );
 }
 
 main().catch((error) => {
