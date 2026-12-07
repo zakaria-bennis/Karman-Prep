@@ -303,9 +303,11 @@ background are being redesigned (PR 413, PR 403): record, do not restyle.**
   800 weight, a 0.5s spring on press), Clerk's button copy, the questionnaire's gradient button, the
   error pages' `.pill`, `.lost a`, `.lk`.
 - **Card or panel heading:** `--h-card: clamp(24px, 2.3vw, 34px)` (`painted.css`, from the site sweep,
-  PR 420). There is no closing-heading step: a closing heading is an `h2`.
+  PR 422). There is no closing-heading step: a closing heading is an `h2`.
 - **Prices and figures** (`.num`) are Hanken at 600 (the site sweep, PR 420; main still has 800). The serif
   400 big numbers of section 3 are the portal's rule, not the site's.
+- **Phone step for page titles:** at 480px wide and under, every subpage's `h1` is 34px with line height
+  1.1 (`painted.css`, PR 422), so the longest titles stay within four lines at 390. Home keeps its own.
 - **Headings as they are today:** `h1` `clamp(40px, 4.5vw, 72px)`, line height 1.2; `h2`
   `clamp(34px, 4.3vw, 64px)`, at most 18ch; lede `clamp(18px, 1.6vw, 24px)` 600; small print 16px. Body
   copy is 16px or more.
