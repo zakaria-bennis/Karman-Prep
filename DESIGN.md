@@ -255,6 +255,13 @@ own curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `sr
 - Words already written for these states are reused; a new sentence a student reads is the founder's to
   approve.
 
+**Owned by another session until its pull request lands** (branch `claude/bad-moments`): the code of
+`src/app/error.tsx`, `src/app/not-found.tsx`, `src/app/global-error.tsx`, `src/app/(site)/not-found.tsx`,
+`src/app/(site)/error.tsx`, `src/app/layout.tsx`, the play "opening" wait and its error
+(`P/play/PlayLayer.tsx`, `P/play/play.module.css`), `src/lib/connection/`,
+`src/components/shared/ConnectionNotice.tsx`, `OfflineReady.tsx`, `public/sw.js` and `public/offline.html`.
+This section still sets the standard they meet; the sweep does not edit those files.
+
 **To be replaced:** the two copies of the empty state (`mistakeLog .none`, `library .none`); buttons that
 change their words while busy ("Saving", "Opening"); the `Orb` loader where a button's ring fits; tabs
 that load with no skeleton (`P/lazyTabs.tsx`); the missing `loading.tsx` under the student portal.
