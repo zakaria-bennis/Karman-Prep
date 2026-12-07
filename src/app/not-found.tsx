@@ -13,6 +13,8 @@ export const metadata: Metadata = {
 
 /* Before the painting arrives (or without scripts) the screen is plain mist, so the words read at once. */
 const CSS = `
+/* the floating light and dark switch sits under this full-screen page: hide it, so Tab cannot reach it */
+[data-floating-mode]{display:none!important}
 .lost{position:fixed;inset:0;z-index:60;overflow:hidden;background:linear-gradient(#c9c6d6,#eceae6 46%,#f0eeea);color:#1b1a17;font-family:var(--font-hanken),system-ui,sans-serif}
 .lost canvas{position:absolute;top:0;left:0;height:100%;display:block;opacity:0;transition:opacity 1.6s ease}
 .lost .lost-picture{width:100%}

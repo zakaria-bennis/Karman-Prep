@@ -94,3 +94,21 @@ describe("the desktop rail", () => {
     expect(isOpen()).toBe(false);
   });
 });
+
+describe("Escape on the open rail", () => {
+  it("closes only the rail: the page under it (a number's page) hears nothing", () => {
+    focusVisible(true);
+    const page = vi.fn();
+    window.addEventListener("keydown", page);
+    render(<Rail />);
+    const link = screen.getByRole("link", { name: "Library" });
+    act(() => link.focus());
+    fireEvent.keyDown(link, { key: "Escape" });
+    expect(isOpen()).toBe(false);
+    expect(page).not.toHaveBeenCalled();
+    // with the rail closed, Escape belongs to the page again
+    fireEvent.keyDown(screen.getByRole("main"), { key: "Escape" });
+    expect(page).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", page);
+  });
+});

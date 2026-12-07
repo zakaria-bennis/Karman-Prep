@@ -70,6 +70,8 @@ export function useHoverRail(rail: boolean, keep = false) {
       // Escape closes it and puts focus back on the page, where the keyboard was before the rail
       onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
         if (e.key !== "Escape" || !wide || keep) return;
+        // only the rail closes: the page under it (a number's page in Progress) stays open
+        e.stopPropagation();
         window.clearTimeout(timer.current);
         setOpen(false);
         setHeld(false);

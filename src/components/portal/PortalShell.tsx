@@ -13,17 +13,10 @@ import "./portal-lit.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useClerk } from "@clerk/nextjs";
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MOTION_KEY, PREFERS_STILL_JS, STILL_ATTR, prefersStill } from "@/lib/painting/motion";
 import { choosePainting, type PaintingChoice } from "@/lib/painting/schedule";
+import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import AccountMenu, { type AccountMenuItem } from "./AccountMenu";
 import { portalFontVars } from "./fonts";
 import Greeting from "./Greeting";
@@ -121,20 +114,6 @@ function ThemeSwitch() {
 }
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-/*
- * True while rendering on the server and during hydration, false for a shell first mounted in
- * the browser (a client-side navigation). The boot script is only useful in the server HTML, and
- * React warns about a <script> it has to create on the client, so it is left out there.
- */
-const noop = () => () => {};
-function useServerPass(): boolean {
-  return useSyncExternalStore(
-    noop,
-    () => false,
-    () => true
-  );
-}
 
 /*
  * The current tab: an exact match, or the longest tab the path sits under. A tab that is the
