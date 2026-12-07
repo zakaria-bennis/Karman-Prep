@@ -296,7 +296,9 @@ function buildModule(
 /**
  * Question order, as measured on real exams (module-blueprint.ts): Reading and Writing goes block by
  * block in the real order, easier questions first inside each block; Math runs easiest to hardest
- * across the whole module, with ties in domain order (Algebra first, Geometry last). A trial question
+ * across the whole module, and at the same rating multiple choice comes before typed answers (real
+ * modules hold more typed answers late: about 20% early, 40% late) and then domain order (Algebra
+ * first, Geometry last). A trial question
  * sits by its own rating like any other, and never in the first or last two places; after moving a
  * trial question off an edge, the scored questions are put back in order around it.
  */
@@ -313,13 +315,17 @@ export function orderModule(section: Section, slots: readonly Slot[], seed: stri
     return i < 0 ? types.length : i;
   };
   const tie = (p: Slot, q: Slot) => seeded(seed, p.item.id) - seeded(seed, q.item.id);
+  const typedRank = (s: Slot) => (s.item.format === "student-produced" ? 1 : 0);
   const compare = (p: Slot, q: Slot) =>
     spec.order === "blocks"
       ? blockRank(p) - blockRank(q) ||
         rating(p.item) - rating(q.item) ||
         typeRank(p) - typeRank(q) ||
         tie(p, q)
-      : rating(p.item) - rating(q.item) || blockRank(p) - blockRank(q) || tie(p, q);
+      : rating(p.item) - rating(q.item) ||
+        typedRank(p) - typedRank(q) ||
+        blockRank(p) - blockRank(q) ||
+        tie(p, q);
   const ordered = [...slots].sort(compare);
   // Swap any trial question at the ends with the nearest scored one inside, in its own block when
   // the module goes block by block.

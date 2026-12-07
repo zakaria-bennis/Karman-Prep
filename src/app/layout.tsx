@@ -27,6 +27,7 @@ import { viewAsFor } from "@/lib/auth/real-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveConsentState } from "@/lib/consent/server";
 import "./globals.css";
+import "./tokens.css";
 import "./no-select.css";
 import "./touch.css";
 import "./figure-font.css";

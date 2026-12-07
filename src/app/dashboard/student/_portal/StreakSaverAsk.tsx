@@ -55,8 +55,8 @@ export function StreakSaverAsk() {
     if (!offer || !card.current || prefersStill()) return;
     const tween = gsap.fromTo(
       card.current,
-      { y: 40, scale: 0.94, opacity: 0 },
-      { y: 0, scale: 1, opacity: 1, duration: 0.55, ease: "back.out(1.6)" }
+      { y: 6, scale: 0.96, opacity: 0 },
+      { y: 0, scale: 1, opacity: 1, duration: 0.22, ease: "expo.out" }
     );
     return () => void tween.kill();
   }, [offer]);

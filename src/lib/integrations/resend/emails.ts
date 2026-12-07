@@ -25,7 +25,7 @@ export async function sendWelcomeEmail({
         <p>You're now registered as a <strong>${role}</strong>.</p>
         <p>Here's what to do next:</p>
         <ol>
-          <li>Take your <a href="${process.env.NEXT_PUBLIC_APP_URL}/diagnostic">free 20-question diagnostic</a></li>
+          <li>Take your <a href="${process.env.NEXT_PUBLIC_APP_URL}/learn/diagnostic">free 20-question diagnostic</a></li>
           <li>Review your personalized learning path</li>
           <li>Start your first lesson</li>
         </ol>

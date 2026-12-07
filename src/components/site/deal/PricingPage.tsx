@@ -71,6 +71,7 @@ function FoxWithMedal() {
       className="pz-foxy"
       type="button"
       tabIndex={-1}
+      aria-hidden="true"
       data-party={party ? party % 2 || 2 : undefined}
       onClick={(e) => {
         e.stopPropagation();
@@ -101,7 +102,14 @@ function AwardCard({ a, onClose }: { a: PriceAward; onClose: () => void }) {
   const x = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     x.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Escape closes; Tab stays inside, on the X, the placard's one control (the fox is for a pointer)
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab") {
+        e.preventDefault();
+        x.current?.focus();
+      }
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);

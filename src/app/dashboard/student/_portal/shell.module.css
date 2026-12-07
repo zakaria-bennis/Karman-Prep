@@ -114,10 +114,12 @@
   margin: 0 auto;
   padding: var(--pad);
   border-radius: calc(var(--r-lens) + var(--pad));
-  /* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it */
-  --glass: rgb(255 251 244 / 0.66);
-  --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
-  animation: settle 0.7s var(--out) both;
+  /* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it: thick enough
+     that the words of a card passing under it can never be read, even with Settings' Frost turned down
+     (its blur never drops under 20px) */
+  --glass: rgb(255 251 244 / 0.9);
+  --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
+  animation: settle var(--t-enter, 0.22s) var(--out) both;
 }
 
 .who,
@@ -229,7 +231,6 @@
   transform-origin: 50% 50%;
 }
 
-.item:hover [data-move="row"],
 .item[aria-current="page"] [data-move="row"] {
   animation: hwRow 5s var(--out) infinite;
 }
@@ -242,14 +243,27 @@
   animation-delay: 0.9s;
 }
 
-.item:hover [data-move="done"],
 .item[aria-current="page"] [data-move="done"] {
   animation: hwDone 5s cubic-bezier(0.3, 1.6, 0.45, 1) infinite;
 }
 
-.item:hover [data-move="bit"],
 .item[aria-current="page"] [data-move="bit"] {
   animation: hwBit 5s var(--out) infinite;
+}
+
+/* the same Homework motion on a mouse's hover; a tap on a phone leaves no hover behind */
+@media (hover: hover) and (pointer: fine) {
+  .item:hover [data-move="row"] {
+    animation: hwRow 5s var(--out) infinite;
+  }
+
+  .item:hover [data-move="done"] {
+    animation: hwDone 5s cubic-bezier(0.3, 1.6, 0.45, 1) infinite;
+  }
+
+  .item:hover [data-move="bit"] {
+    animation: hwBit 5s var(--out) infinite;
+  }
 }
 
 @keyframes hwRow {
@@ -320,9 +334,11 @@
   }
 }
 
-/* the Chat icon's dots bob while its row is pointed at */
-.item:hover [data-move="dot"] {
-  animation: typing 1.3s ease-in-out infinite;
+/* the Chat icon's dots bob while its row is pointed at with a mouse */
+@media (hover: hover) and (pointer: fine) {
+  .item:hover [data-move="dot"] {
+    animation: typing 1.3s ease-in-out infinite;
+  }
 }
 
 .item [data-move="dot"][data-n="1"] {
@@ -340,7 +356,7 @@
 @media not ((min-width: 960px) and (hover: hover)) {
   .nav {
     --cell: 56px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom));
   }
 
   .items li[data-mid] .art {
@@ -359,7 +375,7 @@
 .art [data-move] {
   transform-box: fill-box;
   transform-origin: 50% 60%;
-  transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.45, 1);
+  transition: transform var(--t-ui, 0.2s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1));
 }
 
 /* the Mistake Log's history clock: the arrow and the hands turn about the middle of the face */
@@ -417,13 +433,14 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  transition: background 0.3s var(--out);
-  animation: badge 0.4s cubic-bezier(0.3, 1.7, 0.45, 1) both;
+  transition: background var(--t-ui, 0.2s) var(--out);
+  animation: badge var(--t-enter, 0.22s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1)) both;
 }
 
 @keyframes badge {
   from {
-    transform: scale(0);
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 
@@ -571,7 +588,7 @@
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .item:hover .art svg {
     transform: rotate(-4deg) scale(1.06);
   }
@@ -686,9 +703,9 @@
   align-items: center;
   gap: 4px;
   justify-self: start;
-  height: 40px;
-  padding: 0 14px 0 8px;
-  border-radius: 20px;
+  height: 44px;
+  padding: 0 16px 0 8px;
+  border-radius: 22px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
@@ -741,8 +758,8 @@
   background: var(--lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   transition:
-    transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1),
-    background 0.18s var(--out);
+    transform var(--t-press, 0.16s) var(--out),
+    background var(--t-ui, 0.2s) var(--out);
 }
 
 .whereBack svg {
@@ -751,11 +768,13 @@
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.45, 1);
+  transition: transform var(--t-ui, 0.2s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1));
 }
 
-.shell .whereBack:hover svg {
-  transform: translateX(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .shell .whereBack:hover svg {
+    transform: translateX(-2px);
+  }
 }
 
 .shell .whereBack:active {
@@ -801,21 +820,21 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.45, 1);
+  transition: transform var(--t-ui, 0.2s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1));
 }
 
 .back:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 /* a way onward from a page (Progress to the Mistake Log, on a phone whose five are taken): the same pill at the far end of the line, with
    its arrow after the word */
 .shell .forth {
-  padding: 0 8px 0 14px;
+  padding: 0 8px 0 16px;
   margin-left: auto;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .back:hover svg {
     transform: translateX(-3px);
   }
@@ -832,12 +851,11 @@
   }
 }
 
-/* glass arrives as a material: it sharpens and settles, it does not just fade */
+/* glass arrives: it rises a little and settles (DESIGN.md 11: 220ms, no blur) */
 @keyframes settle {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
-    filter: blur(10px);
+    transform: translateY(6px);
   }
 }
 
@@ -898,12 +916,14 @@
   transition: background 0.2s var(--out);
 }
 
-.row:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background: var(--hover);
+  }
 }
 
 .row:active {
-  transform: scale(0.97);
+  transform: scale(0.985);
 }
 
 .look {
@@ -916,8 +936,8 @@
 }
 
 .look button {
-  height: 36px;
-  border-radius: 12px;
+  height: 44px;
+  border-radius: 10px;
 }
 
 /* ---- with a mouse and room: a narrow rail of icons at the left that opens over the page on hover
@@ -994,9 +1014,14 @@
     transition: background 0.2s var(--out);
   }
 
-  .who:hover,
   .who[aria-expanded="true"] {
     background: var(--hover);
+  }
+
+  @media (pointer: fine) {
+    .who:hover {
+      background: var(--hover);
+    }
   }
 
   .face {
@@ -1096,11 +1121,12 @@
   --frost: blur(calc(30px * var(--frost-k))) saturate(1.5) brightness(0.9);
 }
 
-/* on a phone the bar at night is frosted glass, not a dark slab: thinner, and well blurred */
+/* on a phone the bar at night is frosted glass, not a dark slab: a blue-grey glass, well blurred, thick
+   enough that the words passing under it cannot be read */
 @media not ((min-width: 960px) and (hover: hover)) {
   .shell[data-mode="dark"] .nav {
-    --glass: rgb(70 74 110 / 0.34);
-    --frost: blur(calc(34px * var(--frost-k))) saturate(1.8) brightness(1.08);
+    --glass: rgb(30 34 58 / 0.86);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.6) brightness(1);
   }
 }
 
@@ -1127,10 +1153,25 @@
   }
 }
 
+/* the bar's strip and the rail both clip at their sides (the carousel, the closing rail), so an item's
+   focus ring is drawn just inside its edge, where nothing can cut it off (DESIGN.md 10) */
+.shell .item:focus-visible {
+  outline-offset: -3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav,
-  .title {
+  .title,
+  .badge {
     animation: none;
+  }
+
+  .back,
+  .back svg,
+  .whereBack,
+  .whereBack svg,
+  .row {
+    transition: none;
   }
 
   .nav .word,

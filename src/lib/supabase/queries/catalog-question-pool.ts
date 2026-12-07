@@ -250,19 +250,16 @@ async function readPool(
   const pageSize = 500;
   const only = options.onlyIds ? [...new Set(options.onlyIds)] : null;
   if (only && !only.length) return none;
-  // one round trip, with only the evidence the check reads (catalog-pool-rows.ts); the old reads
-  // below when it cannot be used
-  const oneRead =
-    lane === "practice"
-      ? await readPoolRows({
-          skills: [skill.id],
-          ...(only ? { onlyIds: only } : { groups: [{ id: skill.id, kind: "catalog" as const }] }),
-          minimumDifficulty: scope.minimumDifficulty,
-          maximumDifficulty,
-          practiceSet: options.practiceSet === true,
-        })
-      : null;
-  if (oneRead) {
+  // practice: one round trip, with only the evidence the check reads (catalog-pool-rows.ts); a failed
+  // or slow read fails (PoolReadError). The whole-bank lane (admins) reads the keys below.
+  if (lane === "practice") {
+    const oneRead = await readPoolRows({
+      skills: [skill.id],
+      ...(only ? { onlyIds: only } : { groups: [{ id: skill.id, kind: "catalog" as const }] }),
+      minimumDifficulty: scope.minimumDifficulty,
+      maximumDifficulty,
+      practiceSet: options.practiceSet === true,
+    });
     const read = poolsFromRows(oneRead).pools.get(skill.id) ?? none;
     const pool = options.deferSourceCheck
       ? read.questions
@@ -320,11 +317,9 @@ async function readPool(
         .in("topic_cluster", clusterLabelsForDomain(skill.domainId as SATDomain))
         .gte("difficulty_level", scope.minimumDifficulty)
         .lte("difficulty_level", maximumDifficulty);
-      // Practice only: questions held for the full-length exams never reach a practice pool.
       // the gate: never an ungraded generated question (src/lib/generator/gate.ts)
       const shown = servableOnly(query);
-      const practice = lane === "practice" ? practiceOnly(shown) : shown;
-      return (options.practiceSet ? practicePlanOnly(practice) : practice).order("id", {
+      return (options.practiceSet ? practicePlanOnly(shown) : shown).order("id", {
         ascending: true,
       });
     })
@@ -337,10 +332,7 @@ async function readPool(
       if (sealed) questions.push(sealed);
     }
   }
-  const sorted = questions.sort((left, right) => left.id.localeCompare(right.id));
-  // a caller that loads many skills checks the variants' real questions once for all of them
-  const pool =
-    lane === "practice" && !options.deferSourceCheck ? await withPracticeSources(sorted) : sorted;
+  const pool = questions.sort((left, right) => left.id.localeCompare(right.id));
   return {
     questions: pool,
     evidence: counted ? evidenceOf(pool, evidence, await counted) : new Map(),
@@ -377,7 +369,7 @@ export async function fetchCatalogQuestionPoolsByIds(
   const wanted = new Map(skills.map(({ skill }) => [skill.id, new Set(only.get(skill.id) ?? [])]));
   const all = [...new Set([...wanted.values()].flatMap((ids) => [...ids]))];
   if (!all.length) return out;
-  // one round trip (catalog-pool-rows.ts); the reads below when it cannot be used
+  // one round trip (catalog-pool-rows.ts); a failed or slow read fails (PoolReadError)
   const rows = await readPoolRows({
     skills: skills.map(({ skill }) => skill.id),
     onlyIds: all,
@@ -385,109 +377,17 @@ export async function fetchCatalogQuestionPoolsByIds(
     maximumDifficulty,
     practiceSet: options.practiceSet === true,
   });
-  if (rows) {
-    const { pools } = poolsFromRows(rows);
-    for (const { skill } of skills) {
-      const mine = wanted.get(skill.id)!;
-      const read = pools.get(skill.id);
-      if (!read) continue;
-      const questions = read.questions.filter((q) => mine.has(q.id));
-      const kept = new Set(questions.map((q) => q.id));
-      out.set(skill.id, {
-        questions,
-        evidence: new Map([...read.evidence].filter(([id]) => kept.has(id))),
-      });
-    }
-    return out;
-  }
-  const db = createAdminClient();
-  const tried = async <T>(work: () => PromiseLike<{ data: T | null; error: unknown }>) => {
-    for (let attempt = 1; ; attempt++) {
-      const result = await Promise.resolve(work()).then(
-        (r) => r,
-        (error: unknown) => ({ data: null, error })
-      );
-      if (!result.error) return (result.data ?? null) as T | null;
-      if (attempt >= 2) {
-        console.error("[catalog pool] a chunk of questions could not be read", result.error);
-        return null;
-      }
-    }
-  };
-  // the questions are read beside their answer keys (they were read after them; speed pass,
-  // 2026-12-03): a question whose evidence is not admitted is dropped below, as before
-  const questionRead = Promise.all(
-    chunks(all).map((ids) =>
-      tried<Record<string, unknown>[]>(() => {
-        const query = db
-          .from("quiz_questions")
-          .select("*, answer_choices(*)")
-          .in("id", ids)
-          .eq("is_live", true)
-          .in("publish_status", PUBLISHABLE)
-          .gte("difficulty_level", difficulty.minimumDifficulty)
-          .lte("difficulty_level", maximumDifficulty);
-        const practice = practiceOnly(servableOnly(query));
-        return (options.practiceSet ? practicePlanOnly(practice) : practice).order("id", {
-          ascending: true,
-        });
-      })
-    )
-  );
-  type Tagged = KeyRow & { a: string | null; b: string | null };
-  const keyRows = (
-    await Promise.all(
-      chunks(all).map((ids) =>
-        tried<Tagged[]>(() =>
-          db
-            .from("answer_key_entries")
-            .select(
-              "id, question_id, raw_model_response, a:raw_model_response->approved_tags->>catalog_skill_id, b:raw_model_response->evidence->approved_tags->>catalog_skill_id"
-            )
-            .in("question_id", ids)
-        )
-      )
-    )
-  ).flatMap((rows) => rows ?? []);
-  const counts = new Map<string, number>();
-  for (const row of keyRows)
-    if (row.question_id) counts.set(row.question_id, (counts.get(row.question_id) ?? 0) + 1);
-  const evidence = new Map<string, Map<string, unknown>>();
+  const { pools } = poolsFromRows(rows);
   for (const { skill } of skills) {
     const mine = wanted.get(skill.id)!;
-    evidence.set(
-      skill.id,
-      skillEvidence(
-        skill.id,
-        // the rows the skill's own filter would read: tagged with it, on either path
-        keyRows.filter(
-          (row) =>
-            row.question_id !== null &&
-            mine.has(row.question_id) &&
-            (row.a === skill.id || row.b === skill.id)
-        )
-      )
-    );
-  }
-  const questionRows = (await questionRead).flatMap((rows) => rows ?? []);
-  for (const { skill } of skills) {
-    const mine = evidence.get(skill.id)!;
-    const clusters = clusterLabelsForDomain(skill.domainId as SATDomain);
-    const questions: QuizQuestionWithChoices[] = [];
-    for (const row of questionRows) {
-      const id = row.id as string;
-      if (
-        !mine.has(id) ||
-        row.subject !== skill.subject ||
-        row.domain !== skill.domainId ||
-        !clusters.includes(row.topic_cluster as string)
-      )
-        continue;
-      const sealed = sealedQuestion(row, mine.get(id));
-      if (sealed) questions.push(sealed);
-    }
-    questions.sort((left, right) => left.id.localeCompare(right.id));
-    out.set(skill.id, { questions, evidence: evidenceOf(questions, mine, counts) });
+    const read = pools.get(skill.id);
+    if (!read) continue;
+    const questions = read.questions.filter((q) => mine.has(q.id));
+    const kept = new Set(questions.map((q) => q.id));
+    out.set(skill.id, {
+      questions,
+      evidence: new Map([...read.evidence].filter(([id]) => kept.has(id))),
+    });
   }
   return out;
 }

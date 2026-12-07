@@ -187,9 +187,20 @@ export default function PortalDeck({ w }: { w: DeckWords }) {
           );
         })}
       </div>
-      <p className="pd-cap" key={at}>
-        {w.captions[at]}
-      </p>
+      {/* every caption sits in the same cell, so the tallest keeps its room and the dots under the deck
+          never move when a shorter one turns up; the shown one is mounted afresh to rise in */}
+      <div className="pd-caps">
+        {w.captions.map((c, i) => (
+          <p
+            key={i === at ? `on-${at}` : i}
+            className="pd-cap"
+            data-on={i === at || undefined}
+            aria-hidden={i !== at || undefined}
+          >
+            {c}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }

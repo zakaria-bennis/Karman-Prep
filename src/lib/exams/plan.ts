@@ -50,6 +50,12 @@ const plannedModuleSchema = z.object({
   endedAt: z.string().nullable(),
 });
 
+const formModuleSchema = z.object({
+  questionIds: z.array(z.string().uuid()).max(40),
+  trialIds: z.array(z.string().uuid()).max(4),
+});
+const module2OptionsSchema = z.object({ easier: formModuleSchema, harder: formModuleSchema });
+
 export const sittingPlanSchema = z.object({
   version: z.literal(1),
   /** Counts every save of the plan, so two tabs never both move it on (optimistic lock). */
@@ -59,6 +65,9 @@ export const sittingPlanSchema = z.object({
   accommodation: z.number().min(1).max(2),
   modules: z.array(plannedModuleSchema).length(4),
   breakEndsAt: z.string().nullable(),
+  /** Both Module 2s of each section, kept when the sitting starts, so a rebuilt exam never changes a
+   *  sitting in progress. Plans saved before 2026-12-06 have none and read the stored exam. */
+  module2: z.object({ rw2: module2OptionsSchema, m2: module2OptionsSchema }).optional(),
 });
 
 export type PlannedModule = z.infer<typeof plannedModuleSchema>;
@@ -110,6 +119,10 @@ export function newPlan(input: {
     accommodation: input.accommodation,
     modules: [rw1, later("rw2"), module1("m1"), later("m2")],
     breakEndsAt: null,
+    module2: {
+      rw2: { easier: input.items.reading.easier, harder: input.items.reading.harder },
+      m2: { easier: input.items.math.easier, harder: input.items.math.harder },
+    },
   };
 }
 
@@ -178,16 +191,18 @@ export function closeModule(plan: SittingPlan, key: ModuleKey, at: Date): Sittin
 }
 
 /** Sets a Module 2 to the easier or harder module; it starts when its Module 1 ended. */
+/** The plan's own copy of a Module 2 when it has one; `items` (the stored exam) only for an older plan. */
 export function routeModule2(
   plan: SittingPlan,
   key: "rw2" | "m2",
   route: "easier" | "harder",
-  items: FormItems
+  items?: FormItems
 ): SittingPlan {
   const next = structuredClone(plan);
   const index = MODULE_ORDER.indexOf(key);
   const module1 = next.modules[index - 1];
-  const stored = items[MODULE_INFO[key].section][route];
+  const stored = plan.module2?.[key][route] ?? items?.[MODULE_INFO[key].section][route];
+  if (!stored) throw new Error(`no ${route} ${key} for this sitting`);
   next.modules[index] = {
     ...next.modules[index],
     kind: route,

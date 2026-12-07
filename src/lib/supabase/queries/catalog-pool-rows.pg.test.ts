@@ -59,6 +59,7 @@ const MIGRATIONS = [
   "20261204020000_catalog_pool_rows_sample.sql",
   "20261204030000_catalog_pool_rows_gate_first.sql",
   "20261204040000_catalog_pool_rows_gate_once.sql",
+  "20261206100000_pool_rows_tag_order.sql",
 ];
 /** Starts spread over the uuid range, for the sampled reads. */
 const STARTS = Array.from(
@@ -504,6 +505,48 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
       setSwitch(false);
       setTier("'graded'");
     }
+  }, 60_000);
+
+  it("the tag-order read gives the gate-once rows for every window; its rollback restores that definition", () => {
+    const file = (name: string) => readFileSync(path.join(ROOT, name), "utf8");
+    const source = () =>
+      psql(DATABASE, `select prosrc from pg_proc where proname = 'catalog_pool_rows';`);
+    psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[4]}`));
+    const windows = STARTS.flatMap((from) =>
+      [
+        [{ id: MATH.id, kind: "catalog" }],
+        [
+          { id: MATH.id, kind: "catalog" },
+          { id: READING.id, kind: "catalog" },
+        ],
+        tag72().map((id) => ({ id, kind: "tag72" })),
+      ].flatMap((groups) => [
+        { p_catalog: catalog, p_groups: groups, p_per_group: 3, p_from: from, p_scan: 5 },
+        {
+          p_catalog: catalog,
+          p_groups: groups,
+          p_per_group: 2,
+          p_from: from,
+          p_single_key: true,
+          p_student: STUDENT,
+          p_practice_set: true,
+          p_max: 6,
+        },
+      ])
+    );
+    const calls = [
+      ...windows,
+      { p_catalog: catalog, p_groups: [{ id: MATH.id, kind: "catalog" }] },
+      { p_catalog: catalog, p_only_ids: [...fixture.math, ...fixture.reading] },
+    ];
+    expect(source()).toContain("u.question_id");
+    const tagOrder = calls.map(callSql);
+    expect(tagOrder.some((rows) => rows.length > 0)).toBe(true);
+    psql(DATABASE, file("supabase/rollbacks/20261206100000_pool_rows_tag_order.down.sql"));
+    expect(source()).not.toContain("u.question_id");
+    expect(calls.map(callSql)).toEqual(tagOrder);
+    psql(DATABASE, file(`supabase/migrations/${MIGRATIONS[4]}`));
+    expect(calls.map(callSql)).toEqual(tagOrder);
   }, 60_000);
 
   it("the gate-first read gives the sample fix's rows; its rollback restores that definition", () => {

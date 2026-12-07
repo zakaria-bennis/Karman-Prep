@@ -62,6 +62,18 @@ export async function loadForm(form: number): Promise<FormRecord | null> {
   return { form: head.form as number, level: head.level as "standard" | "hard", items: out };
 }
 
+/** When the exam was last built or rebuilt: a start compares it before and after, so a sitting never
+ *  starts across a rebuild (service.ts startExam). Null when there is no such exam. */
+export async function formBuiltAt(form: number): Promise<string | null> {
+  const { data, error } = await db()
+    .from("exam_forms")
+    .select("built_at")
+    .eq("form", form)
+    .maybeSingle();
+  if (error) throw new Error("Exam form could not be loaded");
+  return (data as { built_at: string } | null)?.built_at ?? null;
+}
+
 /** How many exams exist (20). */
 export async function formNumbers(): Promise<number[]> {
   const { data, error } = await db().from("exam_forms").select("form").order("form");

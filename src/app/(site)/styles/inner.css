@@ -44,7 +44,6 @@
   justify-items: start;
 }
 .ks .i-hero h1 {
-  font-size: clamp(40px, 5vw, 76px);
   max-width: 13ch;
 }
 .ks .i-hero .lede {
@@ -285,9 +284,6 @@
   display: grid;
   gap: 18px;
   max-width: 760px;
-}
-.ks .i-head h2 {
-  font-size: clamp(30px, 3.4vw, 52px);
 }
 .ks .i-head .lede {
   color: var(--ink2);
@@ -565,7 +561,7 @@
   box-shadow: 0 0 0 2px var(--marigold);
 }
 .ks .i-pack h3 {
-  font-size: clamp(24px, 2vw, 30px);
+  font-size: var(--h-card);
 }
 .ks .i-price {
   display: flex;
@@ -700,10 +696,6 @@
   display: grid;
   gap: 22px;
   justify-items: start;
-}
-.ks .i-close h2 {
-  font-size: clamp(38px, 5vw, 80px);
-  max-width: 15ch;
 }
 .ks .i-close .lede {
   color: #d6d1c7;

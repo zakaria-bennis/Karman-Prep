@@ -74,4 +74,4 @@ export function keepWorld(
  * `--kp-still` on the root, which the quiz world draws under its canvas until the live picture is up. The
  * mode is worked out as QuizWorld does (the kept choice, then dark: lib/themes/portal-mode.ts).
  */
-export const STILL_BOOT = `try{var s=JSON.parse(sessionStorage.getItem(${JSON.stringify(STILL_KEY)})||"null");if(s&&s.url&&Date.now()-s.at<${STILL_MS}){var m=localStorage.getItem("karman-site-theme");var d=m!=="light";if(d===s.dark)document.documentElement.style.setProperty("--kp-still",'url("'+s.url+'")')}}catch(e){}`;
+export const STILL_BOOT = `try{var s=JSON.parse(sessionStorage.getItem(${JSON.stringify(STILL_KEY)})||"null");if(s&&s.url&&Date.now()-s.at<${STILL_MS}){var m=localStorage.getItem("karman-portal-mode");var d=m!=="light";if(d===s.dark)document.documentElement.style.setProperty("--kp-still",'url("'+s.url+'")')}}catch(e){}`;

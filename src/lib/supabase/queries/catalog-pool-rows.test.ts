@@ -1,7 +1,9 @@
-// The one read (public.catalog_pool_rows) and the old reads admit the same questions with the same
-// checked evidence, on a bank with one question for each way a question can be left out
-// (src/test/catalog-pool-fixture.ts). The function is run here as its step-for-step port
-// (src/test/memory-pool-rows.ts); catalog-pool-rows.pg.test.ts holds the SQL to that port.
+// The one read (public.catalog_pool_rows) admits what the checks allow, on a bank with one question for
+// each way a question can be left out (src/test/catalog-pool-fixture.ts), and a failed or slow read
+// fails at once: no other reads are tried. The function is run here as its step-for-step port
+// (src/test/memory-pool-rows.ts); catalog-pool-rows.pg.test.ts holds the SQL to that port. (Until
+// 2026-12-06 these tests also held it to the old reads, which a failed call fell back to; that
+// fallback took up to 73 seconds live and is gone.)
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 import { memoryPoolRows } from "@/test/memory-pool-rows";
@@ -22,7 +24,8 @@ const {
   fetchCatalogQuestionPoolWithEvidence,
   fetchCatalogQuestionPoolsByIds,
 } = await import("./catalog-question-pool");
-const { admissionEvidence, forgetPoolRowsState } = await import("./catalog-pool-rows");
+const { admissionEvidence, PoolReadError, POOL_READ_LIMIT_MS } =
+  await import("./catalog-pool-rows");
 
 const DROPPED = ["grader_votes", "figure_quality", "explanation_v2", "servable"];
 
@@ -51,29 +54,21 @@ function checked(pool: { questions: QuizQuestionWithChoices[]; evidence?: Map<st
   return { questions, evidence };
 }
 
-/** The same call both ways: the one read, then the old reads (no function). */
-async function bothWays<T>(read: () => Promise<T>) {
+/** The call through the one read: one call, and no answer key read beside it. */
+async function oneRead<T>(read: () => Promise<T>) {
   rpc.catalog_pool_rows = memoryPoolRows(() => db.tables);
-  forgetPoolRowsState();
   db.reset();
   const one = await read();
-  const oneStats = { ...db.stats.byTable };
-  delete rpc.catalog_pool_rows;
-  forgetPoolRowsState();
-  db.reset();
-  const old = await read();
-  const oldStats = { ...db.stats.byTable };
-  expect(oneStats["rpc:catalog_pool_rows"]).toBe(1);
-  expect(oneStats.answer_key_entries).toBeUndefined();
-  expect(oldStats.answer_key_entries).toBeGreaterThan(0);
-  return { one, old };
+  expect(db.stats.byTable["rpc:catalog_pool_rows"]).toBe(1);
+  expect(db.stats.byTable.answer_key_entries).toBeUndefined();
+  return one;
 }
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
-describe("public.catalog_pool_rows admits what the old reads admit", () => {
+describe("public.catalog_pool_rows admits what the checks allow", () => {
   const scopes = [
     { skill: MATH.id, practiceSet: false, maximumDifficulty: 7 },
     { skill: MATH.id, practiceSet: true, maximumDifficulty: 7 },
@@ -83,20 +78,17 @@ describe("public.catalog_pool_rows admits what the old reads admit", () => {
 
   it.each(scopes)("a whole skill: %o", async ({ skill, practiceSet, maximumDifficulty }) => {
     const input = { skillId: skill, minimumDifficulty: 1, maximumDifficulty };
-    const { one, old } = await bothWays(() =>
+    const one = await oneRead(() =>
       fetchCatalogQuestionPoolWithEvidence(input, "practice", { practiceSet })
     );
-    expect(checked(one)).toEqual(checked(old));
     expect(one.questions.length).toBeGreaterThan(5);
-    const plain = await bothWays(() =>
-      fetchCatalogQuestionPool(input, "practice", { practiceSet })
-    );
-    expect(checked({ questions: plain.one })).toEqual(checked({ questions: plain.old }));
+    const plain = await oneRead(() => fetchCatalogQuestionPool(input, "practice", { practiceSet }));
+    expect(checked({ questions: plain })).toEqual(checked({ questions: one.questions }));
   });
 
   it("the edge cases land where the checks put them", async () => {
     const input = { skillId: MATH.id, minimumDifficulty: 1, maximumDifficulty: 7 };
-    const { one } = await bothWays(() =>
+    const one = await oneRead(() =>
       fetchCatalogQuestionPoolWithEvidence(input, "practice", { practiceSet: true })
     );
     const read = new Set(one.questions.map((q) => q.id));
@@ -136,11 +128,12 @@ describe("public.catalog_pool_rows admits what the old reads admit", () => {
     const onlyIds = [...fixture.math, ...fixture.reading.slice(0, 4), ...generated];
     for (const practiceSet of [false, true]) {
       const input = { skillId: MATH.id, minimumDifficulty: 1, maximumDifficulty: 7 };
-      const { one, old } = await bothWays(() =>
+      const one = await oneRead(() =>
         fetchCatalogQuestionPoolWithEvidence(input, "practice", { practiceSet, onlyIds })
       );
-      expect(checked(one)).toEqual(checked(old));
       expect(one.evidence.size).toBeGreaterThan(5);
+      // never a question that was not asked for
+      for (const q of one.questions) expect(onlyIds).toContain(q.id);
     }
   });
 
@@ -150,7 +143,7 @@ describe("public.catalog_pool_rows admits what the old reads admit", () => {
       [READING.id, [...fixture.reading, fixture.math[0]]],
     ]);
     for (const practiceSet of [false, true]) {
-      const { one, old } = await bothWays(() =>
+      const one = await oneRead(() =>
         fetchCatalogQuestionPoolsByIds(
           [MATH.id, READING.id],
           { minimumDifficulty: 1, maximumDifficulty: 7 },
@@ -159,8 +152,8 @@ describe("public.catalog_pool_rows admits what the old reads admit", () => {
         )
       );
       for (const skill of [MATH.id, READING.id]) {
-        expect(checked(one.get(skill)!)).toEqual(checked(old.get(skill)!));
         expect(one.get(skill)!.evidence.size).toBeGreaterThan(5);
+        for (const q of one.get(skill)!.questions) expect(only.get(skill)).toContain(q.id);
       }
     }
   });
@@ -226,7 +219,6 @@ describe("the start's timing line", () => {
   it("times the one read as pool_rows, with the rows it brought", async () => {
     const { timedStart } = await import("@/lib/perf/start-timing");
     rpc.catalog_pool_rows = memoryPoolRows(() => db.tables);
-    forgetPoolRowsState();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const input = { skillId: MATH.id, minimumDifficulty: 1, maximumDifficulty: 7 };
     const pool = await timedStart("practice", () => fetchCatalogQuestionPool(input));
@@ -236,5 +228,32 @@ describe("the start's timing line", () => {
     expect(line).toMatch(
       /^\[start-timing\] mode=practice total=\d+ms rows=\d+ steps=.*pool_rows \d+\/\d+/
     );
+  });
+});
+
+describe("a failed or slow one read", () => {
+  const input = { skillId: MATH.id, minimumDifficulty: 1, maximumDifficulty: 7 };
+
+  it("fails the read and tries no other reads", async () => {
+    rpc.catalog_pool_rows = () => {
+      throw new Error("canceling statement due to statement timeout");
+    };
+    db.reset();
+    await expect(fetchCatalogQuestionPool(input)).rejects.toBeInstanceOf(PoolReadError);
+    expect(db.stats.byTable.answer_key_entries).toBeUndefined();
+    expect(db.stats.byTable.quiz_questions).toBeUndefined();
+  });
+
+  it("gives up at the limit", async () => {
+    vi.useFakeTimers();
+    try {
+      rpc.catalog_pool_rows = () => new Promise(() => undefined);
+      const read = fetchCatalogQuestionPool(input);
+      const failed = expect(read).rejects.toBeInstanceOf(PoolReadError);
+      await vi.advanceTimersByTimeAsync(POOL_READ_LIMIT_MS + 1);
+      await failed;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
