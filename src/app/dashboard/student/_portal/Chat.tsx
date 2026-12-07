@@ -18,7 +18,6 @@ import { calm } from "./homeworkMotion";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
-import { tick } from "./sound";
 
 const when = (at: number) => {
   const d = new Date(at);
@@ -208,7 +207,6 @@ export default function Chat({
                 onOpen={() => {
                   setOpenId(t.id);
                   setStarting(false);
-                  tick();
                 }}
               />
             ))}
@@ -222,7 +220,6 @@ export default function Chat({
                 aria-expanded={starting}
                 onClick={() => {
                   setStarting(!starting);
-                  tick();
                 }}
               >
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -240,7 +237,6 @@ export default function Chat({
                         onClick={() => {
                           setOpenId(chat.open(id));
                           setStarting(false);
-                          tick();
                         }}
                       >
                         <Face who={id} size={32} />

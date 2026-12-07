@@ -16,7 +16,6 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { tick } from "./sound";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -51,7 +50,6 @@ export function Toggle({
       onPointerLeave={() => setHeld(false)}
       onPointerCancel={() => setHeld(false)}
       onClick={() => {
-        tick();
         onChange(!on);
       }}
     >
@@ -201,7 +199,6 @@ export function Seg<T extends string | number>({
           aria-checked={option.value === value}
           onClick={() => {
             if (option.value === value) return;
-            tick();
             onChange(option.value);
           }}
         >
@@ -283,7 +280,6 @@ export function Pick<T extends string>({
           role="radio"
           aria-checked={option.value === value}
           onClick={() => {
-            tick();
             onChange(option.value);
           }}
         >
@@ -351,12 +347,6 @@ const ICONS = {
       <circle cx="15" cy="15" r="1.400" fill="currentColor" stroke="none" />
     </>
   ),
-  sound: (
-    <>
-      <path d="M4.500 10v4h3l4 3.500v-11l-4 3.500Z" />
-      <path d="M15 9.500a3.600 3.600 0 0 1 0 5M17.500 7a7 7 0 0 1 0 10" />
-    </>
-  ),
   look: (
     <>
       <circle cx="12" cy="12" r="7.500" />
@@ -387,7 +377,6 @@ const ICONS = {
       <path d="M4 10h16M12 12.500v4.500M9.750 14.750h4.500" />
     </>
   ),
-  quiet: <path d="M5 10v4h3l4 3.500v-11l-4 3.500Z" />,
 } as const;
 export type IconName = keyof typeof ICONS;
 

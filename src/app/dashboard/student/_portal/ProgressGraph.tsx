@@ -23,7 +23,6 @@ import {
 import lib from "./library.module.css";
 import styles from "./progress.module.css";
 import { DAY, TODAY, dateOf, long, short, type Student } from "./progressData";
-import { tick } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
 
 /** The spans of time a graph can show. `said` follows the number on a ticker: "+150 all time",
@@ -82,7 +81,6 @@ export function Spans({
           aria-pressed={span.key === s.key}
           onClick={() => {
             onPick(s.key);
-            tick();
           }}
         >
           {span.key === s.key && (

@@ -34,7 +34,7 @@ const FRAME_MS = 1000 / 30;
    left open does not keep the computer busy. */
 const IDLE_MS = 60_000;
 
-/* Reduced motion on the device, or "Keep the painting still" in Sound and motion. */
+/* Reduced motion on the device, or "Reduce motion" in Settings, Display. */
 const reducedMotion = prefersStill;
 
 /** Picks up the keep-out boxes, with a 12px margin, in viewport pixels. */

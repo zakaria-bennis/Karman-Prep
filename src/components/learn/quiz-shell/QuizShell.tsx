@@ -44,7 +44,7 @@ import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
-import { useBarHeight, useRewards, useEscape, useMissHold, useNotice } from "./use-shell-effects";
+import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
 
 export type { QuizShellProps } from "./quiz-shell-props";
 
@@ -137,7 +137,6 @@ export function QuizShell(props: QuizShellProps) {
     lastIndex.current = index;
     setChecking(false);
   }, [index]);
-  // Small wins: folded from the graded answers in order, so a repeated review never counts twice.
   const instant = mode.grading === "instant";
   // A miss graded in front of the student (not one opened again later) holds Next for three
   // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17). The
@@ -145,7 +144,6 @@ export function QuizShell(props: QuizShellProps) {
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
   const holding = useMissHold(qid, !!review, missed, () => setCalcOpen(false));
-  useRewards(questions, index, reviews, instant, total);
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {

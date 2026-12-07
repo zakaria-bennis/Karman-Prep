@@ -10,7 +10,7 @@ import type { Hero, Side, Stage } from "./heroes/stage";
 import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
-import { buzz, chosen, ping, rustle, whoosh } from "./sound";
+import { buzz } from "./buzz";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover } from "@/lib/flight/hold";
@@ -78,8 +78,6 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     const now = live.current;
     if (!now || leaving.current) return;
     now.run(() => now.hero.hover(side));
-    if (side === 0) rustle();
-    if (side === 1) ping();
   };
 
   const choose = (side: Side) => {
@@ -90,8 +88,6 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     setLeavingNow(true);
     // the sky is about to open onto the Library's own landscape: it draws again
     uncover.current();
-    whoosh();
-    chosen();
     buzz(14);
     now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
   };

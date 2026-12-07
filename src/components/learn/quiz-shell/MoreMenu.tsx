@@ -1,7 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { quizSoundsEnabled, setQuizSounds, subscribeQuizSounds } from "@/lib/quiz/reward-sound";
+import { useEffect, useRef, useState } from "react";
 import { preferenceKey, savePreference, useQuizAnimations } from "../quiz/QuizTools";
 import styles from "./more.module.css";
 import shell from "./quiz-shell.module.css";
@@ -56,12 +55,11 @@ const REPORT_REASONS = [
   "Something else",
 ] as const;
 
-/** Text size, animations, sounds, ask my tutor, report a problem, shortcuts (spec: More menu).
+/** Text size, animations, ask my tutor, report a problem, shortcuts (spec: More menu).
  *  Exit is in the bar. */
 export function MoreMenu({
   textSize,
   onTextSize,
-  showSounds,
   onReport,
   tutor,
   onShortcuts,
@@ -70,7 +68,6 @@ export function MoreMenu({
 }: {
   textSize: number;
   onTextSize(size: number): void;
-  showSounds: boolean;
   onReport?(note: string): Promise<unknown>;
   /** Tutored students can flag this question for their tutor, and take the flag down again. */
   tutor?: { asked: boolean; onAsk(note: string): void; onRemove(): void };
@@ -101,7 +98,6 @@ export function MoreMenu({
   }, [onOpenChange]);
   useEffect(() => told.current?.(open), [open]);
   const animations = useQuizAnimations();
-  const sounds = useSyncExternalStore(subscribeQuizSounds, quizSoundsEnabled, () => true);
   const { reduced } = useShellMotion();
   const box = useRef<HTMLDivElement>(null);
   const finePointer =
@@ -178,18 +174,6 @@ export function MoreMenu({
                     onChange={(e) => savePreference(preferenceKey, e.target.checked)}
                   />
                 </label>
-                {showSounds && (
-                  <label className={styles.row}>
-                    <span>Sounds</span>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      className={styles.switch}
-                      checked={sounds}
-                      onChange={(e) => setQuizSounds(e.target.checked)}
-                    />
-                  </label>
-                )}
                 {tutor && (
                   // Pressed, a flag runs up a pole at the right, waves and is gone; taken down,
                   // it comes down the pole the same way. Nothing is drawn there otherwise.

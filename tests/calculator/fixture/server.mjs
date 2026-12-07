@@ -28,7 +28,6 @@ const server = await createServer({
         find: "@/app/learn/saved-question-actions",
         replacement: path.join(root, "tests/quiz-shell/fixture/actions.ts"),
       },
-      { find: "@/lib/sounds", replacement: path.join(fixture, "platform.tsx") },
       { find: "@sentry/nextjs", replacement: path.join(fixture, "platform.tsx") },
       { find: "next/navigation", replacement: path.join(fixture, "platform.tsx") },
       { find: "next/link", replacement: path.join(fixture, "link.tsx") },

@@ -27,7 +27,6 @@ import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
@@ -103,7 +102,6 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
       if (next === "day") return openDay();
       const all = railOf(child);
       dir.current = all.indexOf(next) >= all.indexOf(page) ? 1 : -1;
-      if (next !== page) tick();
       setPage(next);
       setMenu(false);
       window.scrollTo({ top: 0 });

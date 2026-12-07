@@ -25,7 +25,6 @@ import { pickGreeting } from "./greetings";
 import { Flame, KarmanWordmark, PortalIcon, type PortalIconName } from "./icons";
 import PaintedBackdrop, { COLORS_KEY, PAINTED_IN_KEY } from "./PaintedBackdrop";
 import PortalFlight from "./PortalFlight";
-import ThemeMusic from "./ThemeMusic";
 
 export interface PortalNavItem {
   href: string;
@@ -242,7 +241,6 @@ export default function PortalShell({
   return (
     <div className={`kp-shell ${portalFontVars}`} data-picture={tone ?? undefined}>
       {serverPass && <script dangerouslySetInnerHTML={{ __html: BOOT }} />}
-      <ThemeMusic />
       <a className="kp-skip" href="#portal-main">
         Skip to content
       </a>

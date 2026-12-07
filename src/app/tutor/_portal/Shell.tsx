@@ -29,7 +29,6 @@ import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEf
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import type { TutorData } from "@/lib/tutor-portal/types";
@@ -255,7 +254,6 @@ function Shell({ data }: { data: TutorData }) {
                 whileTap={{ scale: still ? 1 : 0.9 }}
                 transition={POP}
                 onClick={() => {
-                  tick();
                   go({ page: item });
                 }}
               >
