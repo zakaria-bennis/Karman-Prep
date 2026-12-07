@@ -5,16 +5,23 @@
  * skill it might use. About three in four of those rows were generated questions the gate drops, and
  * on the small live machine the read took 24 to 27 seconds, past the 8-second limit, so every new
  * Daily 10 failed. It now asks, for each skill the picker may choose (skillsToLoad), for one question
- * of each level the plan reaches (5 or 7) from a window three times that size. The database ranks a
+ * of each level the plan reaches (6 on core plans, 7 on Pro) from a window three times that size. The database ranks a
  * window's picks one per level before a second of any level (catalog_pool_rows level_rank), so the
  * sample reaches the hardest levels a strong student is aimed at (selectDailyTen targetDifficulty).
  * A skill whose sample came back with rows that are all answered is read again, alone, as wide as
  * before, so the light read never brings a repeat the old read would have avoided.
  *
- * Every read of one start shares one deadline (POOL_READ_LIMIT_MS from the first read), so the reads
- * together stay under the start's own limit (START_LIMIT_MS).
+ * Every read of one start shares one deadline: POOL_READ_LIMIT_MS from the first read, and never later
+ * than START_AFTER_BANK_MS before the start's own limit (START_LIMIT_MS), so the reads cannot outlive
+ * the start when the reads before them were slow.
+ *
+ * A Daily 10 is never short: when a section has fewer than DAILY_TEN_PER_SECTION skills with a
+ * question, every other skill is read too, and that read failing, or a section still short after it,
+ * fails the start with its usual message (Try again).
  */
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
+import { DAILY_TEN_PER_SECTION } from "@/lib/daily-ten/select";
+import { startEndsAt } from "@/lib/perf/start-timing";
 import { POOL_READ_LIMIT_MS } from "@/lib/supabase/queries/catalog-pool-rows";
 import { loadAdmittedSample, separateVariants, type AdmittedBank } from "./bank";
 import type { Section } from "./forms";
@@ -24,8 +31,22 @@ import type { Answered } from "./variant-family";
 export const dailyPerSkill = (maxDifficulty: number) => Math.max(1, maxDifficulty);
 /** A skill whose sample is all answered: the read every skill had before 2026-12-07. */
 export const DAILY_WIDE_PER_SKILL = 15;
-/** Fewer than this many questions in a section: every other skill is read too. */
-const SECTION_MIN = 10;
+/** Left of the start's limit after the bank's reads, for the reviews and the save. */
+export const START_AFTER_BANK_MS = 1000;
+
+/** A section's skills with at least one question: the picker takes one question a skill, so a section
+ *  needs DAILY_TEN_PER_SECTION of them, however many questions each holds. */
+export function skillsIn(bank: AdmittedBank, section: Section): number {
+  return new Set(bank.items.filter((i) => i.section === section).map((i) => i.skillId)).size;
+}
+
+/** Thrown when the bank cannot give each section its picks: the start fails, never a short ten. */
+export class ShortDailyBankError extends Error {
+  constructor() {
+    super("No distinct approved questions are available");
+    this.name = "ShortDailyBankError";
+  }
+}
 
 type Access = { maxDifficulty: number; practiceSet: boolean };
 
@@ -62,26 +83,26 @@ export async function loadDailyBank(
   student?: string,
   from?: string
 ): Promise<AdmittedBank> {
-  const options = { answered, student, from, deadline: Date.now() + POOL_READ_LIMIT_MS };
+  const ends = startEndsAt();
+  const deadline = Math.min(
+    Date.now() + POOL_READ_LIMIT_MS,
+    ends === undefined ? Infinity : ends - START_AFTER_BANK_MS
+  );
+  const options = { answered, student, from, deadline };
   const read = (ids: readonly string[], perSkill: number) =>
     loadAdmittedSample(ids, access.maxDifficulty, access.practiceSet, perSkill, options);
   const perSkill = dailyPerSkill(access.maxDifficulty);
   // the light read is the bank: when it fails, the start fails with its usual message
   let bank = await read(first, perSkill);
-  // Every read after it only adds to a bank that already holds each first skill's full light sample,
-  // so a failed or late one is logged and the start goes on with what it has. This is not the partial
-  // bank loadAdmittedBank forbids (some skills of a set missing): no skill the light read brought is lost.
-  const extra = async (ids: readonly string[], perSkillHere: number, label: string) => {
-    try {
-      return await read(ids, perSkillHere);
-    } catch (error) {
-      console.error(`[daily 10] the ${label} read failed; the light sample is kept`, error);
-      return null;
-    }
-  };
   const spent = spentSkills(bank, first, answered);
   if (spent.length) {
-    const wide = await extra(spent, DAILY_WIDE_PER_SKILL, "widened");
+    // The widened read only swaps repeats for fresh questions in skills the light read already filled,
+    // so when it fails or is late it is logged and the start goes on with the light sample: no skill is
+    // lost, and the section check below still guards the ten.
+    const wide = await read(spent, DAILY_WIDE_PER_SKILL).catch((error) => {
+      console.error("[daily 10] the widened read failed; the light sample is kept", error);
+      return null;
+    });
     if (wide) {
       // the wide window holds the light one: the spent skills' light rows are replaced, not repeated
       const gone = new Set(spent);
@@ -97,12 +118,14 @@ export async function loadDailyBank(
       );
     }
   }
-  const perSection = (section: Section) => bank.items.filter((i) => i.section === section).length;
-  if (perSection("reading") < SECTION_MIN || perSection("math") < SECTION_MIN) {
-    // too few in the first skills (small pools): widen to every skill
+  const short = () =>
+    skillsIn(bank, "reading") < DAILY_TEN_PER_SECTION ||
+    skillsIn(bank, "math") < DAILY_TEN_PER_SECTION;
+  if (short()) {
+    // too few skills in the first ones (small pools): every other skill too; a failure fails the start
     const rest = CATALOG_SKILLS.map((skill) => skill.id).filter((id) => !first.includes(id));
-    const more = await extra(rest, perSkill, "every-skill");
-    if (more) bank = joined(bank, more, answered);
+    bank = joined(bank, await read(rest, perSkill), answered);
+    if (short()) throw new ShortDailyBankError();
   }
   return bank;
 }
