@@ -133,10 +133,10 @@ function Work({
           {open && (
             <motion.ul
               className={styles.list}
-              initial={still ? false : { height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={still ? undefined : { height: 0, opacity: 0 }}
-              transition={still ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 38 }}
+              initial={still ? false : { y: -6, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={still ? undefined : { y: -6, opacity: 0, transition: { duration: 0.16 } }}
+              transition={still ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
               {done.map((work) => (
                 <Item key={work.id} work={work} />

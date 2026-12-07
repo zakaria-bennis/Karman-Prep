@@ -97,7 +97,7 @@
 .examFox {
   flex: none;
   transform-origin: 50% 100%;
-  animation: nod 3.6s ease-in-out infinite;
+  animation: nod 3.6s ease-in-out 1;
 }
 
 @keyframes nod {
@@ -220,8 +220,7 @@
 
 .fill {
   stroke: var(--mixed);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mixed) 70%, transparent));
-  transition: stroke-dashoffset 0.7s var(--out);
+  transition: stroke-dashoffset var(--t-figure) var(--out);
 }
 
 /* the character: it leans toward the pointer, and pressing it plays a trick */
@@ -291,7 +290,7 @@
     inset 0 1px 0 0 rgb(255 255 255 / 0.4),
     0 14px 24px -16px rgb(255 140 90 / 0.9);
   text-align: left;
-  animation: sweep 5s var(--out) infinite;
+  animation: sweep 5s var(--out) 1;
   transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1);
 }
 
@@ -551,7 +550,7 @@
 }
 
 .homework .arrow:active:not(:disabled) {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
 .dayBody {
@@ -564,7 +563,6 @@
 .homework .list {
   display: grid;
   gap: 8px;
-  overflow: hidden;
 }
 
 /* tinted glass, one piece under another: a pane of the subject's color laid on the day's glass,
@@ -578,17 +576,13 @@
   width: 100%;
   min-height: 72px;
   padding: 12px 16px;
-  border-radius: 18px;
+  border-radius: var(--r-lens);
   background: color-mix(in srgb, var(--kind) 34%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--kind) 55%, rgb(255 255 255 / 0.25)),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   text-align: left;
-  transition:
-    transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1),
-    background 0.2s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
 .work > span {
@@ -599,7 +593,7 @@
 }
 
 .work b {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -637,27 +631,9 @@
   stroke-width: 2.2;
 }
 
-/* Review on a finished piece: a pane of glass close to what is behind it, like Join (Start is the
-   portal's own main button, kit.module.css .go) */
+/* Start and Review are the portal's own buttons (kit.go and kit.quiet); here only where they sit */
 .homework .begin {
   flex: none;
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.16);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.34),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.3);
-  color: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  transition:
-    transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1),
-    background 0.2s var(--out);
-}
-
-.homework .begin:active {
-  transform: scale(0.94);
 }
 
 /* a piece still to do keeps room for its check, which is drawn when it is finished */
@@ -692,7 +668,7 @@
   gap: 8px;
   min-height: 56px;
   padding: 8px 10px;
-  border-radius: 14px;
+  border-radius: var(--r-lens);
 }
 
 .work[data-small] b {
@@ -710,7 +686,7 @@
   height: 18px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .homework .arrow:hover:not(:disabled),
   .homework .completed:hover,
   .homework .colHead:hover {
@@ -718,17 +694,7 @@
   }
 
   .homework .work:hover:not([data-state="closed"]) {
-    transform: translateY(-2px);
     background: color-mix(in srgb, var(--kind) 46%, transparent);
-  }
-
-  .homework .classButton:hover {
-    transform: translateY(-2px) scale(1.01);
-  }
-
-  .homework .begin:hover {
-    transform: scale(1.06);
-    background: rgb(255 255 255 / 0.3);
   }
 
   .classButton:hover .joinArrow {
@@ -748,7 +714,7 @@
 }
 
 .hop {
-  animation: hop 1.6s cubic-bezier(0.3, 1.4, 0.5, 1) infinite;
+  animation: hop 1.6s cubic-bezier(0.3, 1.4, 0.5, 1) 1;
 }
 
 @keyframes hop {
@@ -776,13 +742,15 @@
   justify-content: center;
   gap: 6px;
   justify-self: start;
-  height: 40px;
+  height: 44px;
   padding: 0 16px;
-  border-radius: 20px;
+  border-radius: 22px;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-size: 13px;
   font-weight: 600;
-  transition: background 0.2s var(--out);
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
 }
 
 .completed b {
@@ -1004,18 +972,4 @@
   font-size: 13px;
   font-weight: 600;
   opacity: 0.65;
-}
-
-/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
-   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
-@media (pointer: coarse) {
-  .homework :is(.begin, .completed) {
-    position: relative;
-  }
-
-  .homework :is(.begin, .completed)::after {
-    content: "";
-    position: absolute;
-    inset: min(0px, calc(50% - 22px));
-  }
 }

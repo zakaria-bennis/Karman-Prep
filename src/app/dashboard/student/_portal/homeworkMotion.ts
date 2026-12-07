@@ -48,22 +48,19 @@ export const stir = (root: Element) => {
   });
 };
 
-/** A piece of work is finished: it swells, its check is drawn, and it slips away to the right. */
+/** A piece of work is finished: its check is drawn and it slips away to the right, quickly, so
+ *  what it opens is not kept waiting (DESIGN.md 7 and 11: no height animated, exits on the out
+ *  curve, the whole of it under 400 ms). */
 export const finish = (el: HTMLElement, then: () => void) => {
   if (calm()) return then();
-  const li = el.closest("li");
   gsap
     .timeline({ onComplete: then })
-    .to(el, { scale: 1.04, duration: 0.16, ease: "power2.out" })
     .fromTo(
       el.querySelector("[data-check]"),
       { strokeDashoffset: 1, opacity: 1 },
-      { strokeDashoffset: 0, duration: 0.3, ease: "power2.out" },
-      "<"
+      { strokeDashoffset: 0, duration: 0.22, ease: "expo.out" }
     )
-    .to(el, { scale: 1, duration: 0.3, ease: "elastic.out(1, 0.45)" })
-    .to(el, { x: 60, opacity: 0, duration: 0.28, ease: "power2.in" }, "+=0.12")
-    .to(li ?? el, { height: 0, marginBottom: -8, duration: 0.25, ease: "power2.inOut" });
+    .to(el, { x: 40, opacity: 0, duration: 0.16, ease: "expo.out" });
 };
 
 /** The time on the page's own day (the stand-in "today", at the real time of day), each second. */
