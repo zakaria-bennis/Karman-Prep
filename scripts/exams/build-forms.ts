@@ -4,6 +4,8 @@
  *
  *   npx tsx --env-file=.env.local scripts/exams/build-forms.ts               # build and report only
  *   npx tsx --env-file=.env.local scripts/exams/build-forms.ts --write       # also store and hold
+ *   ... --write-via-cli   the same write, the swap through `supabase db query -f` (live: its API stops
+ *                         a call after 8 s); SUPABASE_WORKDIR names the linked checkout
  *   npx tsx --env-file=.env.local scripts/exams/build-forms.ts --placement   # the placement exam instead
  *   ... --pool <file.json>   reuse a pool saved by an earlier run (report only, never with --write)
  *
@@ -68,7 +70,9 @@ const SEED = "karman-exams-2026-11-22";
 const LEVELS: FormLevel[] = ["standard", "hard"];
 const OUT = path.join(process.cwd(), "scripts/exams/out");
 const args = process.argv.slice(2);
-const write = args.includes("--write");
+/** --write-via-cli: the same write, the swap through the Supabase CLI (no 8-second limit; live). */
+const viaCli = args.includes("--write-via-cli");
+const write = args.includes("--write") || viaCli;
 const poolFile = args.includes("--pool") ? args[args.indexOf("--pool") + 1] : null;
 /** --placement builds one more exam beside the twenty and leaves them as they are (see placement()). */
 const placementOnly = args.includes("--placement");
@@ -479,7 +483,8 @@ async function placement(eligible: readonly PoolItem[], pool: readonly PoolItem[
     stored,
     "--placement --write",
     [{ form: PLACEMENT_FORM, level: "hard", seed, report }],
-    items
+    items,
+    viaCli ? "cli" : "api"
   );
 }
 
@@ -545,7 +550,8 @@ async function main() {
       seed: `${SEED}:${form.form}`,
       report: form.report,
     })),
-    next
+    next,
+    viaCli ? "cli" : "api"
   );
 }
 
