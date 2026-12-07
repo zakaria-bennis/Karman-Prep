@@ -97,13 +97,6 @@
   transform: scale(0.92);
 }
 
-.sheet .close:focus-visible,
-.buy:focus-visible,
-.sheet .term button:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
-}
-
 /* monthly or three months: the portal's own tray with one sliding pill (settingsControls Seg) */
 .term {
   width: min(100%, 300px);
@@ -219,7 +212,7 @@
   color: var(--on-go);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .buy:hover:not([data-lead]) {
     background: var(--go);
     color: var(--on-go);
