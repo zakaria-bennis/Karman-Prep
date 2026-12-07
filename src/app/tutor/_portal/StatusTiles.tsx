@@ -12,7 +12,6 @@
 import { useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
-import { ping } from "@/app/dashboard/student/_portal/sound";
 import { actionAssign } from "./actions";
 import { actionAutoHomework } from "./plan-actions";
 import { actionFetchTranscript, actionSaveTranscript } from "./status-actions";
@@ -105,7 +104,6 @@ export function HomeworkTile({
                 dueOn: inAWeek(),
               });
               if (r.ok) {
-                ping();
                 setSet(true);
                 setChanging(false);
               }

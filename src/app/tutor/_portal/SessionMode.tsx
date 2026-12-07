@@ -11,7 +11,6 @@ import { fromReal, type Asked } from "@/app/dashboard/student/_portal/mistakeLog
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import mlog from "@/app/dashboard/student/_portal/mistakeLog.module.css";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
 import { usePlan } from "./BriefTiles";
@@ -33,7 +32,6 @@ function PlanChips({ clerkId, view }: { clerkId: string; view: StudentView }) {
           className={t.planChip}
           aria-pressed={p.covered}
           onClick={() => {
-            tick();
             save(plan.map((x, k) => (k === i ? { ...x, covered: !x.covered } : x)));
           }}
         >
@@ -103,7 +101,6 @@ export default function SessionMode({
 
   const coveredQs = queue.filter((x) => seen.has(x.id));
   const step = (to: number) => () => {
-    tick();
     setAt(to);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };

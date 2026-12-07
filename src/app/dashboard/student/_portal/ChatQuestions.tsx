@@ -16,7 +16,6 @@ import { fromReal } from "./mistakeLogData";
 import { usePortalData } from "./portalData";
 import { dateOf, type Student } from "./progressData";
 import styles from "./chatQuestions.module.css";
-import { tick } from "./sound";
 
 const SORTS = ["All", "Flagged", "Reading and Writing", "Math"] as const;
 
@@ -116,7 +115,6 @@ export function QuestionPicker({
                   aria-pressed={sort === name}
                   onClick={() => {
                     setSort(name);
-                    tick();
                   }}
                 >
                   {name}

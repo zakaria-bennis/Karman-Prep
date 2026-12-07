@@ -43,36 +43,6 @@ export function ringColor(full: number) {
   return `rgb(${c.join(" ")})`;
 }
 
-/** A short bright tick, like a coin dropped in a tin; each a little higher than the one before. */
-export function ding(step = 0) {
-  if (prefersStill()) return;
-  try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const holder = ding as unknown as { ctx?: AudioContext };
-    const ctx = (holder.ctx ??= new Ctx());
-    const now = ctx.currentTime;
-    const base = 1320 * Math.pow(2, Math.min(step, 12) / 24);
-    for (const [mult, gain] of [
-      [1, 0.16],
-      [2.76, 0.05],
-    ] as const) {
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = base * mult;
-      amp.gain.setValueAtTime(gain, now);
-      amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-      osc.connect(amp).connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.24);
-    }
-  } catch {
-    /* no sound where the browser has none */
-  }
-}
-
 /** The portal's world and glass around an ending: the way back and the page's name at the top
  *  left, the coin counter at the top right. */
 export function Frame({
@@ -162,7 +132,6 @@ export function useCoins(
       target={corner}
       from={chip}
       onLand={(landed, of) => {
-        ding(landed);
         setCorner(corner.current, set.wallet + Math.round((set.coins * landed) / of));
         const face = corner.current?.querySelector("svg");
         if (face)

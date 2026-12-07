@@ -7,7 +7,6 @@
  */
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { pct } from "@/components/portal-kit/format";
 import { Meter } from "@/components/portal-kit/kit";
 import { LEVELS, LevelSquares } from "@/components/portal-kit/levels";
@@ -53,7 +52,7 @@ export default function SkillMap({
               type="button"
               className={m.domain}
               aria-expanded={open}
-              onClick={() => (tick(), setDomain(open ? null : d.id))}
+              onClick={() => setDomain(open ? null : d.id)}
             >
               <span className={m.name}>{d.label}</span>
               <Meter value={v} label={`${d.label}: ${pct(v)} of the way to Proficient`} />

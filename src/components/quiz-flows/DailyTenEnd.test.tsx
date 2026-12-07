@@ -14,10 +14,6 @@ vi.mock("next/font/local", () => ({
 vi.mock("./FlowFrame", () => ({
   FlowFrame: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
-vi.mock("@/lib/quiz/reward-sound", () => ({
-  playRewardSound: vi.fn(),
-  quizSoundsEnabled: () => false,
-}));
 const state = vi.fn<() => Promise<{ ok: true; value: RewardState }>>();
 const seen = vi.fn(async (_input: unknown) => ({ ok: true, value: null }));
 vi.mock("@/lib/rewards/actions", () => ({

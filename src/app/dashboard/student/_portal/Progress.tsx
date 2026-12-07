@@ -25,7 +25,6 @@ import type { StatKey } from "./progressStats";
 import type { Found } from "./progressBreakdowns";
 import type { SpanKey } from "./ProgressGraph";
 import ProgressScore from "./ProgressScore";
-import { tick } from "./sound";
 import { useStudent } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -87,7 +86,6 @@ export default function Progress({
               aria-pressed={page === name}
               onClick={() => {
                 setPage(name);
-                tick();
               }}
             >
               {page === name && (

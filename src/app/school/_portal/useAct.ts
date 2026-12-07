@@ -1,6 +1,6 @@
 "use client";
-// Runs a school action from a button: shows what it did (or what went wrong) as a toast, plays the
-// portal's small sound, and redraws the page from the server when it worked.
+// Runs a school action from a button: shows what it did (or what went wrong) as a toast, and redraws
+// the page from the server when it worked.
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { Result } from "../actions";

@@ -19,7 +19,6 @@ import { dateOf, type Student } from "./progressData";
 import { MODES, type Asked, type Session } from "./mistakeLogData";
 import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
-import { tick } from "./sound";
 import GeneratedMark from "@/components/admin/GeneratedMark";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
@@ -303,7 +302,6 @@ export function SessionOverview({
           className={styles.primary}
           onClick={() => {
             onQuestions("All");
-            tick();
           }}
         >
           View questions
@@ -314,7 +312,6 @@ export function SessionOverview({
             className={styles.more}
             onClick={() => {
               onQuestions("Missed");
-              tick();
             }}
           >
             Missed only
@@ -360,7 +357,6 @@ export function SessionQuestions({
               aria-pressed={shown === name}
               onClick={() => {
                 onShown(name);
-                tick();
               }}
             >
               {shown === name && (
@@ -448,7 +444,6 @@ export function QuestionView({
                     ? { ...marked, flagged: false }
                     : { bookmarked: true, flagged: true }
                 );
-                tick();
               }}
             >
               <Flag size={20} />
@@ -466,7 +461,6 @@ export function QuestionView({
                   ? { bookmarked: false, flagged: false }
                   : { ...marked, bookmarked: true }
               );
-              tick();
             }}
           >
             <Bookmark size={20} />

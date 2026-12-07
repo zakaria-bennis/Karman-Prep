@@ -10,7 +10,6 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { KIND_LABEL } from "@/lib/parent/messages-model";
 import { Empty, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
@@ -38,7 +37,6 @@ export function Chat() {
             aria-pressed={view === v}
             onClick={() => {
               setView(v);
-              tick();
             }}
           >
             {view === v && (

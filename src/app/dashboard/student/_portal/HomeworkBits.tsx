@@ -12,7 +12,6 @@ import { EXAM, KINDS, SORTS, type HomeworkDay, type Sort, type Work } from "./ho
 import { calm, cut, finish, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
 import styles from "./homework.module.css";
-import { chosen, tick } from "./sound";
 import { usePortalData } from "./portalData";
 import type { RealWork } from "@/lib/portal/homework";
 import { fullLengthTest } from "@/lib/student/quiz-routes";
@@ -165,7 +164,6 @@ export function Item({
               const piece = e.currentTarget.closest<HTMLElement>("[data-kind]");
               if (!piece) return;
               stir(piece);
-              chosen();
               e.currentTarget.disabled = true;
               finish(piece, () => onFinish(work.id));
             }}
@@ -180,7 +178,6 @@ export function Item({
             className={styles.begin}
             aria-label={`Review ${work.name}`}
             onClick={() => {
-              tick();
               if (work.href) window.location.assign(work.href);
             }}
           >
@@ -259,7 +256,6 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
         className={kit.go}
         aria-label="Start the Daily 10"
         onClick={(e) => {
-          chosen();
           e.currentTarget.disabled = true;
           if (ref.current) finish(ref.current, onStart);
           else onStart();
@@ -359,7 +355,6 @@ export function ExamBanner({
             type="button"
             className={kit.go}
             onClick={() => {
-              tick();
               // a real student goes to the week's form; the four forms take turns
               if (real) window.location.assign(fullLengthTest(((number - 1) % 4) + 1).path);
             }}
