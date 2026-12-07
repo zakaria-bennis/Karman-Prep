@@ -41,11 +41,11 @@ export default function Entry({ entry, onDone }: { entry: EntryState; onDone: ()
     if (!el || calm()) return;
     const tl = gsap
       .timeline()
-      .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.3 })
+      .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2 })
       .fromTo(
         el.querySelector("section"),
-        { y: 22, opacity: 0, scale: 0.96 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.55, ease: "back.out(1.6)" },
+        { y: 6, opacity: 0, scale: 0.96 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.22, ease: "expo.out" },
         "<0.05"
       );
     return () => {
