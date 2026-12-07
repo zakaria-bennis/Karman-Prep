@@ -111,6 +111,8 @@
   gap: 12px;
   color: var(--ink);
 }
+/* the wash behind the bar: solid behind the logo and links, then fading, so a heading scrolled up under the
+   bar is hidden instead of printing over "Karman" (the phone's wash, now at every width: sweep, 2026-12-07) */
 .ks.lit .hd::before {
   content: "";
   position: absolute;
@@ -118,8 +120,8 @@
   inset: -22px calc(var(--gutter) * -1) -54px;
   pointer-events: none;
   background: linear-gradient(
-    color-mix(in srgb, var(--mist) 86%, transparent),
-    color-mix(in srgb, var(--mist) 55%, transparent) 46%,
+    var(--mist) 30%,
+    color-mix(in srgb, var(--mist) 92%, transparent) 62%,
     transparent
   );
 }
@@ -405,8 +407,8 @@
   max-width: 34em;
 }
 
-/* ---------- the main button: ink on the painting, lit by the hour. A soft ring of the sky's light breathes
-   around it, and a highlight on its top edge slides toward the pointer as the button leans (SiteTouches.tsx).
+/* ---------- the main button: ink on the painting, lit by the hour. A soft ring of the sky's light swells
+   around it once (below), and a highlight on its top edge slides toward the pointer as the button leans (SiteTouches.tsx).
    No sweep of light across it (alive.css): that read as fake here (founder, 2026-11-10). ---------- */
 .ks.lit .btn {
   min-height: 70px;
@@ -426,29 +428,45 @@
   letter-spacing: -0.01em;
   transform: translate(var(--pull-x, 0px), var(--pull-y, 0px));
   transition: transform 0.45s var(--spring);
-  animation: btn-breathe 4.6s ease-in-out infinite;
+  box-shadow: 0 18px 34px -16px rgba(29, 26, 34, 0.8);
 }
-@keyframes btn-breathe {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 5px rgba(255, 250, 243, 0.34),
-      0 0 34px 6px var(--glow),
-      0 18px 34px -16px rgba(29, 26, 34, 0.8);
-  }
-  50% {
-    box-shadow:
-      0 0 0 9px rgba(255, 250, 243, 0.2),
-      0 0 60px 16px var(--glow),
-      0 18px 34px -16px rgba(29, 26, 34, 0.8);
-  }
-}
-.ks.lit.still-motion .btn {
-  animation: none;
+/* the ring of the sky's light around it: it swells once as the button arrives, then rests, and comes back
+   while a mouse is over it or a key has focused it. It never loops (founder ruling via the sweep, 2026-12-07:
+   no endless motion on a working screen, DESIGN.md "Motion") */
+.ks.lit .btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   box-shadow:
     0 0 0 6px rgba(255, 250, 243, 0.3),
-    0 0 40px 8px var(--glow),
-    0 18px 34px -16px rgba(29, 26, 34, 0.8);
+    0 0 44px 10px var(--glow);
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--out);
+  animation: btn-ring-once 2.4s ease-in-out 0.6s backwards;
+}
+@keyframes btn-ring-once {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.ks.lit .btn:focus-visible::before {
+  opacity: 1;
+}
+.ks.lit.still-motion .btn::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks.lit .btn::before {
+    animation: none;
+  }
 }
 .ks.lit .btn.glint::after {
   content: none;
@@ -465,8 +483,8 @@
   height: 20px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ks.lit .btn:hover {
-    animation-duration: 1.8s;
+  .ks.lit .btn:hover::before {
+    opacity: 1;
   }
   .ks.lit .btn:hover .go {
     transform: translateX(5px);
@@ -711,11 +729,6 @@ html.claim-go .ks .claim .keep {
   }
   .ks.lit .hd::before {
     inset: -22px calc(var(--gutter) * -1) -44px;
-    background: linear-gradient(
-      var(--mist) 30%,
-      color-mix(in srgb, var(--mist) 92%, transparent) 62%,
-      transparent
-    );
   }
 }
 
