@@ -869,12 +869,12 @@
 }
 .ks .sp-month {
   display: inline-block;
-  animation: sp-month 0.45s var(--spring) both;
+  animation: sp-month var(--t-enter) var(--out) both;
 }
 @keyframes sp-month {
   from {
     opacity: 0;
-    translate: 0 10px;
+    translate: 0 6px;
   }
 }
 /* each field keeps to its own column: an input left at its natural width pushed the first-name pill over
@@ -896,8 +896,8 @@
   border-radius: 999px;
   cursor: text;
   transition:
-    box-shadow 0.25s,
-    background 0.25s;
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 /* the field's name: inside the pill while it is empty, small at the pill's top once typed in or focused */
 .ks .cf-pill span {
@@ -911,11 +911,14 @@
   pointer-events: none;
   transform-origin: left;
   transition:
-    top 0.18s var(--out),
-    scale 0.18s var(--out);
+    translate var(--t-ui) var(--out),
+    scale var(--t-ui) var(--out),
+    opacity var(--t-ui) var(--out);
 }
+/* risen: the name's middle moves from the pill's middle (32px) to 18px from its top, by translate, so
+   nothing is laid out again */
 .ks .cf-pill input:is(:focus, :not(:placeholder-shown)) + span {
-  top: 18px;
+  translate: 0 calc(-50% - 14px);
   scale: 0.74;
   opacity: 0.85;
 }
@@ -1037,8 +1040,9 @@
   .ks .pv-alone .cf-pill input {
     padding-top: 18px;
   }
+  /* a 54px pill: from its middle (27px) to 14px from its top */
   .ks .pv-alone .cf-pill input:is(:focus, :not(:placeholder-shown)) + span {
-    top: 14px;
+    translate: 0 calc(-50% - 13px);
   }
   .ks .pv-alone .cf-field {
     gap: 3px;

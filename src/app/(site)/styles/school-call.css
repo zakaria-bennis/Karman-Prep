@@ -67,7 +67,7 @@
   background: var(--a);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--t-enter) var(--out);
 }
 .ks .au-bar i[data-on]::after {
   transform: none;
@@ -86,7 +86,7 @@
   display: none;
 }
 .ks .au-step:not([hidden]) {
-  animation: au-step-in 0.32s var(--ease) both;
+  animation: au-step-in var(--t-enter) var(--out) both;
 }
 @keyframes au-step-in {
   from {
