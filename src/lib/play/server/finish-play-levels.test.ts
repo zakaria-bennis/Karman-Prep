@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from "vitest";
  * own answers (already saved) out, or the run's move would count them a second time. planPlay must
  * pass its run's id. Every other read is a stub. Invented ids only.
  */
-const m = vi.hoisted(() => ({ loadLevels72: vi.fn(), order: [] as string[] }));
+const m = vi.hoisted(() => ({
+  loadLevels72: vi.fn(),
+  order: [] as string[],
+  // whether settling earlier runs changed anything (a coin banked, a Second chance put in)
+  settled: false,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
   const { memorySupabase } = await import("@/test/memory-supabase");
@@ -24,11 +29,11 @@ vi.mock("./coins", async (actual) => ({
 }));
 vi.mock("./pool72", () => ({ pool72: vi.fn(), skills72Of: vi.fn(async () => new Map()) }));
 vi.mock("./unpaid-coins", () => ({
-  payUnpaidRunCoins: vi.fn(async () => {
+  settleEarlierRuns: vi.fn(async () => {
     m.order.push("settle earlier runs: start");
     await new Promise((go) => setTimeout(go, 5));
     m.order.push("settle earlier runs: done");
-    return 0;
+    return m.settled;
   }),
 }));
 
@@ -93,25 +98,70 @@ describe("a skill set finishing with a paid Second chance", () => {
 });
 
 describe("a finish whose levels could not be read", () => {
-  it("plans no level and no set count from it: the finish stops before anything is written", async () => {
-    // a failed read reads as none: a set saved from it would reset the level and the set count
+  it("reads once more, then finishes with no level change and no level or set count written", async () => {
+    // a failed read reads as none: a set saved from it would reset the level and the set count. The
+    // run still finishes, so the student gets their ending (review of PR 411, 2026-12-06)
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    m.loadLevels72.mockReset();
     m.loadLevels72.mockResolvedValue({ levels: new Map(), stored: new Map(), ok: false });
     const set = {
       id: "run-invented",
       studentId: "student",
       form: { play: { mode: "set", skillId: "m-circles" }, adaptive: { size: 1 }, sections: [] },
     } as never;
-    await expect(planPlay(set, [], {} as never)).rejects.toThrow(
-      "Skill levels could not be loaded"
-    );
+    const planned = await planPlay(set, [], {} as never);
+    expect(m.loadLevels72).toHaveBeenCalledTimes(2);
+    expect(planned?.play.level).toBeUndefined();
+    expect(planned?.writes.levels72).toEqual([]);
     const daily = {
       id: "run-invented",
       studentId: "student",
       form: { play: { mode: "daily" }, sections: [] },
     } as never;
-    await expect(planPlay(daily, [], {} as never)).rejects.toThrow(
-      "Skill levels could not be loaded"
-    );
+    const day = await planPlay(daily, [], {} as never);
+    expect(day?.play.moves).toEqual([]);
+    expect(day?.writes.levels72).toEqual([]);
+    quiet.mockRestore();
+  });
+
+  it("a second read that works is used", async () => {
+    m.loadLevels72.mockReset();
+    m.loadLevels72
+      .mockResolvedValueOnce({ levels: new Map(), stored: new Map(), ok: false })
+      .mockResolvedValue({
+        levels: new Map([["m-circles", 1]]),
+        stored: new Map([["m-circles", { level: 1, sets: 2 }]]),
+        ok: true,
+      });
+    const set = {
+      id: "run-invented",
+      studentId: "student",
+      form: { play: { mode: "set", skillId: "m-circles" }, adaptive: { size: 1 }, sections: [] },
+    } as never;
+    const one = [
+      {
+        ordinal: 1,
+        sectionKey: "main",
+        questionId: "invented-q1",
+        skillId: "invented-skill",
+        difficulty: 2,
+        studentAnswer: "A",
+        isCorrect: true,
+        usedHint: false,
+        seconds: 30,
+        answeredAt: "2026-12-04T19:00:00Z",
+        levelBefore: null,
+        levelAfter: null,
+      },
+    ];
+    const planned = await planPlay(set, one as never, {} as never);
+    expect(planned?.writes.levels72).toEqual([
+      {
+        skillId: "m-circles",
+        before: { level: 1, sets: 2 },
+        after: expect.objectContaining({ sets: 3 }),
+      },
+    ]);
   });
 
   it("endless saves no level, so it still finishes", async () => {
@@ -126,25 +176,44 @@ describe("a finish whose levels could not be read", () => {
   });
 });
 
-describe("a finish and an earlier run's paid Second chance", () => {
-  it("settles earlier runs (their paid rescues' levels saved) before it reads the levels", async () => {
-    // otherwise a rescue saving level 3 is written over by this finish's move from the level 2 it
-    // read a moment earlier
+describe("a finish and earlier runs' unpaid coins and paid Second chances", () => {
+  const set = {
+    id: "run-invented",
+    studentId: "student",
+    form: { play: { mode: "set", skillId: "m-circles" }, adaptive: { size: 1 }, sections: [] },
+  } as never;
+  const reads = () => {
     m.order = [];
+    m.loadLevels72.mockReset();
     m.loadLevels72.mockImplementation(async () => {
       m.order.push("read levels");
       return { levels: new Map(), stored: new Map(), ok: true };
     });
-    const set = {
-      id: "run-invented",
-      studentId: "student",
-      form: { play: { mode: "set", skillId: "m-circles" }, adaptive: { size: 1 }, sections: [] },
-    } as never;
+  };
+
+  it("nothing to settle: the reads do not wait for it (no extra round trip)", async () => {
+    reads();
+    m.settled = false;
     await planPlay(set, [], {} as never);
     expect(m.order).toEqual([
       "settle earlier runs: start",
+      "read levels",
+      "settle earlier runs: done",
+    ]);
+  });
+
+  it("something settled (a rescue saved a level): the levels are read again after it", async () => {
+    // otherwise a rescue saving level 3 is written over by this finish's move from the level 2 it
+    // read a moment earlier
+    reads();
+    m.settled = true;
+    await planPlay(set, [], {} as never);
+    expect(m.order).toEqual([
+      "settle earlier runs: start",
+      "read levels",
       "settle earlier runs: done",
       "read levels",
     ]);
+    m.settled = false;
   });
 });

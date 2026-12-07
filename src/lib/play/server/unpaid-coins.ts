@@ -30,11 +30,24 @@ type Unpaid = NonNullable<PlayCoins["unpaid"]>;
 
 /** Banks every recent finished run's unpaid coins. The coins banked now. */
 export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Promise<number> {
+  return (await settle(clerkId, now)).paid;
+}
+
+/** Settles earlier runs (their unpaid coins, their paid Second chances) for a finishing run.
+ *  True when that banked coins or put a Second chance in, so the finish reads its levels and the
+ *  wallet again (plan-play.ts). Never throws. */
+export async function settleEarlierRuns(clerkId: string): Promise<boolean> {
+  const { paid, rescued } = await settle(clerkId, new Date());
+  return paid > 0 || rescued > 0;
+}
+
+async function settle(clerkId: string, now: Date): Promise<{ paid: number; rescued: number }> {
+  let rescued = 0;
   try {
     const since = new Date(now.getTime() - UNPAID_DAYS * 86_400_000).toISOString();
     // a paid Second chance whose result was never written is finished at the same time: its kept
     // coins, if any, are paid on the next load
-    const [{ data, error }] = await Promise.all([
+    const [{ data, error }, applied] = await Promise.all([
       db()
         .from("quiz_runs")
         .select("id, result")
@@ -44,12 +57,13 @@ export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Prom
         .limit(50),
       finishPaidRescues(clerkId, since),
     ]);
+    rescued = applied;
     if (error) throw error;
     const runs = ((data ?? []) as Row[]).filter((r) => r.result?.play?.coins?.unpaid);
-    if (!runs.length) return 0;
+    if (!runs.length) return { paid: 0, rescued };
     // still unreadable: they stay unpaid for the next try
     const facts = await multiplierFacts(clerkId);
-    if (!facts) return 0;
+    if (!facts) return { paid: 0, rescued };
     // a Daily 10's streak, worked out for its own day; read once, only when one waits on it
     const days = runs.some((r) => r.result!.play!.coins.unpaid!.streakDay)
       ? await dailyTenDaysRead(clerkId)
@@ -67,10 +81,10 @@ export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Prom
         );
       }
     }
-    return paid;
+    return { paid, rescued };
   } catch (error) {
     console.error("[play] unpaid coins not banked", error instanceof Error ? error.message : error);
-    return 0;
+    return { paid: 0, rescued };
   }
 }
 

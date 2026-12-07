@@ -19,6 +19,8 @@ const t = vi.hoisted(() => ({
   spent: 0,
   // the skill's level saved now, whether the level read works, and the level rows saved
   level: 1,
+  // the level the portal shows (its sub-skills can put it above the saved row); null: the saved one
+  shown: null as null | number,
   levelsOk: true,
   saved72: [] as unknown[],
   owned: 0,
@@ -122,7 +124,7 @@ vi.mock("@/lib/assembler/run-view", async (actual) => ({
 }));
 vi.mock("./levels72", () => ({
   loadLevels72: async () => ({
-    levels: new Map([["m-circles", t.levelsOk ? t.level : 0]]),
+    levels: new Map([["m-circles", t.levelsOk ? (t.shown ?? t.level) : 0]]),
     stored: t.levelsOk ? new Map([["m-circles", { level: t.level, sets: 4 }]]) : new Map(),
     ok: t.levelsOk,
   }),
@@ -223,6 +225,7 @@ beforeEach(() => {
   t.passes = 1;
   t.spent = 0;
   t.level = 1;
+  t.shown = null;
   t.levelsOk = true;
   t.saved72 = [];
   t.owned = 0;
@@ -579,6 +582,29 @@ describe("a Second chance and the skill's level now (finish once, 2026-12-05)", 
     expect(t.spent).toBe(1);
     expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4 }]);
     expect(rescued()).toBe(true);
+  });
+
+  it("compares with the saved row, not the level shown: a row at 1 shown as 3 is put up to 2", async () => {
+    t.shown = 3;
+    await tap();
+    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4 }]);
+    expect(labels()).toContain("Second chance level up");
+  });
+
+  it("a retry after a first try saved the level and banked its coins: the line is shown, nothing twice", async () => {
+    // the first try saved level 2 and banked the coins, then stopped before the result
+    t.level = 2;
+    t.tables.student_coin_awards.push({
+      student_id: ME,
+      award_key: `run:${RUN}:second-chance`,
+      source: "skill-set",
+      coins: 25,
+    });
+    await tap();
+    expect(t.saved72).toEqual([]);
+    expect(awards()).toHaveLength(1);
+    expect(labels()).toContain("Second chance level up");
+    expect(saved().play.rescued).toBe("invented-q3");
   });
 
   it("a load does not read again a paid rescue it can never finish (a run with no skill)", async () => {

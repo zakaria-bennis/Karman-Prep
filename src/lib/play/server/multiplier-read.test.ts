@@ -83,7 +83,7 @@ describe("the multiplier for coins that bank once", () => {
     // it writes nothing itself: the request that claims the run banks it (finish-claim.ts)
     expect(runCoinsOf("run:r1", "skill-set", earned, 1, "2026-12-05")).toEqual({
       shown: { total: 30, lines: earned.lines },
-      bank: { key: "run:r1", source: "skill-set", earned },
+      bank: { key: "run:r1", source: "skill-set", earned, day: "2026-12-05" },
     });
     expect(t.tables.student_coin_awards ?? []).toEqual([]);
   });

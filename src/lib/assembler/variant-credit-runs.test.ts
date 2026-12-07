@@ -55,7 +55,6 @@ vi.mock("./finish-claim", async (actual) => ({
   claimFinish: async (_r: string, _s: string, plan: unknown) => ({
     token: "t",
     plan,
-    takenOver: false,
   }),
   completeFinish: async () => true,
 }));

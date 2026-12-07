@@ -67,8 +67,10 @@ export async function spendSecondChance(
 
 /** Finishes every recent paid Second chance whose finished set's result does not have it yet (the
  *  server stopped after the pass was spent, or the set finished while it was being spent). Run on
- *  the student's own portal load and finished runs (payUnpaidRunCoins). Never throws. */
-export async function finishPaidRescues(clerkId: string, since: string): Promise<void> {
+ *  the student's own portal load and finished runs (payUnpaidRunCoins). How many were put in.
+ *  Never throws. */
+export async function finishPaidRescues(clerkId: string, since: string): Promise<number> {
+  let applied = 0;
   try {
     const { data, error } = await db()
       .from("quiz_runs")
@@ -87,7 +89,7 @@ export async function finishPaidRescues(clerkId: string, since: string): Promise
         const run = await getOwnedRun(id, clerkId);
         const questionId = run?.form.play?.rescued;
         if (!run || !questionId || !finishedSet(run)) continue;
-        await applyRescue(run, await loadResponses(run.id), questionId);
+        if (await applyRescue(run, await loadResponses(run.id), questionId)) applied++;
       } catch (error) {
         console.error(
           "[play] paid second chance not finished",
@@ -102,6 +104,7 @@ export async function finishPaidRescues(clerkId: string, since: string): Promise
       error instanceof Error ? error.message : error
     );
   }
+  return applied;
 }
 
 /** A finished skill set with a level in its result. */
@@ -112,10 +115,11 @@ function finishedSet(run: RunRecord): run is RunRecord & { result: RunResult } {
 /** Puts a paid Second chance into a finished set's result: its level again with the miss put right,
  *  the level-up coins (held now, or kept to be paid later), the answer, and the mark. Safe to run
  *  twice: the coins' key is one-time and withSecondChance adds nothing twice. It never lowers the
- *  skill's level: when the level saved now is already as high (later sets moved it on), nothing is
- *  saved and no level-up coins are paid, since those sets paid for that level already. A failed
- *  read of the saved levels throws before anything is written. The result written, or null when
- *  nothing was. */
+ *  skill's level: when the saved row is already as high (later sets moved it on), nothing is saved
+ *  and no level-up coins are paid, since those sets paid for that level already; coins already
+ *  banked under its key (a first try that stopped before the result) are shown. A failed read of
+ *  the saved levels throws before anything is written. The result written, or null when nothing
+ *  was. */
 async function applyRescue(
   run: RunRecord & { result: RunResult },
   responses: readonly RunResponse[],
@@ -128,10 +132,24 @@ async function applyRescue(
   const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
   const move = setMove(level.from, setAnswersOf(rows, questionId), true);
   let coins: ChanceCoins = null;
-  // the skill's level now, read before any write (a failed read writes nothing)
+  const key = `run:${run.id}:second-chance`;
+  // the skill's saved level now, read before any write (a failed read writes nothing)
   const now = move.to > level.to ? await loadLevels72(clerkId) : null;
   if (now && !now.ok) throw new Error("Skill levels could not be loaded");
-  if (now && (now.levels.get(skillId) ?? 0) < move.to) {
+  const saved = now?.stored.get(skillId)?.level ?? 0;
+  // a retry after a first try that saved the level and banked its coins but never wrote the result:
+  // the coins are held already, so the line is shown
+  if (now && saved >= move.to && (await coinsBanked(clerkId, key))) {
+    const multiplier = (await runMultiplier(clerkId, runCoins)) ?? 1;
+    const base = coinsFor({
+      activity: "skill-set",
+      answers: [],
+      levelsUp: move.to - level.to,
+      multiplier: 1,
+    });
+    coins = { held: withMultiplier(base.lines, multiplier).total };
+  }
+  if (now && saved < move.to) {
     // the run's multiplier (its day's when its coins are still unpaid; null: unread)
     const multiplier = await runMultiplier(clerkId, runCoins);
     const base = coinsFor({
@@ -141,7 +159,6 @@ async function applyRescue(
       multiplier: 1,
     });
     const earned = withMultiplier(base.lines, multiplier ?? 1);
-    const key = `run:${run.id}:second-chance`;
     const held =
       multiplier !== null &&
       ((await bankCoins(clerkId, key, "skill-set", earned)) || (await coinsBanked(clerkId, key)));

@@ -132,8 +132,12 @@ export type RunView = {
     topics: Record<string, string>;
     questions: StudentQuizQuestion[];
   }[];
-  /** Index of the first section still open; null when the run is finished. */
+  /** Index of the first section still open; null when the run is finished (or every section is
+   *  answered and the finish is being saved). */
   current: number | null;
+  /** Every answer is in but the finish is still being saved (another request holds it, or it
+   *  failed): the client shows it is busy and asks again (finish-run.ts, viewAfterFinish). */
+  finishing?: true;
   reviews: Record<string, RunReview>;
   answered: number;
   total: number;

@@ -385,62 +385,171 @@ describe("two requests finishing the same run", { timeout: 60_000 }, () => {
     });
 });
 
+const later = (ms: number) => vi.setSystemTime(new Date(Date.now() + ms));
+const failed = () => {
+  throw new Error("the database is down");
+};
+const runRow = (runId: string) => db.tables.quiz_runs.find((r) => r.id === runId)!;
+const reads = (table: string) => (t: string, calls: Call[]) =>
+  t === table && calls.some(([m]) => m === "select") && !calls.some(([m]) => m === "upsert");
+const sets = () =>
+  (db.tables.student_skill72_levels as { skill_id: string; sets: number }[] | undefined)?.find(
+    (r) => r.skill_id === "m-linear-functions"
+  )?.sets;
+/** Stops this request right after its claim lands, as a server that died would: its next request
+ *  never returns. */
+const dieAfterClaim = () =>
+  hooks.push({
+    when: writes("quiz_runs", "result"),
+    run: async () =>
+      void hooks.push({ when: () => true, run: () => new Promise<never>(() => undefined) }),
+  });
+/** Waits for the claim of a request left running in the background. */
+const claimed = (runId: string) =>
+  vi.waitFor(() =>
+    expect((runRow(runId).result as { finishing?: unknown })?.finishing).toBeTruthy()
+  );
+
+describe(
+  "a finish whose writes fail still gives the student their ending",
+  { timeout: 60_000 },
+  () => {
+    const set = KINDS[0];
+
+    it("the level save fails on a skill set's last answer: finished, the level left unsaved", async () => {
+      const opened = await set.open();
+      hooks.push({ when: writes("student_skill72_levels", "level"), run: async () => failed() });
+      const view = await finish(set, opened);
+      expect(view.completedAt).toBeTruthy();
+      expect(view.finishing).toBeUndefined();
+      expect(db.tables.student_skill72_levels ?? []).toEqual([]);
+      // the coins are banked as usual, once
+      const total = (view.result as { play: { coins: { total: number } } }).play.coins.total;
+      expect(total).toBeGreaterThan(0);
+      expect(db.tables.student_coin_awards).toHaveLength(1);
+    });
+
+    it("the coin bank fails: finished, the coins kept unpaid, and the later payer banks them once", async () => {
+      const once = await single(set);
+      const opened = await set.open();
+      hooks.push({ when: writes("student_coin_awards", "award_key"), run: async () => failed() });
+      const view = await finish(set, opened);
+      expect(view.completedAt).toBeTruthy();
+      const coins = (view.result as { play: { coins: { total: number; unpaid?: unknown } } }).play
+        .coins;
+      expect(coins.total).toBe(0);
+      expect(coins.unpaid).toMatchObject({ source: "skill-set", day: "2026-12-05" });
+      expect(db.tables.student_coin_awards ?? []).toEqual([]);
+      const { payUnpaidRunCoins } = await import("@/lib/play/server/unpaid-coins");
+      await payUnpaidRunCoins(STUDENT);
+      await payUnpaidRunCoins(STUDENT);
+      const paid = db.tables.student_coin_awards as { award_key: string; coins: number }[];
+      expect(paid.map((a) => a.award_key)).toEqual([`run:${opened.id}`]);
+      const after = runRow(opened.id).result as {
+        play: { coins: { total: number; unpaid?: unknown } };
+      };
+      expect(after.play.coins.unpaid).toBeUndefined();
+      expect(paid[0].coins).toBe(after.play.coins.total);
+      expect(sets()).toBe(1);
+      expect(once.awards).toEqual(["run"]);
+    });
+
+    it("the result write fails after the other writes: finishing, then taken over with nothing twice", async () => {
+      const once = await single(set);
+      const opened = await set.open();
+      hooks.push({ when: writes("quiz_runs", "completed_at"), run: async () => failed() });
+      const view = await finish(set, opened);
+      // never an error: the run comes back finishing, and the client asks again
+      expect(view.completedAt).toBeNull();
+      expect(view.finishing).toBe(true);
+      expect(sets()).toBe(1);
+      later(31_000);
+      const done = await resume(opened.id);
+      expect(done.completedAt).toBeTruthy();
+      expect(sets()).toBe(1);
+      expect(counted(done)).toEqual(once);
+    });
+  }
+);
+
 describe("a request that stops after claiming the run", { timeout: 60_000 }, () => {
   const set = KINDS[0];
-  const died = () => {
-    throw new Error("the server stopped");
-  };
-  const later = (ms: number) => vi.setSystemTime(new Date(Date.now() + ms));
 
-  it("before writing anything: the claim goes stale and a reopening finishes it once", async () => {
+  it("a reopening says finishing until the claim is stale, then finishes it once", async () => {
     const once = await single(set);
     const opened = await set.open();
-    hooks.push({ when: writes("student_skill72_levels", "level"), run: async () => died() });
-    await expect(finish(set, opened)).rejects.toThrow();
-    const runId = opened.id;
-    const row = () => db.tables.quiz_runs.find((r) => r.id === runId)!;
-    expect(row().completed_at).toBeNull();
-    expect((row().result as { finishing?: unknown }).finishing).toBeTruthy();
-    expect(db.tables.student_coin_awards ?? []).toEqual([]);
-    // still fresh: a reopening waits a moment, writes nothing and shows the run unfinished
-    expect((await resume(runId)).completedAt).toBeNull();
+    dieAfterClaim();
+    void finish(set, opened);
+    await claimed(opened.id);
+    hooks.length = 0;
+    // still fresh: the reopening waits a moment, writes nothing, and says finishing (no error)
+    const waiting = await resume(opened.id);
+    expect(waiting.completedAt).toBeNull();
+    expect(waiting.finishing).toBe(true);
     expect(db.tables.student_skill72_levels ?? []).toEqual([]);
-    later(61_000);
-    const view = await resume(runId);
-    expect(view.completedAt).toBeTruthy();
-    expect(counted(view)).toEqual(once);
-  });
-
-  it("after its writes, before the result: taken over, nothing is counted twice", async () => {
-    const once = await single(set);
-    const opened = await set.open();
-    hooks.push({ when: writes("quiz_runs", "completed_at"), run: async () => died() });
-    await expect(finish(set, opened)).rejects.toThrow();
-    // its writes landed: the level, one more set, the coins
-    const sets = () =>
-      (db.tables.student_skill72_levels as { skill_id: string; sets: number }[]).find(
-        (r) => r.skill_id === "m-linear-functions"
-      )?.sets;
-    expect(sets()).toBe(1);
-    later(61_000);
+    expect(db.tables.student_coin_awards ?? []).toEqual([]);
+    later(31_000);
     const view = await resume(opened.id);
     expect(view.completedAt).toBeTruthy();
-    expect(sets()).toBe(1);
     expect(counted(view)).toEqual(once);
   });
 
-  it("taken over while a newer finish moved the skill on: the newer level stands", async () => {
-    const opened = await set.open();
-    hooks.push({ when: writes("student_skill72_levels", "level"), run: async () => died() });
-    await expect(finish(set, opened)).rejects.toThrow();
-    // a later set of the same skill finished meanwhile (level 3, 6 sets)
-    db.tables.student_skill72_levels = [
-      { student_id: STUDENT, skill_id: "m-linear-functions", level: 3, sets: 6 },
-    ];
-    later(61_000);
+  it("a full-length test in that state never comes back as its first module", async () => {
+    const full = {
+      name: "a full-length test",
+      end: "submit" as const,
+      open: async () => {
+        const view = await KINDS[5].open();
+        const row = runRow(view.id);
+        row.kind = "full-test";
+        return { ...view, kind: "full-test" as const };
+      },
+    };
+    const opened = await full.open();
+    dieAfterClaim();
+    void finish(full, opened);
+    await claimed(opened.id);
+    hooks.length = 0;
+    const view = await resume(opened.id);
+    expect(view.completedAt).toBeNull();
+    expect(view.current).toBeNull();
+    expect(view.finishing).toBe(true);
+    const { isFinishing } = await import("@/lib/quiz/until-finished");
+    // the screen shows it is busy and asks again (RunPlayer, PlayLayer), never module 1
+    expect(isFinishing(view)).toBe(true);
+    expect(isFinishing({ ...view, finishing: undefined })).toBe(true);
+    later(31_000);
     expect((await resume(opened.id)).completedAt).toBeTruthy();
+  });
+
+  it("a winner that stalled past the takeover never writes its older values over newer ones", async () => {
+    // A claims and stalls (a slow database) before its writes; B takes over after 30 s and finishes;
+    // a later set moves the skill on; then A wakes and applies its plan: every write is checked
+    const opened = await set.open();
+    let stalledView: RunView | null = null;
+    hooks.push({
+      when: writes("quiz_runs", "result"),
+      run: async () =>
+        void hooks.push({
+          when: reads("student_skill72_levels"),
+          run: async () => {
+            later(31_000);
+            const b = await resume(opened.id);
+            expect(b.completedAt).toBeTruthy();
+            expect(sets()).toBe(1);
+            // a later set of the same skill finished meanwhile (level 3, 6 sets)
+            db.tables.student_skill72_levels = [
+              { student_id: STUDENT, skill_id: "m-linear-functions", level: 3, sets: 6 },
+            ];
+          },
+        }),
+    });
+    stalledView = await finish(set, opened);
+    // A lost its claim: it returns the run as B saved it, and wrote nothing over the newer level
+    expect(stalledView.completedAt).toBeTruthy();
     expect(db.tables.student_skill72_levels).toEqual([
       { student_id: STUDENT, skill_id: "m-linear-functions", level: 3, sets: 6 },
     ]);
+    expect(db.tables.student_coin_awards).toHaveLength(1);
   });
 });

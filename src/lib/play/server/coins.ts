@@ -198,8 +198,9 @@ export async function runMultiplier(clerkId: string, coins: PlayCoins): Promise<
   return facts && multiplierOn(facts.days, coins.unpaid.day, facts.saved);
 }
 
-/** Coins to bank once under a key (a finished run's, applied by the request that claimed it). */
-export type RunBank = { key: string; source: CoinActivity; earned: Earned };
+/** Coins to bank once under a key (a finished run's, applied by the request that claimed it), and
+ *  the day they are kept unpaid under when the bank write fails (unpaid-coins.ts pays them). */
+export type RunBank = { key: string; source: CoinActivity; earned: Earned; day: string };
 
 /** A finished run's coins as the ending shows them, and what to bank. Writes nothing: the request
  *  that claims the run banks them (finish-run.ts), once under its key. With the multiplier unread
@@ -219,5 +220,8 @@ export function runCoinsOf(
       bank: null,
     };
   }
-  return { shown: { total: earned.total, lines: earned.lines }, bank: { key, source, earned } };
+  return {
+    shown: { total: earned.total, lines: earned.lines },
+    bank: { key, source, earned, day },
+  };
 }

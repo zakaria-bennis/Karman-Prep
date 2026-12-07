@@ -25,6 +25,9 @@ import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionFinishStrategy } from "@/app/learn/play-actions";
+import { actionResumeRun } from "@/app/learn/quiz-run-actions";
+import type { RunView } from "@/lib/assembler/run-types";
+import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { readPlay } from "./readPlay";
 import { usePortalData } from "../portalData";
 import { ActivityEnd } from "./ActivityEnd";
@@ -48,6 +51,12 @@ type Phase =
   | { at: "playing"; opened: Opened }
   | { at: "ending"; opened: Opened; end: EndView }
   | { at: "ended"; end: EndView };
+
+/** Asks for a run again (its finish still being saved); null when the ask fails. */
+const askRun = (runId: string) => async (): Promise<RunView | null> => {
+  const r = await actionResumeRun({ runId });
+  return r.ok ? r.value : null;
+};
 
 /** The made-up ending of a local play (a strategy quiz's coins come from the server). */
 function localEnd(request: PlayRequest, right: boolean[], wallet: number): EndView {
@@ -131,6 +140,15 @@ export function PlayLayer({
   const [begun, setBegun] = useState(!intro);
   const [card, setCard] = useState<HTMLElement | null>(null);
   const worked = useRef<Record<string, number>>({});
+  // a run's finish still being saved: the quiz stays, under a spinner, until it is
+  const [waiting, setWaiting] = useState(false);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    []
+  );
   /** The finished run's misses, for "Review mistakes". */
   const [missed, setMissed] = useState<string[]>([]);
   // the challenge, as graded, for its ending's look-only Review; open while `looking`
@@ -182,6 +200,18 @@ export function PlayLayer({
         // a run that was already finished (today's Daily 10 done) goes straight to its ending
         if (r.kind === "run" && r.view.completedAt)
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
+        // reopened while its finish is still being saved: the wait stays up until it is finished
+        if (r.kind === "run" && isFinishing(r.view)) {
+          void untilFinished(askRun(r.view.id), () => live).then((done) => {
+            if (!live) return;
+            setPhase(
+              done
+                ? { at: "ended", end: endFromRun(done, { wallet }) }
+                : { at: "error", text: "We could not reach Karman. Try again." }
+            );
+          });
+          return;
+        }
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first
         // answer never waits behind it: actions run one at a time)
@@ -259,26 +289,37 @@ export function PlayLayer({
   const error = (text: string) => setPhase({ at: "error", text });
   let body: ReactNode = null;
   const opened = phase.at === "playing" || phase.at === "ending" ? phase.opened : null;
-  if (opened?.kind === "run")
+  if (opened?.kind === "run") {
+    const ended = (view: RunView) => {
+      setMissed(
+        Object.values(view.reviews)
+          .filter((r) => !r.isCorrect)
+          .map((r) => r.questionId)
+      );
+      finish(opened, endFromRun(view, { wallet, worked: worked.current }));
+    };
     body = (
       <RunPlay
         view={opened.view}
         seed={opened.seed}
         secondChances={opened.chances}
         onWorked={(id, ms) => (worked.current[id] = ms)}
-        onFinished={(view) => {
-          setMissed(
-            Object.values(view.reviews)
-              .filter((r) => !r.isCorrect)
-              .map((r) => r.questionId)
-          );
-          finish(opened, endFromRun(view, { wallet, worked: worked.current }));
+        onFinished={ended}
+        onFinishing={(view) => {
+          // every answer is in and the finish is still being saved: busy, asking until it is
+          setWaiting(true);
+          void untilFinished(askRun(view.id), () => alive.current).then((done) => {
+            if (!alive.current) return;
+            setWaiting(false);
+            if (done) ended(done);
+            else error("We could not reach Karman. Try again.");
+          });
         }}
         onExit={close}
         onError={error}
       />
     );
-  else if (opened?.kind === "challenge")
+  } else if (opened?.kind === "challenge")
     body = (
       <ChallengePlay
         today={opened.today}
@@ -389,8 +430,13 @@ export function PlayLayer({
         </div>
       )}
       {body && phase.at !== "ended" && (
-        <div ref={quiz} className={styles.quiz}>
+        <div ref={quiz} className={styles.quiz} aria-busy={waiting || undefined}>
           {body}
+        </div>
+      )}
+      {waiting && phase.at === "playing" && (
+        <div className={styles.wait} role="status">
+          <span className={styles.spinner} aria-hidden="true" />
         </div>
       )}
       {end && (

@@ -42,7 +42,7 @@ import {
 import type { RunForm, RunRecord, RunResponse, RunView } from "./run-types";
 import { timedSections } from "./timed-sections";
 import { nextEndless, playOver } from "@/lib/play/server/play-runs";
-import { finishIfDue, finishRun, isDue } from "./finish-run";
+import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import {
@@ -294,9 +294,8 @@ export async function resumeRun(clerkId: string, runId: string): Promise<RunView
   const responses = await loadResponses(run.id);
   // all answered but not finished (a finish that failed or stopped): finished now
   const current = await finishIfDue(run, responses);
-  return current.form.adaptive && !current.completedAt
-    ? serveNext(current, responses)
-    : buildView(current, responses);
+  if (current.completedAt || isDue(current, responses)) return viewAfterFinish(current, responses);
+  return current.form.adaptive ? serveNext(current, responses) : buildView(current, responses);
 }
 
 export const answerSchema = z
@@ -337,7 +336,7 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
       review: reviewOf(snap, existing),
       change: null,
       // the last answer sent again after a finish that failed: finished now
-      view: buildView(await finishIfDue(run, responses), responses),
+      view: viewAfterFinish(await finishIfDue(run, responses), responses),
     };
   const ids = sectionQuestionIds(run, 0);
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
@@ -409,9 +408,11 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
       moved?.change && moved.change.to > moved.change.from
         ? { skill: labelForSkill(levelKey), ...moved.change }
         : null,
-    view: current.completedAt
-      ? buildView(current, all)
-      : await serveNext(current, all, historyRead),
+    // finished, or every answer in and its finish still being saved: never another question
+    view:
+      current.completedAt || isDue(current, all)
+        ? viewAfterFinish(current, all)
+        : await serveNext(current, all, historyRead),
   };
 }
 
@@ -440,7 +441,7 @@ export async function submitSection(
   const answered = new Set(responses.map((r) => r.questionId));
   if (index < 0 || run.completedAt) return buildView(run, responses);
   if (isSectionDone(run, index, answered))
-    return buildView(await finishIfDue(run, responses), responses);
+    return viewAfterFinish(await finishIfDue(run, responses), responses);
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
   const snapshots = snapshotMap(run);
@@ -491,5 +492,5 @@ export async function submitSection(
     // only the request that finished the run stores a time trial's round
     if (done.won && run.kind === "time-trial") run = await finishTimeTrial(run, all, input.seconds);
   }
-  return buildView(run, all);
+  return viewAfterFinish(run, all);
 }
