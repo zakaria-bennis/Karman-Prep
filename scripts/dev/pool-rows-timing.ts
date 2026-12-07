@@ -18,8 +18,10 @@
  * own. Limits: the first run (cold) under 1000 ms, the best of the next two (warm) under 300 ms.
  * Prints no question text: only times, buffer counts and row counts.
  */
-import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { clusterLabelsForDomain, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -34,26 +36,38 @@ const COLD_MS = Number(process.env.COLD_MS ?? 1000);
 const WARM_MS = Number(process.env.WARM_MS ?? 300);
 
 function run(sql: string): string {
-  if (live)
-    return execFileSync(
-      "supabase",
-      [
-        "db",
-        "query",
-        "--linked",
-        "-o",
-        "csv",
-        "--agent=no",
-        // the linked project lives in the main checkout (supabase/.temp), not in a worktree
-        ...(process.env.SUPABASE_WORKDIR ? ["--workdir", process.env.SUPABASE_WORKDIR] : []),
-        sql,
-      ],
-      {
-        encoding: "utf8",
-        maxBuffer: 64 << 20,
-        stdio: ["ignore", "pipe", "ignore"],
-      }
-    );
+  if (live) {
+    // the SQL goes in a file (-f): a long statement given as an argument hangs the CLI's Management
+    // API call with no output (2026-12-07; a Daily 10 call is about 8 KB of arguments)
+    const dir = mkdtempSync(path.join(tmpdir(), "pool-rows-"));
+    const file = path.join(dir, "q.sql");
+    writeFileSync(file, sql);
+    try {
+      const done = spawnSync(
+        "supabase",
+        [
+          "db",
+          "query",
+          "--linked",
+          "-o",
+          "csv",
+          "--agent=no",
+          // the linked project lives in the main checkout (supabase/.temp), not in a worktree
+          ...(process.env.SUPABASE_WORKDIR ? ["--workdir", process.env.SUPABASE_WORKDIR] : []),
+          "-f",
+          file,
+        ],
+        { encoding: "utf8", maxBuffer: 64 << 20, timeout: 180_000 }
+      );
+      // the CLI (v2.90) can print its whole answer and then never exit: what it printed counts
+      if (done.stdout?.trim()) return done.stdout;
+      throw new Error(
+        `supabase db query gave nothing (status ${done.status}, ${done.error?.message ?? "no error"}): ${done.stderr?.slice(-300)}`
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   return execFileSync(
     "docker",
     [
@@ -154,8 +168,19 @@ const modes = (from: string, practiceSet = false, max = 7): Record<string, strin
   exam_skill: call({ skills: [ALL[0]], groups: cat([ALL[0]]), practiceSet, max }),
 });
 
+/** One timed run. A call the CLI or the Management API drops is tried once more; one that fails
+ *  twice counts as NaN (reported, and a failed check), so one dropped connection never ends the run. */
 function timeOnce(sql: string): { ms: number; buffers: string } {
-  const out = run(`explain (analyze, buffers, costs off, timing off) ${sql};`);
+  let out = "";
+  for (let attempt = 1; attempt <= 2 && !out; attempt++) {
+    try {
+      out = run(`explain (analyze, buffers, costs off, timing off) ${sql};`);
+    } catch (error) {
+      console.error(
+        `  call failed (attempt ${attempt}): ${(error as Error).message.split("\n")[0]}`
+      );
+    }
+  }
   const ms = Number(/Execution Time: ([\d.]+) ms/.exec(out)?.[1] ?? NaN);
   const buffers = /Buffers: ([^\n"]+)/.exec(out)?.[1]?.trim() ?? "";
   return { ms, buffers };
