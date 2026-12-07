@@ -35,7 +35,7 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 
-import { bankRunCoins, currentMultiplierRead } from "./coins";
+import { currentMultiplierRead, runCoinsOf } from "./coins";
 
 const ME = "synthetic_mult_a";
 const earned = { total: 30, lines: [{ label: "Skill set", coins: 30 }], multiplier: 1 };
@@ -69,16 +69,22 @@ describe("the multiplier for coins that bank once", () => {
     expect(await currentMultiplierRead(ME)).toBe(1);
   });
 
-  it("banks nothing with the multiplier unread and keeps the coins unpaid; the key stays free", async () => {
+  it("banks nothing with the multiplier unread and keeps the coins unpaid; read, banks once by key", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(await bankRunCoins(ME, "run:r1", "skill-set", earned, null, "2026-12-05")).toEqual({
-      total: 0,
-      lines: [],
-      unpaid: { day: "2026-12-05", source: "skill-set", lines: earned.lines },
+    expect(runCoinsOf("run:r1", "skill-set", earned, null, "2026-12-05")).toEqual({
+      shown: {
+        total: 0,
+        lines: [],
+        unpaid: { day: "2026-12-05", source: "skill-set", lines: earned.lines },
+      },
+      bank: null,
+    });
+    quiet.mockRestore();
+    // it writes nothing itself: the request that claims the run banks it (finish-claim.ts)
+    expect(runCoinsOf("run:r1", "skill-set", earned, 1, "2026-12-05")).toEqual({
+      shown: { total: 30, lines: earned.lines },
+      bank: { key: "run:r1", source: "skill-set", earned, day: "2026-12-05" },
     });
     expect(t.tables.student_coin_awards ?? []).toEqual([]);
-    quiet.mockRestore();
-    expect((await bankRunCoins(ME, "run:r1", "skill-set", earned, 1, "2026-12-05")).total).toBe(30);
-    expect(t.tables.student_coin_awards).toHaveLength(1);
   });
 });

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
@@ -95,6 +96,30 @@ export function RunPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // every answer in and the finish still being saved: busy, asking again until it is finished
+  const finishing = !!run && isFinishing(run);
+  const [stuck, setStuck] = useState(0);
+  const runId = run?.id;
+  useEffect(() => {
+    if (!finishing || !runId) return;
+    let live = true;
+    setError(null);
+    void untilFinished(
+      async () => {
+        const r = await actionResumeRun({ runId });
+        return r.ok ? r.value : null;
+      },
+      () => live
+    ).then((done) => {
+      if (!live) return;
+      if (done) setRun(done);
+      else setError({ text: "We could not reach Karman. Check your connection and try again." });
+    });
+    return () => {
+      live = false;
+    };
+  }, [finishing, runId, stuck]);
+
   // a start screen on the frosted stage frames itself, and stays up, loading, until the questions
   // are there, so nothing of the old shell flashes between Start and the first question
   if (intro && bare && (!started || (!run && !error)))
@@ -123,6 +148,21 @@ export function RunPlayer({
           />
         ) : (
           <Message title="Getting your questions ready" text="One moment." busy />
+        )}
+      </FlowFrame>
+    );
+  if (finishing)
+    return (
+      <FlowFrame user={user} title={title}>
+        {error ? (
+          <Message
+            title="Something went wrong"
+            text={error.text}
+            action={{ onClick: () => setStuck((n) => n + 1), label: "Try again" }}
+            back={{ href: exitHref, label: "Back" }}
+          />
+        ) : (
+          <Message title={title} text="One moment." busy />
         )}
       </FlowFrame>
     );

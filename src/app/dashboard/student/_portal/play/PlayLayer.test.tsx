@@ -3,7 +3,7 @@
 // it in as `starting`) plays at once, even while Clerk has not loaded; one with nothing handed in
 // waits for Clerk, and a Try again never reuses the handed-in read.
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const clerk = vi.hoisted(() => ({ ready: false, who: undefined as string | null | undefined }));
 const open = vi.hoisted(() => vi.fn());
@@ -14,6 +14,8 @@ vi.mock("./useClerkWho", () => ({
 vi.mock("./openActivity", () => ({ openActivity: open }));
 vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/app/learn/play-actions", () => ({ actionFinishStrategy: vi.fn() }));
+const resume = vi.hoisted(() => vi.fn());
+vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: resume }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("gsap", () => ({
   default: {
@@ -30,7 +32,13 @@ vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => nul
 vi.mock("./LocalPlay", () => ({
   LocalPlay: ({ topic }: { topic: string }) => <p>{`playing ${topic}`}</p>,
 }));
-vi.mock("./RunPlay", () => ({ RunPlay: () => <p>playing run</p> }));
+vi.mock("./RunPlay", () => ({
+  RunPlay: ({ onFinishing }: { onFinishing(view: unknown): void }) => (
+    <button type="button" onClick={() => onFinishing({ id: "r1" })}>
+      playing run
+    </button>
+  ),
+}));
 vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
 vi.mock("./ActivityEnd", () => ({ ActivityEnd: () => null }));
 
@@ -73,4 +81,41 @@ it("opens every other activity at once, Clerk or not", async () => {
   render(<PlayLayer request={set} onClose={() => {}} />);
   await act(async () => {});
   expect(open).toHaveBeenCalledExactlyOnceWith(set, undefined);
+});
+
+describe("a run whose finish is still being saved (review of PR 411, 2026-12-06)", () => {
+  const set = { kind: "set", skillId: "k", skill: "K" } as const;
+  const run = (view: object) => Promise.resolve({ kind: "run" as const, view, seed: "s" });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resume.mockReset();
+    resume.mockResolvedValue({ ok: true, value: { id: "r1", completedAt: null, finishing: true } });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("after the last answer: the quiz stays under a spinner and it asks again, no error at once", async () => {
+    open.mockReturnValue(run({ id: "r1", completedAt: null, grading: "instant", current: 0 }));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(async () => {});
+    await act(async () => screen.getByText("playing run").click());
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.getByText("playing run")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(2000 * 3));
+    expect(resume).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole("alert")).toBeNull();
+    // never finished in time: the usual error with Try again
+    await act(() => vi.advanceTimersByTimeAsync(2000 * 40));
+    expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
+  });
+
+  it("reopened while finishing (a time trial with no open section): it waits, never replays it", async () => {
+    open.mockReturnValue(run({ id: "r1", completedAt: null, grading: "end", current: null }));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(async () => {});
+    expect(screen.queryByText("playing run")).toBeNull();
+    expect(screen.getByText("Getting your questions ready")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(2000 * 2));
+    expect(resume).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("playing run")).toBeNull();
+  });
 });

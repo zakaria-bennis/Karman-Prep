@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+// A run whose every answer is in but whose finish is still being saved (the request that claimed it
+// stopped, or a write failed) shows it is busy and asks again until it is finished: never an error,
+// and a full-length test never shows its first module again (review of PR 411, 2026-12-06).
+// Invented ids only.
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { RunView } from "@/lib/assembler/run-types";
+
+const resume = vi.hoisted(() => vi.fn());
+vi.mock("@/app/learn/quiz-run-actions", () => ({
+  actionAnswerRunQuestion: vi.fn(),
+  actionNoteAnswerSignals: vi.fn(),
+  actionResumeRun: resume,
+  actionSubmitRunSection: vi.fn(),
+}));
+vi.mock("@/app/learn/saved-question-actions", () => ({
+  actionFlagForTutor: vi.fn(),
+  actionRemoveTutorFlag: vi.fn(),
+  actionQuizStudentState: vi.fn(async () => ({ hasTutor: false, saved: {} })),
+  actionReportProblem: vi.fn(),
+  actionSetBookmark: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
+  QuizShell: ({ questions }: { questions: { id: string }[] }) => (
+    <p>{`question screen ${questions[0]?.id}`}</p>
+  ),
+}));
+vi.mock("./RunEnd", () => ({ RunEnd: () => <p>the ending</p> }));
+vi.mock("./FlowFrame", () => ({
+  FlowFrame: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  Message: ({
+    title,
+    text,
+    action,
+  }: {
+    title: string;
+    text: string;
+    action?: { label: string; onClick(): void };
+  }) => (
+    <section>
+      <h2>{title}</h2>
+      <p>{text}</p>
+      {action && (
+        <button type="button" onClick={action.onClick}>
+          {action.label}
+        </button>
+      )}
+    </section>
+  ),
+}));
+
+const { RunPlayer } = await import("./RunPlayer");
+
+const full = (over: Partial<RunView> = {}): RunView => ({
+  id: "00000000-0000-4000-8000-0000000000f1",
+  kind: "full-test",
+  title: "Practice test",
+  scope: null,
+  grading: "end",
+  startedAt: "2026-12-06T10:00:00Z",
+  completedAt: null,
+  sections: ["rw1", "rw2"].map((key) => ({
+    key,
+    title: key,
+    subject: "reading" as const,
+    seconds: 1920,
+    total: 1,
+    breakBefore: false,
+    done: true,
+    topics: {},
+    questions: [{ id: `invented-${key}` } as RunView["sections"][number]["questions"][number]],
+  })),
+  // every section answered: none is open
+  current: null,
+  reviews: {},
+  answered: 2,
+  total: 2,
+  result: null,
+  finishing: true,
+  ...over,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  resume.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const player = (initial: RunView) => (
+  <RunPlayer
+    user={{} as never}
+    title="Practice test"
+    open={vi.fn()}
+    initial={initial}
+    exitHref="/dashboard/student"
+  />
+);
+
+it("a full-length test still finishing shows it is busy, never module 1, then its ending", async () => {
+  resume.mockResolvedValueOnce({ ok: true, value: full() }).mockResolvedValue({
+    ok: true,
+    value: full({ completedAt: "2026-12-06T11:00:00Z", finishing: undefined }),
+  });
+  render(player(full()));
+  expect(screen.getByText("One moment.")).toBeTruthy();
+  expect(screen.queryByText(/question screen/)).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  // still finishing: busy again, no error, no module 1
+  expect(screen.getByText("One moment.")).toBeTruthy();
+  expect(screen.queryByText(/question screen/)).toBeNull();
+  expect(screen.queryByText("Something went wrong")).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(screen.getByText("the ending")).toBeTruthy();
+  expect(resume).toHaveBeenCalledTimes(2);
+});
+
+it("opened without the flag (no section open), it is still treated as finishing", async () => {
+  resume.mockResolvedValue({
+    ok: true,
+    value: full({ completedAt: "2026-12-06T11:00:00Z", finishing: undefined }),
+  });
+  render(player(full({ finishing: undefined })));
+  expect(screen.queryByText(/question screen/)).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(screen.getByText("the ending")).toBeTruthy();
+});
+
+it("never finished in time: the usual error with Try again, which asks again", async () => {
+  resume.mockResolvedValue({ ok: true, value: full() });
+  render(player(full()));
+  await act(() => vi.advanceTimersByTimeAsync(2000 * 40));
+  expect(screen.getByText("Something went wrong")).toBeTruthy();
+  expect(screen.queryByText(/question screen/)).toBeNull();
+  resume.mockResolvedValue({
+    ok: true,
+    value: full({ completedAt: "2026-12-06T11:00:00Z", finishing: undefined }),
+  });
+  await act(async () => screen.getByText("Try again").click());
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(screen.getByText("the ending")).toBeTruthy();
+});

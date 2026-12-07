@@ -11,13 +11,7 @@ import { loadAdmittedBank } from "@/lib/assembler/bank";
 import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
-import {
-  answeredInRuns,
-  findOpenRun,
-  insertRun,
-  loadResponses,
-  dailyTenDays,
-} from "@/lib/assembler/run-store";
+import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
 import type {
   RunForm,
   RunRecord,
@@ -28,22 +22,13 @@ import type {
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
-import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
-import { streaks } from "@/lib/student/streak";
-import { dailyMoves, setAnswersOf, setMove } from "../mastery";
-import type { PlayForm, PlayResult, PlayScope } from "../types";
-import { answeredBefore } from "./answered-before";
-import { bankRunCoins, coinBalance, currentMultiplierRead, savedDays } from "./coins";
-import { loadLevels72, saveLevels72 } from "./levels72";
+import type { PlayScope } from "../types";
+import { loadLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
-import { saveReviewOutcomes } from "./reviews";
-import { payUnpaidRunCoins } from "./unpaid-coins";
 import { makeMath } from "./generated";
-import { sourceInRun } from "@/lib/assembler/variant-source";
 import { missedQuestions } from "./missed";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
 
 /** A skill set is 8 questions (founder, 2026-11-18). */
 export const SET_SIZE = 8;
@@ -423,16 +408,8 @@ export async function startReview(
   );
 }
 
-const ACTIVITY: Record<PlayForm["mode"], CoinActivity> = {
-  set: "skill-set",
-  daily: "daily-ten",
-  endless: "endless",
-  review: "review",
-  trial: "time-trial",
-};
-
 /** The best endless run before this one, on the same scope. */
-async function bestEndless(clerkId: string, scope: string, runId: string): Promise<number> {
+export async function bestEndless(clerkId: string, scope: string, runId: string): Promise<number> {
   return (await bestRunOn(clerkId, scope, runId)).run;
 }
 
@@ -471,142 +448,4 @@ async function bestRunOn(
     if (r.id !== runId && run > best.run) best = { run, when: r.completed_at };
   }
   return best;
-}
-
-/**
- * When a portal run (or a Daily 10) finishes: moves the 72 skills' levels by the founder's rules,
- * banks the coins, and says what happened for the ending. Never throws: a failure here leaves the
- * run finished without these extras.
- */
-export async function finishPlay(
-  run: RunRecord,
-  responses: readonly RunResponse[],
-  result: RunResult
-): Promise<PlayResult | undefined> {
-  const play = run.form.play;
-  if (!play) return undefined;
-  try {
-    const clerkId = run.studentId;
-    const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
-    const [filed, { levels, stored }, before, multiplier, walletBefore] = await Promise.all([
-      play.skillId && play.mode === "set"
-        ? Promise.resolve(new Map<string, ReturnType<typeof skill72>>())
-        : skills72Of(
-            rows.map((r) => ({
-              questionId: r.questionId,
-              catalogSkillId: r.skillId,
-              sourceId: sourceInRun(run.form, r.questionId),
-            }))
-          ),
-      // the levels before this run: its own answers, saved already, must not move them twice
-      loadLevels72(clerkId, run.id),
-      answeredBefore(
-        clerkId,
-        run.id,
-        rows.map((r) => r.questionId)
-      ),
-      currentMultiplierRead(clerkId),
-      // an earlier run's unpaid coins are banked first, so the count-up starts from the true balance
-      payUnpaidRunCoins(clerkId).then(() => coinBalance(clerkId)),
-    ]);
-    const skillOf = (r: RunResponse) =>
-      skill72(play.skills?.[r.questionId]?.s ?? "") ??
-      (play.mode === "set" ? skill72(play.skillId ?? "") : filed.get(r.questionId)) ??
-      null;
-    const answers = rows.map((r) => ({
-      questionId: r.questionId,
-      skill: skillOf(r)?.name ?? "",
-      skillId: skillOf(r)?.id ?? "",
-      ok: r.isCorrect,
-      rescued: play.rescued === r.questionId,
-      ...(play.reviews?.includes(r.questionId) ? { review: true } : {}),
-      seconds: r.seconds,
-    }));
-    const out: PlayResult = {
-      mode: play.mode,
-      answers: answers.map(({ skillId: _id, ...a }) => a),
-      coins: { total: 0, lines: [], multiplier: multiplier ?? 1, walletBefore },
-    };
-    let levelsUp = 0;
-    let streakUnread: string | null = null;
-    if (play.mode === "set" && play.skillId) {
-      const skill = skill72(play.skillId)!;
-      const from = levels.get(skill.id) ?? 0;
-      const complete = rows.length >= (run.form.adaptive?.size ?? SET_SIZE);
-      // an answer given with the hint open does not count toward the run (mastery.ts)
-      const move = setMove(from, setAnswersOf(rows, play.rescued), complete);
-      levelsUp = move.to - move.from;
-      out.level = { skillId: skill.id, skill: skill.name, from: move.from, to: move.to };
-      // a Second chance paid before the set finished is counted here, level and all
-      if (play.rescued) out.rescued = play.rescued;
-      if (complete)
-        await saveLevels72(clerkId, [
-          { skillId: skill.id, level: move.to, sets: (stored.get(skill.id)?.sets ?? 0) + 1 },
-        ]);
-    }
-    if (play.mode === "daily") {
-      const moves = dailyMoves(
-        (id) => levels.get(id) ?? 0,
-        answers.filter((a) => a.skillId).map((a) => ({ skillId: a.skillId, ok: a.ok }))
-      );
-      levelsUp = moves.filter((m) => m.to > m.from).length;
-      out.moves = moves.map((m) => ({ ...m, skill: skill72(m.skillId)?.name ?? "" }));
-      await saveLevels72(
-        clerkId,
-        moves.map((m) => ({
-          skillId: m.skillId,
-          level: m.to,
-          sets: stored.get(m.skillId)?.sets ?? 0,
-        }))
-      );
-      const [days, saved] = await Promise.all([
-        dailyTenDays(clerkId).catch(() => [] as string[]),
-        savedDays(clerkId),
-      ]);
-      const today = run.scope ?? "";
-      const run_ = streaks([...new Set([...days, ...saved, today])].filter(Boolean).sort(), today);
-      // the Daily 10 days unread when the run finished (finishRun): no streak shown, coins kept unpaid
-      if (result.streak === undefined) streakUnread = run.scope ?? utcDayKey(new Date());
-      else out.streak = { days: result.streak, best: run_.longest };
-    }
-    // every skill touched moves along its spaced-review schedule (a miss: back tomorrow)
-    await saveReviewOutcomes(
-      clerkId,
-      answers.map((a) => ({ skillId: a.skillId, ok: a.ok || a.rescued })),
-      play.mode === "daily" && run.scope ? run.scope : utcDayKey(new Date())
-    ).catch(() => undefined);
-    if (play.mode === "endless") {
-      out.endless = {
-        run: answers.filter((a) => a.ok).length,
-        best: await bestEndless(clerkId, run.scope ?? "", run.id),
-        hearts: play.hearts ?? HEARTS,
-      };
-    }
-    const earned = coinsFor({
-      activity: ACTIVITY[play.mode],
-      answers: rows.map((r) => ({
-        ok: r.isCorrect,
-        difficulty: r.difficulty,
-        level: levels.get(skillOf(r)?.id ?? "") ?? 0,
-        before: before.get(r.questionId) ?? 0,
-      })),
-      levelsUp,
-      streakDays: out.streak?.days,
-      multiplier: multiplier ?? 1,
-    });
-    const paid = await bankRunCoins(
-      clerkId,
-      `run:${run.id}`,
-      ACTIVITY[play.mode],
-      earned,
-      streakUnread ? null : multiplier,
-      utcDayKey(new Date())
-    );
-    if (paid.unpaid && streakUnread) paid.unpaid.streakDay = streakUnread;
-    out.coins = { ...paid, multiplier: multiplier ?? 1, walletBefore };
-    return out;
-  } catch (error) {
-    console.error("[play] finish extras", error instanceof Error ? error.message : error);
-    return undefined;
-  }
 }

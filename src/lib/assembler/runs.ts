@@ -9,18 +9,10 @@ import { z } from "zod";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { awardForAnswer } from "@/lib/quiz/points";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
-import {
-  NOT_STARTED,
-  applyAnswer,
-  applyMeasured,
-  applyQuizSkill,
-  effective,
-  type LevelState,
-} from "@/lib/levels/rules";
+import { NOT_STARTED, applyAnswer, effective } from "@/lib/levels/rules";
 import { loadStoredLevels, saveLevels, skillStateOf } from "@/lib/levels/server";
 import { creditOf, subSkillOfItem } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
-import { streakDays } from "@/lib/daily-ten/day";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import {
@@ -30,22 +22,14 @@ import {
   skillsInDomain,
   skillsInSection,
 } from "./bank";
-import {
-  DIAGNOSTIC_BLUEPRINT,
-  assembleDiagnostic,
-  assembleDomainQuiz,
-  routeHarder,
-  type Section,
-} from "./forms";
+import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
 import { finishTimeTrial } from "./time-trial-run";
-import { nextDiagnosticRun, recordDiagnosticResult } from "./diagnostic-record";
+import { nextDiagnosticRun } from "./diagnostic-record";
 import {
   answeredInRuns,
-  completeRun,
-  dailyTenDaysRead,
   findOpenRun,
   getOwnedRun,
   insertResponses,
@@ -53,15 +37,14 @@ import {
   insertRun,
   latestRunOfKind,
   loadResponses,
-  tokensForRun,
   updateRun,
 } from "./run-store";
 import type { RunForm, RunRecord, RunResponse, RunView } from "./run-types";
 import { timedSections } from "./timed-sections";
-import { finishPlay, nextEndless, playOver } from "@/lib/play/server/play-runs";
+import { nextEndless, playOver } from "@/lib/play/server/play-runs";
+import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
-import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
 import {
   buildView,
   gradeAgainst,
@@ -71,7 +54,6 @@ import {
   reviewOf,
   sectionQuestionIds,
   snapshotMap,
-  summarise,
 } from "./run-view";
 
 export const PRACTICE_SET_SIZE = 8;
@@ -310,9 +292,10 @@ export async function resumeRun(clerkId: string, runId: string): Promise<RunView
   const run = await getOwnedRun(z.string().uuid().parse(runId), clerkId);
   if (!run) throw new Error("Practice session is unavailable");
   const responses = await loadResponses(run.id);
-  return run.form.adaptive && !run.completedAt
-    ? serveNext(run, responses)
-    : buildView(run, responses);
+  // all answered but not finished (a finish that failed or stopped): finished now
+  const current = await finishIfDue(run, responses);
+  if (current.completedAt || isDue(current, responses)) return viewAfterFinish(current, responses);
+  return current.form.adaptive ? serveNext(current, responses) : buildView(current, responses);
 }
 
 export const answerSchema = z
@@ -349,7 +332,12 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   const snap = snapshots.get(input.questionId);
   if (!snap) throw new Error("Question is not next in this session");
   if (existing)
-    return { review: reviewOf(snap, existing), change: null, view: buildView(run, responses) };
+    return {
+      review: reviewOf(snap, existing),
+      change: null,
+      // the last answer sent again after a finish that failed: finished now
+      view: viewAfterFinish(await finishIfDue(run, responses), responses),
+    };
   const ids = sectionQuestionIds(run, 0);
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
   if (run.completedAt || next !== input.questionId)
@@ -413,18 +401,18 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
         }),
   ]);
   const all = [...responses, saved];
-  let current = run;
-  if (all.length >= (run.form.adaptive?.size ?? ids.length) || playOver(run, all))
-    current = await finishRun(run, all);
+  const current = isDue(run, all) ? (await finishRun(run, all)).run : run;
   return {
     review: reviewOf(snap, saved, points),
     change:
       moved?.change && moved.change.to > moved.change.from
         ? { skill: labelForSkill(levelKey), ...moved.change }
         : null,
-    view: current.completedAt
-      ? buildView(current, all)
-      : await serveNext(current, all, historyRead),
+    // finished, or every answer in and its finish still being saved: never another question
+    view:
+      current.completedAt || isDue(current, all)
+        ? viewAfterFinish(current, all)
+        : await serveNext(current, all, historyRead),
   };
 }
 
@@ -452,7 +440,8 @@ export async function submitSection(
   const index = run.form.sections.findIndex((s) => s.key === input.sectionKey);
   const answered = new Set(responses.map((r) => r.questionId));
   if (index < 0 || run.completedAt) return buildView(run, responses);
-  if (isSectionDone(run, index, answered)) return buildView(run, responses);
+  if (isSectionDone(run, index, answered))
+    return viewAfterFinish(await finishIfDue(run, responses), responses);
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
   const snapshots = snapshotMap(run);
@@ -497,81 +486,11 @@ export async function submitSection(
     run = { ...run, form: { ...run.form, sections: routed } };
     await updateRun(run.id, clerkId, { form: run.form });
   }
-  const done = new Set(all.map((r) => r.questionId));
-  if (run.form.sections.every((_, i) => isSectionDone(run!, i, done))) {
-    run = await finishRun(run, all);
-    if (run.kind === "time-trial") run = await finishTimeTrial(run, all, input.seconds);
+  if (isDue(run, all)) {
+    const done = await finishRun(run!, all);
+    run = done.run;
+    // only the request that finished the run stores a time trial's round
+    if (done.won && run.kind === "time-trial") run = await finishTimeTrial(run, all, input.seconds);
   }
-  return buildView(run, all);
-}
-
-/** Writes the result once: levels for the kind's rule, tokens, streak, predicted scores. */
-async function finishRun(run: RunRecord, responses: RunResponse[]): Promise<RunRecord> {
-  if (run.completedAt) return run;
-  const now = new Date();
-  const levels = await loadStoredLevels(run.studentId);
-  const changed = new Map<string, LevelState>();
-  const bySkill = new Map<string, RunResponse[]>();
-  const keyOf = (r: RunResponse) =>
-    creditOf(r.questionId, sourceInRun(run.form, r.questionId), r.skillId).subSkillId;
-  for (const r of responses) bySkill.set(keyOf(r), [...(bySkill.get(keyOf(r)) ?? []), r]);
-  const moves = new Map<string, { from: number; to: number }>();
-  if (run.kind === "domain-quiz" || run.kind === "full-test" || run.kind === "diagnostic") {
-    for (const [skillId, rows] of bySkill) {
-      const before = levels.get(skillId) ?? NOT_STARTED;
-      const from = effective(before, now).level;
-      const state =
-        run.kind === "domain-quiz"
-          ? applyQuizSkill(
-              before,
-              rows.map((r) => ({ correct: r.isCorrect, usedHint: r.usedHint })),
-              now
-            ).state
-          : applyMeasured(before, rows.length, now);
-      changed.set(skillId, state);
-      moves.set(skillId, { from, to: state.level });
-    }
-    await saveLevels(run.studentId, changed);
-  }
-  const withMoves = responses.map((r) => {
-    const m = moves.get(keyOf(r));
-    return m
-      ? {
-          ...r,
-          levelBefore: m.from as RunResponse["levelBefore"],
-          levelAfter: m.to as RunResponse["levelAfter"],
-        }
-      : r;
-  });
-  const result = summarise(run, withMoves, await tokensForRun(run.id, run.studentId), keyOf);
-  if (run.kind === "full-test" || run.kind === "diagnostic") {
-    const scored = (section: Section) => {
-      const keys = run.form.sections.filter((s) => s.subject === section).map((s) => s.key);
-      const rows = (key: string | undefined) =>
-        responses
-          .filter((r) => r.sectionKey === key)
-          .map((r) => ({ difficulty: r.difficulty, correct: r.isCorrect }));
-      return run.kind === "full-test"
-        ? sectionScore({ section, module1: rows(keys[0]), module2: rows(keys[1]) })
-        : diagnosticSectionScore(rows(keys[0]));
-    };
-    const reading = scored("reading");
-    const math = scored("math");
-    result.predicted = { reading, math, total: predictedTotal({ reading, math }) };
-  }
-  if (run.kind === "daily-ten") {
-    const days = await dailyTenDaysRead(run.studentId);
-    const day = run.scope ?? run.runKey.replace("daily-ten:", "");
-    // unread: no streak now (the ending shows none); its coins wait unpaid (play/server/unpaid-coins.ts)
-    if (days) result.streak = streakDays([...days, day], day);
-  }
-  // a portal run (or a Daily 10): the 72 skills' levels, the coins, the endless run's best
-  if (run.form.play) result.play = await finishPlay(run, responses, result);
-  const completedAt = now.toISOString();
-  // finished by another request first (two tabs): its result stands, read as it is
-  if (!(await completeRun(run.id, run.studentId, completedAt, result)))
-    return (await getOwnedRun(run.id, run.studentId)) ?? run;
-  if (run.kind === "diagnostic" && result.predicted)
-    await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
-  return { ...run, completedAt, result };
+  return viewAfterFinish(run, all);
 }

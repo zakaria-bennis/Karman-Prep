@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isFinishing } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import {
   actionAnswerRunQuestion,
@@ -58,6 +59,8 @@ export type RunPlayProps = {
   /** Seconds each question was worked, as the quiz saw it (for a time trial's pacing). */
   onWorked?(questionId: string, ms: number): void;
   onFinished(view: RunView): void;
+  /** Every answer is in and the finish is still being saved: the layer waits for it. */
+  onFinishing(view: RunView): void;
   onExit(): void;
   onError(text: string): void;
 };
@@ -66,7 +69,15 @@ export function RunPlay(props: RunPlayProps) {
   return props.view.grading === "instant" ? <InstantPlay {...props} /> : <TimedPlay {...props} />;
 }
 
-function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onError }: RunPlayProps) {
+function InstantPlay({
+  view,
+  seed,
+  secondChances = 0,
+  onFinished,
+  onFinishing,
+  onExit,
+  onError,
+}: RunPlayProps) {
   const [shown, setShown] = useState(view);
   const [extra, setExtra] = useState<Record<string, RunReview>>({});
   const [after, setAfter] = useState<RunView | null>(null);
@@ -115,9 +126,9 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
 
   async function next() {
     if (after) {
-      if (after.completedAt) {
+      if (after.completedAt || isFinishing(after)) {
         clearWorkspaces(shown.id);
-        return onFinished(after);
+        return after.completedAt ? onFinished(after) : onFinishing(after);
       }
       setShown(after);
       setAfter(null);
@@ -128,6 +139,7 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
     const resumed = await actionResumeRun({ runId: shown.id }).catch(() => null);
     if (!resumed?.ok) return onError(resumed?.error ?? "We could not reach Karman.");
     if (resumed.value.completedAt) return onFinished(resumed.value);
+    if (isFinishing(resumed.value)) return onFinishing(resumed.value);
     setShown(resumed.value);
   }
 
@@ -199,7 +211,15 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
 /** An endless run's scope starts "endless:" (src/lib/play/server/play-runs.ts). */
 export const isEndless = (view: Pick<RunView, "scope">) => !!view.scope?.startsWith("endless:");
 
-function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPlayProps) {
+function TimedPlay({
+  view,
+  seed,
+  onWorked,
+  onFinished,
+  onFinishing,
+  onExit,
+  onError,
+}: RunPlayProps) {
   const section = view.sections[view.current ?? 0];
   const [index, setIndex] = useState(0);
   const answers = useRef<Record<string, string>>({});
@@ -237,7 +257,8 @@ function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPla
       });
       if (!done.ok) return onError(done.error);
       clearWorkspaces(`${view.id}:${section.key}`);
-      onFinished(done.value);
+      if (done.value.completedAt) onFinished(done.value);
+      else onFinishing(done.value);
     } catch {
       onError("We could not reach Karman. Check your connection and try again.");
     } finally {
