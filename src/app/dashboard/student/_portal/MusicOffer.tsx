@@ -110,7 +110,7 @@ export default function MusicOffer({ force = false }: { force?: boolean }) {
           exit={
             still
               ? { opacity: 0 }
-              : { opacity: 0, x: "115%", transition: { duration: 0.32, ease: [0.5, 0, 0.9, 0.4] } }
+              : { opacity: 0, x: "115%", transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] } }
           }
           transition={still ? { duration: 0.2 } : { type: "spring", stiffness: 380, damping: 32 }}
           onPointerEnter={() => setHeld(true)}
