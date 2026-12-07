@@ -4,7 +4,7 @@
 
 /* a heading set at the small size, when its level is h2 (the research page's shelf) */
 .ks.lit h2.pg-h3 {
-  font-size: clamp(24px, 2.3vw, 34px);
+  font-size: var(--h-card);
   line-height: 1.15;
   max-width: none;
 }

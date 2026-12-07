@@ -307,7 +307,7 @@
   height: 28px;
 }
 .ks .k-done h3 {
-  font-size: 26px;
+  font-size: var(--h-card);
 }
 .ks .k-done p {
   color: var(--ink2);
