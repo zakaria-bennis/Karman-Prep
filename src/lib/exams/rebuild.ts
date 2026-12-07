@@ -51,13 +51,22 @@ export function rebuildScope(
   return { build, keep, inUse: wanted.filter((form) => busy.has(form)) };
 }
 
-/** The pool without the questions the kept exams hold, and without any question of their families. */
+/**
+ * The pool without the questions the kept exams hold, and without any question of their families.
+ * `keptFamilies` gives the family of kept questions the pool no longer has (one hidden since its exam
+ * was built still has siblings in the pool); without it only the pool's own families count.
+ */
 export function withoutKept<T extends { id: string; family: string }>(
   pool: readonly T[],
-  kept: readonly FormItemRow[]
+  kept: readonly FormItemRow[],
+  keptFamilies: ReadonlyMap<string, string> = new Map()
 ): T[] {
   const ids = new Set(kept.map((row) => row.question_id));
   const families = new Set(pool.filter((item) => ids.has(item.id)).map((item) => item.family));
+  for (const id of ids) {
+    const family = keptFamilies.get(id);
+    if (family) families.add(family);
+  }
   return pool.filter((item) => !ids.has(item.id) && !families.has(item.family));
 }
 

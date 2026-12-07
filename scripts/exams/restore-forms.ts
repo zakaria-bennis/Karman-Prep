@@ -1,94 +1,100 @@
 /*
- * Puts the stored exams back exactly as a backup made by build-forms.ts --write saved them: every exam in
- * the backup with its questions in order, the questions they hold ('test' scored, 'tryout' trial, any
- * other held question back to 'practice'), and the Practice plan's set.
+ * Puts back the exams a build-forms.ts --write changed, exactly as its backup saved them: each exam's
+ * questions in order, the questions they hold ('test' scored, 'tryout' trial; the questions the write
+ * brought in go back to 'practice'), and the Practice plan's set.
  *
  *   npx tsx --env-file=.env.local scripts/exams/restore-forms.ts scripts/exams/out/backup-forms-<time>.json          # report only
  *   npx tsx --env-file=.env.local scripts/exams/restore-forms.ts scripts/exams/out/backup-forms-<time>.json --write  # restore
+ *   ... --forms 1-20   choose the exams (default: the ones the write changed, "touched" in the backup)
  *
- * One database step (public.exam_forms_replace): all of it or none of it. It refuses while any exam in
- * the backup has a sitting in progress. Finished sittings keep their results and answers. An exam built
- * after the backup and not in it is left as it is. Prints ids and counts only.
+ * Only the chosen exams are put back, so an exam the write did not change (the placement exam while a
+ * student is sitting it) never blocks an undo. One database step (public.exam_forms_replace): all of it
+ * or none of it; it refuses while a chosen exam has a sitting in progress. Finished sittings keep their
+ * results and answers. Prints ids and counts only.
  */
 import { readFileSync } from "node:fs";
 import type { FormItemRow } from "@/lib/exams/rebuild";
-import { db } from "./bank-pool";
+import { heldAndPractice, heldProblems, readStored, replaceForms } from "./forms-store";
 
 type Backup = {
   at: string;
-  forms: { form: number; level: string; seed: string; report: unknown }[];
+  touched?: number[];
+  forms: { form: number; level: string; seed: string; report: unknown; built_at?: string }[];
   items: FormItemRow[];
   pools: { id: string; pool: string }[];
   practicePlan: string[];
 };
 
 const args = process.argv.slice(2);
-const file = args.find((a) => !a.startsWith("--"));
+const file = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--forms");
 const write = args.includes("--write");
+const formsArg = args.includes("--forms") ? args[args.indexOf("--forms") + 1] : null;
 
-async function readAll<T>(table: string, columns: string, order: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    let query = db.from(table as never).select(columns);
-    for (const column of order.split(",")) query = query.order(column as never);
-    const { data, error } = await query.range(from, from + 999);
-    if (error) throw new Error(`${table} could not be read: ${error.message}`);
-    out.push(...((data ?? []) as unknown as T[]));
-    if (!data || data.length < 1000) break;
+/** "1-20", "3,5,99" or "1-20,99" to exam numbers. */
+function parseForms(text: string): number[] {
+  const out = new Set<number>();
+  for (const part of text.split(",")) {
+    const [a, b] = part.split("-").map((n) => Number(n.trim()));
+    if (!Number.isInteger(a) || (b !== undefined && !Number.isInteger(b)))
+      throw new Error(`--forms: "${text}" is not a list of exam numbers`);
+    for (let n = a; n <= (b ?? a); n++) out.add(n);
   }
-  return out;
+  return [...out].sort((x, y) => x - y);
 }
 
 async function main() {
-  if (!file) throw new Error("usage: restore-forms.ts <backup-forms-….json> [--write]");
+  if (!file)
+    throw new Error("usage: restore-forms.ts <backup-forms-….json> [--forms 1-20] [--write]");
   const backup = JSON.parse(readFileSync(file, "utf8")) as Backup;
   if (!Array.isArray(backup.forms) || !Array.isArray(backup.items) || !backup.forms.length)
     throw new Error("not a build-forms backup: no forms or items");
-  const forms = backup.forms.map((f) => f.form);
-  if (backup.items.some((row) => !forms.includes(row.form)))
-    throw new Error("the backup names questions of an exam it does not hold");
+  const chosen = formsArg
+    ? parseForms(formsArg)
+    : (backup.touched ?? backup.forms.map((f) => f.form));
+  const missing = chosen.filter((form) => !backup.forms.some((f) => f.form === form));
+  if (missing.length) throw new Error(`the backup holds no exam ${missing.join(", ")}`);
+  const forms = backup.forms.filter((f) => chosen.includes(f.form));
+  const items = backup.items.filter((row) => chosen.includes(row.form));
 
-  const now = await readAll<FormItemRow>(
-    "exam_form_items",
-    "form, section, module, position, question_id, trial",
-    "form,section,module,position"
-  );
-  const sittings = await readAll<{ id: string; form: number; completed_at: string | null }>(
-    "exam_sittings",
-    "id, form, completed_at",
-    "started_at"
-  );
+  const stored = await readStored();
   const slot = (r: FormItemRow) =>
     `${r.form}|${r.section}|${r.module}|${r.position}|${r.question_id}|${r.trial}`;
-  const saved = new Set(backup.items.map(slot));
+  const saved = new Set(items.map(slot));
   console.log(
-    `backup of ${backup.at}: ${forms.length} exams, ${backup.items.length} questions, ${backup.pools.length} held, ${backup.practicePlan.length} in the Practice plan's set`
+    `backup of ${backup.at}: putting back exams ${chosen.join(", ")} (${items.length} questions) and the Practice plan's set (${backup.practicePlan.length})`
   );
-  for (const form of forms) {
-    const current = now.filter((r) => r.form === form);
+  for (const form of chosen) {
+    const current = stored.items.filter((r) => r.form === form);
     const same = current.filter((r) => saved.has(slot(r))).length;
-    const want = backup.items.filter((r) => r.form === form).length;
+    const want = items.filter((r) => r.form === form).length;
     console.log(
       `  exam ${form}: ${same} of ${want} questions already in place, ${current.length - same} would be removed`
     );
   }
-  const busy = sittings.filter((s) => s.completed_at === null && forms.includes(s.form));
+  const { held } = await heldAndPractice();
+  const odd = heldProblems(stored, held);
+  console.log(
+    `  held check: ${held.length} held, ${stored.items.length} in the stored exams; ${odd.length ? odd.join("; ") : "they match"}`
+  );
+  const busy = stored.sittings.filter((s) => s.completedAt === null && chosen.includes(s.form));
   for (const s of busy) console.log(`  sitting ${s.id} is in progress on exam ${s.form}`);
   if (!write) {
     console.log("report only; add --write to restore");
     return;
   }
-  if (busy.length) throw new Error("refused: an exam in the backup has a sitting in progress");
-  const { data, error } = await db.rpc(
-    "exam_forms_replace" as never,
-    {
-      p_forms: backup.forms.map(({ form, level, seed, report }) => ({ form, level, seed, report })),
-      p_items: backup.items,
-      p_practice_plan: backup.practicePlan,
-    } as never
+  if (busy.length) throw new Error("refused: a chosen exam has a sitting in progress");
+  const result = await replaceForms(
+    forms.map(({ form, level, seed, report, built_at }) => ({
+      form,
+      level,
+      seed,
+      report,
+      built_at,
+    })),
+    items,
+    backup.practicePlan
   );
-  if (error) throw new Error(`nothing was restored: ${error.message}`);
-  console.log(`restored: ${JSON.stringify(data)}`);
+  console.log(`restored ${result.forms} exams, ${result.items} questions`);
 }
 
 main().catch((error) => {

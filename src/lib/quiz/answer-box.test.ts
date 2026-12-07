@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerLimit, cleanAnswer } from "./NumericEntry";
+import { answerLimit, cleanAnswer } from "./answer-box";
 
 describe("the typed-answer box takes what the SAT box takes", () => {
   it("keeps 5 characters for a positive answer", () => {

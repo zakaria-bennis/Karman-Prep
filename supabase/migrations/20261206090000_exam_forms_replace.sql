@@ -7,9 +7,10 @@
 -- 1. Locks the named exams' rows (a sitting cannot start on them meanwhile: starting a sitting needs a
 --    key-share lock on its exam row) and refuses if any named exam has a sitting in progress.
 -- 2. Upserts each named exam (exam_forms rows are never deleted: finished sittings point at them) and
---    replaces its questions with p_items.
--- 3. Holds every question exactly when an exam holds it: 'test' for scored, 'tryout' for trial, and any
---    question still held that no exam holds goes back to 'practice'.
+--    replaces its questions with p_items. built_at is now, or the given one (a restore puts it back).
+-- 3. Holds every question the named exams now hold ('test' for scored, 'tryout' for trial), and sends
+--    back to 'practice' only the questions this call took out of the named exams that no exam holds
+--    any more. A question held for any other reason is never touched.
 -- 4. With p_practice_plan (restore only), sets the Practice plan's fixed set to exactly those ids.
 --
 -- A question may sit in only one exam (exam_form_items.unique(question_id)), so a duplicate fails the
@@ -31,6 +32,7 @@ as $$
 declare
   v_forms smallint[];
   v_busy smallint[];
+  v_removed uuid[];
   v_items integer;
   v_held integer;
   v_released integer;
@@ -63,11 +65,15 @@ begin
     raise exception 'in_use: exams % have a sitting in progress', v_busy;
   end if;
 
+  -- The questions the named exams hold now; those no exam holds after the swap go back to practice.
+  select coalesce(array_agg(question_id), '{}') into v_removed
+    from public.exam_form_items where form = any (v_forms);
+
   delete from public.exam_form_items where form = any (v_forms);
 
   insert into public.exam_forms as e (form, level, seed, report, built_at)
   select (f ->> 'form')::smallint, f ->> 'level', f ->> 'seed',
-         coalesce(f -> 'report', '{}'::jsonb), now()
+         coalesce(f -> 'report', '{}'::jsonb), coalesce((f ->> 'built_at')::timestamptz, now())
     from jsonb_array_elements(p_forms) f
   on conflict (form) do update
      set level = excluded.level, seed = excluded.seed, report = excluded.report,
@@ -83,11 +89,13 @@ begin
      set pool = case when x.trial then 'tryout' else 'test' end
     from public.exam_form_items x
    where x.question_id = q.id
+     and x.form = any (v_forms)
      and q.pool is distinct from (case when x.trial then 'tryout' else 'test' end);
 
   update public.quiz_questions q
      set pool = 'practice'
-   where q.pool in ('test', 'tryout')
+   where q.id = any (v_removed)
+     and q.pool in ('test', 'tryout')
      and not exists (select 1 from public.exam_form_items x where x.question_id = q.id);
   get diagnostics v_released = row_count;
 

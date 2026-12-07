@@ -114,6 +114,19 @@ describe("a rebuild never reuses another exam's questions", () => {
     expect(duplicateProblems(rows, family)).toEqual([`family of rw-twin in exam 99 and exam 2`]);
   });
 
+  it("drops the siblings of a kept question that is no longer in the pool (hidden since)", () => {
+    const hidden = placement[0].question_id;
+    const sibling: EngineItem = { ...byId.get(hidden)!, id: "rw-sibling" };
+    const withoutHidden = [...pool.filter((item) => item.id !== hidden), sibling];
+    // Without the family read from the bank, the sibling slips through...
+    expect(withoutKept(withoutHidden, placement).some((i) => i.id === "rw-sibling")).toBe(true);
+    // ...with it, it does not.
+    const families = new Map([[hidden, sibling.family]]);
+    expect(withoutKept(withoutHidden, placement, families).some((i) => i.id === "rw-sibling")).toBe(
+      false
+    );
+  });
+
   it("several new exams with one shared set of families never share a question", () => {
     const free = withoutKept(pool, placement);
     const used = new Set<string>();

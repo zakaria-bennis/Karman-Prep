@@ -26,11 +26,14 @@ import {
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
-import { loadExamQuestions, type ExamQuestion } from "./questions";
+import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions";
+import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
 import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "./result";
 import {
   completeSitting,
+  deleteSitting,
   findSitting,
+  formBuiltAt,
   formNumbers,
   insertSitting,
   loadForm,
@@ -519,8 +522,23 @@ export async function startExam(input: {
     input.access,
     input.now
   );
+  // The exam as built when this start began; a rebuild in between is caught below.
+  const builtAt = await formBuiltAt(input.form);
   const stored = await loadForm(input.form);
-  if (!stored) throw new ExamError("This exam is not available", "missing");
+  if (!stored || !builtAt) throw new ExamError("This exam is not available", "missing");
+  // Every module whole and every question still in the bank: never a short module.
+  const modules = (["reading", "math"] as const).flatMap((section) =>
+    (["module1", "easier", "harder"] as const).map((kind) => ({
+      section,
+      ids: stored.items[section][kind].questionIds,
+    }))
+  );
+  if (modules.some((m) => m.ids.length !== MODULE_SHAPE[m.section].size))
+    throw new ExamError("This exam is not available", "missing");
+  if ((await unservableIds(modules.flatMap((m) => m.ids))).length)
+    throw new ExamError("This exam is not available", "missing");
+  const rebuilt = async () => (await formBuiltAt(input.form)) !== builtAt;
+  if (await rebuilt()) throw new ExamError("This exam could not be started", "state");
   const plan = newPlan({
     form: input.form,
     level: stored.level,
@@ -529,13 +547,25 @@ export async function startExam(input: {
     startedAt: input.now,
   });
   const zone = facts.timeZone ?? validTimeZone(input.timeZone) ?? FALLBACK_TIME_ZONE;
-  await insertSitting({
+  const id = await insertSitting({
     studentId: input.studentId,
     form: input.form,
     timeZone: zone,
     openedBy: opensWith,
     plan,
   });
+  // A rebuild that committed between the read above and this start: the sitting would run on the old
+  // questions, so it is taken back and the student starts again. A sitting paid for with an Exam pass
+  // is kept instead (it is whole: it carries every question it needs), so the pass is never lost.
+  if (await rebuilt()) {
+    if (opensWith !== "pass") {
+      await deleteSitting(id);
+      throw new ExamError("This exam could not be started", "state");
+    }
+    console.warn(
+      `[exams] sitting ${id} started across a rebuild of exam ${input.form}; kept (pass)`
+    );
+  }
   const sitting = await findSitting(input.studentId, input.form);
   if (!sitting) throw new ExamError("This exam could not be started", "state");
   return viewOf(sitting, input.now);

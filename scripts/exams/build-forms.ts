@@ -30,10 +30,11 @@
  * Writing (--write): first saves a backup of every stored exam, the held questions' pools and the
  * Practice plan's set (scripts/exams/out/backup-forms-<time>.json; restore with restore-forms.ts), then
  * replaces the exams being built in one database step (public.exam_forms_replace, migration
- * 20261206090000), which refuses an exam with a sitting in progress and leaves every question held
- * exactly when an exam holds it ('test' scored, 'tryout' trial, otherwise back to 'practice'). After
- * the twenty change, run scripts/exams/mark-practice-plan.ts --write so the Practice plan's set holds no
- * exam question.
+ * 20261206090000), which refuses an exam with a sitting in progress, holds the new exams' questions
+ * ('test' scored, 'tryout' trial) and sends back to 'practice' only the questions it took out. It first
+ * checks that the questions held today are exactly the stored exams' questions, and stops if not. Then
+ * it runs scripts/exams/mark-practice-plan.ts --write itself, so the Practice plan's set never holds an
+ * exam question or sits short; the run ends "done" only when that has finished too.
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -49,7 +50,6 @@ import {
   withoutKept,
   type FormItemRow,
   type ModuleCheck,
-  type SittingState,
 } from "@/lib/exams/rebuild";
 import {
   MODULE_SHAPE,
@@ -60,7 +60,8 @@ import {
 } from "@/lib/sat-engine/blueprint";
 import { moduleSpec } from "@/lib/sat-engine/module-blueprint";
 import type { EngineItem, Section } from "@/lib/sat-engine/params";
-import { attachTypes, db, loadPool, poolWithMeta, type PoolItem } from "./bank-pool";
+import { attachTypes, familiesOf, loadPool, poolWithMeta, type PoolItem } from "./bank-pool";
+import { commit, readStored, reportHeld, type Stored } from "./forms-store";
 
 const FORMS = 20;
 const SEED = "karman-exams-2026-11-22";
@@ -264,42 +265,6 @@ function loweredOf(forms: readonly BuiltForm[]): Map<string, string[]> {
   return out;
 }
 
-type Stored = {
-  forms: { form: number; level: string; seed: string; report: unknown; built_at: string }[];
-  items: FormItemRow[];
-  sittings: (SittingState & { id: string; startedAt: string })[];
-};
-
-/** The stored exams and every sitting (read only). */
-async function readStored(): Promise<Stored> {
-  const forms = await all<Stored["forms"][number]>(
-    "exam_forms",
-    "form, level, seed, report, built_at",
-    "form"
-  );
-  const items = await all<FormItemRow>(
-    "exam_form_items",
-    "form, section, module, position, question_id, trial",
-    "form,section,module,position"
-  );
-  const sittings = await all<{
-    id: string;
-    form: number;
-    started_at: string;
-    completed_at: string | null;
-  }>("exam_sittings", "id, form, started_at, completed_at", "started_at");
-  return {
-    forms,
-    items,
-    sittings: sittings.map((s) => ({
-      id: s.id,
-      form: s.form,
-      startedAt: s.started_at,
-      completedAt: s.completed_at,
-    })),
-  };
-}
-
 /** Counts a founder can read: forms, modules, and how many break each rule. */
 function tally(checks: readonly ModuleCheck[]) {
   const reading = checks.filter((c) => c.section === "reading");
@@ -375,6 +340,16 @@ function review(
       scope.build
     ),
     sittings,
+    // Per exam, for the founder's table: modules out of the real order before and after.
+    byExam: wanted.map((form) => {
+      const count = (checks: readonly ModuleCheck[], section: Section) =>
+        checks.filter((c) => c.form === form && c.section === section && c.outOfOrder > 0).length;
+      return {
+        form,
+        readingOutOfOrder: [count(before, "reading"), count(after, "reading")],
+        mathOutOfOrder: [count(before, "math"), count(after, "math")],
+      };
+    }),
   };
 }
 
@@ -405,86 +380,6 @@ function printReview(label: string, verdict: ReturnType<typeof review>, inUse: n
   else console.log("  problems: none");
 }
 
-/** Every held question's pool and the Practice plan's set, read only (for the backup). */
-async function heldAndPractice() {
-  const held: { id: string; pool: string }[] = [];
-  const practice: string[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("quiz_questions")
-      .select("id, pool")
-      .in("pool" as never, ["test", "tryout"] as never)
-      .order("id")
-      .range(from, from + 999);
-    if (error) throw new Error(`held questions could not be read: ${error.message}`);
-    held.push(...((data ?? []) as unknown as { id: string; pool: string }[]));
-    if (!data || data.length < 1000) break;
-  }
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("quiz_questions")
-      .select("id")
-      .eq("practice_plan" as never, true as never)
-      .order("id")
-      .range(from, from + 999);
-    if (error) throw new Error(`the Practice plan's set could not be read: ${error.message}`);
-    practice.push(...((data ?? []) as unknown as { id: string }[]).map((row) => row.id));
-    if (!data || data.length < 1000) break;
-  }
-  return { held, practice };
-}
-
-/**
- * Saves every stored exam, the held questions' pools and the Practice plan's set before a write, so
- * scripts/exams/restore-forms.ts can put them back exactly.
- */
-async function backup(stored: Stored, label: string): Promise<string> {
-  const { held, practice } = await heldAndPractice();
-  const at = new Date().toISOString();
-  const file = path.join(OUT, `backup-forms-${at.replace(/[:.]/g, "-")}.json`);
-  writeFileSync(
-    file,
-    JSON.stringify({
-      at,
-      note: `Every stored exam, held pools and the Practice plan's set before build-forms.ts ${label}. Restore: scripts/exams/restore-forms.ts <this file> --write`,
-      forms: stored.forms,
-      items: stored.items,
-      pools: held,
-      practicePlan: practice,
-    })
-  );
-  console.log(
-    `backup: ${file} (${stored.forms.length} exams, ${stored.items.length} questions, ${held.length} held, ${practice.length} in the Practice plan's set)`
-  );
-  return file;
-}
-
-/** Replaces the given exams in one database step (public.exam_forms_replace); refused while in use. */
-async function replaceForms(
-  forms: { form: number; level: FormLevel; seed: string; report: unknown }[],
-  items: readonly FormItemRow[]
-) {
-  const { data, error } = await db.rpc(
-    "exam_forms_replace" as never,
-    { p_forms: forms, p_items: items } as never
-  );
-  if (error) throw new Error(`the exams were not changed: ${error.message}`);
-  console.log(`stored: ${JSON.stringify(data)}`);
-}
-
-/** Every row of a table, read a thousand at a time (the API returns no more in one go). */
-async function all<T>(table: string, columns: string, order: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    let query = db.from(table as never).select(columns);
-    for (const column of order.split(",")) query = query.order(column as never);
-    const { data, error } = await query.range(from, from + 999);
-    if (error) throw new Error(`${table} could not be read: ${error.message}`);
-    out.push(...((data ?? []) as unknown as T[]));
-    if (!data || data.length < 1000) return out;
-  }
-}
-
 /**
  * The placement exam (founder, 2026-11-28): one more exam, built like the others (the same modules,
  * sizes, domains and trial questions) but from the hard end of the bank ("a mix of questions from 5,
@@ -496,7 +391,7 @@ async function all<T>(table: string, columns: string, order: string): Promise<T[
 async function placement(eligible: readonly PoolItem[], pool: readonly PoolItem[], stored: Stored) {
   const scope = rebuildScope(stored.items, [PLACEMENT_FORM], stored.sittings);
   const others = stored.items.filter((row) => row.form !== PLACEMENT_FORM);
-  const free = withoutKept(eligible, others);
+  const free = withoutKept(eligible, others, await familiesOf(others.map((r) => r.question_id)));
   const usable = free.filter((item) => item.difficulty >= PLACEMENT_LOWEST);
   const atLevel = (n: number) => usable.filter((item) => item.difficulty === n).length;
   console.log(
@@ -556,6 +451,7 @@ async function placement(eligible: readonly PoolItem[], pool: readonly PoolItem[
   );
   const newIds = new Set(items.map((row) => row.question_id));
   printReview("placement exam", verdict, scope.inUse);
+  await reportHeld(stored);
   writeFileSync(
     path.join(OUT, "placement-report.json"),
     JSON.stringify(
@@ -565,6 +461,7 @@ async function placement(eligible: readonly PoolItem[], pool: readonly PoolItem[
         problems: verdict.problems,
         before: verdict.before,
         after: verdict.after,
+        byExam: verdict.byExam,
         sittings: verdict.sittings,
         changes: {
           join: [...newIds].filter((id) => !oldIds.has(id)),
@@ -578,8 +475,12 @@ async function placement(eligible: readonly PoolItem[], pool: readonly PoolItem[
   );
   if (!write) return;
   if (verdict.problems.length) throw new Error("refused: the placement exam has problems");
-  await backup(stored, "--placement --write");
-  await replaceForms([{ form: PLACEMENT_FORM, level: "hard", seed, report }], items);
+  await commit(
+    stored,
+    "--placement --write",
+    [{ form: PLACEMENT_FORM, level: "hard", seed, report }],
+    items
+  );
 }
 
 async function main() {
@@ -610,7 +511,8 @@ async function main() {
   const wanted = Array.from({ length: FORMS }, (_, i) => i + 1);
   const scope = rebuildScope(stored.items, wanted, stored.sittings);
   const kept = stored.items.filter((row) => scope.keep.includes(row.form));
-  const forms = buildForms(withoutKept(eligible, kept), scope.build);
+  const keptFamilies = await familiesOf(kept.map((row) => row.question_id));
+  const forms = buildForms(withoutKept(eligible, kept, keptFamilies), scope.build);
   const next = rows(forms);
   const verdict = review(stored, wanted, scope, next, pool, loweredOf(forms));
   const summary = {
@@ -623,6 +525,7 @@ async function main() {
     before: verdict.before,
     after: verdict.after,
     changes: verdict.changes,
+    byExam: verdict.byExam,
     sittings: verdict.sittings,
     forms: forms.map((form) => ({ form: form.form, level: form.level, report: form.report })),
   };
@@ -630,10 +533,12 @@ async function main() {
   writeFileSync(path.join(OUT, "forms.json"), JSON.stringify(next));
   console.log(`built ${forms.length} forms, ${next.length} questions held`);
   printReview("the twenty exams", verdict, scope.inUse);
+  await reportHeld(stored);
   if (!write) return;
   if (verdict.problems.length) throw new Error("refused: the forms have problems");
-  await backup(stored, "--write");
-  await replaceForms(
+  await commit(
+    stored,
+    "--write",
     forms.map((form) => ({
       form: form.form,
       level: form.level,
@@ -641,9 +546,6 @@ async function main() {
       report: form.report,
     })),
     next
-  );
-  console.log(
-    "next: npx tsx --env-file=.env.local scripts/exams/mark-practice-plan.ts --write (the Practice plan's set must hold no exam question)"
   );
 }
 

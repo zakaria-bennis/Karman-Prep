@@ -99,11 +99,11 @@ function snapshotFromRow(row: Row, evidence: unknown): CatalogDeliverySnapshot {
   };
 }
 
-/** Questions by id (any order in, a map out). Missing rows, and rows no longer live (hidden from the
- *  bank), are simply absent: the module shows one question fewer and scoring leaves it out. Through the
- *  generated-question gate (src/lib/generator/gate.ts) unless an admin's preview asks for `gate: false`,
- *  which also shows questions that are no longer live: an exam's own questions are real ones, which the
- *  gate always lets through. */
+/** Questions by id (any order in, a map out). Missing rows are simply absent. A question hidden from
+ *  the bank after a sitting started is still served to that sitting, so its modules keep their size;
+ *  a new sitting never starts on an exam with such a question (unservableIds). Through the
+ *  generated-question gate (src/lib/generator/gate.ts) unless an admin's preview asks for `gate: false`:
+ *  an exam's own questions are real ones, which the gate always lets through. */
 export async function loadExamQuestions(
   ids: readonly string[],
   { gate = true }: { gate?: boolean } = {}
@@ -117,7 +117,7 @@ export async function loadExamQuestions(
       .from("quiz_questions")
       .select("*, answer_choices(*)")
       .in("id", ids.slice(offset, offset + 100));
-    const { data, error } = await (gate ? servableOnly(read.eq("is_live", true)) : read);
+    const { data, error } = await (gate ? servableOnly(read) : read);
     if (error) throw new Error("Exam questions could not be loaded");
     rows.push(...((data ?? []) as unknown as Row[]));
   }
@@ -141,4 +141,22 @@ export async function loadExamQuestions(
     out.set(row.id, { snapshot, engine: engineItem(row, snapshot) });
   }
   return out;
+}
+
+/** Of `ids`, the ones a new sitting could not be given: gone, hidden from the bank (no longer live), or
+ *  held back by the gate. An exam with any of them does not start (service.ts startExam). */
+export async function unservableIds(ids: readonly string[]): Promise<string[]> {
+  const db = createAdminClient();
+  const found = new Set<string>();
+  for (let offset = 0; offset < ids.length; offset += 100) {
+    const read = db
+      .from("quiz_questions")
+      .select("id")
+      .in("id", ids.slice(offset, offset + 100))
+      .eq("is_live", true);
+    const { data, error } = await servableOnly(read);
+    if (error) throw new Error("Exam questions could not be checked");
+    for (const row of (data ?? []) as { id: string }[]) found.add(row.id);
+  }
+  return ids.filter((id) => !found.has(id));
 }
