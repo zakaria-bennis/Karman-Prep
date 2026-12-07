@@ -129,8 +129,8 @@
   outline: none;
 }
 .ks .au-dial input:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
   border-radius: 12px;
 }
 .ks .au-tiles {
@@ -878,11 +878,19 @@
   font-size: 14px;
   font-weight: 600;
 }
-.ks .pm-dot:is(:hover, :focus-visible) .pm-tip {
+.ks .pm-dot:focus-visible .pm-tip {
   opacity: 1;
 }
-.ks .pm-dot:is(:hover, :focus-visible) .pm-core {
+.ks .pm-dot:focus-visible .pm-core {
   transform: scale(1.5);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .pm-dot:hover .pm-tip {
+    opacity: 1;
+  }
+  .ks .pm-dot:hover .pm-core {
+    transform: scale(1.5);
+  }
 }
 .ks .pm-dot:focus-visible .pm-core {
   stroke: var(--ink);

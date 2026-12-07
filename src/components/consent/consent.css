@@ -408,10 +408,14 @@ body:has(#ks[data-mode="dark"]) .kc {
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transition:
+    transform var(--t-press) var(--out),
+    filter var(--t-ui) var(--out);
 }
-.kc-go:hover {
-  transform: translateY(-2px) scale(1.02);
+@media (hover: hover) and (pointer: fine) {
+  .kc-go:hover {
+    filter: brightness(1.08);
+  }
 }
 .kc-go:active {
   transform: scale(0.96);
@@ -428,13 +432,15 @@ body:has(#ks[data-mode="dark"]) .kc {
   font-weight: 700;
   cursor: pointer;
 }
-.kc-less:hover {
-  background: color-mix(in srgb, var(--kc-ink) 8%, transparent);
-  color: var(--kc-ink);
+@media (hover: hover) and (pointer: fine) {
+  .kc-less:hover {
+    background: color-mix(in srgb, var(--kc-ink) 8%, transparent);
+    color: var(--kc-ink);
+  }
 }
 .kc button:focus-visible {
-  outline: 3px solid var(--kc-ink);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--kc-ink);
+  outline-offset: var(--ring-gap);
 }
 .kc button:disabled {
   opacity: 0.6;

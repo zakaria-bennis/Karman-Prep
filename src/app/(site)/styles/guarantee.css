@@ -321,7 +321,7 @@
   translate: 0 3px;
 }
 .ks .gq-proof summary:focus-visible {
-  outline: 3px solid var(--a);
+  outline: var(--ring-w) solid var(--a);
   outline-offset: -4px;
   border-radius: 32px;
 }

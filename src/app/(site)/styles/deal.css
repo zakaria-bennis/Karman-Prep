@@ -58,8 +58,8 @@
   white-space: nowrap;
 }
 .ks .dl-pick input:focus-visible + span {
-  outline: 3px solid var(--a, var(--go));
-  outline-offset: 1px;
+  outline: var(--ring-w) solid var(--a, var(--go));
+  outline-offset: var(--ring-gap);
 }
 .ks .dl-plan .dl-pick {
   background: color-mix(in srgb, var(--ink) 8%, transparent);

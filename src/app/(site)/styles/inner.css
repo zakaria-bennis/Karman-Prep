@@ -338,7 +338,7 @@
 }
 .ks .i-more .lk:active {
   transform: scale(0.96);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 
 /* label = text, as a grid */

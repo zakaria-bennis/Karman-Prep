@@ -71,8 +71,8 @@
   pointer-events: none;
 }
 .ks .pk-opt:has(input:focus-visible) {
-  outline: 3px solid var(--blue);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--blue);
+  outline-offset: var(--ring-gap);
 }
 .ks .pk-top {
   display: flex;

@@ -244,8 +244,8 @@
 }
 .ks .rs-pick button:focus-visible,
 .ks .rs-back:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .rs-pick button:hover {
@@ -297,8 +297,8 @@
   cursor: pointer;
 }
 .ks :is(.rs-dates, .rs-pay) label:has(input:focus-visible) {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 .ks .rs-dates b {
   font-size: 18px;
@@ -541,8 +541,8 @@
   text-underline-offset: 4px;
 }
 .ks .rs-change:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 .ks .rs-opening {
   text-align: center;

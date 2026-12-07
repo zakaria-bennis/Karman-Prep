@@ -106,9 +106,9 @@
     color: var(--cream);
     scale: 1.08;
   }
-}
-.ks.lit[data-mode="dark"] .lg-index a:hover::before {
-  color: #17151c;
+  .ks.lit[data-mode="dark"] .lg-index a:hover::before {
+    color: #17151c;
+  }
 }
 @media (max-width: 560px) {
   .ks .lg-index ol:has(li:nth-child(9)) {
@@ -349,7 +349,7 @@
 }
 .ks.rl-lost .lost-links .lk:active {
   transform: scale(0.96);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 @media (prefers-reduced-motion: reduce) {
   .ks.rl-lost .lost-links .lk,
@@ -382,10 +382,17 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transition:
+    transform var(--t-press) var(--out),
+    background-color var(--t-ui) var(--out);
 }
-.ks.rl-legal .consent-choice button:hover:not(:disabled) {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .ks.rl-legal .consent-choice button:hover:not(:disabled, [aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+.ks.rl-legal .consent-choice button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 .ks.rl-legal .consent-choice button[aria-pressed="true"] {
   background: var(--ink);
@@ -403,8 +410,8 @@
   cursor: progress;
 }
 .ks.rl-legal .consent-choice button:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 3px;
+  outline: var(--ring-w) solid currentColor;
+  outline-offset: var(--ring-gap);
 }
 @media (prefers-reduced-motion: reduce) {
   .ks.rl-legal .consent-choice button {

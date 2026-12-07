@@ -30,5 +30,5 @@
 }
 .ks .btn2:active {
   transform: scale(0.96);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }

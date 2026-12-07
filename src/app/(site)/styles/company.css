@@ -454,7 +454,7 @@
 }
 .ks .rs-books a:focus-visible {
   translate: 0 -14px;
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
 }
 .ks .rs-plank {
   height: 12px;

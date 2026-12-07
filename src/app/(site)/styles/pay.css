@@ -436,8 +436,8 @@
   text-underline-offset: 4px;
 }
 .ks .co :is(.co-add, .co-tag, .co-back, .co-code button, .co-legal a):focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .co-add:hover {

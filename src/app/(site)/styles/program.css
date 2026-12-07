@@ -1046,11 +1046,12 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--ink) 26%, transparent);
   transition:
-    width 0.5s var(--spring),
-    background-color 0.3s var(--out);
+    transform var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
+/* the chosen dot grows from 22 to 30 wide by its transform, so nothing is laid out again */
 .ks .pd-dots button[aria-pressed="true"]::before {
-  width: 30px;
+  transform: scaleX(1.364);
   background: var(--ink);
 }
 .ks .pd-stack article:not([data-place="0"]) > :not(h4) {

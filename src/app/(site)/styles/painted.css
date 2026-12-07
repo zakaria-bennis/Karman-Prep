@@ -34,8 +34,6 @@
   --marigold-ink: #1d1a22;
   --on-mari: #fffaf3;
   --mist: rgb(255, 246, 236);
-  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
-  --out: cubic-bezier(0.16, 1, 0.3, 1);
   --glow: rgba(255, 190, 140, 0.6);
   color: var(--ink);
   color-scheme: light;
@@ -58,9 +56,8 @@
   z-index: auto;
 }
 .ks.lit :focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
-  border-radius: 12px;
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
 }
 .ks .sr {
   position: absolute;
@@ -166,7 +163,7 @@
 }
 .ks.lit .theme:active {
   transform: scale(0.92);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks.lit .theme :is(svg.sun, svg.moon) {
   display: block;
@@ -207,20 +204,19 @@
     transform: translateY(34px) rotate(-70deg);
   }
 }
+/* the wash behind the hovered link (SiteTouches.tsx): it spans the nav and shows only that link's slice, so it
+   slides by its clip, never by its width */
 .ks .nav-mark {
   position: absolute;
   z-index: 0;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 999px;
+  inset: 0;
   background: color-mix(in srgb, var(--ink) 11%, transparent);
+  clip-path: inset(0 100% 0 0 round 999px);
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 0.4s var(--spring),
-    width 0.4s var(--spring),
-    opacity 0.2s var(--out);
+    clip-path var(--t-enter) var(--out),
+    opacity var(--t-ui) var(--out);
 }
 .ks.lit .hd .cta {
   margin-left: 10px;
@@ -232,14 +228,14 @@
   font-weight: 700;
   box-shadow: 0 10px 22px -12px rgba(29, 26, 34, 0.7);
   transition:
-    transform 0.45s var(--spring),
-    box-shadow 0.3s var(--out),
-    background-color 0.3s var(--out);
+    transform var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 .ks.lit .hd .cta:active {
-  transform: translateY(2px) scale(0.97);
+  transform: scale(0.96);
   box-shadow: 0 4px 10px -8px rgba(29, 26, 34, 0.7);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks.lit .hd .menu {
   border: 0;
@@ -477,8 +473,8 @@
   }
 }
 .ks.lit .btn:active {
-  transform: translate(var(--pull-x, 0px), calc(var(--pull-y, 0px) + 2px)) scale(0.975);
-  transition-duration: 0.08s;
+  transform: translate(var(--pull-x, 0px), var(--pull-y, 0px)) scale(0.96);
+  transition-duration: var(--t-press);
 }
 .ks.lit .more {
   display: inline-flex;
@@ -3086,7 +3082,7 @@ html.claim-go .ks .claim .keep {
 }
 .ks .cloud:not(:disabled):active {
   scale: 0.94;
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks .cloud[data-burst] {
   scale: 1.5;
@@ -4234,8 +4230,9 @@ html.claim-go .ks .claim .keep {
   box-shadow: 0 10px 20px -10px rgba(29, 26, 34, 0.7);
   transform: none;
   transition:
-    transform 0.5s var(--spring),
-    box-shadow 0.25s;
+    transform var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out),
+    filter var(--t-ui) var(--out);
 }
 .ks .hd .acct-wrap button.acct img {
   width: 100%;
@@ -4257,20 +4254,19 @@ html.claim-go .ks .claim .keep {
 }
 .ks .hd .acct-wrap button.acct:active {
   transform: scale(0.92);
-  transition-duration: 0.09s;
+  transition-duration: var(--t-press);
   box-shadow: 0 4px 10px -6px rgba(29, 26, 34, 0.7);
 }
 .ks .hd .acct-wrap button.acct[aria-expanded="true"] {
   box-shadow: 0 0 0 3px var(--go, #2449b8);
 }
 .ks .hd .acct-wrap button.acct:focus-visible {
-  outline: 3px solid var(--go, #2449b8);
-  outline-offset: 4px;
+  outline: var(--ring-w) solid var(--go, #2449b8);
+  outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .hd .acct-wrap button.acct:hover:not(:active) {
-    transform: translateY(-2px) scale(1.04);
-    box-shadow: 0 16px 26px -12px rgba(29, 26, 34, 0.8);
+    filter: brightness(1.08);
   }
 }
 /* on a phone the picture sits beside the menu button: the two are the same size and the same round shape, with
@@ -4381,12 +4377,12 @@ html.claim-go .ks .claim .keep {
   opacity: 0.75;
 }
 .ks .hd .acct-wrap .acct-menu :is(a, button):active {
-  transform: scale(0.975);
-  transition-duration: 0.08s;
+  transform: scale(0.985);
+  transition-duration: var(--t-press);
   background: rgba(125, 125, 140, 0.24);
 }
 .ks .hd .acct-wrap .acct-menu :is(a, button):focus-visible {
-  outline: 3px solid var(--go, #2449b8);
+  outline: var(--ring-w) solid var(--go, #2449b8);
   outline-offset: -3px;
 }
 .ks .hd .acct-wrap .acct-menu button[disabled] {
