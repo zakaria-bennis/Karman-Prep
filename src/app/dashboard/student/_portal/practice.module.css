@@ -1,27 +1,8 @@
 /*
  * Today's tasks, the ways to practice, the icon tiles and their movements, and the main button.
- * Sizes, colours and corners come from the page (library.module.css sets them on .library).
+ * Sizes, colours and corners come from the page (library.module.css sets them on .library); the glass
+ * of its panels is the Library's own (library.module.css .glass).
  */
-.glass {
-  padding: var(--pad);
-  border-radius: var(--r-piece);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge),
-    inset 0 1px 0 1px var(--glass-shine);
-  animation: settle 0.22s var(--out) both;
-}
-
-@keyframes settle {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
 .today,
 .modes {
   display: grid;
@@ -88,12 +69,17 @@
     transform 0.2s var(--out);
 }
 
-.mode:active {
-  transform: scale(0.98);
+.mode:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
-@media (hover: hover) {
-  .mode:hover {
+.mode:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mode:not(:disabled):hover {
     background: var(--hover);
   }
 }
@@ -230,48 +216,95 @@
   transition: opacity 0.18s var(--out);
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="watch"],
-:is(.mode, .task):is(:hover, :focus-within) [data-a="hand"] {
+:is(.mode, .task):focus-within [data-a="watch"],
+:is(.mode, .task):focus-within [data-a="hand"] {
   animation: turn 1s cubic-bezier(0.5, 0, 0.3, 1) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="roar"] {
+:is(.mode, .task):focus-within [data-a="roar"] {
   transform: scale(1);
   opacity: 1;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="gust"] {
+:is(.mode, .task):focus-within [data-a="gust"] {
   opacity: 0.8;
 }
 
 /* the compass goes wild, settles on north, rests, and begins again */
-:is(.mode, .task):is(:hover, :focus-within) [data-a="needle"] {
+:is(.mode, .task):focus-within [data-a="needle"] {
   animation: seek 2.8s cubic-bezier(0.3, 0.1, 0.3, 1) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="card"] {
+:is(.mode, .task):focus-within [data-a="card"] {
   animation: fan 1.7s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="rays"] {
+:is(.mode, .task):focus-within [data-a="rays"] {
   animation-duration: 3s;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="draw"],
-:is(.mode, .task):is(:hover, :focus-within) [data-a="sweep"] {
+:is(.mode, .task):focus-within [data-a="draw"],
+:is(.mode, .task):focus-within [data-a="sweep"] {
   animation: draw 1.3s var(--out) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="sheet1"] {
+:is(.mode, .task):focus-within [data-a="sheet1"] {
   animation: riffle 1.2s ease-in-out infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="sheet2"] {
+:is(.mode, .task):focus-within [data-a="sheet2"] {
   animation: riffle 1.2s ease-in-out 0.12s infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="jolt"] {
+:is(.mode, .task):focus-within [data-a="jolt"] {
   animation: jolt 0.9s ease-in-out infinite;
+}
+
+/* the same, under a mouse (a tap on a phone leaves no hover behind) */
+@media (hover: hover) and (pointer: fine) {
+  :is(.mode, .task):hover [data-a="watch"],
+  :is(.mode, .task):hover [data-a="hand"] {
+    animation: turn 1s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="roar"] {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  :is(.mode, .task):hover [data-a="gust"] {
+    opacity: 0.8;
+  }
+
+  /* the compass goes wild, settles on north, rests, and begins again */
+  :is(.mode, .task):hover [data-a="needle"] {
+    animation: seek 2.8s cubic-bezier(0.3, 0.1, 0.3, 1) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="card"] {
+    animation: fan 1.7s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="rays"] {
+    animation-duration: 3s;
+  }
+
+  :is(.mode, .task):hover [data-a="draw"],
+  :is(.mode, .task):hover [data-a="sweep"] {
+    animation: draw 1.3s var(--out) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="sheet1"] {
+    animation: riffle 1.2s ease-in-out infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="sheet2"] {
+    animation: riffle 1.2s ease-in-out 0.12s infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="jolt"] {
+    animation: jolt 0.9s ease-in-out infinite;
+  }
 }
 
 @keyframes turn {
@@ -345,14 +378,17 @@
   }
 }
 
+/* the glint grows out of a small spark and goes back to it, never out of nothing */
 @keyframes glint {
   0%,
   60%,
   100% {
-    transform: scale(0);
+    opacity: 0;
+    transform: scale(0.6);
   }
 
   30% {
+    opacity: 1;
     transform: scale(1.3);
   }
 }
@@ -470,7 +506,7 @@
   box-shadow: inset 0 0 0 1px var(--glass-edge);
   font-size: 15px;
   font-weight: 500;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+  transition: transform var(--t-press, 160ms) var(--out);
 }
 
 .today .freeLeft b {
@@ -514,33 +550,9 @@
   transform: scale(0.98);
 }
 
-.today .freeLeft:focus-visible,
-.modes .lockedWorkshops:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
-}
-
-/* Workshops, locked for Free and Practice: the same pill as Pro's, with a padlock */
+/* Workshops, locked for Free and Practice: the kit's quiet button (kit.quiet), with a padlock */
 .modes .lockedWorkshops {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 20px;
-  color: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  opacity: 0.86;
-  transition: background 0.2s var(--out);
-}
-
-@media (hover: hover) {
-  .modes .lockedWorkshops:hover {
-    background: var(--hover);
-    opacity: 1;
-  }
+  flex: none;
 }
 
 .lock {

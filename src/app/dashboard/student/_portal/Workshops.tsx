@@ -14,6 +14,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import type { Section } from "./skills72";
+import { Say } from "./settingsControls";
 import styles from "./workshops.module.css";
 import { usePortalData } from "./portalData";
 import { actionSetEventSpot } from "@/components/student-portal/calendar/actions";
@@ -78,6 +79,9 @@ const WORKSHOPS: Workshop[] = [
 
 function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
   const [inIt, setIn] = useState(workshop.saved ?? false);
+  const [busy, setBusy] = useState(false);
+  /* what went wrong, beside the row it happened on (DESIGN.md 12: never a pop-up) */
+  const [said, setSaid] = useState<string | null>(null);
   const drop = workshop.kind === "office_hours";
   // a saved workshop, or office hours, can be joined from half an hour before until it ends
   const join =
@@ -113,14 +117,21 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
           type="button"
           className={styles.join}
           aria-pressed={inIt}
+          aria-busy={busy || undefined}
           onClick={() => {
+            // one press at a time: a second press while the first is saving would race it
+            if (busy) return;
             setIn(!inIt);
-            if (workshop.real)
-              void actionSetEventSpot({ eventId: workshop.id, save: !inIt }).then((r) => {
+            setSaid(null);
+            if (!workshop.real) return;
+            setBusy(true);
+            void actionSetEventSpot({ eventId: workshop.id, save: !inIt })
+              .then((r) => {
                 if (r.ok) return setIn(r.saved);
                 setIn(inIt);
-                window.alert(r.message);
-              });
+                setSaid(r.message);
+              })
+              .finally(() => setBusy(false));
           }}
         >
           {inIt ? (
@@ -141,6 +152,11 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
             "Sign up"
           )}
         </button>
+      )}
+      {said && (
+        <div className={styles.said}>
+          <Say tone="problem">{said}</Say>
+        </div>
       )}
     </div>
   );

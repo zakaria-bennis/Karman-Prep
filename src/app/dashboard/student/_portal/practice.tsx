@@ -17,6 +17,7 @@ import { usePortalData, useStreak } from "./portalData";
 import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
 import { askUpgrade } from "./upgradeStore";
+import lib from "./library.module.css";
 import styles from "./practice.module.css";
 import { buzz } from "./buzz";
 import { UpcomingWorkshops } from "./Workshops";
@@ -387,7 +388,7 @@ export function Tile({ name }: { name: IconName }) {
 /**
  * The main button: the portal's own (kit.module.css .go, founder 2026-12-05: "in line with all the
  * normal buttons"). Its six states are resting, hovered, focused, pressed, loading and disabled.
- * Pressing it shows the kit's turning ring while it loads, then calls `onDone`.
+ * Pressing it calls `onDone` at once, with the kit's turning ring while what it opens arrives.
  */
 export function GoButton({
   children,
@@ -415,12 +416,12 @@ export function GoButton({
       disabled={disabled}
       onClick={() => {
         if (loading) return;
+        // it acts at once (DESIGN.md 7): the ring turns only while what it opened is on its way, and
+        // gives up after a moment if nothing comes (an overlay over the page, a page that loads)
         setLoading(true);
         buzz(10);
-        timer.current = setTimeout(() => {
-          setLoading(false);
-          onDone?.();
-        }, 450);
+        onDone?.();
+        timer.current = setTimeout(() => setLoading(false), 1500);
       }}
     >
       <span>{children}</span>
@@ -499,7 +500,7 @@ export function Today() {
     else play({ kind: "challenge" }, null);
   };
   return (
-    <section className={`${styles.glass} ${styles.today}`} aria-label="Today">
+    <section className={`${lib.glass} ${styles.today}`} aria-label="Today">
       <h2>Today</h2>
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
       <ul>
@@ -572,7 +573,7 @@ export function Modes({
   const showWorkshops = real ? real.plan === "practice" : workshops;
   const lockedWorkshops = real !== null && isLocked("workshops", real.planId, real.access);
   return (
-    <section className={`${styles.glass} ${styles.modes}`} aria-label="More practice">
+    <section className={`${lib.glass} ${styles.modes}`} aria-label="More practice">
       <header className={styles.modesHead}>
         <h2>More practice</h2>
         {/* a Pro student opens the workshops coming up from here */}
@@ -580,7 +581,7 @@ export function Modes({
           (lockedWorkshops ? (
             <button
               type="button"
-              className={styles.lockedWorkshops}
+              className={`${kit.quiet} ${styles.lockedWorkshops}`}
               onClick={() => {
                 askUpgrade("workshops");
               }}

@@ -57,7 +57,13 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  flex-wrap: wrap;
   min-width: 0;
+}
+
+/* a sign-up that did not save: its words under the row, the whole width */
+.said {
+  flex: 1 1 100%;
 }
 
 /* the day, as a page from a calendar: a red band and the date */
