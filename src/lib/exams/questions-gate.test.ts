@@ -54,5 +54,11 @@ describe("loadExamQuestions", () => {
   it("reads without the gate only when an admin's preview asks", async () => {
     await loadExamQuestions(["q1"], { gate: false });
     expect(db.eqs).not.toContainEqual(["servable", true]);
+    expect(db.eqs).not.toContainEqual(["is_live", true]);
+  });
+
+  it("leaves out a question hidden from the bank (no longer live)", async () => {
+    await loadExamQuestions(FORM.map((q) => q.id));
+    expect(db.eqs).toContainEqual(["is_live", true]);
   });
 });

@@ -278,9 +278,10 @@ export async function advance(
       const key = stage.module.key as "rw2" | "m2";
       const module1 = key === "rw2" ? "rw1" : "m1";
       const answers = await gradedAnswers(sitting, plan, [module1]);
-      const form = await loadForm(sitting.form);
-      if (!form) throw new ExamError("This exam is not available", "missing");
-      plan = routeModule2(plan, key, chooseRoute(MODULE_INFO[key].section, answers), form.items);
+      // A plan keeps both Module 2s from its start; only an older plan reads the stored exam.
+      const form = plan.module2 ? null : await loadForm(sitting.form);
+      if (!plan.module2 && !form) throw new ExamError("This exam is not available", "missing");
+      plan = routeModule2(plan, key, chooseRoute(MODULE_INFO[key].section, answers), form?.items);
       changed = true;
       continue;
     }

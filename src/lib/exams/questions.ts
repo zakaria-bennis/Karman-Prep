@@ -99,9 +99,11 @@ function snapshotFromRow(row: Row, evidence: unknown): CatalogDeliverySnapshot {
   };
 }
 
-/** Questions by id (any order in, a map out). Missing or archived rows are simply absent. Through the
- *  generated-question gate (src/lib/generator/gate.ts) unless an admin's preview asks for `gate: false`:
- *  an exam's own questions are real ones, which the gate always lets through. */
+/** Questions by id (any order in, a map out). Missing rows, and rows no longer live (hidden from the
+ *  bank), are simply absent: the module shows one question fewer and scoring leaves it out. Through the
+ *  generated-question gate (src/lib/generator/gate.ts) unless an admin's preview asks for `gate: false`,
+ *  which also shows questions that are no longer live: an exam's own questions are real ones, which the
+ *  gate always lets through. */
 export async function loadExamQuestions(
   ids: readonly string[],
   { gate = true }: { gate?: boolean } = {}
@@ -115,7 +117,7 @@ export async function loadExamQuestions(
       .from("quiz_questions")
       .select("*, answer_choices(*)")
       .in("id", ids.slice(offset, offset + 100));
-    const { data, error } = await (gate ? servableOnly(read) : read);
+    const { data, error } = await (gate ? servableOnly(read.eq("is_live", true)) : read);
     if (error) throw new Error("Exam questions could not be loaded");
     rows.push(...((data ?? []) as unknown as Row[]));
   }

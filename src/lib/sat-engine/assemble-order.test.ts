@@ -267,6 +267,18 @@ describe("Math order", () => {
     }
   });
 
+  it("puts multiple choice before typed answers at the same rating", () => {
+    for (const m of modules(panel)) {
+      const scored = m.slots.filter((s) => !s.pretest);
+      expect(scored.some((s) => s.item.format === "student-produced")).toBe(true);
+      for (let i = 1; i < scored.length; i++) {
+        const [a, b] = [scored[i - 1].item, scored[i].item];
+        if (Math.round(a.difficulty) === Math.round(b.difficulty))
+          expect(a.format === "student-produced" && b.format === "multiple-choice").toBe(false);
+      }
+    }
+  });
+
   it("keeps the harder Module 2 harder than the easier one", () => {
     const mean = (m: AssembledModule) => {
       const s = m.slots.filter((x) => !x.pretest);

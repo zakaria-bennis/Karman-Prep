@@ -13,15 +13,18 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "/"];
 /** What the SAT takes in a typed answer, said inside the box until typing starts; short enough
  *  for a phone's box. */
 const HINT = "Type a number, decimal or fraction";
-const MOST = 12;
+/** The SAT's own box: 5 characters, or 6 when the answer starts with a minus (Bluebook). Every live
+ *  typed answer in the bank fits (2026-12-06, 7,132 counted); a longer decimal is entered shortened,
+ *  which grading accepts (isSatShortenedDecimal). */
+const MOST = 6;
+export const answerLimit = (text: string) => (text.startsWith("-") ? 6 : 5);
 
 /** Only what an answer can be made of: digits, a point, a fraction bar and a minus (an SAT answer
- *  can be negative). Anything else typed or pasted is dropped. */
-export const cleanAnswer = (text: string) =>
-  text
-    .replace(/−/g, "-")
-    .replace(/[^0-9./-]/g, "")
-    .slice(0, MOST);
+ *  can be negative), up to the SAT's limit. Anything else typed or pasted is dropped. */
+export const cleanAnswer = (text: string) => {
+  const kept = text.replace(/−/g, "-").replace(/[^0-9./-]/g, "");
+  return kept.slice(0, answerLimit(kept));
+};
 
 /** A typed answer for grid-in math: one rounded box. "Your answer" sits inside it and rises to
  *  the top right when the box is used; what may be typed is said inside the box until typing
