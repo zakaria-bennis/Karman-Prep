@@ -10,7 +10,7 @@ import {
   TARGET_LEVEL,
   TARGET_SKILL,
   loadReports,
-  loadSkillCounts,
+  loadBankCounts,
   shortfall,
 } from "@/lib/admin/portal/bank";
 import { skill72 } from "@/lib/skills/ids72";
@@ -51,8 +51,8 @@ export default async function BankPage({
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const section =
     typeof sp.section === "string" && ["math", "rw"].includes(sp.section) ? sp.section : "all";
-  const [counts, reports, search] = await Promise.all([
-    loadSkillCounts(),
+  const [{ counts, generatedRead }, reports, search] = await Promise.all([
+    loadBankCounts(),
     loadReports(),
     q ? searchBank(q).catch(() => ({ hits: [], more: false })) : Promise.resolve(null),
   ]);
@@ -116,7 +116,9 @@ export default async function BankPage({
           items={[
             {
               label: "Generated",
-              value: `${show(generated)}, ${show(reviewed)} read`,
+              value: generatedRead
+                ? `${show(generated)}, ${show(reviewed)} read`
+                : `Counts did not load, ${show(reviewed)} read`,
               href: "/admin/bank/review",
             },
             {
@@ -236,7 +238,9 @@ export default async function BankPage({
                       ))}
                       <td data-num>{c.exams}</td>
                       <td data-num>
-                        {c.generated ? (
+                        {!generatedRead ? (
+                          "Not loaded"
+                        ) : c.generated ? (
                           <Link className={ui.link} href={`/admin/bank/review?skill=${c.id}`}>
                             {c.generated.toLocaleString("en-US")}
                           </Link>

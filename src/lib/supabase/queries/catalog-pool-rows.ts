@@ -8,8 +8,12 @@
  *
  * Nothing about what is admitted changes: every row still goes through the same TypeScript checks the
  * pool reader runs (catalog-question-pool.ts: the reviewed tags, the seal, the variants' real
- * questions), so the database only reads less. When the function cannot be called (not deployed yet,
- * or a failed call), the caller reads the old way, so a quiz never fails over it.
+ * questions), so the database only reads less.
+ *
+ * A failed or slow call fails the read: no other way of reading is tried (2026-12-06: when the call
+ * timed out, the old way of reading took up to 73 seconds more while the student watched the loading
+ * screen). The call is given POOL_READ_LIMIT_MS; the start then shows its usual failed-start message
+ * with Try again and Back.
  */
 import { createAdminClient } from "@/lib/supabase/server";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
@@ -89,24 +93,22 @@ export type PoolRowsQuery = {
   student?: string;
 };
 
-/** After a call finds no function (not deployed yet), the old reads are used for a minute without
- *  asking again, so a missing migration costs one round trip a minute, not one a read. */
-const MISSING_RETRY_MS = 60_000;
-let missingUntil = 0;
+/** How long the one read may take before the start gives up on it: just under the 8 s statement
+ *  timeout PostgREST's role has on live, so only a read the database would cancel anyway fails here.
+ *  A slow but working read is never cut (live, 2026-12-05, a first time trial took 3.4 s and a first
+ *  endless 2.4 s while the machine was short of CPU). */
+export const POOL_READ_LIMIT_MS = 7500;
 
-/** For tests. */
-export function forgetPoolRowsState() {
-  missingUntil = 0;
+/** The one read failed or ran out of time: the start fails with its usual message. */
+export class PoolReadError extends Error {
+  constructor() {
+    super("Questions could not be read in time");
+    this.name = "PoolReadError";
+  }
 }
 
-const missingFunction = (error: { code?: string; message?: string }) =>
-  error.code === "PGRST202" ||
-  error.code === "42883" ||
-  /could not find the function|does not exist/i.test(error.message ?? "");
-
-/** The rows, or null when the function cannot be used now (the caller reads the old way). */
-export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[] | null> {
-  if (Date.now() < missingUntil) return null;
+/** The rows. Throws PoolReadError when the call fails or takes over POOL_READ_LIMIT_MS. */
+export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[]> {
   const skills = CATALOG_SKILLS.filter((skill) => query.skills.includes(skill.id));
   if (!skills.length || (!query.groups?.length && !query.onlyIds?.length)) return [];
   const catalog = skills.map((skill) => ({
@@ -115,19 +117,19 @@ export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[] | nu
     domain: skill.domainId,
     clusters: clusterLabelsForDomain(skill.domainId as SATDomain),
   }));
+  type Read = { data: unknown; error: { code?: string; message?: string } | null };
+  const db = createAdminClient() as unknown as {
+    rpc: (
+      name: string,
+      args: Record<string, unknown>
+    ) => PromiseLike<Read> & { abortSignal?: (signal: AbortSignal) => PromiseLike<Read> };
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const db = createAdminClient() as unknown as {
-      rpc?: (
-        name: string,
-        args: Record<string, unknown>
-      ) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
-    };
-    if (typeof db.rpc !== "function") return null;
-    const call = db.rpc;
     const { data, error } = await timedStep(
       "pool_rows",
-      () =>
-        call.call(db, "catalog_pool_rows", {
+      () => {
+        const call = db.rpc("catalog_pool_rows", {
           p_catalog: catalog,
           p_groups: query.groups?.length ? query.groups : null,
           p_only_ids: query.onlyIds?.length ? [...new Set(query.onlyIds)] : null,
@@ -139,17 +141,31 @@ export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[] | nu
           p_scan: query.scan ?? null,
           p_single_key: query.singleKey === true,
           p_student: query.student ?? null,
-        }),
+        });
+        const controller = new AbortController();
+        const sent =
+          typeof call.abortSignal === "function" ? call.abortSignal(controller.signal) : call;
+        // the request is cancelled at the limit, and the read fails then even if it does not stop
+        const late = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(new PoolReadError());
+          }, POOL_READ_LIMIT_MS);
+        });
+        return Promise.race([Promise.resolve(sent), late]);
+      },
       (read) => (Array.isArray(read.data) ? read.data.length : undefined)
     );
-    if (error) {
-      if (missingFunction(error)) missingUntil = Date.now() + MISSING_RETRY_MS;
-      console.error("[catalog pool] one-read pool failed; reading the old way", error.message);
-      return null;
+    if (error || !Array.isArray(data)) {
+      console.error("[catalog pool] the one read failed", error?.message ?? "no rows");
+      throw new PoolReadError();
     }
-    return Array.isArray(data) ? (data as PoolRow[]) : null;
+    return data as PoolRow[];
   } catch (error) {
-    console.error("[catalog pool] one-read pool failed; reading the old way", error);
-    return null;
+    if (!(error instanceof PoolReadError))
+      console.error("[catalog pool] the one read failed", error);
+    throw error instanceof PoolReadError ? error : new PoolReadError();
+  } finally {
+    clearTimeout(timer);
   }
 }

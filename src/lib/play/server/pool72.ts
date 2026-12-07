@@ -169,8 +169,8 @@ export async function pool72(
   if (!skills.length) return { items: [], snapshots: new Map() };
   const byId = new Map(skills.map((s) => [s.id, s]));
   // one round trip for every skill's questions, only admissible ones, never-answered first
-  // (sub-second starts, 2026-12-03); the sample and reads below when it cannot be used or finds
-  // nothing (no tags yet: the bridge decides)
+  // (sub-second starts, 2026-12-03); the sample and reads below only when it finds nothing (no tags
+  // yet: the bridge decides). A failed read fails the start (PoolReadError).
   const each = Math.max(
     1,
     Math.min(options.wanted ?? perSkill, Math.floor(POOL72_CAP / skills.length))
@@ -182,7 +182,7 @@ export async function pool72(
     practiceSet,
     options
   );
-  if (one?.items.length) return filed(one, byId, (item) => one.groupOf.get(item.id));
+  if (one.items.length) return filed(one, byId, (item) => one.groupOf.get(item.id));
   const tags = await sampleTagged(
     skills.map((s) => s.id),
     perSkill
