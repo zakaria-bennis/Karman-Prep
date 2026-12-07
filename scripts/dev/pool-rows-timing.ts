@@ -6,6 +6,7 @@
  *   npx tsx scripts/dev/pool-rows-timing.ts --local            # the local Docker database
  *   npx tsx scripts/dev/pool-rows-timing.ts --live             # the linked live project, read only
  *   npx tsx scripts/dev/pool-rows-timing.ts --live --skip daily10   # leave a check out
+ *   npx tsx scripts/dev/pool-rows-timing.ts --print-sql        # print the statements, run nothing
  *   (from a worktree: SUPABASE_WORKDIR=<main checkout> so the CLI finds the linked project)
  *   npx tsx scripts/dev/pool-rows-timing.ts --local --digest out.json
  *       also writes an md5 of every call's whole result (many windows, both plans, levels), so two
@@ -167,6 +168,19 @@ const checks: [string, string][] = [
   ["view skill72_origin_counts", "select * from public.skill72_origin_counts"],
   ["view skill72_reachable_counts", "select * from public.skill72_reachable_counts"],
 ];
+
+if (args.includes("--print-sql")) {
+  // the exact read-only statements, to paste into the live SQL editor after a deploy
+  console.log(
+    "-- 1. the new indexes are there\nselect indexname from pg_indexes where indexname in ('answer_key_entries_catalog_skill_question_idx', 'answer_key_entries_generated_catalog_skill_question_idx', 'quiz_questions_live_practice_origin_idx');"
+  );
+  console.log(
+    "-- 2. they are used: idx_scan grows after the calls below\nselect indexrelname, idx_scan from pg_stat_user_indexes where indexrelname like '%catalog_skill_question_idx' or indexrelname = 'quiz_questions_live_practice_origin_idx';"
+  );
+  for (const [name, sql] of checks)
+    console.log(`-- 3. ${name}\nexplain (analyze, buffers) ${sql};`);
+  process.exit(0);
+}
 
 let failed = 0;
 console.log(

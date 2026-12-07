@@ -26,12 +26,17 @@
 -- No table, column or row is touched; nothing to refresh, nothing can go stale. Safe to run twice.
 -- Rollback: supabase/rollbacks/20261206100000_pool_rows_tag_order.down.sql
 
+-- Locks (run by supabase db push, one transaction a file, so CREATE INDEX CONCURRENTLY is not possible):
+-- a plain index build takes a SHARE lock, which blocks writes to that table but never reads, so quiz
+-- starts keep reading while the indexes build. The two drops, which do block reads (ACCESS EXCLUSIVE),
+-- come last, just before the commit. lock_timeout makes the migration fail fast instead of queueing
+-- students behind it when a long read holds the table; it is safe to run again.
+set local lock_timeout = '5s';
+
 create index if not exists answer_key_entries_catalog_skill_question_idx
   on public.answer_key_entries (((raw_model_response -> 'approved_tags') ->> 'catalog_skill_id'), question_id);
 create index if not exists answer_key_entries_generated_catalog_skill_question_idx
   on public.answer_key_entries ((((raw_model_response -> 'evidence') -> 'approved_tags') ->> 'catalog_skill_id'), question_id);
-drop index if exists public.answer_key_entries_catalog_skill_idx;
-drop index if exists public.answer_key_entries_generated_catalog_skill_idx;
 
 create index if not exists quiz_questions_live_practice_origin_idx
   on public.quiz_questions (id) include (origin)
@@ -472,5 +477,9 @@ comment on function public.catalog_pool_rows(
   jsonb, jsonb, uuid[], integer, integer, boolean, integer, uuid, integer, boolean, text
 ) is
   'One read of practice questions with their admission evidence (src/lib/supabase/queries/catalog-pool-rows.ts). Same filters as the pool reader, the gate first; the seal and reviewed tags are still checked in TypeScript. Service role only; writes nothing.';
+
+-- last: the tag-only indexes the new ones replace (the drops block reads only until the commit)
+drop index if exists public.answer_key_entries_catalog_skill_idx;
+drop index if exists public.answer_key_entries_generated_catalog_skill_idx;
 
 notify pgrst, 'reload schema';

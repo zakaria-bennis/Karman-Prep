@@ -80,11 +80,22 @@ async function originCounts(): Promise<OriginCount[]> {
   throw new Error("The question counts did not load");
 }
 
+/** Every skill's counts. Throws when the generated counts could not be read (never zeros). */
 export async function loadSkillCounts(): Promise<SkillCount[]> {
-  const db = adb();
   // the per-skill counts are read first and alone: read beside the forty pages of tagged questions
   // below, they ran past the database's time limit every time (admin walk, 2026-12-01)
-  const origin = await originCounts();
+  return countsWith(await originCounts());
+}
+
+/** The Bank page's counts: when the generated counts could not be read the page still shows,
+ *  with `generatedRead` false so it marks them unavailable instead of showing zeros. */
+export async function loadBankCounts(): Promise<{ counts: SkillCount[]; generatedRead: boolean }> {
+  const origin = await originCounts().catch(() => null);
+  return { counts: await countsWith(origin ?? []), generatedRead: origin !== null };
+}
+
+async function countsWith(origin: OriginCount[]): Promise<SkillCount[]> {
+  const db = adb();
   const [tagged, reviews] = await Promise.all([
     loadTagged(),
     // every decision, past Supabase's 1,000-row cap (a capped read undercounted, review finding B4)

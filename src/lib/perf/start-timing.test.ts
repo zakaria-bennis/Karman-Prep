@@ -115,4 +115,38 @@ describe("the start's time limit", () => {
     await expect(timedStart("set", async () => 7, 1000)).resolves.toBe(7);
     log.mockRestore();
   });
+
+  it("refuses whatever a timed-out start would still save", async () => {
+    const { timedStart, assertStartLive, StartTimeoutError } = await import("./start-timing");
+    vi.useFakeTimers();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    let saved: unknown = "not reached";
+    try {
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const start = timedStart(
+        "set",
+        async () => {
+          await gate;
+          try {
+            assertStartLive();
+            saved = "saved";
+          } catch (error) {
+            saved = error;
+          }
+        },
+        50
+      );
+      const failed = expect(start).rejects.toBeInstanceOf(StartTimeoutError);
+      await vi.advanceTimersByTimeAsync(51);
+      await failed;
+      release();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(saved).toBeInstanceOf(StartTimeoutError);
+      expect(() => assertStartLive()).not.toThrow();
+    } finally {
+      log.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });

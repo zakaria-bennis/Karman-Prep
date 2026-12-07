@@ -93,9 +93,11 @@ export type PoolRowsQuery = {
   student?: string;
 };
 
-/** How long the one read may take before the start gives up on it. Live, warm, it takes well under
- *  a second (scripts/dev/pool-rows-timing.ts). */
-export const POOL_READ_LIMIT_MS = 4000;
+/** How long the one read may take before the start gives up on it: just under the 8 s statement
+ *  timeout PostgREST's role has on live, so only a read the database would cancel anyway fails here.
+ *  A slow but working read is never cut (live, 2026-12-05, a first time trial took 3.4 s and a first
+ *  endless 2.4 s while the machine was short of CPU). */
+export const POOL_READ_LIMIT_MS = 7500;
 
 /** The one read failed or ran out of time: the start fails with its usual message. */
 export class PoolReadError extends Error {

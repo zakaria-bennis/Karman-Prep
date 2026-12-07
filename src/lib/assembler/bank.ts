@@ -141,7 +141,9 @@ async function bankFrom(loaded: readonly Loaded[], options: LoadOptions): Promis
   return separateVariants({ items, snapshots }, await options.answered, options.seed);
 }
 
-/** Admitted questions for each skill, at most `maxDifficulty`. One bad skill never breaks the rest. */
+/** Admitted questions for each skill, at most `maxDifficulty`. A skill whose read fails twice fails
+ *  the whole load: a set (the diagnostic, a practice set) must never be built and saved from part of
+ *  its questions, so the start fails with its usual message instead (review of PR 414, 2026-12-07). */
 export async function loadAdmittedBank(
   skillIds: readonly string[],
   maxDifficulty: number,
@@ -165,7 +167,7 @@ export async function loadAdmittedBank(
       admitRead(skill, read.get(skill.id) ?? { questions: [], evidence: new Map() })
     );
   } else {
-    // Whole skills, a few at a time, each retried once: a busy database must not empty a section.
+    // Whole skills, a few at a time, each retried once; a skill that still fails fails the load
     loaded = await eachLimited(skills, LOAD_AT_ONCE, async (skill) => {
       for (let attempt = 1; ; attempt++) {
         try {
@@ -181,7 +183,7 @@ export async function loadAdmittedBank(
         } catch (error) {
           if (attempt < 2) continue;
           console.error(`[assembler] skill ${skill.id} could not be loaded`, error);
-          return { skill, admitted: [], byId: new Map<string, QuizQuestionWithChoices>() };
+          throw error;
         }
       }
     });

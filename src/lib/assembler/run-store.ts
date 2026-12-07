@@ -1,4 +1,5 @@
 /* Server only. Reads and writes quiz_runs and quiz_run_responses (service role). */
+import { assertStartLive } from "@/lib/perf/start-timing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -153,6 +154,8 @@ export async function insertRun(input: {
   /** The bank items the run was built from: its variants keep their real question (RunForm.sources). */
   items?: readonly { id: string; family: string }[];
 }): Promise<RunRecord> {
+  // a start that already ran out of time saves nothing (the student saw it fail)
+  assertStartLive();
   const sources = variantSourcesOf(
     input.items ?? [],
     input.snapshots.map((s) => s.binding.questionId)
