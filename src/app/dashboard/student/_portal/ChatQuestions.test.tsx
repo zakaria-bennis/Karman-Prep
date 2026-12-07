@@ -1,8 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("./sound", () => ({ tick: () => {} }));
-
+import { describe, expect, it } from "vitest";
 import { Card } from "./ChatQuestions";
 
 // An invented question in the stored shape: underline and italic marks and inline math.

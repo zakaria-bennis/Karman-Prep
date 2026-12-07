@@ -39,11 +39,16 @@ vi.mock("@/lib/levels/server", async (real) => ({
   }),
 }));
 vi.mock("./mastery-by-skill", () => ({ masteryBySkill: vi.fn(async () => new Map()) }));
+const bankItems = vi.hoisted(() => ({
+  family: null as null | ((item: { section: string }) => string),
+}));
 vi.mock("./bank", () => ({
-  loadAdmittedSample: vi.fn(async () => ({
-    items,
-    snapshots: new Map(items.map((it) => [it.id, { id: it.id }])),
-  })),
+  loadAdmittedSample: vi.fn(async () => {
+    const all = bankItems.family
+      ? items.map((it) => ({ ...it, family: bankItems.family!(it) }))
+      : items;
+    return { items: all, snapshots: new Map(all.map((it) => [it.id, { id: it.id }])) };
+  }),
   separateVariants: vi.fn((bank: unknown) => bank),
 }));
 vi.mock("@/lib/play/server/reviews", () => ({
@@ -96,6 +101,25 @@ describe("the Daily 10's start", () => {
       expect.stringContaining("could not be read"),
       "a page failed"
     );
+    quiet.mockRestore();
+  });
+
+  it("fails, never saves a short ten, when skills of a section share one question's family", async () => {
+    m.saved = null;
+    m2.insertRun.mockClear();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // every math skill holds only a copy of the same question: one math pick, not five
+    bankItems.family = (it) => (it.section === "math" ? "same" : `${Math.random()}`);
+    const reads = {
+      practice: Promise.resolve([]),
+      runs: Promise.resolve([]),
+      saved: Promise.resolve(new Map()),
+    };
+    await expect(openDailyTenRun("student", "America/Chicago", reads)).rejects.toThrow(
+      "The Daily 10 is short of questions"
+    );
+    expect(m2.insertRun).not.toHaveBeenCalled();
+    bankItems.family = null;
     quiet.mockRestore();
   });
 });

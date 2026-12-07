@@ -1,128 +1,15 @@
 "use client";
 
-// Settings, the Preferences set: Display, Sounds and music, Quizzes and calculator, Notifications.
+// Settings, the Preferences set: Display, Quizzes and calculator, Notifications.
 // Every choice here is kept with a signed-in student's account (settingsStore.ts saves it once the
 // student stops moving the control). Notifications are saved, but nothing sends them yet.
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { setStillChosen } from "@/lib/painting/motion";
-import { TRACK_NAMES } from "./music";
-import { Chevron, Group, Icon, Pick, Row, Seg, Slider, Toggle } from "./settingsControls";
+import { Chevron, Group, Row, Seg, Slider, Toggle } from "./settingsControls";
 import type { PaneProps } from "./SettingsPanes";
-import { TEXT_NAMES, TRACKS, clock, setSetting, useSettings } from "./settingsStore";
-import { tick } from "./sound";
+import { TEXT_NAMES, clock, setSetting, useSettings } from "./settingsStore";
 import styles from "./settings.module.css";
-
-export function Sound() {
-  const s = useSettings();
-  return (
-    <>
-      <Group title="Sound effects">
-        <Row name="All sound effects">
-          <Toggle label="Sound effects" on={s.sounds} onChange={(on) => setSetting("sounds", on)} />
-        </Row>
-        {s.sounds && (
-          <>
-            <Row name="Right and wrong answers">
-              <Toggle
-                label="Sounds for right and wrong answers"
-                on={s.soundAnswers}
-                onChange={(on) => setSetting("soundAnswers", on)}
-              />
-            </Row>
-            <Row name="Typing and taps">
-              <Toggle
-                label="Sounds for typing and taps"
-                on={s.soundKeys}
-                onChange={(on) => setSetting("soundKeys", on)}
-              />
-            </Row>
-            <Row name="Coins and rewards">
-              <Toggle
-                label="Sounds for coins and rewards"
-                on={s.soundRewards}
-                onChange={(on) => setSetting("soundRewards", on)}
-              />
-            </Row>
-          </>
-        )}
-        <Row
-          name="Effects volume"
-          value={`${s.soundVolume}%`}
-          below={
-            <Slider
-              label="Sound volume"
-              value={s.soundVolume}
-              min={0}
-              max={100}
-              step={5}
-              onChange={(v) => (setSetting("soundVolume", v), tick())}
-              low={<Icon name="quiet" size={20} />}
-              high={<Icon name="sound" size={20} />}
-            />
-          }
-        />
-      </Group>
-      <Group title="Focus music">
-        <Row name="Play focus music">
-          <Toggle
-            label="Play focus music"
-            on={s.music}
-            onChange={(on) => setSetting("music", on)}
-          />
-        </Row>
-        <Row
-          name="Music volume"
-          value={`${s.musicVolume}%`}
-          below={
-            <Slider
-              label="Music volume"
-              value={s.musicVolume}
-              min={0}
-              max={100}
-              step={5}
-              onChange={(v) => setSetting("musicVolume", v)}
-              low={<Icon name="quiet" size={20} />}
-              high={<Icon name="sound" size={20} />}
-            />
-          }
-        />
-        <Row name="Auto play">
-          <Toggle
-            label="Start music by itself"
-            on={s.musicAuto}
-            onChange={(on) => setSetting("musicAuto", on)}
-          />
-        </Row>
-        {s.musicAuto && (
-          <Row
-            name="Start time"
-            value={clock(720 + s.musicAt)}
-            below={
-              <Slider
-                label="Music starts at"
-                value={s.musicAt}
-                min={360}
-                max={690}
-                step={30}
-                say={(v) => clock(720 + v)}
-                onChange={(v) => setSetting("musicAt", v)}
-              />
-            }
-          />
-        )}
-      </Group>
-      <Group title="Track">
-        <Pick
-          label="Track"
-          value={s.track}
-          options={TRACKS.map((track) => ({ value: track, label: TRACK_NAMES[track] }))}
-          onChange={(track) => track && setSetting("track", track)}
-        />
-      </Group>
-    </>
-  );
-}
 
 export function Look({ dark, onDark }: PaneProps) {
   const s = useSettings();
@@ -224,7 +111,7 @@ export function Quiz() {
           type="button"
           className={styles.fold}
           aria-expanded={keys}
-          onClick={() => (tick(), setKeys(!keys))}
+          onClick={() => setKeys(!keys)}
         >
           <b>Keyboard shortcuts</b>
           <Chevron />

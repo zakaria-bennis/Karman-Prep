@@ -11,7 +11,6 @@ import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { motion } from "framer-motion";
 import { useState, useTransition } from "react";
-import { ping } from "@/app/dashboard/student/_portal/sound";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
@@ -84,7 +83,6 @@ export function CodeForm() {
           }));
           setAnswer(r);
           if (r.ok) {
-            ping();
             say("Sent to your student");
             refresh();
           }

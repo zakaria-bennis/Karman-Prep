@@ -1,7 +1,5 @@
 "use client";
 import { motion } from "framer-motion";
-import { useEffect } from "react";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
 import type { ConfidenceBand } from "@/types/quiz";
 import styles from "./rewards.module.css";
 import shell from "./quiz-shell.module.css";
@@ -25,9 +23,6 @@ export function LevelUpCard({
 }) {
   const { reduced } = useShellMotion();
   const rose = bandRose(before, after);
-  useEffect(() => {
-    if (rose) playRewardSound("levelUp");
-  }, [rose]);
   if (!rose) return null;
   return (
     <motion.div

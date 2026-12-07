@@ -29,16 +29,11 @@
 }
 .ks.lit .hx h1 {
   position: relative;
-  font-size: clamp(38px, 5.2vw, 84px);
-  line-height: 1.06;
   max-width: 15em;
   text-align: center;
 }
 .ks .hx[data-page="program"] .hx-say {
   gap: clamp(14px, 1.8vw, 22px);
-}
-.ks.lit .hx[data-page="program"] h1 {
-  font-size: clamp(38px, 4.8vw, 76px);
 }
 .ks .hx-w {
   display: inline-block;

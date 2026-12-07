@@ -148,7 +148,7 @@
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
   letter-spacing: -0.012em;
-  font-size: clamp(24px, 2.2vw, 32px);
+  font-size: var(--h-card);
   line-height: 1.15;
 }
 .ks .ab-refuse s {
@@ -269,7 +269,7 @@
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
   letter-spacing: -0.012em;
-  font-size: clamp(24px, 2.2vw, 32px);
+  font-size: var(--h-card);
   line-height: 1.1;
 }
 .ks .fq-group details {
@@ -359,7 +359,7 @@
   gap: 12px;
 }
 .ks.lit .rs-shelf h2 {
-  font-size: clamp(24px, 2.3vw, 34px);
+  font-size: var(--h-card);
   line-height: 1.15;
   max-width: none;
 }
@@ -496,7 +496,7 @@
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
   letter-spacing: -0.012em;
-  font-size: clamp(24px, 2.3vw, 32px);
+  font-size: var(--h-card);
   line-height: 1.1;
 }
 .ks .rs-line {

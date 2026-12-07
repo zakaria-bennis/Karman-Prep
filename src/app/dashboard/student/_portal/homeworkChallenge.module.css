@@ -142,9 +142,7 @@
   border-radius: 20px;
   overflow: hidden;
   background: linear-gradient(120deg, rgb(122 76 255 / 0.5), rgb(196 70 200 / 0.4));
-  box-shadow:
-    inset 0 0 0 1px rgb(200 170 255 / 0.5),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
 .small p {
@@ -232,4 +230,14 @@
 /* taken on, it rises over everything, the menu too */
 .screen[data-going] {
   z-index: 60;
+}
+
+/* once taken on, the banner's words and buttons are gone for good: they fade (0.2 s, in the TSX),
+   then leave the page, so none of them shows through the quiz's glass or takes a tap or a Tab
+   (founder, 2026-12-07: he could still see Take it on and Later during the question) */
+.screen[data-going] [data-rise] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: visibility 0s linear 0.2s;
 }

@@ -8,7 +8,6 @@ import { Empty as KitEmpty } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { Where } from "@/app/dashboard/student/_portal/Where";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import t from "./tutor.module.css";
 
@@ -94,10 +93,7 @@ export function Seg<T extends string>({
           type="button"
           role="radio"
           aria-checked={o.id === value}
-          onClick={() => {
-            if (o.id !== value) tick();
-            onChange(o.id);
-          }}
+          onClick={() => onChange(o.id)}
         >
           {o.id === value && (
             <motion.span

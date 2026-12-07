@@ -23,8 +23,6 @@
   text-align: center;
 }
 .ks.lit .gq-open h1 {
-  font-size: clamp(38px, 5vw, 76px);
-  line-height: 1.06;
   max-width: 13em;
 }
 .ks .gq-open .lede {
@@ -108,7 +106,7 @@
     0 26px 46px -32px rgba(29, 26, 34, 0.7);
 }
 .ks.lit .gq-card h2 {
-  font-size: clamp(26px, 2.5vw, 36px);
+  font-size: var(--h-card);
   line-height: 1.14;
   max-width: none;
   text-wrap: balance;
@@ -182,7 +180,7 @@
   margin: 0 0 12px;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(22px, 2vw, 28px);
+  font-size: var(--h-card);
 }
 .ks .gq-sides ul {
   list-style: none;
@@ -219,7 +217,7 @@
   margin: 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(24px, 2.4vw, 34px);
+  font-size: var(--h-card);
   line-height: 1.15;
   text-wrap: balance;
 }
@@ -271,7 +269,7 @@
   margin: 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(21px, 1.9vw, 26px);
+  font-size: var(--h-card);
 }
 .ks .gq-steps p {
   margin: 0;

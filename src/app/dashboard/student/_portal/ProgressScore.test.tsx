@@ -25,7 +25,6 @@ vi.mock("./ProgressGraph", async (actual) => ({
   ),
 }));
 vi.mock("./useDailyTen", () => ({ useDailyTen: () => ({ layer: null, start: vi.fn() }) }));
-vi.mock("./sound", () => ({ tick: vi.fn() }));
 vi.mock("./upgradeStore", () => ({ askUpgrade: vi.fn() }));
 
 import ProgressScore from "./ProgressScore";

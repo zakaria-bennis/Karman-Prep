@@ -92,6 +92,11 @@ export type LoadOptions = {
   seed?: string;
   /** The student, for a sampled read (loadAdmittedSample, pool72): never-answered questions first. */
   student?: string;
+  /** Where a sampled read's window starts (a question id); a fresh random place when not given.
+   *  Fixed only to compare two reads of the same window (scripts/dev/daily10-compare.ts). */
+  from?: string;
+  /** When a sampled read must end (readPoolRows `deadline`): one limit shared by several reads. */
+  deadline?: number;
 };
 
 const sectionOf = (skill: CatalogSkill): Section => (skill.subject === "math" ? "math" : "reading");
@@ -214,10 +219,11 @@ export async function loadAdmittedGroups(
     maximumDifficulty: maxDifficulty,
     practiceSet,
     perGroup,
-    from: crypto.randomUUID(),
+    from: options.from ?? crypto.randomUUID(),
     // every sampled caller needs each question's evidence: one key row (evidenceOf)
     singleKey: true,
     student: options.student,
+    deadline: options.deadline,
   });
   const { pools, groups: groupsOf } = poolsFromRows(rows);
   const loaded = CATALOG_SKILLS.filter((skill) => pools.has(skill.id)).map((skill) =>
@@ -251,9 +257,10 @@ export async function loadAdmittedByIds(
   );
 }
 
-/** Like loadAdmittedBank, but only a sample of each skill (`perSkill`, drawn fresh each call): for
- *  a run that uses a few questions a skill, where reading every question of every skill took
- *  seconds (the Daily 10 read 20,000 to pick ten). */
+/** Like loadAdmittedBank, but only a sample of each skill: up to `perSkill` admitted questions from a
+ *  window of three times that many, drawn fresh each call, spread over the levels. For a run that uses
+ *  about one question a skill (the Daily 10), where reading every question of every skill took
+ *  seconds. */
 export async function loadAdmittedSample(
   skillIds: readonly string[],
   maxDifficulty: number,
@@ -262,12 +269,10 @@ export async function loadAdmittedSample(
   options: LoadOptions = {}
 ): Promise<AdmittedBank> {
   const skills = CATALOG_SKILLS.filter((skill) => skillIds.includes(skill.id));
-  // one round trip that returns only admissible questions (sub-second starts, 2026-12-03): a sample
-  // of `perSkill` raw rows kept a fraction of them, so a quarter of it is asked for, spread over the
-  // levels and never-answered first
+  if (!skills.length) return { items: [], snapshots: new Map() };
   const one = await loadAdmittedGroups(
     skills.map((skill) => ({ id: skill.id, kind: "catalog" as const })),
-    Math.max(6, Math.ceil(perSkill / 4)),
+    perSkill,
     maxDifficulty,
     practiceSet,
     options

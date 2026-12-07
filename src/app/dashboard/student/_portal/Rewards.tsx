@@ -55,7 +55,6 @@ import {
 } from "@/lib/portal/reward-actions";
 import { nextPrize } from "@/lib/portal/box-order";
 import { MULTIPLIER_CAP, MULTIPLIER_STEP } from "@/lib/coins/multiplier";
-import { ping, tick } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
 
 const PAGES = ["Box", "Coins", "Passes", "Characters"] as const;
@@ -163,7 +162,6 @@ export default function Rewards({
   const buy = (pass: Pass) => {
     setCoins(coins - pass.price);
     setHeld({ ...held, [pass.name]: (held[pass.name] ?? 0) + 1 });
-    ping();
     if (real)
       spendReal(
         () => actionBuyPass({ name: pass.name }),
@@ -198,7 +196,6 @@ export default function Rewards({
             ? undefined
             : () => {
                 setOwned(ACCESSORIES.map((a) => a.id));
-                tick();
               }
         }
       />
@@ -221,7 +218,6 @@ export default function Rewards({
                 aria-pressed={page === name}
                 onClick={() => {
                   setPage(name);
-                  tick();
                 }}
               >
                 {page === name && (
@@ -342,7 +338,6 @@ export default function Rewards({
               onWear={(prize) => setOutfit({ ...outfit, [prize.slot]: prize.id })}
               onWardrobe={() => {
                 setWardrobe(true);
-                tick();
               }}
             />
           )}
@@ -448,7 +443,6 @@ export default function Rewards({
                   }
                   onClick={() => {
                     setPicked(i);
-                    tick();
                   }}
                 >
                   {/* the square: how far along a locked one is runs round it as a ring set into

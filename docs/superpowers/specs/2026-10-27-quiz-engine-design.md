@@ -56,7 +56,6 @@ experience for all users of iPad, iPhone, laptop, and desktop."
   - **What the founder chose:**
     - The bottom bar carries the reward.
     - Progress dots fill as the set goes.
-    - A happy jingle plays, on by default.
     - Points count up during a set and are saved as a running total.
     - A level-up celebration plays when a skill moves up a mastery step.
   - **What he rejected:** a random pop-up word.
@@ -457,9 +456,7 @@ choice's letter badge, a chip reading "Pick C?" springs out beside the choice.
   - The content is written and drawn by Karman, in theme colours, and is not copied
     from College Board artwork.
 - **More menu:** text size (100% to 200%), Report a problem (content errors, for
-  every student), Question animations on or off, Sounds on or off (the app-wide
-  sound preference),
-  keyboard shortcuts, and Exit.
+  every student), Question animations on or off, keyboard shortcuts, and Exit.
   - In instant mode Exit says "Your progress is saved".
   - In end mode Exit asks for confirmation through the in-app `useConfirm()`
     dialog.
@@ -616,8 +613,7 @@ still.
 ## Small wins
 
 Modelled on Khan Academy's practice feedback, as the founder asked. The question
-stays calm, and the reward lives in the bottom bar, the progress dots and the
-sound. It runs only when `grading === "instant"`: practice, catalog practice, Your
+stays calm, and the reward lives in the bottom bar and the progress dots. It runs only when `grading === "instant"`: practice, catalog practice, Your
 Daily 10 and the Challenge question. It never runs in end mode (timed sections,
 the diagnostic, full tests) or locked mode.
 
@@ -660,8 +656,7 @@ the diagnostic, full tests) or locked mode.
 
 - **At 3 correct in a row:** a streak counter appears in the bar with our own drawn
   flame, and its number rolls up on each further correct answer.
-- **At every 5 in a row:** the bar's drawing is a richer one and the jingle is the
-  longer version.
+- **At every 5 in a row:** the bar's drawing is a richer one.
 - **When it resets:** a wrong answer resets the streak quietly, with no message.
   The streak lives within one set and is not stored.
 
@@ -702,18 +697,8 @@ the diagnostic, full tests) or locked mode.
 
 ### Sound
 
-- **One preference:** sounds go through the existing `src/lib/sounds.ts` and its
-  `sound-preference`, so the quiz's "Sounds" switch in More is that same
-  preference. Sound is on by default.
-- **Three jingles,** each new and made by Karman (not from a stock library):
-  - Correct: about 0.6 s, three rising notes. It replaces `nodeComplete` for
-    correct answers.
-  - Streak: a longer version, about 1 s.
-  - Level up: a fanfare, about 1.5 s.
-- **Volume:** low. Sound starts only after the student's first tap, which browsers
-  require anyway.
-- **Never the only signal:** the tick, the bar and the screen-reader announcement
-  always carry the result.
+- **None.** The quiz is silent (founder, 2026-12-07: the whole site is silent). The
+  tick, the bar and the screen-reader announcement carry the result.
 
 ### Limits
 
@@ -725,8 +710,7 @@ the diagnostic, full tests) or locked mode.
 - Nothing loops.
 - **Reduced motion or "Question animations" off:** the bar tints and shows the
   message and points with a fade, the dots fill without a pop, and the drawings
-  and the level-up constellation appear as still pictures. Sound still plays
-  unless it is muted.
+  and the level-up constellation appear as still pictures.
 - **Screen readers** hear one announcement, for example "Correct. Plus 10 points.
   3 in a row." or "Level up: Linear equations, Proficient."
 
@@ -781,8 +765,7 @@ the diagnostic, full tests) or locked mode.
     at 3 and 5.
   - Component tests that the points chip shows 10 or 15 from the server's award,
     that level-up fires only when the completed set's band moves up, that Next cancels a reward,
-    that the sound preference is honoured, and that reduced motion leaves still
-    pictures.
+    and that reduced motion leaves still pictures.
   - A server test that one graded response awards points exactly once.
 - **Click-through:** every button and link in the shell is clicked through in a
   browser before it ships, as `CLAUDE.md` requires.

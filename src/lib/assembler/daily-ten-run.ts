@@ -9,8 +9,8 @@ import { skillStateOf } from "@/lib/levels/server";
 import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
-import { selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
-import { loadAdmittedSample, separateVariants } from "./bank";
+import { DAILY_TEN_PER_SECTION, selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
+import { loadDailyBank, ShortDailyBankError } from "./daily-ten-bank";
 import type { Section } from "./forms";
 import { assertQuestionsLeft } from "./plan-gate";
 import { masteryBySkill } from "./mastery-by-skill";
@@ -110,31 +110,8 @@ export async function openDailyTenRun(
       max: REVIEWS_MAX,
     })
   );
-  // a sample of each ranked skill: the Daily 10 takes about one question a skill
-  // variant families keep a member the student has not answered (variant-family.ts)
-  let bank = await loadAdmittedSample(first, access.maxDifficulty, access.practiceSet, 60, {
-    answered: history,
-  });
-  // Too few questions in the first skills (small pools, a failed read): widen to every skill.
-  const perSection = (section: Section) =>
-    bank.items.filter((item) => item.section === section).length;
-  if (perSection("reading") < 10 || perSection("math") < 10) {
-    const more = await loadAdmittedSample(
-      CATALOG_SKILLS.map((skill) => skill.id).filter((id) => !first.includes(id)),
-      access.maxDifficulty,
-      access.practiceSet,
-      20,
-      { answered: history }
-    );
-    // two loads: one member of a variant family across both (variant-family.ts)
-    bank = separateVariants(
-      {
-        items: [...bank.items, ...more.items],
-        snapshots: new Map([...bank.snapshots, ...more.snapshots]),
-      },
-      history
-    );
-  }
+  // a light sample of each ranked skill, widened only where needed (daily-ten-bank.ts)
+  const bank = await loadDailyBank(first, access, history, clerkId);
   const candidates = new Map<
     string,
     {
@@ -165,6 +142,11 @@ export async function openDailyTenRun(
   });
   if (access.questionsLeft !== null) picks = picks.slice(0, access.questionsLeft);
   if (!picks.length) throw new Error("No distinct approved questions are available");
+  // never a short ten: skills whose only questions are copies of one another (one family) can leave a
+  // section a pick short even when the bank has five skills in it. A Free plan's last questions stay
+  // a shorter ten, as before.
+  const want = Math.min(2 * DAILY_TEN_PER_SECTION, access.questionsLeft ?? Infinity);
+  if (picks.length < want) throw new ShortDailyBankError();
   // up to five of the ten are spaced reviews of skills that are due (src/lib/play/reviews.ts)
   const sectionOfPick = new Map(bank.items.map((item) => [item.id, item.section as string]));
   const familyOfPick = new Map(bank.items.map((item) => [item.id, item.family]));

@@ -1,13 +1,21 @@
 // Light or dark: one choice for every signed-in screen (founder, 2026-12-05: "if your portal is set to
 // dark mode, then your portal is set to dark mode"). The choice is the student's own, kept with their
-// account (Settings, Display); each portal copies it to this browser's `karman-site-theme` every time
+// account (Settings, Display); each portal copies it to this browser's `karman-portal-mode` every time
 // it shows (useMode in useShellEffects.ts), so the screens outside the portal (the exam list, an exam,
-// a quiz, onboarding) read the same choice before they paint, instead of the device's or the website's
-// own. With nothing kept, the signed-in screens are dark (founder, 2026-11-18); the public website
-// keeps following the device until a choice is made.
+// a quiz, onboarding) read the same choice before they paint. With nothing kept, the signed-in screens
+// are dark (founder, 2026-11-18).
+//
+// The public website keeps its own choice in `karman-site-theme` (its switch, ShellBehaviour.tsx) and
+// follows the device until one is made. The two are apart on purpose: a press of "light" on the website
+// must never turn a dark portal or quiz light (founder, 2026-12-05: opening a practice flipped him to
+// light). The portal's choice is copied to the website's key too, so the website follows the student.
 
-/** This browser's copy of the light or dark choice ("dark" or "light"). */
-export const MODE_KEY = "karman-site-theme";
+/** This browser's copy of the portal's light or dark choice ("dark" or "light"). */
+export const MODE_KEY = "karman-portal-mode";
+/** The public website's own light or dark choice. */
+export const SITE_KEY = "karman-site-theme";
+/** Settings, Reduce motion, kept in this browser (lib/painting/motion.ts, MOTION_KEY). */
+const STILL_KEY = "karman-motion";
 
 /** The signed-in screens, as a regular expression source for the boot scripts and as a test. */
 export const APP_PATHS =
@@ -15,22 +23,25 @@ export const APP_PATHS =
 
 export const isAppPath = (path: string) => new RegExp(APP_PATHS).test(path);
 
-/** The kept choice; on a signed-in screen with none kept, dark. Null on the website with none kept. */
+/** The kept choice: on a signed-in screen the portal's (dark when none is kept), on the website the
+ *  website's own (null when none is kept). */
 export function keptMode(path: string): "dark" | "light" | null {
+  const app = isAppPath(path);
   let kept: string | null = null;
   try {
-    kept = localStorage.getItem(MODE_KEY);
+    kept = localStorage.getItem(app ? MODE_KEY : SITE_KEY);
   } catch {
     /* storage blocked: as if nothing were kept */
   }
   if (kept === "dark" || kept === "light") return kept;
-  return isAppPath(path) ? "dark" : null;
+  return app ? "dark" : null;
 }
 
-/** Keeps a portal's choice in this browser for the screens outside the portal. */
+/** Keeps a portal's choice in this browser for the screens outside the portal, and for the website. */
 export function keepMode(dark: boolean) {
   try {
     localStorage.setItem(MODE_KEY, dark ? "dark" : "light");
+    localStorage.setItem(SITE_KEY, dark ? "dark" : "light");
   } catch {
     /* a private window may not keep it: those screens are then dark */
   }
@@ -59,9 +70,10 @@ export function shellModeScript(look: "dark" | "light" | null = null): string {
 /**
  * Runs while the HTML is parsed, before the first paint, on every page (app/layout.tsx), after the
  * palette scripts: on a signed-in screen it sets `data-kp-mode` (the portal's and the quiz's light or
- * dark), and on any page with a kept choice it gives the palette (`data-theme`, `.dark`) the same
- * darkness, so the quiz colors (quiz-roles.ts) match.
+ * dark) from the portal's kept choice, and marks Settings' Reduce motion (`data-kp-still`) so a quiz
+ * or an exam holds still from its first frame; on any page with a kept choice it gives the palette
+ * (`data-theme`, `.dark`) the same darkness, so the quiz colors (quiz-roles.ts) match.
  */
 export function portalModeBootScript(): string {
-  return `(()=>{try{var k=null;try{k=localStorage.getItem(${JSON.stringify(MODE_KEY)})}catch(e){}var app=new RegExp(${JSON.stringify(APP_PATHS)}).test(location.pathname);var m=k==="dark"||k==="light"?k:app?"dark":null;if(!m)return;var r=document.documentElement;if(app)r.setAttribute("data-kp-mode",m);var d=m==="dark";if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
+  return `(()=>{try{var app=new RegExp(${JSON.stringify(APP_PATHS)}).test(location.pathname),k=null,s=null;try{k=localStorage.getItem(app?${JSON.stringify(MODE_KEY)}:${JSON.stringify(SITE_KEY)});s=localStorage.getItem(${JSON.stringify(STILL_KEY)})}catch(e){}var r=document.documentElement;if(app&&s==="still")r.setAttribute("data-kp-still","");var m=k==="dark"||k==="light"?k:app?"dark":null;if(!m)return;if(app)r.setAttribute("data-kp-mode",m);var d=m==="dark";if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
 }

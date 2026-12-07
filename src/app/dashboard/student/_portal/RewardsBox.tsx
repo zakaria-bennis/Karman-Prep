@@ -13,7 +13,7 @@
 //              what I know of it, not from watching it again.)
 // The prize is one of the 100 things to wear (accessories.tsx); once all are won, none can be
 // opened. It is shown on the fox and is never put on for the student: they choose "Keep for later" or
-// "Wear it". One sound for each real moment.
+// "Wear it".
 import { Coin } from "@/components/portal/Coin";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -21,7 +21,6 @@ import { Dressed, type Accessory, type Outfit } from "./accessories";
 import styles from "./rewards.module.css";
 import box from "./rewardsBox.module.css";
 import { BOX_PRICE } from "./rewardsData";
-import { chosen, tick, whoosh } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
 
 /** The gradients the box's faces and ribbons are filled with. */
@@ -236,7 +235,6 @@ export default function MysteryBox({
     const done = setTimeout(
       () => {
         setStage("open");
-        chosen();
       },
       still ? 0 : 520
     );
@@ -381,7 +379,6 @@ export default function MysteryBox({
                 className={styles.primary}
                 onClick={() => {
                   setStage("closed");
-                  tick();
                 }}
               >
                 Keep for later
@@ -392,7 +389,6 @@ export default function MysteryBox({
                 onClick={() => {
                   onWear(prize);
                   setStage("closed");
-                  tick();
                 }}
               >
                 Wear it
@@ -412,7 +408,6 @@ export default function MysteryBox({
                   onClick={() => {
                     setPrize(onOpen());
                     setStage("shaking");
-                    whoosh();
                   }}
                 >
                   Open

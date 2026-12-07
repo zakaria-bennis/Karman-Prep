@@ -17,7 +17,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 type Step = { name: string; ms: number; rows?: number; failed?: boolean };
-type Timing = { steps: Step[]; expired?: boolean };
+type Timing = { steps: Step[]; expired?: boolean; endsAt?: number };
 
 const timings = new AsyncLocalStorage<Timing>();
 const clock = () => performance.now();
@@ -62,13 +62,18 @@ export function assertStartLive(): void {
   if (timings.getStore()?.expired) throw new StartTimeoutError();
 }
 
+/** When the start this runs in runs out of time (a Date.now() time); undefined outside a start. */
+export function startEndsAt(): number | undefined {
+  return timings.getStore()?.endsAt;
+}
+
 /** Runs one quiz start, at most `limitMs`, and logs its line when it ends, failed or not. */
 export async function timedStart<T>(
   mode: string,
   work: () => Promise<T>,
   limitMs: number = START_LIMIT_MS
 ): Promise<T> {
-  const timing: Timing = { steps: [] };
+  const timing: Timing = { steps: [], endsAt: Date.now() + limitMs };
   const started = clock();
   let failed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;

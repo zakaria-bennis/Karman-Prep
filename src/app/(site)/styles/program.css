@@ -24,12 +24,6 @@
     transparent 80%
   );
 }
-.ks.lit .pg-hero h1 {
-  font-size: clamp(32px, 3.5vw, 54px);
-  line-height: 1.12;
-  max-width: 19em;
-  text-wrap: balance;
-}
 .ks .pg-close {
   display: grid;
   gap: 14px;
@@ -69,12 +63,6 @@
 .ks .pg-sect {
   display: grid;
   justify-items: center;
-}
-.ks.lit .pg-sect h2 {
-  font-size: clamp(28px, 3.2vw, 48px);
-  line-height: 1.14;
-  max-width: 20em;
-  text-wrap: balance;
 }
 .ks .pg-in.rv {
   transition:
@@ -384,7 +372,7 @@
   margin: 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(24px, 2.3vw, 32px);
+  font-size: var(--h-card);
   line-height: 1.1;
 }
 .ks .pg-terms ul {
@@ -441,23 +429,11 @@
   gap: clamp(28px, 5vw, 80px);
   align-items: center;
 }
-.ks.lit .pg-hero h1 {
-  font-size: clamp(38px, 4.2vw, 66px);
-  line-height: 1.14;
-  max-width: none;
-  text-wrap: balance;
-}
-.ks.lit .pg-sect h2 {
-  font-size: clamp(32px, 3.5vw, 54px);
-  line-height: 1.14;
-  max-width: none;
-  text-wrap: balance;
-}
 .ks .pg-h3 {
   margin: 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(24px, 2.3vw, 34px);
+  font-size: var(--h-card);
   line-height: 1.15;
 }
 .ks .pg-hero .lede,
@@ -494,7 +470,7 @@
   gap: 10px;
 }
 .ks .pg-terms h3 {
-  font-size: clamp(20px, 1.8vw, 25px);
+  font-size: var(--h-card);
 }
 .ks .pg-terms li {
   font-size: 15px;

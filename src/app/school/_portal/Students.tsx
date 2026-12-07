@@ -5,7 +5,6 @@
  * kit's big numbers, their levels on the 72 skills as the kit's squares, their homework, and a nudge.
  */
 import { useState } from "react";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { pct } from "@/components/portal-kit/format";
 import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
 import { LevelKey, LevelSquares } from "@/components/portal-kit/levels";
@@ -60,7 +59,7 @@ export default function Students({
             <button
               type="button"
               className={`${s.row} ${s.plain}`}
-              onClick={() => (tick(), setOpen(x.seatId))}
+              onClick={() => setOpen(x.seatId)}
               aria-haspopup="dialog"
             >
               <span className={s.rowText}>

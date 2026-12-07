@@ -25,7 +25,6 @@ import {
 } from "@/app/dashboard/student/_portal/progressData";
 import { outOf } from "@/components/portal-kit/format";
 import { LEVELS, LevelBand, LevelKey } from "@/components/portal-kit/levels";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { scoreOf } from "@/lib/parent/view";
 import { Empty, Piece } from "./bits";
 import { useChild, useParent } from "./context";
@@ -88,7 +87,6 @@ function Score() {
                 aria-pressed={series === s}
                 onClick={() => {
                   setSeries(s);
-                  tick();
                 }}
               >
                 {series === s && (

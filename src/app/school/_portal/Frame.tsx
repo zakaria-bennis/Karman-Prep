@@ -1,7 +1,7 @@
 "use client";
 /*
- * The school portal's frame, on the student portal's own materials (its shell.module.css, springs and
- * sounds): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
+ * The school portal's frame, on the student portal's own materials (its shell.module.css and
+ * springs): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
  * pointer, a bar of pictures at the bottom of a phone, and the account menu (light or dark, sign out).
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
@@ -26,7 +26,7 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
@@ -121,8 +121,7 @@ export default function Frame({
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, text, tone }]);
-    if (tone === "ok") ping();
-    else buzz(20);
+    if (tone !== "ok") buzz(20);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
   }, []);
 
@@ -190,7 +189,6 @@ export default function Frame({
                         className={shell.item}
                         aria-current={lit === item ? "page" : undefined}
                         aria-label={item.label}
-                        onClick={() => tick()}
                       >
                         <motion.span
                           className={shell.art}

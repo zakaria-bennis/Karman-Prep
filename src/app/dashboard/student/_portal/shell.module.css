@@ -36,7 +36,10 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.shell[data-mode="dark"] {
+/* data-mode="auto" (the portal's loading frame, app/dashboard/student/loading.tsx) takes the page's own
+   light or dark, which the head script set before the first paint (portal-mode.ts) */
+.shell[data-mode="dark"],
+:global(html[data-kp-mode="dark"]) .shell[data-mode="auto"] {
   --ink: #f6f1e7;
   --clay: #eaa67c;
   --glass: rgb(14 16 34 / 0.46);
@@ -114,9 +117,11 @@
   margin: 0 auto;
   padding: var(--pad);
   border-radius: calc(var(--r-lens) + var(--pad));
-  /* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it */
-  --glass: rgb(255 251 244 / 0.66);
-  --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
+  /* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it: thick enough
+     that the words of a card passing under it can never be read, even with Settings' Frost turned down
+     (its blur never drops under 20px) */
+  --glass: rgb(255 251 244 / 0.9);
+  --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
   animation: settle var(--t-enter, 0.22s) var(--out) both;
 }
 
@@ -352,6 +357,12 @@
    slow people down); the names are the ones a screen reader already read out. The bar is fixed to the
    bottom of the screen and keeps clear of the browser's own bars and the phone's home line. */
 @media not ((min-width: 960px) and (hover: hover)) {
+  /* the bar's pictures are placed once it knows its own width (useBar.ts); until then they would all
+     sit at its left edge, one on another, so they wait unseen and the bar's glass stands alone */
+  .items:not([data-placed]) > li {
+    visibility: hidden;
+  }
+
   .nav {
     --cell: 56px;
     bottom: max(12px, env(safe-area-inset-bottom));
@@ -941,6 +952,12 @@
 /* ---- with a mouse and room: a narrow rail of icons at the left that opens over the page on hover
    (founder, 2026-12-05; useHoverRail.ts). It carries no name at its head. ---- */
 @media (min-width: 960px) and (hover: hover) {
+  /* before the rail is running (useHoverRail sets data-rail) it would fit its contents, its hidden
+     names included, and cover the page's title until the page starts: it holds its closed width */
+  .nav:not([data-rail]) {
+    max-width: 72px;
+  }
+
   .nav {
     --pad: 12px;
     --cell: 48px;
@@ -1119,11 +1136,12 @@
   --frost: blur(calc(30px * var(--frost-k))) saturate(1.5) brightness(0.9);
 }
 
-/* on a phone the bar at night is frosted glass, not a dark slab: thinner, and well blurred */
+/* on a phone the bar at night is frosted glass, not a dark slab: a blue-grey glass, well blurred, thick
+   enough that the words passing under it cannot be read */
 @media not ((min-width: 960px) and (hover: hover)) {
   .shell[data-mode="dark"] .nav {
-    --glass: rgb(70 74 110 / 0.34);
-    --frost: blur(calc(34px * var(--frost-k))) saturate(1.8) brightness(1.08);
+    --glass: rgb(30 34 58 / 0.86);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.6) brightness(1);
   }
 }
 

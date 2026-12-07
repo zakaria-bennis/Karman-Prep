@@ -19,7 +19,6 @@ import {
 } from "./chatStore";
 import styles from "./chat.module.css";
 import { timeOfDay } from "./progressStats";
-import { tick } from "./sound";
 import { MESSAGE_MAX } from "@/lib/chat/shared";
 
 const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id));
@@ -113,7 +112,6 @@ export default function ChatThread({
     setDraft("");
     setReplyTo(null);
     setHeld(null);
-    tick();
   };
 
   return (
@@ -250,7 +248,6 @@ export default function ChatThread({
                           chat.react(thread.id, m.id, how);
                           setPicked(null);
                           setMore(false);
-                          tick();
                         }}
                       >
                         <EmojiArt kind={how} />
@@ -438,7 +435,6 @@ export default function ChatThread({
           onPick={(q) => {
             setHeld(q);
             setBringing(false);
-            tick();
           }}
           onLeave={() => setBringing(false)}
         />

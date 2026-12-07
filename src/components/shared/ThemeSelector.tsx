@@ -4,7 +4,6 @@ import { useId } from "react";
 import { Palette } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 import { SITE_THEMES } from "@/lib/themes/palettes";
-import SoundControl from "./SoundControl";
 
 export function ThemeSelector({ compact = false }: { compact?: boolean }) {
   const { theme, setTheme, saving, notice } = useTheme();
@@ -66,7 +65,6 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
         <p role="status" className="mt-2 text-xs text-taupe">
           {notice}
         </p>
-        <SoundControl />
       </div>
     </details>
   );

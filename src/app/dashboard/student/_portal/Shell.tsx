@@ -10,6 +10,7 @@
 //   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
+import { TabSkeleton } from "./TabSkeleton";
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
@@ -127,7 +128,7 @@ function Shell() {
   });
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
-  /* the student's settings: sound, music, text size and the glass all follow them */
+  /* the student's settings: text size and the glass follow them */
   const kept = useSettings();
   const skills = useSkills();
   useSettingsEffects(kept);
@@ -154,8 +155,6 @@ function Shell() {
   const [examOpen, setExamOpen] = useState(false);
   useChatPlan(plan, real !== null);
   const [intro, setIntro] = useState(0);
-  /* counts each time the offer of music is asked for again (demo only) */
-  const [offer, setOffer] = useState(0);
   const [free, setFree] = useState(false);
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);
@@ -342,6 +341,7 @@ function Shell() {
         <ul
           ref={list}
           className={styles.items}
+          data-placed={rail || barW > 0 || undefined}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -573,8 +573,13 @@ function Shell() {
             </motion.div>
           </AnimatePresence>
         )}
-        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal */}
-        <Suspense fallback={null}>
+        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
+            their code loads, and until the browser has started the page, the tab's own panels stand
+            where it will be (TabSkeleton), so nothing jumps when it arrives */}
+        <Suspense fallback={<TabSkeleton tab={page} />}>
+          {!mounted && ["progress", "chat", "homework", "mistakes"].includes(page) && !welcome && (
+            <TabSkeleton tab={page} />
+          )}
           {/* Progress: choosing a number slides its own page in, the same way a skill does */}
           {page === "progress" && mounted && (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
@@ -637,7 +642,6 @@ function Shell() {
       <ShellOverlays
         welcome={welcome}
         paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
-        offer={offer}
         entering={entering}
         onEntered={entered}
         onWelcomed={() => {
@@ -660,7 +664,6 @@ function Shell() {
           examOpen={examOpen}
           onExamOpen={setExamOpen}
           onIntro={() => setIntro(intro + 1)}
-          onOffer={() => setOffer(offer + 1)}
         />
       )}
     </div>
