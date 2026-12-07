@@ -13,6 +13,7 @@ import {
   DAILY_WIDE_PER_SKILL,
   dailyPerSkill,
   loadDailyBank,
+  ShortDailyBankError,
   skillsIn,
   spentSkills,
 } from "./daily-ten-bank";
@@ -132,9 +133,7 @@ describe("loadDailyBank", () => {
         1
       )
     );
-    await expect(loadDailyBank(few, access, answeredOf([]))).rejects.toThrow(
-      "No distinct approved questions"
-    );
+    await expect(loadDailyBank(few, access, answeredOf([]))).rejects.toThrow(ShortDailyBankError);
   });
 
   it("does not read every other skill when the light bank fills both sections, even if a widen fails", async () => {
@@ -157,10 +156,10 @@ describe("loadDailyBank", () => {
       .mockResolvedValueOnce(bankOf(few, 1))
       .mockResolvedValueOnce(bankOf([spent], 3, 1))
       .mockResolvedValueOnce(bankOf(rest, 1));
-    await loadDailyBank(few, { maxDifficulty: 6, practiceSet: true }, answeredOf([`${spent}#0`]));
-    expect(sample.mock.calls[0][3]).toBe(6);
+    await loadDailyBank(few, { maxDifficulty: 7, practiceSet: true }, answeredOf([`${spent}#0`]));
+    expect(sample.mock.calls[0][3]).toBe(7);
     expect(sample).toHaveBeenCalledTimes(3);
-    for (const call of sample.mock.calls) expect(call.slice(1, 3)).toEqual([6, true]);
+    for (const call of sample.mock.calls) expect(call.slice(1, 3)).toEqual([7, true]);
   });
 
   it("ends the reads before the start's own limit when the start is already late", async () => {

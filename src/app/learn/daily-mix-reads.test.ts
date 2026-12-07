@@ -49,4 +49,22 @@ describe("the portal's Daily 10", () => {
     expect(m.levels.mock.calls[0][2]).toBe(m.reads);
     expect(m.open.mock.calls[0][2]).toBe(m.reads);
   });
+
+  it("a short Daily 10 shows the timed-out start's words, not 'Try another skill'", async () => {
+    const { ShortDailyBankError } = await import("@/lib/assembler/daily-ten-bank");
+    const { StartTimeoutError } = await import("@/lib/perf/start-timing");
+    m.started.mockReturnValue(m.reads);
+    m.levels.mockResolvedValue({ levels: new Map(), stored: new Map() });
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    m.open.mockRejectedValueOnce(new ShortDailyBankError());
+    const short = await actionDailyMix({ timeZone: "America/Chicago" });
+    m.open.mockRejectedValueOnce(new StartTimeoutError());
+    const late = await actionDailyMix({ timeZone: "America/Chicago" });
+    expect(short).toEqual({
+      ok: false,
+      error: "We could not finish that. Your saved answers are safe. Try again.",
+    });
+    expect(short).toEqual(late);
+    quiet.mockRestore();
+  });
 });

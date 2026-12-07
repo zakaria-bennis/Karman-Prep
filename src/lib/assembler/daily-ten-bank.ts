@@ -40,10 +40,13 @@ export function skillsIn(bank: AdmittedBank, section: Section): number {
   return new Set(bank.items.filter((i) => i.section === section).map((i) => i.skillId)).size;
 }
 
-/** Thrown when the bank cannot give each section its picks: the start fails, never a short ten. */
+/** Thrown when the start cannot give each section its picks: the start fails, never a short ten. Its
+ *  message matches no student sentence, so the student sees the one a timed-out start shows ("We could
+ *  not finish that. Your saved answers are safe. Try again."), not "Try another skill": a Daily 10 has
+ *  no skill to pick. */
 export class ShortDailyBankError extends Error {
   constructor() {
-    super("No distinct approved questions are available");
+    super("The Daily 10 is short of questions");
     this.name = "ShortDailyBankError";
   }
 }

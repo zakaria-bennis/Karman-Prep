@@ -277,6 +277,11 @@ describe("a failed or slow one read", () => {
       await failed;
       await expect(readPoolRows(query)).rejects.toBeInstanceOf(PoolReadError);
       expect(calls).toBe(1);
+      // with less than MIN_READ_MS left, no read is started
+      await expect(readPoolRows({ ...query, deadline: Date.now() + 200 })).rejects.toBeInstanceOf(
+        PoolReadError
+      );
+      expect(calls).toBe(1);
     } finally {
       vi.useRealTimers();
     }

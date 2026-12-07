@@ -100,6 +100,8 @@ export type PoolRowsQuery = {
  *  timeout PostgREST's role has on live, so only a read the database would cancel anyway fails here.
  *  A slow but working read is never cut (live, 2026-12-05, a first time trial took 3.4 s and a first
  *  endless 2.4 s while the machine was short of CPU). */
+/** Less time than this left before a shared deadline: the read is not started. */
+export const MIN_READ_MS = 250;
 export const POOL_READ_LIMIT_MS = 7500;
 
 /** The one read failed or ran out of time: the start fails with its usual message. */
@@ -131,7 +133,8 @@ export async function readPoolRows(query: PoolRowsQuery): Promise<PoolRow[]> {
     POOL_READ_LIMIT_MS,
     query.deadline === undefined ? POOL_READ_LIMIT_MS : query.deadline - Date.now()
   );
-  if (limitMs <= 0) throw new PoolReadError();
+  // too little time left for a read to come back: fail now rather than start one that cannot finish
+  if (limitMs < MIN_READ_MS) throw new PoolReadError();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const { data, error } = await timedStep(
