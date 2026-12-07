@@ -238,6 +238,9 @@ const NOW = new Date().toISOString();
 const A_WEEK_AGO = new Date(Date.now() - 7 * 24 * 60 * 60_000).toISOString();
 const A_MONTH_AGO = new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString();
 const IN_A_MONTH = new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString();
+// A SAT date that stays ahead of the calendar (YYYY-MM-DD). A one-time purchase opens its plan only
+// until the SAT date (src/lib/plans/purchase-access.ts), so a fixed date would close it one day.
+const SAT_IN_60_DAYS = new Date(Date.now() + 60 * 24 * 60 * 60_000).toISOString().slice(0, 10);
 
 const log = (msg) => console.log(`  ${msg}`);
 
@@ -421,7 +424,8 @@ async function main() {
     role: "student",
     onboarding_completed_at: A_WEEK_AGO,
     placement_failure_at: A_WEEK_AGO,
-    sat_test_date: "2026-12-05",
+    // moves with the calendar: their Cohort purchase lasts until this date
+    sat_test_date: SAT_IN_60_DAYS,
   });
   // Placement only fails for the cohort and private plans, so the stuck student bought the cohort
   // (a one-time purchase lives in plan_grants). Their portal opens on Homework, which says they are

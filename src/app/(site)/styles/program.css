@@ -1042,10 +1042,20 @@
   font-size: clamp(21px, 1.9vw, 26px);
   line-height: 1.1;
 }
-.ks .pd-cap {
+/* the captions share one grid cell (PortalDeck.tsx, TurnDeck.tsx): only the shown one is visible */
+.ks .pd-caps {
+  display: grid;
   margin: 22px 0 0;
+}
+.ks .pd-cap {
+  grid-area: 1 / 1;
+  margin: 0;
   font-size: clamp(15.5px, 1.25vw, 17.5px);
   font-weight: 700;
+  visibility: hidden;
+}
+.ks .pd-cap[data-on] {
+  visibility: visible;
   animation: pd-cap 0.5s var(--out) both;
 }
 @keyframes pd-cap {
