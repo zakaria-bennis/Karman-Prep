@@ -281,7 +281,33 @@ that load with no skeleton (`P/lazyTabs.tsx`); the missing `loading.tsx` under t
   spans (36) and calendar header (40); the shell's `back` pill (40) and `look` buttons (36); the recording
   slider (20 tall); the two different safe-area sums for the phone bar.
 
-## 14. What a finished screen passes
+## 14. Public site
+
+The marketing pages (`src/app/(site)/`, styles in `src/app/(site)/styles/`) keep their own look on the
+painting; this section records it as the code has it. **The home page layout, the top bar and the
+background are being redesigned (PR 413, PR 403): record, do not restyle.**
+
+- **Accent:** `--go` on `.ks.lit` (`painted.css`): `#2449b8` by day, gold `#e7cf9a` at night
+  (`relit.css`). Gold, never orange (founder, 2026-11-25).
+- **Hero button, one per page, on the painting:** `.ks.lit .btn` (`painted.css`, about line 415). 70 tall,
+  padding `0 32px 0 38px`, fully round, `--go` fill, cream words, 700 at `clamp(20px, 1.6vw, 23px)`.
+  Founder pick 2026-11-10: it keeps its size and fill. Its light ring plays once when the page arrives and
+  shows on hover and focus; it does not loop. **To be replaced:** `btn-breathe 4.6s infinite`.
+- **Every other site button** follows section 7 (one primary, one quiet, one danger; 44 tall; press,
+  focus, disabled and loading states). **To be replaced:** the base `.ks .btn` in `film.css` (58 tall,
+  800 weight, a 0.5s spring on press), Clerk's button copy, the questionnaire's gradient button, the
+  error pages' `.pill`, `.lost a`, `.lk`.
+- **Headings as they are today:** `h1` `clamp(40px, 4.5vw, 72px)`, line height 1.2; `h2`
+  `clamp(34px, 4.3vw, 64px)`, at most 18ch; lede `clamp(18px, 1.6vw, 24px)` 600; small print 16px. Body
+  copy is 16px or more.
+- **Top bar over the painting:** `header.hd` in `src/components/site/SitePage.tsx`, styles in `film.css`
+  (`.ks .hd`). The word Karman, three links (Program, Private, Pricing), Sign in, the sign-up button and
+  the menu. On a phone: Sign in, Start free, the light and dark switch, then the menu (founder,
+  2026-11-11). **Being redesigned (PR 403): record, do not restyle.**
+- Everything else on the site meets sections 2 to 13: focus ring, motion rules, touch targets, the
+  loading, empty and error states.
+
+## 15. What a finished screen passes
 
 1. One primary button, in the kit's shape, with hover, press, focus, disabled and loading.
 2. Every control reachable by keyboard, with the ring showing and not cut off.
