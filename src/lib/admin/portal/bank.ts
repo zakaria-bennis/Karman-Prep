@@ -7,7 +7,6 @@ import "server-only";
  */
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { readAll } from "@/lib/db/read-all";
-import { loadOriginCounts } from "@/lib/generator/admin";
 import { adb, rows } from "./db";
 
 export const TARGET_SKILL = 210;
@@ -62,10 +61,11 @@ async function loadTagged(): Promise<Tagged[]> {
 type OriginCount = { skill_id: string; origin: string; questions: number };
 let originCache: { at: number; counts: OriginCount[] } | null = null;
 
-/** Generated and original questions per skill, kept for five minutes. The first read after a quiet
- *  spell can run past the database's time limit and the next ones are quick, so it is tried three
- *  times, then counted skill by skill. A read that still fails throws: these counts must never show as "no generated questions"
- *  when they were not read. */
+/** Generated and original questions per skill, kept for five minutes. The view answers in about a
+ *  tenth of a second (20261206100000_pool_rows_tag_order.sql); it is tried three times. A read that
+ *  still fails throws: these counts must never show as "no generated questions" when they were not
+ *  read. (The skill-by-skill count it fell back to, 144 queries, is gone: it held admin loads for 15
+ *  to 70 seconds while the database was busy.) */
 async function originCounts(): Promise<OriginCount[]> {
   if (originCache && Date.now() - originCache.at < 5 * 60_000) return originCache.counts;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -76,16 +76,6 @@ async function originCounts(): Promise<OriginCount[]> {
       originCache = { at: Date.now(), counts: data as OriginCount[] };
       return originCache.counts;
     }
-  }
-  // the slower way round: skill by skill (src/lib/generator/admin.ts), which needs no long query
-  const byName = await loadOriginCounts(adb());
-  if (Object.keys(byName).length > 0) {
-    const counts = SKILLS72.flatMap((skill) => [
-      { skill_id: skill.id, origin: "generated", questions: byName[skill.name]?.generated ?? 0 },
-      { skill_id: skill.id, origin: "original", questions: byName[skill.name]?.original ?? 0 },
-    ]);
-    originCache = { at: Date.now(), counts };
-    return counts;
   }
   throw new Error("The question counts did not load");
 }

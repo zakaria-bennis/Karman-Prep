@@ -16,7 +16,6 @@ import {
   type PoolWithEvidence,
 } from "@/lib/supabase/queries/catalog-question-pool";
 import { readPoolRows } from "@/lib/supabase/queries/catalog-pool-rows";
-import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import type { BankItem, Section } from "./forms";
 import { oneOfEachVariantFamily, variantFamilyOf, type Answered } from "./variant-family";
@@ -196,8 +195,8 @@ export async function loadAdmittedBank(
  * "catalog"), from a window that starts at a random place and wraps round, never-answered by
  * `options.student` first and spread over the difficulty levels. The database applies the pool
  * reader's filters; every row is then checked here as every pool is (poolsFromRows, admitRead,
- * bankFrom). `groupOf` names each question's group. Null when the function cannot be used, so the
- * caller samples the old way.
+ * bankFrom). `groupOf` names each question's group. Throws when the read fails or runs out of time
+ * (PoolReadError).
  */
 export async function loadAdmittedGroups(
   groups: readonly { id: string; kind: "tag72" | "catalog" }[],
@@ -205,7 +204,7 @@ export async function loadAdmittedGroups(
   maxDifficulty: number,
   practiceSet: boolean,
   options: LoadOptions = {}
-): Promise<(AdmittedBank & { groupOf: Map<string, string> }) | null> {
+): Promise<AdmittedBank & { groupOf: Map<string, string> }> {
   const rows = await readPoolRows({
     skills: CATALOG_SKILLS.map((skill) => skill.id),
     groups,
@@ -218,7 +217,6 @@ export async function loadAdmittedGroups(
     singleKey: true,
     student: options.student,
   });
-  if (!rows) return null;
   const { pools, groups: groupsOf } = poolsFromRows(rows);
   const loaded = CATALOG_SKILLS.filter((skill) => pools.has(skill.id)).map((skill) =>
     admitRead(skill, pools.get(skill.id)!)
@@ -251,27 +249,6 @@ export async function loadAdmittedByIds(
   );
 }
 
-/** Up to `count` reviewed questions of one catalog skill, from a random place in question-id order,
- *  wrapping round: ids only, so no question text or evidence is read to choose them. */
-async function sampleCatalogSkill(skill: CatalogSkill, count: number, from: string) {
-  const filter = [
-    `raw_model_response->approved_tags->>catalog_skill_id.eq.${skill.id}`,
-    `raw_model_response->evidence->approved_tags->>catalog_skill_id.eq.${skill.id}`,
-  ].join(",");
-  const read = async (after: boolean, limit: number) => {
-    const q = createAdminClient().from("answer_key_entries").select("question_id").or(filter);
-    const { data, error } = await (after ? q.gte("question_id", from) : q.lt("question_id", from))
-      .order("question_id", { ascending: true })
-      .limit(limit);
-    if (error) throw new Error("Reviewed skill questions could not be loaded");
-    return ((data ?? []) as { question_id: string | null }[]).flatMap((r) =>
-      r.question_id ? [r.question_id] : []
-    );
-  };
-  const first = await read(true, count);
-  return first.length < count ? [...first, ...(await read(false, count - first.length))] : first;
-}
-
 /** Like loadAdmittedBank, but only a sample of each skill (`perSkill`, drawn fresh each call): for
  *  a run that uses a few questions a skill, where reading every question of every skill took
  *  seconds (the Daily 10 read 20,000 to pick ten). */
@@ -285,7 +262,7 @@ export async function loadAdmittedSample(
   const skills = CATALOG_SKILLS.filter((skill) => skillIds.includes(skill.id));
   // one round trip that returns only admissible questions (sub-second starts, 2026-12-03): a sample
   // of `perSkill` raw rows kept a fraction of them, so a quarter of it is asked for, spread over the
-  // levels and never-answered first; the old sample below when the function cannot be used
+  // levels and never-answered first
   const one = await loadAdmittedGroups(
     skills.map((skill) => ({ id: skill.id, kind: "catalog" as const })),
     Math.max(6, Math.ceil(perSkill / 4)),
@@ -293,21 +270,7 @@ export async function loadAdmittedSample(
     practiceSet,
     options
   );
-  if (one) return { items: one.items, snapshots: one.snapshots };
-  const from = crypto.randomUUID();
-  const only = new Map<string, string[]>();
-  // every skill's sample at once (they were read eight at a time)
-  const ids = await Promise.all(
-    skills.map((skill) => sampleCatalogSkill(skill, perSkill, from).catch(() => [] as string[]))
-  );
-  skills.forEach((skill, k) => only.set(skill.id, ids[k]));
-  return loadAdmittedBank(
-    skills.map((s) => s.id),
-    maxDifficulty,
-    practiceSet,
-    only,
-    options
-  );
+  return { items: one.items, snapshots: one.snapshots };
 }
 
 export function skillsInSection(section: Section): string[] {

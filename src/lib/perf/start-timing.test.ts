@@ -91,3 +91,28 @@ describe("one log line per quiz start", () => {
     expect(byMode["mode=b"]).toMatch(/steps=two \d+$/);
   });
 });
+
+describe("the start's time limit", () => {
+  it("fails a start that runs past it, and logs it as failed", async () => {
+    const { timedStart, StartTimeoutError } = await import("./start-timing");
+    vi.useFakeTimers();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const start = timedStart("daily10", () => new Promise(() => undefined), 50);
+      const failed = expect(start).rejects.toBeInstanceOf(StartTimeoutError);
+      await vi.advanceTimersByTimeAsync(51);
+      await failed;
+      expect(String(log.mock.calls.at(-1)?.[0])).toMatch(/mode=daily10 .* failed/);
+    } finally {
+      log.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a start that ends in time alone", async () => {
+    const { timedStart } = await import("./start-timing");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await expect(timedStart("set", async () => 7, 1000)).resolves.toBe(7);
+    log.mockRestore();
+  });
+});

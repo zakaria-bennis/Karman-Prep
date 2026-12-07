@@ -41,17 +41,39 @@ export function startTimingLine(
   } steps=${list}`;
 }
 
-/** Runs one quiz start and logs its line when it ends, failed or not. */
-export async function timedStart<T>(mode: string, work: () => Promise<T>): Promise<T> {
+/** The most a quiz start may take. Past it the start fails with its usual message (Try again or
+ *  Back) instead of holding the student on the loading screen (2026-12-06: a slow database held a
+ *  Daily 10 start for 91 seconds). The pool read has its own, shorter limit (POOL_READ_LIMIT_MS). */
+export const START_LIMIT_MS = 6000;
+
+/** A start that ran past START_LIMIT_MS. */
+export class StartTimeoutError extends Error {
+  constructor() {
+    super("The start ran out of time");
+    this.name = "StartTimeoutError";
+  }
+}
+
+/** Runs one quiz start, at most `limitMs`, and logs its line when it ends, failed or not. */
+export async function timedStart<T>(
+  mode: string,
+  work: () => Promise<T>,
+  limitMs: number = START_LIMIT_MS
+): Promise<T> {
   const timing: Timing = { steps: [] };
   const started = clock();
   let failed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await timings.run(timing, work);
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new StartTimeoutError()), limitMs);
+    });
+    return await Promise.race([timings.run(timing, work), late]);
   } catch (error) {
     failed = true;
     throw error;
   } finally {
+    clearTimeout(timer);
     try {
       console.log(startTimingLine(mode, clock() - started, timing.steps, failed));
     } catch {

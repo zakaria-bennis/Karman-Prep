@@ -81,9 +81,8 @@ const rpc = {
     });
     return response;
   },
-  // the one-read pool (migration 20261204010000_catalog_pool_rows.sql); SPEED_OLD_READS=1 leaves it
-  // out, so the flows read the way they did before it (a missing function costs one request a minute)
-  ...(process.env.SPEED_OLD_READS ? {} : { catalog_pool_rows: memoryPoolRows(() => db.tables) }),
+  // the one-read pool (migration 20261204010000_catalog_pool_rows.sql)
+  catalog_pool_rows: memoryPoolRows(() => db.tables),
   catalog_practice_complete(a: Record<string, unknown>) {
     const s = sessions.get(String(a.p_session_id))!;
     s.completedAt = new Date().toISOString();
@@ -120,7 +119,7 @@ vi.mock("react", async (real) => ({
 /** The most requests (and, where a pool is read, kilobytes) each step may take, on the default bank.
  *  Before the speed pass (2026-12-03): endless on the Math section 135 requests, the Daily 10 83, a
  *  time trial 49, an answer in skill practice 13 requests and about 1,000 KB. Before the one-read
- *  pool (public.catalog_pool_rows, 2026-12-04; SPEED_OLD_READS=1 reads the old way, and fails these): endless on the
+ *  pool (public.catalog_pool_rows, 2026-12-04): endless on the
  *  Math section 95 requests and 4,382 KB, the Daily 10 61 and 5,436 KB, the practice page's preview
  *  5 and 306 KB. */
 const LIMITS: Record<string, { requests: number; kb?: number }> = {
