@@ -1,9 +1,10 @@
 import { reviewedPassageForQuestion } from "@/lib/question-bank/reviewed-passage";
-import { studentFigureSvg } from "@/lib/student-quiz-payload";
+import { mathSetupFoldedIn, studentFigureSvg } from "@/lib/student-quiz-payload";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
 /** Only student display fields cross the completed-review client boundary. */
-export function toQuizReviewContent(q: QuizQuestionWithChoices) {
+export function toQuizReviewContent(raw: QuizQuestionWithChoices) {
+  const q = mathSetupFoldedIn(raw);
   return {
     question_text: q.question_text,
     passage_intro: q.passage_intro,
