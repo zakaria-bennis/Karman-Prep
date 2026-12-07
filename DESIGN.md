@@ -17,7 +17,7 @@ Paths: `P/` is `src/app/dashboard/student/_portal/`, `K/` is `src/components/por
 
 | Tokens                                                                | File                               | Scope                  |
 | --------------------------------------------------------------------- | ---------------------------------- | ---------------------- |
-| Motion (`--out`, `--bounce`, `--t-*`) and the focus ring (`--ring-*`) | `src/app/globals.css`, `:root`     | everywhere             |
+| Motion (`--out`, `--bounce`, `--t-*`) and the focus ring (`--ring-*`) | `src/app/tokens.css`, `:root`      | everywhere             |
 | Ink, glass, lens, frost, lift, `--pad`, `--cell`                      | `P/shell.module.css`, `.shell`     | every portal           |
 | Level greens, `--go`, `--on-go`, `--sq-edge`, `--r-piece`, `--r-lens` | `P/library.module.css`, `.library` | a page under `kitRoot` |
 | Good, warm, bad, track, soft                                          | `K/kit.module.css`, `.kit`         | a page under `kitRoot` |
@@ -25,6 +25,11 @@ Paths: `P/` is `src/app/dashboard/student/_portal/`, `K/` is `src/components/por
 
 A portal page puts `kitRoot` (from `K/kit.tsx`) on its root. Dark values follow
 `html[data-kp-mode="dark"]`; the shell also sets `data-mode="dark"` on its own root.
+
+`src/app/tokens.css` is loaded for every page from `src/app/layout.tsx`, right under `globals.css`.
+
+**Never edit `src/app/globals.css` or `src/lib/themes/palettes.ts`: the calculator's TH-2 test pins them to
+commit 08c8c76.** A new shared token goes in `src/app/tokens.css`.
 
 ## 2. Color
 
@@ -189,7 +194,7 @@ ink, 2px away), on `:focus-visible` only. The shell sets it for everything insid
 
 ## 11. Motion
 
-### Tokens (`src/app/globals.css`)
+### Tokens (`src/app/tokens.css`)
 
 | Token        | Value                             | For                                             |
 | ------------ | --------------------------------- | ----------------------------------------------- |
@@ -237,8 +242,8 @@ menu's 0.7s blur-in; `mistakeLog .log` animating its width; the page exit on `ea
 Settings); loops that never stop (Library pips shimmer, the practice icons, `homework .classButton`,
 the Homework menu icon while its page is open, Progress `shine`); CSS files that move with no
 reduced-motion block (`homeworkChallenge`, `scheduleHours`, `scheduleList`, `schedulePast`); the quiz's
-own curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/app/globals.css` and
-`src/lib/motion.ts`.
+own curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their
+copies in `src/app/globals.css` stay where they are (section 1), unused by new code.
 
 ## 12. Loading, empty, error
 
@@ -281,7 +286,37 @@ that load with no skeleton (`P/lazyTabs.tsx`); the missing `loading.tsx` under t
   spans (36) and calendar header (40); the shell's `back` pill (40) and `look` buttons (36); the recording
   slider (20 tall); the two different safe-area sums for the phone bar.
 
-## 14. What a finished screen passes
+## 14. Public site
+
+The marketing pages (`src/app/(site)/`, styles in `src/app/(site)/styles/`) keep their own look on the
+painting; this section records it as the code has it. **The home page layout, the top bar and the
+background are being redesigned (PR 413, PR 403): record, do not restyle.**
+
+- **Accent:** `--go` on `.ks.lit` (`painted.css`): `#2449b8` by day, gold `#e7cf9a` at night
+  (`relit.css`). Gold, never orange (founder, 2026-11-25).
+- **Hero button, one per page, on the painting:** `.ks.lit .btn` (`painted.css`, about line 415). 70 tall,
+  padding `0 32px 0 38px`, fully round, `--go` fill, cream words, 700 at `clamp(20px, 1.6vw, 23px)`.
+  Founder pick 2026-11-10: it keeps its size and fill. Its light ring plays once when the page arrives and
+  shows on hover and focus; it does not loop. **To be replaced:** `btn-breathe 4.6s infinite`.
+- **Every other site button** follows section 7 (one primary, one quiet, one danger; 44 tall; press,
+  focus, disabled and loading states). **To be replaced:** the base `.ks .btn` in `film.css` (58 tall,
+  800 weight, a 0.5s spring on press), Clerk's button copy, the questionnaire's gradient button, the
+  error pages' `.pill`, `.lost a`, `.lk`.
+- **Card or panel heading:** `--h-card: clamp(24px, 2.3vw, 34px)` (`painted.css`, from the site sweep,
+  PR 420). There is no closing-heading step: a closing heading is an `h2`.
+- **Prices and figures** (`.num`) are Hanken at 600 (the site sweep, PR 420; main still has 800). The serif
+  400 big numbers of section 3 are the portal's rule, not the site's.
+- **Headings as they are today:** `h1` `clamp(40px, 4.5vw, 72px)`, line height 1.2; `h2`
+  `clamp(34px, 4.3vw, 64px)`, at most 18ch; lede `clamp(18px, 1.6vw, 24px)` 600; small print 16px. Body
+  copy is 16px or more.
+- **Top bar over the painting:** `header.hd` in `src/components/site/SitePage.tsx`, styles in `film.css`
+  (`.ks .hd`). The word Karman, three links (Program, Private, Pricing), Sign in, the sign-up button and
+  the menu. On a phone: Sign in, Start free, the light and dark switch, then the menu (founder,
+  2026-11-11). **Being redesigned (PR 403): record, do not restyle.**
+- Everything else on the site meets sections 2 to 13: focus ring, motion rules, touch targets, the
+  loading, empty and error states.
+
+## 15. What a finished screen passes
 
 1. One primary button, in the kit's shape, with hover, press, focus, disabled and loading.
 2. Every control reachable by keyboard, with the ring showing and not cut off.
