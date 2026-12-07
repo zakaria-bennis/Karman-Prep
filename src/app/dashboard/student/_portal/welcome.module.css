@@ -170,12 +170,6 @@
   }
 }
 
-.card .months button:focus-visible,
-.card .go:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
-}
-
 .problem {
   margin: 0;
   color: #a3203a;
@@ -271,8 +265,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .months button,
-  .go {
+  .card .months button,
+  .card .go {
     transition: none;
   }
 
@@ -287,9 +281,4 @@
   color: var(--soft);
   font-size: 15px;
   font-weight: 600;
-}
-
-.card .later:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
 }

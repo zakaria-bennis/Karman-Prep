@@ -64,11 +64,11 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
     if (!el || calm()) return;
     const tl = gsap
       .timeline()
-      .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.3 })
+      .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2 })
       .fromTo(
         el.querySelectorAll("[data-in]"),
-        { y: 22, opacity: 0, scale: 0.96 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.55, stagger: 0.07, ease: "back.out(1.6)" },
+        { y: 6, opacity: 0, scale: 0.96 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.22, stagger: 0.05, ease: "expo.out" },
         "<0.05"
       );
     const clear = paid ? confetti(el, 60) : undefined;
