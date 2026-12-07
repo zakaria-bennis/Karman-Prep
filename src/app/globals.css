@@ -91,6 +91,20 @@
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-contemplative: cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* ── The app's motion and focus tokens (DESIGN.md, "Motion" and "Focus") ──
+     One short list, read by every surface: the portals, the quiz and the public
+     site. `--out` is the curve the approved portal pages already use (the student
+     shell sets the same value); the times are the ones those pages use most. */
+  --out: cubic-bezier(0.16, 1, 0.3, 1); /* anything entering, leaving or answering a press */
+  --bounce: cubic-bezier(0.3, 1.6, 0.45, 1); /* a small overshoot: a chevron's nudge, a badge */
+  --t-press: 160ms; /* a press scaling down and back */
+  --t-ui: 200ms; /* hover, color, a state changing */
+  --t-enter: 220ms; /* a panel, menu or message arriving */
+  --t-exit: 160ms; /* the same thing leaving: always quicker than it came */
+  --t-figure: 450ms; /* a bar, ring or chart drawing itself, once */
+  --ring-w: 2px; /* the focus ring: 2px of ink, 2px away */
+  --ring-gap: 2px;
+
   /* ── SAT domain palette — warm subject signals ───────────────────
      Domain-breakdown charts read these. Math sub-domains carry
      distinguishable blue shades; reading carries the rose signal
@@ -451,15 +465,33 @@ html[data-theme="observatory"] {
 
 /* October study-studio motion: one entry, then respond to a deliberate action. */
 @keyframes studio-arrive {
-  from { opacity: 0; transform: translateY(12px) rotate(-1deg); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes navigation-arrive {
-  from { transform: translateX(-24px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .study-preview { animation: studio-arrive 550ms var(--ease-standard) both; }
-  .portal-shell dialog[open] { animation: navigation-arrive 220ms var(--ease-standard) both; }
+  .study-preview {
+    animation: studio-arrive 550ms var(--ease-standard) both;
+  }
+  .portal-shell dialog[open] {
+    animation: navigation-arrive 220ms var(--ease-standard) both;
+  }
 }
-html:has(.portal-shell dialog[open]) { overflow: hidden; }
+html:has(.portal-shell dialog[open]) {
+  overflow: hidden;
+}
