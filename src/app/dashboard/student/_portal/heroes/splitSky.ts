@@ -567,6 +567,8 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
       return null;
     },
     choose(side, done) {
+      /* when the sky has opened over the whole screen, choosing Reading and Writing */
+      const OPENED = 1.95;
       const { halfW, halfH, portrait } = stage.layout;
       // the iris opens from the heart of the chosen half
       const focus =
@@ -574,8 +576,14 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
           ? stage.stations[0].position
           : new THREE.Vector3(portrait ? 0 : halfW * 0.5, portrait ? -halfH * 0.4 : 0, 0);
       uniforms.uFocus.value.set(focus.x, focus.y);
+      let handed = false;
+      const hand = () => {
+        if (handed) return;
+        handed = true;
+        done();
+      };
       const tl = gsap
-        .timeline({ onComplete: done })
+        .timeline({ onComplete: hand })
         .to(
           state,
           {
@@ -594,10 +602,15 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
         .to(
           uniforms.uOpen,
           { value: 1, duration: 0.7, ease: "power2.inOut" },
-          side === 0 ? 1.25 : 0.5
+          side === 0 ? OPENED - 0.7 : 0.5
         );
-      if (side === 0) tl.add(book.leave(stage.stations[0]), 0);
-      else {
+      if (side === 0) {
+        // the page comes once the book has gone and the sky has opened over the whole screen (the
+        // opening ends at 1.95 s); what is left (the camera's last easing) no longer shows. Waiting for
+        // the end left the bare landscape on screen for 0.2 to 0.5 s (2026-12-05).
+        const away = book.leave(stage.stations[0]);
+        tl.add(away, 0).call(hand, undefined, Math.max(away.duration(), OPENED));
+      } else {
         // the vectors brighten and the figures swell towards you as the night opens
         tl.to(shared.uSurge, { value: 2.2, duration: 0.5 }, 0)
           .to(

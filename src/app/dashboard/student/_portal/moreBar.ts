@@ -44,3 +44,19 @@ export function waits(first: number, second: number, turned: boolean): number[] 
     return turned ? 0.03 + j * 0.026 : (second - 1 - j) * 0.018;
   });
 }
+
+/** The strip's place, of those in view, whose middle is nearest `px` (where a dragged lens lands). */
+export function nearest(
+  px: number,
+  places: readonly Slot[],
+  items: readonly Page[],
+  seen: readonly Page[]
+): number {
+  const mid = (i: number) => places[i].x + places[i].w / 2;
+  let best = items.indexOf(seen[0]);
+  seen.forEach((item) => {
+    const i = items.indexOf(item);
+    if (Math.abs(mid(i) - px) < Math.abs(mid(best) - px)) best = i;
+  });
+  return best;
+}

@@ -32,8 +32,14 @@
   transition: opacity 0.25s var(--out);
 }
 
-.hero[data-ready] .canvas {
+.hero[data-ready] .canvas,
+.hero[data-drawn] .canvas {
   opacity: 1;
+}
+
+/* a sky drawn before it was shown (heroes/ready.ts) needs no fade: it is there with the page */
+.hero[data-drawn] .canvas {
+  transition: none;
 }
 
 /* chosen: the rim, the shadow and the two signs give way as the sky opens onto the Library */

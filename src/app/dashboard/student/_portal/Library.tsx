@@ -106,12 +106,16 @@ const PAGES = ["Skills", "Today", "Practice"] as const;
 export default function Library({
   rail,
   section,
+  waiting = false,
   taught,
   pro,
   onDomain,
 }: {
   rail: boolean;
   section: Section;
+  /** Drawn unseen under the Library's sky while the book flies (Shell.tsx): the ring and the bars
+   *  wait to grow until the page is shown. */
+  waiting?: boolean;
   /** A Cohort or Private student: the workshop stands where the Daily 10 and challenge would. */
   taught: boolean;
   /** A Pro student may see the workshops coming up. */
@@ -137,7 +141,7 @@ export default function Library({
     : null;
 
   useEffect(() => {
-    if (still || !root.current) return;
+    if (still || waiting || !root.current) return;
     let revert = () => {};
     let gone = false;
     import("gsap").then(({ gsap }) => {
@@ -161,7 +165,7 @@ export default function Library({
       gone = true;
       revert();
     };
-  }, [still, section, rail, page]);
+  }, [still, waiting, section, rail, page]);
 
   return (
     <div ref={root} className={styles.library}>
