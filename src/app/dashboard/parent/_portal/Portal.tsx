@@ -25,7 +25,7 @@ import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
-import { shellModeScript } from "@/lib/themes/portal-mode";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
@@ -181,7 +181,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
         suppressHydrationWarning
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
-        <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
+        <KeptModeScript />
         <PortalFlight world={WORLD} />
 
         <motion.nav

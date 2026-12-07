@@ -8,6 +8,9 @@ import { applyTheme, findTheme, SITE_THEMES, type SiteTheme } from "@/lib/themes
 import { DEVICE_LIGHT_THEME } from "@/lib/themes/device-mode";
 import { isAppPath, keepMode, keptMode } from "@/lib/themes/portal-mode";
 
+/** What the switch says when this device kept a choice but the account did not. */
+const SYNC_FAILED = "Saved on this device. Account sync failed; choose it again to retry.";
+
 interface ThemeCtx {
   theme: string;
   palette: SiteTheme;
@@ -133,8 +136,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           if (account.current === owner) setNotice("Saved to your account.");
         })
         .catch(() => {
-          if (account.current === owner)
-            setNotice("Saved on this device. Account sync failed; choose it again to retry.");
+          if (account.current === owner) setNotice(SYNC_FAILED);
         })
         .finally(() => {
           if (account.current === owner) setSaving(false);
@@ -159,23 +161,25 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // a student's portal keeps light or dark with the account: the same choice, saved there too.
     // The server decides whose account (a visitor's press saves nothing), so this does not wait
     // for the browser to know who is signed in.
-    void saveModePreference(next.dark).catch(() => {});
+    const mode = saveModePreference(next.dark);
     if (!user) {
       setNotice("Saved on this device.");
+      void mode.catch(() => {
+        if (account.current === undefined) setNotice(SYNC_FAILED);
+      });
       return;
     }
     const owner = user.id;
     setSaving(true);
     setNotice("Saving…");
     // Supported Clerk merge operation preserves all unrelated profile metadata.
-    void saveThemePreference(next.id)
+    void Promise.all([mode, saveThemePreference(next.id)])
       .then(async () => {
         if (account.current === owner) await user.reload();
         if (account.current === owner) setNotice("Saved to your account.");
       })
       .catch(() => {
-        if (account.current === owner)
-          setNotice("Saved on this device. Account sync failed; choose it again to retry.");
+        if (account.current === owner) setNotice(SYNC_FAILED);
       })
       .finally(() => {
         if (account.current === owner) setSaving(false);

@@ -28,13 +28,13 @@ describe("the app-wide 404 page", () => {
 
   // the floating light and dark switch would sit under the full-screen page: a mouse cannot press it,
   // but Tab could reach it and Enter would save to the student's account
-  it("hides the floating light and dark switch on both 404 pages", () => {
+  it("hides the floating light and dark switch on both 404 pages and the error page", () => {
     const toggle = readFileSync(
       join(process.cwd(), "src/components/shared/ThemeToggle.tsx"),
       "utf8"
     );
     expect(toggle).toContain("data-floating-mode={floating || undefined}");
-    for (const page of ["not-found.tsx", "(site)/not-found.tsx"]) {
+    for (const page of ["not-found.tsx", "(site)/not-found.tsx", "error.tsx"]) {
       expect(read(page)).toContain("[data-floating-mode]{display:none!important}");
     }
   });

@@ -29,7 +29,7 @@ import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMo
 import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
-import { shellModeScript } from "@/lib/themes/portal-mode";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { kit, kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import { Celebration } from "./Celebrate";
@@ -157,7 +157,7 @@ export default function Frame({
           suppressHydrationWarning
           data-school-frame
         >
-          <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
+          <KeptModeScript />
           <PortalFlight />
           <motion.nav
             className={shell.nav}

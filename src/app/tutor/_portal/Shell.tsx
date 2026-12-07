@@ -26,7 +26,7 @@ import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
-import { shellModeScript } from "@/lib/themes/portal-mode";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
 import { tick } from "@/app/dashboard/student/_portal/sound";
@@ -222,7 +222,7 @@ function Shell({ data }: { data: TutorData }) {
       data-mode={dark ? "dark" : "light"}
       suppressHydrationWarning
     >
-      <script dangerouslySetInnerHTML={{ __html: shellModeScript(look) }} />
+      <KeptModeScript look={look} />
       <PortalFlight world={world} />
       <motion.nav
         className={styles.nav}

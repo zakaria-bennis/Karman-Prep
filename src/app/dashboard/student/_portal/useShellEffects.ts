@@ -25,7 +25,7 @@ export function useMode(dark: boolean, keep = true, ready = true) {
  * Light or dark for a portal that keeps it in this browser (parent, tutor, school, admin): the one
  * kept choice (portal-mode.ts), the same value the floating switch, the student portal and every
  * quiz and exam use. It is read in a layout effect, so the first frame after hydration already wears
- * it; before hydration the root's own script does (shellModeScript in portal-mode.ts). `look` is a
+ * it; before hydration the root's own script does (KeptModeScript). `look` is a
  * look asked for on the address (the tutor's ?night=, for pictures): it wins and is not kept.
  */
 export function useKeptMode(look: "dark" | "light" | null = null) {
@@ -34,6 +34,13 @@ export function useKeptMode(look: "dark" | "light" | null = null) {
   useLayoutEffect(() => {
     if (look === null) setDark(keptMode(window.location.pathname) !== "light");
     setReady(true);
+    // Back can bring the page back as it was left (the browser's page cache), with the choice it had
+    // then: read the kept choice again, since another screen may have changed it since
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted && look === null) setDark(keptMode(window.location.pathname) !== "light");
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useMode(dark, look === null, ready);

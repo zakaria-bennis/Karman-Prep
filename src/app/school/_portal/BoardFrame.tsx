@@ -9,7 +9,7 @@ import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
-import { shellModeScript } from "@/lib/themes/portal-mode";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import s from "./school.module.css";
 import b from "./boardPage.module.css";
 
@@ -23,7 +23,7 @@ export default function BoardFrame({ back, children }: { back: string; children:
       data-school-frame
       suppressHydrationWarning
     >
-      <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
+      <KeptModeScript />
       <PortalFlight />
       <main className={`${kitRoot} ${b.main}`}>
         <Link href={back} className={b.exit}>

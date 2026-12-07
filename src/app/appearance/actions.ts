@@ -4,7 +4,6 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { SITE_THEMES } from "@/lib/themes/palettes";
-import { mergePrefs, ownStudent } from "@/lib/portal/own-student";
 const themeSchema = z
   .string()
   .refine((id) => SITE_THEMES.some((theme) => theme.id === id), "Unknown theme");
@@ -22,9 +21,12 @@ export async function saveThemePreference(input: string): Promise<void> {
 
 /** The floating switch's light or dark, kept with a student's account too, where the portal's own
  *  switch (Settings, Display) keeps it: one choice, whichever switch made it (founder, 2026-12-05).
- *  Any other account keeps it in the browser only (portal-mode.ts); nothing is said if it fails. */
+ *  Any other account keeps it in the browser only (portal-mode.ts). */
 export async function saveModePreference(input: unknown): Promise<void> {
   const dark = z.boolean().parse(input);
+  // loaded here, not at the top: the floating switch (a client component) imports this file, and
+  // own-student is server-only, so a top-level import would pull it into every client test of it
+  const { mergePrefs, ownStudent } = await import("@/lib/portal/own-student");
   const who = await ownStudent();
   if (!who.ok) return;
   await mergePrefs(who.student.id, { theme: dark ? "dark" : "light" });

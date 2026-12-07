@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { MODE_KEY, shellModeScript } from "@/lib/themes/portal-mode";
 import { useKeptMode } from "./useShellEffects";
 
@@ -43,9 +45,35 @@ describe("a portal's light or dark, kept in this browser", () => {
     expect(root()).toHaveAttribute("data-mode", "light");
     expect(localStorage.getItem(MODE_KEY)).toBe("dark");
   });
+
+  it("reads the kept choice again when Back brings the page back from the browser's page cache", () => {
+    localStorage.setItem(MODE_KEY, "dark");
+    render(<Root />);
+    // another screen chose light while this page waited in the cache
+    localStorage.setItem(MODE_KEY, "light");
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    expect(root()).toHaveAttribute("data-mode", "light");
+  });
+
+  it("leaves an address's look alone on Back", () => {
+    render(<Root look="dark" />);
+    localStorage.setItem(MODE_KEY, "light");
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    expect(root()).toHaveAttribute("data-mode", "dark");
+  });
 });
 
 describe("the root's own script, before React", () => {
+  it("is in the server's HTML only: a screen first drawn in the browser leaves it out", () => {
+    expect(renderToString(<KeptModeScript />)).toContain("<script>");
+    const { container } = render(<KeptModeScript />);
+    expect(container.querySelector("script")).toBeNull();
+  });
+
   /** runs the script as the HTML parser would, with `el` as the script's parent */
   const run = (script: string, el: HTMLElement) => {
     const tag = document.createElement("script");

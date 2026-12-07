@@ -225,3 +225,27 @@ it("saves the floating switch's light or dark with the account", async () => {
   await waitFor(() => expect(mock.mode).toHaveBeenCalledWith(true));
   expect(localStorage.getItem("karman-site-theme")).toBe("dark");
 });
+
+// A light or dark the account did not take says so, as a palette the account did not take does.
+it.each([
+  ["a signed-in student", true],
+  ["a browser that does not know who is signed in yet", false],
+])(
+  "says the account sync failed when the light or dark save fails, for %s",
+  async (_who, signedIn) => {
+    if (!signedIn) mock.account = { user: null, isLoaded: true };
+    mock.mode.mockReset().mockRejectedValue(new Error("offline"));
+    render(
+      <ThemeProvider>
+        <Controls />
+        <ThemeToggle />
+      </ThemeProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle light and dark mode" }));
+    expect(
+      await screen.findByText(
+        "Saved on this device. Account sync failed; choose it again to retry."
+      )
+    ).toBeInTheDocument();
+  }
+);

@@ -17,7 +17,7 @@ import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
-import { shellModeScript } from "@/lib/themes/portal-mode";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
@@ -145,7 +145,7 @@ export default function AdminPortal({
       suppressHydrationWarning
       data-admin-root=""
     >
-      <script dangerouslySetInnerHTML={{ __html: shellModeScript() }} />
+      <KeptModeScript />
       <PortalFlight />
       <motion.nav
         className={shell.nav}
