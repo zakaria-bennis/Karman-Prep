@@ -10,7 +10,7 @@ import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-s
 import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
-import { loadAdmittedSample, separateVariants } from "./bank";
+import { loadDailyBank } from "./daily-ten-bank";
 import type { Section } from "./forms";
 import { assertQuestionsLeft } from "./plan-gate";
 import { masteryBySkill } from "./mastery-by-skill";
@@ -110,31 +110,8 @@ export async function openDailyTenRun(
       max: REVIEWS_MAX,
     })
   );
-  // a sample of each ranked skill: the Daily 10 takes about one question a skill
-  // variant families keep a member the student has not answered (variant-family.ts)
-  let bank = await loadAdmittedSample(first, access.maxDifficulty, access.practiceSet, 60, {
-    answered: history,
-  });
-  // Too few questions in the first skills (small pools, a failed read): widen to every skill.
-  const perSection = (section: Section) =>
-    bank.items.filter((item) => item.section === section).length;
-  if (perSection("reading") < 10 || perSection("math") < 10) {
-    const more = await loadAdmittedSample(
-      CATALOG_SKILLS.map((skill) => skill.id).filter((id) => !first.includes(id)),
-      access.maxDifficulty,
-      access.practiceSet,
-      20,
-      { answered: history }
-    );
-    // two loads: one member of a variant family across both (variant-family.ts)
-    bank = separateVariants(
-      {
-        items: [...bank.items, ...more.items],
-        snapshots: new Map([...bank.snapshots, ...more.snapshots]),
-      },
-      history
-    );
-  }
+  // a light sample of each ranked skill, widened only where needed (daily-ten-bank.ts)
+  const bank = await loadDailyBank(first, access, history);
   const candidates = new Map<
     string,
     {
