@@ -93,7 +93,7 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 | A round icon button, an avatar         | 50%                           |
 | A sheet                                | 24 (24 24 0 0 on a phone)     |
 
-**To be replaced:** 12, 14 and 18 on controls; Settings buttons at 12; `--r-lens: 16px` in the shell and
+**To be replaced:** 12, 14 and 18 on controls; `--r-lens: 16px` in the shell and
 10 in the Library (two values under one name: the Library's 10 is the standard, the shell's 16 is the
 menu's own and gets its own name).
 
@@ -145,8 +145,7 @@ One primary, one quiet, one danger. All three are classes in `K/kit.module.css`,
 
 **To be replaced** (each becomes `kit.go`, `kit.quiet` or `kit.danger`):
 `.schedule .go`, `.schedule .join`, `.left .plus` (48 tall, colored shadow), `.pay .go` and `.pay .second`
-(56 and 52 tall, Fredoka), `.settings .go`, `.settings .soft`, `.settings .danger` (corner 12),
-`.settings .out`, `.mistakes .primary` and `.more`,
+(56 and 52 tall, Fredoka), `.settings .out`, `.mistakes .primary` and `.more`,
 `play/go.module.css .go` (58 tall), the quiz's raised `.primary` (`Q/quiz-shell.module.css`: gradient,
 base edge, hover lift), `.homework .classButton`,
 `.homework .completed`, `.modes .lockedWorkshops`, `.schedule .quiet`, `.schedule .danger`,
@@ -237,11 +236,10 @@ that slides over uses `SLIDE_OVER`.
   `useStill()` (`src/lib/painting/useStill.ts`) and the `STILL` transition. The Settings switch sets
   `data-kp-still` on `<html>`, which stops everything inside the portals.
 
-**To be replaced:** 0.18s and 0.16s hovers in Schedule and Settings (`--t-ui`); chevrons at 0.4s; the
+**To be replaced:** 0.18s and 0.16s hovers in Schedule (`--t-ui`); chevrons at 0.4s; the
 menu's 0.7s blur-in; `mistakeLog .log` animating its width; the page exit on `easeIn`
 (`P/shellMotion.ts`) and the GSAP exits on `power2.in`; entrances from `scale(0)` (`shell .badge`,
-`schedulePay .fresh i`); hovers outside the mouse query (`shell .row`, `library .key`, all of Schedule,
-Settings); loops that never stop (Library pips shimmer, the practice icons, `homework .classButton`,
+`schedulePay .fresh i`); hovers outside the mouse query (`shell .row`, `library .key`, all of Schedule); loops that never stop (Library pips shimmer, the practice icons, `homework .classButton`,
 the Homework menu icon while its page is open, Progress `shine`); CSS files that move with no
 reduced-motion block (`scheduleHours`, `scheduleList`, `schedulePast`); the quiz's
 own curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their

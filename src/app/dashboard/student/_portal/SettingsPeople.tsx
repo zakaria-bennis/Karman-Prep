@@ -25,6 +25,7 @@ import type { StudentClaim } from "@/lib/parent/invites";
 import { redeemMessage } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 
 type Said = { tone: "done" | "problem" | "note"; text: string } | null;
@@ -63,7 +64,7 @@ function Parents({ round }: { round: number }) {
       {parents.map((p) => (
         <Row key={p.id} name={p.name} note="Can see your progress">
           {sure !== p.id && (
-            <button type="button" className={styles.soft} onClick={() => setSure(p.id)}>
+            <button type="button" className={kit.quiet} onClick={() => setSure(p.id)}>
               Disconnect
             </button>
           )}
@@ -74,12 +75,12 @@ function Parents({ round }: { round: number }) {
           <div key={p.id}>
             <Say>Disconnect {p.name}? They stop seeing your progress.</Say>
             <div className={styles.pair}>
-              <button type="button" className={styles.soft} onClick={() => setSure(null)}>
+              <button type="button" className={kit.quiet} onClick={() => setSure(null)}>
                 Keep
               </button>
               <button
                 type="button"
-                className={styles.danger}
+                className={kit.danger}
                 disabled={busy}
                 onClick={() => void disconnect(p.id, p.name)}
               >
@@ -169,7 +170,7 @@ function Parent({ onChange }: { onChange: () => void }) {
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.soft}
+              className={kit.quiet}
               disabled={busy}
               onClick={() => void answer(claim, false)}
             >
@@ -177,7 +178,7 @@ function Parent({ onChange }: { onChange: () => void }) {
             </button>
             <button
               type="button"
-              className={styles.go}
+              className={kit.go}
               disabled={busy}
               onClick={() => void answer(claim, true)}
             >
@@ -197,7 +198,7 @@ function Parent({ onChange }: { onChange: () => void }) {
             onChange={(e) => (setEmail(e.target.value), setSaid(null))}
           />
         </label>
-        <button type="submit" className={styles.soft} disabled={!ok || busy}>
+        <button type="submit" className={kit.quiet} disabled={!ok || busy}>
           {busy ? "Making the link" : "Send invite"}
         </button>
       </form>
@@ -246,7 +247,7 @@ function CodeBox({
           onChange={(e) => setCode(e.target.value.toUpperCase())}
         />
       </label>
-      <button type="submit" className={styles.go} disabled={busy || !code.trim()}>
+      <button type="submit" className={kit.go} disabled={busy || !code.trim()}>
         {busy ? "Checking" : "Join"}
       </button>
     </form>
@@ -296,7 +297,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           }
         >
           {!sure && (
-            <button type="button" className={styles.soft} onClick={() => setSure(true)}>
+            <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
               Leave
             </button>
           )}
@@ -305,12 +306,12 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           <>
             <Say>Leave {name}&rsquo;s group? You move to the Free plan.</Say>
             <div className={styles.pair}>
-              <button type="button" className={styles.soft} onClick={() => setSure(false)}>
+              <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
                 Stay
               </button>
               <button
                 type="button"
-                className={styles.danger}
+                className={kit.danger}
                 disabled={busy}
                 onClick={() => void leave()}
               >
@@ -335,7 +336,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.soft}
+              className={kit.quiet}
               onClick={() =>
                 void dismissNoticeAction({ linkId: tutor.linkId }).then(() => onChange())
               }
@@ -351,7 +352,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
         <div className={styles.pair}>
           <button
             type="button"
-            className={styles.go}
+            className={kit.go}
             disabled={busy}
             onClick={() => void join(switchTo, true)}
           >

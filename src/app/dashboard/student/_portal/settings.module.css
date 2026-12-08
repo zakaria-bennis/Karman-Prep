@@ -2,8 +2,8 @@
  * Settings (Settings.tsx, SettingsPanes.tsx, settingsControls.tsx). Glass, corners and the green
  * come from library.module.css, set on .library. Sizes follow the portal's: text 13, 16 and 20; a row
  * is 56 tall so a thumb never misses; one inset, --pad, round everything.
- * (The shell clears every button's font and background, so a button with its own look is named
- * through the page: .settings .soft.)
+ * Its buttons are the portal kit's (kit.module.css); only Sign out keeps a look of its own. (The shell
+ * clears every button's font and background, so a button with its own look is named through the page.)
  */
 .settings {
   /* 84%: at 70% the field names measured 3.2 to 3.8:1 on the glass over a bright sky (2026-12-02) */
@@ -105,8 +105,8 @@
   border-radius: 12px;
   text-align: left;
   transition:
-    background 0.18s var(--out),
-    transform 0.18s var(--out);
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
 }
 
 /* a straight hairline between rows, starting under the name (the rows have round corners, so the
@@ -121,9 +121,10 @@
   background: var(--line);
 }
 
-.settings .folders button:hover,
-.settings .folders button[aria-current] {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .settings .folders button:hover {
+    background: var(--hover);
+  }
 }
 
 .settings .folders button[aria-current] {
@@ -154,15 +155,17 @@
   font-weight: 700;
   box-shadow:
     var(--lift),
-    inset 0 0 0 1px color-mix(in srgb, #ff8a98 55%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
     inset 0 1px 0 rgb(255 255 255 / 0.28);
   transition:
-    transform 0.18s var(--out),
-    background 0.18s var(--out);
+    transform var(--t-press) var(--out),
+    background var(--t-ui) var(--out);
 }
 
-.settings .out:hover {
-  background: color-mix(in srgb, #d63046 60%, var(--glass));
+@media (hover: hover) and (pointer: fine) {
+  .settings .out:hover:not(:disabled) {
+    background: color-mix(in srgb, #d63046 60%, var(--glass));
+  }
 }
 
 .settings .out:active {
@@ -254,15 +257,8 @@
   border-radius: 16px;
   background: color-mix(in srgb, var(--ink) 22%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
-  transition: background 0.22s var(--out);
+  transition: background var(--t-ui) var(--out);
   touch-action: manipulation;
-}
-
-/* a thumb is wider than the switch: the row's height is the target */
-.toggle::before {
-  content: "";
-  position: absolute;
-  inset: -8px -4px;
 }
 
 .settings .toggle[data-on] {
@@ -424,8 +420,8 @@
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 34%, transparent);
   transition:
-    box-shadow 0.2s var(--out),
-    background 0.2s var(--out);
+    box-shadow var(--t-ui) var(--out),
+    background var(--t-ui) var(--out);
 }
 
 .pick button[aria-checked="true"] i {
@@ -508,50 +504,6 @@
   object-fit: cover;
 }
 
-/* ---- buttons ---- */
-.settings .soft,
-.settings .go,
-.settings .danger {
-  flex: none;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  transition:
-    transform 0.18s var(--out),
-    background 0.18s var(--out);
-  touch-action: manipulation;
-}
-
-.settings .soft {
-  background: var(--tray);
-}
-
-.settings .soft:hover {
-  background: color-mix(in srgb, var(--ink) 15%, transparent);
-}
-
-.settings .go {
-  background: var(--go);
-  color: var(--on-go);
-}
-
-.settings .danger {
-  background: #c8372d;
-  color: #fffdf8;
-}
-
-.settings .soft:active,
-.settings .go:active,
-.settings .danger:active {
-  transform: scale(0.96);
-}
-
-.settings .soft:disabled {
-  opacity: 0.55;
-}
-
 .logo {
   flex: none;
   display: grid;
@@ -584,7 +536,7 @@
 
 .fold svg {
   color: var(--soft);
-  transition: transform 0.25s var(--out);
+  transition: transform var(--t-ui) var(--out);
 }
 
 .fold[aria-expanded="true"] svg {
@@ -727,28 +679,7 @@
   flex: 1 1 120px;
 }
 
-.settings a.soft,
-.settings a.go,
-.settings a.danger {
-  display: inline-grid;
-  place-items: center;
-  color: inherit;
-  text-decoration: none;
-}
-
-.settings a.go {
-  color: var(--on-go);
-}
-
-.settings a.danger {
-  color: #fffdf8;
-}
-
 .settings .fold:disabled {
-  opacity: 0.55;
-}
-
-.settings .go:disabled {
   opacity: 0.55;
 }
 
@@ -803,7 +734,7 @@
   place-items: center;
   height: 44px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 22px;
   background: var(--tray);
   font-weight: 600;
 }
@@ -852,6 +783,12 @@
   .say {
     animation: none;
   }
+
+  .settings .folders button:active,
+  .settings .out:active,
+  .pick button:active i {
+    transform: none;
+  }
 }
 
 /* Settings, SAT: the line above the final score report's upload (SettingsScores.tsx) */
@@ -865,6 +802,13 @@
 /* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
    changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
 @media (pointer: coarse) {
+  /* a thumb is wider than the switch */
+  .toggle::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
+
   .settings .seg button {
     position: relative;
   }

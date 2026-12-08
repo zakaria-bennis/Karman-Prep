@@ -660,8 +660,16 @@
   }
 
   .go,
-  .quiet {
+  .quiet,
+  .danger {
     transition: none;
+  }
+
+  /* no press shrink either: the press shows by its color alone */
+  .go:active:not(:disabled, [aria-busy="true"]),
+  .quiet:active:not(:disabled, [aria-busy="true"]),
+  .danger:active:not(:disabled, [aria-busy="true"]) {
+    transform: none;
   }
 
   .go[aria-busy="true"]::after,
