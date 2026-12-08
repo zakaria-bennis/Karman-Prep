@@ -243,6 +243,10 @@
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
 }
+/* a day changed by an arrow key: the times are there at once (SlotPicker.tsx), not replayed per press */
+.ks .sp-times[data-still] button {
+  animation: none;
+}
 @keyframes sp-in {
   from {
     opacity: 0;
