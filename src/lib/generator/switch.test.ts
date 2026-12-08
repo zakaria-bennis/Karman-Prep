@@ -6,9 +6,12 @@ const db = vi.hoisted(() => ({
   rows: {} as Record<string, boolean>,
   fail: false,
   upserts: [] as Record<string, unknown>[],
+  rpcs: [] as string[],
+  rpcError: null as null | { message: string },
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
+    rpc: async (name: string) => (db.rpcs.push(name), { error: db.rpcError }),
     from: () => {
       if (db.fail) throw new Error("down");
       let key = "";
@@ -29,9 +32,23 @@ beforeEach(() => {
   db.rows = {};
   db.fail = false;
   db.upserts = [];
+  db.rpcs = [];
+  db.rpcError = null;
 });
 
 describe("generated-question switches", () => {
+  it("refills the Daily 10 cache when the release switch flips, and keeps the switch if that fails", async () => {
+    const s = await import("./switch");
+    await s.setGradedShown(true, "admin_1");
+    expect(db.rpcs).toEqual(["refresh_daily_candidates"]);
+    db.rpcError = { message: "timed out" };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(s.setGradedShown(false, "admin_1")).resolves.toBeUndefined();
+    expect(db.upserts).toHaveLength(2);
+    expect(quiet).toHaveBeenCalled();
+    quiet.mockRestore();
+  });
+
   it("are off when missing or unreadable", async () => {
     const s = await import("./switch");
     expect(await s.gradedShown()).toBe(false);

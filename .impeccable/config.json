@@ -62,6 +62,15 @@
         "value": "arial",
         "createdAt": "2026-11-22T21:31:58.401Z",
         "reason": "Calculator spec TH-17 (docs/superpowers/specs/calculator): the window title uses the calculator's UI font, Arial; set in commit 82379a42, before this session"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/(site)/styles/reserve.css"
+        ],
+        "createdAt": "2026-12-07T12:26:02.366Z",
+        "reason": "agent judgment, not user: reserve.css .rs-head::after is the reserve form's full-width progress track (left:0; right:0; 5px), not a one-sided card accent"
       }
     ]
   }

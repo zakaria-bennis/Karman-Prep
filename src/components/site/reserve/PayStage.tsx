@@ -203,10 +203,16 @@ export default function PayStage(p: PayStageProps) {
   useEffect(() => {
     let live = true;
     track("form_step", { form: p.flow, step: "pay-page", kind: "view" });
+    // the payment column shows nothing but the shimmer until it is ready, so a failure must end the
+    // wait too, or its message stays hidden (a browser that blocks Stripe would wait for ever)
+    const fail = () => {
+      setReady(true);
+      setBad(W.errors.load);
+    };
     const open = async () => {
       const js = p.publishableKey ? await loadStripe(p.publishableKey) : null;
       if (!live) return;
-      if (!js) return setBad(W.errors.load);
+      if (!js) return fail();
       const dark = document.getElementById("ks")?.dataset.mode === "dark";
       const start = async (clientSecret: string) => {
         const checkout = js.initCheckoutElementsSdk({
@@ -221,7 +227,7 @@ export default function PayStage(p: PayStageProps) {
         p.tapSecret ? start(p.tapSecret).catch(() => null) : null,
       ]);
       if (!live) return;
-      if (!main) return setBad(W.errors.load);
+      if (!main) return fail();
       const { checkout } = main;
       actions.current = main.actions;
       tapActions.current = tap?.actions ?? null;
@@ -303,10 +309,7 @@ export default function PayStage(p: PayStageProps) {
     // anything Stripe refuses while its fields are set up is said on the page, never left as a blank card
     open().catch((e) => {
       console.error("[pay] could not open the payment fields", e);
-      if (live) {
-        setReady(true);
-        setBad(W.errors.load);
-      }
+      if (live) fail();
     });
     return () => {
       live = false;

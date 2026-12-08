@@ -110,12 +110,12 @@
 }
 .ks .ab-stat figcaption span {
   font-size: clamp(19px, 1.7vw, 24px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
 }
 .ks .ab-stat figcaption small {
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink2);
 }
 .ks.lit[data-mode="dark"] .ab-stat figcaption small {
@@ -284,7 +284,7 @@
   min-height: 54px;
   padding: 12px 0;
   font-size: clamp(16px, 1.3vw, 18px);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
 }
@@ -443,7 +443,7 @@
 }
 .ks .rs-books small {
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
   opacity: 0.85;
 }
@@ -454,7 +454,7 @@
 }
 .ks .rs-books a:focus-visible {
   translate: 0 -14px;
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
 }
 .ks .rs-plank {
   height: 12px;
@@ -510,7 +510,7 @@
 .ks .rs-reason {
   margin: 4px 0 0;
   font-size: clamp(16.5px, 1.35vw, 19px);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.4;
 }
 .ks .rs-studies {
@@ -520,7 +520,7 @@
 .ks .rs-label {
   margin: 6px 0 0;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--a) 55%, var(--i));
@@ -535,7 +535,7 @@
 .ks .rs-study h4 {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
 }
 .ks .rs-study p {
@@ -553,7 +553,7 @@
 .ks .rs-src cite {
   font-style: normal;
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   color: color-mix(in srgb, var(--i) 74%, transparent);
 }
@@ -563,7 +563,7 @@
   gap: 6px;
   min-height: 46px;
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
