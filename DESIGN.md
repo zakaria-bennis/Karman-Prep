@@ -120,17 +120,17 @@ menu's own and gets its own name).
 One primary, one quiet, one danger. All three are classes in `K/kit.module.css`, used as
 `kit.go`, `kit.quiet`, `kit.danger` (`import { kit } from "@/components/portal-kit/kit"`).
 
-|               | Primary `kit.go`                                                                                             | Quiet `kit.quiet`                     | Danger `kit.danger`             |
-| ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------- |
-| Use           | the one main action of a screen                                                                              | everything else that is a button      | delete, cancel a plan, sign out |
-| Size          | 44 tall, padding `0 20px`, corner 22                                                                         | the same                              | the same                        |
-| Type          | 600 16px                                                                                                     | the same                              | the same                        |
-| Fill          | `--go`, text `--on-go`                                                                                       | none, 1px `--lens-edge`, text `--ink` | `--down`, text `#fffdf8`        |
-| Hover (mouse) | brightness 1.08                                                                                              | fill `--hover`                        | brightness 1.08                 |
-| Press         | `scale(0.96)`                                                                                                | the same                              | the same                        |
-| Focus         | the focus ring (section 10)                                                                                  | the same                              | the same                        |
-| Disabled      | opacity 0.5, no pointer                                                                                      | the same                              | the same                        |
-| Loading       | `aria-busy="true"`: the words stay, unseen, so the button keeps its width; an 18px ring turns in their place | the same                              | not used                        |
+|               | Primary `kit.go`                                                                                             | Quiet `kit.quiet`                                                 | Danger `kit.danger`               |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------- |
+| Use           | the one main action of a screen                                                                              | everything else that is a button                                  | delete, cancel a plan, sign out   |
+| Size          | 44 tall, padding `0 20px`, corner 22                                                                         | the same                                                          | the same                          |
+| Type          | 600 16px                                                                                                     | the same                                                          | the same                          |
+| Fill          | `--go`, text `--on-go`                                                                                       | light: ink 6%; dark: none; both a 1px `--lens-edge`; text `--ink` | `--down`, text `#fffdf8`          |
+| Hover (mouse) | brightness 1.08                                                                                              | light: ink 10%; dark: `--hover`                                   | brightness 1.08                   |
+| Press         | `scale(0.96)` (none under reduced motion) and the fill darkens: `--go` 86% with ink                          | the same; fill ink 14%                                            | the same; `--down` 86% with black |
+| Focus         | the focus ring (section 10)                                                                                  | the same                                                          | the same                          |
+| Disabled      | opacity 0.5, no pointer                                                                                      | the same                                                          | the same                          |
+| Loading       | `aria-busy="true"`: the words stay, unseen, so the button keeps its width; an 18px ring turns in their place | the same                                                          | not used                          |
 
 - One primary per screen. A second action beside it is quiet.
 - Full width on a phone when it is the screen's main action (`width: 100%`); never wider than its panel.

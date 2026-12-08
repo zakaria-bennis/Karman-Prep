@@ -480,6 +480,10 @@
   --kit-on-go: var(--on-go, #fffdf8);
   --kit-ink: var(--ink, #1d1a17);
   --kit-edge: var(--lens-edge, rgb(29 26 23 / 0.28));
+  /* quiet's fills, one visible step apart: at rest, under the mouse, pressed. In light mode the white
+     edge alone can vanish on pale glass, so quiet rests on a faint ink fill */
+  --kit-quiet-rest: color-mix(in srgb, var(--kit-ink) 6%, transparent);
+  --kit-quiet-hover: color-mix(in srgb, var(--kit-ink) 10%, transparent);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -507,6 +511,8 @@
   --kit-on-go: var(--on-go, #0d241c);
   --kit-ink: var(--ink, #f6f1e8);
   --kit-edge: var(--lens-edge, rgb(255 255 255 / 0.32));
+  --kit-quiet-rest: transparent;
+  --kit-quiet-hover: var(--hover, color-mix(in srgb, var(--kit-ink) 8%, transparent));
 }
 
 .go.go {
@@ -521,12 +527,12 @@
   }
 
   .quiet.quiet:hover:not(:disabled, [aria-busy="true"]) {
-    background: var(--hover, color-mix(in srgb, var(--kit-ink) 8%, transparent));
+    background: var(--kit-quiet-hover);
   }
 }
 
 .quiet.quiet {
-  background: transparent;
+  background: var(--kit-quiet-rest);
   box-shadow: inset 0 0 0 1px var(--kit-edge);
   color: var(--kit-ink);
 }
