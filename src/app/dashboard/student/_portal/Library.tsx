@@ -12,6 +12,7 @@
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { Empty } from "@/components/portal-kit/kit";
 import styles from "./library.module.css";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
@@ -143,16 +144,17 @@ export default function Library({
     import("gsap").then(({ gsap }) => {
       if (gone || !root.current) return;
       const ctx = gsap.context(() => {
-        // the ring opens fast and eases to a stop
+        // the ring opens fast and eases to a stop, once each time a side is opened (DESIGN.md 11: a
+        // figure draws itself once, in --t-figure), not again on every tap of the phone's pager
         gsap.fromTo(
           "[data-ring]",
           { "--sweep": 0 },
-          { "--sweep": 1, duration: 1.6, ease: "expo.out" }
+          { "--sweep": 1, duration: 0.45, ease: "expo.out" }
         );
         gsap.fromTo(
           "[data-grow]",
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.5, ease: "power3.out", stagger: 0.04 }
+          { scaleX: 1, duration: 0.45, ease: "power3.out", stagger: 0.04 }
         );
       }, root);
       revert = () => ctx.revert();
@@ -161,7 +163,7 @@ export default function Library({
       gone = true;
       revert();
     };
-  }, [still, section, rail, page]);
+  }, [still, section]);
 
   return (
     <div ref={root} className={styles.library}>
@@ -356,7 +358,7 @@ export function DomainPage({
             </li>
           ))}
         </ul>
-        {shown.length === 0 && <p className={styles.none}>No skills here yet.</p>}
+        {shown.length === 0 && <Empty>No skills here yet.</Empty>}
       </section>
     </div>
   );

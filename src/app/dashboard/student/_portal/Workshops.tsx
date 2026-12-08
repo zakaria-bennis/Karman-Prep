@@ -14,6 +14,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import type { Section } from "./skills72";
+import { Say } from "./settingsControls";
 import styles from "./workshops.module.css";
 import { usePortalData } from "./portalData";
 import { actionSetEventSpot } from "@/components/student-portal/calendar/actions";
@@ -78,6 +79,9 @@ const WORKSHOPS: Workshop[] = [
 
 function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
   const [inIt, setIn] = useState(workshop.saved ?? false);
+  const [busy, setBusy] = useState(false);
+  /* what went wrong, beside the row it happened on (DESIGN.md 12: never a pop-up) */
+  const [said, setSaid] = useState<string | null>(null);
   const drop = workshop.kind === "office_hours";
   // a saved workshop, or office hours, can be joined from half an hour before until it ends
   const join =
@@ -88,60 +92,71 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
     joinOpen(workshop.start, workshop.end, Date.now())
       ? workshop.joinUrl
       : null;
+  // the row stays on one line as it always has; a sign-up that did not save says so underneath it
   return (
-    <div className={styles.row} data-big={big || undefined} data-in={inIt || undefined}>
-      {/* the day, as a page from a calendar */}
-      <span className={styles.date} aria-hidden="true">
-        <small>{workshop.day}</small>
-        <b>{workshop.date}</b>
-      </span>
-      <p>
-        <b>{workshop.topic}</b>
-        <span>
-          {workshop.day}, {workshop.time}
+    <div className={styles.entry}>
+      <div className={styles.row} data-big={big || undefined} data-in={inIt || undefined}>
+        {/* the day, as a page from a calendar */}
+        <span className={styles.date} aria-hidden="true">
+          <small>{workshop.day}</small>
+          <b>{workshop.date}</b>
         </span>
-        {workshop.fits && <em>A skill you&rsquo;re working on</em>}
-      </p>
-      {join ? (
-        <a className={styles.join} href={join} target="_blank" rel="noopener noreferrer">
-          Join
-        </a>
-      ) : drop ? (
-        <span className={styles.drop}>Drop in</span>
-      ) : (
-        <button
-          type="button"
-          className={styles.join}
-          aria-pressed={inIt}
-          onClick={() => {
-            setIn(!inIt);
-            if (workshop.real)
-              void actionSetEventSpot({ eventId: workshop.id, save: !inIt }).then((r) => {
-                if (r.ok) return setIn(r.saved);
-                setIn(inIt);
-                window.alert(r.message);
-              });
-          }}
-        >
-          {inIt ? (
-            <>
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M5.500 12.500l4.200 4.200L18.500 8" />
-              </svg>
-              You&apos;re in
-            </>
-          ) : (
-            "Sign up"
-          )}
-        </button>
-      )}
+        <p>
+          <b>{workshop.topic}</b>
+          <span>
+            {workshop.day}, {workshop.time}
+          </span>
+          {workshop.fits && <em>A skill you&rsquo;re working on</em>}
+        </p>
+        {join ? (
+          <a className={styles.join} href={join} target="_blank" rel="noopener noreferrer">
+            Join
+          </a>
+        ) : drop ? (
+          <span className={styles.drop}>Drop in</span>
+        ) : (
+          <button
+            type="button"
+            className={styles.join}
+            aria-pressed={inIt}
+            aria-busy={busy || undefined}
+            onClick={() => {
+              // one press at a time: a second press while the first is saving would race it
+              if (busy) return;
+              setIn(!inIt);
+              setSaid(null);
+              if (!workshop.real) return;
+              setBusy(true);
+              void actionSetEventSpot({ eventId: workshop.id, save: !inIt })
+                .then((r) => {
+                  if (r.ok) return setIn(r.saved);
+                  setIn(inIt);
+                  setSaid(r.message);
+                })
+                .finally(() => setBusy(false));
+            }}
+          >
+            {inIt ? (
+              <>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M5.500 12.500l4.200 4.200L18.500 8" />
+                </svg>
+                You&apos;re in
+              </>
+            ) : (
+              "Sign up"
+            )}
+          </button>
+        )}
+      </div>
+      {said && <Say tone="problem">{said}</Say>}
     </div>
   );
 }
