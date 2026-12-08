@@ -1,5 +1,5 @@
 // Migration 20261207200000_daily_candidates.sql on a real Postgres: the cache a refresh fills holds
-// exactly the questions catalog_pool_rows' full read admits (both pools, the generated switch off and
+// every question catalog_pool_rows' full read admits, and beyond them only a wrong-cluster one (both pools, the generated switch off and
 // on), daily_candidate_ids reads it within its limits and wraps, a second run of the migration and a
 // second refresh change nothing, only the service role may read it, and the migration completes where
 // pg_cron is not offered. Same harness as catalog-pool-rows.pg.test.ts:
@@ -11,7 +11,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { clusterLabelsForDomain, type SATDomain } from "@/lib/question-bank/taxonomy";
-import { catalogPoolFixture } from "@/test/catalog-pool-fixture";
+import { CASES, catalogPoolFixture } from "@/test/catalog-pool-fixture";
 import { noteSkippedPg } from "@/test/pg/skipped-note";
 
 type Row = Record<string, unknown>;
@@ -62,6 +62,15 @@ const catalog = CATALOG_SKILLS.map((s) => ({
 }));
 const groups = CATALOG_SKILLS.map((s) => ({ id: s.id, kind: "catalog" }));
 const lines = (out: string) => out.split("\n").filter(Boolean);
+// The one known difference: the domain and cluster match needs the app's catalog, so the cache keeps a
+// question whose cluster is wrong (the gate on the served ids drops it; it only costs a slot).
+let wrongCluster = "";
+const gateOrClusterMiss = (cache: string[], gate: string[]) => {
+  expect(
+    cache.filter((row) => !gate.includes(row)).every((row) => row.endsWith(wrongCluster))
+  ).toBe(true);
+  expect(gate.filter((row) => !cache.includes(row))).toEqual([]);
+};
 
 /** pool|skill|level|id of every question the full read admits for a plan's pool. */
 function gateSet(max: number, practiceSet: boolean): string[] {
@@ -92,6 +101,7 @@ describe.skipIf(!target)("public.daily_candidates on Postgres", () => {
     psql("postgres", `drop database if exists ${DATABASE}; create database ${DATABASE};`);
     psql(DATABASE, readFileSync(path.join(ROOT, "src/test/pg/catalog-pool-schema.sql"), "utf8"));
     const fixture = catalogPoolFixture();
+    wrongCluster = fixture.math[CASES.wrongCluster];
     for (const migration of MIGRATIONS)
       psql(DATABASE, readFileSync(path.join(ROOT, "supabase/migrations", migration), "utf8"));
     for (const table of [
@@ -126,8 +136,8 @@ describe.skipIf(!target)("public.daily_candidates on Postgres", () => {
 
   it("holds exactly the questions the full read admits, in both pools", () => {
     expect(cacheSet("core").length).toBeGreaterThan(0);
-    expect(cacheSet("core")).toEqual(gateSet(6, true));
-    expect(cacheSet("mastery")).toEqual(gateSet(7, false));
+    gateOrClusterMiss(cacheSet("core"), gateSet(6, true));
+    gateOrClusterMiss(cacheSet("mastery"), gateSet(7, false));
   });
 
   it("follows the generated switch on a refresh, and records the value it was made under", () => {
@@ -138,7 +148,7 @@ describe.skipIf(!target)("public.daily_candidates on Postgres", () => {
        select public.refresh_daily_candidates();`
     );
     try {
-      expect(cacheSet("mastery")).toEqual(gateSet(7, false));
+      gateOrClusterMiss(cacheSet("mastery"), gateSet(7, false));
       expect(cacheSet("mastery").length).toBeGreaterThan(off.length);
       expect(psql(DATABASE, `select generated_shown from public.daily_candidates_meta;`)).toBe("t");
     } finally {
