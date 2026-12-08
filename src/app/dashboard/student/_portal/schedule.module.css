@@ -98,8 +98,10 @@
     transform 0.16s var(--out);
 }
 
-.schedule .go:hover:not(:disabled) {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .go:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
 }
 
 .schedule .go:active:not(:disabled) {
@@ -120,13 +122,15 @@
   font-weight: 700;
   white-space: nowrap;
   transition:
-    background 0.16s var(--out),
+    background var(--t-ui) var(--out),
     color 0.16s var(--out);
 }
 
-.schedule .quiet:hover:not(:disabled) {
-  background: var(--hover);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .quiet:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--ink);
+  }
 }
 
 /* Move in the color of a booked hour, Cancel in ruby */
@@ -145,7 +149,7 @@
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: background 0.16s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
 .schedule .move {
@@ -161,9 +165,11 @@
   color: var(--tint);
 }
 
-.schedule .move:hover:not(:disabled),
-.schedule .cancel:hover {
-  background: color-mix(in srgb, var(--tint) 36%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .move:hover:not(:disabled),
+  .schedule .cancel:hover {
+    background: color-mix(in srgb, var(--tint) 36%, transparent);
+  }
 }
 
 .schedule .move:disabled {
@@ -243,11 +249,13 @@
   color: var(--ink);
   font: 700 15px/1 var(--font-sans);
   cursor: pointer;
-  transition: background 0.16s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
-.sync.sync button:hover {
-  background: color-mix(in srgb, var(--ink) 14%, var(--lens));
+@media (hover: hover) and (pointer: fine) {
+  .sync.sync button:hover {
+    background: color-mix(in srgb, var(--ink) 14%, var(--lens));
+  }
 }
 
 .sync.sync button[data-quiet] {
@@ -409,8 +417,10 @@
     transform 0.16s var(--out);
 }
 
-.schedule .join:hover:not(:disabled) {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .join:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
 }
 
 .schedule .join:active:not(:disabled) {

@@ -137,8 +137,10 @@
     transform 0.16s var(--out);
 }
 
-.left .plus:hover {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .left .plus:hover {
+    filter: brightness(1.08);
+  }
 }
 
 .left .plus:active {
@@ -159,5 +161,15 @@
   .buddy {
     width: 84px;
     height: 84px;
+  }
+}
+
+/* Reduce motion, from the device: every move finishes at once (DESIGN.md 11) */
+@media (prefers-reduced-motion: reduce) {
+  .left,
+  .left * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

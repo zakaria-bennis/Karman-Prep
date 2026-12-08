@@ -103,8 +103,10 @@
   opacity: 0.8;
 }
 
-.pay .quick button:hover {
-  background: color-mix(in srgb, var(--tile) 36%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .pay .quick button:hover {
+    background: color-mix(in srgb, var(--tile) 36%, transparent);
+  }
 }
 
 .pay .quick button[aria-pressed="true"] {
@@ -240,8 +242,10 @@
   text-underline-offset: 4px;
 }
 
-.pay .other:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .pay .other:hover {
+    color: var(--ink);
+  }
 }
 
 .all {
@@ -265,8 +269,10 @@
     transform 0.16s var(--out);
 }
 
-.pay .go:hover:not(:disabled) {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .pay .go:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
 }
 
 .pay .go:active:not(:disabled) {
@@ -342,7 +348,7 @@
 
 @keyframes land {
   from {
-    transform: scale(0) rotate(-40deg);
+    transform: scale(0.96) rotate(-40deg);
     opacity: 0;
   }
 }

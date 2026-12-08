@@ -79,8 +79,10 @@
     opacity 0.3s var(--out);
 }
 
-.past .screen button:hover {
-  transform: scale(1.06);
+@media (hover: hover) and (pointer: fine) {
+  .past .screen button:hover {
+    transform: scale(1.06);
+  }
 }
 
 .player[data-playing] .screen button {
@@ -174,9 +176,23 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: background 0.16s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
-.past .set button:hover {
-  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+@media (hover: hover) and (pointer: fine) {
+  .past .set button:hover {
+    background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+  }
+}
+
+/* Reduce motion, from the device: every move finishes at once (DESIGN.md 11) */
+@media (prefers-reduced-motion: reduce) {
+  .past,
+  .paneHead,
+  .past *,
+  .paneHead * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

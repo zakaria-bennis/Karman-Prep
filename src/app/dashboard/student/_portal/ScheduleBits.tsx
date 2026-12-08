@@ -543,8 +543,9 @@ export function SyncOffer({ sync }: { sync: Sync }) {
     gsap.to(el.current, {
       ...(wide ? { x: 80 } : { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -12 }),
       opacity: 0,
-      duration: 0.4,
-      ease: "power3.in",
+      // an exit on the out curve, quickly (DESIGN.md 11)
+      duration: 0.22,
+      ease: "power2.out",
       onComplete: then,
     });
   };
