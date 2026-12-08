@@ -79,27 +79,41 @@ export function hoursLeft(d: Date, kind: Hours, first: Date, nowHour: number | n
   return nowHour !== null && dayKey(d) === dayKey(first) ? all.filter((h) => h > nowHour) : all;
 }
 
-/** Where an arrow key goes inside a group of radio buttons: the next or the previous one, round the end,
- *  and Home and End to the first and the last. Null for any other key. */
-export function arrowTo(key: string, at: number, count: number): number | null {
-  if (key === "ArrowRight" || key === "ArrowDown") return (at + 1) % count;
-  if (key === "ArrowLeft" || key === "ArrowUp") return (at - 1 + count) % count;
-  if (key === "Home") return 0;
-  if (key === "End") return count - 1;
-  return null;
-}
-
 /** A group of radio buttons is one Tab stop: the arrows move to a button and pick it, as a set of radio
- *  buttons does. The days strip and the times each work this way. */
-function onArrows(pick: (b: HTMLButtonElement) => void, scroll: boolean) {
+ *  buttons does. In a line (the days) every arrow goes to the next or the previous one, round the end. In
+ *  a grid (call times, four to a row, a passed quarter leaving its place empty) Left and Right go one
+ *  along, and Up and Down go a row up or down in the same column, stopping at the ends. Home and End go
+ *  to the first and the last. */
+function onArrows(pick: (b: HTMLButtonElement) => void, scroll: boolean, columns = 0) {
   return (e: React.KeyboardEvent<HTMLDivElement>) => {
     const all = [
       ...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)'),
     ];
     const at = all.indexOf(e.target as HTMLButtonElement);
-    const to = at < 0 ? null : arrowTo(e.key, at, all.length);
+    if (at < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+    const n = all.length;
+    let to: number | null = null;
+    if (e.key === "Home") to = 0;
+    else if (e.key === "End") to = n - 1;
+    else if (columns && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      // the same column a row on, by place in the grid (the places include the empty ones)
+      const cells = [...e.currentTarget.children];
+      const place = cells.indexOf(all[at]) + (e.key === "ArrowDown" ? columns : -columns);
+      const there = cells[place];
+      to = there ? all.indexOf(there as HTMLButtonElement) : at;
+      if (to < 0) {
+        // an empty place: the nearest time in that row
+        const row = cells.slice(place - (place % columns), place - (place % columns) + columns);
+        const near = row.find((c) => all.includes(c as HTMLButtonElement));
+        to = near ? all.indexOf(near as HTMLButtonElement) : at;
+      }
+    } else if (e.key === "ArrowRight" || e.key === "ArrowDown")
+      to = columns ? Math.min(at + 1, n - 1) : (at + 1) % n;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+      to = columns ? Math.max(at - 1, 0) : (at - 1 + n) % n;
     if (to === null) return;
     e.preventDefault();
+    if (to === at) return;
     // the days strip scrolls itself to the picked day (below), so the page never moves
     all[to].focus({ preventScroll: !scroll });
     pick(all[to]);
@@ -138,6 +152,8 @@ export default function SlotPicker({
   timeLabel?: (d: Date, h: number) => string;
 }) {
   const strip = useRef<HTMLDivElement>(null);
+  /** The group that last held focus, while it still does. */
+  const held = useRef<HTMLDivElement | null>(null);
   const nowHour = useCentralHour();
   const open = hoursLeft(day, kind, days[0], nowHour);
   // calls sit four to a row, one row an hour: a quarter that has passed leaves its place empty, so
@@ -154,6 +170,9 @@ export default function SlotPicker({
   const pickable = days.filter((_, i) => counts[i] > 0).map(dayKey);
   const dayStop = pickable.includes(dayKey(day)) ? dayKey(day) : pickable[0];
   const hourStop = hour !== null && open.includes(hour) ? hour : open[0];
+  /** The day was last changed by an arrow key: the strip jumps and the times appear at once, with no
+   *  entrance to replay on every press while a key is held. A tap keeps both. */
+  const [byKey, setByKey] = useState(false);
   const [edge, setEdge] = useState({ start: true, end: false });
   /** The day in the middle of the strip: the month label follows it as the dates are flicked through. */
   const [mid, setMid] = useState<string | null>(null);
@@ -163,14 +182,36 @@ export default function SlotPicker({
     timeZone: "UTC",
   });
 
-  // the picked day stays in view; only the strip moves, never the page
+  // the picked day stays in view; only the strip moves, never the page. It glides after a tap, and jumps
+  // after an arrow key or when the visitor asks for less motion
   useEffect(() => {
     const el = strip.current;
     const on = el?.querySelector<HTMLElement>('[aria-checked="true"]');
     if (!el || !on) return;
     const left = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-    el.scrollTo({ left, behavior: "smooth" });
-  }, [day]);
+    const still = byKey || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left, behavior: still ? "auto" : "smooth" });
+  }, [day, byKey]);
+
+  // a focused day or time can go away under the visitor (an hour passes, the day fills): the browser then
+  // drops focus on the page, so it goes back to that group's Tab stop
+  useEffect(() => {
+    const group = held.current;
+    const at = document.activeElement;
+    if (!group || (at && at !== document.body && !(at as HTMLButtonElement).disabled)) return;
+    group
+      .querySelector<HTMLElement>('[role="radio"][tabindex="0"]')
+      ?.focus({ preventScroll: true });
+  });
+  const hold = {
+    onFocus: (e: React.FocusEvent<HTMLDivElement>) => void (held.current = e.currentTarget),
+    onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
+      const gone: Element = e.target;
+      // focus lost because the button went away or was switched off: keep the group, to hand it back
+      if (!e.relatedTarget && (!gone.isConnected || gone.matches(":disabled"))) return;
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) held.current = null;
+    },
+  };
 
   // the arrows page a week at a time and go quiet at either end
   const flick = (dir: 1 | -1) => {
@@ -228,9 +269,12 @@ export default function SlotPicker({
         role="radiogroup"
         aria-label={w.pickDay}
         ref={strip}
+        {...hold}
         onKeyDown={onArrows((b) => {
           const d = days.find((x) => dayKey(x) === b.dataset.day);
-          if (d) onDay(d);
+          if (!d) return;
+          setByKey(true);
+          onDay(d);
         }, false)}
       >
         {days.map((d, i) => {
@@ -247,7 +291,10 @@ export default function SlotPicker({
               tabIndex={dayKey(d) === dayStop ? 0 : -1}
               disabled={!n}
               data-tap={(on && tap === "day") || undefined}
-              onClick={() => onDay(d)}
+              onClick={() => {
+                setByKey(false);
+                onDay(d);
+              }}
             >
               <span>{d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}</span>
               <b>{d.getUTCDate()}</b>
@@ -262,7 +309,9 @@ export default function SlotPicker({
         aria-label={w.pickTime}
         key={dayKey(day)}
         data-quarters={kind === "calls" || undefined}
-        onKeyDown={onArrows((b) => onHour(Number(b.dataset.hour)), true)}
+        data-still={byKey || undefined}
+        {...hold}
+        onKeyDown={onArrows((b) => onHour(Number(b.dataset.hour)), true, kind === "calls" ? 4 : 0)}
       >
         {open.length ? (
           rows.map((h, i) =>

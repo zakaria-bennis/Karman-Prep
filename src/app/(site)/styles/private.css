@@ -243,6 +243,10 @@
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
 }
+/* a day changed by an arrow key: the times are there at once (SlotPicker.tsx), not replayed per press */
+.ks .sp-times[data-still] button {
+  animation: none;
+}
 @keyframes sp-in {
   from {
     opacity: 0;
@@ -1092,8 +1096,8 @@
     grid-column: 1;
     grid-row: auto;
   }
-  /* the calendar is first in the code (CallForm.tsx), so it sits above the fields with no reordering */
   .ks .cf-when {
+    order: -1;
     contain: none;
     min-height: 0;
   }

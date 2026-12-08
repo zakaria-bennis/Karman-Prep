@@ -173,16 +173,15 @@ export default function CallForm({
     const bad = FIELDS.find((k) => found[k]);
     const gap = bad ?? (found.slot ? "slot" : null);
     if (gap) track("form_step", { form: "call", step: "book", kind: "error", field: gap });
-    // the first problem in Tab order takes focus: the calendar comes before the fields. No time picked:
-    // the first open time (or, on a full day, the day strip) takes focus, and the message under the
-    // calendar is read out
-    // (two lookups: one selector list would match in page order, and the day strip comes first)
+    if (bad) return form.current.querySelector<HTMLElement>(`[name="${bad}"]`)?.focus();
+    // no time picked: the times' Tab stop (or, on a full day, the days strip's, which is never a full
+    // day) takes focus, and the message under the calendar is read out. Two lookups: one selector list
+    // would match in page order, and the day strip comes first
     if (found.slot)
       return (
-        form.current.querySelector<HTMLElement>(".sp-times [role=radio]") ??
-        form.current.querySelector<HTMLElement>(".sp-days [aria-checked=true]")
+        form.current.querySelector<HTMLElement>('.sp-times [role=radio][tabindex="0"]') ??
+        form.current.querySelector<HTMLElement>('.sp-days [role=radio][tabindex="0"]')
       )?.focus();
-    if (bad) return form.current.querySelector<HTMLElement>(`[name="${bad}"]`)?.focus();
     setBanner("");
     setSending(true);
     let result: Awaited<ReturnType<typeof submitLead>> | null = null;
@@ -243,35 +242,6 @@ export default function CallForm({
 
   return (
     <form className="cf" id="call" noValidate ref={form} onSubmit={onSubmit}>
-      {/* the calendar comes first in the code, as it does on a phone (where it sits above the fields), so
-          Tab goes down the page; on a laptop the grid puts it in the right-hand column */}
-      <div className="cf-when">
-        <SlotPicker
-          days={days}
-          kind="calls"
-          day={day}
-          hour={hour}
-          onDay={(d) => {
-            setDay(d);
-            setHour(null);
-          }}
-          onHour={(h) => {
-            setHour(h);
-            setErrors((e) => ({ ...e, slot: "" }));
-          }}
-          w={w}
-          timeLabel={timeLabel}
-        />
-        {/* the time picked reads under the calendar, where the slot's message goes too */}
-        <p className="cf-sum" aria-live="polite">
-          {when}
-        </p>
-        {errors.slot ? (
-          <p className="cf-msg" id="call-slot-msg" role="alert">
-            {errors.slot}
-          </p>
-        ) : null}
-      </div>
       <div className="cf-fields">
         {FIELDS.map((k) => (
           <div className="cf-field" key={k}>
@@ -306,6 +276,33 @@ export default function CallForm({
             ) : null}
           </div>
         ))}
+      </div>
+      <div className="cf-when">
+        <SlotPicker
+          days={days}
+          kind="calls"
+          day={day}
+          hour={hour}
+          onDay={(d) => {
+            setDay(d);
+            setHour(null);
+          }}
+          onHour={(h) => {
+            setHour(h);
+            setErrors((e) => ({ ...e, slot: "" }));
+          }}
+          w={w}
+          timeLabel={timeLabel}
+        />
+        {/* the time picked reads under the calendar, where the slot's message goes too */}
+        <p className="cf-sum" aria-live="polite">
+          {when}
+        </p>
+        {errors.slot ? (
+          <p className="cf-msg" id="call-slot-msg" role="alert">
+            {errors.slot}
+          </p>
+        ) : null}
       </div>
       {/* a field people never see or reach: bots fill it, the server drops what they send */}
       <input

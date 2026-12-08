@@ -1,22 +1,31 @@
 // @vitest-environment jsdom
 // The day-and-time picker by keyboard: each group (days, times) is one Tab stop, and the arrow keys,
-// Home and End move through it and pick, the way radio buttons work. The call form puts the calendar
-// first, so Tab goes down the page on a phone, where the calendar sits above the fields.
+// Home and End move through it and pick, the way radio buttons work. Call times are a grid, four to a
+// row, so Up and Down go a row. A day or time that goes away while focused hands focus back to its
+// group. The call form keeps the fields first, as on main.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("@/app/(site)/lead-actions", () => ({ submitLead: vi.fn() }));
 
 import CallForm, { type CallWords } from "./CallForm";
-import SlotPicker, { arrowTo, dayKey, useDays, type Hours } from "./SlotPicker";
+import SlotPicker, { dayKey, useDays, type Hours } from "./SlotPicker";
 
 // jsdom draws nothing, so it has no scrolling
 beforeAll(() => {
   Element.prototype.scrollTo = () => {};
   Element.prototype.scrollBy = () => {};
 });
+afterEach(() => vi.useRealTimers());
+
+/** The clock at a Central time on Friday 11 December 2026 (Central is six hours behind UTC then). */
+const at = (hhmm: string) => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(new Date(`2026-12-11T${hhmm}:00-06:00`));
+};
+const wait = (minutes: number) => act(() => void vi.advanceTimersByTime(minutes * 60_000));
 
 const words = {
   pickDay: "Pick a day",
@@ -58,19 +67,19 @@ const checked = (el: HTMLElement) =>
     .find((b) => b.getAttribute("aria-checked") === "true");
 const press = (el: Element, key: string) => act(() => void fireEvent.keyDown(el, { key }));
 
-describe("arrowTo", () => {
-  it("goes to the next and the previous, round the end, and Home and End to either end", () => {
-    expect(arrowTo("ArrowRight", 0, 5)).toBe(1);
-    expect(arrowTo("ArrowDown", 4, 5)).toBe(0);
-    expect(arrowTo("ArrowLeft", 0, 5)).toBe(4);
-    expect(arrowTo("ArrowUp", 3, 5)).toBe(2);
-    expect(arrowTo("Home", 3, 5)).toBe(0);
-    expect(arrowTo("End", 1, 5)).toBe(4);
-    expect(arrowTo("Enter", 1, 5)).toBeNull();
-  });
-});
-
 describe("the days", () => {
+  it("give focus back to the group when the focused day runs out of times", () => {
+    at("23:40");
+    render(<Picker kind="calls" start="2026-12-11" />);
+    wait(0);
+    const days = group("Pick a day");
+    const fri = within(days).getByRole("radio", { name: /December 11/ }) as HTMLButtonElement;
+    act(() => fri.focus());
+    wait(6);
+    expect(fri.disabled).toBe(true);
+    expect(document.activeElement).toBe(within(days).getByRole("radio", { name: /December 12/ }));
+  });
+
   it("are one Tab stop: the picked day", () => {
     render(<Picker kind="sessions" />);
     const days = group("Pick a day");
@@ -90,6 +99,37 @@ describe("the days", () => {
     press(mon, "ArrowLeft");
     expect(document.activeElement).toBe(sat);
     expect(checked(days)).toBe(sat);
+  });
+
+  it("jump and show the times at once after an arrow key, and glide after a tap", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollTo");
+    render(<Picker kind="sessions" />);
+    const days = group("Pick a day");
+    const sat = within(days).getByRole("radio", { name: /December 12/ });
+    act(() => sat.focus());
+    press(sat, "ArrowRight");
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "auto" }));
+    expect(group("Pick a time").hasAttribute("data-still")).toBe(true);
+    act(() => void fireEvent.click(within(days).getByRole("radio", { name: /December 15/ })));
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "smooth" }));
+    expect(group("Pick a time").hasAttribute("data-still")).toBe(false);
+    scroll.mockRestore();
+  });
+
+  it("never glide when the visitor asks for less motion", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollTo");
+    // jsdom has no matchMedia: give it one that asks for less motion
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") }));
+    render(<Picker kind="sessions" />);
+    act(
+      () =>
+        void fireEvent.click(
+          within(group("Pick a day")).getByRole("radio", { name: /December 15/ })
+        )
+    );
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "auto" }));
+    vi.unstubAllGlobals();
+    scroll.mockRestore();
   });
 
   it("go to the first and the last day that can be picked with Home and End", () => {
@@ -119,8 +159,38 @@ describe("the times", () => {
     expect(stops(times)).toEqual([all[1]]);
     press(all[1], "End");
     expect(checked(times)).toBe(all.at(-1));
-    press(all.at(-1)!, "ArrowDown");
-    expect(checked(times)).toBe(all[0]);
+    press(all.at(-1)!, "ArrowRight");
+    expect(checked(times)).toBe(all.at(-1));
+  });
+
+  it("go a row with Up and Down in the same column, and stop at the ends", () => {
+    render(<Picker kind="calls" />);
+    const times = group("Pick a time");
+    const name = (h: string) => within(times).getByRole("radio", { name: h });
+    act(() => name("8:15 am").focus());
+    press(name("8:15 am"), "ArrowDown");
+    expect(document.activeElement).toBe(name("9:15 am"));
+    expect(checked(times)).toBe(name("9:15 am"));
+    press(name("9:15 am"), "ArrowUp");
+    press(name("8:15 am"), "ArrowUp");
+    expect(document.activeElement).toBe(name("8:15 am"));
+    press(name("8:15 am"), "End");
+    press(name("11:45 pm"), "ArrowDown");
+    expect(document.activeElement).toBe(name("11:45 pm"));
+    press(name("11:45 pm"), "ArrowLeft");
+    expect(document.activeElement).toBe(name("11:30 pm"));
+  });
+
+  it("give focus back to the group when the focused time passes", () => {
+    at("23:20");
+    render(<Picker kind="calls" start="2026-12-11" />);
+    wait(0);
+    const times = group("Pick a time");
+    const half = within(times).getByRole("radio", { name: "11:30 pm" });
+    act(() => half.focus());
+    wait(11);
+    expect(within(times).queryByRole("radio", { name: "11:30 pm" })).toBeNull();
+    expect(document.activeElement).toBe(within(times).getByRole("radio", { name: "11:45 pm" }));
   });
 
   it("leave other keys alone, so Tab still leaves the group", () => {
@@ -155,16 +225,49 @@ describe("the call form", () => {
     },
   };
 
-  it("puts the calendar before the fields, so Tab follows the page on a phone", () => {
+  const tabbable = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>("input, button")].filter(
+      (el) =>
+        el.tabIndex >= 0 &&
+        !(el as HTMLButtonElement).disabled &&
+        !el.closest(".k-trap, [aria-hidden=true]")
+    );
+
+  it("starts Tab at the fields, then the calendar's day and time stops", () => {
     const { container } = render(<CallForm w={callWords} today="2026-12-11" />);
-    const order = [...container.querySelectorAll("form > div")].map((d) => d.className);
-    expect(order.slice(0, 3)).toEqual(["cf-when", "cf-fields", "cf-end"]);
+    const order = tabbable(container.querySelector("form")!);
+    expect(order[0]).toBe(screen.getByLabelText("First name"));
+    const day = order.findIndex((el) => el.closest(".sp-days"));
+    const time = order.findIndex((el) => el.closest(".sp-times"));
+    expect(order.indexOf(screen.getByLabelText("Phone"))).toBeLessThan(day);
+    expect(day).toBeLessThan(time);
   });
 
-  it("sends focus to the first problem in that order: the calendar, before an empty name", () => {
+  it("sends focus to an empty name before a missing time", () => {
     const { container } = render(<CallForm w={callWords} today="2026-12-11" />);
+    act(() => void fireEvent.submit(container.querySelector("form")!));
+    expect(document.activeElement).toBe(screen.getByLabelText("First name"));
+  });
+
+  it("sends focus to the times' stop when only the time is missing", () => {
+    const me = { first: "Ada", last: "Lovelace", email: "ada@example.com" };
+    const { container } = render(<CallForm w={callWords} today="2026-12-11" me={me} />);
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "5125550100" } });
     act(() => void fireEvent.submit(container.querySelector("form")!));
     const firstTime = within(group("Pick a time")).getAllByRole("radio")[0];
     expect(document.activeElement).toBe(firstTime);
+  });
+
+  it("sends focus to a day that can be picked when the picked day has run out", () => {
+    at("23:40");
+    const me = { first: "Ada", last: "Lovelace", email: "ada@example.com" };
+    const { container } = render(<CallForm w={callWords} today="2026-12-11" me={me} />);
+    wait(0);
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "5125550100" } });
+    const days = group("Pick a day");
+    act(() => void fireEvent.click(within(days).getByRole("radio", { name: /December 11/ })));
+    wait(6);
+    act(() => void fireEvent.submit(container.querySelector("form")!));
+    expect(document.activeElement).toBe(within(days).getByRole("radio", { name: /December 12/ }));
   });
 });
