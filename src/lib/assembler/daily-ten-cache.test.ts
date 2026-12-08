@@ -2,13 +2,24 @@
 // one log line, and a usable cache gives a bank read by id. Every read is a stub. Invented ids only.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ rpc: vi.fn(), byIds: vi.fn() }));
+const m = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  byIds: vi.fn(),
+  signal: undefined as AbortSignal | undefined,
+  ends: undefined as number | undefined,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    rpc: (...args: unknown[]) => ({ abortSignal: () => m.rpc(...args) }),
+    rpc: (...args: unknown[]) => ({
+      abortSignal: (signal: AbortSignal) => {
+        m.signal = signal;
+        return m.rpc(...args);
+      },
+    }),
   }),
 }));
+vi.mock("@/lib/perf/start-timing", () => ({ startEndsAt: () => m.ends }));
 vi.mock("./bank", async (real) => ({
   ...(await real<typeof import("./bank")>()),
   loadAdmittedBank: m.byIds,
@@ -167,7 +178,10 @@ describe("the cached path's time budget", () => {
     try {
       m.rpc.mockReturnValueOnce(new Promise(() => undefined));
       const read = loadCachedDailyBank(first, access, new Set(), select, "f", NOW);
-      await vi.advanceTimersByTimeAsync(CACHE_BUDGET_MS + 1);
+      await vi.advanceTimersByTimeAsync(CACHE_BUDGET_MS - 1);
+      expect(m.signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      expect(m.signal?.aborted).toBe(true);
       expect(await read).toBeNull();
       reasonLogged("threw");
     } finally {
@@ -175,20 +189,35 @@ describe("the cached path's time budget", () => {
     }
   });
 
-  it("gives the chosen-question read the rest of the same budget, not its own", async () => {
-    const before = Date.now();
-    m.rpc.mockResolvedValueOnce(answer());
-    await loadCachedDailyBank(first, access, new Set(), select, "f", NOW);
-    const deadline = (m.byIds.mock.calls[0][4] as { deadline: number }).deadline;
-    expect(deadline).toBeGreaterThanOrEqual(before + CACHE_BUDGET_MS);
-    expect(deadline).toBeLessThanOrEqual(Date.now() + CACHE_BUDGET_MS);
+  it("gives the chosen-question read the same deadline, the start's end less its reserve when sooner", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    try {
+      m.ends = NOW + 1500;
+      m.rpc.mockResolvedValueOnce(answer());
+      await loadCachedDailyBank(first, access, new Set(), select, "f", NOW);
+      expect((m.byIds.mock.calls[0][4] as { deadline: number }).deadline).toBe(NOW + 500);
+      m.ends = undefined;
+      m.rpc.mockResolvedValueOnce(answer());
+      await loadCachedDailyBank(first, access, new Set(), select, "f", NOW);
+      expect((m.byIds.mock.calls[1][4] as { deadline: number }).deadline).toBe(
+        NOW + CACHE_BUDGET_MS
+      );
+    } finally {
+      m.ends = undefined;
+      vi.useRealTimers();
+    }
   });
 
-  it("falls over when the chosen-question read times out at that deadline", async () => {
-    m.rpc.mockResolvedValueOnce(answer());
-    m.byIds.mockRejectedValueOnce(new Error("Questions could not be read in time"));
-    expect(await loadCachedDailyBank(first, access, new Set(), select, "f", NOW)).toBeNull();
-    reasonLogged("threw");
+  it("skips the cached path when the start has too little time left", async () => {
+    m.ends = Date.now() + 1100;
+    try {
+      expect(await loadCachedDailyBank(first, access, new Set(), select, "f", NOW)).toBeNull();
+      expect(m.rpc).not.toHaveBeenCalled();
+      reasonLogged("late");
+    } finally {
+      m.ends = undefined;
+    }
   });
 });
 

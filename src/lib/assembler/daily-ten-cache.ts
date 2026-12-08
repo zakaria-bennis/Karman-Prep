@@ -12,12 +12,15 @@
  *   spent    a skill's every cached candidate is one the student answered
  *   short    a section has fewer than DAILY_TEN_PER_SECTION skills after the gate
  *   threw    a read failed
+ *   late     the start has too little time left for the cached path (it goes straight to the full read)
  * (A short ten after picking is the caller's fall-over: daily-ten-run.ts.)
  */
 import { DAILY_TEN_PER_SECTION } from "@/lib/daily-ten/select";
+import { startEndsAt } from "@/lib/perf/start-timing";
+import { MIN_READ_MS } from "@/lib/supabase/queries/catalog-pool-rows";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank, type AdmittedBank } from "./bank";
-import { skillsIn } from "./daily-ten-bank";
+import { skillsIn, START_AFTER_BANK_MS } from "./daily-ten-bank";
 import type { Answered } from "./variant-family";
 
 /** A fill older than this is not used: the daily refresh missed a day. */
@@ -28,7 +31,7 @@ export const CACHE_BUDGET_MS = 2000;
 /** Ids read per skill and level: the window a level's one question is chosen from. */
 export const CACHE_PER_LEVEL = 8;
 
-export type FallOver = "empty" | "stale" | "switch" | "spent" | "short" | "threw";
+export type FallOver = "empty" | "stale" | "switch" | "spent" | "short" | "threw" | "late";
 
 type Access = { maxDifficulty: number; practiceSet: boolean };
 type Answer = {
@@ -143,8 +146,14 @@ export async function loadCachedDailyBank(
   from: string = crypto.randomUUID(),
   now: number = Date.now()
 ): Promise<AdmittedBank | null> {
-  // one budget for the whole cached path, from its first read
-  const deadline = Date.now() + CACHE_BUDGET_MS;
+  // one budget for the whole cached path, from its first read, and never past the start's own end
+  // less the reserve the rest of the start needs (as loadDailyBank)
+  const ends = startEndsAt();
+  const deadline = Math.min(
+    Date.now() + CACHE_BUDGET_MS,
+    ends === undefined ? Infinity : ends - START_AFTER_BANK_MS
+  );
+  if (deadline - Date.now() < MIN_READ_MS) return fallOver("late");
   try {
     const { data, error } = await before(deadline, (signal) =>
       createAdminClient()
