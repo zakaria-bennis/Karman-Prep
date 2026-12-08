@@ -75,6 +75,13 @@
   outline-offset: 3px;
   /* no corner of its own: the ring follows the focused control's shape (a round button stays round) */
 }
+/* the site's gold focus ring (globals.css, Tailwind's ring) is a box-shadow drawn under the outline
+   above; in the portals the ink outline is the one ring. Emptying Tailwind's two ring variables takes
+   the gold away and leaves every control's own box-shadow as it was. The calculator keeps its own. */
+.kp-shell :focus-visible:not(:is([data-calculator-window], [data-calculator-host]) *) {
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+}
 .kp-skip {
   position: absolute;
   left: 12px;
