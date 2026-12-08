@@ -658,11 +658,11 @@
 }
 .ks .au-form .k-field input:focus,
 .ks .au-form .k-field select:focus {
+  outline-color: var(--a);
   border-color: var(--a);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 26%, transparent);
 }
 .ks .au-form .k-field [aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.2);
+  border-color: #b3261e;
 }
 .ks .au-form .k-chips input:checked + span {
   background: var(--ink);

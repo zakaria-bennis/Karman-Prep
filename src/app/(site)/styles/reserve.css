@@ -54,15 +54,19 @@
   opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
+/* the bar is full width and clipped to how far along the visitor is (--p, set by ReserveForm.tsx), so it
+   fills by clip-path, never by width */
 .ks .rs-bar {
   position: absolute;
   z-index: 1;
   left: 0;
+  right: 0;
   bottom: 0;
   height: 5px;
   border-radius: 3px;
   background: var(--a);
-  transition: width 0.3s var(--out);
+  clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 3px);
+  transition: clip-path var(--t-enter) var(--out);
 }
 
 /* a step arrives from the side the visitor is heading to, in a quarter of a second */
@@ -108,8 +112,8 @@
     inset 0 0 0 1.5px color-mix(in srgb, currentColor 16%, transparent);
   cursor: text;
   transition:
-    box-shadow 0.2s,
-    background 0.2s;
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 .ks.lit[data-mode="dark"] .rs-pill {
   background: rgba(255, 250, 243, 0.08);
@@ -125,16 +129,18 @@
   pointer-events: none;
   transform-origin: left;
   transition:
-    top 0.18s var(--out),
-    scale 0.18s var(--out),
-    opacity 0.18s;
+    translate var(--t-ui) var(--out),
+    scale var(--t-ui) var(--out),
+    opacity var(--t-ui) var(--out);
 }
 .ks .rs-pill em {
   font-style: normal;
   font-weight: 600;
 }
+/* risen: the name's middle moves from the pill's middle (31px) to 17px from its top, by translate, so
+   nothing is laid out again */
 .ks .rs-pill:is([data-filled], :focus-within) span {
-  top: 17px;
+  translate: 0 calc(-50% - 14px);
   scale: 0.74;
   opacity: 0.85;
 }
@@ -231,11 +237,13 @@
     inset 0 1.5px 0 var(--edge),
     inset 0 0 0 1.5px color-mix(in srgb, currentColor 14%, transparent);
   transition:
-    translate 0.4s var(--spring),
-    box-shadow 0.25s;
+    translate var(--t-ui) var(--out),
+    scale var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out);
 }
 .ks .rs-pick button:active {
-  translate: 0 2px;
+  translate: 0 0;
+  scale: 0.96;
 }
 .ks .rs-pick button[data-on] {
   box-shadow:
@@ -283,8 +291,8 @@
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 14%, transparent);
   cursor: pointer;
   transition:
-    box-shadow 0.25s,
-    background 0.25s;
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 .ks :is(.rs-dates, .rs-pay) label[data-on] {
   background: color-mix(in srgb, var(--a) 10%, var(--glass));
@@ -343,6 +351,11 @@
   cursor: pointer;
   font: inherit;
   font-weight: 600;
+}
+/* Continue comes back with every step, so its light ring does not swell each time; it still shows on
+   hover and focus (painted.css) */
+.ks.lit .rs .btn::before {
+  animation: none;
 }
 .ks .rs-safe {
   margin: 0;
@@ -461,14 +474,26 @@
   transform-origin: 50% 50%;
   animation: rs-glint 2.8s ease-in-out infinite;
 }
-.ks .rs-pick button:is(:hover, [data-on]) .rs-pic-child {
+.ks .rs-pick button[data-on] .rs-pic-child {
   transform: rotate(4deg) translateX(2px);
 }
-.ks .rs-pick button:is(:hover, [data-on]) .rs-pic-nuzzle {
+.ks .rs-pick button[data-on] .rs-pic-nuzzle {
   transform: rotate(-4deg);
 }
-.ks .rs-pick button:is(:hover, [data-on]) .rs-pic-wave {
+.ks .rs-pick button[data-on] .rs-pic-wave {
   animation: rs-wave 1.2s ease-in-out infinite;
+}
+/* the same under a mouse; on a touch screen a hover would stay after the tap */
+@media (hover: hover) and (pointer: fine) {
+  .ks .rs-pick button:hover .rs-pic-child {
+    transform: rotate(4deg) translateX(2px);
+  }
+  .ks .rs-pick button:hover .rs-pic-nuzzle {
+    transform: rotate(-4deg);
+  }
+  .ks .rs-pick button:hover .rs-pic-wave {
+    animation: rs-wave 1.2s ease-in-out infinite;
+  }
 }
 @keyframes rs-sway {
   0%,
