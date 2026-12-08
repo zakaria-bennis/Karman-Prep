@@ -319,7 +319,7 @@
   height: 48px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--sky) 14%, var(--lens));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 45%, var(--lens-edge));
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-size: 15px;
   font-weight: 700;
   transition:
@@ -344,7 +344,7 @@
 .book .times button[aria-pressed="true"] {
   background: var(--sky);
   color: #1d1a22;
-  box-shadow: 0 12px 22px -12px var(--sky);
+  box-shadow: none;
 }
 
 .shut {
@@ -394,7 +394,7 @@
   padding: 6px 14px 6px 8px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--kind) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 45%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   text-align: left;
   transition:
     background 0.18s var(--out),
@@ -440,7 +440,7 @@
 
 .book .picks button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--kind) 32%, transparent);
-  box-shadow: inset 0 0 0 2px var(--kind);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .picks button[aria-pressed="true"] i {

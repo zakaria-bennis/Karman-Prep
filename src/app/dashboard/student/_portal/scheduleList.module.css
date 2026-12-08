@@ -68,7 +68,7 @@
     color-mix(in srgb, var(--sky) 26%, transparent),
     color-mix(in srgb, var(--sky) 5%, transparent) 70%
   );
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 35%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   transition: filter var(--t-ui) var(--out);
 }
 

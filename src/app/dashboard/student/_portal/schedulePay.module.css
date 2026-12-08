@@ -85,7 +85,7 @@
   padding: 12px 4px 10px;
   border-radius: 22px;
   background: color-mix(in srgb, var(--tile) 22%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
   font: inherit;
   transition:
@@ -112,7 +112,7 @@
 .pay .quick button[aria-pressed="true"] {
   background: var(--tile);
   color: #1d1a22;
-  box-shadow: 0 14px 26px -14px var(--tile);
+  box-shadow: none;
 }
 
 .fine {
@@ -175,7 +175,7 @@
   padding: 6px 16px;
   border-radius: 20px;
   background: color-mix(in srgb, #ffc94a 30%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffc94a 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
   font: 600 14px/1.2 var(--fun);
 }
@@ -263,7 +263,6 @@
   background: var(--go);
   color: var(--on-go);
   font: 600 19px/1 var(--fun);
-  box-shadow: 0 14px 26px -14px var(--go);
   transition:
     filter 0.16s var(--out),
     transform 0.16s var(--out);
@@ -283,7 +282,7 @@
 .pay .second {
   height: 52px;
   border-radius: 26px;
-  box-shadow: inset 0 0 0 2px var(--go);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
   font: 600 17px/1 var(--fun);
 }
@@ -373,5 +372,9 @@
   .wait,
   .fresh i {
     animation: none;
+  }
+
+  .pay .go:active:not(:disabled) {
+    transform: none;
   }
 }

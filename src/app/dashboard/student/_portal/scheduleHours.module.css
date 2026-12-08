@@ -131,7 +131,6 @@
   font-weight: 700;
   stroke-width: 2.4;
   stroke-linecap: round;
-  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--go) 80%, transparent);
   transition:
     filter 0.16s var(--out),
     transform 0.16s var(--out);
@@ -171,5 +170,9 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .left .plus:active {
+    transform: none;
   }
 }
