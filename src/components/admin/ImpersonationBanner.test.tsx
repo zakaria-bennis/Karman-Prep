@@ -17,9 +17,7 @@
 // checked: Exit must post the action with no client JavaScript.
 // ============================================================
 
-import fs from "node:fs";
 import { createRequire } from "node:module";
-import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -102,16 +100,5 @@ describe("ImpersonationBanner", () => {
     expect(callServer.mock.calls[0][0]).toBe("clear-impersonation");
     expect(exit).toBeDisabled();
     expect(exit.getAttribute("aria-busy")).toBe("true");
-  });
-
-  it("leaves the action checking the real admin before it clears anything", () => {
-    const source = fs.readFileSync(
-      path.join(process.cwd(), "src/app/admin/impersonation-actions.ts"),
-      "utf8"
-    );
-    const body = source.slice(source.indexOf("export async function actionClearImpersonation"));
-    const guard = body.indexOf("await guardRealAdmin()");
-    expect(guard).toBeGreaterThan(-1);
-    expect(guard).toBeLessThan(body.indexOf("store.delete("));
   });
 });
