@@ -4,7 +4,8 @@
 // times for that day. The Private tutoring page uses it twice: in the session demo (SessionDemo.tsx) and in
 // the free-call form (CallForm.tsx). Dates run from today to thirty days on; the arrows page through them.
 // Which hours are open is worked out from the date, so the server and the browser draw the same thing; once
-// the page is up, hours that have already passed today are taken off.
+// the page is up, hours that have already passed today are taken off. Each group (days, times) is one Tab
+// stop that the arrow keys move through, the way radio buttons work.
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const DAY = 864e5;
@@ -78,6 +79,33 @@ export function hoursLeft(d: Date, kind: Hours, first: Date, nowHour: number | n
   return nowHour !== null && dayKey(d) === dayKey(first) ? all.filter((h) => h > nowHour) : all;
 }
 
+/** Where an arrow key goes inside a group of radio buttons: the next or the previous one, round the end,
+ *  and Home and End to the first and the last. Null for any other key. */
+export function arrowTo(key: string, at: number, count: number): number | null {
+  if (key === "ArrowRight" || key === "ArrowDown") return (at + 1) % count;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (at - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
+/** A group of radio buttons is one Tab stop: the arrows move to a button and pick it, as a set of radio
+ *  buttons does. The days strip and the times each work this way. */
+function onArrows(pick: (b: HTMLButtonElement) => void, scroll: boolean) {
+  return (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const all = [
+      ...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)'),
+    ];
+    const at = all.indexOf(e.target as HTMLButtonElement);
+    const to = at < 0 ? null : arrowTo(e.key, at, all.length);
+    if (to === null) return;
+    e.preventDefault();
+    // the days strip scrolls itself to the picked day (below), so the page never moves
+    all[to].focus({ preventScroll: !scroll });
+    pick(all[to]);
+  };
+}
+
 export interface SlotWords {
   pickDay: string;
   pickTime: string;
@@ -121,6 +149,11 @@ export default function SlotPicker({
           return open.includes(h) ? h : null;
         })
       : open;
+  // the one Tab stop in each group: the picked day or time, or else the first that can be picked
+  const counts = days.map((d) => hoursLeft(d, kind, days[0], nowHour).length);
+  const pickable = days.filter((_, i) => counts[i] > 0).map(dayKey);
+  const dayStop = pickable.includes(dayKey(day)) ? dayKey(day) : pickable[0];
+  const hourStop = hour !== null && open.includes(hour) ? hour : open[0];
   const [edge, setEdge] = useState({ start: true, end: false });
   /** The day in the middle of the strip: the month label follows it as the dates are flicked through. */
   const [mid, setMid] = useState<string | null>(null);
@@ -190,10 +223,19 @@ export default function SlotPicker({
           </button>
         </span>
       </div>
-      <div className="sp-days" role="radiogroup" aria-label={w.pickDay} ref={strip}>
-        {days.map((d) => {
+      <div
+        className="sp-days"
+        role="radiogroup"
+        aria-label={w.pickDay}
+        ref={strip}
+        onKeyDown={onArrows((b) => {
+          const d = days.find((x) => dayKey(x) === b.dataset.day);
+          if (d) onDay(d);
+        }, false)}
+      >
+        {days.map((d, i) => {
           const on = dayKey(d) === dayKey(day);
-          const n = hoursLeft(d, kind, days[0], nowHour).length;
+          const n = counts[i];
           return (
             <button
               key={dayKey(d)}
@@ -202,6 +244,7 @@ export default function SlotPicker({
               aria-checked={on}
               aria-label={longDay(d)}
               data-day={dayKey(d)}
+              tabIndex={dayKey(d) === dayStop ? 0 : -1}
               disabled={!n}
               data-tap={(on && tap === "day") || undefined}
               onClick={() => onDay(d)}
@@ -219,6 +262,7 @@ export default function SlotPicker({
         aria-label={w.pickTime}
         key={dayKey(day)}
         data-quarters={kind === "calls" || undefined}
+        onKeyDown={onArrows((b) => onHour(Number(b.dataset.hour)), true)}
       >
         {open.length ? (
           rows.map((h, i) =>
@@ -230,6 +274,8 @@ export default function SlotPicker({
                 type="button"
                 role="radio"
                 aria-checked={hour === h}
+                data-hour={h}
+                tabIndex={h === hourStop ? 0 : -1}
                 data-tap={(hour === h && tap === "hour") || undefined}
                 style={{ "--i": kind === "calls" ? Math.min(i >> 2, 8) : i } as React.CSSProperties}
                 onClick={() => onHour(h)}
