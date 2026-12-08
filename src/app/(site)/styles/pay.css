@@ -69,7 +69,7 @@
   border-left: 2.5px solid currentColor;
   border-bottom: 2.5px solid currentColor;
   rotate: 45deg;
-  transition: translate 0.3s var(--spring);
+  transition: translate var(--t-ui) var(--bounce);
 }
 .ks .co-price {
   margin: -6px 0 0;
@@ -131,11 +131,11 @@
   font-size: 16px;
   font-weight: 600;
   transition:
-    background 0.2s,
-    translate 0.3s var(--spring);
+    background-color var(--t-ui) var(--out),
+    scale var(--t-press) var(--out);
 }
 .ks .co-add:active {
-  translate: 0 2px;
+  scale: 0.96;
 }
 .ks .co-code {
   display: flex;
@@ -143,7 +143,7 @@
   border-radius: 999px;
   background: var(--field);
   box-shadow: inset 0 0 0 1.5px var(--line);
-  transition: box-shadow 0.2s;
+  transition: box-shadow var(--t-ui) var(--out);
 }
 .ks .co-code:focus-within {
   box-shadow: inset 0 0 0 2.5px var(--a);
@@ -177,10 +177,15 @@
   color: var(--on-a);
   font-size: 16px;
   font-weight: 600;
-  transition: opacity 0.2s;
+  transition:
+    opacity var(--t-ui) var(--out),
+    scale var(--t-press) var(--out);
+}
+.ks .co-code button:active {
+  scale: 0.96;
 }
 .ks .co-code button:is(:disabled, [data-busy]) {
-  opacity: 0.45;
+  opacity: 0.5;
 }
 .ks .co-cut > :first-child {
   display: flex;
@@ -205,6 +210,19 @@
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  position: relative;
+  transition: scale var(--t-press) var(--out);
+}
+.ks .co-tag:active {
+  scale: 0.96;
+}
+/* the code's tag is 36 tall: on a touch screen its tap area reaches 44 (DESIGN.md, section 13) */
+@media (pointer: coarse) {
+  .ks .co-tag::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
 }
 /* the small cross that takes the code off, drawn in CSS */
 .ks .co-tag i {
@@ -345,7 +363,7 @@
 .ks label.co-row {
   border-radius: 0 0 22px 22px;
   cursor: text;
-  transition: box-shadow 0.2s;
+  transition: box-shadow var(--t-ui) var(--out);
 }
 .ks label.co-row:focus-within {
   box-shadow: inset 0 0 0 2.5px var(--a);
@@ -353,7 +371,9 @@
 .ks label.co-row[data-bad] {
   box-shadow: inset 0 0 0 2.5px #c2452f;
 }
-/* the phone's name sits in the row, and rises once there is something typed or the cursor is in it */
+/* the phone's name sits in the row, and rises once there is something typed or the cursor is in it. It
+   moves by translate, not top, so nothing is laid out again: from the row's middle (31px) to 19px from
+   its top */
 .ks label.co-row > span {
   position: absolute;
   left: 20px;
@@ -363,11 +383,11 @@
   pointer-events: none;
   transform-origin: left;
   transition:
-    top 0.18s var(--out),
-    scale 0.18s var(--out);
+    translate var(--t-ui) var(--out),
+    scale var(--t-ui) var(--out);
 }
 .ks label.co-row:is([data-filled], :focus-within) > span {
-  top: 19px;
+  translate: 0 calc(-50% - 12px);
   scale: 0.765;
 }
 .ks.lit .co label.co-row input {
@@ -413,6 +433,16 @@
     background-position: -200% 0;
   }
 }
+/* side by side, the card used to grow by about 250px when Stripe's fields arrived: it jumped up 12px
+   and the pay button slid down 50px (measured at 1440 on a slowed connection, 2026-12-07). While they
+   load, the payment half keeps the smallest height it was ever seen to take once loaded (1035px), so
+   the card stands at its final size from the start. Only the loading state is held; the loaded card is
+   unchanged. On a phone the half grows below everything above it, so nothing moves there. */
+@media (min-width: 940px) {
+  .ks .co:not([data-ready]) .co-pay {
+    min-height: 1035px;
+  }
+}
 .ks :is(.co, .pp-paid) :is(.co-go, .pp-go) {
   justify-content: center;
   width: 100%;
@@ -444,7 +474,7 @@
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
   .ks .co-back:hover::before {
-    translate: -4px 0;
+    translate: -3px 0;
   }
 }
 
@@ -508,7 +538,7 @@
   .ks .co-wait {
     animation: none;
   }
-  .ks :is(.co-add, .co-back::before, label.co-row > span) {
+  .ks :is(.co-add, .co-tag, .co-code button, .co-back::before, label.co-row > span) {
     transition: none;
   }
 }
@@ -578,13 +608,13 @@
   text-shadow: none;
 }
 .ks .pw-cheer {
-  animation: pw-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 0.55s both;
+  animation: pw-rise 0.55s var(--out) 0.55s both;
 }
 .ks .pw-paid {
-  animation: pw-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 1.7s both;
+  animation: pw-rise 0.55s var(--out) 1.7s both;
 }
 .ks .pw .pw-go {
-  animation: pw-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 2s both;
+  animation: pw-rise 0.55s var(--out) 2s both;
 }
 @keyframes pw-jump {
   0% {

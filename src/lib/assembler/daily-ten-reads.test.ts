@@ -51,6 +51,8 @@ vi.mock("./bank", () => ({
   }),
   separateVariants: vi.fn((bank: unknown) => bank),
 }));
+const cache = vi.hoisted(() => ({ bank: null as unknown }));
+vi.mock("./daily-ten-cache", () => ({ loadCachedDailyBank: vi.fn(async () => cache.bank) }));
 vi.mock("@/lib/play/server/reviews", () => ({
   loadReviewPool: vi.fn(async () => []),
   pickReviews: vi.fn(async () => []),
@@ -120,6 +122,34 @@ describe("the Daily 10's start", () => {
     );
     expect(m2.insertRun).not.toHaveBeenCalled();
     bankItems.family = null;
+    quiet.mockRestore();
+  });
+
+  it("a cached bank that would make a short ten falls back to the full read and saves ten", async () => {
+    m.saved = null;
+    m2.insertRun.mockReset();
+    m2.insertRun.mockImplementation(async (r: { runKey: string }) => ({ id: "run-new", ...r }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // the cache's math skills all hold copies of one question: one math pick
+    const copies = items.map((it) => ({
+      ...it,
+      family: it.section === "math" ? "same" : it.family,
+    }));
+    cache.bank = { items: copies, snapshots: new Map(copies.map((it) => [it.id, { id: it.id }])) };
+    const reads = {
+      practice: Promise.resolve([]),
+      runs: Promise.resolve([]),
+      saved: Promise.resolve(new Map()),
+    };
+    await openDailyTenRun("student", "America/Chicago", reads);
+    expect(warn).toHaveBeenCalledWith("[daily 10] cache fall-over reason=short-ten");
+    const saved = m2.insertRun.mock.calls[0][0] as {
+      form: { sections: { questionIds: string[] }[] };
+    };
+    expect(saved.form.sections[0].questionIds).toHaveLength(10);
+    cache.bank = null;
+    warn.mockRestore();
     quiet.mockRestore();
   });
 });

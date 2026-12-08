@@ -46,6 +46,12 @@ export async function setGradedShown(on: boolean, by: string): Promise<void> {
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error("The switch could not be saved");
+  // The Daily 10's candidate cache (migration 20261207200000) is filled under one value of this
+  // switch, and every start falls back to the slower full read while the two differ: fill it again
+  // now. The switch is saved either way; a failed fill is logged and the daily refresh catches up.
+  const { error: refill } = await db().rpc("refresh_daily_candidates");
+  if (refill)
+    console.error("[generated switch] the Daily 10 cache could not be refilled", refill.message);
 }
 
 /** Graded generated questions that reach students while the switch is on: live, ready, in practice. */
