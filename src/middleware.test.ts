@@ -2,22 +2,31 @@ import { afterEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
 
-const captured = vi.hoisted(() => ({ middlewareOptions: undefined as unknown }));
+const captured = vi.hoisted(() => ({
+  middlewareOptions: undefined as unknown,
+  /** The paths that reached Clerk's middleware. */
+  clerkPaths: [] as string[],
+}));
 
-// Keep Clerk's actual route matcher; replace only its external session wrapper.
+// Keep Clerk's actual route matcher; replace only its external session wrapper, which records each
+// path that reaches it (the tests call the rules themselves through karmanAuth).
 vi.mock("@clerk/nextjs/server", async (original) => {
   const actual = await original<typeof import("@clerk/nextjs/server")>();
   return {
     ...actual,
-    clerkMiddleware: (handler: unknown, options: unknown) => {
+    clerkMiddleware: (_handler: unknown, options: unknown) => {
       captured.middlewareOptions = options;
-      return handler;
+      return (request: NextRequest) => {
+        captured.clerkPaths.push(request.nextUrl.pathname);
+        return new Response(null, { headers: { "x-test-clerk": "1" } });
+      };
     },
   };
 });
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
+  captured.clerkPaths = [];
 });
 
 it("opens marketing pages while protecting parent, tutor, admin and student routes", async () => {
@@ -183,4 +192,19 @@ it("answers 404 for the shared cache's path, signed in or not, before the site l
     );
     expect(result?.status).toBe(404);
   }
+});
+
+it("after launch, sends Reserve a seat through Clerk, since the page reads who is signed in", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
+  vi.stubEnv("NODE_ENV", "production");
+  const { default: middleware } = await import("./middleware");
+  const run = middleware as unknown as (request: NextRequest, event: unknown) => Promise<Response>;
+  const reserve = await run(new NextRequest("https://karmanprep.com/reserve"), {});
+  expect(reserve.headers.get("x-test-clerk")).toBe("1");
+  // the other site pages, and the page a family lands on after paying, still skip it
+  for (const path of ["/pricing", "/program", "/reserve/welcome"]) {
+    const res = await run(new NextRequest(`https://karmanprep.com${path}`), {});
+    expect(res.headers.get("x-middleware-next"), path).toBe("1");
+  }
+  expect(captured.clerkPaths).toEqual(["/reserve"]);
 });

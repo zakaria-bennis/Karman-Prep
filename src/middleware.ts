@@ -23,7 +23,7 @@ import {
 } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
-import { SITE_PAGES } from "@/components/site/routes";
+import { ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { siteLock } from "@/lib/site-lock/lock";
 import { isSharedCachePath } from "@/lib/cache/shared";
 
@@ -121,10 +121,16 @@ function bypassMiddleware(_request: NextRequest) {
   return NextResponse.next();
 }
 
+/** Site pages that read the signed-in account on the server, so they need Clerk's middleware even
+ *  though they are in the sitemap: Reserve a seat asks who is signed in and sends a visitor without an
+ *  account to Get started (founder, 2026-11-25). Skipping Clerk there made its auth() throw for every
+ *  visitor, so the page showed the error screen (found 2026-12-07). */
+const SITE_PAGES_WITH_ACCOUNT: readonly string[] = [ROUTES.reserve];
+
 /** The marketing pages. Once launched they need nothing from Clerk on the server, so they skip its
  *  middleware: no handshake redirects for crawlers and link previews, and no auth headers. */
 const isMarketingPage = createRouteMatcher([
-  ...SITE_PAGES,
+  ...SITE_PAGES.filter((page) => !SITE_PAGES_WITH_ACCOUNT.includes(page)),
   "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
   "/reserve/welcome", // the page a family lands on after paying; it needs no session
   "/call",
