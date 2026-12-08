@@ -165,6 +165,7 @@ export function Item({
               if (!piece) return;
               stir(piece);
               e.currentTarget.disabled = true;
+              e.currentTarget.setAttribute("aria-busy", "true");
               finish(piece, () => onFinish(work.id));
             }}
           >
@@ -172,10 +173,10 @@ export function Item({
           </button>
         )}
         {/* a finished piece can be gone over again: its mistakes are looked at from here */}
-        {done && !small && (
+        {done && !small && work.href && (
           <button
             type="button"
-            className={styles.begin}
+            className={`${kit.quiet} ${styles.begin}`}
             aria-label={`Review ${work.name}`}
             onClick={() => {
               if (work.href) window.location.assign(work.href);
@@ -196,13 +197,13 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current || calm()) return;
-    // ten dots light in a wave, one after another, and rest
+    // ten dots light in a wave, one after another, once, and rest
     const wave = gsap.to(ref.current.querySelectorAll("[data-dot]"), {
       keyframes: [
         { y: -6, scale: 1.25, opacity: 1, duration: 0.3, ease: "power2.out" },
         { y: 0, scale: 1, opacity: 0.55, duration: 0.5, ease: "bounce.out" },
       ],
-      stagger: { each: 0.09, repeat: -1, repeatDelay: 1.8 },
+      stagger: { each: 0.09 },
     });
     // embers drift up through the card and wink out, each on a path of its own
     const embers = gsap.utils.toArray<HTMLElement>(ref.current.querySelectorAll("[data-ember]"));
@@ -326,8 +327,8 @@ export function ExamBanner({
     if (!open || !start.current || calm()) return;
     gsap.fromTo(
       start.current,
-      { scale: 0, rotate: -8 },
-      { scale: 1, rotate: 0, duration: 0.7, ease: "elastic.out(1, 0.5)" }
+      { scale: 0.96, opacity: 0 },
+      { scale: 1, opacity: 1, duration: 0.22, ease: "expo.out", clearProps: "transform,opacity" }
     );
   }, [open]);
   return (
