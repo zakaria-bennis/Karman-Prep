@@ -92,14 +92,15 @@
   font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--go) 80%, transparent);
   transition:
     filter 0.16s var(--out),
     transform 0.16s var(--out);
 }
 
-.schedule .go:hover:not(:disabled) {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .go:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
 }
 
 .schedule .go:active:not(:disabled) {
@@ -120,13 +121,15 @@
   font-weight: 700;
   white-space: nowrap;
   transition:
-    background 0.16s var(--out),
+    background var(--t-ui) var(--out),
     color 0.16s var(--out);
 }
 
-.schedule .quiet:hover:not(:disabled) {
-  background: var(--hover);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .quiet:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--ink);
+  }
 }
 
 /* Move in the color of a booked hour, Cancel in ruby */
@@ -139,13 +142,13 @@
   padding: 0 16px 0 13px;
   border-radius: 20px;
   background: color-mix(in srgb, var(--tint) 20%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 65%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-size: 15px;
   font-weight: 700;
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: background 0.16s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
 .schedule .move {
@@ -161,9 +164,11 @@
   color: var(--tint);
 }
 
-.schedule .move:hover:not(:disabled),
-.schedule .cancel:hover {
-  background: color-mix(in srgb, var(--tint) 36%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .move:hover:not(:disabled),
+  .schedule .cancel:hover {
+    background: color-mix(in srgb, var(--tint) 36%, transparent);
+  }
 }
 
 .schedule .move:disabled {
@@ -243,11 +248,13 @@
   color: var(--ink);
   font: 700 15px/1 var(--font-sans);
   cursor: pointer;
-  transition: background 0.16s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
-.sync.sync button:hover {
-  background: color-mix(in srgb, var(--ink) 14%, var(--lens));
+@media (hover: hover) and (pointer: fine) {
+  .sync.sync button:hover {
+    background: color-mix(in srgb, var(--ink) 14%, var(--lens));
+  }
 }
 
 .sync.sync button[data-quiet] {
@@ -403,14 +410,15 @@
   color: var(--on-go);
   font-size: 17px;
   font-weight: 800;
-  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--go) 80%, transparent);
   transition:
     filter 0.16s var(--out),
     transform 0.16s var(--out);
 }
 
-.schedule .join:hover:not(:disabled) {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .schedule .join:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
 }
 
 .schedule .join:active:not(:disabled) {
@@ -443,7 +451,7 @@
   background: color-mix(in srgb, var(--tint) 34%, rgb(10 12 28 / 0.4));
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 75%, #fff);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
   color: #fffdf8;
 }
 
@@ -490,7 +498,6 @@
   height: 10px;
   border-radius: 50%;
   background: #8fe6c3;
-  box-shadow: 0 0 0 5px rgb(143 230 195 / 0.3);
 }
 
 .changes,
@@ -558,6 +565,11 @@
   .schedule * {
     transition: none !important;
     animation: none !important;
+  }
+
+  .schedule .go:active:not(:disabled),
+  .schedule .join:active:not(:disabled) {
+    transform: none;
   }
 }
 
