@@ -13,9 +13,9 @@ export function Scold() {
   useEffect(() => {
     const el = ref.current;
     if (!el || calm()) return;
-    // he shakes his head: no. Three turns, a rest, and again.
+    // he shakes his head: no. Three turns, a rest, once more, and he stops (DESIGN.md 11).
     const shake = gsap
-      .timeline({ repeat: -1, repeatDelay: 0.9 })
+      .timeline({ repeat: 1, repeatDelay: 0.9 })
       .to(el, { x: -9, rotate: -7, duration: 0.16, ease: "sine.inOut" })
       .to(el, { x: 9, rotate: 7, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 3 })
       .to(el, { x: 0, rotate: 0, duration: 0.22, ease: "sine.out" });

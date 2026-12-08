@@ -28,6 +28,7 @@ import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import { useGenerated } from "./play/useGenerated";
 import { useStill } from "@/lib/painting/useStill";
+import kit from "@/components/portal-kit/kit.module.css";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 
 export const dayName = (student: Student, day: number) =>
@@ -299,7 +300,7 @@ export function SessionOverview({
       <div className={styles.actions}>
         <button
           type="button"
-          className={styles.primary}
+          className={`${kit.go} ${styles.primary}`}
           onClick={() => {
             onQuestions("All");
           }}
@@ -309,7 +310,7 @@ export function SessionOverview({
         {mixedOf(session) && (
           <button
             type="button"
-            className={styles.more}
+            className={`${kit.quiet} ${styles.more}`}
             onClick={() => {
               onQuestions("Missed");
             }}

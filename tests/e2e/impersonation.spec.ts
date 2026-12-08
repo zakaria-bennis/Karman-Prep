@@ -87,4 +87,43 @@ test.describe("admin impersonation", () => {
     await page.getByRole("button", { name: "Later" }).click();
     await expect(page.getByText("Matching you with a tutor").first()).toBeVisible();
   });
+
+  test("Exit works before any JavaScript runs: the banner's form posts on its own", async ({
+    page,
+    browser,
+  }) => {
+    page.on("dialog", (dialog) => dialog.accept());
+
+    // Start viewing as the mid student the usual way, with JavaScript on.
+    await page.goto("/admin/people?q=dev-seed-mid");
+    await page.getByRole("link", { name: /dev-seed-mid@karman\.local/ }).click();
+    await page.getByRole("button", { name: "See the app as them" }).click();
+    // the action and the first build of the page it opens can take most of a minute under next dev
+    await page.waitForURL((url) => !url.pathname.startsWith("/admin"), { timeout: 75_000 });
+    await expect(page.getByRole("status").filter({ hasText: "Admin viewing as" })).toBeVisible();
+
+    // The same cookies in a browser with JavaScript off: what a press before the page's scripts
+    // start looks like to the server.
+    const plain = await browser.newContext({
+      baseURL: test.info().project.use.baseURL,
+      javaScriptEnabled: false,
+      storageState: await page.context().storageState(),
+    });
+    try {
+      const off = await plain.newPage();
+      await off.goto("/learn");
+      const banner = off.getByRole("status").filter({ hasText: "Admin viewing as" });
+      await expect(banner).toContainText("Mid Student");
+
+      await banner.getByRole("button", { name: /Exit impersonation/i }).click();
+
+      // the server runs the action and redirects; the page that comes back has no banner
+      await expect(off).toHaveURL(/\/admin\/people/, { timeout: 75_000 });
+      await expect(banner).toHaveCount(0);
+      const left = (await plain.cookies()).filter((c) => c.name.startsWith("karman_impersonate_"));
+      expect(left).toEqual([]);
+    } finally {
+      await plain.close();
+    }
+  });
 });

@@ -101,6 +101,9 @@ function Work({
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
+  // the words beside the ring already say Nothing due or All done, so the day's own card is drawn
+  // only on an exam day with nothing else set, where those words would not say why
+  const examOnly = day.work.length === 0 && Boolean(day.exam);
   return (
     <>
       {/* today's Daily 10 and the challenge question lead the day, side by side, until each is done;
@@ -117,26 +120,25 @@ function Work({
             <Item key={work.id} work={work} onFinish={onFinish} />
           ))}
         </ul>
-      ) : (
-        // nothing left: the character in a party hat, hopping
+      ) : examOnly ? (
+        // an exam day: the character in a party hat, hopping
         <div className={styles.clear} data-in>
           <span className={styles.hop}>
             <Dressed face={face} outfit={wearing("Party hat")} size={96} />
           </span>
-          {/* work sits on its due day, so a day with none may still have work on later days */}
-          <p>{day.work.length ? "All done" : day.exam ? "Exam day" : "Nothing due"}</p>
+          <p>Exam day</p>
         </div>
-      )}
+      ) : null}
       {/* opened, the done work rises to sit right under what is left, the same width */}
       {done.length > 0 && (
         <AnimatePresence initial={false}>
           {open && (
             <motion.ul
               className={styles.list}
-              initial={still ? false : { height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={still ? undefined : { height: 0, opacity: 0 }}
-              transition={still ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 38 }}
+              initial={still ? false : { y: -6, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={still ? undefined : { y: -6, opacity: 0, transition: { duration: 0.16 } }}
+              transition={still ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
               {done.map((work) => (
                 <Item key={work.id} work={work} />

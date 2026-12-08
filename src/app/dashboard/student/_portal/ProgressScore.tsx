@@ -103,7 +103,14 @@ function Waiting({
       <div className={styles.waiting}>
         <Tile name="exam" />
         <h2>Your predicted score comes with Practice or Pro</h2>
-        <GoButton onDone={() => askUpgrade("score")}>Upgrade</GoButton>
+        <GoButton
+          onDone={() => {
+            askUpgrade("score");
+            return false;
+          }}
+        >
+          Upgrade
+        </GoButton>
       </div>
     );
   const ready = taken > 0 || answered >= BEFORE_EXAM;

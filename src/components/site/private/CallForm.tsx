@@ -174,12 +174,14 @@ export default function CallForm({
     const gap = bad ?? (found.slot ? "slot" : null);
     if (gap) track("form_step", { form: "call", step: "book", kind: "error", field: gap });
     if (bad) return form.current.querySelector<HTMLElement>(`[name="${bad}"]`)?.focus();
-    // no time picked: the first open time (or, on a full day, the day strip) takes focus, and the
-    // message under the calendar is read out
+    // no time picked: the times' Tab stop (or, on a full day, the days strip's, which is never a full
+    // day) takes focus, and the message under the calendar is read out. Two lookups: one selector list
+    // would match in page order, and the day strip comes first
     if (found.slot)
-      return form.current
-        .querySelector<HTMLElement>(".sp-times [role=radio], .sp-days [aria-checked=true]")
-        ?.focus();
+      return (
+        form.current.querySelector<HTMLElement>('.sp-times [role=radio][tabindex="0"]') ??
+        form.current.querySelector<HTMLElement>('.sp-days [role=radio][tabindex="0"]')
+      )?.focus();
     setBanner("");
     setSending(true);
     let result: Awaited<ReturnType<typeof submitLead>> | null = null;
