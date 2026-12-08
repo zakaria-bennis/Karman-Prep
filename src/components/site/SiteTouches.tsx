@@ -37,8 +37,8 @@ export default function SiteTouches() {
             if (!mark) return;
             clear();
             link.classList.add("hot");
-            mark.style.width = `${link.offsetWidth}px`;
-            mark.style.transform = `translateX(${link.offsetLeft}px)`;
+            const right = nav.clientWidth - link.offsetLeft - link.offsetWidth;
+            mark.style.clipPath = `inset(0 ${right}px 0 ${link.offsetLeft}px round 999px)`;
             mark.style.opacity = "1";
           },
           o

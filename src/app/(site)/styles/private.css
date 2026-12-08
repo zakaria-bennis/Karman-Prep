@@ -136,12 +136,12 @@
 }
 .ks .sp-days span {
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.7;
 }
 .ks .sp-days b {
   font-size: 23px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -186,7 +186,7 @@
   background: var(--chip);
   color: inherit;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition:
     background 0.25s,
@@ -226,7 +226,7 @@
   margin: 0;
   padding: 14px 0;
   font-size: 15.5px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.75;
   text-align: center;
 }
@@ -235,8 +235,8 @@
 }
 .ks .sp button:focus-visible,
 .ks .bk button:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .sp :is(.sp-days, .sp-times) button:not(:disabled, [aria-checked="true"]):hover {
@@ -440,7 +440,7 @@
   margin: 4px 0 0;
   min-height: 22px;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
   text-align: center;
 }
 .ks .bk-go {
@@ -450,7 +450,7 @@
   background: var(--a);
   color: #fff;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   box-shadow: 0 16px 26px -16px var(--a);
   transition:
     opacity 0.25s,
@@ -484,7 +484,7 @@
 .ks :is(.bk-done, .cf-done) p {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   animation: pg-rise 0.6s var(--spring) 0.48s both;
 }
 /* the booked call's one way on: back to the site */
@@ -663,7 +663,7 @@
   );
   color: #fff;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.01em;
   text-align: center;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
@@ -754,7 +754,7 @@
 }
 .ks .pl-price span {
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.82;
 }
 .ks .pl-lead {
@@ -782,7 +782,7 @@
   grid-template-columns: 22px minmax(0, 1fr);
   gap: 11px;
   font-size: clamp(15.5px, 1.22vw, 17px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.34;
 }
 .ks .pl .pg-tick circle {
@@ -869,12 +869,12 @@
 }
 .ks .sp-month {
   display: inline-block;
-  animation: sp-month 0.45s var(--spring) both;
+  animation: sp-month var(--t-enter) var(--out) both;
 }
 @keyframes sp-month {
   from {
     opacity: 0;
-    translate: 0 10px;
+    translate: 0 6px;
   }
 }
 /* each field keeps to its own column: an input left at its natural width pushed the first-name pill over
@@ -896,8 +896,8 @@
   border-radius: 999px;
   cursor: text;
   transition:
-    box-shadow 0.25s,
-    background 0.25s;
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 /* the field's name: inside the pill while it is empty, small at the pill's top once typed in or focused */
 .ks .cf-pill span {
@@ -906,16 +906,19 @@
   top: 50%;
   translate: 0 -50%;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.7;
   pointer-events: none;
   transform-origin: left;
   transition:
-    top 0.18s var(--out),
-    scale 0.18s var(--out);
+    translate var(--t-ui) var(--out),
+    scale var(--t-ui) var(--out),
+    opacity var(--t-ui) var(--out);
 }
+/* risen: the name's middle moves from the pill's middle (32px) to 18px from its top, by translate, so
+   nothing is laid out again */
 .ks .cf-pill input:is(:focus, :not(:placeholder-shown)) + span {
-  top: 18px;
+  translate: 0 calc(-50% - 14px);
   scale: 0.74;
   opacity: 0.85;
 }
@@ -931,7 +934,7 @@
   color: inherit;
   font: inherit;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 500;
   text-align: left;
 }
 .ks.lit .cf .cf-pill input:is(:focus, :focus-visible) {
@@ -957,7 +960,7 @@
   margin: 0;
   padding: 0 22px;
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 600;
   color: #8c1f18;
 }
 .ks .cf-when {
@@ -1037,8 +1040,9 @@
   .ks .pv-alone .cf-pill input {
     padding-top: 18px;
   }
+  /* a 54px pill: from its middle (27px) to 14px from its top */
   .ks .pv-alone .cf-pill input:is(:focus, :not(:placeholder-shown)) + span {
-    top: 14px;
+    translate: 0 calc(-50% - 13px);
   }
   .ks .pv-alone .cf-field {
     gap: 3px;
@@ -1065,7 +1069,7 @@
   min-height: 22px;
   padding: 0 6px;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .cf-done {
   grid-template-columns: minmax(0, 1fr);

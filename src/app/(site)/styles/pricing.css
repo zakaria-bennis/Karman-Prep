@@ -32,8 +32,8 @@
   backdrop-filter: blur(22px) saturate(1.6);
 }
 .ks .pz button:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 
 /* the switch */
@@ -69,7 +69,7 @@
   background: none;
   color: inherit;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
   transition: color 0.3s;
 }
@@ -186,7 +186,7 @@
   border-radius: 18px;
   background: color-mix(in srgb, #2449b8 10%, transparent);
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.3;
 }
 .ks.lit[data-mode="dark"] .pz-promise {
@@ -275,7 +275,7 @@
   background: none;
   color: inherit;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
   transition: color 0.3s;
 }
@@ -319,7 +319,7 @@
   background: none;
   color: inherit;
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
   transition: color 0.3s;
 }
@@ -370,13 +370,13 @@
 }
 .ks .pz-price span {
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.85;
 }
 .ks .pz-price small {
   flex-basis: 100%;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.75;
 }
 .ks .pz .pz-go {
@@ -414,11 +414,11 @@
   gap: 10px;
   align-items: start;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.34;
 }
 .ks .pz-list li:first-child {
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .pz-check {
   width: 16px;
@@ -438,7 +438,7 @@
 }
 .ks .pz-when > span {
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.75;
 }
 .ks .pz-when p {
@@ -452,7 +452,7 @@
 }
 .ks .pz-when small {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.85;
   line-height: 1.35;
 }
@@ -487,12 +487,12 @@
 }
 .ks .pz-award b {
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .pz-award i {
   font-style: normal;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.8;
 }
 .ks .pz-award svg {
@@ -553,7 +553,7 @@
 .ks .pz-foot {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .pz-foot a {
   display: inline-flex;
@@ -574,7 +574,7 @@
 .ks .pz-who {
   margin: 0;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   max-width: 20em;
 }
@@ -587,7 +587,7 @@
 }
 .ks .pz-parts span {
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
 }
 .ks .pz-how {
@@ -837,7 +837,7 @@
   background: var(--solid);
   color: var(--on-solid);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: transform 0.2s var(--spring);
 }
