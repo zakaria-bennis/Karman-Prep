@@ -141,12 +141,12 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       );
       gsap.fromTo(
         "[data-stop]",
-        { y: 10, scale: 0.6, opacity: 0 },
+        { y: 6, scale: 0.96, opacity: 0 },
         {
           y: 0,
           scale: 1,
           opacity: 1,
-          duration: 0.5,
+          duration: 0.22,
           ease: "back.out(2.2)",
           stagger: 0.09,
           delay: 0.2,
@@ -154,10 +154,11 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       );
       gsap.fromTo(
         "[data-dot]",
-        { scale: 0 },
+        { scale: 0.96, opacity: 0 },
         {
           scale: 1,
-          duration: 0.35,
+          opacity: 1,
+          duration: 0.22,
           ease: "back.out(3)",
           stagger: 0.04,
           delay: 0.55,
