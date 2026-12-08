@@ -279,7 +279,10 @@ async function checkPage(ctx, page, route, size) {
 
   // ---- phone menu
   if (size < 768) {
-    const menu = page.locator("header button[aria-expanded], .hd button[aria-expanded]").first();
+    // :visible, because the top bar also holds a hidden account button with aria-expanded (found 2026-12-07)
+    const menu = page
+      .locator("header button[aria-expanded]:visible, .hd button[aria-expanded]:visible")
+      .first();
     if (await menu.count()) {
       const state = () => menu.getAttribute("aria-expanded");
       try {
@@ -288,9 +291,9 @@ async function checkPage(ctx, page, route, size) {
         const opened = (await state()) === "true";
         const panelShows = await page.evaluate(() => {
           const isVis = window.__kpVisible;
-          const b = document.querySelector(
-            "header button[aria-expanded], .hd button[aria-expanded]"
-          );
+          const b = [
+            ...document.querySelectorAll("header button[aria-expanded], .hd button[aria-expanded]"),
+          ].find((x) => x.offsetWidth > 0);
           const id = b && b.getAttribute("aria-controls");
           const el = id && document.getElementById(id);
           return el ? isVis(el) : null;
