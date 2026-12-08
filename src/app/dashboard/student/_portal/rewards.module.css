@@ -203,6 +203,9 @@
    which would outline the coin's face (doubled class to pass the kit's own) */
 .pair.pair svg {
   stroke: none;
+  stroke-width: 1;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
 }
 
 .note {
