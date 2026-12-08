@@ -5,9 +5,10 @@
 // whose lower half is out of sight: a photo rises at the left, crosses the top and sets at the right, and
 // comes round again. The title of whoever is at the top pops up in the middle of the arc. Pointing at a
 // photo holds the wheel and shows that tutor's title; pressing it (a tap, a click, Enter) pins it there
-// until it is pressed again or another photo is, so a phone or a keyboard can hold it too. Every photo is
-// on the wheel twice, opposite itself, so the visible half always holds the full set. Under reduced motion, or when the painting is held still,
-// the arc is simply there and does not turn.
+// until it is pressed again, another photo is, or a press lands outside the arc or Escape is pressed in it,
+// so a phone or a keyboard can hold it too. Every photo is on the wheel twice, opposite itself, so the
+// visible half always holds the full set. Under reduced motion, or when the painting is held still, the
+// arc is simply there and does not turn.
 import { useEffect, useRef, useState } from "react";
 
 /** Seconds for the wheel to move one photo along. */
@@ -23,6 +24,13 @@ const still = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ||
   !!document.getElementById("ks")?.classList.contains("still-motion");
 const ease = (t: number) => 1 - (1 - t) ** 4;
+const focusedByKeys = (e: Element) => {
+  try {
+    return e.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+};
 
 export default function TutorArc({
   photos,
@@ -36,11 +44,33 @@ export default function TutorArc({
   const host = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   const [live, setLive] = useState(false);
+  /** The photo the wheel is held on: the one pointed at, else the one reached by the keyboard, else the
+   *  one pressed to stay. Kept apart, so that letting go of one never undoes another: on a phone the
+   *  finger "leaves" before the tap counts, and a tapped button on an iPhone never takes focus. */
   const held = useRef<number | null>(null);
-  /** The photo pressed to stay: where the wheel rests when the pointer or focus leaves. */
+  const pointed = useRef<number | null>(null);
+  const keyed = useRef<number | null>(null);
   const pinned = useRef<number | null>(null);
   const [pin, setPin] = useState<number | null>(null);
+  const hold = () => (held.current = pointed.current ?? keyed.current ?? pinned.current);
+  const pinTo = (at: number | null) => {
+    pinned.current = at;
+    setPin(at);
+    hold();
+  };
   const n = photos.length;
+
+  // a pin lets go on a press anywhere outside the arc
+  useEffect(() => {
+    if (pin === null) return;
+    const away = (e: PointerEvent) => {
+      if (!host.current?.contains(e.target as Node)) pinTo(null);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+    // pinTo only touches refs and state setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pin]);
 
   useEffect(() => {
     const el = host.current;
@@ -135,7 +165,13 @@ export default function TutorArc({
   if (!n) return null;
   const kind = kinds[photos[top % n].kind];
   return (
-    <div className="arc" ref={host}>
+    <div
+      className="arc"
+      ref={host}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && pinned.current !== null) pinTo(null);
+      }}
+    >
       {[...photos, ...photos].map((p, i) => (
         <button
           key={i}
@@ -145,16 +181,25 @@ export default function TutorArc({
           aria-hidden={i < n ? undefined : true}
           aria-label={i < n ? kinds[p.kind].join(". ") : undefined}
           aria-pressed={i < n ? pin === i : undefined}
-          onPointerEnter={() => (held.current = i % n)}
-          onPointerLeave={() => (held.current = pinned.current)}
-          onFocus={() => (held.current = i % n)}
-          onBlur={() => (held.current = pinned.current)}
-          onClick={() => {
-            // the pointer or focus is on it either way; only the pin changes
-            pinned.current = pinned.current === i % n ? null : i % n;
-            held.current = i % n;
-            setPin(pinned.current);
+          onPointerEnter={(e) => {
+            // a mouse holds by pointing; a finger's enter and leave only wrap the tap
+            if (e.pointerType !== "touch") pointed.current = i % n;
+            hold();
           }}
+          onPointerLeave={() => {
+            pointed.current = null;
+            hold();
+          }}
+          onFocus={(e) => {
+            // only the keyboard's focus holds: a click or a tap that focuses the button does not
+            if (focusedByKeys(e.currentTarget)) keyed.current = i % n;
+            hold();
+          }}
+          onBlur={() => {
+            keyed.current = null;
+            hold();
+          }}
+          onClick={() => pinTo(pinned.current === i % n ? null : i % n)}
         >
           {p.src ? (
             /* eslint-disable-next-line @next/next/no-img-element -- small portrait photos */
