@@ -4,13 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ rpc: vi.fn(), byIds: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ rpc: m.rpc }) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({
+    rpc: (...args: unknown[]) => ({ abortSignal: () => m.rpc(...args) }),
+  }),
+}));
 vi.mock("./bank", async (real) => ({
   ...(await real<typeof import("./bank")>()),
   loadAdmittedBank: m.byIds,
 }));
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import {
+  CACHE_BUDGET_MS,
   CACHE_MAX_AGE_MS,
   candidatesOf,
   idsToRead,
@@ -73,7 +78,9 @@ beforeEach(() => {
   warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 const reasonLogged = (reason: string) =>
-  expect(warn).toHaveBeenCalledWith(`[daily 10] cache fall-over reason=${reason}`);
+  expect(warn.mock.calls.some((c) => c[0] === `[daily 10] cache fall-over reason=${reason}`)).toBe(
+    true
+  );
 
 describe("loadCachedDailyBank", () => {
   it("chooses first: reads only the picker's choice and one spare in each skill, by id", async () => {
@@ -151,6 +158,37 @@ describe("loadCachedDailyBank", () => {
     expect(
       warn.mock.calls.filter((c) => c[0] === "[daily 10] cache fall-over reason=threw")
     ).toHaveLength(2);
+  });
+});
+
+describe("the cached path's time budget", () => {
+  it("falls over when the candidate read is slow, within the budget", async () => {
+    vi.useFakeTimers();
+    try {
+      m.rpc.mockReturnValueOnce(new Promise(() => undefined));
+      const read = loadCachedDailyBank(first, access, new Set(), select, "f", NOW);
+      await vi.advanceTimersByTimeAsync(CACHE_BUDGET_MS + 1);
+      expect(await read).toBeNull();
+      reasonLogged("threw");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives the chosen-question read the rest of the same budget, not its own", async () => {
+    const before = Date.now();
+    m.rpc.mockResolvedValueOnce(answer());
+    await loadCachedDailyBank(first, access, new Set(), select, "f", NOW);
+    const deadline = (m.byIds.mock.calls[0][4] as { deadline: number }).deadline;
+    expect(deadline).toBeGreaterThanOrEqual(before + CACHE_BUDGET_MS);
+    expect(deadline).toBeLessThanOrEqual(Date.now() + CACHE_BUDGET_MS);
+  });
+
+  it("falls over when the chosen-question read times out at that deadline", async () => {
+    m.rpc.mockResolvedValueOnce(answer());
+    m.byIds.mockRejectedValueOnce(new Error("Questions could not be read in time"));
+    expect(await loadCachedDailyBank(first, access, new Set(), select, "f", NOW)).toBeNull();
+    reasonLogged("threw");
   });
 });
 

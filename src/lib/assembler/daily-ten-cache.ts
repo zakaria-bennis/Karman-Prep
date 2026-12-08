@@ -20,8 +20,11 @@ import { loadAdmittedBank, type AdmittedBank } from "./bank";
 import { skillsIn } from "./daily-ten-bank";
 import type { Answered } from "./variant-family";
 
-/** A fill older than this is not used: the hourly refresh missed a whole day. */
+/** A fill older than this is not used: the daily refresh missed a day. */
 export const CACHE_MAX_AGE_MS = 26 * 60 * 60 * 1000;
+/** The most the cached path may take, from its first read: past it, it falls over and leaves the rest
+ *  of the start's time to today's read (a spent student pays little before falling over). */
+export const CACHE_BUDGET_MS = 2000;
 /** Ids read per skill and level: the window a level's one question is chosen from. */
 export const CACHE_PER_LEVEL = 8;
 
@@ -36,9 +39,35 @@ type Answer = {
 };
 
 function fallOver(reason: FallOver, detail?: unknown): null {
-  // one line per fall-over, so the live tail shows the rate and the reason (no student data)
-  console.warn(`[daily 10] cache fall-over reason=${reason}`, ...(detail ? [String(detail)] : []));
+  // one line per fall-over, so the live tail shows the rate and the reason (no student data); a thrown
+  // error is logged whole, so a coding error is not hidden behind "threw"
+  console.warn(`[daily 10] cache fall-over reason=${reason}`, ...(detail ? [detail] : []));
   return null;
+}
+
+/** `work`, or a rejection at `deadline` (the request is aborted then). */
+async function before<T>(
+  deadline: number,
+  work: (signal: AbortSignal) => PromiseLike<T>
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(work(controller.signal)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => {
+            controller.abort();
+            reject(new Error("the cached path ran out of time"));
+          },
+          Math.max(0, deadline - Date.now())
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** A cached candidate as the picker sees it. Its family is not known until its question is read: each
@@ -85,7 +114,9 @@ export function candidatesOf(
 }
 
 /** The ids to read: the picker's ten, and a spare for each, which is the picker's choice again with
- *  the ten taken out (so the next best in the same skill). */
+ *  the ten taken out (so the next best in the same skill). The picker ranks never-answered first, so a
+ *  spare is a fresh question whenever the skill's cached window still holds one; a fresh question
+ *  outside the window (8 a level) is not seen, and the spare may then be one the student answered. */
 export function idsToRead(
   bySkill: ReadonlyMap<string, readonly CacheCandidate[]>,
   select: Select
@@ -112,15 +143,21 @@ export async function loadCachedDailyBank(
   from: string = crypto.randomUUID(),
   now: number = Date.now()
 ): Promise<AdmittedBank | null> {
+  // one budget for the whole cached path, from its first read
+  const deadline = Date.now() + CACHE_BUDGET_MS;
   try {
-    const { data, error } = await createAdminClient().rpc(
-      "daily_candidate_ids" as never,
-      {
-        p_pool: access.practiceSet ? "core" : "mastery",
-        p_skills: [...first],
-        p_from: from,
-        p_per_level: CACHE_PER_LEVEL,
-      } as never
+    const { data, error } = await before(deadline, (signal) =>
+      createAdminClient()
+        .rpc(
+          "daily_candidate_ids" as never,
+          {
+            p_pool: access.practiceSet ? "core" : "mastery",
+            p_skills: [...first],
+            p_from: from,
+            p_per_level: CACHE_PER_LEVEL,
+          } as never
+        )
+        .abortSignal(signal)
     );
     if (error) return fallOver("threw", (error as { message?: string }).message);
     const answer = data as unknown as Answer;
@@ -137,7 +174,7 @@ export async function loadCachedDailyBank(
       access.maxDifficulty,
       access.practiceSet,
       chosen,
-      { answered }
+      { answered, deadline }
     );
     if (
       skillsIn(bank, "reading") < DAILY_TEN_PER_SECTION ||
@@ -146,6 +183,6 @@ export async function loadCachedDailyBank(
       return fallOver("short");
     return bank;
   } catch (error) {
-    return fallOver("threw", error instanceof Error ? error.message : error);
+    return fallOver("threw", error);
   }
 }

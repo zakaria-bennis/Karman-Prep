@@ -13,9 +13,11 @@
 -- catalog_pool_rows.
 --
 -- Refresh: refresh_daily_candidates(), called here once (so the table is never empty after the
--- merge), by the import and publish tools and the generated switch, and hourly by pg_cron. The app
--- falls back to the full read when the fill is over 26 hours old or was made under the other value of
--- show_graded_generated, so the design is correct without pg_cron.
+-- merge), by the generated switch when it flips (src/lib/generator/switch.ts), and once a day by
+-- pg_cron. The question import and publish tools do not call it: a question published since the last
+-- fill is offered from the next one (at most a day), and one unpublished since is dropped by the gate
+-- on the served ids. The app falls back to the full read when the fill is over 26 hours old or was
+-- made under the other value of show_graded_generated, so the design is correct without pg_cron.
 --
 -- The swap is DELETE then INSERT inside the function's one transaction. A reader under READ COMMITTED
 -- (every PostgREST call) takes its snapshot when its statement starts, so it sees all the old rows
@@ -52,7 +54,6 @@ language plpgsql
 volatile
 security definer
 set search_path = ''
-set statement_timeout = '120s'
 as $$
 declare
   shown boolean := public.graded_generated_shown();
@@ -64,21 +65,50 @@ begin
 
   delete from public.daily_candidates;
 
+  -- The gate's first step (as catalog_pool_rows' gated) and the cheap part of its admission step (its
+  -- admitted): exactly one key row names the question under the skill, that row allows publication,
+  -- the question's subject is the skill's (catalog ids start ma- for math, rw- for reading and
+  -- writing), and the held-back rows the app drops (bank.ts HELD_BACK_PREFIXES) are left out. The
+  -- domain and cluster match needs the app's catalog, which the database does not hold: a row that
+  -- fails it only costs a slot, as the gate on the served ids drops it.
   insert into public.daily_candidates (pool, skill, level, question_id)
-  select distinct p.pool, t.skill, q.difficulty_level, q.id
-  from public.answer_key_entries e
-  cross join lateral (values
-    (e.raw_model_response -> 'approved_tags' ->> 'catalog_skill_id'),
-    (e.raw_model_response -> 'evidence' -> 'approved_tags' ->> 'catalog_skill_id')
-  ) t(skill)
-  join public.quiz_questions q on q.id = e.question_id
+  with keyed as (
+    select e.question_id, t.skill,
+      (
+        case
+          when e.raw_model_response ->> 'kind' = 'independently_confirmed_generated'
+            then e.raw_model_response -> 'evidence'
+          else e.raw_model_response
+        end
+      ) -> 'student_publication_allowed' = 'true'::jsonb as allowed
+    from public.answer_key_entries e
+    cross join lateral (
+      select distinct v.skill
+      from (values
+        (e.raw_model_response -> 'approved_tags' ->> 'catalog_skill_id'),
+        (e.raw_model_response -> 'evidence' -> 'approved_tags' ->> 'catalog_skill_id')
+      ) v(skill)
+      where v.skill is not null
+    ) t
+    where e.question_id is not null
+  ),
+  one_row as (
+    select question_id, skill
+    from keyed
+    group by question_id, skill
+    having count(*) = 1 and bool_and(coalesce(allowed, false))
+  )
+  select p.pool, o.skill, q.difficulty_level, q.id
+  from one_row o
+  join public.quiz_questions q on q.id = o.question_id
   cross join lateral (values ('core'), ('mastery')) p(pool)
-  where t.skill is not null
-    and q.is_live
+  where q.is_live
     and q.publish_status in ('publish_ready', 'publish_ready_with_verified_repair')
     and q.pool = 'practice'
     and public.servable_given(q, shown)
     and q.difficulty_level between 1 and 7
+    and q.id::text not like 'bcdb21e4%'
+    and (o.skill like 'ma-%') = (q.subject::text = 'math')
     and (p.pool = 'mastery' or (q.practice_plan and q.difficulty_level <= 6));
 
   select count(*) filter (where pool = 'core'), count(*) filter (where pool = 'mastery')
@@ -162,20 +192,27 @@ grant execute on function public.daily_candidate_ids(text, text[], uuid, integer
 set local statement_timeout = '120s';
 select public.refresh_daily_candidates();
 
--- The safety-net refresh, hourly. pg_cron is available on live (1.6.4) but not installed: a plain
--- create extension. The app is correct without it (callers refresh, and a fill over 26 h old falls
--- back to the full read).
--- Conditional, so the migration cannot fail where pg_cron is not offered.
+-- The safety-net refresh, once a day at 09:17 UTC (4:17 am Eastern, 1:17 am Pacific: the quietest
+-- hour for US students). The fill reads about 67,000 buffers (8.5 s on live's Micro compute), so it
+-- does not run hourly beside student reads. The app's 26-hour rule allows one missed day; the
+-- generated switch refreshes on its own flip (src/lib/generator/switch.ts). The job's command sets
+-- its own statement timeout. Guarded twice, so this migration always completes: only where pg_cron
+-- is offered, and any error (listed but not permitted, no cron schema) becomes a notice.
 do $cron$
 begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
     create extension if not exists pg_cron with schema pg_catalog;
     perform cron.unschedule(jobid) from cron.job where jobname = 'refresh-daily-candidates';
     perform cron.schedule(
-      'refresh-daily-candidates', '17 * * * *', 'select public.refresh_daily_candidates()'
+      'refresh-daily-candidates',
+      '17 9 * * *',
+      $job$set statement_timeout = '120s'; select public.refresh_daily_candidates()$job$
     );
   else
     raise notice 'pg_cron is not available: daily_candidates is refreshed by its callers only';
   end if;
+exception when others then
+  raise notice 'pg_cron could not be set up (%): daily_candidates is refreshed by its callers only',
+    sqlerrm;
 end;
 $cron$;
