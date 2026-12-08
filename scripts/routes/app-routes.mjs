@@ -10,8 +10,10 @@
 //   _private folders: not addresses at all, nor anything inside them
 //   [id], [...rest], [[...rest]]: kept as written; the matcher reads them
 //   sitemap, robots, manifest and favicon.ico at the top of src/app: the address each one serves
-// Any shape this script does not know (intercepting routes, icon and social-image files) stops it with an
-// error rather than being skipped: a page left off the list would go out without Clerk.
+// Any shape this script does not know stops it with an error rather than being skipped, since a page left
+// off the list would go out without Clerk: intercepting routes, icon and social-image files, a page or route
+// file with another extension (route.tsx, page.md), a folder name with % in it or a malformed [segment],
+// and a symbolic link.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -39,6 +41,12 @@ const TOP_META = {
 };
 const UNKNOWN_META = /^(icon|apple-icon|opengraph-image|twitter-image)\b/;
 const isTest = (name) => /\.test\.|\.spec\./.test(name);
+/** A folder name the matcher can read: a plain word, (group), @slot, [id], [...rest] or [[...rest]]. */
+const FOLDER =
+  /^(\[\[\.\.\.[^[\]/]+\]\]|\[\.\.\.[^[\]/]+\]|\[[^[\]/.]+\]|\([^()]+\)|@[^[\]()%]+|[^[\]()@%]+)$/;
+const stop = (what, where) => {
+  throw new Error(`${what} ${where}: teach scripts/routes/app-routes.mjs`);
+};
 
 /** Every address pattern under appDir, sorted, without the catch-all. */
 export function appRoutes(appDir = path.join(ROOT, "src/app")) {
@@ -46,12 +54,11 @@ export function appRoutes(appDir = path.join(ROOT, "src/app")) {
   const walk = (dir, url) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const name = entry.name;
+      if (entry.isSymbolicLink()) stop("symbolic link", path.join(dir, name));
       if (entry.isDirectory()) {
         if (name.startsWith("_")) continue;
-        if (/^\(\.{1,3}\)/.test(name))
-          throw new Error(
-            `intercepting route ${path.join(dir, name)}: teach scripts/routes/app-routes.mjs`
-          );
+        if (/^\(\.{1,3}\)/.test(name)) stop("intercepting route", path.join(dir, name));
+        if (!FOLDER.test(name)) stop("folder name", path.join(dir, name));
         const group = /^\(.+\)$/.test(name) || name.startsWith("@");
         walk(path.join(dir, name), group ? url : [...url, name]);
         continue;
@@ -59,11 +66,10 @@ export function appRoutes(appDir = path.join(ROOT, "src/app")) {
       if (isTest(name)) continue;
       const here = "/" + url.join("/");
       if (PAGE.test(name) || ROUTE.test(name)) found.add(url.length ? here : "/");
+      else if (/^(page|route)\./i.test(name)) stop("page or route file", path.join(dir, name));
       else if (url.length === 0 && TOP_META[name]) found.add(TOP_META[name]);
       else if (UNKNOWN_META.test(name) || (url.length > 0 && TOP_META[name]))
-        throw new Error(
-          `metadata file ${path.join(dir, name)}: teach scripts/routes/app-routes.mjs its address`
-        );
+        stop("metadata file", path.join(dir, name));
     }
   };
   walk(appDir, []);

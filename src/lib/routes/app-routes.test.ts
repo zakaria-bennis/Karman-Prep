@@ -18,6 +18,34 @@ describe("the generated list", () => {
     expect(fs.readFileSync(OUT, "utf8")).toBe(render(appRoutes()));
   });
 
+  it("agrees with a plain walk of src/app that does not use the generator", () => {
+    // every page and route file, found without the generator's rules, must be one address it lists
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (/^(page|route)\.[a-z]+$/.test(e.name)) files.push(full);
+      }
+    };
+    const app = path.join(process.cwd(), "src/app");
+    walk(app);
+    const addresses = files.map((f) => {
+      const dirs = path.relative(app, path.dirname(f)).split(path.sep).filter(Boolean);
+      return "/" + dirs.filter((d) => !/^\(.+\)$/.test(d) && !d.startsWith("@")).join("/");
+    });
+    const metadata = ["/sitemap.xml", "/robots.txt", "/favicon.ico"];
+    // the catch-all is the one page file the list leaves out
+    expect(addresses).toContain("/[...missing]");
+    expect(files.length - 1 + metadata.length).toBe(APP_ROUTES.length);
+    for (const a of addresses.filter((x) => x !== "/[...missing]")) {
+      expect(APP_ROUTES, a).toContain(a);
+      // a dynamic segment written as a sample value, so the matcher is tried on a real-looking address
+      const sample = a.replace(/\[\[?\.\.\.[^\]]+\]\]?/g, "x/y").replace(/\[[^\]]+\]/g, "x");
+      expect(known(sample), sample).toBe(true);
+    }
+  });
+
   it("leaves out the marketing catch-all, which would match every address", () => {
     expect(APP_ROUTES).not.toContain("/[...missing]");
     expect(APP_ROUTES).toContain("/");
@@ -60,6 +88,17 @@ describe("the generated list", () => {
       expect(() => appRoutes(make("feed/(..)photo/page.tsx"))).toThrow(/intercepting/);
       expect(() => appRoutes(make("blog/opengraph-image.tsx"))).toThrow(/metadata/);
       expect(() => appRoutes(make("icon.png"))).toThrow(/metadata/);
+    });
+
+    it("stops on a page or route file, a folder name or a link it does not understand", () => {
+      expect(() => appRoutes(make("a/route.tsx"))).toThrow(/page or route file/);
+      expect(() => appRoutes(make("a/page.md"))).toThrow(/page or route file/);
+      expect(() => appRoutes(make("%5Fhidden/page.tsx"))).toThrow(/folder name/);
+      expect(() => appRoutes(make("a/[id/page.tsx"))).toThrow(/folder name/);
+      expect(() => appRoutes(make("a/[a.b]/page.tsx"))).toThrow(/folder name/);
+      const root = make("real/page.tsx");
+      fs.symlinkSync(path.join(root, "real"), path.join(root, "linked"));
+      expect(() => appRoutes(root)).toThrow(/symbolic link/);
     });
   });
 });
@@ -119,6 +158,19 @@ describe("the matcher", () => {
       "/pricing/./x",
       "/pricng/",
       "/pricng//x",
+      // a suffix Next.js may strip to draw the page underneath (access review, 2026-12-07)
+      "/admin.rsc",
+      "/billing.rsc",
+      "/tutor.rsc",
+      "/school.rsc",
+      "/onboarding.rsc",
+      "/portal.rsc",
+      "/reserve.rsc",
+      "/call.rsc",
+      "/dashboard/student.rsc",
+      "/admin.segments/x.segment.rsc",
+      "/pricng.rsc",
+      "/calculator-notices.txt",
       "/pri cng",
       "/prïcng",
       "",

@@ -5,9 +5,13 @@
 //
 // It fails closed. An address counts as unknown only when all of this holds; anything else, including an
 // error, counts as known and goes through Clerk:
-//   - it is plain: no percent-encoding, no empty segment (// or a trailing slash), no . or .. segment,
-//     only the characters a path may hold unencoded
-//   - its first segment is not under the backstop (below)
+//   - it is plain: no percent-encoding, no empty segment (// or a trailing slash), only the characters a
+//     path may hold unencoded
+//   - no segment holds a dot: Next.js (and OpenNext, which runs it on the Worker) may strip a suffix such
+//     as .rsc or .segment.rsc and draw the page underneath, so /admin.rsc could reach /admin (found in the
+//     access review, 2026-12-07). The dotted addresses the app serves (sitemap.xml, robots.txt,
+//     favicon.ico) are known in any case; a file in public/ with a dot goes through Clerk, as before
+//   - its first segment, with any suffix taken off as well, is not under the backstop (below)
 //   - it matches no pattern in APP_ROUTES (generated from src/app), compared without regard to case
 import { APP_ROUTES } from "./app-routes";
 
@@ -65,8 +69,8 @@ export function isUnknownAddress(pathname: string, backstop: readonly string[]):
   try {
     if (typeof pathname !== "string" || !PLAIN.test(pathname)) return false;
     const segs = pathname.slice(1).toLowerCase().split("/");
-    if (segs.some((s) => s === "." || s === "..")) return false;
-    if (backstop.includes(segs[0])) return false;
+    if (segs.some((s) => s.includes("."))) return false;
+    if (backstop.includes(segs[0]) || backstop.includes(segs[0].split(".")[0])) return false;
     return !PATTERNS.some((parts) => matches(parts, segs));
   } catch {
     return false;

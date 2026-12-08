@@ -80,6 +80,29 @@ it("sends an odd address through Clerk, whatever it might decode to", async () =
   // (//pricing and /pricing/ skip Clerk through the marketing rule, as they did before this check)
 });
 
+it("sends a page's address with a suffix through Clerk, with or without the RSC header or ?_rsc", async () => {
+  // Next.js may strip .rsc and draw the page underneath (access review, 2026-12-07)
+  const { run } = await load(true);
+  const pages = ["admin", "billing", "tutor", "school", "onboarding", "portal", "reserve", "call"];
+  for (const page of pages)
+    for (const [query, headers] of [
+      ["", {}],
+      ["", { RSC: "1" }],
+      ["?_rsc=abc12", {}],
+      ["?_rsc=abc12", { RSC: "1", "Next-Router-Prefetch": "1" }],
+    ] as const) {
+      const url = `https://karmanprep.com/${page}.rsc${query}`;
+      expect(
+        throughClerk(await run(url, { ...headers })),
+        `${url} ${JSON.stringify(headers)}`
+      ).toBe(true);
+    }
+  // a mistyped address with the RSC header is still let through to the not-found page
+  expect(throughClerk(await run("https://karmanprep.com/pricng?_rsc=abc12", { RSC: "1" }))).toBe(
+    false
+  );
+});
+
 it("changes nothing before launch: a mistyped address goes through Clerk's gate as it does today", async () => {
   const { run } = await load(false);
   expect(throughClerk(await run("https://karmanprep.com/pricng"))).toBe(true);
