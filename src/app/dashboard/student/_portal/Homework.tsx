@@ -101,6 +101,9 @@ function Work({
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
+  // nothing was set for this day: the character beside the ring already says Nothing due, so the
+  // screen says it once, and the day's own card is not drawn
+  const unset = day.work.length === 0 && !day.exam;
   return (
     <>
       {/* today's Daily 10 and the challenge question lead the day, side by side, until each is done;
@@ -117,14 +120,14 @@ function Work({
             <Item key={work.id} work={work} onFinish={onFinish} />
           ))}
         </ul>
-      ) : (
+      ) : unset ? null : (
         // nothing left: the character in a party hat, hopping
         <div className={styles.clear} data-in>
           <span className={styles.hop}>
             <Dressed face={face} outfit={wearing("Party hat")} size={96} />
           </span>
           {/* work sits on its due day, so a day with none may still have work on later days */}
-          <p>{day.work.length ? "All done" : day.exam ? "Exam day" : "Nothing due"}</p>
+          <p>{day.work.length ? "All done" : "Exam day"}</p>
         </div>
       )}
       {/* opened, the done work rises to sit right under what is left, the same width */}
