@@ -73,7 +73,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  /* no lift and no coloured edge: the card brightens a little under the mouse */
+  /* no lift and no colored edge: the card brightens a little under the mouse */
   .item:hover {
     filter: brightness(1.06);
   }
@@ -182,7 +182,7 @@
   padding: 2px 12px 12px;
 }
 
-/* Reduce motion, from the device or from Settings: changes finish at once (DESIGN.md 11) */
+/* Reduce motion, from the device: changes finish at once (DESIGN.md 11) */
 @media (prefers-reduced-motion: reduce) {
   .item {
     transition: none;

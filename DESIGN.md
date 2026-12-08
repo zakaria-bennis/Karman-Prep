@@ -106,6 +106,8 @@ menu's own and gets its own name).
 - A tray (a sunk bar of choices): `background: var(--hover)`, `box-shadow: inset 0 0 0 1px var(--lens-edge)`.
 - Flat. No colored stripe, outline, inset colored stroke, gradient fill or glow on any card, tile or
   button. The one colored stroke allowed is the 1px edge of a pill (`K/kit.tsx` `Pill`).
+- A chosen pick may carry a neutral 2px ink ring inside its edge, never a colored one
+  (`scheduleBook .picks`), like the day picker's ink outline.
 - Cards never jump: no `translateY` or `scale` up on hover.
 - **To be replaced:** colored inset strokes on `practice .tile`, `homework .work`,
   `progress .sections [aria-pressed]`, `dailyStart`, `endlessStart`; glows in `scheduleHours`,
