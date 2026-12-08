@@ -473,8 +473,24 @@
   transition: scale 0.22s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-:global([data-flow-stage]) .dots button:hover {
-  scale: 1.12;
+/* a finger gets a bigger press area round each 34px dot, out to half the 8px gap, so neighbors never
+   share one */
+@media (pointer: coarse) {
+  :global([data-flow-stage]) .dots button {
+    position: relative;
+  }
+
+  :global([data-flow-stage]) .dots button::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global([data-flow-stage]) .dots button:hover {
+    scale: 1.12;
+  }
 }
 
 :global([data-flow-stage]) .dots button[aria-pressed="true"] {
@@ -635,5 +651,9 @@
   .level[data-play] .bar i,
   .shown {
     animation: none;
+  }
+
+  :global([data-flow-stage]) .dots button:hover {
+    scale: none;
   }
 }

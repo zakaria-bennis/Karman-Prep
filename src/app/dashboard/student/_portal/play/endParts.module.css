@@ -161,6 +161,8 @@
   opacity: 0.85;
 }
 
-.others button:hover {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .others button:hover {
+    opacity: 1;
+  }
 }

@@ -110,7 +110,7 @@
   color: var(--ink);
   font-weight: 600;
   text-decoration: none;
-  transition: transform 0.2s var(--out);
+  transition: transform var(--t-press) var(--out);
 }
 
 .back:active {
@@ -170,7 +170,8 @@
   visibility: hidden;
 }
 
-@media (hover: hover) {
+/* hover is for a mouse: on a touch screen it would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
   .second:hover {
     background: color-mix(in srgb, var(--ink) 16%, transparent);
   }
@@ -193,8 +194,8 @@
   font-weight: 600;
   text-decoration: none;
   transition:
-    transform 0.2s var(--out),
-    background 0.2s var(--out);
+    transform var(--t-press) var(--out),
+    background var(--t-ui) var(--out);
 }
 
 .second:active {
@@ -287,6 +288,12 @@
 @media (prefers-reduced-motion: reduce) {
   .stage * {
     transition: none !important;
+  }
+
+  /* a press shows by its color, not a shrink */
+  .back:active,
+  .second:active {
+    transform: none;
   }
 
   .veil {
