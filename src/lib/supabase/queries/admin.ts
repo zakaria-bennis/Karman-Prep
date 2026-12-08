@@ -44,6 +44,23 @@ export const fetchUserRole = cache(async (clerkId: string): Promise<AppRole | nu
   return (data?.role as AppRole | null) ?? null;
 });
 
+/** The caller's users.id and role in ONE read (the chat polls asked for each separately, two reads of
+ *  the same row every 5 seconds: CHAT-POLL-COST note, 2026-12-07). Null when the Clerk user was never
+ *  synced. Once per request, like fetchUserRole. */
+export const fetchUserIdAndRole = cache(
+  async (clerkId: string): Promise<{ id: string; role: AppRole | null } | null> => {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, role")
+      .eq("clerk_id", clerkId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data?.id) return null;
+    return { id: data.id as string, role: (data.role as AppRole | null) ?? null };
+  }
+);
+
 /**
  * Resolve the role the caller should be treated as for rendering.
  *

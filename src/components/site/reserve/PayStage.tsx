@@ -33,6 +33,12 @@ type Actions = Extract<
 type Session = ReturnType<Actions["getSession"]>;
 /** The order of the list: the card and the bank in sight, the rest under "More". */
 const ORDER = ["card", "us_bank_account", "klarna", "affirm", "cashapp", "amazon_pay"];
+/** How long Stripe's script and checkout may take to open before the page says the payment didn't
+ *  load. */
+const LOAD_LIMIT = 15_000;
+/** How long the page waits on anything to do with the one-tap buttons (Stripe answering about them, or
+ *  their own checkout opening) before it goes on without them: the card list works on its own. */
+const ONE_TAP_WAIT = 3500;
 const FONTS = [
   {
     cssSrc: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700;800&display=swap",
@@ -203,10 +209,27 @@ export default function PayStage(p: PayStageProps) {
   useEffect(() => {
     let live = true;
     track("form_step", { form: p.flow, step: "pay-page", kind: "view" });
+    // the payment column shows nothing but the shimmer until it is ready, so a failure must end the
+    // wait too, or its message stays hidden (a browser that blocks Stripe would wait for ever)
+    const fail = () => {
+      clearTimeout(limit);
+      setOneTap(false); // no empty one-tap slot and "Or" above the message
+      setReady(true);
+      setBad(W.errors.load);
+    };
+    // Stripe's script or its checkout may never answer at all (a request left hanging): give up after
+    // LOAD_LIMIT and say so. Far longer than the 3.5 s one-tap wait below, which only drops the
+    // one-tap buttons; this one drops the payment, so it waits out any load that is slow but working.
+    let gaveUp = false;
+    let tapLimit: ReturnType<typeof setTimeout> | undefined;
+    const limit = setTimeout(() => {
+      gaveUp = true;
+      if (live) fail();
+    }, LOAD_LIMIT);
     const open = async () => {
       const js = p.publishableKey ? await loadStripe(p.publishableKey) : null;
-      if (!live) return;
-      if (!js) return setBad(W.errors.load);
+      if (!live || gaveUp) return;
+      if (!js) return fail();
       const dark = document.getElementById("ks")?.dataset.mode === "dark";
       const start = async (clientSecret: string) => {
         const checkout = js.initCheckoutElementsSdk({
@@ -216,12 +239,19 @@ export default function PayStage(p: PayStageProps) {
         const got = await checkout.loadActions();
         return got.type === "success" ? { checkout, actions: got.actions } : null;
       };
-      const [main, tap] = await Promise.all([
-        start(p.clientSecret),
-        p.tapSecret ? start(p.tapSecret).catch(() => null) : null,
+      const opening = start(p.clientSecret);
+      const tapping = p.tapSecret ? start(p.tapSecret).catch(() => null) : null;
+      const main = await opening;
+      if (!live || gaveUp) return;
+      if (!main) return fail();
+      clearTimeout(limit);
+      // the one-tap checkout gets ONE_TAP_WAIT more, then the card list opens without the buttons
+      const tap = await Promise.race([
+        tapping,
+        new Promise<null>((resolve) => (tapLimit = setTimeout(() => resolve(null), ONE_TAP_WAIT))),
       ]);
+      clearTimeout(tapLimit);
       if (!live) return;
-      if (!main) return setBad(W.errors.load);
       const { checkout } = main;
       actions.current = main.actions;
       tapActions.current = tap?.actions ?? null;
@@ -298,18 +328,17 @@ export default function PayStage(p: PayStageProps) {
       });
       if (fields.current) list.mount(fields.current);
       // Stripe says nothing at all when no one-tap way is available: do not leave the page waiting on it
-      setTimeout(() => settle(false), 3500);
+      setTimeout(() => settle(false), ONE_TAP_WAIT);
     };
     // anything Stripe refuses while its fields are set up is said on the page, never left as a blank card
     open().catch((e) => {
       console.error("[pay] could not open the payment fields", e);
-      if (live) {
-        setReady(true);
-        setBad(W.errors.load);
-      }
+      if (live && !gaveUp) fail();
     });
     return () => {
       live = false;
+      clearTimeout(limit);
+      clearTimeout(tapLimit);
     };
     // the checkout is opened once for the page
     // eslint-disable-next-line react-hooks/exhaustive-deps

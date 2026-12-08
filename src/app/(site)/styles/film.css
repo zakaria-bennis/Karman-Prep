@@ -83,10 +83,14 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* the one focus ring (DESIGN.md, Focus): ink, 2px wide, 2px away; it follows each control's own corners */
+/* the one focus ring (DESIGN.md, Focus): ink, 2px wide, 2px away; it follows each control's own corners.
+   The app-wide gold ring (globals.css, a Tailwind ring drawn as a shadow) is emptied here, so a control
+   with no shadow of its own does not show two rings; a control's own shadow is left as it is. */
 .ks :focus-visible {
   outline: var(--ring-w) solid var(--ink);
   outline-offset: var(--ring-gap);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
 }
 .ks ::selection {
   background: var(--marigold);

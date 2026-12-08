@@ -19,7 +19,14 @@
 // puts the cursor in the first. Answers survive Back, a refresh and a return from the payment page.
 // Steps are measured with form_step events (never what was typed). Words: reserve-copy.ts. Styles: reserve.css.
 import { ParentPicture, StudentPicture } from "./RolePictures";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { cleanName, formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
@@ -527,7 +534,7 @@ export default function ReserveForm({
         </p>
         <i
           className="rs-bar"
-          style={{ width: `${((asked.indexOf(name) + 1) / asked.length) * 100}%` }}
+          style={{ "--p": `${((asked.indexOf(name) + 1) / asked.length) * 100}%` } as CSSProperties}
           aria-hidden="true"
         />
       </header>

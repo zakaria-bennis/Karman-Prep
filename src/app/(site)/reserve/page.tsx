@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
+import { safeAuth } from "@/lib/auth/dev-auth";
 import ReserveForm from "@/components/site/reserve/ReserveForm";
 import { ROUTES } from "@/components/site/routes";
 import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
@@ -24,7 +25,16 @@ export const dynamic = "force-dynamic";
  *  an account and comes straight back here. */
 export default async function ReservePage() {
   const me = await reserveProfile();
-  if (!me) redirect(`/auth/sign-up?redirect_url=${encodeURIComponent(ROUTES.reserve)}`);
+  if (!me) {
+    // No account: Get started, then back here.
+    if (!(await safeAuth()).userId)
+      redirect(`/auth/sign-up?redirect_url=${encodeURIComponent(ROUTES.reserve)}`);
+    // Signed in, but the account has no email to reserve with. Get started would see the session and
+    // send them straight back here, for ever, so the page's error screen (with Try again) shows
+    // instead, until that case has a screen of its own.
+    console.error("[reserve] signed in, but the account has no email: cannot reserve");
+    throw new Error("Reserve a seat: the signed-in account has no email");
+  }
   const seat = await openReservation(me.clerkId);
   return (
     <SitePage kind="lit" noTheme route={[0.3, 0.42]} className={litFonts}>

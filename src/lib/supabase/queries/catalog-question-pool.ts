@@ -353,7 +353,8 @@ export async function fetchCatalogQuestionPoolsByIds(
   skillIds: readonly string[],
   difficulty: { minimumDifficulty: number; maximumDifficulty: number },
   only: ReadonlyMap<string, readonly string[]>,
-  options: { practiceSet?: boolean } = {}
+  /** `deadline`: when the read must end (readPoolRows), shared with the caller's other reads. */
+  options: { practiceSet?: boolean; deadline?: number } = {}
 ): Promise<Map<string, PoolWithEvidence>> {
   const out = new Map<string, PoolWithEvidence>();
   const skills = skillIds.map((skillId) => {
@@ -376,6 +377,7 @@ export async function fetchCatalogQuestionPoolsByIds(
     minimumDifficulty: difficulty.minimumDifficulty,
     maximumDifficulty,
     practiceSet: options.practiceSet === true,
+    deadline: options.deadline,
   });
   const { pools } = poolsFromRows(rows);
   for (const { skill } of skills) {
