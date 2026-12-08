@@ -14,6 +14,11 @@
   gap: 12px;
   width: min(480px, 100%);
   padding: 24px;
+  /* the portal's frame stops text being selected; here a student may copy the inviter's email to
+     check it */
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 .pane h1 {
@@ -48,6 +53,16 @@
 
 .actions form {
   display: contents;
+}
+
+/* the kit keeps a button on one line; here a long first name or a narrow phone wraps it instead of
+   pushing it out of the pane (doubled class to pass the kit's own) */
+.actions.actions :is(a, button) {
+  max-width: 100%;
+  padding-block: 10px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
 }
 
 /* a link that did not work, said plainly above the choice */

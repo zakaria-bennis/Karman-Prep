@@ -126,7 +126,10 @@ export default async function JoinParentPage({
             ? "If it was you, your student is already in your parent portal."
             : "It may have expired. Ask your student to make a new one from Invite a parent."}
       </p>
-      <div className={frame.actions}>{portal}</div>
+      <div className={frame.actions}>
+        {portal}
+        <SwitchAccount backTo={page} className={kit.quiet} />
+      </div>
     </JoinFrame>
   );
 }

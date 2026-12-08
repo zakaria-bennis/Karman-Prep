@@ -72,10 +72,19 @@ export default async function JoinStudentPage({
   const student = me?.role === "student";
 
   const back = studentInvitePath(token);
+  // why the last try did not go through, above any card for an open link (a closed or unknown link
+  // is explained by its own card)
+  const problem =
+    invite.state === "open" && error && ERRORS[error] ? (
+      <p className={frame.problem} role="alert">
+        {ERRORS[error]}
+      </p>
+    ) : null;
 
   if (own)
     return (
       <JoinFrame title="This is your own link">
+        {problem}
         <p className={frame.meta}>
           Send it to your student. They open it on their own phone or computer and make their
           account there.
@@ -88,6 +97,7 @@ export default async function JoinStudentPage({
   if (invite.state === "open" && !student)
     return (
       <JoinFrame title="Use your student account">
+        {problem}
         <p className={frame.meta}>
           This is a parent, tutor or admin account. Sign in with your own student account to connect
           with {invite.parent.firstName}.
@@ -100,12 +110,7 @@ export default async function JoinStudentPage({
   if (invite.state === "open")
     return (
       <JoinFrame title={`${invite.parent.firstName} invited you`}>
-        {/* a closed or unknown link is explained by its own page below */}
-        {error && ERRORS[error] ? (
-          <p className={frame.problem} role="alert">
-            {ERRORS[error]}
-          </p>
-        ) : null}
+        {problem}
         <p>Connect your account so they can see your progress?</p>
         <p className={frame.meta}>
           The invite is from {invite.parent.name}
@@ -151,6 +156,7 @@ export default async function JoinStudentPage({
         <Link className={kit.quiet} href={STUDENT_INVITE_NEXT}>
           Go to your free test
         </Link>
+        <SwitchAccount backTo={back} className={kit.quiet} />
       </div>
     </JoinFrame>
   );
