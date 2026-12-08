@@ -442,6 +442,15 @@ body:has(#ks[data-mode="dark"]) .kc {
   outline: var(--ring-w) solid var(--kc-ink);
   outline-offset: var(--ring-gap);
 }
+/* over the portals and the quiz (the signed-in pages, which carry data-kp-mode), the Details link gets
+   the same ink ring as every other control there, and not the site's gold one; the marketing site keeps
+   its own */
+:root[data-kp-mode] .kc p a:focus-visible {
+  outline: var(--ring-w) solid var(--kc-ink);
+  outline-offset: var(--ring-gap);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+}
 .kc button:disabled {
   opacity: 0.6;
   cursor: progress;
