@@ -9,7 +9,12 @@ import { skillStateOf } from "@/lib/levels/server";
 import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
-import { DAILY_TEN_PER_SECTION, selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
+import {
+  DAILY_TEN_PER_SECTION,
+  selectDailyTen,
+  skillsToLoad,
+  type DailyCandidate,
+} from "@/lib/daily-ten/select";
 import type { AdmittedBank } from "./bank";
 import { loadDailyBank, ShortDailyBankError } from "./daily-ten-bank";
 import { loadCachedDailyBank } from "./daily-ten-cache";
@@ -148,7 +153,9 @@ export async function openDailyTenRun(
   // a shorter ten, as before.
   const want = Math.min(2 * DAILY_TEN_PER_SECTION, access.questionsLeft ?? Infinity);
   // the candidate cache first (daily-ten-cache.ts); today's read when it cannot make a full ten
-  let bank = await loadCachedDailyBank(first, access, history);
+  const select = (candidates: ReadonlyMap<string, readonly DailyCandidate[]>) =>
+    selectDailyTen({ skills, candidates, maxDifficulty: access.maxDifficulty, now, seed });
+  let bank = await loadCachedDailyBank(first, access, history, select);
   let picks = bank ? choose(bank) : [];
   if (bank && picks.length < want) {
     console.warn("[daily 10] cache fall-over reason=short-ten");

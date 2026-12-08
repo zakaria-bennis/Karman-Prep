@@ -165,6 +165,17 @@ select public.refresh_daily_candidates();
 -- The safety-net refresh, hourly. pg_cron is available on live (1.6.4) but not installed: a plain
 -- create extension. The app is correct without it (callers refresh, and a fill over 26 h old falls
 -- back to the full read).
-create extension if not exists pg_cron with schema pg_catalog;
-select cron.unschedule(jobid) from cron.job where jobname = 'refresh-daily-candidates';
-select cron.schedule('refresh-daily-candidates', '17 * * * *', 'select public.refresh_daily_candidates()');
+-- Conditional, so the migration cannot fail where pg_cron is not offered.
+do $cron$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron with schema pg_catalog;
+    perform cron.unschedule(jobid) from cron.job where jobname = 'refresh-daily-candidates';
+    perform cron.schedule(
+      'refresh-daily-candidates', '17 * * * *', 'select public.refresh_daily_candidates()'
+    );
+  else
+    raise notice 'pg_cron is not available: daily_candidates is refreshed by its callers only';
+  end if;
+end;
+$cron$;

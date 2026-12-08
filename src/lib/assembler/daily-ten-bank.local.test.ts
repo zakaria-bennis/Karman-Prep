@@ -24,6 +24,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedSample, separateVariants, type AdmittedBank } from "./bank";
 import { dailyPerSkill, loadDailyBank, spentSkills } from "./daily-ten-bank";
+import { loadCachedDailyBank } from "./daily-ten-cache";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const local =
@@ -106,6 +107,16 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
         newDistance: 0,
         byShare: {} as Record<string, { old: number; new: number; picks: number }>,
         furtherFresh: 0,
+        // the candidate cache's bank (daily-ten-cache.ts), held to the same rules; a fall-over counts
+        // and that student's ten is then the light read's, as in the app
+        cacheFallOvers: 0,
+        cacheShort: 0,
+        cacheNotAllowed: 0,
+        cacheAvoidableRepeats: 0,
+        cacheRepeats: 0,
+        cacheDistance: 0,
+        cacheByShare: {} as Record<string, number>,
+        cacheFurtherFresh: 0,
       };
       for (let s = 0; s < STUDENTS; s++) {
         const seed = `local-student-${s}:2026-12-07`;
@@ -177,6 +188,13 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
           student,
           from
         ).finally(() => runs.from("quiz_runs").delete().eq("student_id", student));
+        const cached = await loadCachedDailyBank(
+          first,
+          { maxDifficulty: max, practiceSet },
+          answered,
+          (cands) => selectDailyTen({ skills, candidates: cands, maxDifficulty: max, now, seed }),
+          from
+        );
         const pick = (bank: AdmittedBank) =>
           selectDailyTen({
             skills,
@@ -212,6 +230,42 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
             0
           );
         const [da, db2] = [distance(a), distance(b)];
+        let c = cached ? pick(cached) : null;
+        if (c && c.length < Math.min(10, a.length)) c = null;
+        if (!c) {
+          report.cacheFallOvers++;
+          c = b;
+        }
+        if (cached)
+          for (const i of cached.items)
+            if (!difficultyOf.has(i.id)) difficultyOf.set(i.id, i.difficulty);
+        const dc = distance(c);
+        report.cacheDistance += dc;
+        report.cacheByShare[share] = (report.cacheByShare[share] ?? 0) + dc;
+        if (share === 0 && dc > da) report.cacheFurtherFresh++;
+        if (c.length < 10 && c.length < a.length) report.cacheShort++;
+        report.cacheRepeats += c.filter((p) => answered.has(p.questionId)).length;
+        for (const p of c)
+          if (answered.has(p.questionId)) {
+            const old = a.find((q) => q.skillId === p.skillId);
+            if (old && !answered.has(old.questionId)) report.cacheAvoidableRepeats++;
+          }
+        {
+          const { data: rows } = await db
+            .from("quiz_questions")
+            .select("id, difficulty_level, practice_plan, is_live")
+            .in(
+              "id",
+              c.map((p) => p.questionId)
+            );
+          for (const row of (rows ?? []) as unknown as {
+            difficulty_level: number;
+            practice_plan: boolean;
+            is_live: boolean;
+          }[])
+            if (!row.is_live || row.difficulty_level > max || (practiceSet && !row.practice_plan))
+              report.cacheNotAllowed++;
+        }
         report.oldDistance += da;
         report.newDistance += db2;
         const row = (report.byShare[share] ??= { old: 0, new: 0, picks: 0 });
@@ -257,6 +311,10 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
       expect(report.notAllowed).toBe(0);
       expect(report.avoidableRepeats).toBe(0);
       expect(report.furtherFresh).toBe(0);
+      expect(report.cacheShort).toBe(0);
+      expect(report.cacheNotAllowed).toBe(0);
+      expect(report.cacheAvoidableRepeats).toBe(0);
+      expect(report.cacheFurtherFresh).toBe(0);
     }
   );
 });

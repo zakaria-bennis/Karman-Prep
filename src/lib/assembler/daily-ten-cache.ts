@@ -41,42 +41,74 @@ function fallOver(reason: FallOver, detail?: unknown): null {
   return null;
 }
 
-/** For each skill, one id per level: the first the student has not answered in that level's window,
- *  else the window's first. Null names a skill whose every candidate is answered (spent). */
-export function chooseIds(
+/** A cached candidate as the picker sees it. Its family is not known until its question is read: each
+ *  stands for its own here, and the picker runs again on the read questions with their real families
+ *  (daily-ten-run.ts), so a family is still never repeated in the ten. */
+export type CacheCandidate = {
+  questionId: string;
+  skillId: string;
+  difficulty: number;
+  family: string;
+  answeredAt: string | null;
+};
+/** The Daily 10 picker (selectDailyTen with the start's skills, seed and cap). */
+export type Select = (
+  candidates: ReadonlyMap<string, readonly CacheCandidate[]>
+) => readonly { questionId: string; skillId: string }[];
+
+/** The cache's rows as the picker's candidates, by skill. `spent` names a skill whose every candidate
+ *  the student has answered. */
+export function candidatesOf(
   rows: readonly [string, number, string][],
-  skills: readonly string[],
   answered: Answered
-): Map<string, string[]> | { spent: string } {
-  const byLevel = new Map<string, string[]>();
-  for (const [skill, level, id] of rows) {
-    const key = `${skill}|${level}`;
-    const list = byLevel.get(key) ?? [];
-    list.push(id);
-    byLevel.set(key, list);
+): { bySkill: Map<string, CacheCandidate[]>; spent: string | null } {
+  const bySkill = new Map<string, CacheCandidate[]>();
+  for (const [skillId, level, questionId] of rows) {
+    const list = bySkill.get(skillId) ?? [];
+    // when the student answered it (a Map of id to time, as the start's history is), else a time
+    // that still ranks it as answered
+    const at = answered.has(questionId)
+      ? ((answered as { get?: (id: string) => unknown }).get?.(questionId) as string | undefined) ||
+        "1970-01-01T00:00:00Z"
+      : null;
+    list.push({
+      questionId,
+      skillId,
+      difficulty: level,
+      family: `cache:${questionId}`,
+      answeredAt: at,
+    });
+    bySkill.set(skillId, list);
   }
+  const spent = [...bySkill].find(([, list]) => list.every((c) => c.answeredAt))?.[0] ?? null;
+  return { bySkill, spent };
+}
+
+/** The ids to read: the picker's ten, and a spare for each, which is the picker's choice again with
+ *  the ten taken out (so the next best in the same skill). */
+export function idsToRead(
+  bySkill: ReadonlyMap<string, readonly CacheCandidate[]>,
+  select: Select
+): Map<string, string[]> {
+  const picks = select(bySkill);
+  const taken = new Set(picks.map((p) => p.questionId));
+  const rest = new Map(
+    [...bySkill].map(([skill, list]) => [skill, list.filter((c) => !taken.has(c.questionId))])
+  );
+  const spares = select(rest);
   const out = new Map<string, string[]>();
-  for (const skill of skills) {
-    const ids: string[] = [];
-    let open = false;
-    for (let level = 1; level <= 7; level++) {
-      const window = byLevel.get(`${skill}|${level}`);
-      if (!window?.length) continue;
-      const fresh = window.find((id) => !answered.has(id));
-      if (fresh) open = true;
-      ids.push(fresh ?? window[0]);
-    }
-    if (ids.length && !open) return { spent: skill };
-    out.set(skill, ids);
-  }
+  for (const p of [...picks, ...spares])
+    out.set(p.skillId, [...(out.get(p.skillId) ?? []), p.questionId]);
   return out;
 }
 
-/** The cached bank for `first`, or null (logged) when the caller must use the full read. */
+/** The cached bank for `first`, or null (logged) when the caller must use the full read. `select` is
+ *  the start's picker: it chooses first, and only its ten and their spares are read. */
 export async function loadCachedDailyBank(
   first: readonly string[],
   access: Access,
   answered: Answered,
+  select: Select,
   from: string = crypto.randomUUID(),
   now: number = Date.now()
 ): Promise<AdmittedBank | null> {
@@ -97,11 +129,16 @@ export async function loadCachedDailyBank(
     if (answer.generated_shown_at_fill !== answer.generated_shown_now) return fallOver("switch");
     // a level above the plan's cap is never asked for (the core pool stops at 6 already)
     const rows = answer.rows.filter(([, level]) => level <= access.maxDifficulty);
-    const chosen = chooseIds(rows, first, answered);
-    if ("spent" in chosen) return fallOver("spent");
-    const bank = await loadAdmittedBank(first, access.maxDifficulty, access.practiceSet, chosen, {
-      answered,
-    });
+    const { bySkill, spent } = candidatesOf(rows, answered);
+    if (spent) return fallOver("spent");
+    const chosen = idsToRead(bySkill, select);
+    const bank = await loadAdmittedBank(
+      [...chosen.keys()],
+      access.maxDifficulty,
+      access.practiceSet,
+      chosen,
+      { answered }
+    );
     if (
       skillsIn(bank, "reading") < DAILY_TEN_PER_SECTION ||
       skillsIn(bank, "math") < DAILY_TEN_PER_SECTION
