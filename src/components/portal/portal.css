@@ -71,7 +71,7 @@
   color: inherit;
 }
 .kp-shell :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus-ink, var(--ink));
   outline-offset: 3px;
   border-radius: 6px;
 }
