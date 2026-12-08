@@ -59,7 +59,6 @@ const NEVER =
 /** Console noise that is not the page's fault in local development. */
 const NOISE =
   /Download the React DevTools|\[Fast Refresh\]|\[HMR\]|clerk.*development|favicon|hydrat|Failed to load resource/i; // (failed loads are listed once, as requests)
-/Download the React DevTools|\[Fast Refresh\]|\[HMR\]|clerk.*development|favicon|hydrat/i;
 
 const results = { links: new Map(), pages: [] };
 const fail = []; // { page, size, kind, what, detail }
