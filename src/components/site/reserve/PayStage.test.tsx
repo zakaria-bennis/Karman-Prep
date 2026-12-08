@@ -148,3 +148,52 @@ it("leaves no timer behind when the page closes while loading", async () => {
   unmount();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("opens the card list without the one-tap buttons when their checkout never answers", async () => {
+  vi.useFakeTimers();
+  const list = { on: vi.fn(), mount: vi.fn() };
+  const session = {
+    total: {
+      subtotal: { minorUnitsAmount: 3900 },
+      discount: { minorUnitsAmount: 0 },
+      total: { minorUnitsAmount: 3900 },
+    },
+  };
+  const actions = { getSession: () => session };
+  m.loadStripe.mockResolvedValue({
+    initCheckoutElementsSdk: ({ clientSecret }: { clientSecret: string }) => ({
+      // the card checkout answers after a second; the one-tap checkout never does
+      loadActions: () =>
+        clientSecret === props.clientSecret
+          ? new Promise((resolve) => setTimeout(() => resolve({ type: "success", actions }), 1000))
+          : never(),
+      on: vi.fn(),
+      createPaymentElement: () => list,
+    }),
+  });
+  const { container, unmount } = render(<PayStage {...props} tapSecret="cs_test_made_up_tap" />);
+  await wait(1_000 + 3_500 + 100);
+  expect(list.mount).toHaveBeenCalledTimes(1);
+  expect(container.querySelector(".co")).toHaveAttribute("data-ready");
+  expect(container.querySelector(".co-fast")).toHaveAttribute("data-off");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await wait(20_000); // well past the 15 s limit: still no message
+  expect(screen.queryByRole("alert")).toBeNull();
+  unmount();
+});
+
+it("leaves no timer behind when the page closes while waiting on the one-tap checkout", async () => {
+  vi.useFakeTimers();
+  m.loadStripe.mockResolvedValue({
+    initCheckoutElementsSdk: ({ clientSecret }: { clientSecret: string }) => ({
+      loadActions: () =>
+        clientSecret === props.clientSecret
+          ? Promise.resolve({ type: "success", actions: { getSession: () => ({}) } })
+          : never(),
+    }),
+  });
+  const { unmount } = render(<PayStage {...props} tapSecret="cs_test_made_up_tap" />);
+  await wait(1_000); // the card checkout has answered; the one-tap wait is running
+  unmount();
+  expect(vi.getTimerCount()).toBe(0);
+});
