@@ -219,6 +219,8 @@ that slides over uses `SLIDE_OVER`.
   up or an ending may celebrate.
 - **Under 300ms** for everything that is not a sheet, a page slide or a figure drawing.
 - **Only `transform` and `opacity`** (and `clip-path`). Never width, height, margin, padding, top or left.
+  The one exception: when a row is removed from a list, its height and the gap below it close behind it
+  (`homeworkMotion.ts` `finish`), so the rows below rise into place instead of jumping.
 - **Never `transition: all`.** Name the properties.
 - **Never `ease-in`** on the interface, and no `linear` except a spinner or a clock hand.
 - **Nothing arrives from nothing.** Enter from `opacity: 0` with `translateY(6px)` or `scale(0.96)`,
