@@ -534,7 +534,7 @@
 }
 
 /* the one button that deletes, cancels or signs out for good: the same shape, in the kit's red
-   (DESIGN.md, "Buttons"). Not used yet; the pages' own red buttons move onto it. */
+   (DESIGN.md, "Buttons"). Settings uses it; the other pages' own red buttons move onto it. */
 .danger.danger {
   background: var(--down, #c0392b);
   color: #fffdf8;
@@ -579,6 +579,19 @@
 .go:active:not(:disabled, [aria-busy="true"]),
 .quiet:active:not(:disabled, [aria-busy="true"]) {
   transform: scale(0.96);
+}
+
+/* pressed, every button also darkens a little: the one sign of a press left under reduced motion */
+.go.go:active:not(:disabled, [aria-busy="true"]) {
+  background: color-mix(in srgb, var(--kit-go) 86%, var(--kit-ink));
+}
+
+.quiet.quiet:active:not(:disabled, [aria-busy="true"]) {
+  background: color-mix(in srgb, var(--kit-ink) 14%, transparent);
+}
+
+.danger.danger:active:not(:disabled, [aria-busy="true"]) {
+  background: color-mix(in srgb, var(--down, #c0392b) 86%, #000);
 }
 
 .go:disabled,
@@ -659,13 +672,7 @@
     animation: none;
   }
 
-  .go,
-  .quiet,
-  .danger {
-    transition: none;
-  }
-
-  /* no press shrink either: the press shows by its color alone */
+  /* no press shrink: the press shows by its color alone (the :active colors above) */
   .go:active:not(:disabled, [aria-busy="true"]),
   .quiet:active:not(:disabled, [aria-busy="true"]),
   .danger:active:not(:disabled, [aria-busy="true"]) {

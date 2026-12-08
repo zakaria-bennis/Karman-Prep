@@ -579,7 +579,7 @@
 
 .sure {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 14px 0;
 }
@@ -592,6 +592,16 @@
 
 .settings .sure button {
   padding: 0 8px;
+}
+
+/* a confirm's two buttons: the kit keeps a button on one line, here a long label on a narrow phone
+   wraps inside its button instead of pushing past the screen */
+.settings :is(.sure, .pair) :is(button, a) {
+  min-width: 0;
+  padding-block: 8px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
 }
 
 /* ---- an answer said in place ---- */
