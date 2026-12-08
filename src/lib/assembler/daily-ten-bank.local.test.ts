@@ -29,7 +29,7 @@ import { loadCachedDailyBank } from "./daily-ten-cache";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const local =
   process.env.DAILY10_LOCAL === "1" && /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url);
-const STUDENTS = 24;
+const STUDENTS = Number(process.env.DAILY10_STUDENTS ?? 24);
 const now = new Date("2026-12-07T15:00:00Z");
 
 /** The read before 2026-12-07: 15 a skill, then 6 of every other skill when a section is short. */
@@ -110,6 +110,7 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
         // the candidate cache's bank (daily-ten-cache.ts), held to the same rules; a fall-over counts
         // and that student's ten is then the light read's, as in the app
         cacheFallOvers: 0,
+        cacheFallOverReasons: {} as Record<string, number>,
         cacheShort: 0,
         cacheNotAllowed: 0,
         cacheAvoidableRepeats: 0,
@@ -188,6 +189,7 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
           student,
           from
         ).finally(() => runs.from("quiz_runs").delete().eq("student_id", student));
+        const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
         const cached = await loadCachedDailyBank(
           first,
           { maxDifficulty: max, practiceSet },
@@ -195,6 +197,12 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
           (cands) => selectDailyTen({ skills, candidates: cands, maxDifficulty: max, now, seed }),
           from
         );
+        for (const [line] of warned.mock.calls) {
+          const reason = /reason=(\S+)/.exec(String(line))?.[1];
+          if (reason)
+            report.cacheFallOverReasons[reason] = (report.cacheFallOverReasons[reason] ?? 0) + 1;
+        }
+        warned.mockRestore();
         const pick = (bank: AdmittedBank) =>
           selectDailyTen({
             skills,
@@ -231,7 +239,11 @@ describe.skipIf(!local)("Daily 10 light read on the local bank", () => {
           );
         const [da, db2] = [distance(a), distance(b)];
         let c = cached ? pick(cached) : null;
-        if (c && c.length < Math.min(10, a.length)) c = null;
+        if (c && c.length < Math.min(10, a.length)) {
+          c = null;
+          report.cacheFallOverReasons["short-ten"] =
+            (report.cacheFallOverReasons["short-ten"] ?? 0) + 1;
+        }
         if (!c) {
           report.cacheFallOvers++;
           c = b;
