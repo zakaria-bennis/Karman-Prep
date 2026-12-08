@@ -23,7 +23,7 @@ import {
 } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
-import { SITE_PAGES } from "@/components/site/routes";
+import { ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { siteLock } from "@/lib/site-lock/lock";
 import { isSharedCachePath } from "@/lib/cache/shared";
 
@@ -121,17 +121,27 @@ function bypassMiddleware(_request: NextRequest) {
   return NextResponse.next();
 }
 
+/** Pages that read the signed-in account on the server, so they need Clerk's middleware even though
+ *  they are public. Reserve a seat asks who is signed in and sends a visitor without an account to Get
+ *  started (founder, 2026-11-25); Book a call fills in a signed-in client's name and email so they are
+ *  not asked twice; the welcome page after paying opens the portal for the family that paid. With Clerk
+ *  skipped, auth() threw on all three for every visitor: Reserve showed the error screen, and the other
+ *  two treated every client as a stranger (found 2026-12-07). */
+const PAGES_WITH_ACCOUNT: readonly string[] = [ROUTES.reserve, "/reserve/welcome", "/call"];
+// (/reserve/welcome and /call are not in SITE_PAGES; they are listed so the reason is written down.)
+
 /** The marketing pages. Once launched they need nothing from Clerk on the server, so they skip its
- *  middleware: no handshake redirects for crawlers and link previews, and no auth headers. */
-const isMarketingPage = createRouteMatcher([
+ *  middleware: no handshake redirects for crawlers and link previews, and no auth headers. A page
+ *  listed here must not read the account (middleware-skip.test.ts checks). Exported for that test. */
+export const CLERK_SKIP_PATHS: readonly string[] = [
   ...SITE_PAGES,
   "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
-  "/reserve/welcome", // the page a family lands on after paying; it needs no session
-  "/call",
   "/private-tutoring/start",
   "/robots.txt",
   "/sitemap.xml",
-]);
+].filter((page) => !PAGES_WITH_ACCOUNT.includes(page));
+
+const isMarketingPage = createRouteMatcher([...CLERK_SKIP_PATHS]);
 
 /** The auth rules: maintenance gate, public routes, then Clerk protection. Exported for the tests. */
 export const karmanAuth = async (auth: ClerkMiddlewareAuth, request: NextRequest) => {

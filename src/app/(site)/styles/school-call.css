@@ -36,7 +36,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--a) 11%, transparent);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.3;
 }
 .ks .au-proof .k-ico {
@@ -67,7 +67,7 @@
   background: var(--a);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--t-enter) var(--out);
 }
 .ks .au-bar i[data-on]::after {
   transform: none;
@@ -86,7 +86,7 @@
   display: none;
 }
 .ks .au-step:not([hidden]) {
-  animation: au-step-in 0.32s var(--ease) both;
+  animation: au-step-in var(--t-enter) var(--out) both;
 }
 @keyframes au-step-in {
   from {
@@ -98,11 +98,11 @@
   padding: 0;
   margin: 0 0 2px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 .ks .au-progress span {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink2);
 }
 .ks .au-opt {
@@ -125,14 +125,14 @@
   color: var(--ink);
   font: inherit;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
 }
 .ks .au-back:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 2px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
   border-radius: 8px;
 }
 

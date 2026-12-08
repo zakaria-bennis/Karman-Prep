@@ -166,7 +166,7 @@ export async function loadAdmittedBank(
       skills.map((skill) => skill.id),
       { minimumDifficulty: 1, maximumDifficulty: maxDifficulty },
       onlyIds,
-      { practiceSet }
+      { practiceSet, deadline: options.deadline }
     );
     loaded = skills.map((skill) =>
       admitRead(skill, read.get(skill.id) ?? { questions: [], evidence: new Map() })
