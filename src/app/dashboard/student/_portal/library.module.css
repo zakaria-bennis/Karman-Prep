@@ -412,11 +412,6 @@
   text-wrap: pretty;
 }
 
-.none {
-  padding: var(--pad);
-  font-weight: 500;
-}
-
 /* three bars on one line; a filled bar glows a little and a light passes along it */
 .pips {
   display: grid;

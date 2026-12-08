@@ -57,13 +57,14 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  flex-wrap: wrap;
   min-width: 0;
 }
 
-/* a sign-up that did not save: its words under the row, the whole width */
-.said {
-  flex: 1 1 100%;
+/* the row, and under it, only when a sign-up did not save, the words that say so */
+.entry {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 
 /* the day, as a page from a calendar: a red band and the date */

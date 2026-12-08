@@ -385,6 +385,11 @@ export function Tile({ name }: { name: IconName }) {
   );
 }
 
+/** How long the ring turns after a start that leaves the page or opens something over it. */
+export const GO_RING_MS = 1500;
+/** The longest a slow start holds the button, so it can never stick. */
+export const GO_CEILING_MS = 8000;
+
 /**
  * The main button: the portal's own (kit.module.css .go, founder 2026-12-05: "in line with all the
  * normal buttons"). Its six states are resting, hovered, focused, pressed, loading and disabled.
@@ -401,10 +406,15 @@ export function GoButton({
   label?: string;
   wide?: boolean;
   disabled?: boolean;
-  onDone?: () => void;
+  /** What the press starts. Return `false` when it stayed on the page (it opened a sheet over it,
+   *  or there was nothing to start), so the button is ready again at once; return a promise to
+   *  hold the button until the start settles. */
+  onDone?: () => unknown;
 }) {
   const [loading, setLoading] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // held from the press until the start settles: a second press in the same moment is not a second start
+  const busy = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <button
@@ -415,13 +425,34 @@ export function GoButton({
       aria-busy={loading}
       disabled={disabled}
       onClick={() => {
-        if (loading) return;
-        // it acts at once (DESIGN.md 7): the ring turns only while what it opened is on its way, and
-        // gives up after a moment if nothing comes (an overlay over the page, a page that loads)
+        if (busy.current) return;
+        // it acts at once (DESIGN.md 7): the ring turns only while what it opened is on its way.
+        // Whatever happens it stops: at once when the start stayed on the page or failed, when a
+        // slow start settles, and never later than GO_CEILING_MS
+        busy.current = true;
         setLoading(true);
         buzz(10);
-        onDone?.();
-        timer.current = setTimeout(() => setLoading(false), 1500);
+        const settle = () => {
+          clearTimeout(timer.current);
+          busy.current = false;
+          setLoading(false);
+        };
+        let started: unknown;
+        try {
+          started = onDone?.();
+        } catch (error) {
+          // the start failed: said in the console, and the button is ready again for another try
+          settle();
+          console.error(error);
+          return;
+        }
+        if (started === false) return settle();
+        const slow =
+          typeof (started as PromiseLike<unknown> | undefined)?.then === "function"
+            ? (started as PromiseLike<unknown>)
+            : null;
+        timer.current = setTimeout(settle, slow ? GO_CEILING_MS : GO_RING_MS);
+        slow?.then(settle, settle);
       }}
     >
       <span>{children}</span>
@@ -526,16 +557,24 @@ export function Today() {
             {!done[task.key] && (
               <GoButton
                 label={`Start ${task.name}`}
-                onDone={() =>
-                  !real
-                    ? setDone((d) => ({ ...d, [task.key]: true }))
-                    : task.key === "daily" &&
-                        gate &&
-                        isLocked("questions", gate.planId, gate.access)
-                      ? askUpgrade("questions")
-                      : // the challenge question never uses up Free's 100 (founder, 2026-11-14)
-                        playTask(task.key)
-                }
+                onDone={() => {
+                  // the stand-in page only marks it done, and Upgrade is a sheet over the page:
+                  // both stay here (false), so the button is ready again at once
+                  if (!real) {
+                    setDone((d) => ({ ...d, [task.key]: true }));
+                    return false;
+                  }
+                  if (
+                    task.key === "daily" &&
+                    gate &&
+                    isLocked("questions", gate.planId, gate.access)
+                  ) {
+                    askUpgrade("questions");
+                    return false;
+                  }
+                  // the challenge question never uses up Free's 100 (founder, 2026-11-14)
+                  return playTask(task.key);
+                }}
               >
                 Start
               </GoButton>
