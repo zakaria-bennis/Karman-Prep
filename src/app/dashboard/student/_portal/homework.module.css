@@ -753,6 +753,10 @@
     transform var(--t-press) var(--out);
 }
 
+.homework .completed:active {
+  transform: scale(0.97);
+}
+
 .completed b {
   opacity: 0.8;
 }
@@ -818,6 +822,11 @@
   .exam,
   .homework[data-whole] .main {
     grid-column: 1 / -1;
+  }
+
+  /* a day with nothing on it hugs its header instead of stretching to the side's height */
+  .main:has(.dayBody:empty) {
+    align-self: start;
   }
 }
 
@@ -955,6 +964,10 @@
   .homework .classButton,
   .molten {
     animation: none;
+  }
+
+  .homework .completed:active {
+    transform: none;
   }
 }
 

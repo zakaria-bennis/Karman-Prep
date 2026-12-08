@@ -48,19 +48,26 @@ export const stir = (root: Element) => {
   });
 };
 
-/** A piece of work is finished: its check is drawn and it slips away to the right, quickly, so
- *  what it opens is not kept waiting (DESIGN.md 7 and 11: no height animated, exits on the out
- *  curve, the whole of it under 400 ms). */
+/** A piece of work is finished: its check is drawn, it slips away to the right, and the space it
+ *  held closes behind it so the work below rises into place instead of jumping (cards never jump).
+ *  Exits run on the out curve, the whole of it a little over 400 ms. Asked for less motion, it
+ *  only fades, briefly, so it does not blink out. */
 export const finish = (el: HTMLElement, then: () => void) => {
-  if (calm()) return then();
+  if (calm()) {
+    gsap.to(el, { opacity: 0, duration: 0.12, ease: "none", onComplete: then });
+    return;
+  }
+  const li = el.closest("li");
   gsap
     .timeline({ onComplete: then })
     .fromTo(
       el.querySelector("[data-check]"),
       { strokeDashoffset: 1, opacity: 1 },
-      { strokeDashoffset: 0, duration: 0.22, ease: "expo.out" }
+      { strokeDashoffset: 0, duration: 0.18, ease: "expo.out" }
     )
-    .to(el, { x: 40, opacity: 0, duration: 0.16, ease: "expo.out" });
+    .to(el, { x: 40, opacity: 0, duration: 0.14, ease: "expo.out" })
+    // the list's 8px gap closes with the row, so nothing below moves twice
+    .to(li ?? el, { height: 0, marginBottom: -8, duration: 0.18, ease: "power2.inOut" }, "-=0.08");
 };
 
 /** The time on the page's own day (the stand-in "today", at the real time of day), each second. */

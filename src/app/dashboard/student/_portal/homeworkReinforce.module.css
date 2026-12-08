@@ -54,3 +54,9 @@
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .box a:active {
+    transform: none;
+  }
+}

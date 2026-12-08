@@ -239,6 +239,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
       type="button"
       className={styles.classButton}
       data-live={live || undefined}
+      aria-label={`Join class, ${day.class}`}
       onPointerEnter={() =>
         !calm() &&
         gsap.fromTo(
