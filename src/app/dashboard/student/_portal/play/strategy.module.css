@@ -41,6 +41,23 @@
   background: rgb(22 30 48 / 0.6);
 }
 
+/* pressed, it darkens a step (a press that shows without movement, so under reduced motion too) */
+.back:active {
+  background: color-mix(in srgb, currentColor 14%, rgb(255 255 255 / 0.5));
+}
+
+:global(html[data-kp-mode="dark"]) .back:active {
+  background: color-mix(in srgb, currentColor 14%, rgb(22 30 48 / 0.6));
+}
+
+/* the keyboard ring: the page's ink, as on Start beside it, and not the site's gold one */
+.back:focus-visible {
+  outline: var(--ring-w) solid currentColor;
+  outline-offset: var(--ring-gap);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
 .card {
   position: relative;
   z-index: 1;
