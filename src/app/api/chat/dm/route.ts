@@ -11,7 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
-import { fetchUserRole } from "@/lib/supabase/queries/admin";
+import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import {
@@ -261,13 +261,16 @@ export async function GET(req: NextRequest) {
   );
   if (!withClerkId) return NextResponse.json({ error: "Missing withUserId" }, { status: 400 });
 
-  const callerUuid = await getUserUuidByClerkId(userId);
-  const otherUuid = await getUserUuidByClerkId(withClerkId);
-  if (!callerUuid || !otherUuid)
+  // the caller's id and role in one read of their row, beside the other person's id
+  const [caller, otherUuid] = await Promise.all([
+    fetchUserIdAndRole(userId),
+    getUserUuidByClerkId(withClerkId),
+  ]);
+  if (!caller || !otherUuid)
     return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+  const { id: callerUuid, role } = caller;
 
   // Caller must be one of the two parties OR a tutor of their shared cohort OR admin.
-  const role = await fetchUserRole(userId);
   const isAdmin = role === "admin";
   let isTutor = false;
   if (!isAdmin) {

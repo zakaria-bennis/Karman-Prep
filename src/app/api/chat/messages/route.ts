@@ -19,7 +19,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
-import { fetchUserRole } from "@/lib/supabase/queries/admin";
+import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   findChatChannelById,
@@ -28,7 +28,6 @@ import {
   listChatMessages,
   type ChatMessageRow,
 } from "@/lib/supabase/queries/chat";
-import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import { questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
 import type { SharedQuestion } from "@/lib/chat/shared";
 
@@ -78,18 +77,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing channelId" }, { status: 400 });
   }
 
-  // Wave 1: callerUuid + channel lookup are independent — fire in parallel.
-  const [callerUuid, channel] = await Promise.all([
-    getUserUuidByClerkId(userId),
+  // Wave 1: the caller's id and role (one read of their row) + the channel, in parallel.
+  const [caller, channel] = await Promise.all([
+    fetchUserIdAndRole(userId),
     findChatChannelById(channelId),
   ]);
-  if (!callerUuid) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+  if (!caller) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
   if (!channel) return NextResponse.json({ error: "Channel not found" }, { status: 404 });
+  const { id: callerUuid, role } = caller;
 
-  // Wave 2: role + membership + tutor check all depend only on callerUuid +
-  // channel — parallelize the three round-trips.
-  const [role, isMember, isTutor] = await Promise.all([
-    fetchUserRole(userId),
+  // Wave 2: membership + tutor check depend only on callerUuid + channel.
+  const [isMember, isTutor] = await Promise.all([
     isStudentInCohort(callerUuid, channel.cohort_id),
     isTutorOfChannel(callerUuid, channelId),
   ]);
