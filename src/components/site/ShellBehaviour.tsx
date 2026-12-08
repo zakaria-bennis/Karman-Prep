@@ -136,9 +136,21 @@ export default function ShellBehaviour() {
     if (sheet && mbtn) {
       // It opens and closes the way menus do everywhere: its own button toggles it, and a tap outside,
       // a picked link, Escape, or tabbing out of it closes it. There is no separate close button.
-      const isOpen = () => !sheet.hidden;
+      // It leaves a little quicker than it came (film.css, sheet-out), then is hidden.
+      let leaving: ReturnType<typeof setTimeout> | undefined;
+      offs.push(() => clearTimeout(leaving));
+      const isOpen = () => !sheet.hidden && !sheet.hasAttribute("data-leaving");
       const set = (show: boolean, refocus = false) => {
-        sheet.hidden = !show;
+        clearTimeout(leaving);
+        sheet.removeAttribute("data-leaving");
+        if (show || reduce) sheet.hidden = !show;
+        else if (!sheet.hidden) {
+          sheet.setAttribute("data-leaving", "");
+          leaving = setTimeout(() => {
+            sheet.hidden = true;
+            sheet.removeAttribute("data-leaving");
+          }, 160);
+        }
         mbtn.setAttribute("aria-expanded", String(show));
         if (show) sheet.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
         else if (refocus) mbtn.focus({ preventScroll: true });

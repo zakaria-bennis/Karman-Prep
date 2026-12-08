@@ -34,8 +34,6 @@
   --marigold-ink: #1d1a22;
   --on-mari: #fffaf3;
   --mist: rgb(255, 246, 236);
-  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
-  --out: cubic-bezier(0.16, 1, 0.3, 1);
   --glow: rgba(255, 190, 140, 0.6);
   color: var(--ink);
   color-scheme: light;
@@ -58,9 +56,8 @@
   z-index: auto;
 }
 .ks.lit :focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
-  border-radius: 12px;
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
 }
 .ks .sr {
   position: absolute;
@@ -114,17 +111,36 @@
   gap: 12px;
   color: var(--ink);
 }
+/* the wash behind the bar: solid behind the logo and links, then a long soft fade, so a heading scrolled up
+   under the bar is hidden instead of printing over "Karman". At the very top of a page there is nothing to
+   hide, so it is clear there and comes in over the first 80px of scroll (sweep, 2026-12-07). Without scroll
+   timelines it is always on. */
 .ks.lit .hd::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -22px calc(var(--gutter) * -1) -54px;
+  inset: -22px calc(var(--gutter) * -1) -118px;
   pointer-events: none;
   background: linear-gradient(
-    color-mix(in srgb, var(--mist) 86%, transparent),
-    color-mix(in srgb, var(--mist) 55%, transparent) 46%,
+    var(--mist) calc(100% - 110px),
+    color-mix(in srgb, var(--mist) 92%, transparent) calc(100% - 88px),
+    color-mix(in srgb, var(--mist) 72%, transparent) calc(100% - 62px),
+    color-mix(in srgb, var(--mist) 45%, transparent) calc(100% - 38px),
+    color-mix(in srgb, var(--mist) 18%, transparent) calc(100% - 16px),
     transparent
   );
+}
+@supports (animation-timeline: scroll()) {
+  .ks.lit .hd::before {
+    animation: hd-wash linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80px;
+  }
+}
+@keyframes hd-wash {
+  from {
+    opacity: 0;
+  }
 }
 .ks.lit .hd .mark {
   font-family: var(--font-young-serif), Georgia, serif;
@@ -137,7 +153,7 @@
   position: relative;
   gap: 4px;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks.lit .hd nav a,
 .ks.lit .hd nav button {
@@ -166,7 +182,7 @@
 }
 .ks.lit .theme:active {
   transform: scale(0.92);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks.lit .theme :is(svg.sun, svg.moon) {
   display: block;
@@ -207,20 +223,19 @@
     transform: translateY(34px) rotate(-70deg);
   }
 }
+/* the wash behind the hovered link (SiteTouches.tsx): it spans the nav and shows only that link's slice, so it
+   slides by its clip, never by its width */
 .ks .nav-mark {
   position: absolute;
   z-index: 0;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 999px;
+  inset: 0;
   background: color-mix(in srgb, var(--ink) 11%, transparent);
+  clip-path: inset(0 100% 0 0 round 999px);
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 0.4s var(--spring),
-    width 0.4s var(--spring),
-    opacity 0.2s var(--out);
+    clip-path var(--t-enter) var(--out),
+    opacity var(--t-ui) var(--out);
 }
 .ks.lit .hd .cta {
   margin-left: 10px;
@@ -229,17 +244,17 @@
   color: var(--cream);
   padding: 0 24px;
   min-height: 48px;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 10px 22px -12px rgba(29, 26, 34, 0.7);
   transition:
-    transform 0.45s var(--spring),
-    box-shadow 0.3s var(--out),
-    background-color 0.3s var(--out);
+    transform var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 .ks.lit .hd .cta:active {
-  transform: translateY(2px) scale(0.97);
+  transform: scale(0.96);
   box-shadow: 0 4px 10px -8px rgba(29, 26, 34, 0.7);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks.lit .hd .menu {
   border: 0;
@@ -403,7 +418,7 @@
 }
 .ks.lit .num {
   font-family: var(--font-hanken), system-ui, sans-serif;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.97em;
   letter-spacing: -0.035em;
   font-variant-numeric: lining-nums;
@@ -417,13 +432,13 @@
 }
 .ks.lit .fine {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--ink);
   max-width: 34em;
 }
 
-/* ---------- the main button: ink on the painting, lit by the hour. A soft ring of the sky's light breathes
-   around it, and a highlight on its top edge slides toward the pointer as the button leans (SiteTouches.tsx).
+/* ---------- the main button: ink on the painting, lit by the hour. A soft ring of the sky's light swells
+   around it once (below), and a highlight on its top edge slides toward the pointer as the button leans (SiteTouches.tsx).
    No sweep of light across it (alive.css): that read as fake here (founder, 2026-11-10). ---------- */
 .ks.lit .btn {
   min-height: 70px;
@@ -438,34 +453,63 @@
     ),
     var(--go);
   color: var(--cream);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(20px, 1.6vw, 23px);
   letter-spacing: -0.01em;
   transform: translate(var(--pull-x, 0px), var(--pull-y, 0px));
   transition: transform 0.45s var(--spring);
-  animation: btn-breathe 4.6s ease-in-out infinite;
+  box-shadow: 0 18px 34px -16px rgba(29, 26, 34, 0.8);
 }
-@keyframes btn-breathe {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 5px rgba(255, 250, 243, 0.34),
-      0 0 34px 6px var(--glow),
-      0 18px 34px -16px rgba(29, 26, 34, 0.8);
-  }
-  50% {
-    box-shadow:
-      0 0 0 9px rgba(255, 250, 243, 0.2),
-      0 0 60px 16px var(--glow),
-      0 18px 34px -16px rgba(29, 26, 34, 0.8);
-  }
-}
-.ks.lit.still-motion .btn {
-  animation: none;
+/* the ring of the sky's light around it: it swells once as the button arrives, then rests, and comes back
+   while a mouse is over it or a key has focused it. It never loops (founder ruling via the sweep, 2026-12-07:
+   no endless motion on a working screen, DESIGN.md "Motion") */
+.ks.lit .btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   box-shadow:
     0 0 0 6px rgba(255, 250, 243, 0.3),
-    0 0 40px 8px var(--glow),
-    0 18px 34px -16px rgba(29, 26, 34, 0.8);
+    0 0 44px 10px var(--glow);
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--out);
+  animation: btn-ring-once 2.4s ease-in-out 0.6s backwards;
+}
+@keyframes btn-ring-once {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.ks.lit .btn:focus-visible::before {
+  opacity: 1;
+}
+.ks.lit.still-motion .btn::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks.lit .btn::before {
+    animation: none;
+  }
+}
+/* on the hero pages the button rises in 2.3 s to 3.2 s after the page starts (hero.css .hx-go), so the
+   ring waits for it to land */
+.ks.lit .hx:not([data-go]) .btn::before {
+  animation: none;
+}
+.ks.lit .hx[data-go] .btn::before {
+  animation-delay: 3.2s;
+}
+/* no sweep of light on this button, so nothing needs clipping: the ring sits outside its edge
+   (alive.css clips a glinting button) */
+.ks.lit .btn.glint {
+  overflow: visible;
 }
 .ks.lit .btn.glint::after {
   content: none;
@@ -482,23 +526,23 @@
   height: 20px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ks.lit .btn:hover {
-    animation-duration: 1.8s;
+  .ks.lit .btn:hover::before {
+    opacity: 1;
   }
   .ks.lit .btn:hover .go {
     transform: translateX(5px);
   }
 }
 .ks.lit .btn:active {
-  transform: translate(var(--pull-x, 0px), calc(var(--pull-y, 0px) + 2px)) scale(0.975);
-  transition-duration: 0.08s;
+  transform: translate(var(--pull-x, 0px), var(--pull-y, 0px)) scale(0.96);
+  transition-duration: var(--t-press);
 }
 .ks.lit .more {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 19px;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -726,14 +770,6 @@ html.claim-go .ks .claim .keep {
       transparent 92%
     );
   }
-  .ks.lit .hd::before {
-    inset: -22px calc(var(--gutter) * -1) -44px;
-    background: linear-gradient(
-      var(--mist) 30%,
-      color-mix(in srgb, var(--mist) 92%, transparent) 62%,
-      transparent
-    );
-  }
 }
 
 /* ---------- every section after the first: words on a band of mist that runs the full width and fades out
@@ -778,7 +814,7 @@ html.claim-go .ks .claim .keep {
   align-items: center;
   gap: 8px;
   min-height: 46px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
@@ -3099,7 +3135,7 @@ html.claim-go .ks .claim .keep {
 }
 .ks .cloud:not(:disabled):active {
   scale: 0.94;
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks .cloud[data-burst] {
   scale: 1.5;
@@ -3414,7 +3450,7 @@ html.claim-go .ks .claim .keep {
   padding: 12px 0;
   color: #c9c4ba;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -4240,15 +4276,16 @@ html.claim-go .ks .claim .keep {
   background: var(--go, #2449b8);
   color: #fffaf3;
   font: inherit;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   box-shadow: 0 10px 20px -10px rgba(29, 26, 34, 0.7);
   transform: none;
   transition:
-    transform 0.5s var(--spring),
-    box-shadow 0.25s;
+    transform var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out),
+    filter var(--t-ui) var(--out);
 }
 .ks .hd .acct-wrap button.acct img {
   width: 100%;
@@ -4270,20 +4307,19 @@ html.claim-go .ks .claim .keep {
 }
 .ks .hd .acct-wrap button.acct:active {
   transform: scale(0.92);
-  transition-duration: 0.09s;
+  transition-duration: var(--t-press);
   box-shadow: 0 4px 10px -6px rgba(29, 26, 34, 0.7);
 }
 .ks .hd .acct-wrap button.acct[aria-expanded="true"] {
   box-shadow: 0 0 0 3px var(--go, #2449b8);
 }
 .ks .hd .acct-wrap button.acct:focus-visible {
-  outline: 3px solid var(--go, #2449b8);
-  outline-offset: 4px;
+  outline: var(--ring-w) solid var(--go, #2449b8);
+  outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .hd .acct-wrap button.acct:hover:not(:active) {
-    transform: translateY(-2px) scale(1.04);
-    box-shadow: 0 16px 26px -12px rgba(29, 26, 34, 0.8);
+    filter: brightness(1.08);
   }
 }
 /* on a phone the picture sits beside the menu button: the two are the same size and the same round shape, with
@@ -4339,7 +4375,7 @@ html.claim-go .ks .claim .keep {
 }
 .ks .hd .acct-wrap .acct-who b {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4373,7 +4409,7 @@ html.claim-go .ks .claim .keep {
   color: inherit;
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -4394,12 +4430,12 @@ html.claim-go .ks .claim .keep {
   opacity: 0.75;
 }
 .ks .hd .acct-wrap .acct-menu :is(a, button):active {
-  transform: scale(0.975);
-  transition-duration: 0.08s;
+  transform: scale(0.985);
+  transition-duration: var(--t-press);
   background: rgba(125, 125, 140, 0.24);
 }
 .ks .hd .acct-wrap .acct-menu :is(a, button):focus-visible {
-  outline: 3px solid var(--go, #2449b8);
+  outline: var(--ring-w) solid var(--go, #2449b8);
   outline-offset: -3px;
 }
 .ks .hd .acct-wrap .acct-menu button[disabled] {

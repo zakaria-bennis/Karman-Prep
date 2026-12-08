@@ -53,7 +53,7 @@
 }
 .ks .au-dial label {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   padding-bottom: 8px;
 }
 .ks.lit .au-dial output.num {
@@ -64,7 +64,7 @@
 }
 .ks .au-dial output span {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0;
   color: var(--ink2);
 }
@@ -129,8 +129,8 @@
   outline: none;
 }
 .ks .au-dial input:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
   border-radius: 12px;
 }
 .ks .au-tiles {
@@ -149,7 +149,7 @@
 }
 .ks .au-tile span {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--ink2);
 }
@@ -161,7 +161,7 @@
 }
 .ks .au-tile small {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--ink2);
 }
@@ -175,7 +175,7 @@
 .ks .au-aside {
   margin: 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--ink2);
 }
@@ -581,7 +581,7 @@
 }
 .ks .au-report figcaption {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink2);
 }
 .ks.lit[data-mode="dark"] .au-report > header {
@@ -607,7 +607,7 @@
 .ks .au-ticks li b {
   display: block;
   font-size: clamp(16.5px, 1.35vw, 18.5px);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* ---------- the closes ---------- */
@@ -626,7 +626,7 @@
 .ks .au-teach {
   margin: 0;
   font-size: clamp(15.5px, 1.25vw, 17.5px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.45;
 }
 .ks .au-teach .more {
@@ -878,11 +878,19 @@
   font-size: 14px;
   font-weight: 600;
 }
-.ks .pm-dot:is(:hover, :focus-visible) .pm-tip {
+.ks .pm-dot:focus-visible .pm-tip {
   opacity: 1;
 }
-.ks .pm-dot:is(:hover, :focus-visible) .pm-core {
+.ks .pm-dot:focus-visible .pm-core {
   transform: scale(1.5);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .pm-dot:hover .pm-tip {
+    opacity: 1;
+  }
+  .ks .pm-dot:hover .pm-core {
+    transform: scale(1.5);
+  }
 }
 .ks .pm-dot:focus-visible .pm-core {
   stroke: var(--ink);
