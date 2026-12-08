@@ -363,7 +363,6 @@ export default function Details({
               <th scope="col">Date</th>
               {!real && <th scope="col">Pace per question</th>}
               <th scope="col">Score</th>
-              <td />
             </tr>
           </thead>
           <tbody>
@@ -372,15 +371,14 @@ export default function Details({
               // button's role, a chevron and a hover, and did nothing when pressed
               <tr key={row.number}>
                 <th scope="row">{examName(row.number)}</th>
-                <td>
+                <td className={styles.examDate}>
                   {dateOf(student, row.day).toLocaleDateString("en-US", {
                     month: "long",
                     day: "numeric",
                   })}
                 </td>
-                {!real && <td>{minSec(row.pace)}</td>}
-                <td>{row.total}</td>
-                <td />
+                {!real && <td className={styles.examPace}>{minSec(row.pace)}</td>}
+                <td className={styles.examScore}>{row.total}</td>
               </tr>
             ))}
           </tbody>

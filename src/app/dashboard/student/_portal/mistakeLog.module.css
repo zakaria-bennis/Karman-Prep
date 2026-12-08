@@ -883,10 +883,6 @@
     background: var(--hover);
   }
 
-  .primary:hover {
-    background: color-mix(in srgb, var(--go) 88%, var(--ink));
-  }
-
   .skill:hover .chev,
   .link:hover .chev {
     opacity: 1;
