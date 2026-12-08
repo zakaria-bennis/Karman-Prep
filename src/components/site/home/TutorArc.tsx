@@ -4,7 +4,8 @@
 // at the left end; when the section arrives they fan out along a half circle, which then turns like a wheel
 // whose lower half is out of sight: a photo rises at the left, crosses the top and sets at the right, and
 // comes round again. The title of whoever is at the top pops up in the middle of the arc. Pointing at a
-// photo holds the wheel and shows that tutor's title. Every photo is on the wheel twice, opposite itself,
+// photo holds the wheel and shows that tutor's title; pressing it (a tap, a click, Enter) pins it there until
+// it is pressed again or another photo is, so a phone or a keyboard can hold it too. Every photo is on the wheel twice, opposite itself,
 // so the visible half always holds the full set. Under reduced motion, or when the painting is held still,
 // the arc is simply there and does not turn.
 import { useEffect, useRef, useState } from "react";
@@ -36,6 +37,9 @@ export default function TutorArc({
   const [top, setTop] = useState(0);
   const [live, setLive] = useState(false);
   const held = useRef<number | null>(null);
+  /** The photo pressed to stay: where the wheel rests when the pointer or focus leaves. */
+  const pinned = useRef<number | null>(null);
+  const [pin, setPin] = useState<number | null>(null);
   const n = photos.length;
 
   useEffect(() => {
@@ -139,11 +143,18 @@ export default function TutorArc({
           className="arc-dot"
           tabIndex={i < n ? 0 : -1}
           aria-hidden={i < n ? undefined : true}
-          aria-label={i < n ? kinds[p.kind][0] : undefined}
+          aria-label={i < n ? kinds[p.kind].join(". ") : undefined}
+          aria-pressed={i < n ? pin === i : undefined}
           onPointerEnter={() => (held.current = i % n)}
-          onPointerLeave={() => (held.current = null)}
+          onPointerLeave={() => (held.current = pinned.current)}
           onFocus={() => (held.current = i % n)}
-          onBlur={() => (held.current = null)}
+          onBlur={() => (held.current = pinned.current)}
+          onClick={() => {
+            // the pointer or focus is on it either way; only the pin changes
+            pinned.current = pinned.current === i % n ? null : i % n;
+            held.current = i % n;
+            setPin(pinned.current);
+          }}
         >
           {p.src ? (
             /* eslint-disable-next-line @next/next/no-img-element -- small portrait photos */
