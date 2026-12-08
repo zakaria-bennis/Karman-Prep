@@ -175,6 +175,16 @@ const nextConfig = {
         destination: "/dashboard/student?page=account&folder=people",
         permanent: false,
       },
+      // The old Learn landing page and its two skill maps are the Library now (2026-11-08). Redirected here,
+      // in one trip: as a redirect inside the page it came after /learn's loading screen had streamed, so
+      // Next sent it as a one-second refresh plus a second redirect in the browser.
+      { source: "/learn", destination: "/dashboard/student?page=library", permanent: false },
+      { source: "/learn/math", destination: "/dashboard/student?page=library", permanent: false },
+      {
+        source: "/learn/reading",
+        destination: "/dashboard/student?page=library",
+        permanent: false,
+      },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
       { source: "/free-practice-test", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
