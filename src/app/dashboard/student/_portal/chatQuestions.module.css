@@ -113,7 +113,8 @@
   transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1);
 }
 
-/* a question's card: its side of the test in its own color along the top */
+/* a question's card: flat glass tinted with its side of the test's color, with the same fine light
+   edge as every pane (no colored edge) */
 .card {
   --side: #e0218a;
   display: grid;
@@ -124,7 +125,7 @@
   padding: 12px 14px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--side) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--side) 45%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-size: 13px;
   line-height: 1.35;
   text-align: left;
