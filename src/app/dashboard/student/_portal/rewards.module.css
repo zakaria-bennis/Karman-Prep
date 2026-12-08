@@ -199,6 +199,12 @@
   gap: 8px;
 }
 
+/* the coin inside Open is a drawing, not a line icon: the kit draws its buttons' icons as strokes,
+   which would outline the coin's face (doubled class to pass the kit's own) */
+.pair.pair svg {
+  stroke: none;
+}
+
 .note {
   min-height: 18px;
   font-size: 13px;

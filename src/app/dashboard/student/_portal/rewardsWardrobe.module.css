@@ -55,7 +55,10 @@
   gap: 6px;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 2px;
+  /* room for the keyboard ring (2px at offset 2) on the things at its edges, which the scrolling
+     would otherwise cut; the margin keeps the rack where it was */
+  margin: -3px;
+  padding: 5px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -256,22 +259,21 @@
   }
 }
 
-/* a finger gets a 44 tall press area round the smaller buttons (34 to 40 tall) */
+/* a finger gets a 44 tall press area round the smaller buttons (34 to 40 tall); one already 44 tall
+   does not grow. The five places get theirs from the Library's filter rule (library.module.css). */
 @media (pointer: coarse) {
   .wardrobe .on button,
-  .slots button,
   .wardrobe .test,
   .wardrobe .faces button {
     position: relative;
   }
 
   .wardrobe .on button::after,
-  .slots button::after,
   .wardrobe .test::after,
   .wardrobe .faces button::after {
     content: "";
     position: absolute;
-    inset: -5px 0;
+    inset: min(0px, calc(50% - 22px)) 0;
   }
 }
 
