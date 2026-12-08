@@ -60,6 +60,13 @@
   min-width: 0;
 }
 
+/* the row, and under it, only when a sign-up did not save, the words that say so */
+.entry {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 /* the day, as a page from a calendar: a red band and the date */
 .date {
   display: grid;

@@ -154,8 +154,8 @@ export function ChallengeBanner({
       .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.3 })
       .fromTo(
         el.querySelector("[data-card]"),
-        { y: 60, scale: 0.9, opacity: 0 },
-        { y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "back.out(1.6)" },
+        { y: 12, scale: 0.96, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.22, ease: "expo.out" },
         "<0.05"
       )
       .fromTo(
@@ -248,7 +248,7 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
       duration: 1.6,
       ease: "sine.inOut",
       yoyo: true,
-      repeat: -1,
+      repeat: 1,
       transformOrigin: "50% 50%",
     });
     return () => {

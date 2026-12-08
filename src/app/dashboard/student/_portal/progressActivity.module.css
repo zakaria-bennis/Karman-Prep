@@ -134,7 +134,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
-  animation: draw 0.7s var(--out) both;
+  animation: draw var(--t-figure) var(--out) both;
 }
 
 .chev {
@@ -147,11 +147,11 @@
   stroke-linejoin: round;
   opacity: 0.45;
   transition:
-    transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1),
-    opacity 0.2s var(--out);
+    transform var(--t-ui) var(--out),
+    opacity var(--t-ui) var(--out);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .stat:hover {
     background: var(--hover);
   }
@@ -182,10 +182,10 @@
 
 .calendar header .today {
   width: auto;
-  height: 32px;
-  padding: 0 12px;
+  height: 44px;
+  padding: 0 14px;
   margin-right: 4px;
-  border-radius: 16px;
+  border-radius: 22px;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-size: 13px;
   font-weight: 600;
@@ -252,8 +252,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--r-lens);
   transition:
     background 0.2s var(--out),
@@ -315,7 +315,7 @@
   place-items: center;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: var(--r-lens);
   background: var(--hover);
   font-size: 16px;
   font-weight: 500;
@@ -413,7 +413,7 @@
   transform: scale(0.94);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .day:not(:disabled, [aria-pressed="true"]):hover {
     box-shadow: inset 0 0 0 2px var(--ink);
   }

@@ -49,3 +49,64 @@ it("no page that skips Clerk's middleware reads the signed-in account", async ()
   expect(checked).not.toContain("/call");
   expect(checked).not.toContain("/reserve/welcome");
 });
+
+// An address the app does not have also skips Clerk's middleware after launch (src/lib/routes/known.ts):
+// Next.js draws it with the marketing catch-all, which calls notFound(), so the (site) not-found page,
+// inside the root and (site) layouts. None of them may read the account, nor anything they import from
+// the app. The root layout is the one exception, read on its own below.
+const NOT_FOUND_CHAIN = [
+  "(site)/[...missing]/page.tsx",
+  "(site)/not-found.tsx",
+  "(site)/layout.tsx",
+  "not-found.tsx",
+];
+
+/** A file's own imports from the app ("@/..." and "./..."), resolved to files on disk. */
+function importsOf(file: string): string[] {
+  const source = fs.readFileSync(file, "utf8");
+  const specs = [...source.matchAll(/^import[^"']*["']([^"']+)["']/gm)].map((m) => m[1]);
+  const out: string[] = [];
+  for (const spec of specs) {
+    const base = spec.startsWith("@/")
+      ? path.join(process.cwd(), "src", spec.slice(2))
+      : spec.startsWith(".")
+        ? path.resolve(path.dirname(file), spec)
+        : null;
+    if (!base) continue;
+    const hit = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+      .map((ext) => base + ext)
+      .find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
+    if (hit && /\.(tsx?)$/.test(hit)) out.push(hit);
+  }
+  return out;
+}
+
+it("draws an unknown address without reading the account, layouts and their imports included", () => {
+  for (const rel of NOT_FOUND_CHAIN) {
+    const file = path.join(APP, rel);
+    for (const f of [file, ...importsOf(file)]) {
+      const source = fs.readFileSync(f, "utf8");
+      expect(
+        READS_ACCOUNT.test(source),
+        `${path.relative(process.cwd(), f)} reads the account`
+      ).toBe(false);
+    }
+  }
+  // the catch-all does nothing but call notFound()
+  const missing = fs.readFileSync(path.join(APP, "(site)/[...missing]/page.tsx"), "utf8");
+  expect(missing).toMatch(/notFound\(\)/);
+});
+
+it("lets the root layout ask about the account only for an admin's view-as cookies, and safely", () => {
+  const layout = fs.readFileSync(path.join(APP, "layout.tsx"), "utf8");
+  // its one way to the account: viewAsFor, which asks only when a view-as cookie is set
+  expect(layout.replace(/\bviewAsFor\b/g, "")).not.toMatch(READS_ACCOUNT);
+  const admin = fs.readFileSync(path.join(process.cwd(), "src/lib/auth/real-admin.ts"), "utf8");
+  expect(admin).toMatch(
+    /if \(!cookies\.role && !cookies\.userId\) return \{ role: null, userId: null \}/
+  );
+  // without Clerk's middleware safeAuth throws; isRealAdmin catches it and answers false
+  expect(admin).toMatch(
+    /try \{\s*const \{ userId \} = await safeAuth\(\);[\s\S]*?\} catch \{\s*return false;/
+  );
+});

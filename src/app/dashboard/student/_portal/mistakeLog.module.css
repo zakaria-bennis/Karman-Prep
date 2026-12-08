@@ -277,7 +277,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .picker:hover {
     background: var(--lens);
   }
@@ -458,7 +458,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.45;
-  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1);
+  transition: transform var(--t-ui) var(--out);
 }
 
 .mark {
@@ -481,36 +481,15 @@
   stroke-linejoin: round;
 }
 
+/* the portal's own buttons (kit.go and kit.quiet); here only where they sit */
 .mistakes .more,
 .mistakes .primary {
   justify-self: center;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: 22px;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 16px;
-  font-weight: 600;
-  transition:
-    background 0.2s var(--out),
-    transform 0.2s var(--out);
 }
 
 .mistakes .scroll .more,
 .mistakes .none .more {
-  height: 44px;
   margin: 8px 0 4px;
-  font-size: 13px;
-}
-
-.mistakes .primary {
-  background: var(--go);
-  box-shadow: none;
-  color: var(--on-go);
-}
-
-.more:active,
-.primary:active {
-  transform: scale(0.96);
 }
 
 .none {
@@ -527,9 +506,8 @@
   font-weight: 500;
 }
 
-@media (hover: hover) {
-  .row:hover,
-  .more:hover {
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
     background: var(--hover);
   }
 
@@ -608,7 +586,7 @@
   border-radius: 5px;
   background: var(--down);
   cursor: pointer;
-  transition: transform 120ms ease-out;
+  transition: transform var(--t-press) var(--out);
 }
 
 .strip button[data-right="true"] {
@@ -636,15 +614,28 @@
   }
 }
 
-@media (hover: hover) {
+/* with a mouse the 18px squares still take the gap around them, so a near miss opens the right one */
+@media (pointer: fine) {
+  .strip button {
+    position: relative;
+  }
+
+  .strip button::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
   .strip button:hover {
     transform: scale(1.25);
   }
 }
 
 .strip button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline: var(--ring-w) solid currentColor;
+  outline-offset: var(--ring-gap);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -881,7 +872,7 @@
   line-height: 1.55;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .backIn:hover,
   .tool:hover:not(:disabled),
   .skill:hover {
@@ -890,10 +881,6 @@
 
   .link:hover {
     background: var(--hover);
-  }
-
-  .primary:hover {
-    background: color-mix(in srgb, var(--go) 88%, var(--ink));
   }
 
   .skill:hover .chev,
