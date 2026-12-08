@@ -194,17 +194,32 @@ it("answers 404 for the shared cache's path, signed in or not, before the site l
   }
 });
 
-it("after launch, sends Reserve a seat through Clerk, since the page reads who is signed in", async () => {
+it("after launch, sends Reserve a seat, its welcome page and Book a call through Clerk, all public", async () => {
   vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
   vi.stubEnv("NODE_ENV", "production");
-  const { default: middleware } = await import("./middleware");
+  const { default: middleware, karmanAuth } = await import("./middleware");
   const run = middleware as unknown as (request: NextRequest, event: unknown) => Promise<Response>;
-  const reserve = await run(new NextRequest("https://karmanprep.com/reserve"), {});
-  expect(reserve.headers.get("x-test-clerk")).toBe("1");
-  // the other site pages, and the page a family lands on after paying, still skip it
-  for (const path of ["/pricing", "/program", "/reserve/welcome"]) {
+  // these pages read the signed-in account, so Clerk's middleware must run for them
+  for (const path of ["/reserve", "/reserve/welcome", "/call"]) {
+    const res = await run(new NextRequest(`https://karmanprep.com${path}`), {});
+    expect(res.headers.get("x-test-clerk"), path).toBe("1");
+  }
+  // the other site pages still skip it
+  for (const path of ["/pricing", "/program", "/private-tutoring/start"]) {
     const res = await run(new NextRequest(`https://karmanprep.com${path}`), {});
     expect(res.headers.get("x-middleware-next"), path).toBe("1");
   }
-  expect(captured.clerkPaths).toEqual(["/reserve"]);
+  expect(captured.clerkPaths).toEqual(["/reserve", "/reserve/welcome", "/call"]);
+  // and Clerk's rules force no sign-in there: each page decides for itself
+  const protect = vi.fn().mockResolvedValue(undefined);
+  const auth = Object.assign(vi.fn().mockResolvedValue({ userId: null }), { protect });
+  const rules = karmanAuth as unknown as (
+    a: typeof auth,
+    request: NextRequest
+  ) => Promise<Response>;
+  for (const path of ["/reserve", "/reserve/welcome", "/call"]) {
+    const res = await rules(auth, new NextRequest(`https://karmanprep.com${path}`));
+    expect(res.headers.get("x-middleware-next"), path).toBe("1");
+  }
+  expect(protect).not.toHaveBeenCalled();
 });
