@@ -11,7 +11,7 @@ vi.mock("./portalData", () => ({ usePortalData: () => null, useStreak: () => 0 }
 vi.mock("./upgradeStore", () => ({ askUpgrade: vi.fn() }));
 vi.mock("./buzz", () => ({ buzz: vi.fn() }));
 
-import { GO_CEILING_MS, GO_RING_MS, GoButton } from "./practice";
+import { GO_CEILING_MS, GO_RING_MS, GoButton } from "./GoButton";
 
 const button = () => screen.getByRole("button", { name: "Start" });
 const turning = () => button().getAttribute("aria-busy") === "true";
