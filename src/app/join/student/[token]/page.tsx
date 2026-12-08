@@ -71,7 +71,8 @@ export default async function JoinStudentPage({
   const own = invite.state === "open" && invite.parent.id === me?.id;
   const student = me?.role === "student";
 
-  const back = studentInvitePath(token);
+  // a link that failed the pattern check comes back to the fixed path, never to text from the address
+  const back = valid ? studentInvitePath(token) : "/join/student/";
   // why the last try did not go through, above any card for an open link (a closed or unknown link
   // is explained by its own card)
   const problem =
