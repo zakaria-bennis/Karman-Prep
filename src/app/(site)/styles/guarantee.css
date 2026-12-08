@@ -42,7 +42,7 @@
   backdrop-filter: blur(20px) saturate(1.5);
   box-shadow: inset 0 1.5px 0 var(--edge);
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 700;
   animation: gq-in 0.7s var(--out) both;
 }
 .ks .gq-seal svg {
@@ -131,14 +131,14 @@
 .ks .gq-table :is(th, td) {
   padding: 13px 8px 13px 0;
   text-align: left;
-  font-weight: 700;
+  font-weight: 600;
   border-top: 1px solid var(--rule);
 }
 .ks .gq-table thead th {
   border-top: 0;
   padding-top: 0;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 600;
   vertical-align: bottom;
 }
 .ks.lit .gq-table td.num {
@@ -158,7 +158,7 @@
 }
 .ks .gq-back dt {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .gq-back dd {
   margin: 0;
@@ -195,7 +195,7 @@
   gap: 11px;
   align-items: start;
   font-size: 16.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.38;
 }
 .ks .gq .pg-tick circle {
@@ -239,7 +239,7 @@
 }
 .ks .gq-seen dt {
   font-size: 17.5px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .gq-seen dd {
   margin: 4px 0 0;
@@ -294,7 +294,7 @@
   min-height: 60px;
   padding: 0 clamp(20px, 2.4vw, 30px);
   font-size: 17.5px;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
   list-style: none;
 }
@@ -319,7 +319,7 @@
   translate: 0 3px;
 }
 .ks .gq-proof summary:focus-visible {
-  outline: 3px solid var(--a);
+  outline: var(--ring-w) solid var(--a);
   outline-offset: -4px;
   border-radius: 32px;
 }
@@ -334,7 +334,7 @@
   line-height: 1.45;
 }
 .ks .gq-proof li::marker {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--a);
 }
 

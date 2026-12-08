@@ -45,12 +45,12 @@
 .ks .rs-sum {
   margin: 0;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .rs-count {
   margin: 0;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
@@ -120,7 +120,7 @@
   top: 50%;
   translate: 0 -50%;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.72;
   pointer-events: none;
   transform-origin: left;
@@ -150,7 +150,7 @@
   color: inherit;
   font: inherit;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .ks.lit .rs .rs-pill input:is(:focus, :focus-visible) {
   outline: 0;
@@ -173,7 +173,7 @@
 .ks .rs-msg {
   margin: 0 0 0 22px;
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 600;
   color: #b23a26;
 }
 .ks.lit[data-mode="dark"] .rs-msg {
@@ -197,7 +197,7 @@
   line-height: 1.45;
 }
 .ks .rs-promise {
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .rs-trap {
   position: absolute;
@@ -226,7 +226,7 @@
   background: var(--glass);
   color: inherit;
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 600;
   box-shadow:
     inset 0 1.5px 0 var(--edge),
     inset 0 0 0 1.5px color-mix(in srgb, currentColor 14%, transparent);
@@ -244,8 +244,8 @@
 }
 .ks .rs-pick button:focus-visible,
 .ks .rs-back:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .rs-pick button:hover {
@@ -269,7 +269,7 @@
   padding: 0;
   margin-bottom: 10px;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks :is(.rs-dates, .rs-pay) label {
   position: relative;
@@ -297,16 +297,16 @@
   cursor: pointer;
 }
 .ks :is(.rs-dates, .rs-pay) label:has(input:focus-visible) {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 .ks .rs-dates b {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .rs-pay span {
   font-size: 17.5px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks.lit .rs-pay .num {
   font-size: 22px;
@@ -334,7 +334,7 @@
   background: none;
   color: inherit;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -342,12 +342,12 @@
   border: 0;
   cursor: pointer;
   font: inherit;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .rs-safe {
   margin: 0;
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.8;
   text-align: center;
 }
@@ -529,7 +529,7 @@
 }
 /* the pay step: which cohort it is, with a way to change it; and the line shown while payment opens */
 .ks .rs-chosen {
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .rs-change {
   min-height: 44px;
@@ -541,12 +541,12 @@
   text-underline-offset: 4px;
 }
 .ks .rs-change:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 .ks .rs-opening {
   text-align: center;
-  font-weight: 800;
+  font-weight: 600;
 }
 /* a step's heading takes the focus so a screen reader reads it; it is not a control, so no ring */
 .ks.lit .rs h1:is(:focus, :focus-visible) {

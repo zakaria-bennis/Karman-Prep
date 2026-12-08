@@ -52,14 +52,14 @@
   padding: 0 10px;
   border-radius: 999px;
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
   text-align: center;
   line-height: 1.15;
   white-space: nowrap;
 }
 .ks .dl-pick input:focus-visible + span {
-  outline: 3px solid var(--a, var(--go));
-  outline-offset: 1px;
+  outline: var(--ring-w) solid var(--a, var(--go));
+  outline-offset: var(--ring-gap);
 }
 .ks .dl-plan .dl-pick {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
@@ -107,7 +107,7 @@
   padding: 0;
   margin-bottom: 10px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .dl-other {
   margin: 0;
@@ -115,7 +115,7 @@
   border-radius: 18px;
   background: var(--cream);
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 16px 30px -24px rgba(29, 26, 34, 0.7);
   animation: pg-pop 0.5s var(--spring) both;
 }
@@ -203,7 +203,7 @@
 }
 .ks .dl-price span {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink2);
 }
 .ks .dl-inc {
@@ -219,7 +219,7 @@
   gap: 11px;
   align-items: start;
   font-size: 15.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
 }
 .ks .dl-go {
@@ -329,12 +329,12 @@
 }
 .ks .dl-when span {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--ink2);
 }
 .ks .dl-when b {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
 }
 .ks.lit[data-mode="dark"] .dl-when li::before {
@@ -379,7 +379,7 @@
   min-height: 60px;
   padding: 10px clamp(18px, 2vw, 28px);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
 }
 .ks .dl-compare summary::-webkit-details-marker {
@@ -441,7 +441,7 @@
   font-size: clamp(17px, 1.5vw, 21px);
 }
 .ks .dl-table tbody th {
-  font-weight: 800;
+  font-weight: 600;
   width: 26%;
 }
 .ks .dl-table td {
@@ -497,7 +497,7 @@
 .ks .dl-notes p {
   margin: 0;
   font-size: clamp(16px, 1.35vw, 19px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.45;
 }
 
