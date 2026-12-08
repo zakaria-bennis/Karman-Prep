@@ -29,6 +29,7 @@
     "db:status": "npx supabase migration list --linked",
     "seed:dev": "node scripts/seed-dev.mjs",
     "sync:taxonomy": "tsx scripts/sync-taxonomy.ts",
+    "routes:gen": "node scripts/routes/app-routes.mjs",
     "check:sizes": "node scripts/check-file-sizes.mjs",
     "prepare": "husky",
     "questions:preflight": "tsx scripts/pdf-pipeline/preflight-import-json.ts",
