@@ -73,7 +73,7 @@
 .kp-shell :focus-visible {
   outline: 2px solid var(--focus-ink, var(--ink));
   outline-offset: 3px;
-  border-radius: 6px;
+  /* no corner of its own: the ring follows the focused control's shape (a round button stays round) */
 }
 .kp-skip {
   position: absolute;
