@@ -10,7 +10,9 @@ import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-s
 import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { DAILY_TEN_PER_SECTION, selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
+import type { AdmittedBank } from "./bank";
 import { loadDailyBank, ShortDailyBankError } from "./daily-ten-bank";
+import { loadCachedDailyBank } from "./daily-ten-cache";
 import type { Section } from "./forms";
 import { assertQuestionsLeft } from "./plan-gate";
 import { masteryBySkill } from "./mastery-by-skill";
@@ -110,42 +112,54 @@ export async function openDailyTenRun(
       max: REVIEWS_MAX,
     })
   );
-  // a light sample of each ranked skill, widened only where needed (daily-ten-bank.ts)
-  const bank = await loadDailyBank(first, access, history, clerkId);
-  const candidates = new Map<
-    string,
-    {
-      questionId: string;
-      skillId: string;
-      difficulty: number;
-      family: string;
-      answeredAt: string | null;
-    }[]
-  >();
-  for (const item of bank.items) {
-    const list = candidates.get(item.skillId) ?? [];
-    list.push({
-      questionId: item.id,
-      skillId: item.skillId,
-      difficulty: item.difficulty,
-      family: item.family,
-      answeredAt: history.get(item.id) ?? null,
+  const choose = (bank: AdmittedBank) => {
+    const candidates = new Map<
+      string,
+      {
+        questionId: string;
+        skillId: string;
+        difficulty: number;
+        family: string;
+        answeredAt: string | null;
+      }[]
+    >();
+    for (const item of bank.items) {
+      const list = candidates.get(item.skillId) ?? [];
+      list.push({
+        questionId: item.id,
+        skillId: item.skillId,
+        difficulty: item.difficulty,
+        family: item.family,
+        answeredAt: history.get(item.id) ?? null,
+      });
+      candidates.set(item.skillId, list);
+    }
+    const all = selectDailyTen({
+      skills,
+      candidates,
+      maxDifficulty: access.maxDifficulty,
+      now,
+      seed,
     });
-    candidates.set(item.skillId, list);
-  }
-  let picks = selectDailyTen({
-    skills,
-    candidates,
-    maxDifficulty: access.maxDifficulty,
-    now,
-    seed,
-  });
-  if (access.questionsLeft !== null) picks = picks.slice(0, access.questionsLeft);
-  if (!picks.length) throw new Error("No distinct approved questions are available");
+    return access.questionsLeft !== null ? all.slice(0, access.questionsLeft) : all;
+  };
   // never a short ten: skills whose only questions are copies of one another (one family) can leave a
   // section a pick short even when the bank has five skills in it. A Free plan's last questions stay
   // a shorter ten, as before.
   const want = Math.min(2 * DAILY_TEN_PER_SECTION, access.questionsLeft ?? Infinity);
+  // the candidate cache first (daily-ten-cache.ts); today's read when it cannot make a full ten
+  let bank = await loadCachedDailyBank(first, access, history);
+  let picks = bank ? choose(bank) : [];
+  if (bank && picks.length < want) {
+    console.warn("[daily 10] cache fall-over reason=short-ten");
+    bank = null;
+  }
+  if (!bank) {
+    // a light sample of each ranked skill, widened only where needed (daily-ten-bank.ts)
+    bank = await loadDailyBank(first, access, history, clerkId);
+    picks = choose(bank);
+  }
+  if (!picks.length) throw new Error("No distinct approved questions are available");
   if (picks.length < want) throw new ShortDailyBankError();
   // up to five of the ten are spaced reviews of skills that are due (src/lib/play/reviews.ts)
   const sectionOfPick = new Map(bank.items.map((item) => [item.id, item.section as string]));
