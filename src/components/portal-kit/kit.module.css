@@ -606,6 +606,9 @@
 .go:focus-visible,
 .quiet:focus-visible,
 .danger:focus-visible {
+  /* and not the site's gold ring as well (globals.css, a Tailwind box-shadow): one ring, the ink one */
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
   outline: 2px solid var(--focus-ink, var(--kit-ink));
   outline-offset: 2px;
 }
