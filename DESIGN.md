@@ -148,7 +148,7 @@ One primary, one quiet, one danger. All three are classes in `K/kit.module.css`,
 (56 and 52 tall, Fredoka), `.settings .go`, `.settings .soft`, `.settings .danger` (corner 12),
 `.settings .out`, `.mistakes .primary` and `.more`, `.chat .warn button` (ink fill), `.chat .start`,
 `play/go.module.css .go` (58 tall), the quiz's raised `.primary` (`Q/quiz-shell.module.css`: gradient,
-base edge, hover lift), `.homework .classButton`, `.homework .begin` (hover grows to 1.06),
+base edge, hover lift), `.homework .classButton`,
 `.homework .completed`, `.modes .lockedWorkshops`, `.schedule .quiet`, `.schedule .danger`,
 `.schedule .cancel`, `.results .leave`, `.card .later`. Segmented copies: `settings .seg`,
 `sessions .tabs`, `book .lengths` and `chatQuestions .sorts` (solid ink when chosen), `progress .spans`
@@ -243,7 +243,7 @@ menu's 0.7s blur-in; `mistakeLog .log` animating its width; the page exit on `ea
 `schedulePay .fresh i`); hovers outside the mouse query (`shell .row`, `library .key`, all of Schedule,
 Settings); loops that never stop (Library pips shimmer, the practice icons, `homework .classButton`,
 the Homework menu icon while its page is open, Progress `shine`); CSS files that move with no
-reduced-motion block (`homeworkChallenge`, `scheduleHours`, `scheduleList`, `schedulePast`); the quiz's
+reduced-motion block (`scheduleHours`, `scheduleList`, `schedulePast`); the quiz's
 own curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their
 copies in `src/app/globals.css` stay where they are (section 1), unused by new code.
 
