@@ -4,11 +4,15 @@
 // page's file and fails if it reads the account; such a page belongs in PAGES_WITH_ACCOUNT instead.
 import fs from "node:fs";
 import path from "node:path";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@clerk/nextjs/server", async (original) => {
   const actual = await original<typeof import("@clerk/nextjs/server")>();
   return { ...actual, clerkMiddleware: () => () => new Response(null) };
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 const APP = path.join(process.cwd(), "src/app");
@@ -44,5 +48,4 @@ it("no page that skips Clerk's middleware reads the signed-in account", async ()
   expect(checked).not.toContain("/reserve");
   expect(checked).not.toContain("/call");
   expect(checked).not.toContain("/reserve/welcome");
-  vi.unstubAllEnvs();
 });
