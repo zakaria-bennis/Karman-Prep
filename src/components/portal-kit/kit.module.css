@@ -534,12 +534,14 @@
 /* the one button that deletes, cancels or signs out for good: the same shape, in the kit's red
    (DESIGN.md, "Buttons"). Settings uses it; the other pages' own red buttons move onto it. */
 .danger.danger {
-  background: var(--down, #c0392b);
+  --kit-danger: var(--down, #c0392b);
+  background: var(--kit-danger);
   color: #fffdf8;
 }
 
 :global([data-kp-mode="dark"]) .danger.danger {
-  background: var(--down, #ff8d7e);
+  --kit-danger: var(--down, #ff8d7e);
+  background: var(--kit-danger);
   color: #2a0d09;
 }
 
@@ -584,7 +586,7 @@
 }
 
 .danger.danger:active:not(:disabled, [aria-busy="true"]) {
-  background: color-mix(in srgb, var(--down, #c0392b) 86%, #000);
+  background: color-mix(in srgb, var(--kit-danger) 86%, #000);
 }
 
 .go:disabled,
