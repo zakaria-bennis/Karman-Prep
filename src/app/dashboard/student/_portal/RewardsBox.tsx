@@ -18,6 +18,7 @@ import { Coin } from "@/components/portal/Coin";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Dressed, type Accessory, type Outfit } from "./accessories";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./rewards.module.css";
 import box from "./rewardsBox.module.css";
 import { BOX_PRICE } from "./rewardsData";
@@ -376,7 +377,7 @@ export default function MysteryBox({
             <div className={styles.pair}>
               <button
                 type="button"
-                className={styles.primary}
+                className={kit.go}
                 onClick={() => {
                   setStage("closed");
                 }}
@@ -385,7 +386,7 @@ export default function MysteryBox({
               </button>
               <button
                 type="button"
-                className={styles.quiet}
+                className={kit.quiet}
                 onClick={() => {
                   onWear(prize);
                   setStage("closed");
@@ -403,7 +404,7 @@ export default function MysteryBox({
               {left > 0 && (
                 <button
                   type="button"
-                  className={styles.primary}
+                  className={kit.go}
                   disabled={short || stage === "shaking"}
                   onClick={() => {
                     setPrize(onOpen());
@@ -415,7 +416,7 @@ export default function MysteryBox({
                   {BOX_PRICE}
                 </button>
               )}
-              <button type="button" className={styles.quiet} onClick={onWardrobe}>
+              <button type="button" className={kit.quiet} onClick={onWardrobe}>
                 Wardrobe
               </button>
             </div>
