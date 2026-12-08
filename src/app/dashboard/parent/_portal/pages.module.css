@@ -554,4 +554,9 @@
   .fold > summary svg {
     transition: none;
   }
+
+  /* the next-session card is simply there, without rising into place */
+  .next {
+    animation: none;
+  }
 }

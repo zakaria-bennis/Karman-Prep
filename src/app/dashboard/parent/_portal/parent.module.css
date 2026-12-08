@@ -245,7 +245,8 @@
   transition: transform 0.25s var(--out);
 }
 
-@media (hover: hover) {
+/* hover is for a mouse: on a touch screen it would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
   .portal .more:hover {
     background: var(--hover);
   }
@@ -276,6 +277,12 @@
 
 .portal .go:active {
   transform: scale(0.96);
+}
+
+/* pressed, it also darkens a little, as the kit's buttons do: the sign of a press that stays under
+   reduced motion */
+.portal .go:active:not(:disabled) {
+  background: color-mix(in srgb, var(--go) 86%, var(--ink));
 }
 
 .portal .go:disabled {
@@ -326,6 +333,10 @@
 
 .portal .glassBtn:active {
   transform: scale(0.95);
+}
+
+.portal .glassBtn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
 }
 
 .portal .glassBtn[data-tone="ruby"] {
@@ -394,4 +405,18 @@
   p.small {
     font-size: 15px;
   }
+}
+
+/* reduced motion, from the device or Settings (data-kp-still): no press shrink and no arrow nudge; a
+   press shows by its color alone (the :active fills above) */
+@media (prefers-reduced-motion: reduce) {
+  .portal :is(.go, .glassBtn):active,
+  .more:hover svg {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) .portal :is(.go, .glassBtn):active,
+:global(:root[data-kp-still]) .more:hover svg {
+  transform: none;
 }

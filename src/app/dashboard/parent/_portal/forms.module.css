@@ -203,6 +203,34 @@
   transform: scale(0.95);
 }
 
+/* pressed, an unchosen chip darkens a step: the sign of a press that stays under reduced motion */
+.chips > button:active:not([aria-checked="true"]) {
+  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chips > button:active {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) .chips > button:active {
+  transform: none;
+}
+
+/* on a touch screen each chip (36 tall) presses as 44, by an invisible area; nothing moves */
+@media (pointer: coarse) {
+  .chips > button {
+    position: relative;
+  }
+
+  .chips > button::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}
+
 .field textarea {
   width: 100%;
   min-height: 112px;
