@@ -1,0 +1,39 @@
+// @vitest-environment node
+// The old Learn landing page and its two skill maps open the Library in one trip: a redirect in
+// next.config.mjs, which runs before the middleware, not a redirect inside a page (that one came after
+// /learn's loading screen had streamed, so Next sent it as a one-second refresh plus a second redirect).
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { describe, expect, it } from "vitest";
+
+type Redirect = { source: string; destination: string; permanent: boolean };
+
+async function redirects(): Promise<Redirect[]> {
+  const config = await import(pathToFileURL(path.join(process.cwd(), "next.config.mjs")).href);
+  return config.default.redirects();
+}
+
+const LIBRARY = "/dashboard/student?page=library";
+const OLD = ["/learn", "/learn/math", "/learn/reading"];
+
+describe("the old Learn addresses", () => {
+  it("open the Library, for now not permanently", async () => {
+    const table = await redirects();
+    for (const source of OLD) {
+      expect(
+        table.filter((r) => r.source === source),
+        source
+      ).toEqual([{ source, destination: LIBRARY, permanent: false }]);
+    }
+  });
+
+  it("have no page of their own left behind, while the rest of /learn stays", () => {
+    const app = path.join(process.cwd(), "src/app/learn");
+    expect(fs.existsSync(path.join(app, "page.tsx"))).toBe(false);
+    expect(fs.existsSync(path.join(app, "math"))).toBe(false);
+    expect(fs.existsSync(path.join(app, "reading"))).toBe(false);
+    for (const kept of ["layout.tsx", "loading.tsx", "daily-ten/page.tsx", "history/page.tsx"])
+      expect(fs.existsSync(path.join(app, kept)), kept).toBe(true);
+  });
+});

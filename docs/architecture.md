@@ -163,7 +163,7 @@ src/
 │   ├── (admin)         /admin/* — internal tooling
 │   ├── (auth)          /auth/sign-in, sign-up
 │   ├── (dashboard)     /dashboard/student, /dashboard/parent
-│   ├── (learn)         /learn, /diagnostic, /practice
+│   ├── (learn)         /learn/* (/learn itself redirects to the Library), /diagnostic, /practice
 │   ├── (tutor)         /tutor, /tutor/payouts, /tutor/earnings, /tutor/sessions/[id]
 │   └── api/            REST endpoints + webhooks
 ├── components/         shared React UI
