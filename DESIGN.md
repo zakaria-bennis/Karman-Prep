@@ -237,10 +237,10 @@ that slides over uses `SLIDE_OVER`.
 
 **To be replaced:** 0.18s and 0.16s hovers in Schedule and Settings (`--t-ui`); chevrons at 0.4s; the menu's
 0.7s blur-in; `mistakeLog .log` animating its width; the page exit on `easeIn` (`P/shellMotion.ts`) and the
-GSAP exits on `power2.in`; entrances from `scale(0)` (`shell .badge`); hovers outside the mouse query (`shell
-.row`, `library .key`, Settings); loops that never stop (Library pips shimmer, the practice icons, `homework
-.classButton`, the Homework menu icon while its page is open, Progress `shine`); the quiz's own curves
-(`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their copies in
+GSAP exits on `power2.in`; entrances from `scale(0)` (`shell .badge`); hovers outside the mouse query
+(`shell .row`, `library .key`, Settings); loops that never stop (Library pips shimmer, the practice icons,
+`homework .classButton`, the Homework menu icon while its page is open, Progress `shine`); the quiz's own
+curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their copies in
 `src/app/globals.css` stay where they are (section 1), unused by new code.
 
 ## 12. Loading, empty, error
