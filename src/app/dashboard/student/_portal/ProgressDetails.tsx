@@ -368,8 +368,9 @@ export default function Details({
           </thead>
           <tbody>
             {examRows(student).map((row) => (
-              // each exam will open its own breakdown once that page exists
-              <tr key={row.number} tabIndex={0} role="button">
+              // a plain row until each exam's breakdown page exists (FOR-FOUNDER 16): it had a
+              // button's role, a chevron and a hover, and did nothing when pressed
+              <tr key={row.number}>
                 <th scope="row">{examName(row.number)}</th>
                 <td>
                   {dateOf(student, row.day).toLocaleDateString("en-US", {
@@ -379,11 +380,7 @@ export default function Details({
                 </td>
                 {!real && <td>{minSec(row.pace)}</td>}
                 <td>{row.total}</td>
-                <td>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                    <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-                  </svg>
-                </td>
+                <td />
               </tr>
             ))}
           </tbody>

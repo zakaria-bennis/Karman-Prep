@@ -274,7 +274,7 @@
   align-items: center;
   gap: 10px;
   width: calc(100% + 16px);
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 4px 4px 8px;
   margin: 0 -8px;
   border-radius: var(--r-lens);
@@ -307,7 +307,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.45;
-  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1);
+  transition: transform var(--t-ui) var(--out);
 }
 
 .skill:active {
@@ -315,7 +315,7 @@
   background: var(--hover);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .skill:hover {
     background: var(--hover);
   }
@@ -366,11 +366,6 @@
   font-weight: 600;
 }
 
-.exams tbody tr {
-  cursor: pointer;
-  transition: background 0.2s var(--out);
-}
-
 .exams tbody tr + tr :is(th, td) {
   border-top: 1px solid var(--lens-edge);
 }
@@ -384,28 +379,6 @@
 .exams td:last-child {
   width: 28px;
   padding-inline: 0;
-}
-
-.exams svg {
-  display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.45;
-  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-
-@media (hover: hover) {
-  .exams tbody tr:hover {
-    background: var(--hover);
-  }
-
-  .exams tbody tr:hover svg {
-    opacity: 1;
-    transform: translateX(3px);
-  }
 }
 
 /* ---- the year: a column a week, seven squares tall ---- */
