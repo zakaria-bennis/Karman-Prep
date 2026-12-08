@@ -6,7 +6,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, Cta, Panel, PortalShell, SectionHeader } from "@/components/portal";
+import { JoinFrame } from "@/components/portal-kit/JoinFrame";
+import { kit } from "@/components/portal-kit/kit";
+import frame from "@/components/portal-kit/joinFrame.module.css";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { viewInvite } from "@/lib/parent/invites";
@@ -14,7 +16,6 @@ import { PARENT_LINK_TOKEN_PATTERN } from "@/lib/parent/parent-invite-model";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { untypedAdmin } from "@/lib/school/db";
 import { claimParentInviteAction } from "./actions";
-import "@/components/portal-extras/forms.css";
 
 // The token is in the address: no referrer leaves this page, and it is never indexed.
 export const metadata: Metadata = {
@@ -51,85 +52,81 @@ export default async function JoinParentPage({
       : { outcome: "missing" as const, studentFirstName: null };
   const first = view.studentFirstName ?? "your student";
 
+  const portal = (
+    <Link className={kit.quiet} href="/dashboard/parent">
+      Open the parent portal
+    </Link>
+  );
+
+  if (view.outcome === "self")
+    return (
+      <JoinFrame title="This is your own invite">
+        <p className={frame.meta}>
+          Send this link to your parent. They open it signed in to their own account, then you
+          confirm them here in Settings.
+        </p>
+        <div className={frame.actions}>
+          <Link className={kit.quiet} href="/dashboard/student">
+            Back to your portal
+          </Link>
+        </div>
+      </JoinFrame>
+    );
+  if (view.outcome === "claimed" && error === "role")
+    return (
+      <JoinFrame title="Use a parent account">
+        <p className={frame.meta}>
+          This account is already a student or tutor account. A parent needs an account of their own
+          to follow {first}.
+        </p>
+        <div className={frame.actions}>
+          <SwitchAccount backTo={page} className={kit.quiet} />
+        </div>
+      </JoinFrame>
+    );
+  if (view.outcome === "claimed")
+    return (
+      <JoinFrame title={`Link your account to ${first}`}>
+        <p className={frame.meta}>
+          {first} confirms it in their own account. Then you&rsquo;ll see their week, progress,
+          sessions and billing in the parent portal.
+        </p>
+        <form action={claimParentInviteAction} className={frame.actions}>
+          <input type="hidden" name="token" value={token} />
+          <button type="submit" className={kit.go}>
+            Ask {first} to confirm
+          </button>
+        </form>
+      </JoinFrame>
+    );
+  if (view.outcome === "yours")
+    return (
+      <JoinFrame title={`Waiting for ${first}`}>
+        <p className={frame.meta}>
+          {first} confirms it in their Settings. They&rsquo;ll appear in your parent portal once
+          they do.
+        </p>
+        <div className={frame.actions}>{portal}</div>
+      </JoinFrame>
+    );
   return (
-    <PortalShell
-      portal="Parent"
-      nav={[{ href: "/dashboard/parent", label: "Parent portal", icon: "child" }]}
-      title="Parent invite"
-      name={(me?.first_name as string | null) ?? null}
-      accountDetail={(me?.email as string | null) ?? null}
-      home="/dashboard/parent"
+    <JoinFrame
+      title={
+        view.outcome === "taken"
+          ? "Someone else opened this link"
+          : view.outcome === "closed"
+            ? "This link was already used"
+            : "This link doesn’t work"
+      }
     >
-      <Panel>
-        {view.outcome === "self" ? (
-          <Card>
-            <SectionHeader title="This is your own invite" />
-            <p className="kp-meta">
-              Send this link to your parent. They open it signed in to their own account, then you
-              confirm them here in Settings.
-            </p>
-            <Link className="kp-link" href="/dashboard/student">
-              Back to your portal
-            </Link>
-          </Card>
-        ) : view.outcome === "claimed" && error === "role" ? (
-          <Card>
-            <SectionHeader title="Use a parent account" />
-            <p className="kp-meta">
-              This account is already a student or tutor account. A parent needs an account of their
-              own to follow {first}.
-            </p>
-            <SwitchAccount backTo={page} />
-          </Card>
-        ) : view.outcome === "claimed" ? (
-          <section aria-labelledby="invite-main">
-            <h2 className="kp-title" id="invite-main">
-              Link your account to {first}
-            </h2>
-            <p className="kp-meta">
-              {first} confirms it in their own account. Then you&rsquo;ll see their week, progress,
-              sessions and billing in the parent portal.
-            </p>
-            <form action={claimParentInviteAction}>
-              <input type="hidden" name="token" value={token} />
-              <Cta type="submit">Ask {first} to confirm</Cta>
-            </form>
-          </section>
-        ) : view.outcome === "yours" ? (
-          <Card>
-            <SectionHeader title={`Waiting for ${first}`} />
-            <p className="kp-meta">
-              {first} confirms it in their Settings. They&rsquo;ll appear in your parent portal once
-              they do.
-            </p>
-            <Link className="kp-link" href="/dashboard/parent">
-              Open the parent portal
-            </Link>
-          </Card>
-        ) : (
-          <Card>
-            <SectionHeader
-              title={
-                view.outcome === "taken"
-                  ? "Someone else opened this link"
-                  : view.outcome === "closed"
-                    ? "This link was already used"
-                    : "This link doesn’t work"
-              }
-            />
-            <p className="kp-meta">
-              {view.outcome === "taken"
-                ? "Each link is for one person. Ask your student to make a new one."
-                : view.outcome === "closed"
-                  ? "If it was you, your student is already in your parent portal."
-                  : "It may have expired. Ask your student to make a new one from Invite a parent."}
-            </p>
-            <Link className="kp-link" href="/dashboard/parent">
-              Open the parent portal
-            </Link>
-          </Card>
-        )}
-      </Panel>
-    </PortalShell>
+      <p className={frame.meta}>
+        {view.outcome === "taken"
+          ? "Each link is for one person. Ask your student to make a new one."
+          : view.outcome === "closed"
+            ? "If it was you, your student is already in your parent portal."
+            : "It may have expired. Ask your student to make a new one from Invite a parent."}
+      </p>
+      <div className={frame.actions}>{portal}</div>
+    </JoinFrame>
   );
 }
