@@ -117,6 +117,11 @@
   transform: scale(0.96);
 }
 
+/* pressed, it also darkens a step: the sign of a press that stays under reduced motion */
+.back.back:active {
+  background: color-mix(in srgb, var(--ink) 14%, var(--pane));
+}
+
 .back svg {
   fill: none;
   stroke: currentColor;
@@ -204,6 +209,11 @@
 
 .second:active {
   transform: scale(0.96);
+}
+
+/* pressed, a step darker than its hover: the sign of a press that stays under reduced motion */
+.second.second:active {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 /* ---- the end ---- */
@@ -294,7 +304,7 @@
     transition: none !important;
   }
 
-  /* a press shows by its color, not a shrink */
+  /* a press shows by its color (the :active fills above), not a shrink */
   .back:active,
   .second:active {
     transform: none;
@@ -303,6 +313,12 @@
   .veil {
     display: none;
   }
+}
+
+/* the same for Settings, Reduce motion (data-kp-still), so the switch and the device setting agree */
+:global(:root[data-kp-still]) .back:active,
+:global(:root[data-kp-still]) .second:active {
+  transform: none;
 }
 
 /* going from the plan-finder into the portal's exam screens, one page dissolves into the next instead

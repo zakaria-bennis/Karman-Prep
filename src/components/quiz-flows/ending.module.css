@@ -473,8 +473,9 @@
   transition: scale 0.22s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-/* a finger gets a bigger press area round each 34px dot, out to half the 8px gap, so neighbors never
-   share one */
+/* a finger gets a 44px press area round each 34px dot (DESIGN.md's formula; the 1px it reaches past
+   halfway sits in the 8px gap). The chosen dot is drawn 1.16 larger, so its area is drawn back to
+   44px: it never takes a tap meant for its neighbor. */
 @media (pointer: coarse) {
   :global([data-flow-stage]) .dots button {
     position: relative;
@@ -483,12 +484,21 @@
   :global([data-flow-stage]) .dots button::after {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: min(0px, calc(50% - 22px));
+  }
+
+  :global([data-flow-stage]) .dots button[aria-pressed="true"]::after {
+    scale: calc(1 / 1.16);
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  :global([data-flow-stage]) .dots button:hover {
+/* a dot grows under a mouse only, not on touch (the hover would stick after the tap), and not with
+   reduced motion, from the device or Settings (data-kp-still). The chosen dot keeps its own size. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-kp-still]))
+    :global([data-flow-stage])
+    .dots
+    button:not([aria-pressed="true"]):hover {
     scale: 1.12;
   }
 }
@@ -651,9 +661,5 @@
   .level[data-play] .bar i,
   .shown {
     animation: none;
-  }
-
-  :global([data-flow-stage]) .dots button:hover {
-    scale: none;
   }
 }
