@@ -205,24 +205,20 @@ function Board() {
   );
 }
 
-/** Draws the chalk on a board, again and again; returns how to stop. */
+/** Draws the chalk on a board once, and leaves it written (no endless loop on a working screen,
+ *  DESIGN.md 11); returns how to stop. */
 const chalk = (root: Element | null) => {
   if (!root || calm()) return () => {};
-  // the chalk writes the squiggle, then the line over it, rests, and is wiped away the way it came.
+  // the chalk writes the squiggle, then the line over it, and the board keeps them.
   // Until its turn each stroke is unseen (a round-ended stroke of no length would show as a dot).
   const marks = gsap.utils.toArray<SVGElement>(root.querySelectorAll("[data-chalk]"));
   gsap.set(marks, { strokeDashoffset: 1, opacity: 0 });
-  const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6 });
+  const tl = gsap.timeline();
   marks.forEach((mark) =>
     tl
       .set(mark, { opacity: 1 })
       .to(mark, { strokeDashoffset: 0, duration: 1.1, ease: "sine.inOut" })
   );
-  tl.to(
-    marks,
-    { strokeDashoffset: -1, duration: 0.8, ease: "sine.in", stagger: 0.12 },
-    "+=2.6"
-  ).set(marks, { opacity: 0, strokeDashoffset: 1 });
   return () => tl.kill();
 };
 
