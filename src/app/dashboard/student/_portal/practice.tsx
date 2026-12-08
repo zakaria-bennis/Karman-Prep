@@ -4,8 +4,7 @@
 //   Today     the Daily 10 and the Challenge question, each to start if it has not been done yet.
 //   Modes     time trials, endless mode, strategy quizzes, flashcards, Word Line and full-length exams,
 //             on both sides. Names only.
-//   GoButton  the one main button, the portal's own (kit.module.css .go), with its six states: resting,
-//             hovered, focused, pressed, loading and disabled.
+//   GoButton  the one main button (GoButton.tsx), shared from here as before.
 // The icons are Karman's own, drawn here and centred on their tiles by eye. Each moves in its own way
 // while its row is hovered or focused (practice.module.css, keyed on data-a).
 //   Time trials  the home page's racing stopwatch with flames off its back (WayArt.tsx, way 5).
@@ -17,8 +16,9 @@ import { usePortalData, useStreak } from "./portalData";
 import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
 import { askUpgrade } from "./upgradeStore";
+import lib from "./library.module.css";
 import styles from "./practice.module.css";
-import { buzz } from "./buzz";
+import { GoButton } from "./GoButton";
 import { UpcomingWorkshops } from "./Workshops";
 import { openEndless, openFlashcards, openTrial, openWordline } from "./endless";
 import { DailyStart } from "./DailyStart";
@@ -384,50 +384,7 @@ export function Tile({ name }: { name: IconName }) {
   );
 }
 
-/**
- * The main button: the portal's own (kit.module.css .go, founder 2026-12-05: "in line with all the
- * normal buttons"). Its six states are resting, hovered, focused, pressed, loading and disabled.
- * Pressing it shows the kit's turning ring while it loads, then calls `onDone`.
- */
-export function GoButton({
-  children,
-  label,
-  wide,
-  disabled,
-  onDone,
-}: {
-  children: ReactNode;
-  label?: string;
-  wide?: boolean;
-  disabled?: boolean;
-  onDone?: () => void;
-}) {
-  const [loading, setLoading] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return (
-    <button
-      type="button"
-      className={`${kit.go} ${styles.gobtn}`}
-      data-wide={wide || undefined}
-      aria-label={label}
-      aria-busy={loading}
-      disabled={disabled}
-      onClick={() => {
-        if (loading) return;
-        setLoading(true);
-        buzz(10);
-        timer.current = setTimeout(() => {
-          setLoading(false);
-          onDone?.();
-        }, 450);
-      }}
-    >
-      <span>{children}</span>
-      <Icon name="go" size={20} />
-    </button>
-  );
-}
+export { GoButton, GO_CEILING_MS, GO_RING_MS } from "./GoButton";
 
 const TASKS = [
   {
@@ -499,7 +456,7 @@ export function Today() {
     else play({ kind: "challenge" }, null);
   };
   return (
-    <section className={`${styles.glass} ${styles.today}`} aria-label="Today">
+    <section className={`${lib.glass} ${styles.today}`} aria-label="Today">
       <h2>Today</h2>
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
       <ul>
@@ -525,16 +482,24 @@ export function Today() {
             {!done[task.key] && (
               <GoButton
                 label={`Start ${task.name}`}
-                onDone={() =>
-                  !real
-                    ? setDone((d) => ({ ...d, [task.key]: true }))
-                    : task.key === "daily" &&
-                        gate &&
-                        isLocked("questions", gate.planId, gate.access)
-                      ? askUpgrade("questions")
-                      : // the challenge question never uses up Free's 100 (founder, 2026-11-14)
-                        playTask(task.key)
-                }
+                onDone={() => {
+                  // the stand-in page only marks it done, and Upgrade is a sheet over the page:
+                  // both stay here (false), so the button is ready again at once
+                  if (!real) {
+                    setDone((d) => ({ ...d, [task.key]: true }));
+                    return false;
+                  }
+                  if (
+                    task.key === "daily" &&
+                    gate &&
+                    isLocked("questions", gate.planId, gate.access)
+                  ) {
+                    askUpgrade("questions");
+                    return false;
+                  }
+                  // the challenge question never uses up Free's 100 (founder, 2026-11-14)
+                  return playTask(task.key);
+                }}
               >
                 Start
               </GoButton>
@@ -572,7 +537,7 @@ export function Modes({
   const showWorkshops = real ? real.plan === "practice" : workshops;
   const lockedWorkshops = real !== null && isLocked("workshops", real.planId, real.access);
   return (
-    <section className={`${styles.glass} ${styles.modes}`} aria-label="More practice">
+    <section className={`${lib.glass} ${styles.modes}`} aria-label="More practice">
       <header className={styles.modesHead}>
         <h2>More practice</h2>
         {/* a Pro student opens the workshops coming up from here */}
@@ -580,7 +545,7 @@ export function Modes({
           (lockedWorkshops ? (
             <button
               type="button"
-              className={styles.lockedWorkshops}
+              className={`${kit.quiet} ${styles.lockedWorkshops}`}
               onClick={() => {
                 askUpgrade("workshops");
               }}

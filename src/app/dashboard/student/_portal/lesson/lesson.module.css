@@ -610,7 +610,7 @@ button.choice:active {
 
 /* steps and answers rise in as they are shown */
 .rise {
-  animation: rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise var(--t-enter, 0.22s) var(--out, cubic-bezier(0.16, 1, 0.3, 1)) both;
 }
 
 @keyframes rise {
