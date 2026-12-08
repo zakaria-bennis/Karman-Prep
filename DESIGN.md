@@ -188,7 +188,7 @@ ink, 2px away), on `:focus-visible` only. The shell sets it for everything insid
 - Never `outline: none` without the ring drawn another way.
 - A parent must not cut the ring off: no `overflow: hidden` or `clip-path` tight around a focusable
   child.
-- **To be replaced:** the kit buttons' 3px green ring; `.kp-shell` at offset 3; the lit look at 3px and
+- **To be replaced:** `.kp-shell` at offset 3; the lit look at 3px and
   offset 4; the quiz's 2px accent ring; rings clipped by `.nav .items`, `.homework .list`.
 
 ## 11. Motion

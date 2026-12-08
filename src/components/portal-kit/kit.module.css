@@ -480,7 +480,6 @@
   --kit-on-go: var(--on-go, #fffdf8);
   --kit-ink: var(--ink, #1d1a17);
   --kit-edge: var(--lens-edge, rgb(29 26 23 / 0.28));
-  --kit-ring: var(--p2, #38a47b);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -508,7 +507,6 @@
   --kit-on-go: var(--on-go, #0d241c);
   --kit-ink: var(--ink, #f6f1e8);
   --kit-edge: var(--lens-edge, rgb(255 255 255 / 0.32));
-  --kit-ring: var(--p2, #45b48a);
 }
 
 .go.go {
@@ -560,11 +558,6 @@
   cursor: default;
 }
 
-.danger:focus-visible {
-  outline: 3px solid var(--kit-ring);
-  outline-offset: 3px;
-}
-
 .go svg,
 .quiet svg,
 .danger svg {
@@ -600,10 +593,13 @@
   cursor: default;
 }
 
+/* the keyboard's ring is the portals' own ink ring (DESIGN.md 10), the same as the student shell's
+   (shell.module.css); said here too because the kit is also used outside that shell */
 .go:focus-visible,
-.quiet:focus-visible {
-  outline: 3px solid var(--kit-ring);
-  outline-offset: 3px;
+.quiet:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--kit-ink);
+  outline-offset: 2px;
 }
 
 /* loading: the words stay, unseen, so the button keeps its size; a small ring turns in their place */
