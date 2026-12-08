@@ -16,6 +16,7 @@ import styles from "./chat.module.css";
 import { Scold } from "./ChatScold";
 import { calm } from "./homeworkMotion";
 import lib from "./library.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
 
@@ -216,7 +217,7 @@ export default function Chat({
             <div ref={fresh} className={styles.fresh}>
               <button
                 type="button"
-                className={styles.start}
+                className={`${kit.quiet} ${styles.start}`}
                 aria-expanded={starting}
                 onClick={() => {
                   setStarting(!starting);
@@ -262,7 +263,7 @@ export default function Chat({
               It looked like passing answers. Your tutor has been told. Next time, your chats pause
               until your tutor reviews them.
             </p>
-            <button type="button" autoFocus onClick={() => chat.heard()}>
+            <button type="button" className={kit.go} autoFocus onClick={() => chat.heard()}>
               I understand
             </button>
           </div>

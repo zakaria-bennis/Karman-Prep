@@ -159,7 +159,11 @@ export default function ChatThread({
       <div className={styles.flow} onClick={() => setPicked(null)}>
         {/* a parent can read this one chat, and the student is told so */}
         {thread.kind === "tutor" && <p className={styles.note}>Your parent can read this chat.</p>}
-        {live && !thread.loaded && <p className={styles.note}>Loading</p>}
+        {live && !thread.loaded && (
+          <p className={styles.note} role="status">
+            Loading
+          </p>
+        )}
         {thread.msgs.map((m, i) => {
           const before = thread.msgs[i - 1];
           const mine = m.from === "me";
