@@ -106,13 +106,13 @@ menu's own and gets its own name).
 - A tray (a sunk bar of choices): `background: var(--hover)`, `box-shadow: inset 0 0 0 1px var(--lens-edge)`.
 - Flat. No colored stripe, outline, inset colored stroke, gradient fill or glow on any card, tile or
   button. The one colored stroke allowed is the 1px edge of a pill (`K/kit.tsx` `Pill`).
+- A chosen pick may carry a neutral 2px ink ring inside its edge, never a colored one
+  (`scheduleBook .picks`), like the day picker's ink outline.
 - Cards never jump: no `translateY` or `scale` up on hover.
-- **To be replaced:** colored inset strokes on `practice .tile`, `homework .work`, `schedule .move/.cancel`,
-  `scheduleList .item`, `scheduleBook` times and picks, `progress .sections [aria-pressed]`,
-  `dailyStart`, `endlessStart`; colored shadows on `schedule .go/.join`, `scheduleHours .plus`,
-  `schedulePay .go`; glows in `scheduleHours`, `scheduleBook`, `schedulePay`, `activityEnd`,
-  `challengeResults`; the gradient "Join class" button (`homework .classButton`) and
-  `homeworkChallenge .small`; hover lift on `scheduleList .item`; the second copy of `.glass` in
+- **To be replaced:** colored inset strokes on `practice .tile`, `homework .work`,
+  `progress .sections [aria-pressed]`, `dailyStart`, `endlessStart`; glows in `scheduleHours`,
+  `scheduleBook`, `schedulePay`, `activityEnd`, `challengeResults`; the gradient "Join class" button
+  (`homework .classButton`) and `homeworkChallenge .small`; the second copy of `.glass` in
   `P/practice.module.css`.
 
 ## 7. Buttons
@@ -144,7 +144,7 @@ One primary, one quiet, one danger. All three are classes in `K/kit.module.css`,
 - A row that opens something: hover `--hover`, press `scale(0.985)`, a chevron that moves 3px on hover.
 
 **To be replaced** (each becomes `kit.go`, `kit.quiet` or `kit.danger`):
-`.schedule .go`, `.schedule .join`, `.left .plus` (48 tall, colored shadow), `.pay .go` and `.pay .second`
+`.schedule .go`, `.schedule .join`, `.left .plus` (48 tall), `.pay .go` and `.pay .second`
 (56 and 52 tall, Fredoka), `.settings .go`, `.settings .soft`, `.settings .danger` (corner 12),
 `.settings .out`, `.mistakes .primary` and `.more`,
 `play/go.module.css .go` (58 tall), the quiz's raised `.primary` (`Q/quiz-shell.module.css`: gradient,
@@ -237,15 +237,13 @@ that slides over uses `SLIDE_OVER`.
   `useStill()` (`src/lib/painting/useStill.ts`) and the `STILL` transition. The Settings switch sets
   `data-kp-still` on `<html>`, which stops everything inside the portals.
 
-**To be replaced:** 0.18s and 0.16s hovers in Schedule and Settings (`--t-ui`); chevrons at 0.4s; the
-menu's 0.7s blur-in; `mistakeLog .log` animating its width; the page exit on `easeIn`
-(`P/shellMotion.ts`) and the GSAP exits on `power2.in`; entrances from `scale(0)` (`shell .badge`,
-`schedulePay .fresh i`); hovers outside the mouse query (`shell .row`, `library .key`, all of Schedule,
-Settings); loops that never stop (Library pips shimmer, the practice icons, `homework .classButton`,
-the Homework menu icon while its page is open, Progress `shine`); CSS files that move with no
-reduced-motion block (`scheduleHours`, `scheduleList`, `schedulePast`); the quiz's
-own curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their
-copies in `src/app/globals.css` stay where they are (section 1), unused by new code.
+**To be replaced:** 0.18s and 0.16s hovers in Schedule and Settings (`--t-ui`); chevrons at 0.4s; the menu's
+0.7s blur-in; `mistakeLog .log` animating its width; the page exit on `easeIn` (`P/shellMotion.ts`) and the
+GSAP exits on `power2.in`; entrances from `scale(0)` (`shell .badge`); hovers outside the mouse query
+(`shell .row`, `library .key`, Settings); loops that never stop (Library pips shimmer, the practice icons,
+`homework .classButton`, the Homework menu icon while its page is open, Progress `shine`); the quiz's own
+curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their copies in
+`src/app/globals.css` stay where they are (section 1), unused by new code.
 
 ## 12. Loading, empty, error
 

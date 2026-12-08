@@ -120,7 +120,7 @@ Vocabulary an AI ingesting this doc cold should learn first. Code mappings in `m
 
 ## Content & learning model
 
-- **Constellation** — the visual map of all curriculum nodes (one for Reading & Writing, one for Math). Renders at `/learn/reading` and `/learn/math`.
+- **Constellation** — the old visual map of all curriculum nodes. Its pages, `/learn/reading` and `/learn/math`, are gone: both addresses now redirect to the Library (`/dashboard/student?page=library`).
 - **Node** — a single concept/topic in the constellation (e.g. "Pronouns", "Linear Equations"). Stored in `learn_nodes`. Has prerequisites that gate access.
 - **Domain** — top-level SAT category. Math has 4 (Algebra, Advanced Math, Geometry, Data Analysis); Reading & Writing has 4 (Info & Ideas, Craft & Structure, Expression of Ideas, Conventions).
 - **Mastery** — per-(user, node) completion state, tracked in `learn_node_status`. States: `locked` / `available` / `in_progress` / `mastered`.
@@ -567,17 +567,10 @@ Everything a paying student lives in.
   - **Admin-gated retakes.** A student can take the diagnostic once automatically; subsequent takes require an admin to grant via `actionGrantDiagnosticRetake` on `/admin/users` (writes `users.diagnostic_retakes_remaining`). Document this in the student-facing "no retakes available" message so students know to email support.
   - CTA copy branches on subscription status — test both signed-out and signed-in paths.
 
-### `/learn` — Subject portal (Reading / Math)
+### `/learn`, `/learn/reading`, `/learn/math` — old addresses
 
-- **What it is:** Two-pane chooser showing per-subject mastery stats. Pick Reading or Math to enter the constellation map.
-- **What "working" looks like:** Counts (total nodes, mastered, available) match the database; clicking either lobe transitions smoothly.
-
-### `/learn/reading` & `/learn/math` — Constellation maps
-
-- **What it is:** Interactive visual map of every topic in a subject, arranged as a constellation. Each node shows status (locked / available / in-progress / mastered) and prerequisites.
-- **What the user does:** Hovers / clicks nodes, sees prerequisites, opens unlocked lessons.
-- **What "working" looks like:** Prerequisite chain is enforced (locked nodes stay grey until upstream nodes are mastered); statuses persist after refresh.
-- 🚩 **Red flags:** Both lobes render on page load (`ConstellationMap` mounts the whole thing). Test on mobile.
+- **What it is:** No pages of their own. Each address is a single redirect in `next.config.mjs` (not permanent) to the Library, `/dashboard/student?page=library`. It runs before the middleware, so a signed-out visitor goes on from the Library address to sign-in.
+- **What "working" looks like:** One 307 to the Library, with no loading screen and no refresh tag on the way.
 
 ### `/learn/[subject]/[nodeId]` — Lesson page
 
@@ -952,7 +945,7 @@ Here's a tight click-through to validate the most important flows. Run `npm run 
 
 - [ ] `/dashboard/student` renders without errors. Domain bars present.
 - [ ] `/diagnostic` works end-to-end. Result saves.
-- [ ] `/learn/reading` and `/learn/math` render constellations.
+- [ ] `/learn`, `/learn/reading` and `/learn/math` each answer one redirect to the Library.
 - [ ] Open a lesson, answer questions, mark mastered. Verify mastery persists.
 - [ ] `/dashboard/student/progress` shows the latest diagnostic + delta.
 - [ ] `/dashboard/student/schedule` loads. Booking widget shows the tutor's actual `cal_event_type_id` (per-tutor lookup). If your assigned tutor hasn't set theirs yet, the widget is gated and an admin email fires — that's the expected pre-onboarding state.
@@ -1019,9 +1012,7 @@ Stable IDs for cross-reference. Use these when an AI needs to cite a specific fe
 
 - `feat.student.home` → `/dashboard/student`
 - `feat.student.diagnostic` → `/diagnostic`
-- `feat.student.learn-portal` → `/learn`
-- `feat.student.constellation-reading` → `/learn/reading`
-- `feat.student.constellation-math` → `/learn/math`
+- `feat.student.learn-portal` → `/learn` (redirects to `/dashboard/student?page=library`)
 - `feat.student.lesson` → `/learn/[subject]/[nodeId]`
 - `feat.student.progress` → `/dashboard/student/progress`
 - `feat.student.schedule` → `/dashboard/student/schedule`

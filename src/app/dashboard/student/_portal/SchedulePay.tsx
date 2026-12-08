@@ -138,8 +138,8 @@ export default function Pay({
     gsap.to(sheet.current, {
       y: 40,
       opacity: 0,
-      duration: 0.25,
-      ease: "power2.in",
+      duration: 0.2,
+      ease: "power2.out",
       onComplete: () => close.current(),
     });
   };
