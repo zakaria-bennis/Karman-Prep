@@ -146,7 +146,7 @@ One primary, one quiet, one danger. All three are classes in `K/kit.module.css`,
 **To be replaced** (each becomes `kit.go`, `kit.quiet` or `kit.danger`):
 `.schedule .go`, `.schedule .join`, `.left .plus` (48 tall, colored shadow), `.pay .go` and `.pay .second`
 (56 and 52 tall, Fredoka), `.settings .go`, `.settings .soft`, `.settings .danger` (corner 12),
-`.settings .out`, `.mistakes .primary` and `.more`, `.chat .warn button` (ink fill), `.chat .start`,
+`.settings .out`, `.mistakes .primary` and `.more`,
 `play/go.module.css .go` (58 tall), the quiz's raised `.primary` (`Q/quiz-shell.module.css`: gradient,
 base edge, hover lift), `.homework .classButton`,
 `.homework .completed`, `.modes .lockedWorkshops`, `.schedule .quiet`, `.schedule .danger`,
@@ -177,7 +177,7 @@ base edge, hover lift), `.homework .classButton`,
 
 Focus is the focus ring, on every field. Forms follow `docs/forms/form-rules.md`.
 
-**To be replaced:** the chat composer's inset ink ring and its 40px height; the booking note's green ring;
+**To be replaced:** the chat composer's inset ink ring; the booking note's green ring;
 Settings fields at offset 1; fields with no error state.
 
 ## 10. Focus
@@ -219,6 +219,8 @@ that slides over uses `SLIDE_OVER`.
   up or an ending may celebrate.
 - **Under 300ms** for everything that is not a sheet, a page slide or a figure drawing.
 - **Only `transform` and `opacity`** (and `clip-path`). Never width, height, margin, padding, top or left.
+  The one exception: when a row is removed from a list, its height and the gap below it close behind it
+  (`homeworkMotion.ts` `finish`), so the rows below rise into place instead of jumping.
 - **Never `transition: all`.** Name the properties.
 - **Never `ease-in`** on the interface, and no `linear` except a spinner or a clock hand.
 - **Nothing arrives from nothing.** Enter from `opacity: 0` with `translateY(6px)` or `scale(0.96)`,
@@ -281,10 +283,9 @@ that load with no skeleton (`P/lazyTabs.tsx`); the missing `loading.tsx` under t
 - Nothing scrolls sideways. A full-height screen uses `100dvh`, never `100vh`.
 - Fixed bars clear the home line: `bottom: max(12px, env(safe-area-inset-bottom))`, and the page leaves
   room for the bar.
-- **To be replaced:** chat `.send` (36), `.tool` (40), `.picker button` (36), reply and hold buttons
-  (32); Schedule `.quiet` (36), `.move`, `.cancel`, `.danger` (40), tabs (36), lengths (38); Progress
-  spans (36) and calendar header (40); the shell's `back` pill (40) and `look` buttons (36); the recording
-  slider (20 tall); the two different safe-area sums for the phone bar.
+- **To be replaced:** Schedule `.quiet` (36), `.move`, `.cancel`, `.danger` (40), tabs (36), lengths
+  (38); Progress spans (36) and calendar header (40); the shell's `back` pill (40) and `look` buttons
+  (36); the recording slider (20 tall); the two different safe-area sums for the phone bar.
 
 ## 14. Public site
 
