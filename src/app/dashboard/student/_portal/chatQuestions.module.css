@@ -110,7 +110,7 @@
   height: 100%;
   border-radius: 16px;
   text-align: left;
-  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1);
+  transition: filter var(--t-ui) var(--out);
 }
 
 /* a question's card: flat glass tinted with its side of the test's color, with the same fine light
@@ -234,9 +234,10 @@
   opacity: 0.75;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
+  /* cards never jump: pointed at, a card only brightens */
   .grid button:hover {
-    transform: translateY(-2px);
+    filter: brightness(1.08);
   }
 
   .sorts button:hover:not([aria-pressed="true"]) {

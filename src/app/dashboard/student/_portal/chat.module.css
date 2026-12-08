@@ -505,10 +505,16 @@
   opacity: 0.75;
 }
 
+/* why a message was not sent: the main sign of it, so it is read easily on light and dark glass */
 .chat .stopped {
-  color: #ff6b70;
+  color: #a3161f;
+  font-size: 13px;
   text-align: right;
   opacity: 1;
+}
+
+:global([data-kp-mode="dark"]) .chat .stopped {
+  color: #ffd0ca;
 }
 
 /* the tutor's presence: a dot beside the name, and a pill that says it */
@@ -792,17 +798,19 @@
   transform: scale(0.92);
 }
 
-/* the small round buttons draw at their own size but each presses as 44 (DESIGN.md 13), by an
-   unseen area around it */
+/* the small round buttons draw at their own size but, on a touch screen, each presses as 44
+   (DESIGN.md 13), by an unseen area around it */
 /* (the hold button is already placed absolutely, which holds its area too) */
 .chat :is(.tool, .send, .picker button, .replying button) {
   position: relative;
 }
 
-.chat :is(.tool, .send, .picker button, .replying button, .holding button)::after {
-  content: "";
-  position: absolute;
-  inset: min(0px, calc(50% - 22px));
+@media (pointer: coarse) {
+  .chat :is(.tool, .send, .picker button, .replying button, .holding button)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
 }
 
 /* the photo button is a label around an unseen file input: its ring shows when the input has focus */
@@ -851,6 +859,11 @@
   .faces[data-talking] > *,
   .bubble[data-typing] i {
     animation: none;
+  }
+
+  .chat .item:active,
+  .chat .send:active:not(:disabled) {
+    transform: none;
   }
 }
 

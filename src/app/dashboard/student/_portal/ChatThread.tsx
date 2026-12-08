@@ -196,7 +196,7 @@ export default function ChatThread({
                   type="button"
                   className={styles.bubble}
                   data-state={m.state}
-                  aria-label={`${nameOf(m.from)}: ${gist(m)}`}
+                  aria-label={`${nameOf(m.from)}: ${gist(m)}${m.state === "blocked" ? ", Not sent" : ""}`}
                   aria-expanded={picked === m.id}
                   onClick={(e) => {
                     e.stopPropagation();
