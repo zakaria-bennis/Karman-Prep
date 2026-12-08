@@ -4,9 +4,9 @@
 // at the left end; when the section arrives they fan out along a half circle, which then turns like a wheel
 // whose lower half is out of sight: a photo rises at the left, crosses the top and sets at the right, and
 // comes round again. The title of whoever is at the top pops up in the middle of the arc. Pointing at a
-// photo holds the wheel and shows that tutor's title; pressing it (a tap, a click, Enter) pins it there until
-// it is pressed again or another photo is, so a phone or a keyboard can hold it too. Every photo is on the wheel twice, opposite itself,
-// so the visible half always holds the full set. Under reduced motion, or when the painting is held still,
+// photo holds the wheel and shows that tutor's title; pressing it (a tap, a click, Enter) pins it there
+// until it is pressed again or another photo is, so a phone or a keyboard can hold it too. Every photo is
+// on the wheel twice, opposite itself, so the visible half always holds the full set. Under reduced motion, or when the painting is held still,
 // the arc is simply there and does not turn.
 import { useEffect, useRef, useState } from "react";
 
