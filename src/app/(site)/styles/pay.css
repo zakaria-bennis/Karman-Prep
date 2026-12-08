@@ -413,6 +413,16 @@
     background-position: -200% 0;
   }
 }
+/* side by side, the card used to grow by about 250px when Stripe's fields arrived: it jumped up 12px
+   and the pay button slid down 50px (measured at 1440 on a slowed connection, 2026-12-07). While they
+   load, the payment half keeps the smallest height it was ever seen to take once loaded (1035px), so
+   the card stands at its final size from the start. Only the loading state is held; the loaded card is
+   unchanged. On a phone the half grows below everything above it, so nothing moves there. */
+@media (min-width: 940px) {
+  .ks .co:not([data-ready]) .co-pay {
+    min-height: 1035px;
+  }
+}
 .ks :is(.co, .pp-paid) :is(.co-go, .pp-go) {
   justify-content: center;
   width: 100%;
