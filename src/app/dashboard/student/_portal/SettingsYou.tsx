@@ -13,6 +13,7 @@ import { Group, Pick, Row, Say, Seg } from "./settingsControls";
 import { ScoreReports } from "./SettingsScores";
 import { SAT_DATES, dayName, setSetting, useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 
 type Said = { tone: "done" | "problem"; text: string } | null;
@@ -69,14 +70,14 @@ function Photo() {
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.soft}
+              className={kit.quiet}
               disabled={busy}
               onClick={() => file.current?.click()}
             >
               {busy ? "Saving" : photo ? "Change picture" : "Upload a picture"}
             </button>
             {photo && !busy && (
-              <button type="button" className={styles.soft} onClick={() => void save(null)}>
+              <button type="button" className={kit.quiet} onClick={() => void save(null)}>
                 Remove
               </button>
             )}
@@ -173,11 +174,7 @@ function SignIn() {
         <Row key={way.name} name={way.name} note={way.note} />
       ))}
       <div className={styles.pair}>
-        <button
-          type="button"
-          className={styles.soft}
-          onClick={() => user && clerk.openUserProfile()}
-        >
+        <button type="button" className={kit.quiet} onClick={() => user && clerk.openUserProfile()}>
           Manage
         </button>
       </div>

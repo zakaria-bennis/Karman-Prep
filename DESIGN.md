@@ -93,7 +93,7 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 | A round icon button, an avatar         | 50%                           |
 | A sheet                                | 24 (24 24 0 0 on a phone)     |
 
-**To be replaced:** 12, 14 and 18 on controls; Settings buttons at 12; `--r-lens: 16px` in the shell and
+**To be replaced:** 12, 14 and 18 on controls; `--r-lens: 16px` in the shell and
 10 in the Library (two values under one name: the Library's 10 is the standard, the shell's 16 is the
 menu's own and gets its own name).
 
@@ -120,17 +120,17 @@ menu's own and gets its own name).
 One primary, one quiet, one danger. All three are classes in `K/kit.module.css`, used as
 `kit.go`, `kit.quiet`, `kit.danger` (`import { kit } from "@/components/portal-kit/kit"`).
 
-|               | Primary `kit.go`                                                                                             | Quiet `kit.quiet`                     | Danger `kit.danger`             |
-| ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------- |
-| Use           | the one main action of a screen                                                                              | everything else that is a button      | delete, cancel a plan, sign out |
-| Size          | 44 tall, padding `0 20px`, corner 22                                                                         | the same                              | the same                        |
-| Type          | 600 16px                                                                                                     | the same                              | the same                        |
-| Fill          | `--go`, text `--on-go`                                                                                       | none, 1px `--lens-edge`, text `--ink` | `--down`, text `#fffdf8`        |
-| Hover (mouse) | brightness 1.08                                                                                              | fill `--hover`                        | brightness 1.08                 |
-| Press         | `scale(0.96)`                                                                                                | the same                              | the same                        |
-| Focus         | the focus ring (section 10)                                                                                  | the same                              | the same                        |
-| Disabled      | opacity 0.5, no pointer                                                                                      | the same                              | the same                        |
-| Loading       | `aria-busy="true"`: the words stay, unseen, so the button keeps its width; an 18px ring turns in their place | the same                              | not used                        |
+|               | Primary `kit.go`                                                                                             | Quiet `kit.quiet`                                                 | Danger `kit.danger`               |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------- |
+| Use           | the one main action of a screen                                                                              | everything else that is a button                                  | delete, cancel a plan, sign out   |
+| Size          | 44 tall, padding `0 20px`, corner 22                                                                         | the same                                                          | the same                          |
+| Type          | 600 16px                                                                                                     | the same                                                          | the same                          |
+| Fill          | `--go`, text `--on-go`                                                                                       | light: ink 6%; dark: none; both a 1px `--lens-edge`; text `--ink` | `--down`, text `#fffdf8`          |
+| Hover (mouse) | brightness 1.08                                                                                              | light: ink 10%; dark: `--hover`                                   | brightness 1.08                   |
+| Press         | `scale(0.96)` (none under reduced motion) and the fill darkens: `--go` 86% with ink                          | the same; fill ink 14%                                            | the same; `--down` 86% with black |
+| Focus         | the focus ring (section 10)                                                                                  | the same                                                          | the same                          |
+| Disabled      | opacity 0.5, no pointer                                                                                      | the same                                                          | the same                          |
+| Loading       | `aria-busy="true"`: the words stay, unseen, so the button keeps its width; an 18px ring turns in their place | the same                                                          | not used                          |
 
 - One primary per screen. A second action beside it is quiet.
 - Full width on a phone when it is the screen's main action (`width: 100%`); never wider than its panel.
@@ -145,8 +145,7 @@ One primary, one quiet, one danger. All three are classes in `K/kit.module.css`,
 
 **To be replaced** (each becomes `kit.go`, `kit.quiet` or `kit.danger`):
 `.schedule .go`, `.schedule .join`, `.left .plus` (48 tall), `.pay .go` and `.pay .second`
-(56 and 52 tall, Fredoka), `.settings .go`, `.settings .soft`, `.settings .danger` (corner 12),
-`.settings .out`, `.mistakes .primary` and `.more`,
+(56 and 52 tall, Fredoka), `.settings .out`, `.mistakes .primary` and `.more`,
 `play/go.module.css .go` (58 tall), the quiz's raised `.primary` (`Q/quiz-shell.module.css`: gradient,
 base edge, hover lift), `.homework .classButton`,
 `.homework .completed`, `.modes .lockedWorkshops`, `.schedule .quiet`, `.schedule .danger`,
@@ -189,7 +188,7 @@ ink, 2px away), on `:focus-visible` only. The shell sets it for everything insid
 - Never `outline: none` without the ring drawn another way.
 - A parent must not cut the ring off: no `overflow: hidden` or `clip-path` tight around a focusable
   child.
-- **To be replaced:** the kit buttons' 3px green ring; `.kp-shell` at offset 3; the lit look at 3px and
+- **To be replaced:** `.kp-shell` at offset 3; the lit look at 3px and
   offset 4; the quiz's 2px accent ring; rings clipped by `.nav .items`, `.homework .list`.
 
 ## 11. Motion
@@ -237,13 +236,13 @@ that slides over uses `SLIDE_OVER`.
   `useStill()` (`src/lib/painting/useStill.ts`) and the `STILL` transition. The Settings switch sets
   `data-kp-still` on `<html>`, which stops everything inside the portals.
 
-**To be replaced:** 0.18s and 0.16s hovers in Schedule and Settings (`--t-ui`); chevrons at 0.4s; the menu's
-0.7s blur-in; `mistakeLog .log` animating its width; the page exit on `easeIn` (`P/shellMotion.ts`) and the
-GSAP exits on `power2.in`; entrances from `scale(0)` (`shell .badge`); hovers outside the mouse query
-(`shell .row`, `library .key`, Settings); loops that never stop (Library pips shimmer, the practice icons,
-`homework .classButton`, the Homework menu icon while its page is open, Progress `shine`); the quiz's own
-curves (`Q/motion.ts`); the older `--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their copies in
-`src/app/globals.css` stay where they are (section 1), unused by new code.
+**To be replaced:** 0.18s and 0.16s hovers in Schedule (`--t-ui`); chevrons at 0.4s; the menu's 0.7s blur-in;
+`mistakeLog .log` animating its width; the page exit on `easeIn` (`P/shellMotion.ts`) and the GSAP exits on
+`power2.in`; entrances from `scale(0)` (`shell .badge`); hovers outside the mouse query (`shell .row`,
+`library .key`); loops that never stop (Library pips shimmer, the practice icons, `homework .classButton`, the
+Homework menu icon while its page is open, Progress `shine`); the quiz's own curves (`Q/motion.ts`); the older
+`--duration-*` and `--ease-*` names in `src/lib/motion.ts`. Their copies in `src/app/globals.css` stay where
+they are (section 1), unused by new code.
 
 ## 12. Loading, empty, error
 

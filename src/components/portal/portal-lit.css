@@ -247,7 +247,7 @@
   background: var(--accent);
 }
 :root:not([data-kp-look="painted"]) .kp-shell :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--focus-ink, var(--ink));
   outline-offset: 4px;
   border-radius: 12px;
 }

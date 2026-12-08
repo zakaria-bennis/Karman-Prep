@@ -32,6 +32,7 @@ import { Help } from "./SettingsAccount";
 import { TesterSwitch } from "./SettingsTester";
 import { TestAccounts } from "./SettingsTestAccounts";
 import type { PaneProps } from "./SettingsPanes";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 import { speedStart } from "@/lib/analytics/speed";
 
@@ -151,7 +152,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
         <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
         {left !== null && (
           <Row name={`${hoursText(left)} hours left`}>
-            <button type="button" className={styles.go} onClick={() => onGo("schedule")}>
+            <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
               Add hours
             </button>
           </Row>
@@ -167,7 +168,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.go}
+              className={kit.go}
               disabled={busy}
               onClick={() => upgrade(offer.planId, offer.term)}
             >
@@ -193,7 +194,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
             <Row key={id} name={NAMES[id]} note={price(id, term)}>
               <button
                 type="button"
-                className={styles.go}
+                className={kit.go}
                 disabled={busy}
                 onClick={() => upgrade(id, term)}
               >
@@ -214,7 +215,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
             <Row key={p.id} name={p.name} note={`${p.hours} hours, ${dollars(p.price)}`}>
               {real ? (
                 <a
-                  className={styles.go}
+                  className={kit.go}
                   href={`/checkout/start?plan=${p.id}`}
                   onClick={() => speedStart("checkout")}
                 >
@@ -223,7 +224,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
               ) : (
                 <button
                   type="button"
-                  className={styles.go}
+                  className={kit.go}
                   onClick={() => setSaid("On a real account this opens checkout.")}
                 >
                   Buy
@@ -232,7 +233,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
             </Row>
           ))}
           <Row name="Talk to us first">
-            <Link className={styles.soft} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
+            <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
               Book a call
             </Link>
           </Row>
@@ -247,7 +248,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
           {state.receipts?.map((r) => (
             <Row key={r.id} name={r.label} note={dayOf(r.at)}>
               {r.receiptUrl && (
-                <a className={styles.soft} href={r.receiptUrl} target="_blank" rel="noreferrer">
+                <a className={kit.quiet} href={r.receiptUrl} target="_blank" rel="noreferrer">
                   Receipt
                 </a>
               )}
@@ -257,7 +258,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
             <Row name="Card, receipts and plan" note="On Stripe's secure page">
               <button
                 type="button"
-                className={styles.soft}
+                className={kit.quiet}
                 disabled={busy}
                 onClick={() => void openBilling()}
               >
@@ -267,7 +268,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
           ) : state.receipts?.length ? null : (
             <Row name="Receipts" note="Emailed when you paid">
               <a
-                className={styles.soft}
+                className={kit.quiet}
                 href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}
               >
                 Ask for a copy
@@ -275,7 +276,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
             </Row>
           )}
           <Row name="Every plan">
-            <Link className={styles.soft} href="/pricing">
+            <Link className={kit.quiet} href="/pricing">
               Compare
             </Link>
           </Row>

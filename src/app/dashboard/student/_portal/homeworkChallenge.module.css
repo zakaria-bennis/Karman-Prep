@@ -113,6 +113,8 @@
 .card {
   --go: #8fe6c3;
   --on-go: #0d241c;
+  /* the keyboard ring on the card's night: light, in either look */
+  --focus-ink: #f6f1e8;
 }
 
 /* Later: the main button's quiet partner, in the card's white */
