@@ -498,7 +498,12 @@ async function checkPage(ctx, page, route, size) {
 }
 
 const started = Date.now();
+// --minutes N stops between pages once N minutes have passed and writes what it has, marked partial
+const minutesAt = process.argv.indexOf("--minutes");
+const deadline = minutesAt > 0 ? started + Number(process.argv[minutesAt + 1]) * 60_000 : Infinity;
+let stoppedBefore = null;
 for (const size of SIZES) {
+  if (stoppedBefore) break;
   const phone = size < 768;
   const ctx = await browser.newContext({
     viewport: { width: size, height: phone ? 844 : 900 },
@@ -514,7 +519,13 @@ for (const size of SIZES) {
     } catch {}
   });
   const page = await ctx.newPage();
-  for (const route of PAGES) await checkPage(ctx, page, route, size);
+  for (const route of PAGES) {
+    if (Date.now() > deadline) {
+      stoppedBefore = `${route} at ${size}`;
+      break;
+    }
+    await checkPage(ctx, page, route, size);
+  }
   await ctx.close();
 }
 await browser.close();
@@ -536,7 +547,7 @@ const md = `# Public site click-through
 Run ${new Date().toISOString()} against ${BASE}, in ${Math.round((Date.now() - started) / 1000)} seconds, signed out.
 Widths: ${SIZES.join(" and ")}. Script: \`scripts/dev/site-click-through.mjs\`.
 
-**${passes} checks passed. ${fail.length} failed${fail.length ? ", listed below" : ""}.**
+${stoppedBefore ? `**Partial run: stopped at the time limit, before ${stoppedBefore}.**\n\n` : ""}**${passes} checks passed. ${fail.length} failed${fail.length ? ", listed below" : ""}.**
 
 Not pressed, by design: buttons that send, pay or sign in with another company, and every submit button.
 Nothing was filled in or sent.
