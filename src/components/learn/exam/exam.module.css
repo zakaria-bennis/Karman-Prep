@@ -67,7 +67,6 @@
 }
 .windowOpen .dot {
   background: var(--go);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--go) 22%, transparent);
 }
 .windowNote {
   color: var(--soft);
@@ -181,8 +180,8 @@ button.exam {
 .quiet:focus-visible,
 .exam:focus-visible,
 .test button:focus-visible {
-  outline: 3px solid var(--go);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
 }
 .error {
   color: var(--miss);
@@ -491,6 +490,6 @@ button.exam {
   flex: 1 1 12rem;
 }
 a.step:focus-visible {
-  outline: 3px solid var(--go);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
 }
