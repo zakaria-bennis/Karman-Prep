@@ -4,8 +4,11 @@ import "server-only";
  * places a Cohort student by itself (onboarding does not): the founder does, from here.
  *
  * Listed:
- * - a paid seat reservation for a program not yet over, whose student is in no class still running
- *   (an unclaimed seat stays listed: it has no account to place yet);
+ * - a paid seat reservation whose purchase still counts, the way the plan check counts it (resolve.ts
+ *   with cohort-sat.ts): until the cohort's SAT is over (its program's SAT, or a class's; the saved SAT
+ *   date only when neither is known), and not once the plan it wrote was revoked (a refund, a paused
+ *   installment); whose student is in no class still running (an unclaimed seat stays listed until its
+ *   SAT: it has no account to place yet);
  * - a Cohort plan with no seat reservation behind it (a signed-in checkout, an admin grant) whose
  *   student is in no class still running, counted the way the plan check counts it (resolve.ts): the
  *   grant has started, has not expired and is not revoked, and a purchase only until the SAT date on
@@ -19,7 +22,8 @@ import "server-only";
  *
  * Every read must succeed: on any error the list is null and the page shows a dash, never a wrong list.
  */
-import { cohortEnded, programEnded } from "@/lib/checkout/cohort-ended";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { cohortSatDate } from "@/lib/plans/cohort-sat";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
@@ -49,6 +53,7 @@ type Seat = {
   paid_at: string | null;
   clerk_user_id: string | null;
   payment_option: string | null;
+  stripe_checkout_session_id: string | null;
 };
 type Grant = {
   id: string;
@@ -58,6 +63,7 @@ type Grant = {
   starts_at: string;
   expires_at: string | null;
   revoked_at: string | null;
+  source_ref: string | null;
 };
 type User = {
   id: string;
@@ -86,7 +92,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         db
           .from("seat_reservations")
           .select(
-            "id, status, program_id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option"
+            "id, status, program_id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option, stripe_checkout_session_id"
           )
           .in("status", ["paid", "placed"])
           .order("paid_at")
@@ -94,9 +100,9 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       strict<Grant>(
         db
           .from("plan_grants")
-          .select("id, user_id, source, created_at, starts_at, expires_at, revoked_at")
+          // revoked ones too: a seat whose plan was revoked (a refund) no longer counts
+          .select("id, user_id, source, created_at, starts_at, expires_at, revoked_at, source_ref")
           .eq("plan_id", "cohort")
-          .is("revoked_at", null)
           .order("created_at")
       ),
     ]);
@@ -167,11 +173,42 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       return !!u && placed.has(u.id);
     };
 
+    // the SAT a Cohort purchase ends with, as the plan check reads it: the latest SAT of the student's
+    // Cohort classes (left_at empty) and of the seats' programs, else the student's saved SAT date
+    const satDayOf = (u: User | undefined, programIds: (string | null)[]) =>
+      cohortSatDate({
+        classSatDates: u
+          ? members
+              .filter((m) => m.user_id === u.id && !m.left_at)
+              .map(cohortOf)
+              .filter((c) => c?.tier === "small_group")
+              .map((c) => c?.sat_date)
+          : [],
+        programIds,
+      }) ??
+      u?.sat_test_date?.slice(0, 10) ??
+      null;
+    const refOf = (s: Seat) =>
+      [`reservation:${s.id}`, s.stripe_checkout_session_id].filter(Boolean);
+    const isCurrent = (g: Grant) =>
+      isGrantCurrent(
+        { revokedAt: g.revoked_at, startsAt: g.starts_at, expiresAt: g.expires_at } as PlanGrant,
+        now
+      );
+    /** A paid seat still counts: its SAT is not over, and the plan it wrote (if written) is current. */
+    const seatCounts = (s: Seat) => {
+      const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
+      if (!isPurchaseAccessOpen(satDayOf(u, [s.program_id]), now)) return false;
+      const refs = refOf(s);
+      const written = grants.filter(
+        (g) => g.user_id === s.clerk_user_id && !!g.source_ref && refs.includes(g.source_ref)
+      );
+      // a plan not written yet (the claim link writes it again) keeps a paid seat listed
+      return written.length === 0 || written.some(isCurrent);
+    };
+
     const fromSeats: ToPlace[] = seats
-      .filter(
-        (s) =>
-          s.status === "paid" && !programEnded(s.program_id, today) && !inClass(s.clerk_user_id)
-      )
+      .filter((s) => s.status === "paid" && seatCounts(s) && !inClass(s.clerk_user_id))
       .map((s) => {
         const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
         return {
@@ -201,13 +238,12 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       if (seen.has(g.user_id) || reserved.has(g.user_id)) continue;
       const u = byClerk.get(g.user_id);
       if (!u) continue;
-      const current = isGrantCurrent(
-        { revokedAt: g.revoked_at, startsAt: g.starts_at, expiresAt: g.expires_at } as PlanGrant,
-        now
-      );
-      if (!current) continue;
+      if (!isCurrent(g)) continue;
       const purchase = g.source === "purchase";
-      if (purchase && !isPurchaseAccessOpen(u.sat_test_date?.slice(0, 10) ?? null, now)) continue;
+      const programs = seats
+        .filter((s) => !!g.source_ref && refOf(s).includes(g.source_ref))
+        .map((s) => s.program_id);
+      if (purchase && !isPurchaseAccessOpen(satDayOf(u, programs), now)) continue;
       if (placed.has(u.id) || placedSince(u.id, g.starts_at)) continue;
       if (u.email && unclaimed.has(`${lower(u.email)}|${lower(u.first_name)}`)) continue;
       seen.add(g.user_id);
