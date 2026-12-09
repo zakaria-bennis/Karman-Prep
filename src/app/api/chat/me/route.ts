@@ -22,7 +22,7 @@ export async function GET() {
   if (!selfUuid) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
 
   const supa = createAdminClient();
-  const [{ data: membership }, standing, mine] = await Promise.all([
+  const [{ data: membership, error: membershipError }, standing, mine] = await Promise.all([
     supa
       .from("cohort_members")
       .select("cohort_id")
@@ -35,10 +35,16 @@ export async function GET() {
     tutorOf(selfUuid),
   ]);
 
+  // a class that could not be read is a failure, never "no class" (the page then says it didn't
+  // load rather than "No chats yet"; sweep, 2026-12-09)
+  if (membershipError)
+    return NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
   // A student has their one class; a tutor has every class they teach.
-  const { data: taught } = membership?.cohort_id
-    ? { data: null }
+  const { data: taught, error: taughtError } = membership?.cohort_id
+    ? { data: null, error: null }
     : await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid);
+  if (taughtError)
+    return NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
   // a tutor: one who teaches a class, or one with Private students of their own (tutor portal,
   // 2026-11-30: a tutor with only Private students has their students' chats too)
   const privateStudents = membership?.cohort_id
