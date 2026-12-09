@@ -10,7 +10,7 @@
 //   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
 //      until asked for.
 import { GUARANTEE } from "@/lib/marketing/offer";
-import type { PromiseState, PromiseStatus, ReqState } from "@/lib/parent/promise";
+import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
 import { Empty, Link, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { Pill, Stat, glass } from "@/components/portal-kit/kit";
@@ -48,10 +48,13 @@ const REQ: Record<ReqState, { word: string; tone: Tone }> = {
 };
 
 /** What needs the parent, most urgent first, each in its requirement's color. */
-export function alertsOf(p: PromiseStatus): { say: string; tone: Tone }[] {
+export function alertsOf(
+  p: PromiseStatus,
+  skip: Requirement["key"] | null = null
+): { say: string; tone: Tone }[] {
   return (["missed", "warn"] as const).flatMap((state) =>
     p.requirements
-      .filter((r) => r.state === state && r.say)
+      .filter((r) => r.state === state && r.say && r.key !== skip)
       .map((r) => ({ say: r.say, tone: REQ[state].tone }))
   );
 }
@@ -81,6 +84,8 @@ export function Guarantee() {
   // how the student is doing now: the predicted score, never called the guarantee's gain
   const predicted = scoreOf(child.student).now;
   const road = roadOf(g);
+  // no start yet: the sentence above already says so, so the list leaves out the start's own line
+  const alerts = alertsOf(p, child.start === "none" ? "baseline" : null);
 
   return (
     <div className={styles.grid}>
@@ -94,7 +99,10 @@ export function Guarantee() {
         }
         className={styles.module}
       >
-        <div className={styles.startFrame}>
+        <div
+          className={styles.startFrame}
+          data-state={g.baseline === null && child.start !== "unknown" ? "prompt" : undefined}
+        >
           {child.start === "unknown" ? (
             // a read failed: the frame keeps its size and claims nothing (an existing portal sentence)
             <p className={styles.foot}>{START_UNREAD}</p>
@@ -129,9 +137,9 @@ export function Guarantee() {
             </>
           )}
         </div>
-        {p.missing.length > 0 && (
+        {alerts.length > 0 && (
           <ul className={styles.alerts}>
-            {alertsOf(p).map((a) => (
+            {alerts.map((a) => (
               <li key={a.say}>
                 <StateMark tone={a.tone} size={18} />
                 {a.say}

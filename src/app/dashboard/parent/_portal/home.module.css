@@ -211,16 +211,15 @@
    never jump): the figure on top, the road or its one step under it */
 .startFrame {
   display: grid;
-  grid-template-rows: auto minmax(56px, 1fr);
+  grid-template-rows: auto minmax(56px, auto);
+  align-content: start;
   gap: 14px;
-  /* the tallest state, no start on a phone (a two-line sentence, the step, the button), so the card is
-     one size in all three states */
-  min-height: 172px;
 }
 
-/* the road, the step or the button keeps the frame's foot in every state */
-.startFrame > :last-child:not(:first-child) {
-  align-self: end;
+/* no start yet, or in review: the card takes the height of its words (these states change between
+   visits, never while the page is open, so nothing jumps; 2026-12-09) */
+.startFrame[data-state="prompt"] {
+  grid-template-rows: none;
 }
 
 .startFrame > .foot {
@@ -251,7 +250,7 @@
 }
 
 .startFrame > .go {
-  align-self: end;
+  margin-top: 4px;
 }
 
 @media (max-width: 699px) {
