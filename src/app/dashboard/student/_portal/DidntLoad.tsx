@@ -12,14 +12,17 @@ export const UNREAD_WORDS = "This didn't load. Try again in a moment.";
 
 export default function DidntLoad({
   onRetry,
+  inline = false,
 }: {
+  /** Inside a panel that is already glass (Homework's day): no glass of its own. */
+  inline?: boolean;
   /** Reads it again; without it, the page is read again from the server. */
   onRetry?: () => void;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   return (
-    <section className={`${lib.glass} ${kit.none}`} role="alert">
+    <section className={inline ? kit.none : `${lib.glass} ${kit.none}`} role="alert">
       <b>{UNREAD_WORDS}</b>
       <button
         type="button"

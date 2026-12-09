@@ -47,7 +47,20 @@ function empty(): SupabaseClient {
   return { from: () => chain, rpc: () => chain } as unknown as SupabaseClient;
 }
 
+/** One table fails and the rest answer with no rows. */
+function oneDown(table: string): SupabaseClient {
+  const [bad, good] = [down(), empty()];
+  return {
+    from: (t: string) => (t === table ? bad : good).from(t),
+    rpc: (...a: unknown[]) => (good.rpc as (...b: unknown[]) => unknown)(...a),
+  } as unknown as SupabaseClient;
+}
+
 describe("the Mistake Log's reads", () => {
+  it("say they failed when only one of them fails (the rest may have loaded)", async () => {
+    expect((await readSittings(oneDown("quiz_runs"), "user_invented_student")).failed).toBe(true);
+  });
+
   it("say they failed when the database is down", async () => {
     expect((await readSittings(down(), "user_invented_student")).failed).toBe(true);
   });

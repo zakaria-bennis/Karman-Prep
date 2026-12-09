@@ -37,8 +37,8 @@ import Homework from "./Homework";
 import DidntLoad from "./DidntLoad";
 import type { Unread as UnreadPart } from "@/lib/portal/data";
 
-/** The tabs that say when their read failed. */
-const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards", "homework"];
+/** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
+const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
@@ -623,7 +623,7 @@ function Shell() {
           {page === "chat" && plan !== "practice" && mounted && (
             <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
           )}
-          {page === "homework" && !welcome && !entering && mounted && !unread && (
+          {page === "homework" && !welcome && !entering && mounted && (
             <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
           )}
           {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
