@@ -168,7 +168,13 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.wb-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+  .wb-btn:hover {
+    border-color: var(--wb-ink);
+  }
+}
+/* a finger sees the same edge while it presses (the hover above is for a mouse only) */
+.wb-btn:active {
   border-color: var(--wb-ink);
 }
 .wb-btn[data-variant="primary"] {

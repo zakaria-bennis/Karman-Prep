@@ -88,8 +88,10 @@
     transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1),
     border-color 0.2s;
 }
-.crm-stage:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .crm-stage:hover {
+    transform: translateY(-2px);
+  }
 }
 .crm-stage[aria-current="true"] {
   border-color: var(--crm-c);
@@ -286,9 +288,11 @@
     transform 0.2s ease,
     box-shadow 0.2s ease;
 }
-.crm-item:hover {
-  transform: translateX(3px);
-  box-shadow: -3px 0 0 var(--accent-text, var(--accent));
+@media (hover: hover) and (pointer: fine) {
+  .crm-item:hover {
+    transform: translateX(3px);
+    box-shadow: -3px 0 0 var(--accent-text, var(--accent));
+  }
 }
 .crm-item:focus-visible {
   outline: 2px solid var(--accent-text, var(--accent));
@@ -463,8 +467,10 @@
     opacity 0.2s,
     rotate 0.2s;
 }
-.crm-card:hover {
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .crm-card:hover {
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.14);
+  }
 }
 .crm-card[data-dragging] {
   opacity: 0.55;
@@ -476,8 +482,10 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.crm-card-name:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .crm-card-name:hover {
+    text-decoration: underline;
+  }
 }
 .crm-card-meta {
   color: var(--mute);
