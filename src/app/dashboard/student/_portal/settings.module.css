@@ -637,8 +637,15 @@
   color: #1d8a5c;
 }
 
+/* A problem is said straight on the painting (Plan, Scholarship...), so its tray carries the contrast,
+ * not the sky behind it: the sentence holds 4.5 to 1 over any backdrop at all, pure white to pure black
+ * (ink on this tray over black: 6.6; cream on the dark tray over white: 8.2). A plain fill, no edge. */
 .say[data-tone="problem"] {
-  background: color-mix(in srgb, #d63046 16%, transparent);
+  background: rgb(255 240 238 / 0.66);
+}
+
+:global([data-kp-mode="dark"]) .say[data-tone="problem"] {
+  background: rgb(40 12 22 / 0.78);
 }
 
 .say[data-tone="problem"] svg {
