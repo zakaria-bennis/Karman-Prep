@@ -101,13 +101,17 @@ async function read(page: Page): Promise<Look> {
             : (el.getAttribute("aria-label") ?? "")
         ),
       box: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
-      // the menu's own pieces of glass are its items' siblings: the lens and the hover glass
+      // the menu's own pieces of glass are its items' siblings: the lens and the hover glass. Its
+      // place is read in the menu's own box: the menu's entrance (a short rise) may still be under
+      // way at first paint, and moves the menu as a whole
       lens: (() => {
         const li = [...(nav?.querySelectorAll(":scope > ul > li:not([data-item])") ?? [])].find(
           (el) => shows(el) && el.checkVisibility({ opacityProperty: true })
         );
         const b = li?.getBoundingClientRect();
-        return b ? { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width) } : null;
+        return b && r
+          ? { x: Math.round(b.x - r.x), y: Math.round(b.y - r.y), width: Math.round(b.width) }
+          : null;
       })(),
       heading: [...main.querySelectorAll("h1")]
         .filter((h) => shows(h) && !h.closest('[role="dialog"]'))
@@ -279,10 +283,9 @@ for (const size of SIZES) {
         }
         expect.soft(exposed, `${name}: buttons exposed in the menu`).toEqual(after.nav);
         if (size.touch) {
-          // of these, Rewards and Progress have pages behind a pager on a phone
-          expect
-            .soft(after.pager, `${name}: phone pager`)
-            .toBe(tab === "rewards" || tab === "progress");
+          // of these, only Rewards has pages behind a pager on a phone (this student's Progress is
+          // its first-week page, with no pager)
+          expect.soft(after.pager, `${name}: phone pager`).toBe(tab === "rewards");
           const box = before.box;
           expect
             .soft(

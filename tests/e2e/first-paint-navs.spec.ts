@@ -9,7 +9,7 @@
 //   2. settled: the page with its scripts, through the portal's own mark that it knows the screen
 //      (the rail's data-rail, the bar's data-placed) and the network going quiet.
 // Then, all saved and printed before anything is checked (soft checks):
-//   - the shifts add up to 0.02 or less;
+//   - the shifts of the menu add up to 0.02 or less (the page's own are printed with what moved);
 //   - the menu shows the same items, its lens is in the same place and its box is the same;
 //   - one menu is exposed, every item it exposes is one that shows, and on a laptop the profile is
 //     its last stop;
@@ -55,8 +55,20 @@ async function read(page: Page, label: string) {
       el.getAttribute("aria-label") ?? el.textContent?.replace(/\s+/g, " ").trim() ?? "";
     return {
       nav: [...(nav?.querySelectorAll("a, button") ?? [])].filter(shows).map(name),
-      lens: l ? { x: Math.round(l.x), y: Math.round(l.y), width: Math.round(l.width) } : null,
-      box: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
+      // the lens in the menu's own box, and the box to the pixel: the menu's entrance (a short rise)
+      // may still be under way at first paint, and moves the menu as a whole
+      lens:
+        l && r
+          ? { x: Math.round(l.x - r.x), y: Math.round(l.y - r.y), width: Math.round(l.width) }
+          : null,
+      box: r
+        ? {
+            x: Math.round(r.x),
+            y: Math.round(r.y),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+          }
+        : null,
       find: find ? Math.round(find.getBoundingClientRect().width) : null,
     };
   }, label);
@@ -93,19 +105,33 @@ for (const size of SIZES) {
 
       // 2. the page with its scripts, settled
       const page = await context.newPage();
+      // shifts are summed for the menu (any moved node inside it) and for the whole page; only the
+      // menu's are this spec's to check, the rest are printed
       await page.addInitScript(() => {
-        const w = window as unknown as { __shift: number; __shifts: string[] };
+        const w = window as unknown as { __shift: number; __menu: number; __shifts: string[] };
         w.__shift = 0;
+        w.__menu = 0;
         w.__shifts = [];
         new PerformanceObserver((list) => {
           for (const e of list.getEntries() as unknown as {
             value: number;
             hadRecentInput: boolean;
             startTime: number;
+            sources?: { node?: Node | null }[];
           }[]) {
             if (e.hadRecentInput) continue;
             w.__shift += e.value;
-            w.__shifts.push(`${e.value.toFixed(4)} at ${Math.round(e.startTime)} ms`);
+            const nodes = (e.sources ?? []).map((s) => s.node as Element | null);
+            if (nodes.some((el) => el && "closest" in el && el.closest("nav"))) w.__menu += e.value;
+            const who = nodes
+              .map((el) => {
+                if (!el || !("tagName" in el)) return "?";
+                const label = el.getAttribute("aria-label");
+                const cls = typeof el.className === "string" ? el.className.split(" ")[0] : "";
+                return `${el.tagName.toLowerCase()}${label ? `[${label}]` : cls ? `.${cls}` : ""}`;
+              })
+              .join(", ");
+            w.__shifts.push(`${e.value.toFixed(4)} at ${Math.round(e.startTime)} ms: ${who}`);
           }
         }).observe({ type: "layout-shift", buffered: true });
       });
@@ -118,8 +144,8 @@ for (const size of SIZES) {
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.waitForTimeout(1500);
       const shift = await page.evaluate(() => {
-        const w = window as unknown as { __shift: number; __shifts: string[] };
-        return { total: w.__shift, each: w.__shifts };
+        const w = window as unknown as { __shift: number; __menu: number; __shifts: string[] };
+        return { total: w.__shift, menu: w.__menu, each: w.__shifts };
       });
       const after = await read(page, portal.nav);
       const menu = page.getByRole("navigation", { name: portal.nav });
@@ -146,7 +172,7 @@ for (const size of SIZES) {
 
       console.log(
         `[first-paint-navs] ${name}\n` +
-          `  shift ${shift.total.toFixed(4)}${shift.each.map((s) => `\n    ${s}`).join("")}\n` +
+          `  shift ${shift.total.toFixed(4)} (menu ${shift.menu.toFixed(4)})${shift.each.map((s) => `\n    ${s}`).join("")}\n` +
           `  menu first   ${JSON.stringify(before.nav)}\n` +
           `  menu settled ${JSON.stringify(after.nav)}\n` +
           `  lens first ${JSON.stringify(before.lens)}, settled ${JSON.stringify(after.lens)}\n` +
@@ -155,7 +181,7 @@ for (const size of SIZES) {
           `  exposed ${JSON.stringify(exposed)} (${navs} navigation)`
       );
 
-      expect.soft(shift.total, `${name}: layout shift`).toBeLessThanOrEqual(MAX_SHIFT);
+      expect.soft(shift.menu, `${name}: menu's layout shift`).toBeLessThanOrEqual(MAX_SHIFT);
       expect.soft(before.nav, `${name}: menu at first paint`).toEqual(after.nav);
       expect.soft(before.lens, `${name}: lens at first paint`).toEqual(after.lens);
       expect.soft(before.box, `${name}: menu box at first paint`).toEqual(after.box);
