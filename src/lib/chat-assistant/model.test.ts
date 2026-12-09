@@ -32,6 +32,17 @@ describe("the facts", () => {
     expect(facts).toMatch(/Q: .+\nA: .+/);
     expect(facts).toMatch(/Saturday, from 6 AM to midnight/);
   });
+  it("name only the SAT dates still ahead, each with its year", () => {
+    // the day before the March SAT, 23:30 Central: March is still ahead
+    expect(karmanFacts(new Date("2027-03-06T05:30:00Z"))).toContain("Sat, Mar 6, 2027");
+    // the SAT day itself, 00:30 Central: March is gone, May and June remain
+    const day = karmanFacts(new Date("2027-03-06T06:30:00Z"));
+    expect(day).not.toContain("Mar 6, 2027");
+    expect(day).toContain("Sat, May 1, 2027");
+    expect(day).toContain("Sat, Jun 5, 2027");
+    // after the last one, none
+    expect(karmanFacts(new Date("2027-07-01T18:00:00Z"))).toMatch(/Upcoming SAT dates:\n\[\]/);
+  });
   it("never call a practice test official", () => {
     expect(facts).toMatch(/not official College Board tests/);
   });

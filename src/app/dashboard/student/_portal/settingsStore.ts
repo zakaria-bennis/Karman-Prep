@@ -9,6 +9,8 @@ import { stillChosen } from "@/lib/painting/motion";
 import type { PortalData } from "@/lib/portal/data";
 import { isPrefKey, readPhoto, readPrefs, type PrefKey, type Prefs } from "@/lib/portal/prefs";
 import { usePortalData } from "./portalData";
+import { testDateOpen } from "@/lib/dates/test-day";
+import { upcomingSatDates } from "@/lib/sat-dates-static";
 
 export type Settings = Prefs & {
   /** The SAT sitting as a day ("2026-12-05"), or null for not chosen yet. */
@@ -163,9 +165,30 @@ export function clock(minutes: number): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-/** The SAT's weekend sittings, for the design page only: a signed-in student chooses from the real
- *  list (the `sat_dates` table, PortalData.satDates). */
-export const SAT_DATES = ["2026-12-05", "2027-03-13", "2027-05-01", "2027-06-05"] as const;
+/** The SAT dates the design page lists (it has no portal data): College Board's own, still ahead. A
+ *  signed-in student chooses from the real list (the `sat_dates` table, PortalData.satDates). */
+export const designSatDates = (now: Date | number = Date.now()) => upcomingSatDates([], now);
+
+/** What the Test date picker lists and shows picked. Only dates still ahead (after today in Central):
+ *  a saved date that has passed is left out and nothing shows picked ("Not sure yet"), so the student
+ *  chooses their next one. A saved date still ahead stays in view even if the list no longer has it. */
+export function satChoices(
+  listed: readonly string[],
+  saved: string | null,
+  now: Date | number = Date.now()
+): { dates: string[]; picked: string | null; passed: boolean } {
+  const open = listed.filter((d) => testDateOpen(d, now));
+  const picked = saved && testDateOpen(saved, now) ? saved : null;
+  return {
+    dates: picked && !open.includes(picked) ? [picked, ...open] : open,
+    picked,
+    passed: !!saved && !picked,
+  };
+}
+
+/** The line under the picker when the saved date has passed. Waiting for the founder's words: while
+ *  this is null, nothing is shown. */
+export const PASSED_DATE_LINE: string | null = null;
 
 export function dayName(day: string): string {
   const [y, m, d] = day.split("-").map(Number);

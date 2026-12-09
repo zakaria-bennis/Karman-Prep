@@ -17,7 +17,7 @@ import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import AuthBackdrop from "@/components/shared/AuthBackdrop";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getActiveSubscription } from "@/lib/supabase/queries/bookings";
-import { dayKey } from "@/lib/student/streak";
+import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import QuestionnaireClient, { type SatDateOption } from "./QuestionnaireClient";
 
 export const metadata: Metadata = { title: "Tell us about your prep" };
@@ -45,7 +45,7 @@ export default async function OnboardingQuestionnairePage() {
 
   // Upcoming SAT dates from the sat_dates table. When it is empty, the student can still answer
   // "Not registered yet" (or pick PSAT); a stale hard-coded list would offer past dates.
-  const today = dayKey(Date.now());
+  const today = centralDay();
   const { data: satRows } = await supa
     .from("sat_dates")
     .select("test_date")
@@ -53,10 +53,12 @@ export default async function OnboardingQuestionnairePage() {
     .order("test_date", { ascending: true })
     .limit(10);
 
-  const satDates: SatDateOption[] = (satRows ?? []).map((r) => ({
-    iso: r.test_date as string,
-    label: formatSatDate(r.test_date as string),
-  }));
+  const satDates: SatDateOption[] = (satRows ?? [])
+    .filter((r) => testDateOpen(r.test_date as string))
+    .map((r) => ({
+      iso: r.test_date as string,
+      label: formatSatDate(r.test_date as string),
+    }));
 
   const clerkUser = await currentUser();
   const firstName = clerkUser?.firstName ?? existing?.first_name ?? "there";

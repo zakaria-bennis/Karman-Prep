@@ -164,6 +164,17 @@ describe("refused: on the Cohort now", () => {
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 
+  it("a class counts through its SAT day in Central, not in UTC", async () => {
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null }];
+    m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort({ sat_date: "2027-03-06" }) }];
+    // the day before, noon CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-05T18:00:00Z"))).toBe(true);
+    // the SAT day, 23:30 CST (already March 7 in UTC)
+    expect(await holdsCohort(STUDENT, new Date("2027-03-07T05:30:00Z"))).toBe(true);
+    // the day after, 00:30 CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-07T06:30:00Z"))).toBe(false);
+  });
+
   it("HIGH 1: a paid seat no account has claimed yet, made by the student or under their email", async () => {
     m.seats = [
       {

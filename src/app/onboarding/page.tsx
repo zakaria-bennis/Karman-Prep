@@ -5,12 +5,12 @@
 // ============================================================
 
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
-import { knownSatDates } from "@/lib/sat-dates-static";
+import { upcomingSatDates } from "@/lib/sat-dates-static";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
-import { dayKey } from "@/lib/student/streak";
+import { centralDay } from "@/lib/dates/test-day";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import SitePage from "@/components/site/SitePage";
@@ -28,7 +28,8 @@ export default async function OnboardingPage({
   searchParams: Promise<{ as?: string }>;
 }) {
   const { as } = await searchParams;
-  const today = dayKey(Date.now());
+  const now = Date.now();
+  const today = centralDay(now);
   const { data } = await createAdminClient()
     .from("sat_dates")
     .select("test_date")
@@ -42,9 +43,9 @@ export default async function OnboardingPage({
   // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
   if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
   // College Board's own list fills any gap in the table (September 2027 was missing from it)
-  const satDates = knownSatDates(
+  const satDates = upcomingSatDates(
     ((data ?? []) as { test_date: string }[]).map((r) => r.test_date),
-    today
+    now
   );
   // Who this is, when it is already known, so "student or parent" is not asked: a parent account, or a
   // link that says so (/onboarding?as=student from a class code, a tutor's code or a parent's invite;

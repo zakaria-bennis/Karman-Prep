@@ -7,7 +7,7 @@ import PayStage from "@/components/site/reserve/PayStage";
 import { ROUTES } from "@/components/site/routes";
 import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
-import { openPrograms } from "@/lib/reserve/programs";
+import { allPrograms } from "@/lib/reserve/programs";
 import { paymentFor, referenceOf } from "@/lib/reserve/service";
 import { SITE } from "@/lib/marketing/site-copy";
 import { seatPaid } from "../actions";
@@ -31,7 +31,7 @@ export default async function ReservePayPage({
   if (!pay) redirect(ROUTES.reserve);
   const { seat } = pay;
   const deposit = seat.payment_option === "installments";
-  const month = openPrograms("2000-01-01").find((p) => p.id === seat.program_id)?.month;
+  const month = allPrograms().find((p) => p.id === seat.program_id)?.month;
   const what = month ? W.what.replace("{month}", month) : W.whatOpen;
   const amount = formatPrice(deposit ? MP.depositAmount : MP.price);
   const paid = {

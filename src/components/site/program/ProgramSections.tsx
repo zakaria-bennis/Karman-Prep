@@ -13,6 +13,8 @@ import HeroLab from "@/components/site/hero/HeroLab";
 import { ROUTES } from "@/components/site/routes";
 import { GUARANTEE as G, guaranteedGain, MARCH_PROGRAM as MP } from "@/lib/marketing/offer";
 import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
+import { endOfCentralDay } from "@/lib/dates/test-day";
+import { closeDayOf } from "@/lib/reserve/programs";
 
 function Tick() {
   return (
@@ -182,7 +184,7 @@ export default function ProgramSections() {
           <div className="pg-say" id="reserve">
             <div className="pg-start">
               <TimeLeft
-                until={MP.enrollmentCloses}
+                until={endOfCentralDay(closeDayOf(MP.startDate)).toISOString()}
                 label={open["clock label"]}
                 units={list(open.clock)}
               />

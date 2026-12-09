@@ -11,8 +11,9 @@ import {
   PRACTICE_PLAN as PP,
   PRIVATE_PACKAGES,
   PRO_PLAN as PRO,
-  SAT_DATES,
 } from "@/lib/marketing/offer";
+import { endOfCentralDay } from "@/lib/dates/test-day";
+import { closeDayOf, satLabel } from "@/lib/reserve/programs";
 import { list, section } from "@/lib/marketing/site-copy";
 
 export interface PriceAward {
@@ -75,8 +76,6 @@ export interface PriceProps {
   links: { guarantee: string };
 }
 
-const DAY = 864e5;
-
 const BULLETS = {
   practice: "practice bullets",
   pro: "pro bullets",
@@ -91,8 +90,8 @@ export function planBullets(id: keyof typeof BULLETS): string[] {
   return list(section(58)[BULLETS[id]]);
 }
 
-/** `today` is YYYY-MM-DD: a cohort whose enrollment has closed is left out. */
-export function pricingData(today: string): PriceProps {
+/** A cohort whose enrollment has closed by `now` (through its close day, Central) is left out. */
+export function pricingData(now: Date): PriceProps {
   const s = section(58);
   const [P10, P20] = PRIVATE_PACKAGES;
   const each = (p: { price: number; hours: number }) => p.price / p.hours;
@@ -120,19 +119,19 @@ export function pricingData(today: string): PriceProps {
   const cohorts = [
     {
       starts: MP.startShort,
-      closesOn: MP.enrollmentCloses,
+      satDate: MP.satDate,
+      closesOn: closeDayOf(MP.startDate),
       closes: MP.enrollmentClosesLabel.replace(/, \d{4}$/, ""),
     },
     ...NEXT_PROGRAMS.map((p) => ({
       starts: p.startShort,
-      closesOn: new Date(new Date(`${p.startDate}T12:00:00Z`).getTime() - 7 * DAY)
-        .toISOString()
-        .slice(0, 10),
+      satDate: p.satDate,
+      closesOn: closeDayOf(p.startDate),
       closes: p.enrollmentClosesLabel,
     })),
   ]
-    .map((c, i) => ({ ...c, sat: SAT_DATES[i] ?? c.starts, award: i === 0 }))
-    .filter((c) => c.closesOn >= today)
+    .map((c, i) => ({ ...c, sat: satLabel(c.satDate), award: i === 0 }))
+    .filter((c) => now.getTime() < endOfCentralDay(c.closesOn).getTime())
     .map(({ sat, starts, closes, award }) => ({ sat, starts, closes, award }))
     // the card's pill holds four dates at most
     .slice(0, 4);

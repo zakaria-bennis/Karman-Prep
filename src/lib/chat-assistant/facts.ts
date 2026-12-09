@@ -22,9 +22,11 @@ import {
   PRIVATE_PACKAGES,
   PRO_PLAN,
   QUESTION_BANK,
-  SAT_DATES,
 } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
+import { testDateOpen } from "@/lib/dates/test-day";
+import { allPrograms } from "@/lib/reserve/programs";
+import { formatTestDate } from "@/components/student-portal/settings/test-dates";
 
 /** How the student portal works (founder's answers, November 2026). */
 export const PORTAL_FACTS = [
@@ -42,8 +44,16 @@ export const PORTAL_FACTS = [
 
 const lines = (label: string, value: unknown) => `${label}:\n${JSON.stringify(value, null, 1)}`;
 
+/** The SATs Karman's cohorts end on that are still ahead (after today in Central), each with its
+ *  year: "Sat, Mar 6, 2027". A date that has passed is never handed to the assistant. */
+export const upcomingCohortSats = (now: Date) =>
+  allPrograms()
+    .map((p) => p.satDate)
+    .filter((d) => testDateOpen(d, now))
+    .map(formatTestDate);
+
 /** Everything the assistant may answer from, as one text. */
-export function karmanFacts(): string {
+export function karmanFacts(now = new Date()): string {
   const faq = section(71);
   const answered = ["money", "promise", "classes", "start"]
     .flatMap((group) => pairs(faq[group]))
@@ -55,7 +65,7 @@ export function karmanFacts(): string {
     "THE OFFER, AS DATA (prices are in US dollars)",
     lines("Cohort program", MARCH_PROGRAM),
     lines("Later cohorts", { programs: NEXT_PROGRAMS, note: NEXT_PROGRAMS_ENROLLMENT_LABEL }),
-    lines("SAT dates", SAT_DATES),
+    lines("Upcoming SAT dates", upcomingCohortSats(now)),
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),
     lines("Free plan", FREE_PLAN),

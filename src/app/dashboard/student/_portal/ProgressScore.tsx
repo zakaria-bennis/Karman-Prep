@@ -59,6 +59,8 @@ function Countdown({ days: counted }: { days: number }) {
     ? new Date(+written[1], +written[2] - 1, +written[3])
     : new Date(TODAY.getTime() + counted * DAY);
   const days = written ? Math.round((on.getTime() - TODAY.getTime()) / DAY) : counted;
+  // the SAT is behind them: no countdown at all, never "-1 days"
+  if (days < 0) return null;
   return (
     <p className={styles.countdown} data-near={nearness(days)}>
       <span>
