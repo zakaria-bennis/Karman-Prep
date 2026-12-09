@@ -43,7 +43,7 @@ export default async function ReservePayPage({
     next: `/reserve/welcome?r=${seat.claim_token}`,
   };
   return (
-    <SitePage kind="lit" bare noTheme route={[0.3, 0.42]} className={litFonts}>
+    <SitePage kind="lit" bare noTheme className={litFonts}>
       <section className="pg-hero gq rs-page" id="top">
         <div className="mist" aria-hidden="true" />
         {pay.state === "open" ? (

@@ -1,10 +1,11 @@
-// Text contrast on the filmed descent (/dev/footage, 2026-12-08), measured on the real pixels at nine
-// points down the home page (space or the upper air, the sea of cloud, inside the cloud, the valley, the
-// footer), or once for the portal, which does not travel. Same method as home-journey-check.mjs: every
+// Text contrast on the filmed descent (components/footage, 2026-12-08), measured on the real pixels at nine
+// points down a page (on the home page: space or the upper air, the sea of cloud, inside the cloud, the
+// valley, the footer), or once for a portal page (under /dashboard, /tutor, /school, /admin), which does
+// not travel. Light mode: end the address with #light. Same method as home-journey-check.mjs: every
 // line of text on the screen is found, the words are hidden, the screen is photographed, and each line's
 // colour is compared with the darkest and the lightest tenth of the pixels under it.
 //
-//   node scripts/dev/footage-contrast.mjs --base http://localhost:3000 --urls "<url>,<url>" [--sizes desk,phone]
+//   node scripts/dev/footage-contrast.mjs --base http://localhost:3000 --urls "/,/#light,/pricing" [--sizes desk,phone]
 import { chromium } from "playwright";
 import sharp from "sharp";
 
@@ -121,7 +122,7 @@ async function measure(page, w) {
 for (const url of urls) {
   for (const size of sizes) {
     const [w, h] = SIZES[size];
-    const mode = url.includes("mode=light") ? "light" : "dark";
+    const mode = url.endsWith("#light") ? "light" : "dark";
     const ctx = await browser.newContext({
       viewport: { width: w, height: h },
       isMobile: w < 700,
@@ -132,15 +133,16 @@ for (const url of urls) {
     await page.route("**/*", (r) =>
       ["GET", "HEAD"].includes(r.request().method()) ? r.continue() : r.abort()
     );
-    await page.addInitScript(() => {
+    await page.addInitScript((m) => {
       try {
         sessionStorage.setItem("karman:claim-seen", "1");
+        localStorage.setItem("karman-site-theme", m);
       } catch {}
       const s = document.createElement("style");
       s.textContent =
         'nextjs-portal,[role="dialog"][aria-labelledby="replay-consent-title"],[aria-label*="cookie" i]{display:none!important}';
       document.addEventListener("DOMContentLoaded", () => document.head.append(s));
-    });
+    }, mode);
     for (let tries = 0; ; tries++) {
       try {
         await page.goto(base + url, { waitUntil: "load", timeout: 300000 });
@@ -150,25 +152,15 @@ for (const url of urls) {
         await page.waitForTimeout(10000);
       }
     }
-    // the journey is ready once every frame is in; the portal once its resting frame has shown
-    if (await page.locator(".ft-stage").count())
-      await page.waitForFunction(
-        () => {
-          const f = window.__footage;
-          const rest = document.querySelector(".ft-stage")?.getAttribute("data-stay") === "rest";
-          return f && f.posterAt !== undefined && (rest || f.loaded === f.total);
-        },
-        null,
-        { timeout: 120000 }
-      );
-    else await page.waitForTimeout(6000); // a page without the footage, measured for comparison
+    // time for every frame of the film to arrive (about 6 s on a phone connection)
+    await page.waitForTimeout(9000);
     await page.waitForTimeout(1500);
     const later = page.getByText("Later", { exact: true }).first();
     if (await later.count()) {
       await later.click().catch(() => {});
       await page.waitForTimeout(1500); // let the card finish leaving before measuring
     }
-    const travels = !/screen=portal/.test(url);
+    const travels = !/^\/(dashboard|tutor|school|admin)/.test(url);
     const at = travels ? MOMENTS : { rest: null };
     for (const [name, p] of Object.entries(at)) {
       if (p !== null) {

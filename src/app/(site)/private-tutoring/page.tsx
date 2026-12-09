@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default function PrivatePage() {
   const today = new Date().toISOString().slice(0, 10);
   return (
-    <SitePage kind="lit" route={[0.5, 0.86]} className={litFonts}>
+    <SitePage kind="lit" className={litFonts}>
       <PrivateSections today={today} />
     </SitePage>
   );

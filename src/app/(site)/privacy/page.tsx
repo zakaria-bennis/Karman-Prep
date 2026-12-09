@@ -184,7 +184,7 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <SitePage kind="lit" route={[0.9, 1]} className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Privacy Policy"
         intro={

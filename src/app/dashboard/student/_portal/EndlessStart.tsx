@@ -3,8 +3,8 @@
 // Endless mode's start page (founder, 2026-11-21), in the Daily 10's layout (dailyStart.module.css).
 // It draws from wherever it was started (endless.ts): one skill, one domain (leaning on the
 // student's weakest skills there) or a whole section. The feeling is flow:
-//   Left    a live river seen from just above the water (founder's pick, 2026-11-21: "A, on the
-//           water"), the real landscape alone, with no sign or character over it; under it the name
+//   Left    the valley's river, a frame of the filmed descent (founder, 2026-12-09; it was the live
+//           landscape's river), alone, with no sign or character over it; under it the name
 //           of what the run draws from; and their best run in a card of its own.
 //   Right   the rules, a fact each: three misses end the run, and where the questions come from;
 //           then one green Start.
@@ -17,7 +17,6 @@
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { RIVER_LANDS } from "@/lib/flight/world";
 import { prefersStill } from "@/lib/painting/motion";
 import { readPlay } from "./play/readPlay";
 import { CIRCLES } from "./play/demo-questions";
@@ -68,11 +67,12 @@ function usePhone(): boolean | null {
   return useSyncExternalStore(subscribePhone, onPhone, () => null);
 }
 
-/** Where down the river this run's picture starts: each skill, domain or section has its own stretch. */
-function riverFrom(name: string) {
+/** Which moment of the valley, where the river runs, this run's picture shows: each skill, domain or
+ *  section has its own. */
+function riverAt(name: string) {
   let h = 7;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 9973;
-  return 40 + (h % 89) * 5;
+  return 0.88 + (h % 13) / 100;
 }
 
 function Lives() {
@@ -208,9 +208,7 @@ function Wide({
     <>
       <div className={styles.left}>
         <section className={`${lib.glass} ${styles.today}`} data-rise>
-          <div className={styles.window}>
-            {draw && <WorldWindow from={riverFrom(run.name)} lands={RIVER_LANDS} river />}
-          </div>
+          <div className={styles.window}>{draw && <WorldWindow at={riverAt(run.name)} />}</div>
           <div className={styles.hello}>
             <h2>{run.name}</h2>
             <p>{KIND[run.kind]} endless</p>

@@ -35,17 +35,38 @@
   background: var(--hover);
 }
 
+/* a frame of the filmed descent (WorldWindow.tsx), drifting slowly in, on the compositor */
 .world {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
   opacity: 0;
   transition: opacity 0.8s ease;
+  transform-origin: 50% 60%;
+  animation: worldDrift 60s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 
 .world[data-painted] {
   opacity: 1;
+}
+
+@keyframes worldDrift {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+:global(:root[data-kp-still]) .world {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* the character in the middle of the picture, set a touch above its true middle so it looks

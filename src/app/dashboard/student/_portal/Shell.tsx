@@ -1,6 +1,6 @@
 "use client";
 
-// The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the endless world (step 1, /dev/world).
+// The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the filmed valley (PortalFootage).
 // Second version (founder, 2026-11-15): frosted glass, not paper; Karman's own stickers; spring physics;
 // a narrow rail of icons on desktop that opens over the page on hover (2026-12-05, useHoverRail.ts).
 //   ?plan=practice|cohort|private   whose menu to show
@@ -27,7 +27,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
 import Library, { DomainPage, LevelPage, type Section } from "./Library";
@@ -194,7 +194,6 @@ function Shell() {
     setStat(null);
     window.scrollTo({ top: 0 });
   };
-  const [world] = useState(() => ({}));
   useSkillLink(q.get("skill"), openSkill);
 
   useMode(dark, q.get("night") === null);
@@ -328,7 +327,7 @@ function Shell() {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
-      <PortalFlight world={world} />
+      <PortalFootage />
 
       <motion.nav
         className={styles.nav}

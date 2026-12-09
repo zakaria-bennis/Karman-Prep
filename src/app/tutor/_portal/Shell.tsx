@@ -21,7 +21,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -184,7 +184,6 @@ function Shell({ data }: { data: TutorData }) {
     };
   }, [account]);
 
-  const [world] = useState(() => ({}));
   const chooseDark = setDark;
 
   const body =
@@ -222,7 +221,7 @@ function Shell({ data }: { data: TutorData }) {
       suppressHydrationWarning
     >
       <KeptModeScript look={look} />
-      <PortalFlight world={world} />
+      <PortalFootage />
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"

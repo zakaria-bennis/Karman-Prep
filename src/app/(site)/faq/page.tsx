@@ -24,7 +24,7 @@ export default function FaqPage() {
     })),
   };
   return (
-    <SitePage kind="lit" route={[0.8, 1]} className={litFonts}>
+    <SitePage kind="lit" className={litFonts}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(schema)} />
       <FaqSections />
     </SitePage>

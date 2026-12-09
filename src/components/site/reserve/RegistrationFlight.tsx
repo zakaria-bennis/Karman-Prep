@@ -2,7 +2,7 @@
 
 // Right after payment (founder, 2026-11-13: "pay first"): the few questions that get the student started,
 // asked as a flight seen through a bird's eyes, from high above the clouds down through the valley. The
-// live landscape moves forward with each answer and keeps drifting in between (karman:fly). Karman the fox
+// filmed descent moves down with each answer (karman:fly, SiteFootage). Karman the fox
 // does the talking; he is the earnable fox face from the quiz engine. The buyer has already paid, so this
 // is a welcome, not a hurdle: four short questions, saved once at the end. The last step is the way in
 // (founder, 2026-11-28): the SAT score report to upload, or the placement exam and the day it is due

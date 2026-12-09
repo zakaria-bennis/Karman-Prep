@@ -10,7 +10,7 @@ import AccountSpot from "./AccountSpot";
 import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
-import SiteFlight from "./SiteFlight";
+import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
 
 const hanken = localFont({
@@ -169,39 +169,31 @@ const FOOTER: [string, [string, string][]][] = [
   ],
 ];
 
-/** "home" and "lit" are the live-landscape world (the home page and the pages rebuilt in its style); the
- *  others are the older pages, until each is rebuilt. */
+/** "home" and "lit" are the filmed world (the home page and the pages rebuilt in its style); the others are
+ *  the older pages, until each is rebuilt. */
 export type SiteKind = "home" | "lit" | "inner";
 
 export default function SitePage({
   kind,
   children,
-  route,
-  flight = true,
+  footage = true,
   bare = false,
   noTheme = false,
   drive = "scroll",
-  world = false,
   className = "",
 }: {
-  /** Fly the portals' endless world instead of the site's route (SiteFlight): the plan-finder, which
-   *  leads into the exam, so the two are one landscape. */
-  world?: boolean;
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
   /** Leave out the light and dark switch (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
-  /** "steps" when the page flies the landscape itself (SiteFlight). */
+  /** "steps" when the page flies the filmed descent itself, one answer at a time (SiteFootage). */
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** In the landscape world: the stretch of the route this page flies, as [from, to] between 0 and 1. The
-   *  home page flies all of it. */
-  route?: [number, number];
-  /** False when the page brings its own world in place of the landscape (the sign-in pages' cabin). */
-  flight?: boolean;
-  /** Extra classes for the page's root. A page in the landscape world passes `litFonts` here: importing
+  /** False when the page brings its own world in place of the film (the sign-in pages' cabin). */
+  footage?: boolean;
+  /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
   className?: string;
@@ -265,7 +257,12 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.signUp} />
         </div>
       )}
-      {lit && flight ? <SiteFlight route={route} drive={drive} world={world} /> : null}
+      {lit && footage ? (
+        <SiteFootage
+          stay={kind === "home" || drive === "steps" ? "journey" : "rest"}
+          drive={drive}
+        />
+      ) : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>
       {noTheme ? null : <ThemeButton />}

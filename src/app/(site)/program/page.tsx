@@ -44,7 +44,7 @@ const COURSE = {
    the mountain valleys of the route, in full daylight. Its sections are in ProgramSections.tsx. */
 export default function ProgramPage() {
   return (
-    <SitePage kind="lit" route={[0.2, 0.56]} className={`${litFonts} ${fraunces.variable}`}>
+    <SitePage kind="lit" className={`${litFonts} ${fraunces.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(COURSE)} />
       <ProgramSections />
     </SitePage>

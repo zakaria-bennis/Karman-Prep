@@ -55,7 +55,7 @@ faces from the quiz engine (`src/components/rewards/animals.ts`), never redrawn.
 is Ollie.
 
 **The idea that is ours: a flight seen through a bird's eyes.** No bird is drawn. The visitor has the bird's
-view, and the live landscape itself moves forward with every answer (`karman:fly`; SiteFlight's
+view, and the filmed descent itself moves down with every answer (`karman:fly`; SiteFootage's
 `drive="steps"`). Progress is a dotted trail with a marker. Karman does the talking, in flight words ("Where
 are we taking off from?", "Where do we land?", "We've landed."), Ollie is beside him on the big moments, and
 the whole crew cheers at the end.

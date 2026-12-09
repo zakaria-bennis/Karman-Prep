@@ -1,5 +1,5 @@
 /* The guided intake, in the home page's world (OnboardingClient.tsx; founder, 2026-11-13). It sits on the
-   live landscape, which flies forward with each answer. The question steps were written with the app's
+   filmed descent, which flies forward with each answer. The question steps were written with the app's
    colour tokens, so those tokens are set here from the landscape's light or dark mode: the cards and the
    words follow the mode, like every other page of the site. */
 
@@ -160,11 +160,12 @@
     0 0 14px rgb(8 10 30 / 0.65),
     0 2px 36px rgb(8 10 30 / 0.6);
 }
-/* when the scene behind is daytime (the landscape says "dawn", "day" or "sunset" in data-light), the words
+/* when the scene behind is daytime (data-light "dawn", "day" or "sunset"; SiteFootage says "day" in light
+   mode and "night" in dark), the words
    are dark, in either look, with a pale halo strong enough for the dark hills under them (founder,
    2026-12-02, from the UX audit; dark words alone read 3.9:1 over the hills at dawn, 4.3:1 with a
-   lighter halo). In the dark look only a sky the landscape has named bright counts: before it loads, or
-   where it cannot draw, there is no name and the night's ivory words above stay */
+   lighter halo). In the dark look only a sky named bright counts; without a name the night's ivory words
+   above stay */
 .ks.lit:not([data-mode="dark"]) .ob-moment .ob-say,
 .ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"], [data-light="sunset"])
   .ob-moment

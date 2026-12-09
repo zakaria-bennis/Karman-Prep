@@ -1,0 +1,81 @@
+/* The filmed descent's stage (Footage.tsx): fixed behind the page. The first picture is a background, so
+   only the one for this mode and this screen shape downloads; the canvas covers it once its first frame is
+   drawn. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0b0f1a;
+  --ft-wide: var(--ft-dark-wide);
+  --ft-tall: var(--ft-dark-tall);
+}
+.stage[data-mode="light"],
+:global(.ks[data-mode="light"]) .stage[data-mode="site"] {
+  --ft-wide: var(--ft-light-wide);
+  --ft-tall: var(--ft-light-tall);
+  background: #cbdcec;
+}
+
+.poster,
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.poster {
+  background: var(--ft-wide) center / cover no-repeat;
+}
+@media (orientation: portrait) {
+  .poster {
+    background-image: var(--ft-tall);
+  }
+}
+.canvas {
+  opacity: 0;
+}
+.canvas[data-on] {
+  opacity: 1;
+}
+
+/* resting on the valley's last frame: a slow drift in, on the compositor (transform only) */
+.stage[data-stay="rest"] .poster {
+  transform-origin: 38% 62%;
+  animation: drift 70s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+@keyframes drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05) translate3d(-0.6%, 0.4%, 0);
+  }
+}
+/* held still: reduced motion, the site footer's "Hold the painting still" (.still-motion), or the
+   portal's Settings, Reduce motion (data-kp-still) */
+:global(.ks.still-motion) .stage .poster,
+:global(:root[data-kp-still]) .stage .poster {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .poster {
+    animation: none;
+  }
+}
+
+/* a dense page on the rest frame: its sunset sky is bright, so a dusk veil keeps the words readable
+   (measured on the real pixels, scripts/dev/footage-contrast.mjs) */
+.stage[data-veil]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(8 10 20 / 0.62),
+    rgb(8 10 20 / 0.3) 45%,
+    rgb(8 10 20 / 0.4)
+  );
+}

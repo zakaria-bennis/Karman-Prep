@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Cuts the filmed-footage descent for /dev/footage (founder, 2026-12-08: "option 1", real footage on scroll).
+# Cuts the filmed descent behind the site and the portals (founder, 2026-12-08: "option 1", real footage on
+# scroll; approved 2026-12-09).
 #
 #   scripts/dev/footage-build.sh <footage-folder> [out-folder]
 #
-# <footage-folder> holds the downloaded clips (kept outside the repo; see public/dev/footage/CREDITS.md):
+# <footage-folder> holds the downloaded clips (kept outside the repo; see public/footage/CREDITS.md):
 #   nasa/iss_red_camera_2015_1080p.mp4   raw/18307489.mp4   raw/40193250.mp4
 #   raw/28499216.mp4                     raw/35327857.mp4
 # Writes, per mode (dark, light) and size (desktop 1280x720, phone 540x960), one WebP per frame:
@@ -12,7 +13,7 @@
 set -euo pipefail
 
 SRC=${1:?footage folder}
-OUT=${2:-public/dev/footage}
+OUT=${2:-public/footage}
 WORK="$SRC/cuts"
 mkdir -p "$WORK" "$OUT"
 
@@ -40,7 +41,10 @@ seg space "$SRC/nasa/iss_red_camera_2015_1080p.mp4" 113.6 125 2.5 \
   "$SPACE_TILT,$(push 0.35 2.5),eq=gamma=0.9:brightness=-0.03:saturation=0.9"
 
 # Dark mode, the high air: a drone over a golden sea of cloud at sunrise (Pexels 18307489).
-seg sea_dark "$SRC/raw/18307489.mp4" 0 36 1.9 "$(push 0.35 1.9),eq=gamma=0.95"
+# The sun is a clipped white disc in this shot: the highlights are pressed down and warmed, so it glows
+# rather than glares (founder, 2026-12-09: soften the very bright sun a little).
+SOFT_SUN="curves=r='0/0 0.7/0.7 1/0.93':g='0/0 0.7/0.68 1/0.83':b='0/0 0.7/0.63 1/0.7'"
+seg sea_dark "$SRC/raw/18307489.mp4" 0 36 1.9 "$(push 0.35 1.9),eq=gamma=0.95,$SOFT_SUN"
 
 # Light mode, the upper air at dawn: cloud tops under a pale sky (Pexels 40193250). Pinned top-left so the
 # few lights far below at the bottom right stay out of the frame.
@@ -53,11 +57,16 @@ seg cloud_dark "$SRC/raw/28499216.mp4" 0 19 1.9 "$(push 0.12 1.9),$CLOUD_DARK"
 seg cloud_light "$SRC/raw/28499216.mp4" 0 19 1.9 "$(push 0.12 1.9),eq=brightness=0.02:saturation=1.05"
 
 # The valley (Pexels 35327857): the camera tilts up from the river to level as it settles. A 1440x810
-# window, kept left of the village on the right bank, slides from low to high with an ease-out.
-TILT="crop=1440:810:80:'270*pow(1-min(t/1.4\,1)\,2)',scale=1920:1080:flags=lanczos"
+# window, kept left of the village on the right bank, slides from low to high with an ease-out. A band of
+# dusk mist lies over the far valley floor, where a small town sits, so nothing man-made shows (founder,
+# 2026-12-09; no cleaner valley shot was found among the free ones).
+MIST="split[m0][m1];[m1]boxblur=24:2,eq=brightness=0.06:saturation=0.55,format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='235*exp(-pow((Y-640)/70\,2))'[m2];[m0][m2]overlay=format=auto"
+TILT="$MIST,crop=1440:810:80:'270*pow(1-min(t/1.4\,1)\,2)',scale=1920:1080:flags=lanczos"
 VALLEY_DARK="colortemperature=temperature=3600:mix=0.7,eq=gamma=0.8:brightness=-0.05"
 seg valley_dark "$SRC/raw/35327857.mp4" 0 5 1.4 "$TILT,$VALLEY_DARK"
-seg valley_light "$SRC/raw/35327857.mp4" 0 5 1.4 "$TILT,eq=brightness=0.02:gamma=1.04:saturation=1.05"
+# Light mode stays longer in the valley (founder, 2026-12-09), so its tilt is slower too.
+TILT_LIGHT="${TILT//1.4/2.4}"
+seg valley_light "$SRC/raw/35327857.mp4" 0 5 2.4 "$TILT_LIGHT,eq=brightness=0.02:gamma=1.04:saturation=1.05"
 
 # ---- the cut: every join hides inside cloud or haze ------------------------------------------------------
 # chain <out> <shot> [<transition> <shot>]... : xfade each next shot over the last 0.5 s of what came before.
