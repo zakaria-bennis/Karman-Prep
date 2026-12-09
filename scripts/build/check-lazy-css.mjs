@@ -16,12 +16,17 @@
 // unless all six have one and Rewards and Settings each have their styles in the server's page.
 //
 //   node scripts/build/check-lazy-css.mjs
+//
+// It reads Turbopack's minified output (Next 16.3.8), so a Next or Turbopack upgrade can turn it red
+// with no fault in the portal. Then open the chunk it names, find how the new build writes a
+// dynamic() call's modules and its exports, and fix the two patterns below; keep the check.
+// It runs in CI only, never in the deploy build.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { eagerFiles } from "./turbopack-output.mjs";
 
-// the names lazyTabs.tsx exports, in the order it declares them
+// the names lazyTabs.tsx exports
 const TABS = ["Chat", "Schedule", "MistakeLog", "Settings", "Progress", "Rewards"];
 const MUST_STYLE = ["Rewards", "Settings"];
 // a rule of each tab's own stylesheet, to find it among the page's eager stylesheets
@@ -69,7 +74,11 @@ const exported = new Map(
   [...body.text.matchAll(/"(\w+)",0,([\w$]+)[,\]]/g)].map((m) => [m[2], m[1]])
 );
 console.log(`  lazyTabs.tsx on the server: ${body.file}, ${calls.length} dynamic() calls with modules`);
-const byTab = new Map(calls.map((call, i) => [exported.get(call.local) ?? TABS[i], call.id]));
+// a call is named only by the export list: a guess by position could pass Rewards on another tab's entry
+const unnamed = calls.filter((call) => !exported.has(call.local)).map((call) => call.local);
+if (unnamed.length)
+  fail(`no export name for the dynamic() call(s) in ${unnamed.join(", ")}: read ${body.file}`);
+const byTab = new Map(calls.map((call) => [exported.get(call.local), call.id]));
 if (!TABS.every((tab) => byTab.has(tab)))
   fail(`expected a dynamic() call with loadableGenerated modules for each of ${TABS.join(", ")}`);
 

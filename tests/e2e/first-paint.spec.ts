@@ -53,6 +53,8 @@ interface Look {
   box: { x: number; y: number; width: number; height: number } | null;
   /** the page's heading as shown: "Account" or, inside a page, "Account / Profile" */
   heading: string[];
+  /** whether the menu's lens (the lit glass under the current item) shows */
+  lens: boolean;
 }
 
 /** The headings and ways back a screen reader and the Tab key meet in the page (hidden ones are not
@@ -96,6 +98,10 @@ async function read(page: Page): Promise<Look> {
             : (el.getAttribute("aria-label") ?? "")
         ),
       box: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
+      // the menu's own pieces of glass are its items' siblings: the lens and the hover glass
+      lens: [...(nav?.querySelectorAll(":scope > ul > li:not([data-item])") ?? [])].some(
+        (li) => shows(li) && li.checkVisibility({ opacityProperty: true })
+      ),
       heading: [...main.querySelectorAll("h1")]
         .filter((h) => shows(h) && !h.closest('[role="dialog"]'))
         .map((h) => {
@@ -234,6 +240,7 @@ for (const size of SIZES) {
             `  panels first   ${JSON.stringify(before.panels)}\n` +
             `  panels settled ${JSON.stringify(after.panels)}\n` +
             `  menu box first ${JSON.stringify(before.box)}, settled ${JSON.stringify(after.box)}\n` +
+            `  lens first ${before.lens}, settled ${after.lens}\n` +
             `  heading first ${JSON.stringify(before.heading)}, settled ${JSON.stringify(after.heading)}\n` +
             `  exposed headings first ${JSON.stringify(headsFirst)}, settled ${JSON.stringify(headsSettled)}\n` +
             `  exposed ${JSON.stringify(exposed)} (${navs} Portal navigation)\n` +
@@ -243,7 +250,10 @@ for (const size of SIZES) {
         expect.soft(shift.total, `${name}: layout shift`).toBeLessThanOrEqual(MAX_SHIFT);
         // a phone's bar waits unseen until it has placed its pictures (shell.module.css): its first
         // paint shows the bar's glass alone, never other items
+        // nor its lens: lit across the whole bar before its items are placed, it would show where the
+        // current page comes first in the menu (the Library, for this Pro student)
         if (size.touch) expect.soft(before.nav, `${name}: menu at first paint`).toEqual([]);
+        if (size.touch) expect.soft(before.lens, `${name}: lens at first paint`).toBe(false);
         else expect.soft(before.nav, `${name}: menu at first paint`).toEqual(after.nav);
         expect.soft(before.pager, `${name}: pager at first paint`).toBe(after.pager);
         expect.soft(before.panels, `${name}: panels at first paint`).toEqual(after.panels);
