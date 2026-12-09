@@ -111,8 +111,8 @@ describe("a Cohort purchase in the parent view", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  async function viewWithSat(sat: string | null) {
-    const plan = await getPlan("kid_clerk", source(sat), NOW, {});
+  async function viewWithSat(sat: string | null, now = NOW) {
+    const plan = await getPlan("kid_clerk", source(sat), now, {});
     // every database read fails, and the parent view falls back to empties for each
     vi.mocked(untypedAdmin).mockReturnValue(
       new Proxy(
@@ -145,7 +145,7 @@ describe("a Cohort purchase in the parent view", () => {
       entry: null,
       schedule: null,
     } as never);
-    return loadParentView(ctx, ctx.children[0]!, {}, NOW);
+    return loadParentView(ctx, ctx.children[0]!, {}, now);
   }
 
   it("is guaranteed, not Private, while the SAT is still ahead", async () => {
@@ -155,10 +155,17 @@ describe("a Cohort purchase in the parent view", () => {
     expect(view.child?.private).toBe(false);
   });
 
-  // pins today's rule (founder, 2026-11-08): a one-time purchase counts until the day after the SAT,
-  // so the family then reads as Free and the menu drops the Guarantee (see FOR-FOUNDER G1)
-  it("reads as Free once the day after the SAT has passed", async () => {
-    const view = await viewWithSat("2026-12-05");
+  // pins today's rule (founder, 2026-11-08): a one-time purchase counts until 12:00 UTC the day after
+  // the SAT (the end of the SAT day everywhere, purchase-access.ts), then the family reads as Free and
+  // the menu drops the Guarantee (see FOR-FOUNDER G1)
+  it("still counts a minute before noon UTC the day after the SAT", async () => {
+    const view = await viewWithSat("2026-12-05", new Date("2026-12-06T11:59:00Z"));
+    expect(view.child?.planId).toBe("cohort");
+    expect(view.child?.guaranteed).toBe(true);
+  });
+
+  it("reads as Free a minute after noon UTC the day after the SAT", async () => {
+    const view = await viewWithSat("2026-12-05", new Date("2026-12-06T12:01:00Z"));
     expect(view.child?.planId).toBe("free");
     expect(view.child?.guaranteed).toBe(false);
   });
