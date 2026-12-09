@@ -27,6 +27,9 @@ export default function Descent({ isStill }: { isStill?: () => boolean }) {
     const phone = matchMedia("(max-width: 700px)").matches;
     const engine = createDescent(canvas, { resolution: phone ? 0.5 : 0.7 });
     if (!engine) return;
+    // the hero's haze was made for the film; the descent is darker, so it needs less
+    const mists = Array.from(ks?.querySelectorAll<HTMLElement>(".mist") ?? []);
+    for (const m of mists) m.style.opacity = "0.5";
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => reduce.matches || !!isStill?.();
     const isDay = () => (ks?.dataset.mode === "light" ? 1 : 0);
@@ -80,6 +83,7 @@ export default function Descent({ isStill }: { isStill?: () => boolean }) {
       document.removeEventListener("karman:motion", kick);
       reduce.removeEventListener("change", kick);
       engine.destroy();
+      for (const m of mists) m.style.opacity = "";
     };
   }, [isStill]);
 

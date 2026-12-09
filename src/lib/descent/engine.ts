@@ -151,7 +151,6 @@ export function createDescent(
       for (const p of programs) gl.deleteProgram(p.prog);
       gl.deleteShader(vs);
       gl.deleteVertexArray(vao);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }

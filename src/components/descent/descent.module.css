@@ -29,7 +29,6 @@
 .veil {
   position: absolute;
   inset: 0;
-  background: radial-gradient(120% 90% at 50% 45%, rgb(3 5 12 / 0.18), rgb(3 5 12 / 0.5));
 }
 :global(.ks[data-mode="light"]) .veil {
   background: radial-gradient(
