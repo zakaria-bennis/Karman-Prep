@@ -46,6 +46,11 @@ const BRAND: Record<string, string> = {
 // tab, and the payment holds that account's saved card and a key to pay with it, so another account
 // signing in here never sees or uses it.
 let ready: { who: string; at: Promise<Opened> } | null = null;
+/** The amount changes, in order, kept with the payment rather than with one sheet: a sheet
+ *  reopened while the last one's change is still on its way sends its own after it, so the
+ *  server ends on the hours shown now. `sending` counts those not yet answered. */
+let changing: Promise<boolean> = Promise.resolve(true);
+let sending = 0;
 function opening(who: string): Promise<Opened> {
   if (ready?.who !== who) ready = { who, at: open() };
   return ready.at;
@@ -252,13 +257,26 @@ export default function Pay({
   }, []);
 
   const settled = (
-    error: { message?: string; type?: string; code?: string } | undefined,
+    error:
+      | {
+          message?: string;
+          type?: string;
+          code?: string;
+          payment_intent?: { status?: string };
+        }
+      | undefined,
     status: string | undefined,
     bank = false
   ) => {
     // pressed again after "We couldn't confirm": the payment had gone through, so it is checked
     // with the server instead of showing Stripe's own words
-    if (error?.code === "payment_intent_unexpected_state") return finish(status, bank);
+    // (only when Stripe says it went through or is settling: a payment cancelled by hand did not)
+    if (error?.code === "payment_intent_unexpected_state") {
+      const was = error.payment_intent?.status;
+      if (was === "succeeded" || was === "processing") return finish(was, bank);
+      setState("ready");
+      return setBad("The payment did not go through.");
+    }
     // the connection dropped after the payment was sent: it may have gone through. Pay stays open
     // (the same payment is used again, so it cannot be charged twice) and the sheet says so.
     if (error?.type === "api_connection_error") {
@@ -329,9 +347,12 @@ export default function Pay({
             window.clearTimeout(timer.current);
             timer.current = 0;
             void amount(want.current);
+          } else if (kept.current !== want.current && sending === 0) {
+            // the last try failed (on opening, say) and nothing is on its way: try once more now
+            void amount(want.current);
           }
           const set = await Promise.race([
-            changing.current,
+            changing.catch(() => false),
             new Promise<boolean>((done) => window.setTimeout(() => done(false), 900)),
           ]);
           if (set && kept.current === want.current) return e.resolve();
@@ -405,7 +426,6 @@ export default function Pay({
 
   // how many hours: the same payment is changed, so nothing reloads
   const timer = useRef(0);
-  const changing = useRef<Promise<boolean>>(Promise.resolve(true));
   /** Sets the payment's amount; false when it could not be set (then nothing may be charged). */
   const amount = (hours: number) => {
     const run = async () => {
@@ -421,11 +441,22 @@ export default function Pay({
         return false;
       }
       kept.current = hours;
-      await elements.current?.fetchUpdates();
+      // a failed refresh of Stripe's own fields must not leave the sheet stuck: the amount is set
+      await Promise.resolve()
+        .then(() => elements.current?.fetchUpdates())
+        .catch(() => undefined);
       return true;
     };
-    changing.current = changing.current.then(run, run);
-    return changing.current;
+    const once = async () => {
+      try {
+        return await run();
+      } finally {
+        sending -= 1;
+      }
+    };
+    sending += 1;
+    changing = changing.then(once, once);
+    return changing;
   };
   const pick = (hours: number) => {
     const next = Math.min(HOURS_MAX, Math.max(1, hours));
