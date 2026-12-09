@@ -216,7 +216,8 @@ export function reserveBaseAt(step: number, film: Film): number {
   const hello = RESERVE_HELLO_FROM;
   const gap = RESERVE_GAP_AT[film];
   if (step <= 0) return hello;
-  if (step <= RESERVE_GAP_STEP) return hello + ((gap - hello) * step) / RESERVE_GAP_STEP;
+  if (step === RESERVE_GAP_STEP) return gap;
+  if (step < RESERVE_GAP_STEP) return hello + ((gap - hello) * step) / RESERVE_GAP_STEP;
   return gap + (step - RESERVE_GAP_STEP) * RESERVE_LEG;
 }
 /** How far the reserve welcome drifts while step `step` is on screen: the gap line holds still. */

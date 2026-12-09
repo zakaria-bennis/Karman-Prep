@@ -270,3 +270,30 @@ measurable in the simulator.
 4. Light mode spends little time in the valley before the footer. Fine, or should the valley last longer?
 5. Go ahead and make this the real home background (behind your yes to merge and deploy), or another round
    first?
+
+## Fifth and sixth rounds (2026-12-09, early morning)
+
+- **Text sizes.** Every moment (both hellos, both gap lines) is Young Serif 400 at 24 px (390 wide) and 32 px
+  (1440 wide): large text, 3 to 1.
+- **The reserve gap link.** "Change the scores" (15.5 px, 600, body text, 4.5 to 1) sat under the gap line in
+  `color: inherit`, so it stayed ivory over the bright dawn sky: 1.9 to 3.6 in the dark film. It now takes
+  the moment's ink and halo. Its readings with dark ink, halo not counted, desktop / phone:
+
+  | Point | Dark film | Light film |
+  | --- | --- | --- |
+  | 0.33 | 6.09 / 4.92 | 5.00 / 3.06 |
+  | 0.34 | 5.16 / 3.93 | 5.72+ / 5.36 |
+  | 0.35 | 4.27 / 3.40 | 5.72 / 5.66 |
+  | 0.36 | 3.40 / 3.11 | 5.72 / 5.66 |
+
+  On a phone no single point passes both films, so the gap line holds still at its own film's point: 0.33
+  dark, 0.34 light (`RESERVE_GAP_AT`). Dark has no measured slack (0.32 not read). With the halo counted the
+  link reads 7.7 to 8.4.
+- **Slack beside every resting range** (headline, desktop / phone): in the PR body.
+- **Reduced motion.** A guided form now rests on its exact point with no glide, instead of one of four stills.
+- **Pinched bigger.** The film stops decoding and drawing, closes its decoded frames and pauses downloads; the
+  canvas keeps its last frame, so it is there at once when the pinch ends.
+- **Where the rest is checked from now on.** `tests/e2e/footage-gap-contrast.spec.ts` reads the gap headline
+  and link at each film's rest at 390, 430, 768 and 1440 wide, with motion held and with motion on, in
+  GitHub's E2E job. A dev server on this Mac took free memory from 56% to 27% in 30 seconds while other
+  sessions were working, so the readings moved there.
