@@ -11,6 +11,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("./portalData", () => ({
   useStudent: () => m.student,
   usePortalData: () => m.portal,
+  // today from midnight, as the portal gives it (the page's own day)
+  useToday: () => new Date(new Date().setHours(0, 0, 0, 0)),
 }));
 vi.mock("./ProgressGraph", async (actual) => ({
   ...(await actual<typeof import("./ProgressGraph")>()),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activity, predict } from "@/app/dashboard/student/_portal/progressData";
+import { activity, dateOf, predict } from "@/app/dashboard/student/_portal/progressData";
 import { buildStudent, type ProgressInput } from "./progress";
 import { takenExamName } from "@/lib/exams/placement";
 
@@ -91,5 +91,27 @@ describe("a real student's Progress record", () => {
     const s = buildStudent({ ...base, exams: [{ at: at("2026-11-20"), total: 1100 }] });
     expect(s.now).toBe(0);
     expect(predict(s)).toEqual([]);
+  });
+});
+
+describe("the day a record counts to: read per request in Central, never fixed when a module loaded", () => {
+  // the same answer, read one minute either side of midnight Central (Dec 8 into Dec 9, CST)
+  const answers = [{ at: at("2026-12-07"), correct: true, seconds: 60 }];
+  const before = buildStudent({ ...base, nowMs: Date.parse("2026-12-09T05:59:00Z"), answers });
+  const after = buildStudent({ ...base, nowMs: Date.parse("2026-12-09T06:01:00Z"), answers });
+
+  it("carries its own Central day", () => {
+    expect(before.today).toBe("2026-12-08");
+    expect(after.today).toBe("2026-12-09");
+    expect([before.days, after.days]).toEqual([1, 2]);
+  });
+
+  it("dates the log from that day, whatever the clock where the page draws it", () => {
+    const shown = (s: typeof before, day: number) => dateOf(s, day).toDateString();
+    expect(shown(before, before.days)).toBe(new Date(2026, 11, 8).toDateString());
+    expect(shown(after, after.days)).toBe(new Date(2026, 11, 9).toDateString());
+    // the first day is the same calendar day either side of midnight
+    expect(shown(before, 0)).toBe(shown(after, 0));
+    expect(shown(after, 0)).toBe(new Date(2026, 11, 7).toDateString());
   });
 });

@@ -132,6 +132,9 @@ export function buildStudent(input: ProgressInput): Student {
   return {
     label: "You",
     days,
+    // the day this record counts to, read for this request: the portal dates every day of the log
+    // from it (progressData.ts todayOf), so the server's page and the browser agree
+    today,
     exams: examList,
     // a prediction needs two exams (progressData.ts); until then there is none to show
     now: examList.length >= 2 ? examList[examList.length - 1].score : 0,
