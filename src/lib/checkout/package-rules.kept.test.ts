@@ -21,11 +21,11 @@ beforeEach(resetFake);
 describe("a later SAT date ends the Pro a late package kept (review of PR 477, 2026-12-08)", () => {
   const ended = () => m.events.filter((e) => e.source === "package-plan-end");
   /** The payment lands on the SAT day (Pro kept); then the student saves the next SAT. */
-  async function keptThenNewDate() {
+  async function keptThenNewDate(paid = PAID) {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-03-06T08:00:00Z")); // 02:00 Central on the SAT day
     m.users[0].sat_test_date = "2027-03-06";
-    expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
+    expect(await endReplacedPlans(STUDENT, paid)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
     m.alert.mockClear();
     m.users[0].sat_test_date = "2027-05-01";
@@ -146,17 +146,36 @@ describe("a later SAT date ends the Pro a late package kept (review of PR 477, 2
     expect(m.sessionRetrieve).not.toHaveBeenCalled();
   });
 
-  it("a checkout Stripe does not know is settled for good, not asked again on every load", async () => {
-    await keptThenNewDate();
-    m.sessionRetrieve.mockRejectedValueOnce(
-      Object.assign(new Error("No such checkout.session: 'cs_paid'"), { code: "resource_missing" })
+  // local development reads the live database with a test key: a live checkout it cannot find is not
+  // gone, and must stay for production to settle
+  it.each([
+    ["a test checkout under a test key", "cs_test_a1", "sk_test_x", true],
+    ["a live checkout under a live key", "cs_live_a1", "sk_live_x", true],
+    [
+      "a test checkout under a live key (a test row on the live database)",
+      "cs_test_a1",
+      "sk_live_x",
+      true,
+    ],
+    ["a live checkout under a test key (local development)", "cs_live_a1", "sk_test_x", false],
+  ])("a checkout Stripe does not know: %s (%s)", async (_, id, key, settles) => {
+    vi.stubEnv("STRIPE_SECRET_KEY", key);
+    m.grants[0].source_ref = id;
+    await keptThenNewDate({ ...PAID, id });
+    m.sessionRetrieve.mockRejectedValue(
+      Object.assign(new Error(`No such checkout.session: '${id}'`), { code: "resource_missing" })
     );
     expect(await endKeptPlans(STUDENT)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
     expect(m.alert).not.toHaveBeenCalled();
     m.sessionRetrieve.mockClear();
     expect(await endKeptPlans(STUDENT)).toEqual([]);
-    expect(m.sessionRetrieve).not.toHaveBeenCalled();
+    // settled: never asked again; not settled: asked again on the next load, with nothing written
+    expect(m.sessionRetrieve).toHaveBeenCalledTimes(settles ? 0 : 1);
+    expect(
+      m.events.some((e) => e.source === "package-plan-end" && e.external_event_id === id)
+    ).toBe(settles);
+    vi.unstubAllEnvs();
   });
 
   it("paid in the last half hour before the SAT day: in time, so Pro ends at once and nothing is kept", async () => {

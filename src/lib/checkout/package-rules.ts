@@ -32,6 +32,7 @@ import { testDateOpen } from "@/lib/dates/test-day";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { stripeKeyMode } from "@/lib/integrations/key-mode";
 
 export { holdsCohort } from "./cohort-now";
 
@@ -155,6 +156,13 @@ export interface PaidPackage {
 const stripeMissing = (e: unknown) =>
   (e as { code?: string; statusCode?: number })?.code === "resource_missing" ||
   (e as { statusCode?: number })?.statusCode === 404;
+
+/** Whether "Stripe does not know this checkout" can be trusted: always for a test checkout (a test row,
+ *  on whichever database), for a live one only when Stripe was asked with a live key. */
+function oursToSettle(checkoutId: string): boolean {
+  if (checkoutId.startsWith("cs_test_")) return true;
+  return checkoutId.startsWith("cs_live_") && stripeKeyMode() === "live";
+}
 
 /** Whether this checkout's cancel already ran. */
 async function alreadyRan(checkoutId: string): Promise<boolean> {
@@ -416,8 +424,10 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
       });
       if (!session) {
         // a checkout Stripe does not know (a test row, say) has no plan to end: settled for good, so
-        // it is not asked again on every portal load
-        await markRan(g.source_ref, []);
+        // it is not asked again on every portal load. Only when Stripe was asked in the checkout's own
+        // mode: a live checkout looked up with a test key (local development reads the live database)
+        // also comes back unknown, and is not this server's to settle
+        if (oursToSettle(g.source_ref)) await markRan(g.source_ref, []);
         continue;
       }
       ended.push(
