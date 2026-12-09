@@ -32,9 +32,5 @@ export function QuizWorld() {
     root.setAttribute("data-kp-mode", keptMode(window.location.pathname) ?? "dark");
     return () => root.removeAttribute("data-kp-mode");
   }, []);
-  return (
-    <div className={styles.world} data-quiz-world>
-      {ready && <PortalFlight world carry />}
-    </div>
-  );
+  return <div className={styles.world}>{ready && <PortalFlight world carry />}</div>;
 }

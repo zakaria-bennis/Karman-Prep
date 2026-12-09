@@ -12,7 +12,8 @@
  * pretty and dead). Zooming itself is never blocked or limited.
  *
  * Plain CSS, not the shell's module: its rules must win over every look the shell sets (day, night,
- * the see-through challenge), hence the long selector.
+ * the see-through challenge), hence the long selector. The landscape is hidden in the module itself
+ * (quiz-shell.module.css, `.shell[data-pinched] > .world`).
  */
 html:root [data-quiz-shell][data-pinched][data-pinched] {
   --quiz-frost: none;
@@ -20,7 +21,4 @@ html:root [data-quiz-shell][data-pinched][data-pinched] {
   --quiz-sheet: var(--quiz-solid);
   --quiz-bar: var(--quiz-solid);
   background: var(--quiz-bg);
-}
-html:root [data-quiz-shell][data-pinched] > [data-quiz-world] {
-  display: none;
 }
