@@ -14,7 +14,12 @@ const h = vi.hoisted(() => ({
   ensureUserRow: vi.fn(async () => "u1"),
   becomeParent: vi.fn(async () => ({ ok: true, userId: "u1" })),
   claimInvite: vi.fn(),
-  viewInvite: vi.fn(async () => ({ outcome: "missing", studentFirstName: null })),
+  viewInvite: vi.fn(
+    async (): Promise<{ outcome: string; studentFirstName: string | null }> => ({
+      outcome: "missing",
+      studentFirstName: null,
+    })
+  ),
   me: null as { id: string } | null,
 }));
 
