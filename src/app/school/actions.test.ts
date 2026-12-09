@@ -457,6 +457,13 @@ describe("one nudge a day, held by the database", () => {
     vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);
   });
 
+  it("asks in one sorted order, each student once, so two requests never deadlock", async () => {
+    const ids = [OTHER_USER, ME].sort();
+    lists.school_seats = [seat(ids[1], "Zed"), seat(ids[0], "Ada"), seat(ids[1], "Zed")];
+    await actions.nudgeStudents({ classId: MINE, seatIds: [ids[1], ids[0]] });
+    expect(claim.calls.map((c) => c.p_student_ids)).toEqual([ids]);
+  });
+
   it("asks the database for each student once, by their user id", async () => {
     lists.school_seats = [seat(OTHER_USER, "Kai")];
     await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] });

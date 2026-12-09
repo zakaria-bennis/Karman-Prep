@@ -1,17 +1,21 @@
 // ============================================================
-// E2E (database only): the two guarded school writes of
+// E2E (database only): the three guarded school writes of
 // supabase/migrations/20261209150000_school_guarded_writes.sql, run on the
 // E2E job's own Supabase stack (supabase start applies every migration;
-// seed:dev adds the dev_seed_ accounts).
+// seed:dev adds the dev_seed_ accounts). This is the proof that the function
+// bodies run on a real Postgres.
 //
-//   claim_school_nudges         two claims at once for one student: one wins
-//   close_school_class_if_empty a class with a student stays open; an empty
-//                               one closes; another school's class is
-//                               not found
-//   both                        refused to the anon key
+//   claim_school_nudges          two claims at once: one row; a nudge 21 hours
+//                                old does not block, one 19 hours old does; a
+//                                student with no active seat is never claimed
+//   close_school_class_if_empty  a class with a student stays open; another
+//                                school's id is not_found; an empty one closes
+//   seat_student_in_open_class   seats once ('seated', then 'already'), never
+//                                in a closed class ('closed')
+//   all three                    refused to the anon key
 //
-// It makes its own test school and deletes it at the end (its nudges, classes
-// and seats go with it). It runs only against a local stack (127.0.0.1 or
+// It makes its own test school and deletes it at the end (nudges, classes and
+// seats go with it). It runs only against a local stack (127.0.0.1 or
 // localhost), so it can never write to the live database.
 // ============================================================
 
@@ -26,11 +30,12 @@ const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/.test(URL);
 const CODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const joinCode = () =>
   Array.from({ length: 6 }, () => CODE[Math.floor(Math.random() * CODE.length)]).join("");
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
 test.describe("school guarded writes", () => {
   test.skip(!LOCAL || !SERVICE, "runs only on the E2E job's local Supabase stack");
 
-  test("one nudge per student at a time, and a class closes only when empty", async () => {
+  test("nudges once at a time, closes only when empty, seats only while open", async () => {
     const db = createClient(URL, SERVICE, { auth: { persistSession: false } });
     const idOf = async (clerkId: string) => {
       const { data, error } = await db.from("users").select("id").eq("clerk_id", clerkId).single();
@@ -38,7 +43,9 @@ test.describe("school guarded writes", () => {
       return data!.id as string;
     };
     const sender = await idOf("dev_seed_tutor");
-    const student = await idOf("dev_seed_student_mid");
+    const mid = await idOf("dev_seed_student_mid");
+    const stuck = await idOf("dev_seed_student_stuck");
+    const fresh = await idOf("dev_seed_student_fresh");
 
     const { data: school, error: schoolError } = await db
       .from("schools")
@@ -56,59 +63,96 @@ test.describe("school guarded writes", () => {
       expect(classError).toBeNull();
       const classId = cls!.id as string;
 
-      // ── two nudges at once: the lock lets one through ──
-      const args = {
-        p_school_id: schoolId,
-        p_class_id: classId,
-        p_assignment_id: null,
-        p_sender_id: sender,
-        p_student_ids: [student],
-      };
-      const [a, b] = await Promise.all([
-        db.rpc("claim_school_nudges", args),
-        db.rpc("claim_school_nudges", args),
-      ]);
+      // ── seats, through the guarded function ──
+      const seat = (student: string) =>
+        db.rpc("seat_student_in_open_class", { p_class_id: classId, p_student_id: student });
+      expect((await seat(mid)).data).toBe("seated");
+      expect((await seat(mid)).data).toBe("already");
+      expect((await seat(stuck)).data).toBe("seated");
+
+      // ── two nudges at once for one student: one row ──
+      const nudge = (students: string[]) =>
+        db.rpc("claim_school_nudges", {
+          p_school_id: schoolId,
+          p_class_id: classId,
+          p_assignment_id: null,
+          p_sender_id: sender,
+          p_student_ids: students,
+        });
+      const [a, b] = await Promise.all([nudge([mid]), nudge([mid])]);
       expect(a.error).toBeNull();
       expect(b.error).toBeNull();
       expect((a.data ?? []).length + (b.data ?? []).length).toBe(1);
-      const again = await db.rpc("claim_school_nudges", args);
-      expect(again.data).toEqual([]);
-      const { count } = await db
-        .from("school_nudges")
-        .select("id", { count: "exact", head: true })
-        .eq("school_id", schoolId);
-      expect(count).toBe(1);
+      expect((await nudge([mid])).data).toEqual([]);
 
-      // ── closing: refused with a student in it, closed once empty ──
-      const { data: seat, error: seatError } = await db
-        .from("school_seats")
-        .insert({ school_id: schoolId, class_id: classId, student_user_id: student })
-        .select("id")
-        .single();
-      expect(seatError).toBeNull();
+      // ── the 20-hour gap: 21 hours ago does not block, 19 hours ago does ──
+      await db.from("school_nudges").insert({
+        school_id: schoolId,
+        class_id: classId,
+        student_user_id: stuck,
+        sent_by_user_id: sender,
+        created_at: hoursAgo(21),
+      });
+      const late = await nudge([stuck]);
+      expect((late.data ?? []).map((r: { student_user_id: string }) => r.student_user_id)).toEqual([
+        stuck,
+      ]);
+      await db
+        .from("school_nudges")
+        .delete()
+        .eq("student_user_id", stuck)
+        .eq("school_id", schoolId);
+      await db.from("school_nudges").insert({
+        school_id: schoolId,
+        class_id: classId,
+        student_user_id: stuck,
+        sent_by_user_id: sender,
+        created_at: hoursAgo(19),
+      });
+      expect((await nudge([stuck])).data).toEqual([]);
+
+      // ── a student with no seat in the class is never claimed, whatever the caller sends ──
+      expect((await nudge([fresh])).data).toEqual([]);
+
+      // ── closing: refused with students in it, closed once empty ──
       const close = (school: string) =>
         db.rpc("close_school_class_if_empty", { p_school_id: school, p_class_id: classId });
       expect((await close(schoolId)).data).toBe("has_students");
       await db
         .from("school_seats")
         .update({ removed_at: new Date().toISOString(), removed_by_user_id: sender })
-        .eq("id", seat!.id);
-      // another school's id never closes this class
+        .eq("class_id", classId);
       expect((await close("00000000-0000-4000-8000-000000000000")).data).toBe("not_found");
       expect((await close(schoolId)).data).toBe("closed");
       expect((await close(schoolId)).data).toBe("not_found");
 
+      // ── a closed class seats no one ──
+      expect((await seat(fresh)).data).toBe("closed");
+      const { count } = await db
+        .from("school_seats")
+        .select("id", { count: "exact", head: true })
+        .eq("class_id", classId)
+        .is("removed_at", null);
+      expect(count).toBe(0);
+
       // ── nobody but the server may call them ──
       if (ANON) {
         const anon = createClient(URL, ANON, { auth: { persistSession: false } });
-        expect((await anon.rpc("claim_school_nudges", args)).error).not.toBeNull();
+        const args = { p_school_id: schoolId, p_class_id: classId };
         expect(
           (
-            await anon.rpc("close_school_class_if_empty", {
-              p_school_id: schoolId,
-              p_class_id: classId,
+            await anon.rpc("claim_school_nudges", {
+              ...args,
+              p_assignment_id: null,
+              p_sender_id: sender,
+              p_student_ids: [mid],
             })
           ).error
+        ).not.toBeNull();
+        expect((await anon.rpc("close_school_class_if_empty", args)).error).not.toBeNull();
+        expect(
+          (await anon.rpc("seat_student_in_open_class", { p_class_id: classId, p_student_id: mid }))
+            .error
         ).not.toBeNull();
       }
     } finally {

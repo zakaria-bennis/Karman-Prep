@@ -296,7 +296,9 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
     p_class_id: cls.id,
     p_assignment_id: a?.id ?? null,
     p_sender_id: ctx.viewer.userId,
-    p_student_ids: [...new Set(rows.map((r) => r.student_user_id))],
+    // sorted and once each: the function also takes its locks in this order, so two overlapping
+    // requests never deadlock
+    p_student_ids: [...new Set(rows.map((r) => r.student_user_id))].sort(),
   });
   if (claimError) {
     console.error("[school] nudge claim failed", claimError.message);
@@ -337,6 +339,8 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   const unsent = go.filter((_, i) => !sent[i]).map((r) => claimed.get(r.student_user_id)!);
   if (unsent.length) {
     const { error: releaseError } = await supabase.from("school_nudges").delete().in("id", unsent);
+    // Deliberate: if this delete fails, that student keeps an unsent claim and cannot be nudged for
+    // 20 hours. It costs them one nudge, never two emails.
     if (releaseError) console.error("[school] unsent nudge not released", releaseError.message);
   }
   if (!reached.length) return fail("The nudge could not be sent. Try again in a little while.");
