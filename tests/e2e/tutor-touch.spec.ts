@@ -5,9 +5,6 @@
 //   - every control in the page presses 44px tall: a small one grows its touch area with an
 //     invisible ::after on touch screens (tutor.module.css), so this checks by pressing, not by
 //     measuring the drawn box: a point 21px above and below its middle must land on it
-// The page's "(pointer: coarse)" rules are applied by the spec itself (asTouchScreen), because
-// Chromium's touch emulation does not appear to switch that media feature (each run records what
-// the browser reported, as a "touch" annotation).
 // The tutor is signed in through /dev/as (the dev sign-in the suite's server allows), as
 // themselves, not as an admin viewing, so the editing controls are on the page.
 import { expect, test, type Page } from "@playwright/test";
@@ -77,45 +74,8 @@ async function shortPresses(page: Page) {
   return short;
 }
 
-/** Applies the page's own touch-screen rules. Chromium's touch emulation (isMobile, hasTouch) does
- *  does not appear to make "(pointer: coarse)" match (first CI run, 2026-12-09: a 36px button
- *  whose 44px press is a coarse-only ::after failed), so every rule inside a "(pointer: coarse)" block is copied
- *  out of its block, exactly as a phone would apply it. Returns whether the browser itself said
- *  coarse, for the report. */
-async function asTouchScreen(page: Page) {
-  return page.evaluate(() => {
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const rules: string[] = [];
-    for (const sheet of Array.from(document.styleSheets)) {
-      let list: CSSRuleList;
-      try {
-        list = sheet.cssRules;
-      } catch {
-        continue;
-      }
-      for (const rule of Array.from(list))
-        if (rule instanceof CSSMediaRule && /pointer:\s*coarse/.test(rule.conditionText))
-          for (const inner of Array.from(rule.cssRules)) rules.push(inner.cssText);
-    }
-    let style = document.getElementById("e2e-touch") as HTMLStyleElement | null;
-    if (!style) {
-      style = document.createElement("style");
-      style.id = "e2e-touch";
-      document.head.append(style);
-    }
-    style.textContent = rules.join("\n");
-    return { coarse, rules: rules.length };
-  });
-}
-
 async function checkPage(page: Page, name: string) {
   await settle(page);
-  const touch = await asTouchScreen(page);
-  test.info().annotations.push({
-    type: "touch",
-    description: `${name}: browser coarse=${touch.coarse}, touch rules applied=${touch.rules}`,
-  });
-  expect(touch.rules, `${name}: the page has touch-screen rules`).toBeGreaterThan(0);
   expect(await sideways(page), `${name}: sideways scroll`).toBeLessThanOrEqual(1);
   expect(await smallFields(page), `${name}: fields under 16px`).toEqual([]);
   expect(await shortPresses(page), `${name}: controls pressing under 44px`).toEqual([]);
@@ -147,7 +107,6 @@ test.describe("tutor portal on a phone", () => {
     // the Assign sheet: its search field
     await page.getByRole("button", { name: "Assign", exact: true }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    await asTouchScreen(page);
     expect(await smallFields(page), "assign sheet: fields under 16px").toEqual([]);
   });
 });
