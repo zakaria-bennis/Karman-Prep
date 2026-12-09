@@ -6,8 +6,14 @@
 // dark on the signed-in screens unless the student chose light (lib/themes/portal-mode.ts), the
 // device's setting on the public site. An error that only means the page is older than the server
 // (a deploy while it was open) reloads the page once instead, showing the plain background meanwhile
-// (lib/deploy/useSkewReload.ts).
+// (lib/deploy/useSkewReload.ts). With no connection it says that instead, and loads the page again by
+// itself the moment the connection is back (lib/connection/online.ts).
+import { useEffect, useRef } from "react";
+import { useOnline } from "@/lib/connection/online";
 import { useSkewReload } from "@/lib/deploy/useSkewReload";
+
+const OFFLINE_TITLE = "You're offline.";
+const OFFLINE_TEXT = "This page will load on its own when you're back.";
 
 const CSS = `
 /* the floating light and dark switch sits under this full-screen page: hide it, so Tab cannot reach it */
@@ -31,6 +37,15 @@ export default function AppError({
   retry: () => void;
 }) {
   const reloading = useSkewReload(error, "page");
+  const online = useOnline();
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (!online) wasOffline.current = true;
+    else if (wasOffline.current) {
+      wasOffline.current = false;
+      retry();
+    }
+  }, [online, retry]);
 
   return (
     <div className="kp-error" role={reloading ? undefined : "alert"}>
@@ -38,16 +53,21 @@ export default function AppError({
       {!reloading && (
         <main>
           <p className="mark">Karman</p>
-          <h1>Something went wrong on our side.</h1>
-          <p className="sub">The page didn&apos;t load. Try again, or come back in a minute.</p>
+          <h1>{online ? "Something went wrong on our side." : OFFLINE_TITLE}</h1>
+          <p className="sub">
+            {online ? "The page didn't load. Try again, or come back in a minute." : OFFLINE_TEXT}
+          </p>
           <div className="row">
             <button type="button" className="pill" onClick={() => retry()}>
               Try again
             </button>
-            {/* a plain link: a full page load, in case the page's own code is what failed */}
-            <a href="/" className="pill">
-              Go to the home page
-            </a>
+            {/* a plain link: a full page load, in case the page's own code is what failed.
+                With no connection it would only fail too, so it waits. */}
+            {online && (
+              <a href="/" className="pill">
+                Go to the home page
+              </a>
+            )}
           </div>
         </main>
       )}

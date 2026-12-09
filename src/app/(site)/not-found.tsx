@@ -70,6 +70,11 @@ const CSS = `
 .sp-fox .why{animation:sp-why 3.4s ease-in-out infinite alternate;transform-origin:62px -70px}
 .sp h1{margin:0;font:400 clamp(34px,6vw,72px)/1.05 var(--font-young-serif),Georgia,serif;letter-spacing:-0.015em;text-wrap:balance}
 .sp main p{margin:0;font-size:clamp(17px,1.6vw,21px);line-height:1.5;font-weight:500;color:#c9cde0}
+.sp-go{display:inline-flex;align-items:center;min-height:52px;margin-top:8px;padding:0 24px;border-radius:999px;border:1.5px solid #f4f1e8;color:#f4f1e8;text-decoration:none;font:600 17px/1 var(--font-hanken),system-ui,sans-serif;transition:background .2s ease,transform .12s ease-out}
+@media (hover:hover){.sp-go:hover{background:rgba(244,241,232,.12)}}
+.sp-go:active{transform:scale(.97)}
+.sp-go:focus-visible{outline:3px solid #e7cf9a;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.sp-go{transition:none}}
 @keyframes sp-far{to{transform:translate3d(-320px,160px,0)}}
 @keyframes sp-mid{to{transform:translate3d(-480px,240px,0)}}
 @keyframes sp-near{to{transform:translate3d(-640px,320px,0)}}
@@ -272,6 +277,10 @@ export default function NotFound() {
         </svg>
         <h1>{SITE["not found title"]}</h1>
         <p>{SITE["not found text"]}</p>
+        {/* the way out, in plain sight: the word "Karman" above was the only one */}
+        <a className="sp-go" href={ROUTES.home}>
+          {SITE["not found home"]}
+        </a>
       </main>
     </div>
   );
