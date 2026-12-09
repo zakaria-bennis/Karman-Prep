@@ -4,7 +4,7 @@
 // then the folders in three sets; a folder opens as a page of its own (the title names it and the
 // back pill leaves it). With room (the desktop rail) the folders stay at the left and the open one
 // is beside them. What is inside each folder: SettingsPanes.tsx and the files it lists. Scholarship
-// shows for Cohort students only; Calendar sync for the taught plans, whose sessions the feed carries.
+// shows for Cohort students, and after the Cohort for a student who bought it (visibility only); Calendar sync for the taught plans, whose sessions the feed carries.
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import lib from "./library.module.css";
@@ -65,7 +65,12 @@ export default function Settings({
   const real = usePortalData();
   const { signOut, leaving } = useSignOut();
   const still = useStill();
-  const sets = setsFor(props.plan, real ? real.planId === "cohort" : props.plan === "cohort");
+  // the Scholarship folder stays after the Cohort plan ends for a student who bought it: the claim
+  // comes after the SAT (visibility only, no closing day yet; plans/claim-window.ts)
+  const sets = setsFor(
+    props.plan,
+    real ? real.planId === "cohort" || real.heldCohort === true : props.plan === "cohort"
+  );
   const shownKeys: string[] = sets.flatMap((set) => set.keys);
   const [open, setOpen] = useState<FolderKey | null>(() =>
     folder && shownKeys.includes(folder) ? (folder as FolderKey) : null

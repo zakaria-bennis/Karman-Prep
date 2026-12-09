@@ -1,0 +1,134 @@
+// ============================================================
+// The guarantee claim after access ends (independent review of PR 525, 2026-12-09). A Cohort or
+// Private purchase stops opening its plan once its SAT day is over (resolve.ts), but the guarantee is
+// claimed AFTER that SAT: the score report goes in within GUARANTEE.claimDays days of the test
+// (offer.ts). So what the claim needs, the student's score-report upload (score-reports/store.ts,
+// ownerFor), rests on a taught purchase whose claim window is still open, not on the live plan. The
+// parent's Guarantee page does not: it is the live enrolled status and ends with the plan
+// (parent/view-server.ts). The guarantee's own rules are not touched here.
+// ============================================================
+import { GUARANTEE } from "@/lib/marketing/offer";
+import type { PlanDataSource, PlanGrant } from "./plan-data";
+import { purchaseAccessEndsAt, SAT_DATE_PATTERN } from "./purchase-access";
+import { isGrantCurrent } from "./resolve";
+import { supabasePlanDataSource } from "./supabase-source";
+
+/** The plans that carry the guarantee. */
+export const CLAIM_PLANS = ["cohort", "private-20", "private-10"] as const;
+export type ClaimPlan = (typeof CLAIM_PLANS)[number];
+const isClaimPlan = (id: string): id is ClaimPlan =>
+  (CLAIM_PLANS as readonly string[]).includes(id);
+
+const DAY = 86_400_000;
+
+/** The YYYY-MM-DD day `days` after `day`. */
+function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+}
+
+/** True while a claim on a purchase whose SAT day is `satDay` may still be made: through day
+ *  GUARANTEE.claimDays after the SAT, in every time zone (the same end-of-day rule as access,
+ *  purchase-access.ts). With no SAT day the purchase is still open, so its claim is too. */
+export function isClaimOpen(satDay: string | null, now: Date): boolean {
+  if (!satDay) return true;
+  const day = satDay.slice(0, 10);
+  if (!SAT_DATE_PATTERN.test(day)) return false;
+  const ends = purchaseAccessEndsAt(addDays(day, GUARANTEE.claimDays));
+  return ends !== null && now.getTime() < Date.parse(ends);
+}
+
+/**
+ * The taught plan whose guarantee claim is still open, or null: a current (not revoked) Cohort or
+ * Private purchase, its SAT day as the plan reads it (the Cohort's own SAT, else the saved date), and
+ * the claim window after that day not yet over. The Cohort first when there are several.
+ */
+export function claimPlanOf(input: {
+  userId: string;
+  grants: readonly PlanGrant[];
+  satTestDate: string | null;
+  cohortSatDate?: string | null;
+  now: Date;
+}): ClaimPlan | null {
+  const open = input.grants.filter(
+    (g) =>
+      g.userId === input.userId &&
+      g.source === "purchase" &&
+      isClaimPlan(g.planId) &&
+      isGrantCurrent(g, input.now) &&
+      isClaimOpen(
+        g.planId === "cohort" && input.cohortSatDate ? input.cohortSatDate : input.satTestDate,
+        input.now
+      )
+  );
+  return CLAIM_PLANS.find((p) => open.some((g) => g.planId === p)) ?? null;
+}
+
+/**
+ * True when the student holds (or held) a Cohort purchase: a Cohort purchase grant that was never
+ * refunded, whatever its SAT. This is what keeps the Settings Scholarship folder in view after the
+ * Cohort plan has ended (VISIBILITY ONLY: which cohorts qualify, who qualifies, and every check made
+ * when a claim is sent are unchanged; scholarship/service.ts). It has no closing day yet, so it errs
+ * toward the payer: the scholarship is claimed COHORT_SCHOLARSHIP.claimDays after scores come out, and
+ * how long after a test that is waits for one number from the founder (FOR-FOUNDER.md).
+ */
+export function heldCohortPurchase(
+  userId: string,
+  grants: readonly PlanGrant[],
+  now: Date
+): boolean {
+  return grants.some(
+    (g) =>
+      g.userId === userId &&
+      g.source === "purchase" &&
+      g.planId === "cohort" &&
+      g.revokedAt === null &&
+      Date.parse(g.startsAt) <= now.getTime()
+  );
+}
+
+/** claimPlanOf and heldCohortPurchase, read from the database in one go. */
+export async function getClaimState(
+  userId: string,
+  source: PlanDataSource = supabasePlanDataSource(),
+  now: Date = new Date()
+): Promise<{ plan: ClaimPlan | null; heldCohort: boolean }> {
+  const grants = (await source.grants(userId)).filter(
+    (g) => g.source === "purchase" && isClaimPlan(g.planId)
+  );
+  if (!grants.length) return { plan: null, heldCohort: false };
+  return {
+    plan: await claimPlanFrom(userId, grants, source, now),
+    heldCohort: heldCohortPurchase(userId, grants, now),
+  };
+}
+
+/** claimPlanOf, read from the database. */
+export async function getClaimPlan(
+  userId: string,
+  source: PlanDataSource = supabasePlanDataSource(),
+  now: Date = new Date()
+): Promise<ClaimPlan | null> {
+  const grants = (await source.grants(userId)).filter(
+    (g) => g.source === "purchase" && isClaimPlan(g.planId)
+  );
+  if (!grants.length) return null;
+  return claimPlanFrom(userId, grants, source, now);
+}
+
+async function claimPlanFrom(
+  userId: string,
+  grants: readonly PlanGrant[],
+  source: PlanDataSource,
+  now: Date
+): Promise<ClaimPlan | null> {
+  // the Cohort SAT is looked up from the current purchases only, as the plan itself does (resolve.ts)
+  const cohortRefs = grants
+    .filter((g) => g.planId === "cohort" && isGrantCurrent(g, now))
+    .map((g) => g.sourceRef)
+    .filter((ref): ref is string => !!ref);
+  const [satTestDate, cohortSatDate] = await Promise.all([
+    source.satTestDate(userId),
+    cohortRefs.length ? source.cohortSatDate(userId, cohortRefs) : null,
+  ]);
+  return claimPlanOf({ userId, grants, satTestDate, cohortSatDate, now });
+}
