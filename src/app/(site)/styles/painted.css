@@ -749,7 +749,10 @@ html.claim-go .ks .claim .keep {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: color-mix(in srgb, var(--mist) 66%, transparent);
+  /* half strength, so the film moving behind each section still shows through (founder, 2026-12-09: "not
+     really present on the website-heavy part"); the words' contrast is measured on the real pixels by
+     scripts/dev/home-journey-check.mjs (film-evidence workflow) */
+  background: color-mix(in srgb, var(--mist) 50%, transparent);
   -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
   mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
 }

@@ -1,0 +1,113 @@
+# ============================================================
+# Film evidence: how the filmed descent behind the home page moves and loads, recorded in a real browser
+# (tests/e2e/film-motion-evidence.spec.ts). Videos of a steady scroll on a phone (Chromium and WebKit) and a
+# computer, fast and on an LTE-like line; the frame and loading numbers; a picture of each home section and
+# how much of the film shows behind it; and the words' contrast measured on the real pixels
+# (scripts/dev/home-journey-check.mjs). Uploaded as the `film-evidence` artifact.
+#
+# Runs when the film or its player changes, and by hand from the Actions tab. It asserts nothing that the
+# E2E suite does not: it is there to be watched before the film goes live.
+# ============================================================
+
+name: Film evidence
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "public/footage/**"
+      - "src/components/footage/**"
+      - "src/lib/footage/**"
+      - "src/app/(site)/styles/painted.css"
+      - "tests/e2e/film-motion-evidence.spec.ts"
+      - ".github/workflows/film-evidence.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: film-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  film:
+    # before: the film and its player as they are on main; after: this branch's. Both on a production build
+    # (next build, next start), as visitors get it.
+    name: Film evidence (${{ matrix.cut }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        cut: [before, after]
+
+    env:
+      # the same placeholders as the E2E suite (.github/workflows/e2e.yml)
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      FILM_EVIDENCE: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+
+      - name: Seed dev fixtures
+        run: npm run seed:dev
+
+      - name: Use main's film and player (before)
+        if: matrix.cut == 'before'
+        run: |
+          git fetch --depth=1 origin main
+          git checkout FETCH_HEAD -- src/components/footage src/lib/footage public/footage "src/app/(site)/styles/painted.css"
+          echo "FILM_LANDS_AT=0.82" >> $GITHUB_ENV
+
+      - name: Install Playwright browsers (Chromium and WebKit)
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Build and start the site
+        run: |
+          mkdir -p film-evidence
+          npm run build > film-evidence/build.log 2>&1 || { tail -60 film-evidence/build.log; exit 1; }
+          npx next start -p 3000 > film-evidence/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 2; done
+
+      - name: Record the film (Chromium, then WebKit)
+        # CI empty: Playwright uses the site started above instead of starting its own dev server
+        env:
+          CI: ""
+        run: npx playwright test tests/e2e/film-motion-evidence.spec.ts --project=e2e --project=e2e-webkit --workers=1 --reporter=line
+
+      - name: Measure the words' contrast on the real pixels
+        if: always()
+        run: PW_BUNDLED=1 node scripts/dev/home-journey-check.mjs http://localhost:3000 | tee film-evidence/contrast.txt
+
+      - name: Upload the film evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-evidence-${{ matrix.cut }}
+          path: film-evidence/
+          if-no-files-found: ignore
+          retention-days: 14

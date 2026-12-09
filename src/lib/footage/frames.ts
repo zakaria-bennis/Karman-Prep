@@ -26,8 +26,9 @@ export function sizeFor(width: number, height: number): Size {
   return height > width && width < PHONE_MAX ? "phone" : "desktop";
 }
 
+/** Each cut of the film has its own folder, so frames a visitor cached from an older cut are never mixed in. */
 export const frameUrl = (mode: Mode, size: Size, i: number) =>
-  `${BASE}/${mode}-${size}/${String(i + 1).padStart(4, "0")}.webp`;
+  `${BASE}/${manifest.cut}/${mode}-${size}/${String(i + 1).padStart(4, "0")}.webp`;
 
 /** The dark portals' resting picture: the valley's last frame graded as night (scripts/dev/footage-night.mjs). */
 export const nightUrl = (size: Size) => `${BASE}/night-${size}.webp`;
@@ -36,8 +37,9 @@ export const nightUrl = (size: Size) => `${BASE}/night-${size}.webp`;
 export const frameAt = (mode: Mode, at: number) =>
   Math.round(Math.min(1, Math.max(0, at)) * (COUNTS[mode] - 1));
 
-/** Download order: first, last, then every 16th, 8th, 4th, 2nd and the rest, so a fast scroll lands near a
- *  frame that is already in from the first seconds, and the gaps fill in behind. */
+/** The film coarse to fine: first, last, then every 16th, 8th, 4th, 2nd and the rest, so a fast scroll lands
+ *  near a frame that is already in, and the gaps fill in behind (after the frames around the camera,
+ *  nextFrame). */
 export function loadOrder(count: number): number[] {
   const seen = new Set<number>();
   const out: number[] = [];
@@ -51,6 +53,32 @@ export function loadOrder(count: number): number[] {
   add(count - 1);
   for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < count; i += step) add(i);
   return out;
+}
+
+/** How many frames ahead of the camera, the way it is moving, download before anything else, and how many
+ *  behind it. At a steady scroll the camera passes about 24 frames a second, so 40 ahead is under two seconds:
+ *  on a phone on LTE (about 4 Mbps) that many arrive in about one second. */
+export const AHEAD = 40;
+export const BEHIND = 8;
+
+/** The next frame to download: the ones just ahead of the camera the way it is moving, nearest first, with
+ *  the few just behind it in among them; then the rest of the film, coarse to fine (`order`, loadOrder).
+ *  -1 when every frame has been asked for. */
+export function nextFrame(
+  asked: ArrayLike<number>,
+  at: number,
+  heading: 1 | -1,
+  order: number[]
+): number {
+  const n = asked.length;
+  for (let d = 0; d <= AHEAD; d++) {
+    const i = at + heading * d;
+    if (i >= 0 && i < n && !asked[i]) return i;
+    const j = at - heading * d;
+    if (d > 0 && d <= BEHIND && j >= 0 && j < n && !asked[j]) return j;
+  }
+  for (const i of order) if (!asked[i]) return i;
+  return -1;
 }
 
 /** The four moments a visitor sees when motion is reduced: space (or the upper air), the sea of cloud,
@@ -74,10 +102,12 @@ export function nearestLoaded(loaded: (unknown | undefined)[], want: number): nu
   return -1;
 }
 
-/** How many frames either side of the camera stay decoded, ready to draw. */
+/** How many frames either side of the camera stay decoded, ready to draw (about half a second of a steady
+ *  scroll either way). */
 export const WINDOW = 12;
-/** Every this many frames, one stays decoded wherever the camera is, so a fast scroll always has one near. */
-export const KEY_EVERY = 16;
+/** Every this many frames (two seconds of film), one stays decoded wherever the camera is, so a fast scroll
+ *  always has one near. */
+export const KEY_EVERY = 48;
 
 /** Whether frame `i` stays decoded while the camera is at frame `at`: the ones near the camera, the key
  *  frames and the two ends. Every other frame keeps only its small downloaded file, and is decoded again

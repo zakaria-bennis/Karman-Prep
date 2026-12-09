@@ -13,10 +13,16 @@
 //   - The first picture is a CSS background in the page's own HTML, so it shows before any script runs,
 //     and only the one for this mode and this screen shape is ever downloaded.
 //   - Scrolling only records where the page is. One requestAnimationFrame loop eases toward it and draws
-//     two frames, the second faded over the first, so the motion is continuous between frames. The loop
-//     stops when the camera arrives; nothing runs while the page is still. No React state per frame.
-//   - Frames download coarse to fine, at most six at a time, after the page has finished loading. With
-//     Save-Data on, they are not downloaded: the poster stays.
+//     the one frame of the film at that point, and only when it is a different frame. Nothing is ever faded
+//     over anything: every picture on screen is a real frame of the film (founder, 2026-12-09: "very fluid
+//     and not dissolve from one to another"). The film has about as many frames as the footage itself plays
+//     (scripts/dev/footage-build.sh), so a steady scroll plays it like a video. A frame not in yet: the
+//     nearest one that is stays up. The loop stops when the camera arrives. No React state per frame.
+//   - The film runs over the whole page, top to bottom, so it keeps moving behind every section. While the
+//     visitor is still, the stage breathes: a slow drift in, on the compositor (transform only).
+//   - Frames download after the page has finished loading, at most six at a time: those just ahead of the
+//     camera, the way it is moving, first; then the rest of the film coarse to fine. With Save-Data on,
+//     they are not downloaded: the poster stays.
 //   - Pinched bigger (lib/flight/hold.ts), the film stops decoding and drawing: its decoded pictures go,
 //     downloads wait, and the canvas holds its last frame at its own size until the pinch ends.
 //   - Reduced motion, or the page's own "hold still" setting: no easing. A scrolled page jumps between four
@@ -31,6 +37,7 @@ import {
   frameAt,
   frameUrl,
   loadOrder,
+  nextFrame,
   nightUrl,
   nearestLoaded,
   sizeFor,
@@ -40,9 +47,6 @@ import {
 } from "@/lib/footage/frames";
 import { HELLO_AT } from "@/app/onboarding/_steps/shared";
 import styles from "./footage.module.css";
-
-/** Where the camera lands in the valley, as a share of the page; the rest of the page sits on the valley. */
-const LANDS_AT = 0.82;
 
 const url = (mode: Mode, size: Size, i: number) => `url("${frameUrl(mode, size, i)}")`;
 
@@ -137,6 +141,10 @@ export default function Footage({
     let settled = -1;
     let target = 0;
     let current = -1;
+    // the way the camera is moving (1: down the page, into the valley), so the frames ahead download first
+    let heading: 1 | -1 = 1;
+    // the frame on the canvas now, so the same one is not drawn again while the camera eases
+    let shown = -1;
     let flown = Number(ks?.dataset.flown) || 0;
     // how far the page scrolls, read when its size may have changed, not on every scroll (reading it makes
     // the browser work out the layout)
@@ -148,7 +156,7 @@ export default function Footage({
 
     const progress = () => {
       if (drive === "steps") return Math.min(1, Math.max(0, flown));
-      const p = room > 0 ? scrollY / (room * LANDS_AT) : 0;
+      const p = room > 0 ? scrollY / room : 0;
       return Math.min(1, Math.max(0, p));
     };
 
@@ -172,13 +180,12 @@ export default function Footage({
     };
 
     /** Draws one frame to cover the canvas, as object-fit: cover would. */
-    const cover = (img: ImageBitmap, alpha: number) => {
+    const cover = (img: ImageBitmap) => {
       const cw = canvas.width;
       const ch = canvas.height;
       const s = Math.max(cw / img.width, ch / img.height);
       const w = img.width * s;
       const h = img.height * s;
-      ctx.globalAlpha = alpha;
       ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
     };
 
@@ -235,20 +242,19 @@ export default function Footage({
       frames = [];
       files = [];
       settled = -1;
+      shown = -1;
     };
 
     const draw = (pos: number) => {
       settle();
-      const f = pos * (COUNTS[film] - 1);
-      let i = Math.floor(f);
-      const frac = f - i;
+      let i = Math.round(pos * (COUNTS[film] - 1));
       if (!frames[i]) i = nearestLoaded(frames, i);
       const a = frames[i];
       if (!a) return;
-      cover(a, 1);
-      const b = frames[i + 1];
-      if (frac > 0.01 && b && i === Math.floor(f)) cover(b, frac);
-      ctx.globalAlpha = 1;
+      if (i !== shown) {
+        cover(a);
+        shown = i;
+      }
       canvas.dataset.on = "";
       // the guided forms' words turn dark while the sky behind them is bright (intake.css)
       if (drive === "steps" && ks) {
@@ -279,7 +285,9 @@ export default function Footage({
       if (current !== target) raf = requestAnimationFrame(tick);
     };
     const wake = () => {
-      target = progress();
+      const to = progress();
+      if (to !== target) heading = to > target ? 1 : -1;
+      target = to;
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
@@ -290,17 +298,19 @@ export default function Footage({
       const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
         ?.saveData;
       if (saving) return;
-      // the frame the camera is at first, then the film coarse to fine
-      const here = Math.round(Math.max(0, target) * (COUNTS[film] - 1));
-      const order = [here, ...loadOrder(COUNTS[film]).filter((i) => i !== here)];
-      let next = 0;
+      // each time a download finishes, the next is chosen from where the camera is then: the frames just
+      // ahead of it first (nextFrame), then the film coarse to fine
+      const order = loadOrder(COUNTS[film]);
+      const asked = new Uint8Array(COUNTS[film]);
       const one = () => {
-        if (disposed || gen !== generation || next >= order.length) return;
+        if (disposed || gen !== generation) return;
         if (zoomed()) {
           paused.push(one);
           return;
         }
-        const i = order[next++];
+        const i = nextFrame(asked, camera(), heading, order);
+        if (i < 0) return;
+        asked[i] = 1;
         fetch(frameUrl(film, size, i))
           .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
           .then((file) => {
@@ -332,7 +342,11 @@ export default function Footage({
         size = s;
         fit();
         restart();
-      } else if (fit()) current = -1; // a cleared canvas: draw the frame again
+      } else if (fit()) {
+        // a cleared canvas: draw the frame again
+        current = -1;
+        shown = -1;
+      }
       wake();
     };
     // the site's light or dark switch: the other film
