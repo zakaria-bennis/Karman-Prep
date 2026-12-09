@@ -139,7 +139,13 @@
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--quiz-correct);
+  /* the green leans to the ink, so the word reads on every tint of the glass and over the
+     challenge's city (4.5:1 measured on the pixels, scripts/dev/glass-tints-shots.mjs): far by day,
+     a little by night, where it stays a pale green */
+  color: color-mix(in srgb, var(--quiz-correct) 35%, var(--quiz-text));
+}
+:global(:root[data-kp-mode="dark"]) .answerLabel {
+  color: color-mix(in srgb, var(--quiz-correct) 60%, var(--quiz-text));
 }
 .answer .letter {
   border-color: var(--quiz-correct);

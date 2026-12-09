@@ -8,6 +8,7 @@
  * (`photo`), but only the picture action writes it (settings-actions.ts).
  */
 import { z } from "zod";
+import { TINT_IDS } from "./glass-tints";
 
 const percent = z.number().int().min(0).max(100);
 
@@ -30,6 +31,9 @@ export const PREF_SHAPE = {
   /** Extra time on the SAT: 1 is standard time. */
   extraTime: z.union([z.literal(1), z.literal(1.5), z.literal(2)]),
   theme: z.enum(["light", "dark"]),
+  /** The glass tint picked in Rewards (glass-tints.ts). One the student does not own reads as the
+   *  free one wherever it is used. */
+  glass: z.enum(TINT_IDS),
 } as const;
 
 export type Prefs = { [K in keyof typeof PREF_SHAPE]: z.infer<(typeof PREF_SHAPE)[K]> };
