@@ -220,6 +220,10 @@ export const POST = withWebhookInstrumentation(
             await alertCohortPackage(session);
             break;
           }
+          // a package paid after its sale ended (a race at midnight Central, or a bank payment that
+          // arrives late) is kept like any other and never refunded: its hours count toward the next
+          // SAT date once the student sets it (founder, 2026-12-08), as access follows the saved
+          // date. Until then it gives no access, so endReplacedPlans keeps Pro and tells the founder.
           await recordPurchaseGrant({
             userId: meta.data.userId,
             planId: meta.data.planId,

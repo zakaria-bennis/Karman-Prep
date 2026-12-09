@@ -37,6 +37,14 @@ export const RESERVE = {
     phone: "Mobile phone",
     phoneHeadline: "What's your mobile number?",
   },
+  /** No cohort's registration is open (founder's words, 2026-12-08, W1). "Book a call" is the words
+   *  and the free call the site already links to (/call). */
+  closed: {
+    headline: "Registration is closed for now.",
+    line: "Every cohort has closed its registration. Book a call and we'll see what we can do.",
+    button: "Book a call",
+    href: "/call",
+  },
   score: {
     headline: "Which SAT is the goal?",
     notSure: "Not sure yet",
