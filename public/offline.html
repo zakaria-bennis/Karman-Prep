@@ -1,0 +1,285 @@
+<!doctype html>
+<!--
+  Karman's own page for "no connection", shown in place of the browser's when a page is asked for and
+  the network is gone (public/sw.js keeps a copy on the device). It stands alone: no fonts, scripts or
+  pictures from the network. It follows the saved light or dark choice (lib/themes/portal-mode.ts),
+  goes back to the page that was asked for the moment the connection returns, and gives the wait
+  something small to do: join stars into a constellation.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>You're offline | Karman Prep</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --ink: #0f172a;
+        --star: #0f172a;
+        color-scheme: light;
+      }
+      :root[data-mode="dark"] {
+        --bg: #0c1424;
+        --ink: #eef2fb;
+        --star: #ffe9b0;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      .mark {
+        position: fixed;
+        left: max(24px, env(safe-area-inset-left));
+        top: max(22px, env(safe-area-inset-top));
+        margin: 0;
+        font-weight: 700;
+        font-size: 20px;
+        letter-spacing: -0.01em;
+        pointer-events: none;
+      }
+      main {
+        position: fixed;
+        left: max(24px, env(safe-area-inset-left));
+        right: max(24px, env(safe-area-inset-right));
+        bottom: max(40px, calc(env(safe-area-inset-bottom) + 28px));
+        max-width: 560px;
+        display: grid;
+        gap: 18px;
+        justify-items: start;
+        pointer-events: none;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(34px, 6vw, 56px) / 1.05 Georgia, "Times New Roman", serif;
+        letter-spacing: -0.01em;
+      }
+      p {
+        margin: 0;
+        max-width: 36ch;
+      }
+      .sub {
+        opacity: 0.78;
+      }
+      .hint {
+        opacity: 0.6;
+        font-size: 15px;
+      }
+      button {
+        pointer-events: auto;
+        min-height: 52px;
+        padding: 0 22px;
+        border-radius: 999px;
+        border: 1.5px solid currentColor;
+        background: var(--bg);
+        color: inherit;
+        font: 600 17px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+        cursor: pointer;
+        transition: transform 0.12s ease-out;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: 3px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button {
+          transition: none;
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        var kept = null;
+        try {
+          kept = localStorage.getItem("karman-site-theme");
+        } catch (e) {}
+        var dark =
+          kept === "dark" ||
+          (kept !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.setAttribute("data-mode", "dark");
+      })();
+    </script>
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <p class="mark">Karman</p>
+    <main>
+      <h1>You're offline.</h1>
+      <p class="sub">This page will come back on its own when your connection does.</p>
+      <button type="button" id="again">Try again</button>
+      <p class="hint">While you wait, join a few stars.</p>
+    </main>
+    <script>
+      (function () {
+        // back to the page that was asked for: at once when the device says so, and by asking the
+        // server every few seconds, because a device can say "online" late or never
+        function back() {
+          location.reload();
+        }
+        // going back by itself happens at most four times in two minutes, so a page that keeps
+        // failing for another reason never reloads in a loop; the button always works. Opened by its
+        // own address there is no page to go back to.
+        var KEY = "kp:offline-tries";
+        var direct = location.pathname === "/offline.html";
+        function recent() {
+          var times = [];
+          try {
+            times = JSON.parse(sessionStorage.getItem(KEY) || "[]");
+          } catch (e) {}
+          var now = Date.now();
+          return (Array.isArray(times) ? times : []).filter(function (t) {
+            return now - t < 120000;
+          });
+        }
+        function backByItself() {
+          var times = recent();
+          if (direct || times.length >= 4) return;
+          times.push(Date.now());
+          try {
+            sessionStorage.setItem(KEY, JSON.stringify(times));
+          } catch (e) {}
+          back();
+        }
+        addEventListener("online", backByItself);
+        document.getElementById("again").addEventListener("click", back);
+        setInterval(function () {
+          if (direct) return;
+          fetch("/offline.html?ping=" + Date.now(), { method: "HEAD", cache: "no-store" })
+            .then(function (r) {
+              if (r.ok) backByItself();
+            })
+            .catch(function () {});
+        }, 5000);
+
+        // the sky: a fixed scatter of stars; a press on one star, then another, joins them
+        var canvas = document.getElementById("sky");
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var stars = [];
+        var lines = [];
+        var last = -1;
+        var w = 0;
+        var h = 0;
+        var seed = 7;
+        function rnd() {
+          seed = (seed * 16807) % 2147483647;
+          return seed / 2147483647;
+        }
+        // one star in each cell of a loose grid above the words, so they spread evenly and none sits
+        // too close to another to press
+        var cols = innerWidth < 640 ? 4 : 7;
+        var rows = innerWidth < 640 ? 5 : 4;
+        for (var gy = 0; gy < rows; gy++)
+          for (var gx = 0; gx < cols; gx++)
+            stars.push({
+              x: (gx + 0.2 + rnd() * 0.6) / cols,
+              y: 0.1 + ((gy + 0.2 + rnd() * 0.6) / rows) * 0.48,
+              r: 1.9 + rnd() * 1.4,
+              p: rnd() * 6.28,
+              lit: false,
+            });
+        function size() {
+          var d = Math.min(window.devicePixelRatio || 1, 2);
+          w = innerWidth;
+          h = innerHeight;
+          canvas.width = Math.round(w * d);
+          canvas.height = Math.round(h * d);
+          ctx.setTransform(d, 0, 0, d, 0, 0);
+          draw(performance.now());
+        }
+        function draw(t) {
+          var ink = getComputedStyle(document.documentElement).getPropertyValue("--star").trim();
+          ctx.clearRect(0, 0, w, h);
+          ctx.strokeStyle = ink;
+          ctx.fillStyle = ink;
+          ctx.lineWidth = 1.4;
+          ctx.lineCap = "round";
+          for (var i = 0; i < lines.length; i++) {
+            var l = lines[i];
+            var k = still ? 1 : Math.min(1, (t - l.t) / 260);
+            k = 1 - Math.pow(1 - k, 3);
+            var a = stars[l.a];
+            var b = stars[l.b];
+            ctx.globalAlpha = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(a.x * w, a.y * h);
+            ctx.lineTo((a.x + (b.x - a.x) * k) * w, (a.y + (b.y - a.y) * k) * h);
+            ctx.stroke();
+          }
+          for (var j = 0; j < stars.length; j++) {
+            var s = stars[j];
+            var tw = still ? 0.8 : 0.62 + 0.3 * Math.sin(t / 900 + s.p);
+            ctx.globalAlpha = s.lit ? 1 : tw;
+            ctx.beginPath();
+            ctx.arc(s.x * w, s.y * h, s.lit ? s.r + 1.4 : s.r, 0, 6.2832);
+            ctx.fill();
+            if (j === last) {
+              ctx.globalAlpha = 0.35;
+              ctx.beginPath();
+              ctx.arc(s.x * w, s.y * h, s.r + 8, 0, 6.2832);
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+        function nearest(x, y) {
+          var best = -1;
+          var far = 44 * 44;
+          for (var i = 0; i < stars.length; i++) {
+            var dx = stars[i].x * w - x;
+            var dy = stars[i].y * h - y;
+            var d = dx * dx + dy * dy;
+            if (d < far) {
+              far = d;
+              best = i;
+            }
+          }
+          return best;
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          var i = nearest(e.clientX, e.clientY);
+          if (i < 0) {
+            last = -1;
+          } else {
+            if (last >= 0 && last !== i) lines.push({ a: last, b: i, t: performance.now() });
+            stars[i].lit = true;
+            last = i;
+          }
+          if (still) draw(0);
+        });
+        addEventListener("resize", size);
+        size();
+        if (!still)
+          (function loop(t) {
+            draw(t);
+            requestAnimationFrame(loop);
+          })(performance.now());
+      })();
+    </script>
+  </body>
+</html>
