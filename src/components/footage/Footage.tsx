@@ -17,8 +17,8 @@
 //     stops when the camera arrives; nothing runs while the page is still. No React state per frame.
 //   - Frames download coarse to fine, at most six at a time, after the page has finished loading. With
 //     Save-Data on, they are not downloaded: the poster stays.
-//   - Pinched bigger (lib/flight/hold.ts), the film costs nothing: its decoded pictures and the canvas's
-//     pixels go, downloads wait, and the still poster shows until the page is back at its own size.
+//   - Pinched bigger (lib/flight/hold.ts), the film stops decoding and drawing: its decoded pictures go,
+//     downloads wait, and the canvas holds its last frame at its own size until the pinch ends.
 //   - Reduced motion, or the page's own "hold still" setting: no easing. A scrolled page jumps between four
 //     still moments; a guided form shows the exact point it rests at. The rest frame stops drifting.
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -343,9 +343,10 @@ export default function Footage({
       restart();
       wake();
     };
-    // Pinched bigger (a quiz zoomed to read a figure): the film costs nothing. Its decoded pictures and the
-    // canvas's pixels go, downloads wait, and the still poster shows; at the page's own size it comes back
-    // from the files already fetched.
+    // Pinched bigger: the film stops decoding and drawing. Its decoded pictures go and downloads wait; the
+    // canvas keeps its size and the last frame drawn (one picture), so at the page's own size that frame is
+    // there at once, with no fade and no download, and the frames near it decode again from the files
+    // already fetched.
     let wasZoomed = false;
     const onZoomed = () => {
       if (zoomed()) {
@@ -354,9 +355,6 @@ export default function Footage({
         for (const bitmap of frames) bitmap?.close();
         frames = new Array(COUNTS[film]);
         settled = -1;
-        canvas.width = 1;
-        canvas.height = 1;
-        delete canvas.dataset.on;
         return;
       }
       if (!wasZoomed) return onResize();
