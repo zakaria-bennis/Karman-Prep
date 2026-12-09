@@ -15,8 +15,9 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { hoursPaid, hoursSalesOpen, openHoursPayment, setHours } from "@/lib/schedule/hours";
 import { hoursBodySchema, hoursChangeBodySchema } from "@/lib/schedule/hours-shared";
 import { createAdminClient } from "@/lib/supabase/server";
-import { holdsCohort } from "@/lib/checkout/package-rules";
-import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
+import { holdsCohort, packageSaleEndsFor, paidInTime } from "@/lib/checkout/package-rules";
+import { CHECKOUT_NOTICES, HOURS_NEED_PRIVATE } from "@/lib/checkout/notices";
+import { getPlan } from "@/lib/plans";
 
 const shut = () => NextResponse.json({ error: "Buying hours is not open yet." }, { status: 503 });
 
@@ -43,6 +44,16 @@ export async function POST(req: NextRequest) {
   // a Cohort student cannot buy one-on-one hours (founder, 2026-12-02)
   if (await holdsCohort(userId).catch(() => true))
     return NextResponse.json({ error: CHECKOUT_NOTICES["cohort-hours"] }, { status: 409 });
+  // extra hours come only with Private, and only while its SAT date is ahead: the sale ends at
+  // midnight Central as the SAT day starts (founder, 2026-12-08). A payment for hours cannot be made
+  // to expire, so recording it checks the same moment again (hours.ts).
+  const sale = await Promise.all([getPlan(userId), packageSaleEndsFor(userId)]).catch(() => null);
+  if (!sale) return NextResponse.json({ error: "Your plan could not be read." }, { status: 502 });
+  const [plan, ends] = sale;
+  if (!plan.planIds.some((id) => id === "private-10" || id === "private-20"))
+    return NextResponse.json({ error: HOURS_NEED_PRIVATE }, { status: 403 });
+  if (!paidInTime(ends, new Date()))
+    return NextResponse.json({ error: CHECKOUT_NOTICES["sat-date"] }, { status: 409 });
 
   try {
     const { intent, card } = await openHoursPayment({
@@ -90,7 +101,7 @@ export async function GET(req: NextRequest) {
     const paid = await hoursPaid(intentId, userId);
     if (paid && "pending" in paid) return NextResponse.json({ paid: false, pending: true });
     if (paid && "refused" in paid)
-      return NextResponse.json({ paid: false, refused: CHECKOUT_NOTICES["cohort-refund"] });
+      return NextResponse.json({ paid: false, refused: CHECKOUT_NOTICES[paid.refused] });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });
   } catch (error) {
     console.error("[api/schedule/hours] could not read a payment:", error);

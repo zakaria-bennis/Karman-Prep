@@ -24,6 +24,10 @@ export const CHECKOUT_NOTICES = {
     "Your SAT date passed before this payment went through, so these hours don't count. We'll refund this payment.",
 } as const;
 
+/** Said by the Schedule's extra hours to a student without Private 10 or 20 (only a stale tab can
+ *  ask). Proposed 2026-12-08, awaiting the founder's yes (W3). */
+export const HOURS_NEED_PRIVATE = "Extra hours come with Private 10 and Private 20.";
+
 /** The two ways a paid package is refused afterwards. */
 export type RefusedNotice = "cohort-refund" | "late-refund";
 

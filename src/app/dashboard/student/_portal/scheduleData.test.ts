@@ -94,6 +94,19 @@ describe("booking", () => {
     expect(Math.max(...all)).toBeLessThanOrEqual(NOW + 28 * DAY);
   });
 
+  it("offers nothing from the moment the package stops counting (founder, 2026-12-08)", () => {
+    const ends = NOW + 6 * DAY;
+    const all = choices({ ...fresh(), accessEnds: ends }, NOW, 60).flatMap((d) => d.times);
+    expect(all.length).toBeGreaterThan(0);
+    expect(Math.max(...all)).toBeLessThan(ends);
+    // already ended: nothing at all; no SAT date: the whole four weeks
+    expect(
+      choices({ ...fresh(), accessEnds: NOW - HOUR }, NOW, 60).flatMap((d) => d.times)
+    ).toEqual([]);
+    const open = choices({ ...fresh(), accessEnds: null }, NOW, 60).flatMap((d) => d.times);
+    expect(Math.max(...open)).toBeGreaterThan(NOW + 20 * DAY);
+  });
+
   it("never offers a time that runs into one of the student's own sessions", () => {
     const a = fresh();
     for (const minutes of [60, 90, 120] as const)
