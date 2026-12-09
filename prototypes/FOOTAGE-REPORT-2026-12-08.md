@@ -17,8 +17,8 @@ real" below), and the test page is gone.
 - **Reduced motion**, or the footer's "Hold the painting still": four still moments instead of motion.
 - Every cut hides inside cloud or haze. No sound.
 
-Test addresses (dev server): `/dev/footage`, `/dev/footage?mode=light`, `/dev/footage?screen=portal`,
-`/dev/footage?still=1`.
+The test page used for this first look (`/dev/footage`) was deleted when the film became the real
+background; the film is now seen on the home page and every other page.
 
 ## Where the footage comes from
 
@@ -191,9 +191,9 @@ local test server, one run each, the home page scrolled top to bottom and back:
 
 ## Light-mode portals and the sign-up questions (2026-12-09)
 
-Text contrast on the real pixels (`scripts/dev/footage-contrast.mjs`): light-mode Today and parent Home,
-desktop and phone, every line passes (the weakest 8.2 to 1). The sign-up questions' first screen passes;
-the script cannot step through the answers, so the bright-cloud steps were not measured.
+A first reading (light-mode Today and parent Home, weakest 8.2 to 1) did not count: the script set only the
+website's light switch, not the portal's, so those pages most likely showed dark mode. The script now sets
+both and says which mode each page showed. To be measured again.
 
 ## Questions (answer by number)
 

@@ -83,7 +83,11 @@ export default function Footage({
     const stop = new AbortController();
     const gone = layer === "front" ? show(stage, "front") : () => {};
     const sync = () => {
-      if (zoomed() || behind(layer)) stage.dataset.held = "";
+      // pinched: the drift stops outright (data-zoomed), the setting measured in a quiz pinched to 5x;
+      // covered: it pauses where it is (data-held), so it carries on without a jump
+      if (zoomed()) stage.dataset.zoomed = "";
+      else delete stage.dataset.zoomed;
+      if (behind(layer)) stage.dataset.held = "";
       else delete stage.dataset.held;
     };
     sync();
@@ -207,6 +211,8 @@ export default function Footage({
     };
 
     const forget = () => {
+      // decodes still running belong to the old film: they close their picture when they finish
+      decoding.clear();
       for (const bitmap of frames) bitmap?.close();
       frames = [];
       files = [];
@@ -301,6 +307,9 @@ export default function Footage({
       const m = modeNow();
       if (m === film) return;
       film = m;
+      // the other mode's poster shows until the new film's frame is drawn, so light-mode words never sit
+      // on the dark film (or dark words on the light one)
+      delete canvas.dataset.on;
       restart();
       wake();
     };

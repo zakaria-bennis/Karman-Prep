@@ -38,22 +38,22 @@ describe("the resting stage", () => {
     expect(stage(container)).toBeInTheDocument();
   });
 
-  it("holds while the page is pinched bigger, and moves again at its own size", () => {
+  it("stops while the page is pinched bigger, and moves again at its own size", () => {
     const view = pinch(383);
     const { container } = render(
       <Footage mode="dark" stay="rest" isStill={still} stillEvent="x" />
     );
-    expect(stage(container)).not.toHaveAttribute("data-held");
+    expect(stage(container)).not.toHaveAttribute("data-zoomed");
     act(() => {
       Object.assign(view, { width: 120 });
       view.dispatchEvent(new Event("resize"));
     });
-    expect(stage(container)).toHaveAttribute("data-held");
+    expect(stage(container)).toHaveAttribute("data-zoomed");
     act(() => {
       Object.assign(view, { width: 383 });
       view.dispatchEvent(new Event("resize"));
     });
-    expect(stage(container)).not.toHaveAttribute("data-held");
+    expect(stage(container)).not.toHaveAttribute("data-zoomed");
   });
 
   it("holds while a full-screen picture covers it", () => {

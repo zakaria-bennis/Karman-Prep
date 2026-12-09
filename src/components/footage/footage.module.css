@@ -66,8 +66,12 @@
 :global(:root[data-kp-still]) .stage .poster {
   animation: none;
 }
-/* paused where it is (no jump back to the start): the page pinched bigger, or something in front of the
-   stage (data-held, lib/flight/hold.ts) */
+/* pinched bigger (data-zoomed): the drift stops outright, so Safari does not keep a moving layer at five
+   times its size (measured in a quiz, 2026-12-09); the small jump back to 1x is the price */
+.stage[data-zoomed] .poster {
+  animation: none;
+}
+/* something in front of the stage (data-held, lib/flight/hold.ts): paused where it is, with no jump */
 .stage[data-held] .poster {
   animation-play-state: paused;
 }

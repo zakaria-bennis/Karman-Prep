@@ -137,6 +137,8 @@ for (const url of urls) {
       try {
         sessionStorage.setItem("karman:claim-seen", "1");
         localStorage.setItem("karman-site-theme", m);
+        // the portals keep their own switch (lib/themes/portal-mode.ts)
+        localStorage.setItem("karman-portal-mode", m);
       } catch {}
       const s = document.createElement("style");
       s.textContent =
@@ -174,8 +176,15 @@ for (const url of urls) {
         );
         await page.waitForTimeout(1400);
       }
+      // the mode the page really shows, so a light reading is never a dark page by mistake
+      const shown = await page.evaluate(
+        () =>
+          document.documentElement.dataset.kpMode ??
+          document.getElementById("ks")?.dataset.mode ??
+          null
+      );
       console.log(
-        JSON.stringify({ url, size: `${w}x${h}`, at: name, ...(await measure(page, w)) })
+        JSON.stringify({ url, size: `${w}x${h}`, at: name, shown, ...(await measure(page, w)) })
       );
     }
     await ctx.close();

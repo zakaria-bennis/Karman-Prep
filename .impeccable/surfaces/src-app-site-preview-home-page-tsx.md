@@ -13,7 +13,7 @@ Scope: the hidden preview of the next home page (founder, 2026-12-04: "Make your
 
 THESIS: Look through the 280, then fly one day. The claim is a window cut in Karman's paper; the page is one day of flight seen through it, and the day ends where the promise is made. It refuses the hero-plus-stacked-sections landing page: there is one continuous journey and one move, forward.
 
-OWN-WORLD: The live lit landscape behind everything, its sun pinned to the words. Karman's paper: warm cream by day, night paper by dark, with numerals cut clean through it and a thin shade on the cut's edge. Ink on paper, words on mist over the land, Young Serif for headlines, Hanken Grotesk for the rest. Actions stay the site's own: the ink-blue Start free pill and underlined text links.
+OWN-WORLD: The filmed descent behind everything (`src/components/footage/`, since 2026-12-09; it replaced the live lit landscape this contract was first written for). Karman's paper: warm cream by day, night paper by dark, with numerals cut clean through it and a thin shade on the cut's edge. Ink on paper, words on mist over the land, Young Serif for headlines, Hanken Grotesk for the rest. Actions stay the site's own: the ink-blue Start free pill and underlined text links.
 
 STORY: The parent reads the result inside a sentence, sees the sunrise through the number, dives into the world, meets where students went, who teaches and how, sees the receipts, then at sunset reads the guarantee on the same paper, and asks their hard questions after dark.
 
