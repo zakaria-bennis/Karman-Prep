@@ -7,6 +7,7 @@ import { ROUTES } from "@/components/site/routes";
 import { reserveBuyer } from "@/lib/reserve/buyer";
 import { buyerOf, findReservation } from "@/lib/reserve/service";
 import { seatPlacementDue } from "@/lib/exams/placement-due";
+import { centralDay } from "@/lib/dates/test-day";
 import "@/app/onboarding/intake.css";
 import "@/app/onboarding/seat-entry.css";
 
@@ -33,7 +34,9 @@ export default async function ReserveWelcomePage({
   if (paid && seat) {
     const buyer = buyerOf(seat);
     const me = buyer ? await reserveBuyer().catch(() => null) : null;
-    const today = new Date().toISOString().slice(0, 10);
+    // today in Central, the site's one clock (src/lib/dates/test-day.ts): the UTC day is already
+    // tomorrow from 6 pm Central
+    const today = centralDay();
     return (
       <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
         <RegistrationFlight

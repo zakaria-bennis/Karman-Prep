@@ -4,6 +4,7 @@ import { pageMeta } from "@/components/site/meta";
 import PrivateSections from "@/components/site/private/PrivateSections";
 import { ROUTES } from "@/components/site/routes";
 import { formatPrice, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { centralDay } from "@/lib/dates/test-day";
 
 export const metadata = pageMeta(
   ROUTES.private,
@@ -16,7 +17,9 @@ export const metadata = pageMeta(
 export const dynamic = "force-dynamic";
 
 export default function PrivatePage() {
-  const today = new Date().toISOString().slice(0, 10);
+  // today in Central, the site's one clock (src/lib/dates/test-day.ts): the UTC day is already
+  // tomorrow from 6 pm Central
+  const today = centralDay();
   return (
     <SitePage kind="lit" className={litFonts}>
       <PrivateSections today={today} />

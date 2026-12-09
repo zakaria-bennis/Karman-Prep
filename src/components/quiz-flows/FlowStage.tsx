@@ -6,6 +6,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
+import "@/components/learn/quiz-shell/pinched.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import s from "./stage.module.css";
 
@@ -17,8 +19,14 @@ export function FlowStage({
   back: { href: string; label: string };
   children: ReactNode;
 }) {
+  // pinched bigger: no landscape and no blur, so Safari's memory stays small (pinched.css)
+  const pinched = usePinched();
   return (
-    <div className={`${portalFontVars} ${s.stage}`} data-flow-stage>
+    <div
+      className={`${portalFontVars} ${s.stage}`}
+      data-flow-stage
+      data-pinched={pinched || undefined}
+    >
       <QuizWorld />
       <Link className={s.back} href={back.href}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

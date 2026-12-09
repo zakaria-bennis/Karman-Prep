@@ -163,7 +163,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
           </Row>
         )}
         {left !== null && (
-          <Row name={`${hoursText(left)} hours left`}>
+          <Row name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}>
             <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
               Add hours
             </button>
