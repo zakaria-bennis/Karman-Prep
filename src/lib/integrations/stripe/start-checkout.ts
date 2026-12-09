@@ -84,6 +84,9 @@ async function emailFor(userId: string): Promise<string | null> {
 /** Where leaving a checkout without paying lands: back where the plan was picked. A tutor's own
  *  billing page or the For tutors page for the tutor plan, the package picker for a private package,
  *  a student's Plan and billing in the portal, and the Pricing page for everyone else. */
+/** The account has no email to give Stripe: our side failed, not a refusal (checkout/start). */
+export const NO_EMAIL = "No email address found";
+
 export function cancelPath(planId: string, role: string | null): string {
   if (planId === "tutor-affiliate")
     return role === "affiliate_tutor" ? "/tutor/billing" : "/for-tutors";
@@ -131,7 +134,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     subsQuery,
     meQuery,
   ]);
-  if (!email) return { ok: false, status: 400, error: "No email address found" };
+  if (!email) return { ok: false, status: 400, error: NO_EMAIL };
   const role: string | null = me?.role ?? null;
   const forTutors = spec.planId === "tutor-affiliate";
 
