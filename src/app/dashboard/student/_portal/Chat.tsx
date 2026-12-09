@@ -19,12 +19,12 @@ import lib from "./library.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
+import { daysBetween } from "@/lib/dates/calendar-days";
 
 const when = (at: number) => {
   const d = new Date(at);
-  const days = Math.floor(
-    (new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000
-  );
+  // calendar days, not 24-hour steps: a day the clocks change is 23 or 25 hours long
+  const days = daysBetween(d, new Date());
   return days === 0
     ? timeOfDay(d.getHours() * 60 + d.getMinutes())
     : days === 1

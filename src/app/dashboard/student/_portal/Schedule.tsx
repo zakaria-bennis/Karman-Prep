@@ -20,6 +20,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useSearchParams } from "next/navigation";
 import { usePortalData, useToday } from "./portalData";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { daysBetween } from "@/lib/dates/calendar-days";
 import { useClock } from "./homeworkMotion";
 import lib from "./library.module.css";
 import Book from "./ScheduleBook";
@@ -36,9 +37,7 @@ type Pane = { kind: "book" } | { kind: "move"; id: string } | { kind: "past"; id
 
 /** "Today", "Tomorrow", the weekday for the week ahead, and the date for anything further. */
 function dayWord(start: number, now: number): string {
-  const days = Math.round(
-    (new Date(start).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000
-  );
+  const days = daysBetween(new Date(now), new Date(start));
   if (days === 0) return "Today";
   if (days === 1) return "Tomorrow";
   if (days === -1) return "Yesterday";
