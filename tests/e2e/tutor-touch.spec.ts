@@ -4,7 +4,9 @@
 //   - every field is 16px or more, so iPhone Safari never zooms the page when one is tapped
 //   - every control in the page presses 44px tall: a small one grows its touch area with an
 //     invisible ::after on touch screens (tutor.module.css), so this checks by pressing, not by
-//     measuring the drawn box: a point 21px above and below its middle must land on it
+//     measuring the drawn box: a point 21px above and below its middle must land on it. A control
+//     that fails is reported with what answered at each point, its ::after and any clipping
+//     ancestor, so the cause can be read from the CI log.
 // The tutor is signed in through /dev/as (the dev sign-in the suite's server allows), as
 // themselves, not as an admin viewing, so the editing controls are on the page.
 import { expect, test, type Page } from "@playwright/test";
@@ -65,9 +67,34 @@ async function shortPresses(page: Page) {
         const hit = document.elementFromPoint(x, py);
         return !!hit && (hit === el || el.contains(hit));
       };
-      return lands(y - 21) && lands(y + 21)
-        ? null
-        : `${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}" ${Math.round(r.height)}px`;
+      if (lands(y - 21) && lands(y + 21)) return null;
+      // a failing control reports what answered instead, so the cause can be read from the log
+      const box = (n: Element) => {
+        const b = n.getBoundingClientRect();
+        return `${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}x${Math.round(b.height)}`;
+      };
+      const name = (n: Element) =>
+        `${n.tagName.toLowerCase()}.${String(n.getAttribute("class") ?? "").replace(/\s+/g, ".")}`;
+      const at = (py: number) => {
+        const hit = document.elementFromPoint(x, py);
+        return `(${Math.round(x)},${Math.round(py)}) -> ${hit ? `${name(hit)} [${box(hit)}]` : "nothing"}`;
+      };
+      const after = getComputedStyle(el, "::after");
+      const clipping: string[] = [];
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        const st = getComputedStyle(n);
+        if (st.overflowX !== "visible" || st.overflowY !== "visible")
+          clipping.push(`${name(n)} overflow ${st.overflowX}/${st.overflowY} [${box(n)}]`);
+      }
+      return [
+        `${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}" ${Math.round(r.height)}px`,
+        `rect [${box(el)}], viewport ${window.innerWidth}x${window.innerHeight}, scrollY ${Math.round(window.scrollY)}`,
+        `coarse ${window.matchMedia("(pointer: coarse)").matches}`,
+        `::after content ${after.content}, position ${after.position}, top ${after.top}, bottom ${after.bottom}, pointer-events ${after.pointerEvents}`,
+        `above ${at(y - 21)}`,
+        `below ${at(y + 21)}`,
+        `clipping ancestors: ${clipping.join(" | ") || "none"}`,
+      ].join("\n      ");
     }, i);
     if (found) short.push(found);
   }
