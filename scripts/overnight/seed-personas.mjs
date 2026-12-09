@@ -14,7 +14,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { knownSatDates } from "../../src/lib/sat-dates-static.ts";
+// Only the raw official list, never a function from src: this script runs under plain node, which can
+// load that file only while it imports nothing (src/lib/sat-dates-static-seed.test.ts keeps it so).
+import { STATIC_SAT_DATES } from "../../src/lib/sat-dates-static.ts";
 import { seedHistory } from "./seed-history.mjs";
 
 const STACK =
@@ -121,8 +123,11 @@ const DAY = 24 * 60 * 60_000;
 const now = Date.now();
 const daysAgo = (n) => new Date(now - n * DAY).toISOString();
 const dateOnly = (iso) => iso.slice(0, 10);
-/** Official SAT dates from the seed's day on (the static list, with its known wrong guesses left out). */
-const SAT_AHEAD = knownSatDates([], dateOnly(new Date(now).toISOString()));
+const today = dateOnly(new Date(now).toISOString());
+/** Official SAT dates from the seed's day on. */
+const SAT_AHEAD = STATIC_SAT_DATES.map((d) => d.test_date)
+  .filter((d) => d >= today)
+  .sort();
 const firstSatFrom = (days) => {
   const from = dateOnly(new Date(now + days * DAY).toISOString());
   const date = SAT_AHEAD.find((d) => d >= from);
