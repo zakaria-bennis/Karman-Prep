@@ -42,14 +42,14 @@ export default function LearnLayout({ children }: { children: React.ReactNode })
           <Link
             href="/"
             aria-label="Karman home"
-            className="opacity-80 transition-opacity hover:opacity-100"
+            className="opacity-80 transition-opacity hover:opacity-100 active:opacity-100"
           >
             <KarmanLogoMark size={20} />
           </Link>
           <span className="h-4 w-px bg-surface/10" />
           <Link
             href="/dashboard/student"
-            className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-ivory/80 transition-colors hover:text-ivory"
+            className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-ivory/80 transition-colors hover:text-ivory active:text-ivory"
           >
             <ArrowLeft className="h-3 w-3" />
             Today

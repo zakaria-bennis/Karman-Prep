@@ -106,7 +106,7 @@ export default function NodeDetail({
         {/* Back link */}
         <Link
           href={`/learn/${subject}`}
-          className="mb-2 inline-flex items-center gap-1.5 text-sm text-taupe transition-colors hover:text-ivory/80"
+          className="mb-2 inline-flex items-center gap-1.5 text-sm text-taupe transition-colors hover:text-ivory/80 active:text-ivory/80"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to constellation
@@ -236,7 +236,7 @@ export default function NodeDetail({
             )}
             <button
               onClick={() => router.push(`/learn/${subject}`)}
-              className="mx-auto mt-2 flex items-center gap-1 text-sm font-semibold text-success transition-colors hover:text-success-bright"
+              className="mx-auto mt-2 flex items-center gap-1 text-sm font-semibold text-success transition-colors hover:text-success-bright active:text-success-bright"
             >
               Back to constellation <ChevronRight className="h-4 w-4" />
             </button>
@@ -248,7 +248,10 @@ export default function NodeDetail({
               <p className="text-sm font-semibold text-success">Already mastered</p>
               <p className="mt-0.5 text-xs text-taupe">
                 You&apos;ve completed this node.{" "}
-                <Link href={`/learn/${subject}`} className="text-taupe underline hover:text-ivory">
+                <Link
+                  href={`/learn/${subject}`}
+                  className="text-taupe underline hover:text-ivory active:text-ivory"
+                >
                   Return to constellation
                 </Link>
               </p>
@@ -261,7 +264,9 @@ export default function NodeDetail({
             className={cn(
               "w-full rounded-2xl py-4 text-sm font-bold transition-all",
               "flex items-center justify-center gap-2",
-              isPending ? "cursor-not-allowed opacity-60" : "hover:scale-[1.02] active:scale-[0.98]"
+              isPending
+                ? "cursor-not-allowed opacity-60"
+                : "hover:scale-[1.02] active:scale-[0.98] active:scale-[1.02]"
             )}
             style={{ background: subjectColor, color: "#fff" }}
           >
@@ -303,13 +308,13 @@ export default function NodeDetail({
                   <Link
                     key={p.id}
                     href={`/learn/${subject}/${p.id}`}
-                    className="group flex items-center gap-3 rounded-xl border border-ivory/5 bg-surface/[0.02] px-4 py-3 transition-colors hover:bg-surface/[0.05]"
+                    className="group flex items-center gap-3 rounded-xl border border-ivory/5 bg-surface/[0.02] px-4 py-3 transition-colors hover:bg-surface/[0.05] active:bg-surface/[0.05]"
                   >
                     <PIcon className={cn("h-4 w-4 shrink-0", pStatus.color)} />
-                    <span className="flex-1 truncate text-sm text-ivory/80 transition-colors group-hover:text-ivory">
+                    <span className="flex-1 truncate text-sm text-ivory/80 transition-colors group-hover:text-ivory group-active:text-ivory">
                       {p.topic}
                     </span>
-                    <ChevronRight className="h-3.5 w-3.5 text-taupe group-hover:text-taupe" />
+                    <ChevronRight className="h-3.5 w-3.5 text-taupe group-hover:text-taupe group-active:text-taupe" />
                   </Link>
                 );
               })}
