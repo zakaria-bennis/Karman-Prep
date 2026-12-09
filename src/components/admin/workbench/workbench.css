@@ -368,14 +368,13 @@
   margin: 0;
 }
 .wb-alert {
-  border-left: 3px solid var(--wb-bad);
+  border-radius: var(--kp-r, 4px);
   padding: 8px 12px;
   font-size: 0.85rem;
-  background: color-mix(in srgb, var(--wb-bad) 8%, transparent);
+  background: color-mix(in srgb, var(--wb-bad) 12%, transparent);
 }
 .wb-alert[data-tone="ok"] {
-  border-color: var(--wb-good);
-  background: color-mix(in srgb, var(--wb-good) 8%, transparent);
+  background: color-mix(in srgb, var(--wb-good) 12%, transparent);
 }
 .wb-frame {
   width: 100%;
