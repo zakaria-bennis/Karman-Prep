@@ -358,8 +358,10 @@
    bottom of the screen and keeps clear of the browser's own bars and the phone's home line. */
 @media not ((min-width: 960px) and (hover: hover)) {
   /* the bar's pictures are placed once it knows its own width (useBar.ts); until then they would all
-     sit at its left edge, one on another, so they wait unseen and the bar's glass stands alone */
-  .items:not([data-placed]) > li {
+     sit at its left edge, one on another, so they wait unseen and the bar's glass stands alone. Only a
+     bar that says it places its pictures (data-places, the student's) waits: the parent, admin and
+     school bars share these rules and never set data-placed, so their tabs stayed unseen on a phone */
+  .items[data-places]:not([data-placed]) > li {
     visibility: hidden;
   }
 
