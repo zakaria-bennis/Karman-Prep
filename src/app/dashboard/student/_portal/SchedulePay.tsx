@@ -165,8 +165,10 @@ export default function Pay({
   // paid: it is checked with the server, the hours are added, and the sheet celebrates
   const finish = async () => {
     const id = opened.current?.intentId ?? "";
-    const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`);
-    const body = (await res.json().catch(() => ({}))) as {
+    const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`).catch(
+      () => null
+    );
+    const body = (res?.ok ? await res.json().catch(() => ({})) : {}) as {
       paid?: boolean;
       hours?: number;
       /** What the server says instead of "hours added": a refusal, or set the next SAT date. */
@@ -176,6 +178,8 @@ export default function Pay({
       late?: boolean;
     };
     if (body.late && body.said) {
+      // this payment is used: a second "Add hours" in this tab makes a new one
+      ready = null;
       setState("told");
       return setTold(body.said);
     }
@@ -183,14 +187,13 @@ export default function Pay({
       setState("ready");
       return setBad(body.said);
     }
-    // paid, but not settled yet: never "nothing was charged", never "hours added"
-    if (body.pending) {
+    // Stripe has already said the payment went through (finish runs only then). Paid but not
+    // settled, or our own check that failed to answer: never "nothing was charged", never "hours
+    // added". The hours arrive with Stripe's webhook.
+    if (body.pending || !res?.ok || !body.paid || !body.hours) {
+      ready = null;
       setState("told");
       return setTold("Your payment went through. Your hours will show here in a few minutes.");
-    }
-    if (!body.paid || !body.hours) {
-      setState("ready");
-      return setBad("The payment did not go through. Nothing was charged.");
     }
     ready = null;
     setGot(body.hours);
@@ -324,18 +327,23 @@ export default function Pay({
 
   // how many hours: the same payment is changed, so nothing reloads
   const timer = useRef(0);
-  const changing = useRef<Promise<void>>(Promise.resolve());
+  const changing = useRef<Promise<boolean>>(Promise.resolve(true));
+  /** Sets the payment's amount; false when it could not be set (then nothing may be charged). */
   const amount = (hours: number) => {
     const run = async () => {
       const at = opened.current;
-      if (!at) return;
+      if (!at) return false;
       const res = await fetch("/api/schedule/hours", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ intentId: at.intentId, hours }),
-      });
-      if (!res.ok) return setBad("That amount could not be set. Try again.");
+      }).catch(() => null);
+      if (!res?.ok) {
+        setBad("That amount could not be set. Try again.");
+        return false;
+      }
       await elements.current?.fetchUpdates();
+      return true;
     };
     changing.current = changing.current.then(run, run);
     return changing.current;
@@ -357,7 +365,8 @@ export default function Pay({
     setBad("");
     // a change of hours still on its way is waited for, so the price charged is the one shown
     window.clearTimeout(timer.current);
-    await amount(want.current);
+    // the price on screen could not be set: stop, rather than charge the amount set before
+    if (!(await amount(want.current))) return setState("ready");
     if (how === "card" && card) {
       const { error, paymentIntent } = await at.stripe.confirmCardPayment(at.clientSecret, {
         payment_method: card.id,
