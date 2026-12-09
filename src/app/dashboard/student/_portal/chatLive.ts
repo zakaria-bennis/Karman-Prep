@@ -184,7 +184,8 @@ export async function connectLive(): Promise<(() => void) | null> {
 
   const refresh = async (thread: Thread) => {
     if (!thread.peerId) return;
-    const msgs = await directMessages(thread.peerId);
+    // a failed read leaves it not loaded: the next poll tries again (below)
+    const msgs = await directMessages(thread.peerId).catch(() => null);
     if (!msgs) return;
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
     own.change(thread.id, (t) => ({ ...t, msgs: withLocal(msgs, t.msgs), loaded: true }));
@@ -333,7 +334,9 @@ export async function connectLive(): Promise<(() => void) | null> {
     // private chats that are open, or have something new, are brought up to date
     await Promise.all(
       threads
-        .filter((t) => t.peerId && t.loaded)
+        // the open chat is read again until it loads, so one failed read never leaves it on
+        // "Loading" (a Private student has no other chat to go to)
+        .filter((t) => t.peerId && (t.loaded || t.id === openId))
         .filter((t) => {
           const stamp = entries.find((e) => e.otherClerkId === t.peerId)?.lastMessageAt ?? "";
           const changed = stamps.get(t.id) !== stamp;

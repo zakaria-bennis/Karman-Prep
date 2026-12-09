@@ -53,6 +53,14 @@ type Saver = (patch: Partial<Prefs>) => Promise<{ ok: boolean; error?: string }>
 let saver: Saver | null = null;
 let queued: Partial<Record<PrefKey, unknown>> = {};
 let timer: ReturnType<typeof setTimeout> | null = null;
+/** The last save failed: Settings says so until a save goes through. */
+let failed = false;
+const failure = new Set<() => void>();
+const setFailed = (to: boolean) => {
+  if (failed === to) return;
+  failed = to;
+  failure.forEach((tell) => tell());
+};
 
 /** What the account holds, over the defaults: the same on the server and on the first paint. */
 function fromAccount(data: Pick<PortalData, "prefs" | "name" | "testDate">): Settings {
@@ -122,11 +130,15 @@ export function flushSettings() {
   const patch = queued as Partial<Prefs>;
   queued = {};
   if (!saver || Object.keys(patch).length === 0) return;
+  // a failed save is said on Settings, and what it held goes out again with the next change
+  const lost = (why: unknown) => {
+    console.warn("[settings] not saved:", why);
+    queued = { ...patch, ...queued };
+    setFailed(true);
+  };
   saver(patch)
-    .then((r) => {
-      if (!r.ok) console.warn("[settings] not saved:", r.error);
-    })
-    .catch((e: unknown) => console.warn("[settings] not saved:", e));
+    .then((r) => (r.ok ? setFailed(false) : lost(r.error)))
+    .catch(lost);
 }
 
 /** From now on each change to a choice is also saved with the account (null stops it). */
@@ -141,6 +153,18 @@ const listen = (tell: () => void) => {
 };
 
 export const onSettings = listen;
+
+/** Whether the last save of a choice failed. */
+export function useSettingsFailed(): boolean {
+  return useSyncExternalStore(
+    (tell) => {
+      failure.add(tell);
+      return () => failure.delete(tell);
+    },
+    () => failed,
+    () => false
+  );
+}
 
 export function useSettings(): Settings {
   const real = usePortalData();

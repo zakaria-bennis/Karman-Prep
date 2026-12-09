@@ -13,8 +13,8 @@ import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { PLANS, type Plan } from "./plans";
 import { usePortalData } from "./portalData";
 import { PANES, type FolderKey, type PaneProps } from "./SettingsPanes";
-import { Icon } from "./settingsControls";
-import { useSettings } from "./settingsStore";
+import { Icon, Say } from "./settingsControls";
+import { useSettings, useSettingsFailed } from "./settingsStore";
 import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
 import styles from "./settings.module.css";
@@ -61,6 +61,7 @@ export default function Settings({
   onTrail: (trail: Trail | null) => void;
 }) {
   const s = useSettings();
+  const unsaved = useSettingsFailed();
   const real = usePortalData();
   const { signOut, leaving } = useSignOut();
   const still = useStill();
@@ -85,6 +86,9 @@ export default function Settings({
   }, [open, rail]);
 
   const Pane = shown ? PANES[shown] : null;
+  // a choice that did not save is said, never left looking saved (beside the list, or on a phone's
+  // open folder, which has no list)
+  const unsavedSay = unsaved && <Say tone="problem">That didn&rsquo;t work. Try again.</Say>;
   const list = (
     <div className={styles.side}>
       <section className={`${lib.glass} ${styles.me}`} aria-label="You">
@@ -94,6 +98,7 @@ export default function Settings({
         <b>{s.name || "Your name"}</b>
         <small>{real ? PLAN_NAMES[real.planId] : PLANS[props.plan].name}</small>
       </section>
+      {unsavedSay}
       <nav className={styles.sets} aria-label="Settings">
         {sets.map((set) => (
           <div key={set.name} className={`${lib.glass} ${styles.folders}`}>
@@ -137,6 +142,7 @@ export default function Settings({
           animate={{ x: 0, y: 0, opacity: 1 }}
           transition={still ? { duration: 0 } : IN}
         >
+          {!rail && unsavedSay}
           <Pane {...props} />
         </motion.div>
       )}
