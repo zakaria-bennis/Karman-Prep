@@ -41,3 +41,12 @@ html:root [data-quiz-shell][data-pinched] [data-transfer-control] > button {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* The screens before, between and after the questions (FlowStage, StageFrame: a set's start and
+   end, an exam's start, break and result): no blur anywhere while pinched. Their landscape is
+   hidden too (quiz-shell.module.css), so the glass tints sit on the stage's own plain sky and stay
+   readable. */
+html:root [data-flow-stage][data-pinched] * {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
