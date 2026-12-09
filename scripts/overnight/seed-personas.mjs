@@ -115,6 +115,10 @@ const DAY = 24 * 60 * 60_000;
 const now = Date.now();
 const daysAgo = (n) => new Date(now - n * DAY).toISOString();
 const dateOnly = (iso) => iso.slice(0, 10);
+/** The taught students' SAT, four weeks after the seed runs. A one-time purchase (Cohort, Private)
+ *  counts only until the day after the SAT (src/lib/plans/purchase-access.ts), so a fixed date here
+ *  turned them into Free students once it passed. */
+const SAT_SOON = dateOnly(new Date(now + 28 * DAY).toISOString());
 /** UTC timestamp on a calendar day; 23:30 UTC is early evening in the US. */
 const slot = (ymd, hourUtc = 23, minute = 30, durationMin = 60) => {
   const start = new Date(
@@ -178,18 +182,18 @@ const P = {
     recent_sat_reading: 660,
   }),
   cohort: student("student_cohort", "Sofia", "Garcia", {
-    sat_test_date: "2026-12-05",
+    sat_test_date: SAT_SOON,
     psat_score: 1190,
   }),
   private: student("student_private", "Maya", "Johnson", {
     hs_year: "senior",
-    sat_test_date: "2026-12-05",
+    sat_test_date: SAT_SOON,
     recent_sat_math: 640,
     recent_sat_reading: 650,
   }),
-  mate1: student("cohort_mate_1", "Ben", "Walker", { sat_test_date: "2026-12-05" }),
-  mate2: student("cohort_mate_2", "Grace", "Liu", { sat_test_date: "2026-12-05" }),
-  mate3: student("cohort_mate_3", "Omar", "Haddad", { sat_test_date: "2026-12-05" }),
+  mate1: student("cohort_mate_1", "Ben", "Walker", { sat_test_date: SAT_SOON }),
+  mate2: student("cohort_mate_2", "Grace", "Liu", { sat_test_date: SAT_SOON }),
+  mate3: student("cohort_mate_3", "Omar", "Haddad", { sat_test_date: SAT_SOON }),
   aff1: student("affiliate_student_1", "Ethan", "Brooks"),
   aff2: student("affiliate_student_2", "Chloe", "Nguyen"),
   aff3: student("affiliate_student_3", "Marcus", "Lee"),
