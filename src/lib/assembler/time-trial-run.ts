@@ -32,6 +32,7 @@ import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
 import { PlanLimitError, loadQuizAccess } from "./plan-gate";
 import {
+  abandonOpenRun,
   answeredInRuns,
   findOpenRun,
   getOwnedRun,
@@ -109,15 +110,44 @@ export async function loadTrialStatus(clerkId: string): Promise<TrialStatus[]> {
         latestFinishedRun(clerkId, "time-trial", section),
       ]);
       const last = roundOf(finished);
-      const start: TrialStart = open?.form.trial
-        ? { ...open.form.trial, baseline: open.form.trial.baseline ?? DEFAULT_BASELINE }
+      // a round whose time is up is set aside on Start: the next one is shown
+      const live = open && !trialTimeIsUp(open) ? open : null;
+      const start: TrialStart = live?.form.trial
+        ? { ...live.form.trial, baseline: live.form.trial.baseline ?? DEFAULT_BASELINE }
         : { ...nextStanding(last), baseline: baselineAccuracy(section, answers) };
-      return { section, start, open: !!open, last };
+      return { section, start, open: !!live, last };
     })
   );
 }
 
-/** Starts the section's next round, or resumes the open one. */
+/** Late answers still land: a round counts as over this long after its limit (a submit sent at
+ *  0:00 that is still on its way). */
+export const TRIAL_GRACE_MS = 5_000;
+
+/** Whether an open round's time is up (its limit and the grace), by the server's clock. A time
+ *  trial's clock is the server's: the round started when the server made it. */
+export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = Date.now()) {
+  const seconds = run.form.sections[0]?.seconds;
+  const started = Date.parse(run.startedAt);
+  return !!seconds && Number.isFinite(started) && now - started > seconds * 1000 + TRIAL_GRACE_MS;
+}
+
+/** An open round whose time is up with nothing submitted (Exit does not submit; a tab can come
+ *  back days later) is set aside as abandoned when the student presses Start: never scored, never
+ *  counted toward the next round's pace, and a new round starts. A round with answers saved is
+ *  left to finish as usual. Returns the questions of a round it set aside, or null. */
+export async function abandonStaleTrial(
+  run: RunRecord,
+  responses: readonly RunResponse[],
+  now = Date.now()
+): Promise<ReadonlySet<string> | null> {
+  if (responses.length || !trialTimeIsUp(run, now)) return null;
+  await abandonOpenRun(run);
+  return new Set(run.form.sections.flatMap((s) => s.questionIds));
+}
+
+/** Starts the section's next round, resumes the open one while its time lasts, or sets an
+ *  expired, unsubmitted one aside and starts the next. */
 export async function startTimeTrial(clerkId: string, rawSection: string): Promise<RunView> {
   const section = trialSectionSchema.parse(rawSection);
   // what does not wait on the plan is read beside the open run (speed pass, 2026-12-03); the open
@@ -129,7 +159,15 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
   const finishedRead = early(latestFinishedRun(clerkId, "time-trial", section));
   const answersRead = early(loadBaselineAnswers(clerkId));
   const open = await openRead;
-  if (open) return buildView(open, await loadResponses(open.id));
+  // the questions of a round just set aside count as seen for the next one (founder's orchestrator,
+  // 2026-12-09): they come after never-answered ones, but a small pool still fills the round
+  let looked: ReadonlySet<string> = new Set();
+  if (open) {
+    const responses = await loadResponses(open.id);
+    const setAside = await abandonStaleTrial(open, responses);
+    if (!setAside) return buildView(open, responses);
+    looked = setAside;
+  }
   const access = await accessRead;
   if (access.questionsLeft === 0)
     throw new PlanLimitError("You have used the Free plan's 100 questions.");
@@ -157,7 +195,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
     section,
     maxDifficulty: access.maxDifficulty,
     seed: `${clerkId}:time-trial:${section}:${Date.now()}`,
-    answered: new Set(history.keys()),
+    answered: new Set([...history.keys(), ...looked]),
   });
   const ids = picked.map((i) => i.id).slice(0, access.questionsLeft ?? picked.length);
   if (ids.length < MIN_TRIAL_QUESTIONS)
