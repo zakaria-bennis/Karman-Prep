@@ -66,7 +66,7 @@ export function OrphanWarningBanner({ lineage, questionId, href, className }: Pr
       <button
         type="button"
         onClick={dismiss}
-        className="shrink-0 rounded p-0.5 text-[color-mix(in_srgb,var(--warn)_70%,transparent)] hover:bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] hover:text-[color:var(--warn)]"
+        className="shrink-0 rounded p-0.5 text-[color-mix(in_srgb,var(--warn)_70%,transparent)] hover:bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] hover:text-[color:var(--warn)] active:bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] active:text-[color:var(--warn)]"
         aria-label="Dismiss orphan crop warning"
       >
         <X className="h-3.5 w-3.5" />

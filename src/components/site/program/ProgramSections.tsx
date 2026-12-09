@@ -14,7 +14,8 @@ import { ROUTES } from "@/components/site/routes";
 import { GUARANTEE as G, guaranteedGain, MARCH_PROGRAM as MP } from "@/lib/marketing/offer";
 import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { endOfCentralDay } from "@/lib/dates/test-day";
-import { closeDayOf } from "@/lib/reserve/programs";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
+import { satLabel, type OpenProgram } from "@/lib/reserve/programs";
 
 function Tick() {
   return (
@@ -29,7 +30,33 @@ function Tick() {
 const PARENT_START = 1370;
 const PARENT_GAIN = guaranteedGain(PARENT_START, "cohort") ?? 0;
 
-export default function ProgramSections() {
+/** "the week of January 4" (no year); a later cohort is "March 1"; its month is "March". */
+const noYear = (s: string) => s.replace(/, \d{4}$/, "");
+const and = new Intl.ListFormat("en-US", { type: "conjunction" });
+
+/** The cohort lines for the cohorts open now: the first is the one the page sells, the rest are "later".
+ *  None open: nothing (the page shows Reserve's closed words instead). */
+export function programWords(cohorts: readonly OpenProgram[]) {
+  const [next, ...later] = cohorts;
+  if (!next) return null;
+  const open = section(21);
+  const close = section(27);
+  const month = satLabel(next.startDate).split(" ")[0];
+  const days = later.map((p) => satLabel(p.startDate));
+  return {
+    until: endOfCentralDay(next.closeDay).toISOString(),
+    starts: open.starts.replace("{start}", noYear(next.starts)),
+    later:
+      days.length === 0
+        ? null
+        : days.length === 1
+          ? close["later one"].replace("{month}", month).replace("{start}", days[0])
+          : close.later.replace("{month}", month).replace("{starts}", and.format(days)),
+  };
+}
+
+export default function ProgramSections({ cohorts }: { cohorts: readonly OpenProgram[] }) {
+  const words = programWords(cohorts);
   const open = section(21);
   const climb = section(22);
   const portal = section(23);
@@ -182,19 +209,32 @@ export default function ProgramSections() {
             </a>
           </div>
           <div className="pg-say" id="reserve">
-            <div className="pg-start">
-              <TimeLeft
-                until={endOfCentralDay(closeDayOf(MP.startDate)).toISOString()}
-                label={open["clock label"]}
-                units={list(open.clock)}
-              />
-              <p className="lede">{open.starts}</p>
-              <div className="go-row">
-                <Btn label={open.button} href={ROUTES.reserve} />
+            {words ? (
+              <>
+                <div className="pg-start">
+                  <TimeLeft
+                    until={words.until}
+                    label={open["clock label"]}
+                    units={list(open.clock)}
+                  />
+                  <p className="lede">{words.starts}</p>
+                  <div className="go-row">
+                    <Btn label={open.button} href={ROUTES.reserve} />
+                  </div>
+                </div>
+                <p className="pg-bonus">{close.bonus}</p>
+                {words.later && <p className="pg-small">{words.later}</p>}
+              </>
+            ) : (
+              // every cohort's registration has closed: Reserve's own words, and only the call
+              <div className="pg-start">
+                <p className="lede">{RESERVE.closed.headline}</p>
+                <p className="pg-small">{RESERVE.closed.line}</p>
+                <div className="go-row">
+                  <Btn label={RESERVE.closed.button} href={RESERVE.closed.href} />
+                </div>
               </div>
-            </div>
-            <p className="pg-bonus">{close.bonus}</p>
-            <p className="pg-small">{close.later}</p>
+            )}
           </div>
         </div>
       </section>

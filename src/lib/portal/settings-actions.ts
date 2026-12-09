@@ -129,7 +129,7 @@ export async function actionSaveTest(
   const testDate = parsed.data.testDate || null;
   // the one writer of the date (save-sat-date.ts): its check, no clearing once the SAT day has begun
   // (the page offers no clearing), and a plan a late package kept ends when a later date is saved
-  const saved = await saveSatDate(who.student.clerkId, { testType, testDate });
+  const saved = await saveSatDate(who.student.clerkId, { testType, testDate, source: "student" });
   if (!saved.ok) {
     if (saved.why === "invalid" && saved.problem) return { ok: false, error: saved.problem };
     if (saved.why === "passed") return { ok: false, error: "Pick SAT or PSAT, and a date." };

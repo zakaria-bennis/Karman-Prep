@@ -1,7 +1,7 @@
 "use server";
 
 // ============================================================
-// Server actions for /tutor/settings/booking.
+// Server actions for the Booking calendar on the tutor portal's account page.
 //
 // pickCalEventTypeAction — saves the tutor's choice from the
 // dropdown shown after OAuth when keyword auto-match didn't find

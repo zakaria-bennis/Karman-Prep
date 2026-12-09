@@ -2937,9 +2937,13 @@ html.claim-go .ks .claim .keep {
     transform: translateY(calc(var(--skyh) + 78px - var(--n) * var(--lane)));
   }
 }
-.ks .sky:hover li,
 .ks .sky:focus-within li {
   animation-play-state: paused;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .sky:hover li {
+    animation-play-state: paused;
+  }
 }
 .ks .cloud {
   position: relative;
@@ -3639,7 +3643,13 @@ html.claim-go .ks .claim .keep {
   overflow: hidden;
   clip-path: inset(50%);
 }
-.ks .rcp-list button:not(.on):hover {
+@media (hover: hover) and (pointer: fine) {
+  .ks .rcp-list button:not(.on):hover {
+    background: rgba(255, 250, 243, 0.45);
+  }
+}
+/* a finger sees the same tint while it presses (the hover above is for a mouse only) */
+.ks .rcp-list button:not(.on):active {
   background: rgba(255, 250, 243, 0.45);
 }
 .ks .rcp-list button.on .gain {
@@ -4184,7 +4194,12 @@ html.claim-go .ks .claim .keep {
   background: var(--cream);
   color: var(--ink);
 }
-.ks.lit[data-mode="dark"] .rcp-list button:not(.on):hover {
+@media (hover: hover) and (pointer: fine) {
+  .ks.lit[data-mode="dark"] .rcp-list button:not(.on):hover {
+    background: rgba(255, 250, 243, 0.12);
+  }
+}
+.ks.lit[data-mode="dark"] .rcp-list button:not(.on):active {
   background: rgba(255, 250, 243, 0.12);
 }
 /* the question clouds turn to dark fog with white words (founder, 2026-11-11) */

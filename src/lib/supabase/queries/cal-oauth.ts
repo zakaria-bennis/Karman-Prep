@@ -17,7 +17,7 @@ import {
 export interface CalConnectionStatus {
   connected: boolean;
   /** True when the tutor has authorized Cal but hasn't picked / matched
-   *  an event-type yet. /tutor/settings/booking shows the dropdown. */
+   *  an event-type yet. The tutor portal's account page shows the dropdown. */
   needsEventTypePick: boolean;
   eventTypeId: number | null;
   eventTypeTitle: string | null;
@@ -69,7 +69,7 @@ export async function storeCalConnection(args: {
 }
 
 /** Tutor picked / changed which of their event-types is the Karman one
- *  from the dropdown on /tutor/settings/booking. */
+ *  from the dropdown on the tutor portal's account page. */
 export async function setCalEventType(args: {
   tutorUserId: string;
   eventTypeId: number;

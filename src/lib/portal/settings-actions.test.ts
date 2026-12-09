@@ -21,7 +21,8 @@ const fakeDb = vi.hoisted(() => () => ({
       eq: () => q,
       maybeSingle: async () => ({ data: { sat_test_date: m.saved }, error: null }),
       update: (row: Record<string, unknown>) => ({
-        eq: async () => (m.writes.push(row), { error: null }),
+        // the one writer of the date asks for the account's id back (save-sat-date.ts)
+        eq: () => ({ select: async () => (m.writes.push(row), { data: [], error: null }) }),
       }),
     };
     return q;

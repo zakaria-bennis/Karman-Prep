@@ -110,7 +110,7 @@
   cursor: pointer;
   transition: background-color 80ms ease;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .item:hover {
     background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
   }
@@ -218,19 +218,33 @@
 .marks i:nth-child(3) {
   opacity: 0;
 }
-.item:hover .marks i:nth-child(1),
 .item:focus-visible .marks i:nth-child(1) {
   opacity: 0.75;
   transform: translate(-8px, 1px) rotate(-380deg) scale(0.8);
 }
-.item:hover .marks i:nth-child(2),
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .marks i:nth-child(1) {
+    opacity: 0.75;
+    transform: translate(-8px, 1px) rotate(-380deg) scale(0.8);
+  }
+}
 .item:focus-visible .marks i:nth-child(2) {
   transform: translateY(-2px) rotate(360deg);
 }
-.item:hover .marks i:nth-child(3),
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .marks i:nth-child(2) {
+    transform: translateY(-2px) rotate(360deg);
+  }
+}
 .item:focus-visible .marks i:nth-child(3) {
   opacity: 0.75;
   transform: translate(8px, 1px) rotate(380deg) scale(0.8);
+}
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .marks i:nth-child(3) {
+    opacity: 0.75;
+    transform: translate(8px, 1px) rotate(380deg) scale(0.8);
+  }
 }
 /* a key off a keyboard, marked fn */
 .fnKey {
@@ -246,9 +260,11 @@
   line-height: 1;
   transition: transform 80ms ease;
 }
-.item:hover .fnKey {
-  transform: translateY(1px);
-  border-bottom-width: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .fnKey {
+    transform: translateY(1px);
+    border-bottom-width: 2px;
+  }
 }
 /* tapped, the key goes down and comes back up before the list opens */
 .fnKey[data-pressed] {
