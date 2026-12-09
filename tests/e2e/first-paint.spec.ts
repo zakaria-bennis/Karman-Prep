@@ -3,7 +3,7 @@
 // settles on once the page's scripts have run: nothing jumps (the founder's rule).
 //
 // For the Library (the home), Rewards and Settings, at 1440 x 900 (a mouse) and 390 x 844 (touch),
-// night and day, on the invented seed student (dev_seed_mid, Pro), signed in through /dev/as:
+// night and day, on the invented seed student (dev_seed_student_mid, Pro), signed in through /dev/as:
 //   1. first paint: the server's page alone. The page's own scripts are refused (a route), so nothing
 //      hydrates and the drawing stays as the server sent it; the test can still measure it.
 //   2. settled: the same page with its scripts, through load, the portal's own "ready" mark (the
@@ -93,7 +93,7 @@ async function signedIn(browser: Browser, size: (typeof SIZES)[number]) {
     hasTouch: size.touch,
   });
   const page = await context.newPage();
-  await page.goto("/dev/as?who=dev_seed_mid&to=/dashboard/student");
+  await page.goto("/dev/as?who=dev_seed_student_mid&to=/dashboard/student");
   // the first build of the portal can take most of a minute under next dev
   await expect(page).toHaveURL(/\/dashboard\/student/, { timeout: 90_000 });
   await page.close();
