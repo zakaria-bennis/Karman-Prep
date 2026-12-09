@@ -16,7 +16,7 @@ import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useStill } from "@/lib/painting/useStill";
@@ -49,8 +49,8 @@ export default function AdminPortal({
   const title = titleOf(pathname);
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, chooseDark] = useKeptMode();
-  const [rail, setRail] = useState(false);
-  useRail(setRail);
+  // the rail is drawn once the screen is known (useRailNow)
+  const rail = useRailNow() === true;
   const [account, setAccount] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
