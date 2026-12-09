@@ -16,6 +16,7 @@
 
 import { revalidatePath } from "next/cache";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { VIEWING, viewingAs } from "@/lib/tutor-portal/viewing";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -29,6 +30,8 @@ import {
 async function callerRow() {
   const { userId: clerkId } = await safeAuth();
   if (!clerkId) throw new Error("not_signed_in");
+  // an admin only viewing as a tutor would act on their own Stripe account: refused
+  if (await viewingAs(clerkId)) throw new Error(VIEWING);
 
   const supabase = createAdminClient();
   const { data: u } = await supabase

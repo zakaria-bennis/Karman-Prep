@@ -300,7 +300,8 @@ a.row:active {
   transform: scale(0.96);
 }
 
-.tutor button:disabled {
+.tutor button:disabled,
+.tutor a[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
 }
