@@ -225,11 +225,13 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       });
 
     // a reserved seat speaks for its student; an unclaimed one under the student's email and first
-    // name too (a sibling on the parent's email is a different student)
-    const reserved = new Set(seats.map((s) => s.clerk_user_id).filter(Boolean));
+    // name too (a sibling on the parent's email is a different student). Only a seat that still
+    // counts: an old refunded or ended seat must not hide a later signed-in purchase.
+    const counting = seats.filter((s) => s.status === "paid" && seatCounts(s));
+    const reserved = new Set(counting.map((s) => s.clerk_user_id).filter(Boolean));
     const unclaimed = new Set(
-      seats
-        .filter((s) => !s.clerk_user_id && s.status === "paid")
+      counting
+        .filter((s) => !s.clerk_user_id)
         .map((s) => `${lower(s.parent_email)}|${lower(s.student_first_name)}`)
     );
     const seen = new Set<string>();

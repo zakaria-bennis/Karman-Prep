@@ -204,6 +204,20 @@ describe("To place", () => {
     expect(await seatsToPlace(new Date("2027-01-05T12:00:00Z"))).toEqual([]);
   });
 
+  it("an old refunded seat does not hide the same student's later signed-in purchase", async () => {
+    m.tables.seat_reservations = [
+      // refunded: the plan it wrote was revoked
+      seat("s1", { clerk_user_id: "user_1", program_id: "cohort-may-2027" }),
+    ];
+    m.tables.plan_grants = [
+      grant(1, { id: "g-old", source_ref: "reservation:s1", revoked_at: "2026-11-20T00:00:00Z" }),
+      // bought again through a signed-in checkout: no seat
+      grant(1, { id: "g-new", source_ref: "cs_test_new" }),
+    ];
+    m.tables.users = [user(1, "2027-05-01", "ava@example.test")];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g-new"]);
+  });
+
   it("LOW 5: an unclaimed seat under the student's email and their signed-in plan show once", async () => {
     m.tables.seat_reservations = [
       seat("s1", { parent_email: "Ava@Example.test", student_first_name: "STUDENT1" }),
