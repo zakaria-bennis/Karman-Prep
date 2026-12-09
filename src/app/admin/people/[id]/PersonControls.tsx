@@ -207,7 +207,7 @@ export function TutorControls({
 }: {
   userId: string;
   current: string | null;
-  tutors: Array<{ id: string; name: string }>;
+  tutors: Array<{ id: string; name: string; calendar: boolean }>;
 }) {
   const { run, pending, said } = useAction();
   const others = tutors.filter((t) => t.id !== current);
@@ -225,7 +225,7 @@ export function TutorControls({
       >
         {others.map((t) => (
           <option key={t.id} value={t.id}>
-            {t.name}
+            {t.calendar ? t.name : `${t.name} (calendar not connected)`}
           </option>
         ))}
       </select>

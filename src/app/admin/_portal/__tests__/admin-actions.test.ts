@@ -201,60 +201,149 @@ describe("what the actions do for an admin", () => {
       "upsert",
     ]);
   });
-  it("assignTutor refuses someone who is not a tutor", async () => {
-    db.answer = (op) =>
-      op.table === "users" ? { data: { id: U1, role: "student", first_name: "Ava" } } : {};
-    expect(await assignTutor({ userId: U1, tutorId: U2 })).toEqual({
-      ok: false,
-      error: "That person is not a tutor.",
-    });
-    expect(db.ops.filter((o) => o.action !== "select")).toEqual([]);
-  });
-  it("assignTutor ends the old tutor, then gives the new one", async () => {
+  describe("assignTutor", () => {
     const OLD = "66666666-6666-4666-8666-666666666666";
-    db.answer = (op) => {
-      if (op.table === "users") {
-        const id = op.filters.find((f) => f[0] === "eq" && f[1] === "id")?.[2];
-        return {
-          data:
-            id === U2 ? { id: U2, role: "tutor", first_name: "Sam" } : { id: U1, role: "student" },
-        };
-      }
-      if (op.table === "tutor_assignments" && op.action === "select")
-        return { data: { id: OLD, tutor_user_id: C1 } };
-      return {};
+    const T_OLD = "77777777-7777-4777-8777-777777777777";
+    const PRIVATE_GRANT = {
+      id: "g1",
+      user_id: "kid_clerk",
+      plan_id: "private-10",
+      source: "purchase",
+      starts_at: "2026-01-01T00:00:00Z",
+      expires_at: null,
+      revoked_at: null,
     };
-    expect(await assignTutor({ userId: U1, tutorId: U2 })).toEqual({
-      ok: true,
-      message: "Sam is now their tutor.",
-    });
-    const writes = db.ops.filter((o) => o.table === "tutor_assignments" && o.action !== "select");
-    expect(writes.map((o) => o.action)).toEqual(["update", "insert"]);
-    expect(writes[1].payload).toEqual({ tutor_user_id: U2, student_user_id: U1 });
-  });
-  it("assignTutor puts the old tutor back when the new one cannot be saved", async () => {
-    const OLD = "66666666-6666-4666-8666-666666666666";
-    db.answer = (op) => {
-      if (op.table === "users") {
+    /** A world: the student, the chosen tutor, an optional current tutor, a plan and bookings. */
+    function world(o: {
+      student?: Record<string, unknown> | null;
+      tutor?: Record<string, unknown> | null;
+      current?: boolean;
+      grants?: unknown[];
+      booked?: number;
+      insertError?: { message: string; code?: string };
+      undoError?: boolean;
+    }) {
+      db.answer = (op) => {
         const id = op.filters.find((f) => f[0] === "eq" && f[1] === "id")?.[2];
-        return { data: id === U2 ? { id: U2, role: "tutor" } : { id: U1, role: "student" } };
-      }
-      if (op.table === "tutor_assignments" && op.action === "select")
-        return { data: { id: OLD, tutor_user_id: C1 } };
-      if (op.table === "tutor_assignments" && op.action === "insert")
-        return { error: { message: "duplicate", code: "23505" } };
-      return {};
-    };
-    const r = await assignTutor({ userId: U1, tutorId: U2 });
-    expect(r).toEqual({
-      ok: false,
-      error: "Someone else just changed this student's tutor. Reload and try again.",
+        if (op.table === "users") {
+          if (id === U2)
+            return {
+              data:
+                o.tutor === undefined
+                  ? { id: U2, role: "tutor", first_name: "Sam", cal_connected_at: "2026-11-01" }
+                  : o.tutor,
+            };
+          if (id === T_OLD) return { data: { first_name: "Lee" } };
+          return {
+            data:
+              o.student === undefined
+                ? { id: U1, clerk_id: "kid_clerk", role: "student" }
+                : o.student,
+          };
+        }
+        if (op.table === "tutor_assignments" && op.action === "select")
+          return { data: o.current ? { id: OLD, tutor_user_id: T_OLD } : null };
+        if (op.table === "subscriptions") return { data: [] };
+        if (op.table === "plan_grants") return { data: o.grants ?? [PRIVATE_GRANT] };
+        if (op.table === "bookings")
+          return { data: Array.from({ length: o.booked ?? 0 }, (_, i) => ({ id: `b${i}` })) };
+        if (op.table === "tutor_assignments" && op.action === "insert")
+          return o.insertError ? { error: o.insertError } : {};
+        if (op.table === "tutor_assignments" && op.action === "update") {
+          const undo = (op.payload as { ended_at: unknown }).ended_at === null;
+          return undo && o.undoError ? { error: { message: "down" } } : {};
+        }
+        return {};
+      };
+    }
+    const writes = () =>
+      db.ops.filter((o) => o.table === "tutor_assignments" && o.action !== "select");
+    const call = () => assignTutor({ userId: U1, tutorId: U2 });
+
+    it.each([
+      ["an admin", "admin"],
+      ["an affiliate tutor", "affiliate_tutor"],
+      ["a student", "student"],
+    ])("refuses %s as the tutor", async (_who, role) => {
+      world({ tutor: { id: U2, role, first_name: "Sam", cal_connected_at: "2026-11-01" } });
+      expect(await call()).toEqual({ ok: false, error: "That person is not a tutor." });
+      expect(writes()).toEqual([]);
     });
-    const updates = db.ops.filter((o) => o.table === "tutor_assignments" && o.action === "update");
-    expect(updates.map((o) => o.payload)).toEqual([
-      { ended_at: expect.any(String) },
-      { ended_at: null },
-    ]);
+    it("refuses a tutor whose calendar is not connected", async () => {
+      world({ tutor: { id: U2, role: "tutor", first_name: "Sam", cal_connected_at: null } });
+      expect(await call()).toEqual({
+        ok: false,
+        error:
+          "Sam has not connected their calendar yet. They need to connect it in their tutor portal first.",
+      });
+      expect(writes()).toEqual([]);
+    });
+    it("refuses a student who is not on Private", async () => {
+      world({ grants: [{ ...PRIVATE_GRANT, plan_id: "pro" }] });
+      expect(await call()).toEqual({
+        ok: false,
+        error: "Only a student on Private has a one-to-one tutor.",
+      });
+      expect(writes()).toEqual([]);
+    });
+    it("lets a student who already has a tutor move, without Private", async () => {
+      world({ current: true, grants: [] });
+      expect((await call()).ok).toBe(true);
+    });
+    it("refuses when the person is not a student", async () => {
+      world({ student: { id: U1, clerk_id: "x", role: "parent" } });
+      expect(await call()).toEqual({ ok: false, error: "Only students can have a tutor." });
+    });
+    it("says Already with, and writes nothing", async () => {
+      world({});
+      db.answer = ((inner) => (op: FakeOp) =>
+        op.table === "tutor_assignments" && op.action === "select"
+          ? { data: { id: OLD, tutor_user_id: U2 } }
+          : inner(op))(db.answer);
+      expect(await call()).toEqual({ ok: true, message: "Already with Sam." });
+      expect(writes()).toEqual([]);
+    });
+    it("gives a Private student their first tutor", async () => {
+      world({});
+      expect(await call()).toEqual({ ok: true, message: "Sam is now their tutor." });
+      expect(writes().map((o) => [o.action, o.payload])).toEqual([
+        ["insert", { tutor_user_id: U2, student_user_id: U1 }],
+      ]);
+    });
+    it("refuses a change while sessions with the old tutor are still booked", async () => {
+      world({ current: true, booked: 2 });
+      expect(await call()).toEqual({
+        ok: false,
+        error:
+          "This student still has 2 booked sessions with Lee. Cancel or move them first, then change the tutor.",
+      });
+      expect(writes()).toEqual([]);
+    });
+    it("ends the old tutor, then gives the new one", async () => {
+      world({ current: true });
+      expect((await call()).ok).toBe(true);
+      expect(writes().map((o) => o.action)).toEqual(["update", "insert"]);
+    });
+    it("puts the old tutor back when the new one cannot be saved", async () => {
+      world({ current: true, insertError: { message: "duplicate", code: "23505" } });
+      expect(await call()).toEqual({
+        ok: false,
+        error: "Someone else just changed this student's tutor. Reload and try again.",
+      });
+      expect(writes().map((o) => o.payload)).toEqual([
+        { ended_at: expect.any(String) },
+        { tutor_user_id: U2, student_user_id: U1 },
+        { ended_at: null },
+      ]);
+    });
+    it("says so plainly when putting the old tutor back fails too", async () => {
+      world({ current: true, insertError: { message: "boom" }, undoError: true });
+      expect(await call()).toEqual({
+        ok: false,
+        error:
+          "The new tutor could not be saved, and the old one could not be put back. This student has no tutor now: give them one again.",
+      });
+    });
   });
   it("setRole will not take away the admin's own role", async () => {
     const r = await setRole({ userId: "11111111-1111-4111-8111-111111111111", role: "student" });
