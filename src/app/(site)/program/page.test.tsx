@@ -34,7 +34,7 @@ function visit(at: string) {
   vi.setSystemTime(new Date(at));
   const html = renderToStaticMarkup(ProgramPage());
   const ld = JSON.parse(
-    html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)?.[1] ?? "null"
+    html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? "null"
   );
   const clock = [...html.matchAll(/<b class="num">(\d+)<\/b>/g)].map((m) => Number(m[1]));
   return { html: html.replaceAll("&#x27;", "'"), ld, clock };
