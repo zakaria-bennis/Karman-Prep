@@ -180,6 +180,20 @@ describe("actionRequestPayout", () => {
     }
   );
 
+  it("each try is one request: stripe-node's own retries are off on both tries", async () => {
+    stripe.transferToConnectedAccount.mockRejectedValueOnce(
+      stripeError("StripeConnectionError", "timed out")
+    );
+    await actionRequestPayout("standard").catch(() => undefined);
+    expect(stripe.transferToConnectedAccount).toHaveBeenCalledTimes(2);
+    for (const [input] of stripe.transferToConnectedAccount.mock.calls as unknown as [
+      { maxNetworkRetries?: number; idempotencyKey?: string },
+    ][]) {
+      expect(input.maxNetworkRetries).toBe(0);
+      expect(input.idempotencyKey).toBe("tutor-transfer-req-1");
+    }
+  });
+
   it("a result still unclear tells the founder and Sentry, with the request, key and amount", async () => {
     const lost = stripeError("StripeConnectionError", "timed out");
     stripe.transferToConnectedAccount.mockRejectedValueOnce(lost).mockRejectedValueOnce(lost);

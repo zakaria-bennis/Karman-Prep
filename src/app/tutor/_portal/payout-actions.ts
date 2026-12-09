@@ -162,6 +162,10 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
         tutor_user_id: caller.id as string,
       },
       idempotencyKey: `tutor-transfer-${requestId}`,
+      // one request per try: stripe-node's own retries would hide a lost reply behind a later
+      // answer (a plain 429 read as "refused" after Stripe made the transfer). This code's single
+      // retry below is the only one.
+      maxNetworkRetries: 0,
     });
   let transferId: string;
   try {
