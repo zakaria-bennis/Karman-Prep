@@ -144,7 +144,7 @@ describe("promiseStatus", () => {
 
 describe("the first days (founder, 2026-12-08: a new student is never off track)", () => {
   it("just bought: nothing held, due or taken is starting, every requirement Not yet", () => {
-    const s = promiseStatus({ ...base, baseline: false });
+    const s = promiseStatus({ ...base, baseline: "none" });
     expect(s.state).toBe("starting");
     expect(s.missing).toEqual([]);
     expect(s.requirements.every((r) => r.state === "later")).toBe(true);

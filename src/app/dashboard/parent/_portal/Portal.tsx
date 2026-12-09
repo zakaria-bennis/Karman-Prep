@@ -130,7 +130,8 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   const y = useMotionValue(0);
   const w = useMotionValue(64);
   const placed = useRef(false);
-  // the phone bar's pictures wait unseen until they are placed (shell.module.css, .items:not([data-placed]))
+  // the phone bar's pictures wait unseen until they are placed (data-places opts in to that wait in
+  // shell.module.css), so they never show stacked at the bar's left edge for a frame
   const [barPlaced, setBarPlaced] = useState(false);
   const at = items.indexOf(page);
   useLayoutEffect(() => {
@@ -195,6 +196,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
           <ul
             ref={list}
             className={`${shell.items} ${styles.items}`}
+            data-places=""
             data-placed={rail || barPlaced || undefined}
           >
             <motion.li
