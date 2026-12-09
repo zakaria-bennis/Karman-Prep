@@ -1,0 +1,220 @@
+// Migration 20261209140000_exam_answers_late_save.sql on a real Postgres: an exam save checks the
+// module is open in the same statement as its write, and never changes a graded answer (reliability
+// sweep A5). In a throwaway database, dropped afterwards. Either:
+//   PG_DOCKER_CONTAINER=supabase_db_karman-local npx vitest run late-save.pg   (no psql needed)
+//   CATALOG_POOL_PG="-h 127.0.0.1 -p 54322 -U postgres" npx vitest run late-save.pg
+// Invented students, sittings and question ids.
+import { spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { GRACE_SECONDS } from "./plan";
+import { noteSkippedPg } from "@/test/pg/skipped-note";
+
+const container = process.env.PG_DOCKER_CONTAINER;
+const target = process.env.CATALOG_POOL_PG ?? (container ? "-U postgres" : undefined);
+if (!container) noteSkippedPg("late-save.pg.test.ts");
+
+const ROOT = path.resolve(__dirname, "../../..");
+const DATABASE = `exam_late_save_test_${process.pid}`;
+
+function command(database: string): [string, string[]] {
+  const args = [
+    ...target!.split(/\s+/).filter(Boolean),
+    ...["-d", database, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"],
+  ];
+  return container ? ["docker", ["exec", "-i", container, "psql", ...args]] : ["psql", args];
+}
+function psql(database: string, sql: string) {
+  const [cmd, args] = command(database);
+  const out = spawnSync(cmd, args, { input: sql, encoding: "utf8" });
+  if (out.status !== 0) throw new Error(out.stderr || `psql failed (${out.status})`);
+  return out.stdout.trim();
+}
+const run = (sql: string) => psql(DATABASE, sql);
+/** A second connection, at the same time as others. */
+function runAsync(sql: string): Promise<string> {
+  const [cmd, args] = command(DATABASE);
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (err += d));
+    p.on("close", (code) => (code === 0 ? resolve(out.trim()) : reject(new Error(err))));
+    p.stdin.end(sql);
+  });
+}
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// the columns the function reads and writes, as the real tables have them (20261122030000_exams.sql)
+const SCHEMA = `
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+end $$;
+create table public.exam_sittings (
+  id uuid primary key, student_id text not null, plan jsonb not null, completed_at timestamptz);
+create table public.exam_responses (
+  sitting_id uuid not null references public.exam_sittings (id) on delete cascade,
+  module text not null check (module in ('rw1', 'rw2', 'm1', 'm2')),
+  position smallint not null check (position between 0 and 39),
+  question_id uuid not null,
+  answer text check (answer is null or char_length(answer) <= 40),
+  is_correct boolean,
+  trial boolean not null default false,
+  seconds integer not null default 0 check (seconds between 0 and 86400),
+  changes smallint not null default 0 check (changes between 0 and 999),
+  flagged boolean not null default false,
+  updated_at timestamptz not null default now(),
+  primary key (sitting_id, question_id));
+`;
+
+const KID = "user_invented_kid";
+const OTHER = "user_invented_other";
+const SITTING = "00000000-0000-4000-8000-00000000e001";
+const Q1 = "00000000-0000-4000-8000-0000000000a1";
+const Q2 = "00000000-0000-4000-8000-0000000000a2";
+const STRAY = "00000000-0000-4000-8000-0000000000ff";
+const STARTED = "2026-12-12T15:00:00Z";
+const DURING = "2026-12-12T15:10:00Z"; // the module runs 32 minutes
+
+const plan = (ended: string | null) =>
+  JSON.stringify({
+    version: 1,
+    rev: 0,
+    modules: [
+      {
+        key: "rw1",
+        kind: "module1",
+        questionIds: [Q1, Q2],
+        trialIds: [],
+        seconds: 1920,
+        startedAt: STARTED,
+        endedAt: ended,
+      },
+    ],
+  });
+
+const row = (q: string, answer: string, position = q === Q1 ? 0 : 1) => ({
+  position,
+  question_id: q,
+  answer,
+  trial: false,
+  seconds: 30,
+  changes: 1,
+  flagged: false,
+});
+const saveSql = (rows: object[], at = DURING, student = KID) =>
+  `select save_exam_answers('${student}', '${SITTING}', 'rw1', '${JSON.stringify(rows)}'::jsonb,
+                            '${at}'::timestamptz, ${GRACE_SECONDS})`;
+const save = (rows: object[], at?: string, student?: string) =>
+  JSON.parse(run(saveSql(rows, at, student))) as { state: string; saved: number };
+/** The submit's grading write, as gradeModule sends it: every row of the module, graded. */
+const gradeSql = (answers: Record<string, string | null>) =>
+  `insert into exam_responses (sitting_id, module, position, question_id, answer, is_correct)
+   values ${Object.entries(answers)
+     .map(
+       ([q, a], i) => `('${SITTING}', 'rw1', ${i}, '${q}', ${a ? `'${a}'` : "null"}, ${a === "A"})`
+     )
+     .join(", ")}
+   on conflict (sitting_id, question_id) do update
+     set answer = excluded.answer, is_correct = excluded.is_correct;`;
+const rows = () =>
+  run(
+    `select string_agg(question_id::text || '=' || coalesce(answer, '-') || '/' ||
+                       coalesce(is_correct::text, 'ungraded'), ' ' order by position)
+       from exam_responses`
+  );
+
+describe.skipIf(!target)("an exam save never changes a graded answer", () => {
+  beforeAll(() => {
+    psql("postgres", `create database ${DATABASE};`);
+    run(SCHEMA);
+    run(
+      readFileSync(
+        path.join(ROOT, "supabase/migrations/20261209140000_exam_answers_late_save.sql"),
+        "utf8"
+      )
+    );
+  });
+  afterAll(() => {
+    psql("postgres", `drop database if exists ${DATABASE} with (force);`);
+  });
+  beforeEach(() => {
+    run(`truncate exam_responses, exam_sittings;
+         insert into exam_sittings (id, student_id, plan) values ('${SITTING}', '${KID}', '${plan(null)}');`);
+  });
+
+  it("inserts a question's first save", () => {
+    expect(save([row(Q1, "B")])).toEqual({ state: "saved", saved: 1 });
+    expect(rows()).toBe(`${Q1}=B/ungraded`);
+  });
+
+  it("updates an answer saved earlier, before grading", () => {
+    save([row(Q1, "B")]);
+    expect(save([row(Q1, "A"), row(Q2, "C")])).toEqual({ state: "saved", saved: 2 });
+    expect(rows()).toBe(`${Q1}=A/ungraded ${Q2}=C/ungraded`);
+  });
+
+  it("leaves graded answers alone when a stale save lands after grading, the plan not yet closed", () => {
+    save([row(Q1, "A")]);
+    run(gradeSql({ [Q1]: "A", [Q2]: null }));
+    // the stalled save: older answers, the module still open in the plan
+    expect(save([row(Q1, "B"), row(Q2, "D")])).toEqual({ state: "saved", saved: 0 });
+    expect(rows()).toBe(`${Q1}=A/true ${Q2}=-/false`);
+  });
+
+  it("refuses a save once the plan has closed the module, and writes nothing", () => {
+    run(`update exam_sittings set plan = '${plan("2026-12-12T15:20:00Z")}'`);
+    expect(save([row(Q1, "B")])).toEqual({ state: "late", saved: 0 });
+    expect(rows()).toBe("");
+  });
+
+  it("refuses a save past the module's time and grace", () => {
+    const after = new Date(Date.parse(STARTED) + (1920 + GRACE_SECONDS + 1) * 1000).toISOString();
+    const within = new Date(Date.parse(STARTED) + (1920 + GRACE_SECONDS - 1) * 1000).toISOString();
+    expect(save([row(Q1, "B")], after)).toEqual({ state: "late", saved: 0 });
+    expect(save([row(Q1, "B")], within)).toEqual({ state: "saved", saved: 1 });
+  });
+
+  it("refuses a save once the sitting is finished", () => {
+    run(`update exam_sittings set completed_at = '${DURING}'`);
+    expect(save([row(Q1, "B")])).toEqual({ state: "late", saved: 0 });
+  });
+
+  it("refuses a save for another student's sitting", () => {
+    expect(save([row(Q1, "B")], DURING, OTHER)).toEqual({ state: "missing", saved: 0 });
+    expect(rows()).toBe("");
+  });
+
+  it("writes no question that is not in the module", () => {
+    expect(save([row(STRAY, "B", 5), row(Q1, "C")])).toEqual({ state: "saved", saved: 1 });
+    expect(rows()).toBe(`${Q1}=C/ungraded`);
+  });
+
+  it("waits for a grading write in progress, then leaves its answers alone", async () => {
+    save([row(Q1, "A")]);
+    // the grading transaction holds the rows; the save starts while it is open
+    const grading = runAsync(
+      `begin; ${gradeSql({ [Q1]: "A", [Q2]: null })} select pg_sleep(1.5); commit;`
+    );
+    await wait(400);
+    const late = runAsync(saveSql([row(Q1, "B"), row(Q2, "D")]));
+    await grading;
+    expect(JSON.parse(await late)).toEqual({ state: "saved", saved: 0 });
+    expect(rows()).toBe(`${Q1}=A/true ${Q2}=-/false`);
+  });
+
+  it("is for the service role only", () => {
+    const can = (role: string) =>
+      run(
+        `select has_function_privilege('${role}',
+           'public.save_exam_answers(text, uuid, text, jsonb, timestamptz, integer)', 'execute')`
+      );
+    expect(can("service_role")).toBe("t");
+    expect(can("anon")).toBe("f");
+    expect(can("authenticated")).toBe("f");
+  });
+});

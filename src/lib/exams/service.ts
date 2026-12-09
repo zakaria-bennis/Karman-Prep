@@ -11,6 +11,7 @@ import { predictedFromRange } from "@/lib/student/progress";
 import { scoredResult } from "./scored-result";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import {
+  GRACE_SECONDS,
   MODULE_INFO,
   MODULE_ORDER,
   SECTION_TITLE,
@@ -40,6 +41,7 @@ import {
   loadForm,
   otherScoredExams,
   readResponses,
+  saveOpenAnswers,
   savePlan,
   sittingById,
   paceNorms,
@@ -640,10 +642,23 @@ export async function saveAnswers(input: {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
   if (!acceptsAnswers(part, input.now)) throw new ExamError("Time is up for this part.", "late");
-  const rows = rowsFor(part, input.answers);
-  await writeResponses(sitting.id, rows);
-  return { saved: rows.length };
+  // checked again in the write's own statement: a stalled save landing after grading changes nothing
+  const out = await saveOpen(sitting, part, input.answers, input.now);
+  if (out.state === "missing") throw new ExamError("This exam is not available", "missing");
+  if (out.state === "late") throw new ExamError("Time is up for this part.", "late");
+  return { saved: out.saved };
 }
+
+type Answers = readonly ExamAnswerInput[];
+const saveOpen = (sitting: SittingRecord, part: PlannedModule, answers: Answers, now: Date) =>
+  saveOpenAnswers({
+    studentId: sitting.studentId,
+    sittingId: sitting.id,
+    module: part.key,
+    rows: rowsFor(part, answers),
+    now,
+    graceSeconds: GRACE_SECONDS,
+  });
 
 /** Saves the last answers, ends the module now, grades it and moves on. */
 export async function submitModule(input: {
@@ -656,8 +671,8 @@ export async function submitModule(input: {
 }) {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
-  if (acceptsAnswers(part, input.now))
-    await writeResponses(sitting.id, rowsFor(part, input.answers));
+  // the same guarded save as above: a second submit (two tabs, a retry) never rewrites graded answers
+  if (acceptsAnswers(part, input.now)) await saveOpen(sitting, part, input.answers, input.now);
   const moved = await advance(sitting, input.now, input.userId, {
     key: input.module,
     at: input.now,
