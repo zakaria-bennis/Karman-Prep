@@ -205,4 +205,34 @@ describe("the chat keeps steady through a failed read (sweep W9, 2026-12-09)", (
     if (typeof stop === "function") stop();
     chat.account(null);
   });
+
+  it("shows it as the other person's when they sent it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({ selfUuid: "self-h", classes: [{ id: "c2", name: "Invented class" }] });
+        if (url === "/api/chat/dm/threads")
+          return reply({
+            threads: [
+              {
+                otherClerkId: "user_peer_g",
+                displayName: "Sam R.",
+                lastMessagePreview: "See you there",
+                lastFromMe: false,
+                lastMessageAt: "2026-12-09T12:00:00Z",
+                unreadCount: 0,
+              },
+            ],
+          });
+        return reply({ messages: [] });
+      })
+    );
+    chat.account("user_h");
+    const stop = await connectLive();
+    const dm = store.get().threads.find((t) => t.id === "dm-user_peer_g");
+    expect(dm?.msgs.at(-1)?.from).toBe("user_peer_g");
+    if (typeof stop === "function") stop();
+    chat.account(null);
+  });
 });
