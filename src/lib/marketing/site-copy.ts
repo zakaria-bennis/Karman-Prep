@@ -77,7 +77,7 @@ const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits
 const [P10, P20] = PRIVATE_PACKAGES;
 const CLASS = MP.paidSeats;
 /** The FAQ's price question names no month, so it stays true as each cohort closes (it reaches /faq,
- *  its JSON-LD and the chat assistant). Founder's wording: awaiting his yes (asked 2026-12-09). */
+ *  its JSON-LD and the chat assistant). The founder approved this wording on 2026-12-09. */
 const COHORT_COST_ASK = "What does the cohort cost, all in?";
 /** The most each track promises. The target itself depends on the starting score (offer.ts, GUARANTEE). */
 const UP_TO = {
