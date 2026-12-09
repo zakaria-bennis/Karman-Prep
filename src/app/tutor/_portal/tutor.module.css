@@ -1712,8 +1712,10 @@ a.row:active {
   }
 
   /* iPhone Safari zooms the page into any field under 16px when it is tapped, and does not zoom
-     back: "Add a skill" was 14px */
+     back: "Add a skill" was 14px. A select can't grow an invisible press area, so on touch
+     screens it is drawn 44 tall (40 on desktop) */
   .addSkill select {
+    min-height: 44px;
     font-size: 16px;
   }
 }
