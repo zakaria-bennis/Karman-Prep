@@ -37,14 +37,19 @@ export function orb(host: HTMLElement, { size = 20 }: { size?: 20 | 32 | 64 } = 
   host.style.cssText += `;display:inline-grid;flex:none;width:${size}px;height:${size}px`;
   // pale words mean a dark button, so pale dots
   const theme = pale(getComputedStyle(host).color) ? "dark" : "light";
-  void Promise.all([import("thinking-orbs"), import("react"), import("react-dom/client")]).then(
-    ([{ ThinkingOrb }, { createElement }, { createRoot }]) => {
+  void Promise.all([import("thinking-orbs"), import("react"), import("react-dom/client")])
+    .then(([{ ThinkingOrb }, { createElement }, { createRoot }]) => {
       if (!alive) return;
       const root = createRoot(host);
       root.render(createElement(ThinkingOrb, { state: "working", size, theme }));
       unmount = () => root.unmount();
-    }
-  );
+    })
+    /* not loaded, or not drawn: no orb, and nothing left uncaught. Safari refuses a new script while
+       the page is leaving, and the orb starts 400 ms into a slow page change; left uncaught, the
+       failure read as a deploy and reloaded the page over the very page change it was showing
+       (founder, 2026-12-08: two taps to the portal). Caught last, so a failure while drawing the orb
+       is caught too. */
+    .catch(() => {});
   return () => {
     alive = false;
     unmount();
