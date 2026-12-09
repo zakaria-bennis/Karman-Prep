@@ -208,8 +208,9 @@
   background: color-mix(in srgb, var(--ink) 12%, var(--lens));
 }
 
-/* in dark mode the glass is dark, so a press lifts it toward white instead */
-[data-mode="dark"] .chips > button:active:not([aria-checked="true"]) {
+/* in dark mode the glass is dark, so a press lifts it toward white instead (the portal root carries both
+   kp-shell and data-mode, as .portal[data-mode] in parent.module.css) */
+:global(.kp-shell)[data-mode="dark"] .chips > button:active:not([aria-checked="true"]) {
   background: color-mix(in srgb, #fff 18%, var(--lens));
 }
 
@@ -223,10 +224,14 @@
   transform: none;
 }
 
-/* on a touch screen each chip (36 tall) presses as 44, by an invisible area; nothing moves. Wrapped
-   rows sit 6px apart, so above and below the area reaches only half that gap (3px): two rows' areas
-   never overlap, and the area is 42 tall (the chip's full width) */
+/* on a touch screen each chip (36 tall) presses as 44, by an invisible area; nothing else moves.
+   Wrapped rows sit 8px apart there (6px with a mouse), so the area reaches half that gap (4px) above
+   and below: 44 tall, the chip's full width, and two rows' areas never overlap */
 @media (pointer: coarse) {
+  .chips {
+    row-gap: 8px;
+  }
+
   .chips > button {
     position: relative;
   }
@@ -234,7 +239,7 @@
   .chips > button::after {
     content: "";
     position: absolute;
-    inset: -3px min(0px, calc(50% - 22px));
+    inset: -4px min(0px, calc(50% - 22px));
   }
 }
 
