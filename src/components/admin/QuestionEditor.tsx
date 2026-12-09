@@ -117,7 +117,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
                 "px-3 py-1.5 font-semibold",
                 viewMode === "list"
                   ? "bg-[color:var(--raised)] text-[color:var(--ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               )}
             >
               List
@@ -128,7 +128,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
                 "border-l border-[color:var(--line)] px-3 py-1.5 font-semibold",
                 viewMode === "tabs"
                   ? "bg-[color:var(--raised)] text-[color:var(--ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               )}
             >
               Tabs
@@ -136,7 +136,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
           </div>
           <button
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-3 py-1.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-3 py-1.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
           >
             <Plus className="h-3.5 w-3.5" /> {showAddForm ? "Cancel" : "New question"}
           </button>
@@ -284,7 +284,7 @@ function FilterChip({
         "rounded-full border px-2.5 py-1 font-semibold capitalize transition-colors",
         active
           ? "text-[color:var(--ink)]"
-          : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)]"
+          : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
       )}
       style={
         active

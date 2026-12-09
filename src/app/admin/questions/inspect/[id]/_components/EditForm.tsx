@@ -128,7 +128,7 @@ export default function EditForm({
                         "mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors",
                         isCorrect
                           ? "border-[color-mix(in_srgb,var(--good)_40%,transparent)] bg-[color-mix(in_srgb,var(--good)_20%,transparent)] text-[color:var(--good)]"
-                          : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)]"
+                          : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
                       )}
                       title="Mark this as the correct answer"
                     >
@@ -441,7 +441,7 @@ function FigureReplaceBlock({
           type="button"
           onClick={openFilePicker}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy === "uploading" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -455,7 +455,7 @@ function FigureReplaceBlock({
             type="button"
             onClick={handleRemove}
             disabled={busy !== null}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--late)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--late)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy === "removing" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

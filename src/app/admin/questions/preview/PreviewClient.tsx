@@ -572,7 +572,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
         >
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <div className="flex-1">{banner.text}</div>
-          <button onClick={() => setBanner(null)} className="text-xs opacity-70 hover:opacity-100">
+          <button
+            onClick={() => setBanner(null)}
+            className="text-xs opacity-70 hover:opacity-100 active:opacity-100"
+          >
             dismiss
           </button>
         </div>

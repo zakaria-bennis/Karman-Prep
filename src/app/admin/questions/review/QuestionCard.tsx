@@ -89,7 +89,7 @@ export function QuestionCard({
         )}
         <button
           onClick={onToggleExpanded}
-          className="-m-2 flex flex-1 items-start gap-2 rounded-lg p-2 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--card)_2%,transparent)]"
+          className="-m-2 flex flex-1 items-start gap-2 rounded-lg p-2 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--card)_2%,transparent)] active:bg-[color-mix(in_srgb,var(--card)_2%,transparent)]"
         >
           {expanded ? (
             <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--mute)]" />
@@ -340,14 +340,14 @@ export function QuestionCard({
         <div className="flex items-center justify-end gap-2 border-t border-[color:var(--line)] pt-3">
           <button
             onClick={onPreview}
-            className="rounded-lg border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--card)_5%,transparent)]"
+            className="rounded-lg border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--card)_5%,transparent)] active:bg-[color-mix(in_srgb,var(--card)_5%,transparent)]"
           >
             <Eye className="mr-1 inline h-3 w-3" /> Preview
           </button>
           <button
             onClick={onReject}
             disabled={busy}
-            className="rounded-lg border border-[color-mix(in_srgb,var(--late)_30%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] disabled:opacity-50"
+            className="rounded-lg border border-[color-mix(in_srgb,var(--late)_30%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] disabled:opacity-50"
           >
             <X className="mr-1 inline h-3 w-3" /> Reject
           </button>
@@ -357,8 +357,8 @@ export function QuestionCard({
             className={cn(
               "rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50",
               pickerOpen
-                ? "border border-[color:var(--line)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--card)_5%,transparent)]"
-                : "bg-[color-mix(in_srgb,var(--good)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
+                ? "border border-[color:var(--line)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--card)_5%,transparent)] active:bg-[color-mix(in_srgb,var(--card)_5%,transparent)]"
+                : "bg-[color-mix(in_srgb,var(--good)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
             )}
           >
             <Check className="mr-1 inline h-3 w-3" /> {pickerOpen ? "Close picker" : "Accept…"}

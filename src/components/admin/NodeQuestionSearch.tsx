@@ -185,7 +185,7 @@ export default function NodeQuestionSearch() {
               setQuery("");
               inputRef.current?.focus();
             }}
-            className="text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+            className="text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             aria-label="Clear search"
           >
             <X className="h-3.5 w-3.5" />
@@ -293,7 +293,7 @@ function ResultRow({
         "flex cursor-pointer items-start gap-2 px-3 py-2 text-sm",
         active
           ? "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
-          : "hover:bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]"
+          : "hover:bg-[color-mix(in_srgb,var(--raised)_60%,transparent)] active:bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]"
       )}
     >
       <span className="mt-0.5 shrink-0">{icon}</span>
