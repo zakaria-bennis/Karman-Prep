@@ -3,8 +3,8 @@
 # scroll; approved 2026-12-09). Re-cut 2026-12-09 afternoon (founder: "very fluid and not dissolve from one
 # to another... actually appear like a video"): each shot plays at close to its own speed, about three times
 # the frames of the first cut, and no shot dissolves into the next. Every join passes through cloud: the
-# camera pushes into it, the picture thickens to the cloud's own colour, and the next shot comes out of that
-# same colour. The frame at each join is one flat colour on both sides, so the cut cannot be seen.
+# camera pushes into it, a haze thickens, and the next shot comes out of the same haze, still in cloud. The
+# haze never covers the picture: real cloud moves under it on every frame.
 #
 #   scripts/dev/footage-build.sh <footage-folder> [out-folder]
 #
@@ -33,11 +33,16 @@ seg() {
     -vf "setpts=(PTS-STARTPTS)*$d/($b-$a),fps=$FPS,$vf,setsar=1" -frames:v "$n" $ENC "$WORK/$name.mp4"
 }
 # The camera moves in: the frame grows from 1x by z over the shot, and by e more over its last f seconds
-# (flying into the cloud at a join), anchored at (ax, ay) as shares of the spare width and height.
+# (flying into the cloud at a join), anchored at (ax, ay) as shares of the spare width and height; and, coming
+# out of a join, it starts o bigger, close in on the cloud, and settles over the first g seconds.
 push() {
-  local z=$1 d=$2 e=${3:-0} f=${4:-1} ax=${5:-0.5} ay=${6:-0.5}
-  local k="(1+$z*t/$d+$e*pow(max(0\,(t-($d-$f))/$f)\,2))"
+  local z=$1 d=$2 e=${3:-0} f=${4:-1} ax=${5:-0.5} ay=${6:-0.5} o=${7:-0} g=${8:-1}
+  local k="(1+$z*t/$d+$e*pow(max(0\,(t-($d-$f))/$f)\,2)+$o*pow(max(0\,1-t/$g)\,2))"
   echo "scale=w='trunc(1920*$k/2)*2':h=-2:eval=frame:flags=lanczos,crop=1920:1080:'(iw-1920)*$ax':'(ih-1080)*$ay'"
+}
+# halfway between two colours (0xRRGGBB): a join's haze takes its colour from the two shots it sits between
+mix() {
+  printf '0x%02x%02x%02x' $(( (0x${1:2:2} + 0x${2:2:2}) / 2 )) $(( (0x${1:4:2} + 0x${2:4:2}) / 2 )) $(( (0x${1:6:2} + 0x${2:6:2}) / 2 ))
 }
 # The mean colour of one frame of a rendered shot (first or last), as 0xRRGGBB.
 colour() {
@@ -47,9 +52,11 @@ colour() {
     -f rawvideo -pix_fmt rgb24 - | xxd -p)"
 }
 # fog <shot> <colour> <in: seconds at the start coming out of it> <out: seconds at the end going into it>
-# The picture thickens to one flat colour as the camera enters a cloud (lowest part first, the cloud rising
-# into view) and clears out of it as the camera leaves (lowest part first, the ground showing). Eased, and
-# exactly that flat colour on the first frame (coming out) and the last frame (going in).
+# A haze thickens as the camera enters a cloud (lowest part first, the cloud rising into view) and clears as
+# it leaves (lowest part first, the ground showing). Eased. At its thickest, on the frame either side of a
+# join, it is still only HAZE of the way to its colour: the cloud's own texture shows through and moves on
+# every frame, so the screen is never one flat colour.
+HAZE=0.6
 fog() {
   local name=$1 c=$2 fin=$3 fout=$4
   local n d last
@@ -64,7 +71,7 @@ fog() {
     kout="pow(st(1\,clip((T-($last-$fout))/$fout\,0\,1))*ld(1)*(3-2*ld(1))\,1+0.9*(1-Y/H))"
   fi
   ffmpeg $X -i "$WORK/$name.mp4" -filter_complex \
-    "[0:v]format=yuv444p[v];color=c=$c:s=1920x1080:r=$FPS:d=$d,format=yuv444p[c];[v][c]blend=shortest=1:all_expr='A+(B-A)*max($kin\,$kout)'" \
+    "[0:v]format=yuv444p[v];color=c=$c:s=1920x1080:r=$FPS:d=$d,format=yuv444p[c];[v][c]blend=shortest=1:all_expr='A+(B-A)*$HAZE*max($kin\,$kout)'" \
     $ENC "$WORK/$name-fog.mp4"
 }
 
@@ -87,17 +94,18 @@ seg space "$SRC/nasa/iss_red_camera_2015_1080p.mp4" 113.6 125 192 \
 # speed, then down into the cloud below the sun. The sun is a clipped white disc in this shot: the
 # highlights are pressed down and warmed, so it glows rather than glares (founder, 2026-12-09).
 SOFT_SUN="curves=r='0/0 0.7/0.7 1/0.93':g='0/0 0.7/0.68 1/0.83':b='0/0 0.7/0.63 1/0.7'"
-seg sea_dark "$SRC/raw/18307489.mp4" 14 28 130 "$(push 0.25 5.42 0.9 1.1 0.5 0.8),eq=gamma=0.95,$SOFT_SUN"
+seg sea_dark "$SRC/raw/18307489.mp4" 14 28 130 "$(push 0.25 5.42 0.9 1.1 0.5 0.8 0.7 1.4),eq=gamma=0.95,$SOFT_SUN"
 # Light mode, the upper air at dawn: cloud tops under a pale sky (Pexels 40193250), at 2.2 times its speed.
 # Pinned top-left so the few lights far below at the bottom right stay out of the frame, then down into the
 # cloud tops.
 seg sea_light "$SRC/raw/40193250.mp4" 0 11.3 125 \
   "scale=2304:-2,crop=1920:1080:0:0,$(push 0.45 5.21 0.9 1.2 0.4 0.75),eq=brightness=0.03:gamma=1.08:saturation=0.95"
 # Through the cloud (Pexels 28499216): its wisps, with the dark tops of the forest showing under its base
-# (from 5.5 s in: the seconds before are one flat grey).
+# (8.5 to 13.5 s: before that the clip is one flat grey, and after it the cloud thins over terraced fields).
+# The cloud moves and the ridges show through it on every frame, so the join never rests on a blank screen.
 CLOUD_DARK="colortemperature=temperature=4300:mix=0.55,eq=brightness=-0.08:gamma=0.88"
-seg cloud_dark "$SRC/raw/28499216.mp4" 5.5 10 40 "$(push 0.1 1.67),$CLOUD_DARK"
-seg cloud_light "$SRC/raw/28499216.mp4" 5.5 10 50 "$(push 0.1 2.08),eq=brightness=0.02:saturation=1.05"
+seg cloud_dark "$SRC/raw/28499216.mp4" 8.5 13.5 40 "$(push 0.1 1.67),$CLOUD_DARK"
+seg cloud_light "$SRC/raw/28499216.mp4" 8.5 13.5 50 "$(push 0.1 2.08),eq=brightness=0.02:saturation=1.05"
 # The valley (Pexels 35327857): out of the cloud's base, the camera tilts up from the river to level as it
 # settles. A 1440x810 window, kept left of the village on the right bank, slides from low to high with an
 # ease-out. A band of dusk mist lies over the far valley floor, where a small town sits, so nothing man-made
@@ -115,22 +123,25 @@ seg valley_light "$SRC/raw/35327857.mp4" 0 5 150 "$TILT_LIGHT,eq=brightness=0.02
 # Dark: space flies into the cloud tops and comes out over the golden sea (through the sea's own cloud
 # colour, darker than white so the dark page never flashes); the sea dives into the cloud below it; the
 # cloud's base clears over the valley.
-SEA=$(colour sea_dark first)
-CLOUD=$(colour cloud_dark first)
-# Each side of a join is about half a second: long enough to read as flying through, short enough that the
-# flat colour is only ever a moment.
-fog space "$SEA" 0 0.6
-fog sea_dark "$SEA" 0.5 0
-# the sea dives into the cloud's own colour, not its first one
-fog sea_dark-fog "$CLOUD" 0 0.6 && mv "$WORK/sea_dark-fog-fog.mp4" "$WORK/sea_dark-fog.mp4"
-fog cloud_dark "$CLOUD" 0.4 0.5
-fog valley_dark "$CLOUD" 0.9 0
+# Each side of a join is about half a second, and its haze is halfway between the two shots' own colours.
+# The sea starts close in on its cloud and settles, so the first frames out of the join are cloud too.
+J1=$(mix "$(colour space last)" "$(colour sea_dark first)")
+J2=$(mix "$(colour sea_dark last)" "$(colour cloud_dark first)")
+J3=$(mix "$(colour cloud_dark last)" "$(colour valley_dark first)")
+fog space "$J1" 0 0.6
+fog sea_dark "$J1" 0.5 0
+fog sea_dark-fog "$J2" 0 0.6 && mv "$WORK/sea_dark-fog-fog.mp4" "$WORK/sea_dark-fog.mp4"
+fog cloud_dark "$J2" 0.4 0
+fog cloud_dark-fog "$J3" 0 0.5 && mv "$WORK/cloud_dark-fog-fog.mp4" "$WORK/cloud_dark-fog.mp4"
+fog valley_dark "$J3" 0.9 0
 # Light: the upper air dives into the cloud tops and comes out under the cloud; its base clears over the
 # valley.
-CLOUD=$(colour cloud_light first)
-fog sea_light "$CLOUD" 0 0.7
-fog cloud_light "$CLOUD" 0.4 0.5
-fog valley_light "$CLOUD" 1 0
+J1=$(mix "$(colour sea_light last)" "$(colour cloud_light first)")
+J2=$(mix "$(colour cloud_light last)" "$(colour valley_light first)")
+fog sea_light "$J1" 0 0.7
+fog cloud_light "$J1" 0.4 0
+fog cloud_light-fog "$J2" 0 0.5 && mv "$WORK/cloud_light-fog-fog.mp4" "$WORK/cloud_light-fog.mp4"
+fog valley_light "$J2" 1 0
 
 # join <out> <shot>... : the shots end to end, with no transition
 join() {
