@@ -14,20 +14,13 @@
 // A student is never compared with other students here. Time is active time only.
 // Anything that changes on a press has its place kept, so nothing below it moves. Today and the day
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
+import { daysBetween } from "@/lib/dates/calendar-days";
 import { takenExamName } from "@/lib/exams/placement";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import styles from "./progressActivity.module.css";
-import {
-  DAY,
-  dateOf,
-  proficientOn,
-  streak,
-  todayOf,
-  type DayLog,
-  type Student,
-} from "./progressData";
+import { dateOf, proficientOn, streak, todayOf, type DayLog, type Student } from "./progressData";
 import { Spans, spanFor, type SpanKey } from "./ProgressGraph";
 import { STATS, STAT_ORDER, clock, ledger, wayOf, type Stat, type StatKey } from "./progressStats";
 
@@ -153,7 +146,6 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const monthName = (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
 export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }) {
-  const first = dateOf(student, 0);
   // today, from midnight: the student's own day (the server's, for this request), not the module's
   const today = todayOf(student);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -174,9 +166,11 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   );
 
   /** Every month the student has been here, the newest first, and on to the month of their SAT. */
+  // counted from the student's own day (student.today), not from the fresh Dates made each render
   const months = useMemo(() => {
     const out: Date[] = [];
-    const sat = satDay === null ? today : dateOf(student, satDay);
+    const first = dateOf(student, 0);
+    const sat = satDay === null ? todayOf(student) : dateOf(student, satDay);
     const at = new Date(
       Math.max(thisMonth.getTime(), new Date(sat.getFullYear(), sat.getMonth(), 1).getTime())
     );
@@ -186,7 +180,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
       at.setMonth(at.getMonth() - 1);
     }
     return out;
-  }, [first, satDay, student, thisMonth, today]);
+  }, [satDay, student, thisMonth]);
 
   useEffect(() => {
     if (!listing) return;
@@ -211,10 +205,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   };
   /** A date in the month shown, counted as a day of the student's log (it may lie outside it). */
   const dayOf = (date: number) =>
-    student.days -
-    Math.round(
-      (today.getTime() - new Date(month.getFullYear(), month.getMonth(), date).getTime()) / DAY
-    );
+    student.days - daysBetween(new Date(month.getFullYear(), month.getMonth(), date), today);
   /** The place in the student's log of a date in the month shown, or -1 if it is outside their time. */
   const logOf = (date: number) => {
     const day = dayOf(date);

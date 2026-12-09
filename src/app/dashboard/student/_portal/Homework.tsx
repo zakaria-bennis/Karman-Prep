@@ -42,7 +42,7 @@ import { usePlay } from "./play/usePlay";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
-import { DAY } from "./progressData";
+import { addDays } from "@/lib/dates/calendar-days";
 import { useStill } from "@/lib/painting/useStill";
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
@@ -245,7 +245,7 @@ export default function Homework({
       work: d.work.map((w) => (finished.includes(w.id) ? { ...w, state: "done" as const } : w)),
     }));
   const days = mark(weekFor(week));
-  const day = days[new Date(today.getTime() + at * DAY).getDay()];
+  const day = days[addDays(today, at).getDay()];
   const exam = days[6];
   const { all, done } = tally(day);
   const left = all - done;

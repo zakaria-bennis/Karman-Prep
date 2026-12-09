@@ -28,7 +28,8 @@ import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
 import practice from "./practice.module.css";
 import { SkillLesson } from "./SkillLesson";
-import { usePortalData } from "./portalData";
+import { usePortalData, useToday } from "./portalData";
+import { addDays } from "@/lib/dates/calendar-days";
 import styles from "./skill.module.css";
 
 const LEVELS = ["Not started", "Learning", "Understanding", "Proficient"] as const;
@@ -76,6 +77,7 @@ function Trail({ level }: { level: number }) {
  *  student; the stand-ins on the design page. */
 function useSkillFacts(name: string) {
   const real = usePortalData();
+  const today = useToday();
   if (!real)
     return { last: LAST, lastWhen: LAST_WHEN, due: DUE as string | null, toReview: TO_REVIEW };
   const sittings = real.student.sittings ?? [];
@@ -87,17 +89,19 @@ function useSkillFacts(name: string) {
   return {
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
-    due: work ? dueWord(work.from) : null,
+    due: work ? dueWord(work.from, today) : null,
     toReview: missed.length,
   };
 }
 const daysAgo = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
-const dueWord = (from: number) =>
+/** When homework is due, `from` Central days after the student's today (useToday): the weekday is
+ *  stepped on the calendar, never from this browser's clock or by 24-hour steps. */
+const dueWord = (from: number, today: Date) =>
   from === 0
     ? "today"
     : from === 1
       ? "tomorrow"
-      : new Date(Date.now() + from * 86_400_000).toLocaleDateString("en-US", { weekday: "long" });
+      : addDays(today, from).toLocaleDateString("en-US", { weekday: "long" });
 
 export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const page = useRef<HTMLDivElement>(null);
