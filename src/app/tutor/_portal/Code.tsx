@@ -51,8 +51,10 @@ export default function Code() {
       else await navigator.clipboard.writeText(link);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      /* the share sheet was closed */
+    } catch (e) {
+      // closing the share sheet is not a failure; a refused clipboard is, and says so
+      if (!(e instanceof DOMException && e.name === "AbortError"))
+        setError(`Copying isn't allowed here. Your link is ${link}`);
     }
   };
   const run = async (

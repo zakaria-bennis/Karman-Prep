@@ -123,22 +123,31 @@ export function Sheet({
 }) {
   const still = useStill();
   const box = useRef<HTMLDivElement>(null);
+  // the latest onClose, without re-running the effect: callers pass a new function on every render,
+  // which used to pull focus back to the first field each time the page behind redrew
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const back = document.activeElement as HTMLElement | null;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     window.addEventListener("keydown", key);
+    // on a touch screen a focused field raises the keyboard over the sheet, so focus goes to the
+    // first button there; with a mouse and keyboard, typing can start at once
+    const touch = window.matchMedia("(pointer: coarse)").matches;
     requestAnimationFrame(() =>
       (
-        box.current?.querySelector<HTMLElement>("textarea, input") ??
+        (touch ? null : box.current?.querySelector<HTMLElement>("textarea, input")) ??
         box.current?.querySelector<HTMLElement>("button:not([aria-label='Close'])")
-      )?.focus()
+      )?.focus({ preventScroll: true })
     );
     return () => {
       window.removeEventListener("keydown", key);
       back?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (
