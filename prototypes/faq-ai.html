@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FAQ answered by Claude Haiku: three options (mockup)</title>
+<!--
+  Static mockup for the founder, 2026-12-09. Not wired to anything: no API call, invented questions,
+  invented student. Numbers only from src/lib/marketing/offer.ts ($995, $95 deposit, 3 x $300,
+  Practice $39, Pro $69, 20-minute call). The plan is in the notes folder, ui-sweep/site-3/FAQ-AI-PLAN.md.
+  URL: ?o=A|B|C  &w=phone|desktop. The sunset wash stands in for the live landscape, which the real page keeps.
+-->
+<style>
+@font-face { font-family: "Young Serif"; src: url("../src/app/fonts/web/young-serif-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; src: url("../src/app/fonts/web/hanken-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --ink: #1d1a22; --ink2: #4a4553; --cream: #fffaf3; --a: #2449b8;
+  --glass: rgba(255, 250, 243, 0.78);
+  --tint: color-mix(in srgb, var(--a) 9%, var(--cream));
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Hanken Grotesk", system-ui, sans-serif; color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  background:
+    linear-gradient(180deg, #f6ede2 0, #e9d6cb 600px, #c7a3a4 1100px, #8a6b74 100%),
+    #8a6b74;
+  min-height: 100vh;
+}
+.serif { font-family: "Young Serif", Georgia, serif; font-weight: 400; letter-spacing: -0.012em; }
+/* the site's top bar */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 26px 64px; background: linear-gradient(var(--cream), color-mix(in srgb, var(--cream) 80%, transparent)); }
+.logo { font-family: "Young Serif", Georgia, serif; font-size: 40px; }
+.nav { display: flex; gap: 36px; align-items: center; font-weight: 600; font-size: 18px; white-space: nowrap; }
+.go { background: var(--a); color: #fff; border-radius: 999px; padding: 14px 24px; font-weight: 700; }
+.phone .top { padding: 18px 16px; gap: 12px; }
+.phone .logo { font-size: 26px; }
+.phone .nav { gap: 12px; font-size: 16px; }
+.phone .nav .wide { display: none; }
+.phone .go { padding: 11px 16px; white-space: nowrap; }
+.phone #signin.me-name { display: none; }
+.menu { width: 44px; height: 44px; border-radius: 50%; background: var(--cream); display: none; place-items: center; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); }
+.menu b { display: block; width: 18px; height: 2px; background: var(--ink); box-shadow: 0 -6px 0 var(--ink), 0 6px 0 var(--ink); }
+.phone .menu { display: grid; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 56px 32px 120px; }
+.phone .wrap { padding: 28px 16px 80px; }
+h1 { margin: 0; font-size: 64px; line-height: 1.02; }
+.phone h1 { font-size: 40px; }
+.lede { margin: 14px 0 0; font-size: 20px; font-weight: 600; line-height: 1.45; color: var(--ink2); max-width: 46ch; }
+.phone .lede { font-size: 17px; }
+.card { background: var(--cream); border-radius: 30px; padding: 28px 32px; box-shadow: 0 26px 50px -32px rgba(29,26,34,.7), 0 0 0 1px rgba(29,26,34,.06); }
+.phone .card { padding: 20px; border-radius: 24px; }
+
+/* the ask box */
+.ask { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 10px; background: var(--cream); border-radius: 22px; padding: 10px 10px 10px 24px; box-shadow: 0 26px 50px -32px rgba(29,26,34,.7), 0 0 0 1px rgba(29,26,34,.08); }
+.ask span { font-size: 19px; font-weight: 600; color: color-mix(in srgb, var(--ink) 48%, transparent); }
+.ask.typed span { color: var(--ink); }
+.send { width: 52px; height: 52px; border-radius: 16px; background: var(--a); display: grid; place-items: center; }
+.send svg { width: 22px; height: 22px; }
+.phone .ask { grid-template-columns: 1fr 46px; padding: 8px 8px 8px 18px; }
+.phone .ask span { font-size: 16px; }
+.phone .send { width: 46px; height: 46px; border-radius: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.chip { background: var(--glass); backdrop-filter: blur(10px); border-radius: 999px; padding: 11px 18px; font-weight: 600; font-size: 16px; color: var(--ink); box-shadow: 0 0 0 1px rgba(29,26,34,.06); }
+.phone .chip { font-size: 15px; padding: 10px 14px; }
+.note { margin-top: 12px; font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+
+.tag { display: inline-block; background: var(--tint); color: var(--a); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; letter-spacing: .01em; }
+.answer h3 { margin: 14px 0 8px; font-size: 22px; font-weight: 700; line-height: 1.3; }
+.answer p { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.55; color: var(--ink2); max-width: 58ch; }
+.phone .answer h3 { font-size: 19px; }
+.phone .answer p { font-size: 16.5px; }
+.acts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 20px; }
+.btn { background: var(--a); color: #fff; border-radius: 999px; padding: 13px 22px; font-weight: 700; font-size: 16px; }
+.link { color: var(--a); font-weight: 700; font-size: 16px; }
+
+/* the preset list, as on /faq today */
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.phone .groups { grid-template-columns: 1fr; }
+.group h2 { margin: 0 0 8px; font-size: 36px; line-height: 1.1; }
+.phone .group h2 { font-size: 30px; }
+.q { display: grid; grid-template-columns: 1fr 30px; gap: 14px; align-items: center; min-height: 54px; padding: 12px 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 24%, transparent); font-weight: 600; font-size: 17px; line-height: 1.3; }
+.q i { width: 30px; height: 30px; border-radius: 50%; background: var(--a); position: relative; }
+.q i::before, .q i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 2.5px; margin: -1.25px 0 0 -6px; border-radius: 2px; background: var(--cream); }
+.q i::after { rotate: 90deg; }
+.q.open i { rotate: 45deg; }
+.qa { margin: 0 0 16px; font-size: 16px; font-weight: 600; line-height: 1.5; color: var(--ink2); }
+.foryou { margin: 0 0 18px; background: var(--tint); border-radius: 16px; padding: 14px 16px; }
+.foryou b { display: block; font-size: 14px; color: var(--a); margin-bottom: 4px; }
+.foryou p { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; color: var(--ink); }
+.section-h { margin: 72px 0 18px; }
+.phone .section-h { margin-top: 48px; }
+.section-h h2 { margin: 0; font-size: 40px; color: var(--ink); }
+.phone .section-h h2 { font-size: 30px; }
+
+/* option B: the thread */
+.b-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 48px; align-items: start; }
+.phone .b-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.thread { background: var(--cream); border-radius: 30px; box-shadow: 0 26px 50px -32px rgba(29,26,34,.7), 0 0 0 1px rgba(29,26,34,.06); display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow: hidden; }
+.th-head { padding: 18px 24px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); display: flex; align-items: center; justify-content: space-between; }
+.th-head .who { font-weight: 800; font-size: 17px; }
+.msgs { padding: 22px 24px 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.phone .msgs { padding: 18px 14px 6px; }
+.bub { max-width: 80%; padding: 12px 16px; border-radius: 20px; font-size: 16.5px; font-weight: 600; line-height: 1.45; }
+.k { background: #f1ebe2; color: var(--ink); border-bottom-left-radius: 6px; justify-self: start; }
+.me { background: var(--a); color: #fff; border-bottom-right-radius: 6px; justify-self: end; }
+.k .btn { display: inline-block; margin-top: 10px; padding: 10px 16px; font-size: 15px; }
+.stamp { justify-self: center; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--ink) 50%, transparent); margin: 4px 0; }
+.th-foot { padding: 12px 16px 16px; }
+.th-foot .chips { margin: 0 0 12px; flex-wrap: nowrap; overflow: hidden; }
+.th-foot .chip { background: var(--tint); box-shadow: none; color: var(--a); white-space: nowrap; }
+.th-foot .ask { box-shadow: 0 0 0 1px rgba(29,26,34,.12); border-radius: 18px; }
+
+/* option C: a slim ask row */
+.slim { display: grid; grid-template-columns: auto 1fr 46px; align-items: center; gap: 14px; background: var(--cream); border-radius: 18px; padding: 8px 8px 8px 20px; box-shadow: 0 0 0 1px rgba(29,26,34,.08); margin-top: 8px; }
+.slim b { font-size: 16px; }
+.slim span { font-size: 16px; font-weight: 600; color: color-mix(in srgb, var(--ink) 48%, transparent); }
+.slim .send { width: 46px; height: 46px; border-radius: 14px; }
+.phone .slim { grid-template-columns: 1fr 46px; }
+.phone .slim b { display: none; }
+.hello { font-size: 18px; font-weight: 700; color: var(--ink2); margin-bottom: 10px; }
+.hide { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">Karman</div>
+  <nav class="nav">
+    <span class="wide">The SAT Program</span><span class="wide">Private tutoring</span><span class="wide">Pricing</span>
+    <span id="signin">Sign in</span><span class="go" id="cta">Get started</span><span class="menu"><b></b></span>
+  </nav>
+</header>
+<main class="wrap" id="page"></main>
+<script>
+const P = new URLSearchParams(location.search);
+const O = (P.get("o") || "A").toUpperCase();
+const PHONE = P.get("w") === "phone";
+if (PHONE) document.body.classList.add("phone");
+/* Signed in on the phone for A and B, on the desktop for C (each option shows both states once). */
+const SIGNED_IN = O === "C" ? !PHONE : PHONE;
+if (SIGNED_IN) { const n = document.getElementById("signin"); n.textContent = "Maya"; n.classList.add("me-name"); document.getElementById("cta").textContent = PHONE ? "Portal" : "Open portal"; }
+
+const SEND = `<span class="send"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>`;
+const CHIPS = ["What does the cohort cost, all in?", "Is the $95 deposit refundable?", "How many points do you promise?", "Can we try it first?", "When does the next cohort start?"];
+const chips = (n) => `<div class="chips">${CHIPS.slice(0, n).map((c) => `<span class="chip">${c}</span>`).join("")}</div>`;
+
+/* Invented sample answers; every number is offer.ts's. */
+const OUT = {
+  q: "Is there a payment plan for the cohort?",
+  a: "Yes. The cohort is $995, paid as a $95 deposit, then three payments of $300. There is no materials fee and no platform fee.",
+  acts: `<span class="btn">Reserve a seat</span><span class="link">Book a 20-minute call</span>`,
+};
+const IN = {
+  q: "When does my class start?",
+  a: "Hi Maya. Your cohort starts the week of March 1, and your SAT is saved for May 1. Your class days and times are on your Schedule.",
+  acts: `<span class="btn">Open my Schedule</span><span class="link">Message my tutor</span>`,
+};
+const S = SIGNED_IN ? IN : OUT;
+
+const answerCard = (s) => `<article class="card answer"><span class="tag">Automated answer</span><h3>${s.q}</h3><p>${s.a}</p><div class="acts">${s.acts}</div></article>`;
+
+const LIST_MONEY = `<article class="card group"><h2 class="serif">The money</h2>
+  <div class="q"><span>What does the cohort cost, all in?</span><i></i></div>
+  <div class="q"><span>Is the $95 deposit refundable?</span><i></i></div>
+  <div class="q"><span>What's the difference between Practice and Pro?</span><i></i></div>
+  <div class="q"><span>Can we pay for three months at once?</span><i></i></div></article>`;
+const LIST_CLASSES = (forYou) => `<article class="card group"><h2 class="serif">The classes</h2>
+  <div class="q"><span>Who teaches the classes?</span><i></i></div>
+  <div class="q"><span>How big are the classes?</span><i></i></div>
+  <div class="q open"><span>When does the next cohort start?</span><i></i></div>
+  <p class="qa">The week of March 1. Registration closes February 22. After that, a cohort starts the week of April 5.</p>
+  ${forYou ? `<div class="foryou"><b>For you, Maya</b><p>Your cohort is the one that starts the week of March 1. Your SAT is saved for May 1.</p></div>` : ""}
+  <div class="q"><span>What do I see as a parent?</span><i></i></div></article>`;
+
+const page = document.getElementById("page");
+
+if (O === "A") {
+  page.innerHTML = `
+    ${SIGNED_IN ? `<div class="hello">Hi Maya</div>` : ""}
+    <h1 class="serif">Ask us anything.</h1>
+    <p class="lede">Type your question. You get a straight answer from our real prices and policies, right away.</p>
+    <div style="margin-top:28px; max-width:820px">
+      <div class="ask typed"><span>${S.q}</span>${SEND}</div>
+      ${chips(PHONE ? 3 : 5)}
+    </div>
+    <div style="margin-top:22px; max-width:820px">${answerCard(S)}</div>
+    <div class="section-h"><h2 class="serif">Every answer, in one place</h2></div>
+    <div class="groups">${LIST_MONEY}${PHONE ? "" : LIST_CLASSES(false)}</div>`;
+}
+
+if (O === "B") {
+  const greet = SIGNED_IN
+    ? "Hi Maya. I'm Karman's automated helper. I answer from your plan and our real prices and policies. For anything else, your tutor can help."
+    : "Hi. I'm Karman's automated helper. I answer from our real prices and policies. For anything else, a person can help.";
+  const turn2 = SIGNED_IN
+    ? `<div class="bub me">Can I move my SAT to June?</div>
+       <div class="bub k">You can change your SAT date yourself in My SAT. Your class dates stay the same.<br><span class="btn">Open My SAT</span></div>`
+    : `<div class="bub me">Can we get a discount for two siblings?</div>
+       <div class="bub k">I can't offer discounts. Zakaria can talk it through with you on a 20-minute call.<br><span class="btn">Book a call</span></div>`;
+  page.innerHTML = `
+    <div class="b-grid">
+      <div>
+        <h1 class="serif">Ask us anything. We text back.</h1>
+        <p class="lede">Straight answers, with the real numbers.</p>
+        ${PHONE ? "" : `<p class="note" style="margin-top:28px; font-size:16px">Rather read it all? <span class="link">See every answer</span></p>`}
+      </div>
+      <section class="thread" style="min-height:${PHONE ? 0 : 760}px">
+        <div class="th-head"><span class="who">Karman</span><span class="tag">Automated answers</span></div>
+        <div class="msgs">
+          <span class="stamp">Today 9:41 PM</span>
+          <div class="bub k">${greet}</div>
+          <div class="bub me">${S.q}</div>
+          <div class="bub k">${S.a}</div>
+          ${turn2}
+        </div>
+        <div class="th-foot">${chips(3)}<div class="ask"><span>Ask a question</span>${SEND}</div></div>
+      </section>
+    </div>`;
+}
+
+if (O === "C") {
+  page.innerHTML = `
+    ${SIGNED_IN ? `<div class="hello">Hi Maya</div>` : ""}
+    <h1 class="serif">Every answer, in one place.</h1>
+    <p class="lede">Same answers we'd give you on the phone.${SIGNED_IN ? " The lines marked for you are about your plan." : ""}</p>
+    <div style="max-width:820px; margin-top:24px">
+      <div class="slim"><b>Didn't find yours?</b><span>${SIGNED_IN ? "Ask about your plan" : "Ask a question"}</span>${SEND}</div>
+    </div>
+    ${SIGNED_IN ? "" : `<div style="margin-top:18px; max-width:820px">${answerCard({ ...OUT, q: "Can we pay the cohort in parts?" })}</div>`}
+    <div class="groups" style="margin-top:32px">${LIST_CLASSES(SIGNED_IN)}${LIST_MONEY}</div>`;
+}
+</script>
+</body>
+</html>
