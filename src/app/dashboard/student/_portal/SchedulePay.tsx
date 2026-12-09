@@ -50,6 +50,7 @@ let ready: { who: string; at: Promise<Opened> } | null = null;
  *  reopened while the last one's change is still on its way sends its own after it, so the
  *  server ends on the hours shown now. `sending` counts those not yet answered. */
 let changing: Promise<boolean> = Promise.resolve(true);
+const CHANGE_MS = 10_000;
 let sending = 0;
 function opening(who: string): Promise<Opened> {
   if (ready?.who !== who) ready = { who, at: open() };
@@ -186,7 +187,8 @@ export default function Pay({
   }, []);
 
   // paid: it is checked with the server, the hours are added, and the sheet celebrates
-  const finish = async (status?: string, bank = false) => {
+  /** `known`: Stripe said it went through. Without that, only the server's word counts. */
+  const finish = async (status?: string, bank = false, known = true) => {
     const id = opened.current?.intentId ?? "";
     const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`).catch(
       () => null
@@ -213,6 +215,11 @@ export default function Pay({
     // Stripe has already said the payment went through (finish runs only then). Paid but not
     // settled, or our own check that failed to answer: never "nothing was charged", never "hours
     // added". The hours arrive with Stripe's webhook.
+    // Stripe gave no status and our server cannot confirm it: not known, never "did not go through"
+    if (!known && !body.pending && !body.paid) {
+      setState("ready");
+      return setBad(NOT_KNOWN);
+    }
     if (body.pending || !res?.ok || !body.paid || !body.hours) {
       ready = null;
       setState("told");
@@ -274,6 +281,7 @@ export default function Pay({
     if (error?.code === "payment_intent_unexpected_state") {
       const was = error.payment_intent?.status;
       if (was === "succeeded" || was === "processing") return finish(was, bank);
+      if (!was) return finish(undefined, bank, false);
       setState("ready");
       return setBad("The payment did not go through.");
     }
@@ -431,11 +439,17 @@ export default function Pay({
     const run = async () => {
       const at = opened.current;
       if (!at) return false;
+      // a change that never answers counts as not set after 10 s, and frees the queue
+      const stop = new AbortController();
+      const late = window.setTimeout(() => stop.abort(), CHANGE_MS);
       const res = await fetch("/api/schedule/hours", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ intentId: at.intentId, hours }),
-      }).catch(() => null);
+        signal: stop.signal,
+      })
+        .catch(() => null)
+        .finally(() => window.clearTimeout(late));
       if (!res?.ok) {
         setBad("That amount could not be set. Try again.");
         return false;
