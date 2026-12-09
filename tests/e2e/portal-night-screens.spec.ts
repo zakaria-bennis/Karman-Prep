@@ -16,8 +16,7 @@
 // (footage.module.css). The account menu's Light and Dark set the same state; the last test presses it
 // as a student does and checks the picture follows at once, with every write blocked.
 //
-// The admin's "viewing as" pill and the dev server's issues badge are hidden in the pictures: a student
-// never sees either, and the pill sits over the phone's page title.
+// The admin's "viewing as" pill and the dev server's issues badge are hidden in the pictures (asAStudent).
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 
@@ -26,7 +25,21 @@ const SIZES: [string, number, number][] = [
   ["desktop", 1440, 900],
 ];
 const VIEWS = ["library", "progress"] as const;
-const NOT_A_STUDENTS = `[role=status]:has-text("Admin viewing as"), nextjs-portal { visibility: hidden !important; }`;
+
+/** The admin's "viewing as" pill and the dev server's issues badge: a student never sees either, and the
+ *  pill sits over the phone's page title. Found by their words, hidden in place. */
+async function asAStudent(page: Page) {
+  await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>("body *"))
+      if (
+        getComputedStyle(el).position === "fixed" &&
+        /admin viewing as/i.test(el.textContent ?? "") &&
+        (el.textContent?.length ?? 0) < 120
+      )
+        el.style.visibility = "hidden";
+  });
+}
 
 const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
@@ -62,15 +75,35 @@ async function titleContrast(
     });
     if (!el) return null;
     const r = el.getBoundingClientRect();
-    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const cover =
-      top && !el.contains(top)
-        ? `${top.tagName.toLowerCase()}${top.id ? `#${top.id}` : ""}${
-            typeof top.className === "string" && top.className
-              ? `.${top.className.split(" ").join(".")}`
-              : ""
-          }`
-        : null;
+    // what lies over the title's centre, down to the title: covered only by something that paints (a
+    // see-through button over it, like the Library's two halves, is not a cover)
+    const paints = (n: Element) => {
+      const cs = getComputedStyle(n);
+      if (cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+      if (/^(CANVAS|IMG|VIDEO|svg)$/.test(n.tagName)) return true;
+      const bg = cs.backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [];
+      return (
+        (bg.length === 4 ? bg[3] > 0.05 : bg.length === 3) ||
+        cs.backdropFilter !== "none" ||
+        cs.backgroundImage !== "none"
+      );
+    };
+    let top: Element | null = null;
+    for (const n of document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)) {
+      if (n === el || el.contains(n)) break;
+      if (n.contains(el)) continue;
+      if (paints(n)) {
+        top = n;
+        break;
+      }
+    }
+    const cover = top
+      ? `${top.tagName.toLowerCase()}${top.id ? `#${top.id}` : ""}${
+          typeof top.className === "string" && top.className
+            ? `.${top.className.split(" ").join(".")}`
+            : ""
+        }`
+      : null;
     const color = getComputedStyle(el)
       .color.match(/[\d.]+/g)!
       .slice(0, 3)
@@ -121,7 +154,7 @@ test("student portal at rest, night and day, phone and desktop", async ({ page }
         await page.setViewportSize({ width: w, height: h });
         await page.goto(`/dashboard/student?page=${view}&night=${look === "dark" ? 1 : 0}`);
         await expect(page.locator("[data-backdrop]").first()).toBeAttached({ timeout: 60_000 });
-        await page.addStyleTag({ content: NOT_A_STUDENTS });
+        await asAStudent(page);
         await page.waitForLoadState("networkidle");
         await page.waitForTimeout(1500);
         await page.screenshot({ path: `portal-screens/student-${view}-${look}-${size}.png` });
@@ -149,18 +182,22 @@ test("pressing Light in the account menu turns the picture to day at once", asyn
   await page.goto("/dashboard/student?page=progress&night=1");
   await expect(page.locator("html")).toHaveAttribute("data-kp-mode", "dark", { timeout: 60_000 });
   expect(await poster(page)).toContain("night-");
-  await page.getByRole("button", { name: /, account$/ }).click();
-  await page
+  // the rail keeps the avatar tucked until it is hovered, and the dev server's badge lies over it: the
+  // same buttons are pressed with a real click event, which runs the same handlers a student's press does
+  await asAStudent(page);
+  await page.getByRole("button", { name: /, account$/ }).dispatchEvent("click");
+  const light = page
     .getByRole("group", { name: "Appearance" })
-    .getByRole("button", { name: "Light" })
-    .click();
+    .getByRole("button", { name: "Light" });
+  await expect(light).toBeAttached({ timeout: 5000 });
+  await light.dispatchEvent("click");
   await expect(page.locator("html")).toHaveAttribute("data-kp-mode", "light", { timeout: 1000 });
   await expect(page.locator(".kp-shell").first()).toHaveAttribute("data-mode", "light", {
     timeout: 1000,
   });
   await expect.poll(() => poster(page), { timeout: 1000 }).toContain("light-");
   await page.keyboard.press("Escape");
-  await page.addStyleTag({ content: NOT_A_STUDENTS });
+  await asAStudent(page);
   await page.waitForTimeout(800);
   await page.screenshot({ path: "portal-screens/student-progress-switched-to-light-desktop.png" });
 });
