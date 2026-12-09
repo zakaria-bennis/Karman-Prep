@@ -80,7 +80,7 @@ jobs:
         if: matrix.cut == 'before'
         run: |
           git fetch --depth=1 origin main
-          git checkout FETCH_HEAD -- src/components/footage src/lib/footage public/footage "src/app/(site)/styles/painted.css"
+          git checkout FETCH_HEAD -- src/components/footage src/lib/footage public/footage tests/unit/footage "src/app/(site)/styles/painted.css"
           echo "FILM_LANDS_AT=0.82" >> $GITHUB_ENV
 
       - name: Install Playwright browsers (Chromium and WebKit)
