@@ -170,7 +170,32 @@ export function gapLine(baseline: number | null, goal: number): string {
  *  grey frames between steps. Measured 2026-12-09, PR 469; the table is in tests/unit/footage. */
 export const HELLO_AT = 0.15;
 export const GAP_AT = 0.35;
-/** The step that shows the gap line ("From 1200 to 1600…"): hello, role, month, score, goal, gap. */
+/** The plan-finder's steps (OnboardingClient.tsx), in order. */
+export const ONBOARDING_STEPS = [
+  "hello",
+  "role",
+  "month",
+  "score",
+  "goal",
+  "gap",
+  "time",
+  "study",
+  "miss",
+  "prior",
+  "plan",
+] as const;
+/** The reserve welcome flow's steps (components/site/reserve/RegistrationFlight.tsx), in order. */
+export const RESERVE_STEPS = [
+  "hello",
+  "score",
+  "goal",
+  "gap",
+  "hardest",
+  "times",
+  "note",
+  "entry",
+] as const;
+/** The step that shows the gap line ("From 1200 to 1600…"). */
 export const GAP_STEP = 5;
 
 /** The reserve welcome flow (components/site/reserve/RegistrationFlight.tsx) has the same two moments, at
@@ -181,7 +206,7 @@ export const GAP_STEP = 5;
 export const RESERVE_LEG = 0.065;
 export const RESERVE_DRIFT = 0.04;
 export const RESERVE_HELLO_FROM = 0.13;
-const RESERVE_GAP_STEP = 3;
+export const RESERVE_GAP_STEP = 3;
 export function reserveBaseAt(step: number): number {
   const hello = RESERVE_HELLO_FROM;
   const gap = GAP_AT - RESERVE_DRIFT;

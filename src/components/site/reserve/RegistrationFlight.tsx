@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Guide } from "@/app/onboarding/_steps/Guide";
 import { Progress, ScoreWheel } from "@/app/onboarding/_steps/Parts";
-import { RESERVE_DRIFT, reserveBaseAt } from "@/app/onboarding/_steps/shared";
+import { RESERVE_DRIFT, RESERVE_STEPS, reserveBaseAt } from "@/app/onboarding/_steps/shared";
 import { saveStart } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { okScore } from "@/lib/marketing/lead-rules";
@@ -24,7 +24,7 @@ import { fillFor } from "@/components/score-report/ScoreReportUpload";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
 
 const W = RESERVE.start;
-const STEPS = ["hello", "score", "goal", "gap", "hardest", "times", "note", "entry"] as const;
+const STEPS = RESERVE_STEPS;
 type Step = (typeof STEPS)[number];
 /** The steps that ask something: one segment of the progress each. */
 const QUESTIONS: Step[] = ["score", "goal", "hardest", "times", "note"];

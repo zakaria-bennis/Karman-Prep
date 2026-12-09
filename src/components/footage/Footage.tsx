@@ -15,11 +15,12 @@
 //   - Scrolling only records where the page is. One requestAnimationFrame loop eases toward it and draws
 //     two frames, the second faded over the first, so the motion is continuous between frames. The loop
 //     stops when the camera arrives; nothing runs while the page is still. No React state per frame.
-//   - Frames download coarse to fine, at most six at a time, after the page has finished loading.
-//   - Pinched bigger, the canvas keeps its size and its last frame (lib/flight/hold.ts), so a phone's
-//     graphics memory never doubles under it.
-//   - Reduced motion, or the page's own "hold still" setting: four still moments, chosen by where the page
-//     is, and no easing. The rest frame stops drifting.
+//   - Frames download coarse to fine, at most six at a time, after the page has finished loading. With
+//     Save-Data on, they are not downloaded: the poster stays.
+//   - Pinched bigger (lib/flight/hold.ts), the film costs nothing: its decoded pictures and the canvas's
+//     pixels go, downloads wait, and the still poster shows until the page is back at its own size.
+//   - Reduced motion, or the page's own "hold still" setting: no easing. A scrolled page jumps between four
+//     still moments; a guided form shows the exact point it rests at. The rest frame stops drifting.
 import { useEffect, useRef, type CSSProperties } from "react";
 import { behind, onLayers, onZoom, show, zoomed, type Layer } from "@/lib/flight/hold";
 import {
@@ -127,7 +128,9 @@ export default function Footage({
     // every frame's small downloaded file, and the decoded pictures of only those near the camera (keep)
     let files: (Blob | undefined)[] = [];
     let frames: (ImageBitmap | undefined)[] = [];
-    const decoding = new Set<number>();
+    // frame number -> the film (generation) its decode belongs to, so an old film's decode finishing late
+    // never clears the new film's marker for the same frame
+    const decoding = new Map<number, number>();
     let settled = -1;
     let target = 0;
     let current = -1;
@@ -182,12 +185,21 @@ export default function Footage({
     /** Decodes frame `i` from its file, if it is wanted and not already decoded or decoding. */
     const decode = (i: number, gen: number) => {
       const file = files[i];
-      if (!file || frames[i] || decoding.has(i)) return;
-      decoding.add(i);
+      if (!file || frames[i] || decoding.get(i) === gen || zoomed()) return;
+      decoding.set(i, gen);
+      const done = () => {
+        if (decoding.get(i) === gen) decoding.delete(i);
+      };
       createImageBitmap(file)
         .then((bitmap) => {
-          decoding.delete(i);
-          if (disposed || gen !== generation || !keep(i, camera(), COUNTS[film])) {
+          done();
+          if (
+            disposed ||
+            gen !== generation ||
+            zoomed() ||
+            frames[i] ||
+            !keep(i, camera(), COUNTS[film])
+          ) {
             bitmap.close();
             return;
           }
@@ -195,7 +207,7 @@ export default function Footage({
           // a frame near the camera is ready: redraw
           if (Math.abs(i - camera()) <= 20) wake();
         })
-        .catch(() => decoding.delete(i));
+        .catch(done);
     };
 
     /** The camera moved to another frame: let go of the pictures now far from it, decode those now near. */
@@ -247,8 +259,13 @@ export default function Footage({
       // pinched bigger: hold the last frame until the page is back at its own size
       if (zoomed()) return;
       if (held()) {
-        const stills = STILLS[film];
-        current = stills[Math.min(stills.length - 1, Math.floor(target * stills.length))];
+        // a guided form rests where its words were measured to read (onboarding/_steps/shared.ts): that
+        // exact point, with no glide; a scrolled page jumps between four still moments
+        if (drive === "steps") current = target;
+        else {
+          const stills = STILLS[film];
+          current = stills[Math.min(stills.length - 1, Math.floor(target * stills.length))];
+        }
         draw(current);
         return;
       }
@@ -263,13 +280,23 @@ export default function Footage({
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
+    // fetches waiting for the page to be back at its own size (see onZoomed)
+    let paused: (() => void)[] = [];
     const load = (gen: number) => {
+      // Save-Data asks for less: the poster stays, and the film is not downloaded
+      const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+        ?.saveData;
+      if (saving) return;
       // the frame the camera is at first, then the film coarse to fine
       const here = Math.round(Math.max(0, target) * (COUNTS[film] - 1));
       const order = [here, ...loadOrder(COUNTS[film]).filter((i) => i !== here)];
       let next = 0;
       const one = () => {
         if (disposed || gen !== generation || next >= order.length) return;
+        if (zoomed()) {
+          paused.push(one);
+          return;
+        }
         const i = order[next++];
         fetch(frameUrl(film, size, i))
           .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
@@ -316,6 +343,26 @@ export default function Footage({
       restart();
       wake();
     };
+    // Pinched bigger (a quiz zoomed to read a figure): the film costs nothing. Its decoded pictures and the
+    // canvas's pixels go, downloads wait, and the still poster shows; at the page's own size it comes back
+    // from the files already fetched.
+    const onZoomed = () => {
+      if (zoomed()) {
+        for (const bitmap of frames) bitmap?.close();
+        frames = new Array(COUNTS[film]);
+        settled = -1;
+        canvas.width = 1;
+        canvas.height = 1;
+        delete canvas.dataset.on;
+        return;
+      }
+      const waiting = paused;
+      paused = [];
+      for (const one of waiting) one();
+      onResize();
+      current = -1;
+      wake();
+    };
     const onFly = (e: Event) => {
       flown = Number((e as CustomEvent).detail) || 0;
       wake();
@@ -339,7 +386,7 @@ export default function Footage({
       wake();
     });
     grow.observe(document.body);
-    onZoom(onResize, signal);
+    onZoom(onZoomed, signal);
     reduce.addEventListener("change", wake, { signal });
     document.addEventListener(stillEvent, wake, { signal });
     window.addEventListener(stillEvent, wake, { signal });

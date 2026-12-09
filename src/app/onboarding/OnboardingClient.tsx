@@ -26,7 +26,15 @@ import {
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { track } from "@/lib/analytics/client";
-import { FINDER, FINDER_PARENT, flownAt, gapLine, goalStart, type Role } from "./_steps/shared";
+import {
+  FINDER,
+  FINDER_PARENT,
+  ONBOARDING_STEPS,
+  flownAt,
+  gapLine,
+  goalStart,
+  type Role,
+} from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
@@ -38,19 +46,7 @@ import { daysUntil } from "@/lib/dates/test-day";
 
 const KEEP = "karman:finder";
 const NOT_SURE = "not_sure";
-const STEPS = [
-  "hello",
-  "role",
-  "month",
-  "score",
-  "goal",
-  "gap",
-  "time",
-  "study",
-  "miss",
-  "prior",
-  "plan",
-] as const;
+const STEPS = ONBOARDING_STEPS;
 type StepName = (typeof STEPS)[number];
 /** The fox's own moments: no question, so no segment and Back steps over them. */
 const MOMENTS: StepName[] = ["hello", "gap"];
