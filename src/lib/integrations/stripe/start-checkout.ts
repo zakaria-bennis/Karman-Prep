@@ -31,6 +31,8 @@ import { holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
+import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
+import type { UntypedAdmin } from "@/lib/school/db";
 
 type CohortRow = {
   status: string | null;
@@ -38,12 +40,17 @@ type CohortRow = {
   ended_at: string | null;
   archived_at: string | null;
 };
-import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
-import type { UntypedAdmin } from "@/lib/school/db";
 
-/** Founder's words, 2026-12-08 (W2). */
-const COHORT_ENDED =
-  "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
+/** A Cohort seat that can no longer be bought (founder, 2026-12-08, W2). The seat is always the
+ *  buyer's own (cohort_members.user_id), so the buyer is the student: back to their Plan screen, which
+ *  shows his sentence and a "Book a call" link. Without this redirect /checkout/start would send them to
+ *  Billing, which forwards a student to the same screen saying nothing. */
+const cohortEndedRefusal = () => ({
+  ok: false as const,
+  status: 409,
+  error: CHECKOUT_NOTICES["cohort-ended"],
+  redirect: withNotice("/dashboard/student?page=account&folder=plan", "cohort-ended"),
+});
 
 /** Subscription statuses that still hold a plan. A second renewing plan
  *  would bill twice, so those users change plan in the Stripe portal. */
@@ -158,10 +165,10 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     const cohort = (seat as { cohort?: CohortRow | CohortRow[] | null }).cohort;
     const c = Array.isArray(cohort) ? cohort[0] : cohort;
     if (!c || cohortEnded(c, centralDay()) || (c.sat_date && !testDateOpen(c.sat_date)))
-      return { ok: false, status: 409, error: COHORT_ENDED };
+      return cohortEndedRefusal();
     // inside Stripe's shortest expiry (30 minutes) before the SAT day the page is not opened at all
     const page = pageExpiry(packageSaleEnds(c.sat_date), new Date());
-    if (!page.open) return { ok: false, status: 409, error: COHORT_ENDED };
+    if (!page.open) return cohortEndedRefusal();
     seatExpiresAt = page.expiresAt;
   }
 

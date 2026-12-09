@@ -1,20 +1,26 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import { PANES } from "./SettingsPanes";
 import { PlanPane } from "./SettingsPlan";
 
 vi.mock("server-only", () => ({}));
 // the Stripe client needs its secret key the moment it is imported (through the server actions)
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {}, CARD_METHODS: [], PAY_WAYS: [] }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-vi.mock("./portalData", () => ({ usePortalData: () => null }));
+const q = vi.hoisted(() => ({ search: "", real: null as unknown }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(q.search) }));
+vi.mock("./portalData", () => ({ usePortalData: () => q.real }));
 vi.mock("@/lib/portal/settings-plan-actions", () => ({ actionPlanState: vi.fn() }));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
 vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  q.search = "";
+  q.real = null;
+});
 
 const pane = (plan: "practice" | "cohort" | "private") =>
   render(<PlanPane plan={plan} dark onDark={() => {}} onGo={() => {}} />);
@@ -41,4 +47,89 @@ describe("Settings without a Help and support folder (founder, 2026-12-05)", () 
       expect(screen.getByRole("button", { name: "Delete my account" })).toBeInTheDocument();
     }
   );
+});
+
+describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)", () => {
+  const SENTENCE =
+    "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
+  /** A signed-in student refused a seat: the plan they really hold (the seat was never bought). */
+  const holding = (planId: "free" | "practice" | "pro", hoursOffered = false) => {
+    q.real = { planId, schedule: null };
+    vi.mocked(actionPlanState).mockResolvedValue({
+      ok: true,
+      planId,
+      source: planId === "free" ? null : "subscription",
+      endsAt: planId === "free" ? null : "2027-01-08T12:00:00Z",
+      status: planId === "free" ? null : "active",
+      hasBilling: planId !== "free",
+      renewing: planId !== "free",
+      testing: false,
+      hoursOffered,
+      hoursNotice: null,
+      receipts: [],
+    } as never);
+  };
+
+  it.each(["free", "practice", "pro"] as const)(
+    "on %s: his sentence first, then the call on the Plan card",
+    async (planId) => {
+      holding(planId);
+      q.search = "said=cohort-ended";
+      pane("practice");
+      const card =
+        (await screen.findByText("Talk to us first")).closest("section") ?? document.body;
+      expect(within(card).getByRole("link", { name: "Book a call" })).toHaveAttribute(
+        "href",
+        "/call"
+      );
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(SENTENCE);
+      // the sentence comes before the card that holds the call
+      expect(alert.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getAllByText(SENTENCE)).toHaveLength(1);
+    }
+  );
+
+  it("with Private hours offered too: one call, the Plan card's, about the next cohort", async () => {
+    holding("pro", true);
+    q.search = "said=cohort-ended";
+    pane("practice");
+    await screen.findAllByRole("link", { name: "Buy" });
+    const calls = screen.getAllByRole("link", { name: "Book a call" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveAttribute("href", "/call");
+    cleanup();
+    // without the sentence, the hours keep their own call
+    q.search = "";
+    pane("practice");
+    await screen.findAllByRole("link", { name: "Buy" });
+    expect(screen.getByRole("link", { name: "Book a call" })).toHaveAttribute(
+      "href",
+      "/call?plan=private-10"
+    );
+  });
+
+  it("on the design page too", () => {
+    q.search = "said=cohort-ended";
+    pane("cohort");
+    expect(screen.getByRole("alert")).toHaveTextContent(SENTENCE);
+    expect(screen.getByRole("link", { name: "Book a call" })).toHaveAttribute("href", "/call");
+  });
+
+  it("shows the call only with the sentence; other notices stay below the card", async () => {
+    holding("pro");
+    pane("practice");
+    await screen.findByText("Paid through January 8, 2027");
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Book a call" })).toBeNull();
+    cleanup();
+    q.search = "said=sat-date"; // another refusal: its own words, in its own place, no call
+    pane("practice");
+    await screen.findByText("Paid through January 8, 2027");
+    expect(screen.queryByRole("link", { name: "Book a call" })).toBeNull();
+    const card = screen.getByText("Plan").closest("section") ?? document.body;
+    expect(
+      card.compareDocumentPosition(screen.getByRole("alert")) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
 });
