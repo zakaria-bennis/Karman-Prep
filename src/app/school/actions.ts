@@ -92,20 +92,19 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
   if (!cls) return fail("That class was not found.");
-  const supabase = untypedAdmin();
-  const { data: seats, error: seatError } = await supabase
-    .from("school_seats")
-    .select("id")
-    .eq("class_id", cls.id)
-    .is("removed_at", null);
-  // a failed read is not an empty class: never close a class whose students we could not count
-  if (seatError) return fail("We couldn't close the class. Try again.");
-  if ((seats ?? []).length > 0) return fail("Remove its students first, or hand it to a teacher.");
-  const { error } = await supabase
-    .from("school_classes")
-    .update({ archived_at: new Date().toISOString() })
-    .eq("id", cls.id);
-  if (error) return fail("We couldn't close the class. Try again.");
+  // counted and closed in one guarded statement (close_school_class_if_empty locks the class row),
+  // so a student joining in between, or a count that fails, never leaves a closed class with a student
+  const { data: outcome, error } = await untypedAdmin().rpc("close_school_class_if_empty", {
+    p_school_id: ctx.school.id,
+    p_class_id: cls.id,
+  });
+  if (error) {
+    console.error("[school] close class failed", error.message);
+    return fail("We couldn't close the class. Try again.");
+  }
+  if (outcome === "has_students")
+    return fail("Remove its students first, or hand it to a teacher.");
+  if (outcome !== "closed") return fail("That class was not found.");
   refresh();
   return { ok: true, message: `${cls.name} is closed.` };
 }
@@ -243,12 +242,22 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
     clerk_id: string;
     first_name: string | null;
   } | null;
-  if (student)
-    await revokeSchoolPracticeIfUnseated({
-      studentClerkId: student.clerk_id,
-      studentUserId: seat.student_user_id as string,
-      schoolId: ctx.school.id,
-    });
+  // The seat is removed, so the student has left: that is what the teacher is told. The two steps
+  // after it are reported truthfully in the logs, never as a failed removal: ending the school's
+  // Practice plan (if it fails, the plan still ends at the school's paid-until date: plan-bridge.ts),
+  // and the yearly seat count in Stripe (if it fails, the removed seat is not billed: nothing
+  // prorates, and the renewal notice syncs the count again before any charge: seat-sync.ts).
+  if (student) {
+    try {
+      await revokeSchoolPracticeIfUnseated({
+        studentClerkId: student.clerk_id,
+        studentUserId: seat.student_user_id as string,
+        schoolId: ctx.school.id,
+      });
+    } catch (e) {
+      console.error("[school] removed seat's plan not ended", { seatId: seat.id, error: e });
+    }
+  }
   await syncSeatsQuietly(ctx.school.id);
   refresh();
   return { ok: true, message: `${student?.first_name ?? "The student"} left ${cls.name}.` };
@@ -261,9 +270,6 @@ const nudgeSchema = z
     assignmentId: uuid.nullable().optional(),
   })
   .strict();
-
-/** Nudges are kept to one a day for each student. */
-const NUDGE_GAP_MS = 20 * 60 * 60 * 1000;
 
 /**
  * Emails a short nudge to students of one class: about an assignment, or to practice. A student
@@ -292,20 +298,30 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   type Seat = { id: string; student_user_id: string; student: unknown };
   const rows = (seats ?? []) as Seat[];
   if (!rows.length) return fail("Those students are not in this class.");
-  const since = new Date(Date.now() - NUDGE_GAP_MS).toISOString();
-  const { data: recent, error: recentError } = await supabase
-    .from("school_nudges")
-    .select("student_user_id")
-    .in(
-      "student_user_id",
-      rows.map((r) => r.student_user_id)
-    )
-    .gte("created_at", since);
-  if (recentError) return fail("Nudges are not switched on yet.");
-  const skip = new Set(
-    ((recent ?? []) as { student_user_id: string }[]).map((r) => r.student_user_id)
+  // The database claims each student in one guarded statement (claim_school_nudges: a per-student
+  // lock, the 20-hour check and the record together), so two presses at once cannot email a child
+  // twice. Only the students it claims are emailed; a claim that cannot be made sends nothing.
+  const { data: claims, error: claimError } = await supabase.rpc("claim_school_nudges", {
+    p_school_id: ctx.school.id,
+    p_class_id: cls.id,
+    p_assignment_id: a?.id ?? null,
+    p_sender_id: ctx.viewer.userId,
+    // sorted and once each: the function also takes its locks in this order, so two overlapping
+    // requests never deadlock
+    p_student_ids: [...new Set(rows.map((r) => r.student_user_id))].sort(),
+  });
+  if (claimError) {
+    console.error("[school] nudge claim failed", claimError.message);
+    return fail("We couldn't send the nudge. Try again.");
+  }
+  const claimed = new Map(
+    ((claims ?? []) as { student_user_id: string; nudge_id: string }[]).map((c) => [
+      c.student_user_id,
+      c.nudge_id,
+    ])
   );
-  const go = rows.filter((r) => !skip.has(r.student_user_id));
+  const skipped = new Set(rows.map((r) => r.student_user_id).filter((id) => !claimed.has(id)));
+  const go = rows.filter((r) => claimed.has(r.student_user_id));
   if (!go.length) return { ok: true, message: "Already nudged today. One a day keeps it kind." };
   const teacher = ctx.viewer.firstName ? `${ctx.viewer.firstName}` : "Your teacher";
   const about = a
@@ -327,26 +343,22 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
         : Promise.resolve(false);
     })
   );
-  // A nudge is its email: one that did not go out reached nobody, so it is neither counted nor
-  // recorded (walk, 2026-12-01: the provider refused both emails and the screen said "Nudged 2
-  // students", which also kept those two from being nudged again for a day).
+  // A nudge is its email: one that did not go out reached nobody, so its claim is given back (walk,
+  // 2026-12-01: a refused email must not keep that student from being nudged again for a day).
   const reached = go.filter((_, i) => sent[i]);
+  const unsent = go.filter((_, i) => !sent[i]).map((r) => claimed.get(r.student_user_id)!);
+  if (unsent.length) {
+    const { error: releaseError } = await supabase.from("school_nudges").delete().in("id", unsent);
+    // Deliberate: if this delete fails, that student keeps an unsent claim and cannot be nudged for
+    // 20 hours. It costs them one nudge, never two emails.
+    if (releaseError) console.error("[school] unsent nudge not released", releaseError.message);
+  }
   if (!reached.length) return fail("The nudge could not be sent. Try again in a little while.");
-  const { error: insertError } = await supabase.from("school_nudges").insert(
-    reached.map((r) => ({
-      school_id: ctx.school.id,
-      class_id: cls.id,
-      assignment_id: a?.id ?? null,
-      student_user_id: r.student_user_id,
-      sent_by_user_id: ctx.viewer.userId,
-    }))
-  );
-  if (insertError) console.error("[school] nudge not recorded", insertError.message);
   refresh();
   const n = reached.length;
   const missed = go.length - n;
   return {
     ok: true,
-    message: `Nudged ${n === 1 ? "1 student" : `${n} students`}.${skip.size ? ` ${skip.size} already had one today.` : ""}${missed ? ` ${missed} could not be reached.` : ""}`,
+    message: `Nudged ${n === 1 ? "1 student" : `${n} students`}.${skipped.size ? ` ${skipped.size} already had one today.` : ""}${missed ? ` ${missed} could not be reached.` : ""}`,
   };
 }

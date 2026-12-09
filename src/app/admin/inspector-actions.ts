@@ -21,7 +21,17 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { uploadQuestionImage } from "@/lib/supabase/queries/quiz";
-import { reauditRowInputSchema, applySuggestedFixInputSchema } from "./schemas";
+import {
+  applySuggestedFixInputSchema,
+  bulkFlagInputSchema,
+  bulkQuestionsInputSchema,
+  bulkResolveInputSchema,
+  flagQuestionInputSchema,
+  questionIdInputSchema,
+  reauditRowInputSchema,
+  replaceImageInputSchema,
+  resolveFindingInputSchema,
+} from "./schemas";
 import type { Database } from "@/types/supabase";
 import { auditRow, type AuditableRow } from "@/lib/question-bank/audit-rules";
 import { assertQuestionImage } from "@/lib/admin/question-image";
@@ -42,6 +52,7 @@ export async function actionResolveFinding(input: {
   findingId: string;
   note?: string;
 }): Promise<void> {
+  resolveFindingInputSchema.parse(input);
   const userId = await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = createAdminClient();
@@ -65,6 +76,7 @@ export async function actionResolveFinding(input: {
  *  keep haunting the worklist. Resolved findings stay in the DB for
  *  audit-trail purposes (filterable via "Include resolved"). */
 export async function actionAcceptInspectedQuestion(input: { questionId: string }): Promise<void> {
+  questionIdInputSchema.parse(input);
   const userId = await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = createAdminClient();
@@ -107,6 +119,7 @@ export async function actionFlagInspectedQuestion(input: {
   questionId: string;
   reason?: string;
 }): Promise<void> {
+  flagQuestionInputSchema.parse(input);
   await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = createAdminClient();
@@ -144,6 +157,7 @@ export async function actionBulkResolveFindings(input: {
   questionIds: string[];
   note?: string;
 }): Promise<{ resolved: number }> {
+  bulkResolveInputSchema.parse(input);
   const userId = await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = createAdminClient();
@@ -168,6 +182,7 @@ export async function actionBulkResolveFindings(input: {
 export async function actionBulkAcceptQuestions(input: {
   questionIds: string[];
 }): Promise<{ accepted: number; resolvedFindings: number }> {
+  bulkQuestionsInputSchema.parse(input);
   const userId = await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = createAdminClient();
@@ -207,6 +222,7 @@ export async function actionBulkFlagQuestions(input: {
   questionIds: string[];
   reason?: string;
 }): Promise<{ flagged: number }> {
+  bulkFlagInputSchema.parse(input);
   await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = createAdminClient();
@@ -520,6 +536,7 @@ export async function actionReplaceInspectedQuestionImage(
   formData: FormData,
   alt: string | null
 ): Promise<{ publicUrl: string }> {
+  replaceImageInputSchema.parse({ questionId, alt });
   const userId = await guardAdmin();
   const file = formData.get("image") as File | null;
   if (!file) throw new Error("No image file in form data");
@@ -586,6 +603,7 @@ export async function actionReplaceInspectedQuestionImage(
  *  figure_table_data. Used when a figure was attached in error or
  *  its source PDF actually had no figure for this question. */
 export async function actionRemoveInspectedQuestionImage(questionId: string): Promise<void> {
+  questionIdInputSchema.parse({ questionId });
   const userId = await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const { buildSnapshot, insertHistoryRow } = await import("@/lib/supabase/queries/quiz/history");

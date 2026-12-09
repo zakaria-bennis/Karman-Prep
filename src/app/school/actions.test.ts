@@ -47,27 +47,62 @@ const rows: Record<string, unknown> = {};
 const lists: Record<string, unknown[]> = {};
 /** Tables whose reads of many rows fail (a test sets them). */
 const failing = new Set<string>();
+/** Tables whose writes fail (a test sets them). */
+const failingWrites = new Set<string>();
 function query(table: string) {
   const q: Record<string, unknown> = {};
+  let wrote = false;
   const chain = () => q;
   for (const m of ["select", "eq", "in", "is", "gte", "lte", "not", "order", "limit", "ilike"])
     q[m] = chain;
   for (const op of ["insert", "update", "delete", "upsert"])
     q[op] = () => {
-      writes.push({ table, op });
+      wrote = true;
+      if (!failingWrites.has(table)) writes.push({ table, op });
       return q;
     };
   q.maybeSingle = async () => ({ data: rows[table] ?? null, error: null });
   q.single = async () => ({ data: rows[table] ?? null, error: null });
   q.then = (ok: (v: unknown) => unknown) =>
     ok(
-      failing.has(table)
-        ? { data: null, error: { message: "read failed" } }
+      (wrote ? failingWrites : failing).has(table)
+        ? { data: null, error: { message: wrote ? "write failed" : "read failed" } }
         : { data: lists[table] ?? [], error: null }
     );
   return q;
 }
-vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query }) }));
+/** The two database functions, as the tests need them. claim_school_nudges claims each asked student
+ *  once across calls (the database's lock and record), unless a test limits it with `only` or fails
+ *  it; close_school_class_if_empty answers `close.outcome` or fails. Each call is recorded. */
+const claim = {
+  only: null as string[] | null,
+  error: null as { message: string } | null,
+  taken: new Set<string>(),
+  calls: [] as { p_student_ids: string[] }[],
+};
+const close = {
+  outcome: "closed" as string,
+  error: null as { message: string } | null,
+  calls: [] as { p_school_id: string; p_class_id: string }[],
+};
+async function rpc(name: string, args: Record<string, unknown>) {
+  // the database answers after a moment, so two requests at once interleave as they would
+  await new Promise((r) => setTimeout(r, 0));
+  if (name === "close_school_class_if_empty") {
+    close.calls.push(args as (typeof close.calls)[number]);
+    return close.error ? { data: null, error: close.error } : { data: close.outcome, error: null };
+  }
+  if (name !== "claim_school_nudges") throw new Error(`unexpected rpc ${name}`);
+  const asked = args.p_student_ids as string[];
+  claim.calls.push({ p_student_ids: asked });
+  if (claim.error) return { data: null, error: claim.error };
+  const ids = asked.filter(
+    (id) => (!claim.only || claim.only.includes(id)) && !claim.taken.has(id)
+  );
+  for (const id of ids) claim.taken.add(id);
+  return { data: ids.map((id) => ({ student_user_id: id, nudge_id: `nudge-${id}` })), error: null };
+}
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
   sendNudgeEmail: vi.fn(async () => false),
   sendInviteEmail: vi.fn(async () => false),
@@ -92,24 +127,15 @@ beforeEach(() => {
   writes.length = 0;
   for (const k of Object.keys(rows)) delete rows[k];
   for (const k of Object.keys(lists)) delete lists[k];
+  claim.only = null;
+  claim.error = null;
+  claim.taken.clear();
+  claim.calls.length = 0;
+  close.outcome = "closed";
+  close.error = null;
+  close.calls.length = 0;
   failing.clear();
-});
-
-describe("closing a class", () => {
-  it("never closes a class whose students could not be counted", async () => {
-    failing.add("school_seats");
-    expect(await actions.archiveClass({ classId: MINE })).toEqual({
-      ok: false,
-      message: "We couldn't close the class. Try again.",
-    });
-    expect(writes).toEqual([]);
-  });
-
-  it("closes an empty class of mine", async () => {
-    const r = await actions.archiveClass({ classId: MINE });
-    expect(r.ok).toBe(true);
-    expect(writes).toEqual([{ table: "school_classes", op: "update" }]);
-  });
+  failingWrites.clear();
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
@@ -329,22 +355,188 @@ describe("a nudge is its email", () => {
   });
   const TWO = [seat(OTHER_USER, "Kai"), seat(ME, "Kit")];
 
-  it("is not counted or recorded when no email went out", async () => {
+  it("gives every claim back when no email went out", async () => {
     lists.school_seats = TWO;
     const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
     expect(result).toEqual({
       ok: false,
       message: "The nudge could not be sent. Try again in a little while.",
     });
-    expect(writes).toEqual([]);
+    expect(writes).toEqual([{ table: "school_nudges", op: "delete" }]);
   });
 
-  it("counts and records only the students it reached", async () => {
+  it("counts only the students it reached, and gives back the claim of one it did not", async () => {
     lists.school_seats = TWO;
     const { sendNudgeEmail } = await import("@/lib/school/email");
     vi.mocked(sendNudgeEmail).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
     expect(result).toEqual({ ok: true, message: "Nudged 1 student. 1 could not be reached." });
-    expect(writes).toEqual([{ table: "school_nudges", op: "insert" }]);
+    expect(writes).toEqual([{ table: "school_nudges", op: "delete" }]);
+  });
+});
+
+describe("closing a class, held by the database", () => {
+  it("closes an empty class of mine, through the guarded function only", async () => {
+    const r = await actions.archiveClass({ classId: MINE });
+    expect(r).toEqual({ ok: true, message: "Period 3 is closed." });
+    expect(close.calls).toEqual([{ p_school_id: "school-1", p_class_id: MINE }]);
+    expect(writes).toEqual([]);
+  });
+
+  it("refuses when a student joined between the page and the close", async () => {
+    close.outcome = "has_students";
+    expect(await actions.archiveClass({ classId: MINE })).toEqual({
+      ok: false,
+      message: "Remove its students first, or hand it to a teacher.",
+    });
+  });
+
+  it("refuses when the database cannot answer, or the class is already gone", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    close.error = { message: "function not found" };
+    expect(await actions.archiveClass({ classId: MINE })).toEqual({
+      ok: false,
+      message: "We couldn't close the class. Try again.",
+    });
+    close.error = null;
+    close.outcome = "not_found";
+    expect(await actions.archiveClass({ classId: MINE })).toEqual(NOT_FOUND);
+  });
+
+  it("never asks the database to close another teacher's class", async () => {
+    expect(await actions.archiveClass({ classId: THEIRS })).toEqual(NOT_FOUND);
+    expect(close.calls).toEqual([]);
+  });
+});
+
+describe("one nudge a day, held by the database", () => {
+  const seat = (id: string, name: string) => ({
+    id,
+    student_user_id: id,
+    student: { first_name: name, email: `${name.toLowerCase()}@school.test` },
+  });
+
+  it("emails only the students the database claimed", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai"), seat(ME, "Kit")];
+    claim.only = [ME];
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear().mockResolvedValue(true);
+    const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
+    expect(result).toEqual({ ok: true, message: "Nudged 1 student. 1 already had one today." });
+    expect(vi.mocked(sendNudgeEmail).mock.calls.map((c) => c[0])).toEqual(["kit@school.test"]);
+    expect(writes).toEqual([]);
+    vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);
+  });
+
+  it("sends nothing when everyone was nudged in the last 20 hours", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    claim.only = [];
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear();
+    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
+      ok: true,
+      message: "Already nudged today. One a day keeps it kind.",
+    });
+    expect(sendNudgeEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuses, and emails nobody, when the claim cannot be made", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    claim.error = { message: "down" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear();
+    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
+      ok: false,
+      message: "We couldn't send the nudge. Try again.",
+    });
+    expect(sendNudgeEmail).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+  });
+
+  it("two presses at once email the child once", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear().mockResolvedValue(true);
+    const [one, two] = await Promise.all([
+      actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] }),
+      actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] }),
+    ]);
+    expect(sendNudgeEmail).toHaveBeenCalledTimes(1);
+    expect([one.message, two.message].sort()).toEqual([
+      "Already nudged today. One a day keeps it kind.",
+      "Nudged 1 student.",
+    ]);
+    vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);
+  });
+
+  it("asks in one sorted order, each student once, so two requests never deadlock", async () => {
+    const ids = [OTHER_USER, ME].sort();
+    lists.school_seats = [seat(ids[1], "Zed"), seat(ids[0], "Ada"), seat(ids[1], "Zed")];
+    await actions.nudgeStudents({ classId: MINE, seatIds: [ids[1], ids[0]] });
+    expect(claim.calls.map((c) => c.p_student_ids)).toEqual([ids]);
+  });
+
+  it("asks the database for each student once, by their user id", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] });
+    expect(claim.calls.map((c) => c.p_student_ids)).toEqual([[OTHER_USER]]);
+  });
+});
+
+describe("removing a student", () => {
+  it("reports the removal, and still syncs the seat count, when ending the plan fails", async () => {
+    rows.school_seats = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: { clerk_id: "clerk_kai", first_name: "Kai" },
+    };
+    const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
+    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
+    vi.mocked(revokeSchoolPracticeIfUnseated).mockRejectedValueOnce(new Error("grants down"));
+    vi.mocked(syncSeatsQuietly).mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
+      ok: true,
+      message: "Kai left Period 3.",
+    });
+    expect(writes).toEqual([{ table: "school_seats", op: "update" }]);
+    expect(syncSeatsQuietly).toHaveBeenCalledWith("school-1");
+  });
+
+  it("reports the removal when the seat count cannot reach Stripe, and logs it", async () => {
+    rows.school_seats = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: { clerk_id: "clerk_kai", first_name: "Kai" },
+    };
+    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
+    vi.mocked(syncSeatsQuietly).mockResolvedValueOnce("failed");
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
+      ok: true,
+      message: "Kai left Period 3.",
+    });
+  });
+
+  it("neither ends a plan nor touches the count when the seat could not be removed", async () => {
+    rows.school_seats = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: { clerk_id: "clerk_kai", first_name: "Kai" },
+    };
+    failingWrites.add("school_seats");
+    const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
+    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
+    vi.mocked(revokeSchoolPracticeIfUnseated).mockClear();
+    vi.mocked(syncSeatsQuietly).mockClear();
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
+      ok: false,
+      message: "We couldn't remove them. Try again.",
+    });
+    expect(revokeSchoolPracticeIfUnseated).not.toHaveBeenCalled();
+    expect(syncSeatsQuietly).not.toHaveBeenCalled();
   });
 });

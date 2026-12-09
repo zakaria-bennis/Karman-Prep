@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+// Billing after a checkout that broke on the way to payment (website sweep, 2026-12-09): the page's own
+// line for the known code only, and a student carried on to Settings, Plan with the plan and the code.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+
+const m = vi.hoisted(() => ({ role: "parent" as string, redirectedTo: null as string | null }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    m.redirectedTo = to;
+    throw new Error("NEXT_REDIRECT");
+  },
+}));
+vi.mock("@/components/site/SitePage", () => ({
+  default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
+vi.mock("@/components/site/deal/PricingPage", () => ({
+  default: ({ top }: { top: ReactNode }) => <div>{top}</div>,
+}));
+vi.mock("@/components/site/deal/PlanNow", () => ({ default: () => null }));
+vi.mock("@/components/site/deal/pricing-data", () => ({ pricingData: () => ({}) }));
+vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
+vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_invented" }) }));
+vi.mock("@/lib/supabase/queries/admin", () => ({
+  resolveEffectiveClerkId: async () => ({ clerkId: "user_invented", isImpersonating: false }),
+  resolveEffectiveRole: async () => m.role,
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => {
+    const q: Record<string, unknown> = {};
+    for (const k of ["from", "select", "eq", "order", "limit"]) q[k] = () => q;
+    q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: [] }).then(ok);
+    return q;
+  },
+}));
+
+import BillingPage from "./page";
+
+const open = async (params: Record<string, string>) =>
+  render(await BillingPage({ searchParams: Promise.resolve(params) }));
+
+afterEach(() => {
+  cleanup();
+  m.role = "parent";
+  m.redirectedTo = null;
+});
+
+describe("/billing after checkout broke", () => {
+  it("says its own 'could not open' line for the known code", async () => {
+    await open({ plan: "pro", term: "quarter", said: "checkout-failed" });
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Billing could not open\. Email /);
+  });
+
+  it.each(["stripe-error", "cohort-ended", "toString"])(
+    "says nothing for a forged or other code (%s)",
+    async (said) => {
+      await open({ plan: "pro", said });
+      expect(screen.queryByRole("alert")).toBeNull();
+    }
+  );
+
+  it("sends a student on to Settings, Plan with the plan, the term and the code", async () => {
+    m.role = "student";
+    await expect(open({ plan: "pro", term: "quarter", said: "checkout-failed" })).rejects.toThrow(
+      "NEXT_REDIRECT"
+    );
+    const to = new URL(m.redirectedTo!, "https://karmanprep.test");
+    expect(to.pathname).toBe("/dashboard/student");
+    expect(to.searchParams.get("folder")).toBe("plan");
+    expect(to.searchParams.get("plan")).toBe("pro");
+    expect(to.searchParams.get("term")).toBe("quarter");
+    expect(to.searchParams.get("said")).toBe("checkout-failed");
+  });
+
+  it("sends a student on with no code when checkout did not fail", async () => {
+    m.role = "student";
+    await expect(open({ said: "stripe-error" })).rejects.toThrow("NEXT_REDIRECT");
+    expect(new URL(m.redirectedTo!, "https://karmanprep.test").searchParams.has("said")).toBe(
+      false
+    );
+  });
+});

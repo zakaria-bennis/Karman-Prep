@@ -66,7 +66,8 @@ export async function loadMembers(schoolId: string): Promise<Member[]> {
 }
 
 /** Open invites, newest first. Empty while the invites table is not installed. */
-export async function loadInvites(schoolId: string): Promise<OpenInvite[]> {
+/** Open invites, newest first; null when they could not be read (never shown as "no invites"). */
+export async function loadInvites(schoolId: string): Promise<OpenInvite[] | null> {
   const { data, error } = await untypedAdmin()
     .from("school_invites")
     .select("id, email, role, created_at")
@@ -78,7 +79,7 @@ export async function loadInvites(schoolId: string): Promise<OpenInvite[]> {
     .order("created_at", { ascending: false });
   if (error) {
     console.warn("[school] invites could not be read", error.message);
-    return [];
+    return null;
   }
   return (
     (data ?? []) as { id: string; email: string; role: "admin" | "teacher"; created_at: string }[]
