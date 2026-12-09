@@ -92,3 +92,10 @@ export {
   type PlanDataSource,
   type SubscriptionRecord,
 } from "./resolve";
+export {
+  getClaimPlan,
+  claimPlanOf,
+  isClaimOpen,
+  CLAIM_PLANS,
+  type ClaimPlan,
+} from "./claim-window";

@@ -26,7 +26,7 @@ import {
 import { subSkillQuestionCount } from "@/lib/subskills/map";
 import { createAdminClient } from "@/lib/supabase/server";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
-import { CHALLENGE_SUBJECTS, getUsage } from "@/lib/plans";
+import { CHALLENGE_SUBJECTS, getClaimPlan, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData } from "./data";
 import { portalPlanOf } from "./plan";
@@ -342,18 +342,27 @@ export async function loadPortalData(
     plan === "private"
       ? quiet(calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)))
       : null;
-  // a taught plan's way in: the score report, or the placement exam
+  // a taught plan's way in: the score report, or the placement exam. Once the Cohort or Private plan
+  // has ended, the report that claims the guarantee still goes in while the claim window is open
+  // (plans/claim-window.ts; GUARANTEE.claimDays), so the upload stays.
+  const entryOf = (taught: "cohort" | "private") =>
+    loadEntry(
+      db,
+      { clerkId: ctx.clerkId, firstName: ctx.firstName },
+      taught,
+      utcDayKey(new Date(nowMs))
+    );
   const entryRead =
     plan === "practice"
-      ? null
-      : quiet(
-          loadEntry(
-            db,
-            { clerkId: ctx.clerkId, firstName: ctx.firstName },
-            plan,
-            utcDayKey(new Date(nowMs))
-          )
-        );
+      ? quiet(
+          getClaimPlan(ctx.clerkId, undefined, new Date(nowMs))
+            .catch(() => null)
+            // never fails a Practice-menu page: without the read, the upload is simply not shown
+            .then((claim) =>
+              claim ? entryOf(claim === "cohort" ? "cohort" : "private").catch(() => null) : null
+            )
+        )
+      : quiet(entryOf(plan));
 
   const [
     answers,

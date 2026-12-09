@@ -6,6 +6,16 @@ vi.mock("@/lib/portal/load", () => ({ loadPortalData: vi.fn() }));
 vi.mock("@/lib/student/context", () => ({ studentContextFor: vi.fn() }));
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: vi.fn() }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
+// the claim window reads the same fake source as getPlan (set per test below)
+const claimSource = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock("@/lib/plans/claim-window", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/plans/claim-window")>();
+  return {
+    ...actual,
+    getClaimPlan: (id: string, _source: unknown, now?: Date) =>
+      actual.getClaimPlan(id, claimSource.current as never, now),
+  };
+});
 vi.mock("@/lib/billing-portal/stripe", () => ({
   isPayer: vi.fn(),
   isPlaceholderCustomer: vi.fn(),
@@ -16,7 +26,11 @@ import { studentContextFor } from "@/lib/student/context";
 import { untypedAdmin } from "@/lib/school/db";
 import { getPlan } from "@/lib/plans/resolve";
 import type { PlanDataSource, PlanGrant } from "@/lib/plans/plan-data";
+import { GUARANTEE } from "@/lib/marketing/offer";
 import { chatLines, loadParentView } from "./view-server";
+
+const addDays = (day: string, n: number) =>
+  new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 import type { ParentContext } from "./server";
 
 describe("the tutor chat a parent reads", () => {
@@ -114,6 +128,7 @@ describe("a Cohort purchase in the parent view", () => {
   });
 
   async function viewWithSat(sat: string | null, now = NOW) {
+    claimSource.current = source(sat);
     const plan = await getPlan("kid_clerk", source(sat), now, {});
     // every database read fails, and the parent view falls back to empties for each
     vi.mocked(untypedAdmin).mockReturnValue(
@@ -157,18 +172,30 @@ describe("a Cohort purchase in the parent view", () => {
     expect(view.child?.private).toBe(false);
   });
 
-  // pins today's rule (founder, 2026-11-08): a one-time purchase counts until 12:00 UTC the day after
-  // the SAT (the end of the SAT day everywhere, purchase-access.ts), then the family reads as Free and
-  // the menu drops the Guarantee (see FOR-FOUNDER G1)
+  // a one-time purchase counts until 12:00 UTC the day after the SAT (the end of the SAT day everywhere,
+  // purchase-access.ts), then the family reads as Free; the Guarantee stays while its claim is open
+  // (GUARANTEE.claimDays after the SAT, plans/claim-window.ts)
   it("still counts a minute before noon UTC the day after the SAT", async () => {
     const view = await viewWithSat("2026-12-05", new Date("2026-12-06T11:59:00Z"));
     expect(view.child?.planId).toBe("cohort");
     expect(view.child?.guaranteed).toBe(true);
   });
 
-  it("reads as Free a minute after noon UTC the day after the SAT", async () => {
+  it("reads as Free a minute after noon UTC the day after the SAT, and keeps the Guarantee", async () => {
     const view = await viewWithSat("2026-12-05", new Date("2026-12-06T12:01:00Z"));
     expect(view.child?.planId).toBe("free");
-    expect(view.child?.guaranteed).toBe(false);
+    expect(view.child?.guaranteed).toBe(true);
+    expect(view.child?.promise).not.toBeNull();
+    expect(view.child?.guarantee?.plan).toBeTruthy();
+  });
+
+  it("keeps the Guarantee through the last day of the claim, then drops it", async () => {
+    const last = addDays("2026-12-05", GUARANTEE.claimDays);
+    const lastDay = await viewWithSat("2026-12-05", new Date(`${last}T18:00:00Z`));
+    expect(lastDay.child?.guaranteed).toBe(true);
+    const after = await viewWithSat("2026-12-05", new Date(`${addDays(last, 1)}T18:00:00Z`));
+    expect(after.child?.planId).toBe("free");
+    expect(after.child?.guaranteed).toBe(false);
+    expect(after.child?.guarantee).toBeNull();
   });
 });
