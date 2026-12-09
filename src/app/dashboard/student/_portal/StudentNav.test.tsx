@@ -2,12 +2,18 @@
 // The student menu before and after the screen is known (StudentNav.tsx): with `railNow` null the
 // rail's list and the bar's are both drawn, marked for CSS, and the bar's pictures and lens are placed
 // in shares of the bar, so they stand where they belong before any script measures it. Once known,
-// one list only. jsdom applies no media queries, so this checks what is drawn and how it is placed;
-// first-paint.spec.ts checks what a real browser shows.
+// one list only. Once the bar has measured itself its pictures are placed in pixels. jsdom applies no
+// media queries and lays nothing out, so this checks what is drawn and how it is placed;
+// first-paint.spec.ts and bar-turn.spec.ts check what a real browser shows.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 
 vi.mock("./shellBits", () => ({ Me: () => null, Unread: () => null }));
+// jsdom lays nothing out: the bar is 360 wide once it measures itself (on a phone only, see below)
+vi.mock("./useBar", async (real) => ({
+  ...(await real<typeof import("./useBar")>()),
+  useBarWidth: (_: unknown, rail: boolean) => (rail ? 0 : 360),
+}));
 
 import { StudentNav } from "./StudentNav";
 import { menuOf } from "./plans";
@@ -20,13 +26,24 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-const nav = (railNow: boolean | null) =>
+const nav = (
+  railNow: boolean | null,
+  {
+    plan = "practice",
+    away = [],
+    turned = false,
+  }: Partial<{
+    plan: "practice" | "cohort";
+    away: ("mistakes" | "rewards")[];
+    turned: boolean;
+  }> = {}
+) =>
   render(
     <StudentNav
       railNow={railNow}
-      menu={menuOf("practice", false)}
-      away={[]}
-      turned={false}
+      menu={menuOf(plan, false)}
+      away={away}
+      turned={turned}
       setTurned={() => {}}
       want="library"
       tucked={false}
@@ -79,5 +96,29 @@ describe("StudentNav", () => {
   it("draws one list once the screen is known", () => {
     expect(forms(nav(true))).toEqual(["rail"]);
     expect(forms(nav(false))).toEqual(["bar"]);
+  });
+
+  // in shares, a picture's offset counts its own width, which changes as the bar turns (a fifth of
+  // the bar, then a quarter), so it would bend off the straight path the lens takes in pixels
+  it("places the bar's pictures in pixels once the bar has measured itself", () => {
+    const at = (turned: boolean) => {
+      const bar = nav(false, { plan: "cohort", away: ["mistakes", "rewards"], turned });
+      expect(bar.querySelector("ul[data-placed]")).not.toBeNull();
+      const items = [...bar.querySelectorAll<HTMLElement>("li[data-item]")];
+      const more = items[4];
+      cleanup();
+      return { items, more };
+    };
+    const { items } = at(false);
+    // Cohort's five, then Mistake Log, Rewards and Account waiting past the right edge
+    expect(items).toHaveLength(8);
+    items.forEach((li, i) => {
+      expect(li.style.width).toBe("72px");
+      if (i > 0) expect(li.style.transform).toContain(`translateX(${i * 72}px)`);
+    });
+    // turned: More at the left end, then the three it opened, each a quarter of the bar
+    const { more } = at(true);
+    expect(more.style.width).toBe("90px");
+    expect(more.style.transform).toMatch(/^(none|translateX\(0px\))$/);
   });
 });

@@ -35,7 +35,9 @@ export function shares(first: number, second: number, turned: boolean): Share[] 
   });
 }
 
-/** A share as CSS: its offset (a translate, in its own widths) and its width (of the bar). */
+/** A share as CSS: its offset (a translate, in its own widths) and its width (of the bar). For the
+ *  server's page only: once the bar is measured, `slots` places it, since an offset in its own widths
+ *  bends while those widths change. */
 export const asCss = ({ k, n }: Share) => cellCss(k, n);
 
 /** The same places in a bar `width` wide, in pixels: for the lens, which a finger drags. */

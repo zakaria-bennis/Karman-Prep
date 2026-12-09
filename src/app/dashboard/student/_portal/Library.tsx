@@ -229,14 +229,14 @@ export default function Library({
         {/* a taught student has the Daily 10 and the challenge question on Homework; here, in
             their place, is this side's workshop */}
         {show("Today") && (
-          <div className={styles.part} {...on("Today")}>
+          <div className={styles.panel} {...on("Today")}>
             {taught ? <WorkshopBanner section={section} /> : <Today />}
           </div>
         )}
       </div>
 
       {show("Practice") && (
-        <div className={styles.part} {...on("Practice")}>
+        <div className={styles.panel} {...on("Practice")}>
           <Modes workshops={pro} section={section} />
         </div>
       )}

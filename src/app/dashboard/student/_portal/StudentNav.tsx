@@ -8,7 +8,10 @@
 // lists are drawn and the screen's own width shows one (shell.module.css, data-form); the other is
 // display: none. The bar places its pictures, and its lens, in shares of its width, so they are where
 // they belong before any script has measured the bar. Once the screen is known only its list is drawn,
-// the same element with the same items, so nothing is drawn again (first-paint.spec.ts).
+// the same element with the same items, so nothing is drawn again (first-paint.spec.ts). Once the bar
+// has measured itself its pictures, like its lens, are placed in pixels: a share's offset is counted
+// in the picture's own width, which changes as the bar turns, so in shares a picture would bend off
+// the straight path the lens takes (bar-turn.spec.ts).
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
@@ -111,8 +114,9 @@ export function StudentNav({
   const [hover, setHover] = useState<number | null>(null);
   const [hoverY, setHoverY] = useState(0);
   const placed = useRef(false);
-  /* the bar's width, and from it where the lens goes (moreBar.ts); the pictures need no width */
+  /* the bar's width, and from it where its pictures and lens go (moreBar.ts) */
   const barW = useBarWidth(barList, drawRail);
+  const measured = railNow === false && barW > 0;
   const first = planMenu.bar.length;
   const second = away.length > 0 ? away.length + 2 : 1;
   const parts = useMemo(() => shares(first, second, turned), [first, second, turned]);
@@ -190,9 +194,9 @@ export function StudentNav({
   const list = (form: Form) => {
     const onBar = form === "bar";
     const { items, seen, lit, at } = formOf(form);
-    /* the rail's lens is on its row by CSS until the screen is known; the bar's is in shares of the
-       bar until the bar has measured itself (barW) */
-    const early = onBar ? !(railNow === false && barW > 0) : railNow === null;
+    /* the rail's lens is on its row by CSS until the screen is known; the bar's, and its pictures, are
+       in shares of the bar until the bar has measured itself */
+    const early = onBar ? !measured : railNow === null;
     const lens =
       early && onBar ? { ...asCss(parts[at]), y: 0 } : lensAt(form, at, 0, early, { y, left, w });
     return (
@@ -201,8 +205,8 @@ export function StudentNav({
         ref={onBar ? barList : railList}
         className={styles.items}
         data-form={form}
-        // the bar has measured itself, and its lens follows a finger (the pictures needed no width)
-        data-placed={(onBar && railNow === false && barW > 0) || undefined}
+        // the bar has measured itself: its pictures and lens are in pixels, and the lens follows a finger
+        data-placed={(onBar && measured) || undefined}
         {...(onBar && {
           onPointerDown: down,
           onPointerMove: move,
@@ -238,7 +242,14 @@ export function StudentNav({
               data-out={out || undefined}
               aria-hidden={out || undefined}
               initial={false}
-              animate={onBar ? { ...asCss(parts[i]), opacity: out ? 0 : 1 } : undefined}
+              animate={
+                onBar
+                  ? {
+                      ...(measured ? { x: places[i].x, width: places[i].w } : asCss(parts[i])),
+                      opacity: out ? 0 : 1,
+                    }
+                  : undefined
+              }
               transition={turning ? { ...TURN, delay: delays[i] } : STILL}
             >
               <motion.button
