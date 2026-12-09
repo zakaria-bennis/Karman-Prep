@@ -133,3 +133,106 @@ describe("the chat's first read when it fails (sweep, 2026-12-09)", () => {
     chat.account(null);
   });
 });
+
+describe("the chat keeps steady through a failed read (sweep W9, 2026-12-09)", () => {
+  it("keeps the class chat's messages when one read fails, rather than emptying it", async () => {
+    vi.useFakeTimers();
+    let classCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({ selfUuid: "self-f", classes: [{ id: "c1", name: "Invented class" }] });
+        if (url.startsWith("/api/chat/messages?")) {
+          classCalls += 1;
+          if (classCalls > 1) return new Response("{}", { status: 500 });
+          return reply({
+            messages: [
+              {
+                id: "m1",
+                content: "Invented hello",
+                media_urls: [],
+                created_at: "2026-12-09T12:00:00Z",
+                moderation_status: "approved",
+                display_name: "Pat K.",
+                is_self: false,
+                message_type: "chat",
+              },
+            ],
+          });
+        }
+        if (url === "/api/chat/dm/threads") return reply({ threads: [] });
+        return reply({});
+      })
+    );
+    chat.account("user_f");
+    const stop = await connectLive();
+    const talk = () => store.get().threads.find((t) => t.kind === "class")?.msgs.length;
+    expect(talk()).toBe(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(classCalls).toBeGreaterThan(1);
+    expect(talk()).toBe(1);
+    if (typeof stop === "function") stop();
+    chat.account(null);
+  });
+
+  it("shows a private chat's last line as the student's own when they sent it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({ selfUuid: "self-g", classes: [{ id: "c2", name: "Invented class" }] });
+        if (url === "/api/chat/dm/threads")
+          return reply({
+            threads: [
+              {
+                otherClerkId: "user_peer_g",
+                displayName: "Sam R.",
+                lastMessagePreview: "See you there",
+                lastFromMe: true,
+                lastMessageAt: "2026-12-09T12:00:00Z",
+                unreadCount: 0,
+              },
+            ],
+          });
+        return reply({ messages: [] });
+      })
+    );
+    chat.account("user_g");
+    const stop = await connectLive();
+    const dm = store.get().threads.find((t) => t.id === "dm-user_peer_g");
+    expect(dm?.msgs.at(-1)?.from).toBe("me");
+    if (typeof stop === "function") stop();
+    chat.account(null);
+  });
+
+  it("shows it as the other person's when they sent it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({ selfUuid: "self-h", classes: [{ id: "c2", name: "Invented class" }] });
+        if (url === "/api/chat/dm/threads")
+          return reply({
+            threads: [
+              {
+                otherClerkId: "user_peer_g",
+                displayName: "Sam R.",
+                lastMessagePreview: "See you there",
+                lastFromMe: false,
+                lastMessageAt: "2026-12-09T12:00:00Z",
+                unreadCount: 0,
+              },
+            ],
+          });
+        return reply({ messages: [] });
+      })
+    );
+    chat.account("user_h");
+    const stop = await connectLive();
+    const dm = store.get().threads.find((t) => t.id === "dm-user_peer_g");
+    expect(dm?.msgs.at(-1)?.from).toBe("user_peer_g");
+    if (typeof stop === "function") stop();
+    chat.account(null);
+  });
+});
