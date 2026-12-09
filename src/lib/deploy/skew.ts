@@ -6,14 +6,20 @@
 // back on the new build, instead of showing an error (incident 2026-12-05: the founder's portal
 // showed the last-resort error page after a deploy).
 //
+// A failed chunk alone is weak proof: Safari also refuses a new script while a page change is pending
+// (founder, 2026-12-08: the gold button reloaded the home page over the portal it was opening). So the
+// window-wide listener reloads for a chunk only once the server confirms a different build
+// (GET /api/build against this page's own KP_BUILD_ID); a Server Action the server says it does not
+// know is confirmation in itself.
+//
 // A reload is never made:
 //   - a second time within RELOAD_GAP_MS (a page that fails again straight after its reload shows the
 //     error screen instead of looping);
 //   - while a quiz or exam is on screen ([data-quiz-shell], QuizShell.tsx): some of its state lives
 //     only in the browser (a time trial's answers and clock, the exam's last 15 seconds of answers,
 //     a strategy quiz), so the error screen shows instead;
-//   - while the page is leaving (a link, a redirect to sign-in or to Stripe's checkout is under way):
-//     the reload would cancel it;
+//   - while the page is leaving (a link pressed, a form sent, a redirect to sign-in or to Stripe's
+//     checkout under way): the reload would cancel it;
 //   - offline, or without sessionStorage to remember it in.
 
 /** The key in sessionStorage that remembers when the last reload was made. */
@@ -120,7 +126,28 @@ export function watchPage(): void {
   });
   // a link or a form taking the browser to another page: Safari fires neither event above until the
   // new page answers, so a chunk refused meanwhile (the press's orb) reloaded the page over the link
-  // (founder, 2026-12-08: two taps to the portal). Page changes inside the app stay in the document.
+  // (founder, 2026-12-08: two taps to the portal). Read after the press has run its course: a page
+  // change inside the app (Next.js's links, a form's Server Action) prevents the browser's own, and
+  // stays in this document. The Navigation API says the same where it exists (recent Safari, Chrome).
+  const after = (event: Event) =>
+    window.setTimeout(() => {
+      if (!event.defaultPrevented) leavingAt = Date.now();
+    }, 0);
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (leavesBy(event)) after(event);
+    },
+    true
+  );
+  window.addEventListener(
+    "submit",
+    (event) => {
+      const form = event.target as HTMLFormElement | null;
+      if (!form?.target || form.target === "_self") after(event);
+    },
+    true
+  );
   const nav = (window as { navigation?: EventTarget }).navigation;
   nav?.addEventListener("navigate", (event) => {
     const e = event as Event & {
@@ -133,6 +160,24 @@ export function watchPage(): void {
     leavingAt = 0;
     reloadAskedAt = 0;
   });
+}
+
+/** True for a click that will take this tab to another page if nothing prevents it: a plain press on
+ *  a link, not one opening a new tab, a download, or a place on this same page. */
+function leavesBy(event: Event): boolean {
+  const e = event as MouseEvent;
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+  const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return false;
+  let url: URL;
+  try {
+    url = new URL(a.href, location.href);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  const here = url.origin === location.origin && url.pathname === location.pathname;
+  return !(here && url.search === location.search && url.hash);
 }
 
 /** The browser's own reloadOnce, for components. True when it reloaded or a reload is already on
@@ -160,10 +205,44 @@ export function reloadPageOnce({ quizShown }: { quizShown?: boolean } = {}): boo
   return reloaded;
 }
 
-/** Reloads once when `error` means the page's code is out of date. True when it reloaded. For the
- *  window-wide listener: a cut-off answer does not count. */
-export function recoverFromSkew(error: unknown): boolean {
-  return isSkewError(error) && reloadPageOnce();
+/** Where the server says which build it runs (src/app/api/build/route.ts). */
+export const BUILD_PATH = "/api/build";
+
+/** This page's build: next.config.mjs's KP_BUILD_ID, written into the page's code when it was built. */
+const pageBuild = () => process.env.KP_BUILD_ID ?? "";
+
+/** True only when the server answers with a build other than this page's. No answer, an error, or no
+ *  build known on either side: false, so nothing is reloaded on a guess. */
+export async function buildChanged(): Promise<boolean> {
+  const mine = pageBuild();
+  if (!mine) return false;
+  try {
+    const res = await fetch(BUILD_PATH, { cache: "no-store", credentials: "same-origin" });
+    if (!res.ok) return false;
+    const { build } = (await res.json()) as { build?: unknown };
+    return typeof build === "string" && build !== "" && build !== mine;
+  } catch {
+    return false;
+  }
+}
+
+/** A Server Action the server says it does not know: the server's own word that the build changed. */
+const SERVER_SAID =
+  /Server Action "[^"]*" was not found on the server|Failed to find Server Action/i;
+function serverSaid(error: unknown): boolean {
+  const { name, message } = (error ?? {}) as { name?: unknown; message?: unknown };
+  return (
+    name === "UnrecognizedActionError" || (typeof message === "string" && SERVER_SAID.test(message))
+  );
+}
+
+/** Reloads once when `error` means the page's code is out of date and that is confirmed: by the error
+ *  itself (a Server Action not found), or by the server running another build. True when it
+ *  reloaded. For the window-wide listener: a cut-off answer does not count. */
+export async function recoverFromSkew(error: unknown): Promise<boolean> {
+  if (!isSkewError(error)) return false;
+  if (!serverSaid(error) && !(await buildChanged())) return false;
+  return reloadPageOnce();
 }
 
 /** Forget this page's reload and leaving notes (tests only). */

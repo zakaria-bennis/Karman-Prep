@@ -3,7 +3,9 @@
 // the page is leaving for another page, and a stopped reload is forgotten after RELOAD_SETTLE_MS.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BUILD_PATH,
   LEAVING_MS,
+  buildChanged,
   RELOAD_KEY,
   RELOAD_SETTLE_MS,
   forgetReloadState,
@@ -98,6 +100,61 @@ describe("reloadPageOnce", () => {
     expect(reloadPageOnce()).toBe(true);
   });
 
+  it("never reloads over a plain press on a link, Safari's case without the Navigation API", () => {
+    reloadPageOnce({ quizShown: false });
+    forgetReloadState();
+    sessionStorage.clear();
+    reload.mockReset();
+    document.body.innerHTML = '<a href="/portal"><span>Go to your portal</span></a>';
+    document
+      .querySelector("span")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    vi.advanceTimersByTime(0);
+    expect(reloadPageOnce()).toBe(false);
+    // back from the browser's cache: no longer leaving
+    window.dispatchEvent(new Event("pageshow"));
+    expect(reloadPageOnce()).toBe(true);
+  });
+
+  it("still reloads after a press the app keeps in this page (a Next.js link), a new tab or a place on this page", () => {
+    reloadPageOnce({ quizShown: false });
+    document.body.innerHTML =
+      '<a id="app" href="/library">Library</a><a id="tab" href="/terms" target="_blank">Terms</a><a id="here" href="#faq">FAQ</a>';
+    document.getElementById("app")!.addEventListener("click", (e) => e.preventDefault());
+    for (const id of ["app", "tab", "here"]) {
+      forgetReloadState();
+      sessionStorage.clear();
+      reload.mockReset();
+      document
+        .getElementById(id)!
+        .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      vi.advanceTimersByTime(0);
+      expect(reloadPageOnce()).toBe(true);
+    }
+  });
+
+  it("never reloads over a form sent to another page, but does after one the app handles itself", () => {
+    reloadPageOnce({ quizShown: false });
+    forgetReloadState();
+    sessionStorage.clear();
+    reload.mockReset();
+    document.body.innerHTML =
+      '<form id="kept"></form><form id="sent" action="/sign-out" method="post"></form>';
+    document.getElementById("kept")!.addEventListener("submit", (e) => e.preventDefault());
+    document
+      .getElementById("kept")!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    vi.advanceTimersByTime(0);
+    expect(reloadPageOnce()).toBe(true);
+    forgetReloadState();
+    sessionStorage.clear();
+    document
+      .getElementById("sent")!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    vi.advanceTimersByTime(0);
+    expect(reloadPageOnce()).toBe(false);
+  });
+
   it("may reload again once the student stayed and the page showed again", () => {
     reloadPageOnce();
     forgetReloadState();
@@ -113,15 +170,59 @@ describe("reloadPageOnce", () => {
 describe("a cut-off server answer", () => {
   const cut = new Error("Connection closed.");
 
-  it("counts only on the error screens, never for the window-wide listener", () => {
+  it("counts only on the error screens, never for the window-wide listener", async () => {
     expect(isSkewError(cut)).toBe(false);
     expect(isSkewError(cut, { cutOff: true })).toBe(true);
-    expect(recoverFromSkew(cut)).toBe(false);
+    expect(await recoverFromSkew(cut)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("a chunk that will not load: reloaded only once the server confirms another build", () => {
+  const serving = (build: string | null, ok = true) =>
+    vi.spyOn(window, "fetch").mockImplementation(async (input) => {
+      expect(String(input)).toBe(BUILD_PATH);
+      if (build === null) throw new TypeError("Load failed");
+      return new Response(JSON.stringify({ build }), { status: ok ? 200 : 500 });
+    });
+  beforeEach(() => vi.stubEnv("KP_BUILD_ID", "abc1234-old"));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("a deploy landed while the page was open (another build): reloads once", async () => {
+    serving("def5678-new");
+    expect(await buildChanged()).toBe(true);
+    expect(await recoverFromSkew(chunk)).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("the same build (a script refused mid page change): no reload", async () => {
+    serving("abc1234-old");
+    expect(await recoverFromSkew(chunk)).toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("while a chunk error reloads from the listener", () => {
-    expect(recoverFromSkew(chunk)).toBe(true);
-    expect(reload).toHaveBeenCalledTimes(1);
+  it("no answer, a failed answer, or no build known: no reload on a guess", async () => {
+    serving(null);
+    expect(await recoverFromSkew(chunk)).toBe(false);
+    vi.restoreAllMocks();
+    serving("def5678-new", false);
+    expect(await recoverFromSkew(chunk)).toBe(false);
+    vi.restoreAllMocks();
+    vi.stubEnv("KP_BUILD_ID", "");
+    serving("def5678-new");
+    expect(await recoverFromSkew(chunk)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("a Server Action the server does not know needs no asking", async () => {
+    const fetchSpy = serving("abc1234-old");
+    const action = Object.assign(new Error('Server Action "7f" was not found on the server.'), {
+      name: "UnrecognizedActionError",
+    });
+    expect(await recoverFromSkew(action)).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
