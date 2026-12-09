@@ -130,6 +130,21 @@ describe("To place", () => {
     expect(await seatsToPlace(may)).toEqual([]);
   });
 
+  it("an old class never dates a Cohort bought again signed in: the new purchase is listed to place", async () => {
+    // last fall's class (SAT Nov 7, left_at never set); the Cohort bought again in May, saved SAT Aug 28
+    const fall = { ...running, tier: "small_group", status: "completed", sat_date: "2026-11-07" };
+    m.tables.plan_grants = [
+      grant(1, { starts_at: "2027-05-01T00:00:00Z", created_at: "2027-05-01T00:00:00Z" }),
+    ];
+    m.tables.users = [user(1, "2027-08-28")];
+    m.tables.cohort_members = [
+      { user_id: "uuid-1", joined_at: "2026-09-01T00:00:00Z", left_at: null, cohort: fall },
+    ];
+    expect((await seatsToPlace(new Date("2027-05-02T12:00:00Z")))?.map((s) => s.id)).toEqual([
+      "grant:g1",
+    ]);
+  });
+
   it("a membership whose class could not be read lists the student, never hides them", async () => {
     m.tables.seat_reservations = [seat("s1", { clerk_user_id: "user_1" })];
     m.tables.plan_grants = [grant(2)];

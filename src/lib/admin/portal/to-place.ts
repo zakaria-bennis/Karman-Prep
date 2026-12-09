@@ -23,7 +23,7 @@ import "server-only";
  * Every read must succeed: on any error the list is null and the page shows a dash, never a wrong list.
  */
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
-import { cohortSatDate } from "@/lib/plans/cohort-sat";
+import { cohortSatDays, cohortSatFor } from "@/lib/plans/cohort-sat";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
@@ -173,19 +173,24 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       return !!u && placed.has(u.id);
     };
 
-    // the SAT a Cohort purchase ends with, as the plan check reads it: the latest SAT of the student's
-    // Cohort classes (left_at empty) and of the seats' programs, else the student's saved SAT date
-    const satDayOf = (u: User | undefined, programIds: (string | null)[]) =>
-      cohortSatDate({
-        classSatDates: u
-          ? members
-              .filter((m) => m.user_id === u.id && !m.left_at)
-              .map(cohortOf)
-              .filter((c) => c?.tier === "small_group")
-              .map((c) => c?.sat_date)
-          : [],
-        programIds,
-      }) ??
+    // the SAT a Cohort purchase ends with, as the plan check reads it (plans/resolve.ts): of the
+    // student's Cohort classes (left_at empty) and the seats' programs, the latest SAT still ahead when
+    // the purchase was made (cohortSatFor; an old class never dates a Cohort bought again), else the
+    // student's saved SAT date
+    const satDayOf = (u: User | undefined, programIds: (string | null)[], since: string) =>
+      cohortSatFor(
+        cohortSatDays({
+          classSatDates: u
+            ? members
+                .filter((m) => m.user_id === u.id && !m.left_at)
+                .map(cohortOf)
+                .filter((c) => c?.tier === "small_group")
+                .map((c) => c?.sat_date)
+            : [],
+          programIds,
+        }),
+        since
+      ) ??
       u?.sat_test_date?.slice(0, 10) ??
       null;
     const refOf = (s: Seat) =>
@@ -198,7 +203,9 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
     /** A paid seat still counts: its SAT is not over, and the plan it wrote (if written) is current. */
     const seatCounts = (s: Seat) => {
       const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
-      if (!isPurchaseAccessOpen(satDayOf(u, [s.program_id]), now)) return false;
+      // a seat's purchase began when it was paid
+      if (!isPurchaseAccessOpen(satDayOf(u, [s.program_id], s.paid_at ?? now.toISOString()), now))
+        return false;
       const refs = refOf(s);
       // matched by the seat's own reference alone, whoever holds the plan: an unclaimed seat has no
       // student yet, but a refund still revokes the plan its checkout wrote
@@ -250,7 +257,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       const programs = seats
         .filter((s) => !!g.source_ref && refOf(s).includes(g.source_ref))
         .map((s) => s.program_id);
-      if (purchase && !isPurchaseAccessOpen(satDayOf(u, programs), now)) continue;
+      if (purchase && !isPurchaseAccessOpen(satDayOf(u, programs, g.starts_at), now)) continue;
       if (placed.has(u.id) || placedSince(u.id, g.starts_at)) continue;
       if (u.email && unclaimed.has(`${lower(u.email)}|${lower(u.first_name)}`)) continue;
       seen.add(g.user_id);
