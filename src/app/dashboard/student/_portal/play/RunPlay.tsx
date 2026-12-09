@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isFinishing } from "@/lib/quiz/until-finished";
-import { clearWorkspaces } from "@/lib/quiz/workspace";
+import { clearWorkspaces, keepIndex, keptIndex, sectionStart } from "@/lib/quiz/workspace";
 import {
   actionAnswerRunQuestion,
   actionNoteAnswerSignals,
@@ -221,9 +221,16 @@ function TimedPlay({
   onError,
 }: RunPlayProps) {
   const section = view.sections[view.current ?? 0];
-  const [index, setIndex] = useState(0);
+  const attemptKey = `${view.id}:${section.key}`;
+  // the question on screen survives a reload (Safari killing the page): it reopens there
+  const [index, setIndex] = useState(() => keptIndex(attemptKey, section.questions.length));
+  useEffect(() => keepIndex(attemptKey, index), [attemptKey, index]);
   const answers = useRef<Record<string, string>>({});
-  const startedAt = useRef(Date.now());
+  // the round's start: kept in this tab, else the server's start of the run (a trial is one
+  // round), so a reload neither restarts the countdown nor gives back the time already used
+  const [startedAt] = useState(() =>
+    sectionStart(attemptKey, Math.min(Date.now(), Date.parse(view.startedAt) || Date.now()))
+  );
   // each question's own time: the clock runs for whichever question is on screen
   const spent = useRef<Record<string, number>>({});
   const shownAt = useRef(Date.now());
@@ -247,7 +254,7 @@ function TimedPlay({
         runId: view.id,
         sectionKey: section.key,
         answers: answers.current,
-        seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+        seconds: Math.min(86400, Math.round((Date.now() - startedAt) / 1000)),
         times: Object.fromEntries(
           Object.entries(spent.current).map(([id, ms]) => [
             id,
@@ -256,7 +263,7 @@ function TimedPlay({
         ),
       });
       if (!done.ok) return onError(done.error);
-      clearWorkspaces(`${view.id}:${section.key}`);
+      clearWorkspaces(attemptKey);
       if (done.value.completedAt) onFinished(done.value);
       else onFinishing(done.value);
     } catch {
@@ -271,7 +278,8 @@ function TimedPlay({
       mode={modeFor("timed", { baseSeconds: section.seconds ?? 60, hasTutor: student.hasTutor })}
       questions={section.questions}
       total={section.total}
-      attemptKey={`${view.id}:${section.key}`}
+      attemptKey={attemptKey}
+      startedAtMs={startedAt}
       onSignals={(signals: NoteSignals) => {
         void actionNoteAnswerSignals(signals);
         for (const item of signals.items) onWorked?.(item.questionId, item.activeMs);

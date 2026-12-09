@@ -39,7 +39,8 @@ import { endFromRun } from "./end-from-run";
 import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
 import { LocalPlay } from "./LocalPlay";
-import { openActivity, type Opened, type Opening } from "./openActivity";
+import { openActivity, reopenActivity, type Opened, type Opening } from "./openActivity";
+import { forget, remember, type Kept, type Reopen } from "./resume";
 import { RunPlay } from "./RunPlay";
 import type { PlayRequest } from "./usePlay";
 import shellStyles from "../shell.module.css";
@@ -109,11 +110,19 @@ function usePortalLook(): { mode: "dark" | "light"; style: CSSProperties } {
   return look;
 }
 
+/** How the activity on screen would reopen after a reload (resume.ts); null when it is not kept. */
+function reopenOf(request: PlayRequest, opened: Opened): Reopen | null {
+  if (opened.kind === "run") return { kind: "run", runId: opened.view.id, seed: opened.seed };
+  if (opened.kind === "challenge") return { kind: "challenge" };
+  return request.kind === "strategy" && opened.key ? { kind: "local", key: opened.key } : null;
+}
+
 export function PlayLayer({
   request: asked,
   from: startedFrom,
   intro,
   starting,
+  resume,
   actions,
   onClose,
 }: {
@@ -126,6 +135,9 @@ export function PlayLayer({
   /** A start page shown first, inside the layer (the Daily 10's, opened from the Library):
    *  nothing starts until its Start is pressed. */
   intro?: (start: (from?: Element | null) => void) => ReactNode;
+  /** The activity this tab had open before a reload (resume.ts): it reopens straight onto its
+   *  question, with no start page and nothing growing in. */
+  resume?: Kept;
   /** What the ending's buttons do, beyond Done (which closes this). */
   actions?: Omit<EndActions, "done">;
   /** `finished`: the activity reached its ending before it was closed. */
@@ -168,6 +180,10 @@ export function PlayLayer({
   const [looking, setLooking] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const look = usePortalLook();
+  // reopening after a reload, until the activity is on screen again (a failed reach tries again)
+  const reopening = useRef(resume ?? null);
+  // the first question of a reopened activity is simply there: nothing settles in
+  const still = useRef(!!resume);
 
   // the portal's menu steps away while a quiz has the screen
   useEffect(() => {
@@ -188,7 +204,8 @@ export function PlayLayer({
   // is over; every other activity opens at once
   // a read handed in by the start page (usePlay) was already made under the right id: no second wait
   const handedIn = attempt === 0 && request === asked && !!starting;
-  const loaded = clerk.ready || !waitsForClerk(request.kind) || handedIn;
+  // a reopened run is asked for by its id: nothing waits on Clerk
+  const loaded = clerk.ready || !waitsForClerk(request.kind) || handedIn || !!resume;
   useEffect(() => {
     if (!begun || !loaded) return;
     let live = true;
@@ -198,10 +215,17 @@ export function PlayLayer({
       speedStart("quiz_start");
       speedStart("quiz_fetch");
     }
-    (early ?? openActivity(request, who.current))
+    const kept = reopening.current;
+    (kept ? reopenActivity(kept) : (early ?? openActivity(request, who.current)))
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
+        // reopened after a reload but finished, or no longer theirs: the student is not in it
+        if ("error" in r && r.gone) {
+          forget();
+          return onClose(false);
+        }
+        reopening.current = null;
         if ("error" in r)
           return setPhase({ at: "error", text: r.error, limit: r.limit, done: r.done });
         // a run that was already finished (today's Daily 10 done) goes straight to its ending
@@ -266,7 +290,9 @@ export function PlayLayer({
   // starts, 2026-12-04)
   const playing = phase.at === "playing";
   useLayoutEffect(() => {
-    if (!playing || prefersStill() || !quiz.current) return;
+    if (!playing) return;
+    if (still.current) return void (still.current = false);
+    if (prefersStill() || !quiz.current) return;
     const tween = gsap.fromTo(
       quiz.current,
       { opacity: 0.85, y: 10 },
@@ -275,6 +301,21 @@ export function PlayLayer({
     return () => void tween.kill();
   }, [playing]);
 
+  // the activity on screen is kept for this tab, so a reload (Safari killing the page, a pull to
+  // refresh) brings the student back to it; it is let go at its ending, on closing, or on leaving
+  const keptFor = phase.at === "playing" ? phase.opened : null;
+  const viewer = portal?.viewer;
+  useEffect(() => {
+    if (!keptFor || !viewer) return;
+    const reopen = reopenOf(request, keptFor);
+    if (reopen) remember(viewer, request, reopen);
+  }, [keptFor, viewer, request]);
+  const over = phase.at === "ending" || phase.at === "ended";
+  useEffect(() => {
+    if (over) forget();
+  }, [over]);
+  useEffect(() => () => forget(), []);
+
   const finish = useCallback((opened: Opened, end: EndView) => {
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
     setPhase({ at: "ending", opened, end });
@@ -282,6 +323,7 @@ export function PlayLayer({
 
   const finished = phase.at === "ending" || phase.at === "ended";
   const close = useCallback(() => {
+    forget();
     onClose(finished);
     // nothing was played when it closes at its start page, so there is nothing to read again
     if (begun) router.refresh();
@@ -383,6 +425,7 @@ export function PlayLayer({
         section={request.kind === "strategy" ? "Strategy" : "Skill set"}
         topic={opened.title}
         seed={opened.seed}
+        playKey={opened.key}
         onExit={close}
         onFinished={async (right, answers) => {
           const end = localEnd(request, right, wallet);

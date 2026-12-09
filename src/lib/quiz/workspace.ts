@@ -156,8 +156,30 @@ export function sectionStart(attemptKey: string, now = Date.now()): number {
   return now;
 }
 
+const atKey = (attemptKey: string) => `karman-quiz-at:${attemptKey}`;
+
+/** The question a free-moving section (a time trial) was on in this tab, so a reload reopens there
+ *  and not on question 1. 0 when nothing is kept or it is out of range. */
+export function keptIndex(attemptKey: string, count: number): number {
+  try {
+    const at = Number(sessionStorage.getItem(atKey(attemptKey)));
+    return Number.isInteger(at) && at > 0 && at < count ? at : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function keepIndex(attemptKey: string, index: number) {
+  try {
+    sessionStorage.setItem(atKey(attemptKey), String(index));
+  } catch {
+    /* Without storage a reload opens on question 1. */
+  }
+}
+
 export function clearWorkspaces(attemptKey: string) {
   try {
+    sessionStorage.removeItem(atKey(attemptKey));
     sessionStorage.removeItem(startKey(attemptKey));
     sessionStorage.removeItem(key(attemptKey));
   } catch {

@@ -12,6 +12,7 @@ import type { PlayScope } from "@/lib/play/types";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
+import type { Kept } from "./resume";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
 
 const load = () => import("./PlayLayer");
@@ -47,6 +48,7 @@ export function usePlay(
     from: DOMRect | null;
     intro?: (start: (from?: Element | null) => void) => ReactNode;
     starting?: Opening;
+    resume?: Kept;
   } | null>(null);
   // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
   // that is (or the wait is over); otherwise the layer opens it when it does
@@ -74,6 +76,12 @@ export function usePlay(
     },
     [clerk.ready, clerk.who]
   );
+  /** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question. */
+  const reopen = useCallback((kept: Kept) => {
+    if (open.current) return;
+    open.current = true;
+    setNow({ request: kept.request, from: null, resume: kept });
+  }, []);
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
   const layer = now
     ? createPortal(
@@ -83,6 +91,7 @@ export function usePlay(
           from={now.from}
           intro={now.intro}
           starting={now.starting}
+          resume={now.resume}
           actions={actions}
           onClose={(finished) => {
             open.current = false;
@@ -96,6 +105,7 @@ export function usePlay(
   return {
     layer,
     play,
+    reopen,
     playing: now?.request ?? null,
     close: () => {
       open.current = false;
