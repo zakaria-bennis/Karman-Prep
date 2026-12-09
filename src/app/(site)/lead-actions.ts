@@ -24,7 +24,7 @@ import {
   PRIVATE_PACKAGES,
   type LeadSource,
 } from "@/lib/marketing/offer";
-import { list, section, SITE } from "@/lib/marketing/site-copy";
+import { SITE } from "@/lib/marketing/site-copy";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type LeadResult =
@@ -32,8 +32,12 @@ export type LeadResult =
   | { ok: false; fields: Partial<Record<string, string>> }
   | { ok: false; error: "server" };
 
-const options = (n: number, key: string) =>
-  list(section(n)[`form ${key} options`]) as [string, ...string[]];
+/** The program application's start dates ("January 4") and the cohort each one is for (offer.ts). */
+const COHORTS: Record<string, LeadSource> = {
+  [MARCH_PROGRAM.startShort]: MARCH_PROGRAM.id,
+  ...Object.fromEntries(NEXT_PROGRAMS.map((p) => [p.startShort, p.id])),
+};
+const START_DATES = Object.keys(COHORTS) as [string, ...string[]];
 const email = z
   .string()
   .trim()
@@ -65,7 +69,7 @@ const oneLine = (message: string) =>
 const trap = z.literal("").optional();
 
 const SCHEMAS = {
-  apply: z.object({ email, latest, target, date: z.enum(options(25, "date")), company: trap }),
+  apply: z.object({ email, latest, target, date: z.enum(START_DATES), company: trap }),
   // the free call: who to ask for, the number to text, and the time they picked
   call: z.object({
     email,
@@ -82,11 +86,6 @@ const SCHEMAS = {
     company: trap,
   }),
 } satisfies Record<LeadForm, z.ZodType>;
-
-const COHORTS: Record<string, LeadSource> = {
-  [MARCH_PROGRAM.startShort]: MARCH_PROGRAM.id,
-  ...Object.fromEntries(NEXT_PROGRAMS.map((p) => [p.startShort, p.id])),
-};
 
 const LABELS: Record<LeadForm, string> = {
   apply: "SAT Program application",
