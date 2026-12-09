@@ -76,7 +76,7 @@ export function useShellState({
     activePenId: null,
     screenReaderTouch: false,
   });
-  routing.current = { ...routing.current, pencilOn };
+  routing.current = { ...routing.current, pencilOn, highlighting: highlighterOn && !pencilOn };
   const highlightSerial = useRef(0);
 
   useEffect(() => dispatch({ load: loadWorkspaces(attemptKey), key: attemptKey }), [attemptKey]);

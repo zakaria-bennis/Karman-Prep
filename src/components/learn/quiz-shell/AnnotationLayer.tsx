@@ -5,9 +5,18 @@
 // colour (each highlight takes a different one). Pressing a highlight opens its small pane
 // (HighlightMenu.tsx): colour, note, Remove. Resting the pointer on a highlight with a note
 // shows the note.
+// The portal turns text selection off everywhere (founder, 2026-11-16). With the highlighter on, the
+// question's and the passage's words can be selected again (quiz-shell.module.css), and only to be
+// highlighted: a copy, a cut or a drag of them is refused, and the selection is let go of once the
+// highlight is made.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { domRange, rangesFromSelection } from "@/lib/quiz/annotations/ranges";
+import {
+  domRange,
+  rangesFromSelection,
+  selectionTouches,
+  SETTLE_MS,
+} from "@/lib/quiz/annotations/ranges";
 import type { HighlightColor } from "@/lib/quiz/workspace";
 import shell from "./quiz-shell.module.css";
 import styles from "./annotate.module.css";
@@ -74,12 +83,17 @@ export function AnnotationLayer() {
     const el = pane();
     if (!el) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** A press that began in this pane and has not lifted: its selection is still being made. */
     let pressed = false;
-    const settle = () => {
+    /** Shift is held: a selection made from the keyboard is still growing. */
+    let shift = false;
+    /** What made the last press: a finger's or a pen's selection rests longer before it is taken. */
+    let by: keyof typeof SETTLE_MS = "pointer";
+    const settle = (wait: number = SETTLE_MS.pointer) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const c = ctxRef.current;
-        if (!c?.enabled || !c.highlighting || pressed) return;
+        if (!c?.enabled || !c.highlighting || pressed || shift) return;
         const sel = window.getSelection();
         const ranges = rangesFromSelection(el, sel);
         if (!ranges.length) return;
@@ -88,23 +102,32 @@ export function AnnotationLayer() {
         for (const r of ranges) last = c.add(r, color);
         setFresh(last);
         sel?.removeAllRanges();
-      }, 60);
+      }, wait);
     };
-    const onDown = () => {
+    const onDown = (e: PointerEvent) => {
       pressed = true;
+      by = e.pointerType === "mouse" ? "pointer" : "touch";
     };
-    // a press the browser takes over (a pinch, a scroll) never lifts: it is over all the same
+    // a press the browser takes over (a long press that selects, a pinch, a scroll) never lifts:
+    // it is over all the same, and a selection it made settles as the browser grows it
     const onCancel = () => {
       pressed = false;
     };
+    // A press lifts wherever the pointer is by then, often outside this pane: the selection it made
+    // is highlighted all the same.
+    const onLift = () => {
+      if (!pressed) return;
+      pressed = false;
+      if (!window.getSelection()?.isCollapsed) settle();
+    };
     // Tapping a highlight opens it: Delete or Add a note.
     const onUp = (e: PointerEvent) => {
-      pressed = false;
       const c = ctxRef.current;
       if (!c?.enabled) return;
       // a press inside the highlight's own pane is not a press on the page
       if ((e.target as Element).closest?.("[data-highlight-menu]")) return;
-      if (!window.getSelection()?.isCollapsed) return settle();
+      // a selection was made: the lift (onLift) highlights it
+      if (!window.getSelection()?.isCollapsed) return;
       const hit = hitAt(e);
       if (hit) {
         setPeek(null);
@@ -131,9 +154,34 @@ export function AnnotationLayer() {
         )
       );
     };
-    // Keyboard selections (Shift and the arrows) settle on selectionchange.
-    const onChange = () => !pressed && settle();
+    // A selection the browser grows by itself (a long press, Shift and the arrows) settles on
+    // selectionchange: a finger's once it has rested, the keyboard's once Shift is let go.
+    const onChange = () => !pressed && !shift && settle(SETTLE_MS[by]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Shift") return;
+      shift = e.type === "keydown";
+      by = "pointer";
+      if (!shift) settle();
+    };
+    const onBlur = () => {
+      shift = false;
+    };
+    // The words can be selected only to be highlighted, never copied or dragged out.
+    const refuse = (e: Event) => {
+      // what a student types (a highlight's note) is theirs to copy
+      if ((e.target as Element | null)?.closest?.("input, textarea, [contenteditable='true']"))
+        return;
+      if (selectionTouches(el, window.getSelection())) e.preventDefault();
+    };
+    const noDrag = (e: DragEvent) => e.preventDefault();
     document.addEventListener("selectionchange", onChange);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("keyup", onKey);
+    document.addEventListener("copy", refuse);
+    document.addEventListener("cut", refuse);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("pointerup", onLift);
+    el.addEventListener("dragstart", noDrag);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onCancel);
@@ -142,6 +190,13 @@ export function AnnotationLayer() {
     return () => {
       clearTimeout(timer);
       document.removeEventListener("selectionchange", onChange);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keyup", onKey);
+      document.removeEventListener("copy", refuse);
+      document.removeEventListener("cut", refuse);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("pointerup", onLift);
+      el.removeEventListener("dragstart", noDrag);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onCancel);
