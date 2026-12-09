@@ -14,7 +14,7 @@ export const metadata = pageMeta(
    clouds at dawn down towards the first peaks. */
 export default function ResearchPage() {
   return (
-    <SitePage kind="lit" route={[0, 0.2]} className={litFonts}>
+    <SitePage kind="lit" className={litFonts}>
       <ResearchSections />
     </SitePage>
   );

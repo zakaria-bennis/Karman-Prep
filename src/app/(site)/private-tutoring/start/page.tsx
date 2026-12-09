@@ -59,7 +59,7 @@ export default async function PrivateStartPage({
     buyNote: words["buy note"],
   };
   return (
-    <SitePage kind="lit" noTheme route={[0.5, 0.56]} className={litFonts}>
+    <SitePage kind="lit" noTheme className={litFonts}>
       <section className="pg-hero gq rs-page" id="top" aria-labelledby="pk-h">
         <div className="mist" aria-hidden="true" />
         <PackageChoice

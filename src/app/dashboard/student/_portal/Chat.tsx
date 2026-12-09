@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import ChatThread, { Face, Here, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
+import DidntLoad from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import styles from "./chat.module.css";
 import { Scold } from "./ChatScold";
@@ -132,6 +133,9 @@ export default function Chat({
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const signedIn = usePortalData() !== null;
   const [tried, setTried] = useState(false);
+  // the first read failed: said with a way to read again (attempt), never "No chats yet"
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const { isLoaded, userId } = useAuth();
   useEffect(() => {
     // the chats are this account's: connected only once Clerk knows who is signed in
@@ -139,16 +143,23 @@ export default function Chat({
     chat.account(userId ?? null);
     let stop: (() => void) | null = null;
     let gone = false;
-    void connectLive().then((s) => {
-      if (gone) s?.();
-      else stop = s;
-      if (!gone) setTried(true);
-    });
+    setFailed(false);
+    void connectLive()
+      .catch(() => "failed" as const)
+      .then((s) => {
+        if (s === "failed") {
+          if (!gone) setFailed(true);
+          return;
+        }
+        if (gone) s?.();
+        else stop = s;
+        if (!gone) setTried(true);
+      });
     return () => {
       gone = true;
       stop?.();
     };
-  }, [isLoaded, userId]);
+  }, [isLoaded, userId, attempt]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   // asked to open one person's chat: once the live chats are in, so an existing chat is found
@@ -190,6 +201,12 @@ export default function Chat({
 
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
+  if (signedIn && failed)
+    return (
+      <div className={`${lib.library} ${styles.chat}`}>
+        <DidntLoad onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    );
   // a signed-in student with no class chat and no tutor yet: say so plainly
   if (signedIn && tried && threads.length === 0)
     return (

@@ -27,6 +27,8 @@ export interface RealRewards {
   outfit: Record<string, string>;
   /** The challenge multiplier coins are paid with now, and its highest (src/lib/coins). */
   multiplier: { now: number; top: number };
+  /** The coins or the student's things could not be read: the page says so, never "0 coins". */
+  failed?: boolean;
 }
 
 export type RewardRow = {
@@ -225,6 +227,7 @@ export async function loadRewards(
   const lifetime = earnedOf(awards, nowMs);
   return {
     coins: earned && read && boxes !== null ? Math.max(0, lifetime - boxes - row.spent) : 0,
+    failed: !earned || !read || boxes === null,
     lifetime,
     today: byDay.get(dayKey(nowMs)) ?? 0,
     bestDay: Math.max(0, ...byDay.values()),

@@ -1,63 +1,45 @@
 "use client";
 
-// The portal's own live landscape (lib/flight) in a start page's window: the Daily 10's picture of today
-// (DailyWorld.tsx) and Endless mode's river (EndlessStart.tsx). Day or night follows the portal's light:
-// full day in light mode, just after sunset in dark mode (founder, 2026-11-20). It drifts slowly on, and
-// is held still when less motion is asked for. It never moves the page's own landscape on: a second,
-// small view does not remember how far it flew. A browser that cannot draw it keeps the window's glass.
-import { useEffect, useRef } from "react";
-import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
-import { prefersStill } from "@/lib/painting/motion";
+// A picture from the filmed descent (lib/footage) in a start page's window: the Daily 10's picture of
+// today (DailyWorld.tsx) and Endless mode's river (EndlessStart.tsx). It is the same world as the portal
+// behind it, one frame of the film, in the portal's light: the light film in light mode, the dark one in
+// dark mode. It drifts slowly in, and holds still when less motion is asked for. Until it has arrived, the
+// window keeps its glass.
+import { useEffect, useState } from "react";
+import { show } from "@/lib/flight/hold";
+import { frameAt, frameUrl, type Mode } from "@/lib/footage/frames";
 import styles from "./dailyStart.module.css";
 
-export interface WorldView {
-  /** How far along the endless route the picture starts. */
-  from: number;
-  /** One land everywhere. */
-  land?: string;
-  /** Or the route kept to these lands alone. */
-  lands?: readonly string[];
-  /** Ride down the river, just above the water. */
-  river?: boolean;
-}
+const modeOf = (): Mode =>
+  document.documentElement.getAttribute("data-kp-mode") === "light" ? "light" : "dark";
 
-export function WorldWindow({ from, land, lands, river }: WorldView) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+/** `at`: where in the descent the picture is, from 0 (the high air) to 1 (the valley). */
+export function WorldWindow({ at }: { at: number }) {
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [painted, setPainted] = useState(false);
   useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    keepCanvas(el);
     const root = document.documentElement;
-    let dispose: (() => void) | null = null;
-    let gone = false;
-    void import("@/lib/flight/engine").then(({ Flight }) => {
-      if (gone) return;
-      const dark = () => root.getAttribute("data-kp-mode") === "dark";
-      const world = { from, land, lands, river, speed: 0.8, settled: dark() ? 0.15 : 1 };
-      const flight = new Flight(el, {
-        still: prefersStill,
-        night: dark,
-        world,
-        keep: false,
-        onReady: () => el.setAttribute("data-painted", ""),
-      });
-      if (!flight.start()) return;
-      const mode = new MutationObserver(() => {
-        world.settled = dark() ? 0.15 : 1;
-        flight.wake();
-      });
-      mode.observe(root, { attributes: true, attributeFilter: ["data-kp-mode"] });
-      dispose = () => {
-        mode.disconnect();
-        flight.dispose();
-        // its graphics memory goes back now, not when the browser gets round to it (gl.ts)
-        letCanvasGo(el);
-      };
-    });
-    return () => {
-      gone = true;
-      dispose?.();
-    };
-  }, [from, land, lands, river]);
-  return <canvas ref={canvas} className={styles.world} aria-hidden="true" />;
+    const follow = () => setMode(modeOf());
+    follow();
+    const watch = new MutationObserver(follow);
+    watch.observe(root, { attributes: true, attributeFilter: ["data-kp-mode"] });
+    return () => watch.disconnect();
+  }, []);
+  // a small picture is up: the stages behind it stop drifting, so one picture moves at a time
+  useEffect(() => show({}, "small"), []);
+  if (!mode) return null;
+  return (
+    // a decoration of the window: the words beside it say what it is
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={mode}
+      className={styles.world}
+      src={frameUrl(mode, "desktop", frameAt(mode, at))}
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      data-painted={painted || undefined}
+      onLoad={() => setPainted(true)}
+    />
+  );
 }

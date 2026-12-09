@@ -98,7 +98,7 @@ export default async function PlanPayPage({
     next: me?.role === "parent" ? "/dashboard/parent" : "/dashboard/student?welcome=1",
   };
   return (
-    <SitePage kind="lit" bare noTheme route={[0.3, 0.42]} className={litFonts}>
+    <SitePage kind="lit" bare noTheme className={litFonts}>
       <section className="pg-hero gq rs-page" id="top">
         <div className="mist" aria-hidden="true" />
         {pay.state === "open" ? (

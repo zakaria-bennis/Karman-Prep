@@ -89,12 +89,7 @@ export default async function BillingPage({
   const s = section(58);
   const selfStudy = plan === PRACTICE_PLAN.id || plan === PRO_PLAN.id;
   return (
-    <SitePage
-      kind="lit"
-      noTheme
-      route={[0.56, 0.72]}
-      className={`${litFonts} ${fraunces.variable}`}
-    >
+    <SitePage kind="lit" noTheme className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage
         {...pricingData(new Date())}
         start={selfStudy || live ? { side: "self", plan, term: TERM_AT[term] } : undefined}

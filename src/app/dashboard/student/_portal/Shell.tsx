@@ -1,6 +1,6 @@
 "use client";
 
-// The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the endless world (step 1, /dev/world).
+// The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the filmed valley (PortalFootage).
 // Second version (founder, 2026-11-15): frosted glass, not paper; Karman's own stickers; spring physics;
 // a narrow rail of icons on desktop that opens over the page on hover (2026-12-05, useHoverRail.ts).
 //   ?plan=practice|cohort|private   whose menu to show
@@ -27,13 +27,18 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
 import Library, { DomainPage, LevelPage, type Section } from "./Library";
 import { PortalDataProvider, usePortalData, useSkills, useStudent } from "./portalData";
 import type { PortalData } from "@/lib/portal/data";
 import Homework from "./Homework";
+import DidntLoad from "./DidntLoad";
+import type { Unread as UnreadPart } from "@/lib/portal/data";
+
+/** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
+const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
@@ -194,7 +199,6 @@ function Shell() {
     setStat(null);
     window.scrollTo({ top: 0 });
   };
-  const [world] = useState(() => ({}));
   useSkillLink(q.get("skill"), openSkill);
 
   useMode(dark, q.get("night") === null);
@@ -320,6 +324,9 @@ function Shell() {
 
   useAccountMenu(menu, () => setMenu(false));
 
+  // a tab whose read failed says so instead of drawing its empty state (DidntLoad.tsx)
+  const area = UNREAD_TABS.find((t) => t === page);
+  const unread = !!area && !!real?.unread?.includes(area);
   return (
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell}`}
@@ -328,7 +335,7 @@ function Shell() {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
-      <PortalFlight world={world} />
+      <PortalFootage />
 
       <motion.nav
         className={styles.nav}
@@ -580,11 +587,13 @@ function Shell() {
             their code loads, and until the browser has started the page, the tab's own panels stand
             where it will be (TabSkeleton), so nothing jumps when it arrives */}
         <Suspense fallback={<TabSkeleton tab={page} />}>
-          {!mounted && ["progress", "chat", "homework", "mistakes"].includes(page) && !welcome && (
-            <TabSkeleton tab={page} />
-          )}
+          {unread && <DidntLoad />}
+          {!unread &&
+            !mounted &&
+            ["progress", "chat", "homework", "mistakes"].includes(page) &&
+            !welcome && <TabSkeleton tab={page} />}
           {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-          {page === "progress" && mounted && (
+          {page === "progress" && mounted && !unread && (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div
                 key={stat ?? "progress"}
@@ -617,7 +626,7 @@ function Shell() {
             <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
           )}
           {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
-          {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
+          {page === "rewards" && !unread && <Rewards rail={rail} onTrail={setTrail} />}
           {page === "account" && (
             <Settings
               rail={rail}
@@ -629,7 +638,7 @@ function Shell() {
               onTrail={setTrail}
             />
           )}
-          {page === "mistakes" && mounted && (
+          {page === "mistakes" && mounted && !unread && (
             <MistakeLog
               key={student}
               rail={rail}

@@ -1,0 +1,451 @@
+"use client";
+
+// The filmed descent behind the site and the portals (founder, 2026-12-08: real footage played as the
+// visitor scrolls; approved 2026-12-09). Space in dark mode, the upper air in light mode, down through the
+// cloud into a valley at sunset. Cut into frames (lib/footage/frames.ts) and drawn on one canvas.
+//
+//   journey  the home page: the whole descent, flown by scrolling, or by the page itself (`drive="steps"`:
+//            the guided forms send `karman:fly` with a number from 0 to 1 as each answer goes in).
+//   rest     every other page and the portals: the valley's last frame, drifting slowly in. No canvas,
+//            no script: a picture on the compositor.
+//
+// How it stays smooth and light (Emil Kowalski's animation-performance and mobile-native rules):
+//   - The first picture is a CSS background in the page's own HTML, so it shows before any script runs,
+//     and only the one for this mode and this screen shape is ever downloaded.
+//   - Scrolling only records where the page is. One requestAnimationFrame loop eases toward it and draws
+//     two frames, the second faded over the first, so the motion is continuous between frames. The loop
+//     stops when the camera arrives; nothing runs while the page is still. No React state per frame.
+//   - Frames download coarse to fine, at most six at a time, after the page has finished loading. With
+//     Save-Data on, they are not downloaded: the poster stays.
+//   - Pinched bigger (lib/flight/hold.ts), the film stops decoding and drawing: its decoded pictures go,
+//     downloads wait, and the canvas holds its last frame at its own size until the pinch ends.
+//   - Reduced motion, or the page's own "hold still" setting: no easing. A scrolled page jumps between four
+//     still moments; a guided form shows the exact point it rests at. The rest frame stops drifting.
+import { useEffect, useRef, type CSSProperties } from "react";
+import { behind, onLayers, onZoom, show, zoomed, type Layer } from "@/lib/flight/hold";
+import {
+  COUNTS,
+  STILLS,
+  BRIGHT_FROM,
+  keep,
+  frameAt,
+  frameUrl,
+  loadOrder,
+  nightUrl,
+  nearestLoaded,
+  sizeFor,
+  SIZE,
+  type Mode,
+  type Size,
+} from "@/lib/footage/frames";
+import { HELLO_AT } from "@/app/onboarding/_steps/shared";
+import styles from "./footage.module.css";
+
+/** Where the camera lands in the valley, as a share of the page; the rest of the page sits on the valley. */
+const LANDS_AT = 0.82;
+
+const url = (mode: Mode, size: Size, i: number) => `url("${frameUrl(mode, size, i)}")`;
+
+export default function Footage({
+  mode,
+  stay,
+  drive = "scroll",
+  isStill,
+  stillEvent,
+  veil = false,
+  layer = "page",
+}: {
+  /** A fixed mode; "site": follow the website's own switch (`data-mode` on #ks); "portal": follow the
+   *  portal's (`data-kp-mode` on the root). */
+  mode: Mode | "site" | "portal";
+  stay: "journey" | "rest";
+  drive?: "scroll" | "steps";
+  /** Whether motion is held still (reduced motion is always checked too). */
+  isStill: () => boolean;
+  /** The event, on document or window, that says the hold-still setting changed. */
+  stillEvent: string;
+  /** A veil over the rest frame, so words in a dense page stay readable on it: dusk in dark mode, a
+   *  pale haze in light mode. */
+  veil?: boolean;
+  /** Where this stage sits among the moving pictures (lib/flight/hold.ts): the page's own, or a quiz's
+   *  stage in front of the portal's. A covered stage stops drifting. */
+  layer?: Layer;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const still = useRef(isStill);
+  useEffect(() => {
+    still.current = isStill;
+  }, [isStill]);
+
+  // the rest frame stops drifting (as the journey's canvas stops drawing) while the page is pinched bigger,
+  // so Safari is not asked to re-tile a moving full-screen layer at five times its size (pinch crash,
+  // 2026-12-09), and while something lies in front of it, so only the stage in view moves
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const stop = new AbortController();
+    const gone = layer === "front" ? show(stage, "front") : () => {};
+    const sync = () => {
+      // pinched: the drift stops outright (data-zoomed), the setting measured in a quiz pinched to 5x;
+      // covered: it pauses where it is (data-held), so it carries on without a jump
+      if (zoomed()) stage.dataset.zoomed = "";
+      else delete stage.dataset.zoomed;
+      if (behind(layer)) stage.dataset.held = "";
+      else delete stage.dataset.held;
+    };
+    sync();
+    onZoom(sync, stop.signal);
+    const unlisten = onLayers(sync);
+    return () => {
+      stop.abort();
+      unlisten();
+      gone();
+    };
+  }, [layer]);
+
+  useEffect(() => {
+    if (stay === "rest") return;
+    const canvas = canvasRef.current;
+    // willReadFrequently keeps the canvas in main memory: Chrome otherwise caches every frame drawn on the
+    // graphics card (+210 MB at peak over the whole film against the old landscape; with it, on par),
+    // and Safari reads the same either way (2026-12-09, one dev-server run each, PR 469 report)
+    const ctx = canvas?.getContext("2d", { alpha: false, willReadFrequently: true });
+    if (!canvas || !ctx) return;
+    const ks = document.getElementById("ks");
+    const modeNow = (): Mode =>
+      mode === "site"
+        ? ks?.dataset.mode === "light"
+          ? "light"
+          : "dark"
+        : mode === "portal"
+          ? document.documentElement.dataset.kpMode === "light"
+            ? "light"
+            : "dark"
+          : mode;
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const held = () => reduce.matches || still.current();
+    let film: Mode = modeNow();
+    let size: Size = sizeFor(innerWidth, innerHeight);
+    // every frame's small downloaded file, and the decoded pictures of only those near the camera (keep)
+    let files: (Blob | undefined)[] = [];
+    let frames: (ImageBitmap | undefined)[] = [];
+    // frame number -> the film (generation) its decode belongs to, so an old film's decode finishing late
+    // never clears the new film's marker for the same frame
+    const decoding = new Map<number, number>();
+    let settled = -1;
+    let target = 0;
+    let current = -1;
+    let flown = Number(ks?.dataset.flown) || 0;
+    // how far the page scrolls, read when its size may have changed, not on every scroll (reading it makes
+    // the browser work out the layout)
+    let room = 0;
+    const measure = () => (room = document.documentElement.scrollHeight - innerHeight);
+    let raf = 0;
+    let disposed = false;
+    let generation = 0;
+
+    const progress = () => {
+      if (drive === "steps") return Math.min(1, Math.max(0, flown));
+      const p = room > 0 ? scrollY / (room * LANDS_AT) : 0;
+      return Math.min(1, Math.max(0, p));
+    };
+
+    // The canvas takes the stage's size, which is the tallest the screen gets (100lvh), so it does not
+    // change, clear and redraw as Safari's address bar slides away mid-scroll. Its pixels are capped at
+    // what the frames hold: a frame drawn bigger than it is gains nothing, and the browser scales the
+    // canvas up just as well.
+    const fit = () => {
+      if (zoomed()) return false;
+      const w = canvas.clientWidth || innerWidth;
+      const h = canvas.clientHeight || innerHeight;
+      const frame = SIZE[size];
+      const most = Math.min(Math.max(frame.width / w, frame.height / h), 1.5);
+      const dpr = Math.min(devicePixelRatio || 1, most);
+      const width = Math.round(w * dpr);
+      const height = Math.round(h * dpr);
+      if (canvas.width === width && canvas.height === height) return false;
+      canvas.width = width;
+      canvas.height = height;
+      return true;
+    };
+
+    /** Draws one frame to cover the canvas, as object-fit: cover would. */
+    const cover = (img: ImageBitmap, alpha: number) => {
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const s = Math.max(cw / img.width, ch / img.height);
+      const w = img.width * s;
+      const h = img.height * s;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    };
+
+    const camera = () =>
+      Math.round(Math.max(0, current < 0 ? target : current) * (COUNTS[film] - 1));
+
+    /** Decodes frame `i` from its file, if it is wanted and not already decoded or decoding. */
+    const decode = (i: number, gen: number) => {
+      const file = files[i];
+      if (!file || frames[i] || decoding.get(i) === gen || zoomed()) return;
+      decoding.set(i, gen);
+      const done = () => {
+        if (decoding.get(i) === gen) decoding.delete(i);
+      };
+      createImageBitmap(file)
+        .then((bitmap) => {
+          done();
+          if (
+            disposed ||
+            gen !== generation ||
+            zoomed() ||
+            frames[i] ||
+            !keep(i, camera(), COUNTS[film])
+          ) {
+            bitmap.close();
+            return;
+          }
+          frames[i] = bitmap;
+          // a frame near the camera is ready: redraw
+          if (Math.abs(i - camera()) <= 20) wake();
+        })
+        .catch(done);
+    };
+
+    /** The camera moved to another frame: let go of the pictures now far from it, decode those now near. */
+    const settle = () => {
+      const at = camera();
+      if (at === settled) return;
+      settled = at;
+      const count = COUNTS[film];
+      for (let i = 0; i < count; i++) {
+        if (keep(i, at, count)) decode(i, generation);
+        else if (frames[i]) {
+          frames[i]!.close();
+          frames[i] = undefined;
+        }
+      }
+    };
+
+    const forget = () => {
+      // decodes still running belong to the old film: they close their picture when they finish
+      decoding.clear();
+      for (const bitmap of frames) bitmap?.close();
+      frames = [];
+      files = [];
+      settled = -1;
+    };
+
+    const draw = (pos: number) => {
+      settle();
+      const f = pos * (COUNTS[film] - 1);
+      let i = Math.floor(f);
+      const frac = f - i;
+      if (!frames[i]) i = nearestLoaded(frames, i);
+      const a = frames[i];
+      if (!a) return;
+      cover(a, 1);
+      const b = frames[i + 1];
+      if (frac > 0.01 && b && i === Math.floor(f)) cover(b, frac);
+      ctx.globalAlpha = 1;
+      canvas.dataset.on = "";
+      // the guided forms' words turn dark while the sky behind them is bright (intake.css)
+      if (drive === "steps" && ks) {
+        const light = film === "light" ? "day" : pos >= BRIGHT_FROM.dark ? "dawn" : "night";
+        if (ks.dataset.light !== light) ks.dataset.light = light;
+      }
+    };
+
+    const tick = () => {
+      raf = 0;
+      // pinched bigger: hold the last frame until the page is back at its own size
+      if (zoomed()) return;
+      if (held()) {
+        // a guided form rests where its words were measured to read (onboarding/_steps/shared.ts): that
+        // exact point, with no glide; a scrolled page jumps between four still moments
+        if (drive === "steps") current = target;
+        else {
+          const stills = STILLS[film];
+          current = stills[Math.min(stills.length - 1, Math.floor(target * stills.length))];
+        }
+        draw(current);
+        return;
+      }
+      if (current < 0) current = target;
+      current += (target - current) * 0.22;
+      if (Math.abs(target - current) < 0.0004) current = target;
+      draw(current);
+      if (current !== target) raf = requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      target = progress();
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    // fetches waiting for the page to be back at its own size (see onZoomed)
+    let paused: (() => void)[] = [];
+    const load = (gen: number) => {
+      // Save-Data asks for less: the poster stays, and the film is not downloaded
+      const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+        ?.saveData;
+      if (saving) return;
+      // the frame the camera is at first, then the film coarse to fine
+      const here = Math.round(Math.max(0, target) * (COUNTS[film] - 1));
+      const order = [here, ...loadOrder(COUNTS[film]).filter((i) => i !== here)];
+      let next = 0;
+      const one = () => {
+        if (disposed || gen !== generation || next >= order.length) return;
+        if (zoomed()) {
+          paused.push(one);
+          return;
+        }
+        const i = order[next++];
+        fetch(frameUrl(film, size, i))
+          .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+          .then((file) => {
+            if (disposed || gen !== generation) return;
+            files[i] = file;
+            if (keep(i, camera(), COUNTS[film])) decode(i, gen);
+          })
+          .catch(() => {})
+          .finally(one);
+      };
+      for (let k = 0; k < 6; k++) one();
+    };
+
+    // A new film (the other mode, or another screen shape): the canvas keeps showing the last frame drawn
+    // until the new film's frame for this point arrives, rather than dropping back to the poster.
+    const restart = () => {
+      generation++;
+      // the last frame stays on the canvas until the new film's arrives; the old pictures can go
+      forget();
+      frames = new Array(COUNTS[film]);
+      files = new Array(COUNTS[film]);
+      load(generation);
+    };
+
+    const onResize = () => {
+      measure();
+      const s = sizeFor(innerWidth, innerHeight);
+      if (s !== size && !zoomed()) {
+        size = s;
+        fit();
+        restart();
+      } else if (fit()) current = -1; // a cleared canvas: draw the frame again
+      wake();
+    };
+    // the site's light or dark switch: the other film
+    const onMode = () => {
+      const m = modeNow();
+      if (m === film) return;
+      film = m;
+      // the other mode's poster shows until the new film's frame is drawn, so light-mode words never sit
+      // on the dark film (or dark words on the light one)
+      delete canvas.dataset.on;
+      restart();
+      wake();
+    };
+    // Pinched bigger: the film stops decoding and drawing. Its decoded pictures go and downloads wait; the
+    // canvas keeps its size and the last frame drawn (one picture), so at the page's own size that frame is
+    // there at once, with no fade and no download, and the frames near it decode again from the files
+    // already fetched.
+    let wasZoomed = false;
+    const onZoomed = () => {
+      if (zoomed()) {
+        if (wasZoomed) return;
+        wasZoomed = true;
+        for (const bitmap of frames) bitmap?.close();
+        frames = new Array(COUNTS[film]);
+        settled = -1;
+        return;
+      }
+      if (!wasZoomed) return onResize();
+      wasZoomed = false;
+      const waiting = paused;
+      paused = [];
+      for (const one of waiting) one();
+      onResize();
+      current = -1;
+      wake();
+    };
+    const onFly = (e: Event) => {
+      flown = Number((e as CustomEvent).detail) || 0;
+      wake();
+    };
+
+    fit();
+    measure();
+    target = progress();
+    // wait for the page itself to finish loading, so the frames never compete with its own files
+    const begin = () => restart();
+    if (document.readyState === "complete") begin();
+    else addEventListener("load", begin, { once: true });
+
+    const stop = new AbortController();
+    const signal = stop.signal;
+    addEventListener("scroll", wake, { passive: true, signal });
+    addEventListener("resize", onResize, { signal });
+    // the page grows as its sections arrive
+    const grow = new ResizeObserver(() => {
+      measure();
+      wake();
+    });
+    grow.observe(document.body);
+    onZoom(onZoomed, signal);
+    reduce.addEventListener("change", wake, { signal });
+    document.addEventListener(stillEvent, wake, { signal });
+    window.addEventListener(stillEvent, wake, { signal });
+    if (drive === "steps") document.addEventListener("karman:fly", onFly, { signal });
+    const watch = new MutationObserver(onMode);
+    if (mode === "site" && ks)
+      watch.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
+    if (mode === "portal")
+      watch.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-kp-mode"],
+      });
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      forget(); // let the decoded frames go with the page
+      stop.abort();
+      watch.disconnect();
+      grow.disconnect();
+      removeEventListener("load", begin);
+    };
+  }, [mode, stay, drive, stillEvent]);
+
+  // the first picture, for each mode and each screen shape; the stylesheet shows the one that applies. A
+  // guided form starts at its hello (HELLO_AT), where its words were measured to read: with Save-Data on it
+  // is all the form ever shows (the light film's frame 0 is too grey for them)
+  const first = (m: Mode) =>
+    stay === "rest" ? COUNTS[m] - 1 : drive === "steps" ? frameAt(m, HELLO_AT) : 0;
+  const pictures = {
+    "--ft-dark-wide": url("dark", "desktop", first("dark")),
+    "--ft-dark-tall": url("dark", "phone", first("dark")),
+    "--ft-light-wide": url("light", "desktop", first("light")),
+    "--ft-light-tall": url("light", "phone", first("light")),
+    // the dark portals rest at night (footage.module.css)
+    ...(mode === "portal" && {
+      "--ft-night-wide": `url("${nightUrl("desktop")}")`,
+      "--ft-night-tall": `url("${nightUrl("phone")}")`,
+    }),
+  } as CSSProperties;
+
+  return (
+    <div
+      ref={stageRef}
+      className={styles.stage}
+      style={pictures}
+      data-stay={stay}
+      data-mode={mode}
+      data-veil={veil || undefined}
+      data-backdrop=""
+      aria-hidden="true"
+    >
+      <div className={styles.poster} />
+      {stay === "journey" && <canvas ref={canvasRef} className={styles.canvas} />}
+    </div>
+  );
+}

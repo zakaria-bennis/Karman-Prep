@@ -58,7 +58,7 @@ export default async function ReserveWelcomePage({
   }
 
   return (
-    <SitePage kind="lit" noTheme route={[0.3, 0.42]} className={litFonts}>
+    <SitePage kind="lit" noTheme className={litFonts}>
       <section className="pg-hero gq rs-page" id="top">
         <div className="mist" aria-hidden="true" />
         <div className="rs gq-card rs-done">

@@ -1,5 +1,9 @@
 # Portal rebuild: where it stands (2026-11-14)
 
+> **2026-12-09:** the live landscape described below (`src/lib/flight/`, `SiteFlight`, `PortalFlight`,
+> `/dev/world`) is replaced by the filmed descent (`src/components/footage/`, PR 469) and deleted. Only
+> `src/lib/flight/hold.ts` (the pinch-zoom hold) remains. Take no direction from those parts below.
+
 Read this before any work on the student or parent portal. The founder's answers, in his words and in
 order, are in the memory note `project_student_portal_spec.md`; this page is the short version plus the
 state of the work.

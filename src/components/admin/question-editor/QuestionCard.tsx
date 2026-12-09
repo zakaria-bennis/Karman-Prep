@@ -292,9 +292,12 @@ function ImageAttachment({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
 
   async function handleFile(file: File) {
     setBusy(true);
+    setFailed(false);
     try {
       const fd = new FormData();
       fd.append("image", file);
@@ -302,7 +305,7 @@ function ImageAttachment({
       onChanged(publicUrl, `question-images/${questionId}/*`);
     } catch (err) {
       console.error(err);
-      alert("Upload failed — check console.");
+      setFailed(true);
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -312,9 +315,13 @@ function ImageAttachment({
   async function handleRemove() {
     if (!confirm("Remove the image from this question?")) return;
     setBusy(true);
+    setFailed(false);
     try {
       await actionRemoveQuestionImage(questionId, nodeId, imageStoragePath);
       onChanged(null, null);
+    } catch (err) {
+      console.error(err);
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -354,6 +361,11 @@ function ImageAttachment({
           </button>
         )}
       </div>
+      {failed && (
+        <p className="wb-alert mt-2" role="alert">
+          That did not go through. Try again.
+        </p>
+      )}
     </div>
   );
 }

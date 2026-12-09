@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// When a live picture holds its last frame (src/lib/flight/hold.ts): pinched bigger, or covered by a
+// When a moving picture holds still (src/lib/flight/hold.ts): pinched bigger, or covered by a
 // full-screen picture. Page Zoom (Safari's aA menu) is not a pinch.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { behind, cover, onUncover, onZoom, show, zoomed } from "@/lib/flight/hold";
+import { behind, cover, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
 
 function viewport(width: number, scale: number) {
   const target = new EventTarget();
@@ -49,19 +49,20 @@ describe("onZoom", () => {
 });
 
 describe("cover", () => {
-  it("holds the page's landscape until the last cover goes, then calls back once", () => {
+  it("holds the page's stage from the first cover until the last goes, calling back at each end", () => {
     const fn = vi.fn();
-    const stop = onUncover(fn);
+    const stop = onLayers(fn);
     const a = cover();
+    expect(fn).toHaveBeenCalledTimes(1);
     const b = cover();
     expect(behind("page")).toBe(true);
     a();
     a(); // a second release changes nothing
     expect(behind("page")).toBe(true);
-    expect(fn).not.toHaveBeenCalled();
+    expect(fn).toHaveBeenCalledTimes(1);
     b();
     expect(behind("page")).toBe(false);
-    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledTimes(2);
     stop();
   });
 });
@@ -101,23 +102,25 @@ describe("zoomed, reading the page's width", () => {
 describe("layers", () => {
   it("holds a quiz world while a small picture is up, and the page while the world is up", () => {
     const fn = vi.fn();
-    const stop = onUncover(fn);
+    const stop = onLayers(fn);
     const world = {};
     const picture = {};
     const worldGone = show(world, "front");
+    expect(fn).toHaveBeenCalledTimes(1);
     expect(behind("page")).toBe(true);
     expect(behind("front")).toBe(false);
     const pictureGone = show(picture, "small");
+    expect(fn).toHaveBeenCalledTimes(2);
     expect(behind("front")).toBe(true);
     expect(behind("page")).toBe(true);
     expect(behind("small")).toBe(false);
     pictureGone();
-    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledTimes(3);
     expect(behind("front")).toBe(false);
     expect(behind("page")).toBe(true);
     worldGone();
     worldGone(); // a second release changes nothing
-    expect(fn).toHaveBeenCalledTimes(2);
+    expect(fn).toHaveBeenCalledTimes(4);
     expect(behind("page")).toBe(false);
     stop();
   });

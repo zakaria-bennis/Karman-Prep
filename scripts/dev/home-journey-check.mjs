@@ -1,5 +1,5 @@
-// Checks the home page in a real browser, in light mode and in dark mode. Words sit straight on a live
-// landscape here (lib/flight), so contrast is
+// Checks the home page in a real browser, in light mode and in dark mode. Words sit straight on the filmed
+// descent here (components/footage), so contrast is
 // measured from the pixels actually behind each line of text, not from a background colour. Also checked:
 // no sideways scroll, the birds, the phone menu, the still button, and every link.
 // Usage: node scripts/dev/home-journey-check.mjs [baseUrl]
@@ -49,9 +49,9 @@ for (const [size, width, height, mode] of [
   /* contrast, measured, in every section: hide the words, photograph what is behind them, and compare each
      line's own colour with the darkest and lightest tenth of the pixels under its letters */
   const painted = await page
-    .waitForSelector(".flight[data-painted]", { timeout: 30000 })
+    .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 30000 })
     .catch(() => null);
-  say(!!painted, `${name}: the landscape is drawn`);
+  say(!!painted, `${name}: the film is drawn`);
   const bad = [];
   for (const sel of ["#claim", "#proof", "#offer", "#who", "#how", "#receipts", "#ask"]) {
     if (!(await page.locator(sel).count())) continue;

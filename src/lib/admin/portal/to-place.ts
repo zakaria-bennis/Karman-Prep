@@ -202,10 +202,16 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
       // a seat's purchase began when it was paid (unknown: every class counts, as for a plan)
       if (!isPurchaseAccessOpen(satDayOf(u, [s.program_id], s.paid_at), now)) return false;
-      const refs = refOf(s);
-      // matched by the seat's own reference alone, whoever holds the plan: an unclaimed seat has no
-      // student yet, but a refund still revokes the plan its checkout wrote
-      const written = grants.filter((g) => !!g.source_ref && refs.includes(g.source_ref));
+      // matched by the seat's own reference: its own reservation first. On a checkout, a claimed seat
+      // uses only the plan its own student holds (none yet means "not written yet", so a sibling's
+      // refunded plan never drops it); an unclaimed seat has no student yet, so any plan on its
+      // checkout, whoever holds it (a refund still revokes the plan its checkout wrote)
+      const byReservation = grants.filter((g) => g.source_ref === `reservation:${s.id}`);
+      const byCheckout = grants.filter(
+        (g) => !!s.stripe_checkout_session_id && g.source_ref === s.stripe_checkout_session_id
+      );
+      const own = byCheckout.filter((g) => !!s.clerk_user_id && g.user_id === s.clerk_user_id);
+      const written = byReservation.length ? byReservation : s.clerk_user_id ? own : byCheckout;
       // a plan not written yet (the claim link writes it again) keeps a paid seat listed
       return written.length === 0 || written.some(isCurrent);
     };
@@ -231,12 +237,11 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
     // name too (a sibling on the parent's email is a different student). Only a seat that still
     // counts: an old refunded or ended seat must not hide a later signed-in purchase.
     const counting = seats.filter((s) => s.status === "paid" && seatCounts(s));
-    // a placed seat's student has been given a class: they stay off the list
-    const reserved = new Set(
-      [...counting, ...seats.filter((s) => s.status === "placed")]
-        .map((s) => s.clerk_user_id)
-        .filter(Boolean)
-    );
+    const reserved = new Set(counting.map((s) => s.clerk_user_id).filter(Boolean));
+    // a placed seat has had its class: the plan it wrote stays off the list. A later plan with no seat
+    // behind it (a retake, an admin grant) is listed unless the student is in a class (placed,
+    // placedSince below)
+    const placedRefs = new Set(seats.filter((s) => s.status === "placed").flatMap(refOf));
     const unclaimed = new Set(
       counting
         .filter((s) => !s.clerk_user_id)
@@ -246,6 +251,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
     const fromGrants: ToPlace[] = [];
     for (const g of grants) {
       if (seen.has(g.user_id) || reserved.has(g.user_id)) continue;
+      if (g.source_ref && placedRefs.has(g.source_ref)) continue;
       const u = byClerk.get(g.user_id);
       if (!u) continue;
       if (!isCurrent(g)) continue;

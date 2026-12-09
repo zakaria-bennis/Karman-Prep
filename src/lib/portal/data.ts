@@ -18,6 +18,10 @@ import type { EntryState } from "@/lib/score-reports/rules";
 /** The portal's three menus (src/app/dashboard/student/_portal/plans.ts). */
 export type PortalPlan = "practice" | "cohort" | "private";
 
+/** A part of the portal whose read failed on the server: its screen says it didn't load, never
+ *  that there is nothing (sweep, 2026-12-09). */
+export type Unread = "progress" | "mistakes" | "rewards" | "homework";
+
 export interface PortalData {
   /** The signed-in student's id, as the server knows it: an activity kept for a reload belongs to it
    *  (play/resume.ts). */
@@ -73,4 +77,6 @@ export interface PortalData {
   /** On the Cohort, or held a Cohort purchase that was never refunded: shows the Settings
    *  Scholarship folder after the plan ends (visibility only; plans/claim-window.ts). */
   heldCohort?: boolean;
+  /** The parts whose read failed (absent when everything was read). */
+  unread?: Unread[];
 }

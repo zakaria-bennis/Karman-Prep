@@ -10,6 +10,9 @@ import { Upload, Trash2, ExternalLink, Link2, Video, Info, Loader2 } from "lucid
 import { cn } from "@/lib/utils";
 import { actionSaveVideoURL, actionUploadVideo, actionDeleteVideo } from "@/app/admin/actions";
 
+// a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
+const FAILED = "That did not go through. Try again.";
+
 interface Props {
   nodeId: string;
   initialVideoUrl: string | null;
@@ -49,7 +52,7 @@ export default function VideoUploader({
         setDuration(Number.isFinite(parsed ?? NaN) ? parsed : null);
       } catch (err) {
         console.error(err);
-        alert("Failed to save URL.");
+        setUploadError(FAILED);
       }
     });
   }
@@ -72,7 +75,7 @@ export default function VideoUploader({
       setStoragePath(`${nodeId}/<uploaded>`); // approximate; real path from DB on reload
     } catch (err) {
       console.error(err);
-      setUploadError(err instanceof Error ? err.message : "Upload failed");
+      setUploadError(FAILED);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -91,6 +94,7 @@ export default function VideoUploader({
         setDurationInput("");
       } catch (err) {
         console.error(err);
+        setUploadError(FAILED);
       }
     });
   }

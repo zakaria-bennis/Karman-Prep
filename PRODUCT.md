@@ -102,15 +102,16 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
   claims still hold everywhere.
 - Founder direction for the marketing site, 2026-11-09, replacing the 2026-10-19
   "professional and serious first" note and the Jack Westin reference:
-  - The world behind the home page is a live, lit landscape (founder, 2026-11-11,
-    replacing the code-made painting there): flown from above the clouds to the
-    sea as the page scrolls, one day in light mode and one night in dark mode
-    (`src/lib/flight/`). He likes the Ghibli look and this more realistic,
-    photoreal-painting look; the realism is intentional. The portals use this
-    same live landscape (founder, 2026-11-14, replacing the painted landscape in
-    `src/lib/painting/` there), grown into a generated world with villages,
-    weather and the visitor's own time of day: see
-    `prototypes/HANDOVER-portal-2026-11-14.md`.
+  - The world behind the home page is real filmed footage, played as the page
+    scrolls (founder, 2026-12-08, approved 2026-12-09, replacing the live, lit
+    landscape of 2026-11-11): in dark mode from space, in light mode from the upper
+    air, down through the cloud into a river valley with mountains at sunset. Every
+    other page and every portal rests in that valley, the portals on the film of
+    their own light or dark mode. Free footage only (NASA, Pexels), credited in
+    `public/footage/CREDITS.md`; cut by `scripts/dev/footage-build.sh`; played by
+    `src/components/footage/`. Nothing man-made in view: a far town and a gravel pit
+    in the valley shot sit under a band of evening mist, and the village is cropped
+    out. No video-game or AI look.
   - The feeling is Studio Ghibli (founder, 2026-11-09, after first choosing Duolingo and
     finding the result childish): hand-painted, soft, quietly magical. No bright orange,
     no toy-like chunky shapes. Actions are ink on the painting; the painting is the colour.

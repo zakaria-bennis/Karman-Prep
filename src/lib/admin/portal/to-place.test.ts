@@ -103,7 +103,12 @@ describe("To place", () => {
   });
 
   it("leaves out a student in a running class, one with a reserved seat, and a revoked plan", async () => {
-    m.tables.plan_grants = [grant(1), grant(3), grant(5, { revoked_at: "2026-12-02T00:00:00Z" })];
+    m.tables.plan_grants = [
+      grant(1),
+      // the plan the placed seat wrote
+      grant(3, { source_ref: "reservation:s3" }),
+      grant(5, { revoked_at: "2026-12-02T00:00:00Z" }),
+    ];
     m.tables.users = [user(1), user(3), user(5)];
     m.tables.cohort_members = [{ user_id: "uuid-1", left_at: null, cohort: running }];
     m.tables.seat_reservations = [seat("s3", { clerk_user_id: "user_3", status: "placed" })];
@@ -314,6 +319,99 @@ describe("To place", () => {
     m.tables.plan_grants = [grant(8, { source_ref: "cs_test_1" })];
     m.tables.users = [];
     expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "s2"]);
+  });
+
+  it("an old placed seat does not hide a later plan with no seat behind it (a retake)", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { clerk_user_id: "user_1", status: "placed", program_id: "cohort-march-2027" }),
+    ];
+    m.tables.plan_grants = [
+      grant(1, { id: "g-old", source_ref: "reservation:s1", created_at: "2026-11-01T00:00:00Z" }),
+      // the admin grants the Cohort again for a retake: no new seat
+      grant(1, {
+        id: "g-retake",
+        source: "admin",
+        source_ref: null,
+        created_at: "2027-04-01T00:00:00Z",
+        starts_at: "2027-04-01T00:00:00Z",
+      }),
+    ];
+    m.tables.users = [user(1, "2027-08-28")];
+    const april = new Date("2027-04-02T12:00:00Z");
+    expect((await seatsToPlace(april))?.map((s) => s.id)).toEqual(["grant:g-retake"]);
+    // placed in a running class for the retake: off the list
+    m.tables.cohort_members = [
+      {
+        user_id: "uuid-1",
+        joined_at: "2027-04-02T00:00:00Z",
+        left_at: null,
+        cohort: { ...running, tier: "small_group", sat_date: "2027-08-28" },
+      },
+    ];
+    expect(await seatsToPlace(april)).toEqual([]);
+  });
+
+  it("two paid seats for one student show as two rows: a second payment is for the founder to see", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { clerk_user_id: "user_1", program_id: "cohort-may-2027" }),
+      seat("s2", { clerk_user_id: "user_1", program_id: "cohort-may-2027" }),
+    ];
+    m.tables.users = [user(1)];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "s2"]);
+  });
+
+  it("a claimed paid seat whose plan the webhook has not written yet is still listed", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", {
+        clerk_user_id: "user_1",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_slow",
+      }),
+    ];
+    m.tables.users = [user(1)];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1"]);
+  });
+
+  it("siblings on one checkout: a refunded sibling does not borrow the other's current plan", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", {
+        clerk_user_id: "user_1",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_fam",
+      }),
+      seat("s2", {
+        clerk_user_id: "user_2",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_fam",
+      }),
+    ];
+    m.tables.plan_grants = [
+      grant(1, { source_ref: "cs_test_fam", revoked_at: "2026-12-01T06:00:00Z" }),
+      grant(2, { source_ref: "cs_test_fam" }),
+    ];
+    m.tables.users = [user(1), user(2)];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s2"]);
+  });
+
+  it("siblings on one checkout: a claimed seat whose own plan is not written yet stays listed", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", {
+        clerk_user_id: "user_1",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_fam",
+      }),
+      seat("s2", {
+        clerk_user_id: "user_2",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_fam",
+      }),
+    ];
+    // writing sibling 1's plan failed; sibling 2 was refunded
+    m.tables.plan_grants = [
+      grant(2, { source_ref: "cs_test_fam", revoked_at: "2026-12-01T06:00:00Z" }),
+    ];
+    m.tables.users = [user(1), user(2)];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1"]);
   });
 
   it("LOW 5: an unclaimed seat under the student's email and their signed-in plan show once", async () => {
