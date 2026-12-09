@@ -22,7 +22,8 @@ import {
 } from "react";
 import lib from "./library.module.css";
 import styles from "./progress.module.css";
-import { DAY, dateOf, long, short, todayOf, type Student } from "./progressData";
+import { daysBetween } from "@/lib/dates/calendar-days";
+import { dateOf, long, short, todayOf, type Student } from "./progressData";
 import { useStill } from "@/lib/painting/useStill";
 
 /** The spans of time a graph can show. `said` follows the number on a ticker: "+150 all time",
@@ -111,7 +112,7 @@ function dayMarks(student: Student, from: number): { day: number; label: string 
     const today = todayOf(student);
     while (at <= today) {
       marks.push({
-        day: Math.round((at.getTime() - first.getTime()) / DAY),
+        day: daysBetween(first, at),
         label: at.toLocaleDateString("en-US", { month: "short" }),
       });
       at.setMonth(at.getMonth() + 1);

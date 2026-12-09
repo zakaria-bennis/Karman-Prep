@@ -115,3 +115,45 @@ describe("the day a record counts to: read per request in Central, never fixed w
     expect(shown(after, 0)).toBe(new Date(2026, 11, 7).toDateString());
   });
 });
+
+describe("the log's day ends step by calendar days (review of PR 474, 2026-12-08)", () => {
+  it("counts each day's mastery to the end of that day, across the spring change", () => {
+    const ends: string[] = [];
+    buildStudent({
+      ...base,
+      nowMs: Date.parse("2027-03-20T05:30:00Z"), // Mar 20, 00:30 CDT
+      answers: [
+        { at: at("2027-03-01"), correct: true, seconds: 60 },
+        { at: at("2027-03-10"), correct: true, seconds: 60 },
+      ],
+      proficientAt: (answers, atMs) => (ends.push(new Date(atMs).toISOString()), answers.length),
+    });
+    // 24-hour steps back from 00:30 on Mar 20 would land on Feb 28 and Mar 9 in Central
+    // and each end is the last moment of the Central day (midnight Central, 06:00 UTC in winter)
+    expect(ends).toEqual(["2027-03-02T05:59:59.999Z", "2027-03-11T05:59:59.999Z"]);
+  });
+
+  it("ends a Central day at Central midnight, so an evening answer counts on its own day", () => {
+    const ends: number[] = [];
+    const evening = Date.parse("2026-11-21T03:00:00Z"); // Nov 20, 9 pm CST
+    buildStudent({
+      ...base,
+      answers: [{ at: evening, correct: true, seconds: 60 }],
+      proficientAt: (_answers, atMs) => (ends.push(atMs), 1),
+    });
+    // 23:59 UTC on Nov 20 was 5:59 pm in Central, before the answer was given
+    expect(ends).toEqual([Date.parse("2026-11-21T05:59:59.999Z")]);
+    expect(ends[0]).toBeGreaterThan(evening);
+  });
+
+  it("ends a summer day at 05:00 UTC, after the spring change", () => {
+    const ends: string[] = [];
+    buildStudent({
+      ...base,
+      nowMs: Date.parse("2027-03-20T17:00:00Z"),
+      answers: [{ at: at("2027-03-15"), correct: true, seconds: 60 }],
+      proficientAt: (answers, atMs) => (ends.push(new Date(atMs).toISOString()), answers.length),
+    });
+    expect(ends).toEqual(["2027-03-16T04:59:59.999Z"]);
+  });
+});

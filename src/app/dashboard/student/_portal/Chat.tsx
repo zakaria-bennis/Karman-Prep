@@ -9,7 +9,7 @@ import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import ChatThread, { Face, Here, gist } from "./ChatThread";
-import { classFaces, chat, personOf, useChat, type Presence, type Thread } from "./chatStore";
+import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
 import { usePortalData } from "./portalData";
 import styles from "./chat.module.css";
@@ -19,12 +19,12 @@ import lib from "./library.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
+import { daysBetween } from "@/lib/dates/calendar-days";
 
 const when = (at: number) => {
   const d = new Date(at);
-  const days = Math.floor(
-    (new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000
-  );
+  // calendar days, not 24-hour steps: a day the clocks change is 23 or 25 hours long
+  const days = daysBetween(d, new Date());
   return days === 0
     ? timeOfDay(d.getHours() * 60 + d.getMinutes())
     : days === 1
@@ -118,11 +118,15 @@ export default function Chat({
   rail,
   alone,
   onTrail,
+  openWith = null,
 }: {
   rail: boolean;
   /** A Private student: one chat, with their tutor. */
   alone: boolean;
   onTrail: (trail: Trail | null) => void;
+  /** Open on the private chat with this person (clerk id, and the name to show if the chat is new),
+   *  begun if there is none yet: the tutor portal's Message on a student's page. */
+  openWith?: { id: string; name: string } | null;
 }) {
   const { threads, presence, paused, warning, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
@@ -147,6 +151,17 @@ export default function Chat({
   }, [isLoaded, userId]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  // asked to open one person's chat: once the live chats are in, so an existing chat is found
+  // rather than a second begun
+  // keyed on the person, so a second Message for another student opens that student's chat
+  const wanted = openWith?.id ?? null;
+  const wantedName = openWith?.name ?? null;
+  useEffect(() => {
+    if (!wanted || !tried) return;
+    // a chat begun here takes the roster's name, not the raw id, when Chat has not met the person
+    if (wantedName && !personOf(wanted)) meet(wanted, wantedName);
+    setOpenId(chat.open(wanted));
+  }, [wanted, wantedName, tried]);
   // with room a chat is always open: the one chosen, or the class chat to begin with
   const shown = alone
     ? threads[0]

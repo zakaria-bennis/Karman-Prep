@@ -68,7 +68,8 @@ export function until(iso: string, now = Date.now()): string {
   if (min < 60) return `In ${min} min`;
   const h = Math.floor(min / 60);
   if (h < 24) return `In ${h}h${min % 60 ? ` ${min % 60}m` : ""}`;
-  return `In ${Math.round(h / 24)} days`;
+  const days = Math.round(h / 24);
+  return `In ${days} ${days === 1 ? "day" : "days"}`;
 }
 
 /** A soft color of its own for each person's initial, the same every time. */

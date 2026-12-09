@@ -156,7 +156,7 @@ function StudentSheet({
       <div className={t.actions}>
         <NudgeButton
           classId={classId}
-          seatIds={[x.seatId]}
+          seatIds={x.canNudge ? [x.seatId] : []}
           label={x.canNudge ? `Nudge ${x.firstName}` : "Nudged today"}
           tone="go"
         />
