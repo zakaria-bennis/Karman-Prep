@@ -223,11 +223,6 @@ terms: Attend ${G.minClassesAttended} of the ${MP.totalClasses} live classes | T
 grace: One class can be made up at a workshop, and one test can be a week late.
 link: The guarantee, in full
 
-## 25 Program: how to join
-headline: Every family starts with a call with ${FOUNDER.firstName}.
-rows: Apply = Two minutes: your email, the latest score and the score they want | A ${CALL_MINUTES}-minute call = You, your student and ${FOUNDER.firstName}, Karman's founder, on one video call. We talk about the goal, the test date and how much time your student really has | Hear back = We tell you honestly whether the program fits and whether there's a seat. A ${$(MP.depositAmount)} refundable deposit holds it, and counts toward the ${$(MP.price)}
-button note: At most ${w(MP.paidSeats)} students per class, each class one score band.
-
 ## 27 Program: close
 bonus: Reserve now and your student gets ${PRO.name} and a personal prep plan to use before class begins.
 later: Can't start in {month}? The next cohorts start the weeks of {starts}.
