@@ -18,6 +18,7 @@ import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import * as Sentry from "@sentry/nextjs";
+import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed } from "@/lib/billing/rules";
@@ -278,23 +279,13 @@ export async function settleReservation(
     const settledBy = (seen as { stripe_checkout_session_id: string | null })
       .stripe_checkout_session_id;
     if (!settledBy || settledBy === session.id) return "already";
-    // a second checkout for a seat already paid by another (two payment tabs): the money is in
-    // twice, so the founder is told to refund this one; nothing else is made from it
-    const name = (seen as { student_first_name: string | null }).student_first_name ?? "a student";
-    // Sentry too, so a failed email never hides a double charge
-    Sentry.captureMessage("cohort seat paid twice", {
-      level: "error",
-      tags: { area: "reserve" },
-      extra: { reservationId: id, paidBy: settledBy, refund: session.id },
+    // a second checkout for a seat another already paid (two payment tabs): refund it (duplicate.ts)
+    await tellDuplicatePayment({
+      reservationId: id,
+      studentFirstName: (seen as { student_first_name: string | null }).student_first_name,
+      paidBy: settledBy,
+      refund: session,
     });
-    await later(() =>
-      tellFounder(`REFUND: a second payment for ${name}'s cohort seat`, [
-        "The same seat was paid twice, from two payment pages. Refund the second payment in Stripe.",
-        `Seat paid by checkout ${settledBy}.`,
-        `Refund checkout ${session.id}${session.amount_total != null ? ` (${formatPrice(session.amount_total / 100)})` : ""}.`,
-        "No installment plan was made for the second payment.",
-      ])
-    );
     return "duplicate";
   }
   const r = data as Reservation;
