@@ -22,3 +22,19 @@ html:root [data-quiz-shell][data-pinched][data-pinched] {
   --quiz-bar: var(--quiz-solid);
   background: var(--quiz-bg);
 }
+
+/* a wide table's pinned first column and its fade edges (figure-glass.css): solid, not frosted */
+html:root
+  [data-quiz-shell][data-pinched]
+  .themed-question-table
+  :is(td.sticky, th.sticky, [data-fade]) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--quiz-solid);
+}
+/* the calculator's transfer chip (its own styles stay the calculator's): no blur; it sits on a
+   panel that is solid while pinched */
+html:root [data-quiz-shell][data-pinched] [data-transfer-control] > button {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
