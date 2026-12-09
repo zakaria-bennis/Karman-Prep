@@ -73,7 +73,4 @@ export function okScore(v: string, lo: number): boolean {
   return n >= lo && n <= 1600 && n % 10 === 0;
 }
 
-/** The lowest score each field accepts: a real latest score, and a target worth aiming for. */
-export const SCORE_FLOOR = { latest: 320, target: 400 } as const;
-
-export type LeadForm = "apply" | "call";
+export type LeadForm = "call";

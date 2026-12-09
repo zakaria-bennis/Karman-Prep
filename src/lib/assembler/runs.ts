@@ -428,6 +428,9 @@ export const sectionSchema = z
   })
   .strict();
 
+/** A run set aside for good (run-store.ts, abandonOpenRun), or gone. */
+const setAside = (run: RunRecord | null) => !run || !!run.scope?.startsWith("abandoned:");
+
 /** Timed lanes: grade a whole section when it is submitted (or its time runs out). */
 export async function submitSection(
   clerkId: string,
@@ -435,7 +438,10 @@ export async function submitSection(
 ): Promise<RunView> {
   const input = sectionSchema.parse(raw);
   let run = await getOwnedRun(input.runId, clerkId);
-  if (!run || run.form.grading !== "end") throw new Error("Practice session is unavailable");
+  // a time trial set aside as abandoned (time-trial-run.ts, abandonStaleTrial) is over: a second tab
+  // still holding it is refused outright, with no round recorded and no coins
+  if (!run || run.form.grading !== "end" || setAside(run))
+    throw new Error("Practice session is unavailable");
   const responses = await loadResponses(run.id);
   const index = run.form.sections.findIndex((s) => s.key === input.sectionKey);
   const answered = new Set(responses.map((r) => r.questionId));
@@ -469,6 +475,10 @@ export async function submitSection(
       };
     });
   await insertResponses(run.id, rows);
+  // set aside by another tab's Start while this submit was on its way: nothing is finished, so
+  // nothing is scored, recorded or paid
+  if (run.kind === "time-trial" && setAside(await getOwnedRun(run.id, clerkId)))
+    throw new Error("Practice session is unavailable");
   const all = await loadResponses(run.id);
   // Route the next Module 2 by this module's right answers.
   const routed = run.form.sections.map((s) => {

@@ -115,7 +115,7 @@ export default function ChartFigureEditor({
                   "rounded-md border px-3 py-1.5 text-xs font-semibold capitalize",
                   draft.kind === k
                     ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] text-[color:var(--accent-text)]"
-                    : "border-[color:var(--line)] text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+                    : "border-[color:var(--line)] text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
                 )}
               >
                 {k.replace("_", " ")}
@@ -147,7 +147,7 @@ export default function ChartFigureEditor({
               <button
                 type="button"
                 onClick={addSeries}
-                className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] px-2 py-1 text-[11px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+                className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] px-2 py-1 text-[11px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
               >
                 <Plus className="h-3 w-3" /> Add series
               </button>
@@ -185,7 +185,7 @@ export default function ChartFigureEditor({
             type="button"
             onClick={onCancel}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:opacity-40"
           >
             <X className="h-3.5 w-3.5" /> Cancel
           </button>
@@ -193,7 +193,7 @@ export default function ChartFigureEditor({
             type="button"
             onClick={() => onSave(draft)}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:opacity-40"
           >
             <Save className="h-3.5 w-3.5" /> {saving ? "Saving…" : "Save chart"}
           </button>
@@ -366,7 +366,7 @@ function SeriesEditor({
           <button
             type="button"
             onClick={onDelete}
-            className="rounded-md border border-[color-mix(in_srgb,var(--late)_40%,transparent)] px-2 py-1 text-[10px] font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_15%,transparent)]"
+            className="rounded-md border border-[color-mix(in_srgb,var(--late)_40%,transparent)] px-2 py-1 text-[10px] font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_15%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_15%,transparent)]"
             title="Remove this series"
           >
             <Trash2 className="h-3 w-3" />

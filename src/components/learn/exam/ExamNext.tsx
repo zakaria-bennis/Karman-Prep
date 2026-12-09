@@ -23,6 +23,9 @@ export interface ExamStudent {
   weeks: number | null;
   /** On the Free plan: their practice is the 100 free questions, and a plan is offered. */
   free: boolean;
+  /** This exam's total is the guarantee's starting score: the placement exam, with no earlier
+   *  official start (a score report that counts). Only then are the promised gains shown. */
+  setsStart: boolean;
 }
 
 /** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
@@ -140,7 +143,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
         </div>
       </div>
 
-      <ExamReach total={result.total} />
+      <ExamReach total={result.total} promise={student.setsStart} />
 
       {student.free && (
         <div className={`${e.offer} ${s.rise}`}>

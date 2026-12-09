@@ -123,10 +123,10 @@ function DailyQuestion({ value }: { value: Extract<DailySlot, { state: "ready" }
       const result = await actionReviewDailyAnswer({ subject, day, questionId: q.id, answer });
       if (isPlanLimit(result)) setLimit(result.message);
       else setReview(result);
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "The answer could not be checked. Try again."
-      );
+    } catch {
+      // the answer stays on screen to send again; the server's own message is never shown (in
+      // production Next replaces it with a long technical sentence)
+      setError("The answer could not be checked. Try again.");
     } finally {
       setPending(false);
     }

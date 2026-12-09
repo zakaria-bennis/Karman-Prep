@@ -132,6 +132,20 @@ export async function findOpenRun(
   return data?.[0] ? toRecord(data[0]) : null;
 }
 
+/** Sets an open run aside for good (a time trial left past its limit with nothing submitted:
+ *  time-trial-run.ts, abandonStaleTrial): its scope gets an "abandoned:" prefix, so no read of the
+ *  open or the finished runs of that scope finds it again, and it is never finished, so nothing
+ *  counts it. Only while it is still open. */
+export async function abandonOpenRun(run: Pick<RunRecord, "id" | "studentId" | "scope">) {
+  const { error } = await db()
+    .from("quiz_runs")
+    .update({ scope: `abandoned:${run.scope ?? ""}` })
+    .eq("id", run.id)
+    .eq("student_id", run.studentId)
+    .is("completed_at", null);
+  if (error) throw new Error("Run could not be saved");
+}
+
 export async function getOwnedRun(runId: string, studentId: string): Promise<RunRecord | null> {
   const { data, error } = await db()
     .from("quiz_runs")

@@ -19,6 +19,9 @@ import type { EntryState } from "@/lib/score-reports/rules";
 export type PortalPlan = "practice" | "cohort" | "private";
 
 export interface PortalData {
+  /** The signed-in student's id, as the server knows it: an activity kept for a reload belongs to it
+   *  (play/resume.ts). */
+  viewer: string;
   plan: PortalPlan;
   /** The exact plan (Free, Practice, Pro, a school seat...): the menus share three shapes, the locks
    *  do not. */

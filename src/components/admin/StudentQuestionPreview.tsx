@@ -77,7 +77,7 @@ export default function StudentQuestionPreview({ question: raw, onClose }: Props
           </div>
           <button
             onClick={onClose}
-            className="text-[color:var(--mute)] transition-colors hover:text-[color:var(--ink)]"
+            className="text-[color:var(--mute)] transition-colors hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             aria-label="Close preview"
           >
             <X className="h-4 w-4" />
@@ -184,7 +184,7 @@ function PromptColumn({
               className={
                 c.is_correct
                   ? "flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--good)_40%,transparent)] bg-[color-mix(in_srgb,var(--good)_6%,transparent)] px-4 py-3 text-[15px] text-[color:var(--good)]"
-                  : "flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--ink)_10%,transparent)] bg-[color-mix(in_srgb,var(--card)_2%,transparent)] px-4 py-3 text-[15px] text-[color:var(--ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--card)_4%,transparent)]"
+                  : "flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--ink)_10%,transparent)] bg-[color-mix(in_srgb,var(--card)_2%,transparent)] px-4 py-3 text-[15px] text-[color:var(--ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--card)_4%,transparent)] active:bg-[color-mix(in_srgb,var(--card)_4%,transparent)]"
               }
             >
               <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] font-mono text-xs">
@@ -228,7 +228,9 @@ function PromptColumn({
 
       {question.hint && (
         <details className="mt-4 text-xs text-[color:var(--mute)]">
-          <summary className="cursor-pointer hover:text-[color:var(--ink)]">Hint</summary>
+          <summary className="cursor-pointer hover:text-[color:var(--ink)] active:text-[color:var(--ink)]">
+            Hint
+          </summary>
           <MathText text={question.hint} className="mt-1.5 block text-[color:var(--mute)]" />
         </details>
       )}

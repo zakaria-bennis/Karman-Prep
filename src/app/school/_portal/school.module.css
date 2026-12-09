@@ -237,9 +237,11 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-a.row:hover,
-button.row:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  a.row:hover,
+  button.row:hover {
+    background: var(--hover);
+  }
 }
 
 a.row:active,
@@ -387,7 +389,7 @@ button.row:active {
   transform: none;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .frame .minor:hover {
     color: var(--ink);
   }

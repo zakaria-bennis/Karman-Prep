@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Every write the handlers make: table, the values, and the filters it was narrowed by. */
 const db = vi.hoisted(() => ({
@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
   /** What an update's select() returns: how many rows changed. */
   changed: 1,
   school: { id: "school_1", free_until: "2027-08-31" } as Record<string, unknown> | null,
+  cohort: null as Record<string, unknown> | null,
 }));
 const fakeDb = vi.hoisted(() => () => ({
   from: (table: string) => {
@@ -19,7 +20,10 @@ const fakeDb = vi.hoisted(() => () => ({
       is: (c: string, v: unknown) => (where.push(`${c} is ${v}`), q),
       not: (c: string, op: string, v: unknown) => (where.push(`${c} not ${op} ${v}`), q),
       in: (c: string, v: unknown[]) => (where.push(`${c} in ${v.join(",")}`), q),
-      maybeSingle: async () => ({ data: table === "schools" ? db.school : null, error: null }),
+      maybeSingle: async () => ({
+        data: table === "schools" ? db.school : table === "cohorts" ? db.cohort : null,
+        error: null,
+      }),
       then: (done: (r: unknown) => unknown) => {
         if (values) db.writes.push({ table, values, where });
         return done({
@@ -128,6 +132,56 @@ describe("a sale", () => {
       as({ ...base, payment_status: "paid", metadata: { userId: "u", planId: "tutor-affiliate" } })
     );
     expect(alerts.sent).toHaveLength(0);
+  });
+
+  describe("a Cohort seat paid from a bank", () => {
+    const seat = (over: Record<string, unknown> = {}) =>
+      as<Stripe.Checkout.Session>({
+        id: "cs_seat",
+        payment_status: "paid",
+        amount_total: 99500,
+        customer_details: { phone: null },
+        metadata: { userId: "user_1", planId: "cohort", cohort_id: "cohort_1" },
+        ...over,
+      });
+    const LATE = "Late: landed on or after the SAT date.";
+    afterEach(() => {
+      vi.useRealTimers();
+      db.cohort = null;
+    });
+
+    it("says it is late when the money lands once the SAT day has begun in Central", async () => {
+      db.cohort = { sat_date: "2027-03-13" };
+      vi.useFakeTimers({ now: new Date("2027-03-13T06:30:00Z"), toFake: ["Date"] }); // 00:30 CST
+      await alertCheckoutSale(seat(), true);
+      expect(alerts.sent[0].lines).toContain(LATE);
+    });
+
+    it("judges by when the money landed, not by when the alert runs", async () => {
+      db.cohort = { sat_date: "2027-03-13" };
+      // the alert runs on the SAT day (a retried webhook), but the money landed the evening before
+      vi.useFakeTimers({ now: new Date("2027-03-13T18:00:00Z"), toFake: ["Date"] });
+      const evening = Date.parse("2027-03-13T05:30:00Z") / 1000; // 23:30 CST
+      await alertCheckoutSale(seat({ id: "a" }), true, evening);
+      // and the other way: landed at 00:30 on the SAT day, the alert run the day before cannot be
+      vi.setSystemTime(new Date("2027-03-14T12:00:00Z"));
+      const sat = Date.parse("2027-03-13T06:30:00Z") / 1000; // 00:30 CST
+      await alertCheckoutSale(seat({ id: "b" }), true, sat);
+      expect(alerts.sent[0].lines).not.toContain(LATE);
+      expect(alerts.sent[1].lines).toContain(LATE);
+    });
+
+    it("says nothing of lateness the evening before, by card, or with no SAT on the class", async () => {
+      db.cohort = { sat_date: "2027-03-13" };
+      vi.useFakeTimers({ now: new Date("2027-03-13T05:30:00Z"), toFake: ["Date"] }); // 23:30 CST
+      await alertCheckoutSale(seat({ id: "a" }), true);
+      vi.setSystemTime(new Date("2027-03-14T12:00:00Z"));
+      await alertCheckoutSale(seat({ id: "b" }), false);
+      db.cohort = { sat_date: null };
+      await alertCheckoutSale(seat({ id: "c" }), true);
+      expect(alerts.sent).toHaveLength(3);
+      for (const a of alerts.sent) expect(a.lines).not.toContain(LATE);
+    });
   });
 
   it("names plans the way the founder reads them", () => {

@@ -415,13 +415,22 @@
 /* reduced motion, from the device or Settings (data-kp-still): no press shrink and no arrow nudge; a
    press shows by its color alone (the :active fills above) */
 @media (prefers-reduced-motion: reduce) {
-  .portal :is(.go, .glassBtn):active,
-  .more:hover svg {
+  .portal :is(.go, .glassBtn):active {
     transform: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .more:hover svg {
+      transform: none;
+    }
   }
 }
 
-:global(:root[data-kp-still]) .portal :is(.go, .glassBtn):active,
-:global(:root[data-kp-still]) .more:hover svg {
+:global(:root[data-kp-still]) .portal :is(.go, .glassBtn):active {
   transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-kp-still]) .more:hover svg {
+    transform: none;
+  }
 }

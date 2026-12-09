@@ -19,7 +19,7 @@ const base: PromiseInput = {
   firstAt: null,
   exams: [],
   due: [],
-  baseline: true,
+  baseline: "in",
 };
 
 const req = (s: ReturnType<typeof promiseStatus>, key: string) =>
@@ -97,16 +97,36 @@ describe("promiseStatus", () => {
   it("asks for the start score when it is missing once classes have begun", () => {
     const s = promiseStatus({
       ...base,
-      baseline: false,
+      baseline: "none",
       firstAt: new Date(NOW - DAY).toISOString(),
     });
     expect(req(s, "baseline").state).toBe("warn");
     expect(s.state).toBe("attention");
   });
 
+  it("reads a sent score report waiting for our check as in review, not missing", () => {
+    const s = promiseStatus({
+      ...base,
+      baseline: "review",
+      firstAt: new Date(NOW - DAY).toISOString(),
+    });
+    expect(req(s, "baseline")).toMatchObject({ value: "In review", state: "later", say: "" });
+    expect(s.missing).toEqual([]);
+    expect(s.state).not.toBe("attention");
+  });
+
+  it("reads an official start as in", () => {
+    const s = promiseStatus({
+      ...base,
+      baseline: "in",
+      firstAt: new Date(NOW - DAY).toISOString(),
+    });
+    expect(req(s, "baseline")).toMatchObject({ value: "In", state: "met" });
+  });
+
   it("does not alarm a family that has just paid: the start score is due before the first class", () => {
     for (const firstAt of [null, new Date(NOW + 30 * DAY).toISOString()]) {
-      const s = promiseStatus({ ...base, baseline: false, firstAt });
+      const s = promiseStatus({ ...base, baseline: "none", firstAt });
       expect(req(s, "baseline")).toMatchObject({ state: "later", value: "Not yet" });
       expect(s.state).toBe("starting");
       expect(s.missing).toEqual([]);
@@ -119,6 +139,68 @@ describe("promiseStatus", () => {
     expect(req(promiseStatus({ ...base, plan: "private-20", ...missedOne }), "tests").state).toBe(
       "missed"
     );
+  });
+});
+
+describe("the first days (founder, 2026-12-08: a new student is never off track)", () => {
+  it("just bought: nothing held, due or taken is starting, every requirement Not yet", () => {
+    const s = promiseStatus({ ...base, baseline: "none" });
+    expect(s.state).toBe("starting");
+    expect(s.missing).toEqual([]);
+    expect(s.requirements.every((r) => r.state === "later")).toBe(true);
+  });
+
+  it("first homework assigned and not yet due counts nothing: Practice is Not yet, not 0%", () => {
+    // only homework due by now reaches the tracker
+    const s = promiseStatus({
+      ...base,
+      firstAt: ago(2),
+      held: [{ startsAt: ago(2), status: "completed" }],
+    });
+    expect(req(s, "practice")).toMatchObject({ value: "None due", state: "later" });
+    expect(s.state).toBe("on-track");
+  });
+
+  it("first homework missed counts as 0%: it needs attention, never off track", () => {
+    const s = promiseStatus({
+      ...base,
+      firstAt: ago(2),
+      held: [{ startsAt: ago(2), status: "completed" }],
+      due: [{ done: false }],
+    });
+    expect(req(s, "practice")).toMatchObject({ value: "0%", state: "warn" });
+    expect(s.state).toBe("attention");
+  });
+
+  it("first week with no test due yet is Not yet, and so is a later week's test still ahead", () => {
+    const firstWeek = promiseStatus({
+      ...base,
+      firstAt: ago(3),
+      held: [{ startsAt: ago(3), status: "completed" }],
+    });
+    expect(req(firstWeek, "tests")).toMatchObject({ value: "None yet", state: "later" });
+    expect(firstWeek.state).toBe("on-track");
+    // week two, last week's test taken, this week's not yet: not behind
+    const weekTwo = promiseStatus({
+      ...base,
+      firstAt: ago(9),
+      held: [{ startsAt: ago(9), status: "completed" }],
+      exams: [{ at: ago(8) }],
+    });
+    expect(req(weekTwo, "tests")).toMatchObject({
+      value: "1 of 1",
+      state: "later",
+      say: "This week's test due Saturday",
+    });
+    expect(weekTwo.state).toBe("on-track");
+    expect(weekTwo.missing).toEqual([]);
+    // a week that went by with no test still warns
+    const missedOne = promiseStatus({
+      ...base,
+      firstAt: ago(9),
+      held: [{ startsAt: ago(9), status: "completed" }],
+    });
+    expect(req(missedOne, "tests").state).toBe("warn");
   });
 });
 

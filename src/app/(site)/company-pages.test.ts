@@ -6,7 +6,7 @@ import { list, pairs, section } from "@/lib/marketing/site-copy";
 
 describe("About, FAQ and Research", () => {
   it("gives the FAQ at least a dozen questions, each with an answer, in its four topics", () => {
-    const qa = faqItems();
+    const qa = faqItems(new Date("2026-12-09T18:00:00Z"));
     expect(qa.length).toBeGreaterThanOrEqual(12);
     expect(new Set(qa.map(([q]) => q)).size).toBe(qa.length);
     qa.forEach(([q, a]) => {
@@ -15,6 +15,9 @@ describe("About, FAQ and Research", () => {
     });
     expect(list(section(71).groups)).toHaveLength(4);
     expect(qa[0][1]).toContain(formatPrice(MARCH_PROGRAM.price));
+    // the price question as the site says it today; a month-free wording awaits the founder
+    expect(qa[0][0]).toBe("What does the January cohort cost, all in?");
+    expect(qa.some(([, a]) => a.includes("{"))).toBe(false); // every slot filled
   });
 
   it("organises the research by the home page's seven ways, and cites a real study for each", () => {
