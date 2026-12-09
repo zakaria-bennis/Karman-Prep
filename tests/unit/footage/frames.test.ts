@@ -180,8 +180,8 @@ describe("decoding near the camera", () => {
 describe("the home page's pace", () => {
   it("runs the first shot by the hero's second screen, then the rest evenly, ending at the end", () => {
     for (const mode of ["dark", "light"] as const) {
-      const { page, film } = FIRST_SHOT[mode];
-      expect(homeFilmAt(mode, 0)).toBe(0);
+      const { from, page, film } = FIRST_SHOT[mode];
+      expect(homeFilmAt(mode, 0)).toBe(from);
       expect(homeFilmAt(mode, page)).toBeCloseTo(film);
       expect(homeFilmAt(mode, 1)).toBeCloseTo(1);
       // the first shot ends at the first join: its own frame count over the film's

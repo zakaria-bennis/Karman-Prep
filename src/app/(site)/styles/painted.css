@@ -756,6 +756,18 @@ html.claim-go .ks .claim .keep {
   -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
   mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
 }
+/* the home page: no band of mist across the section, so the film shows whole behind it; the words carry
+   their own soft halo of mist instead, close around each line (founder, 2026-12-09: the background "isn't
+   really present"). Contrast is measured with the halo on the real pixels (home-journey-check.mjs). */
+.ks.page-home .sect > .mist {
+  background: none;
+}
+.ks.page-home .sect .inner :is(h2, h3, p, li, .lk) {
+  text-shadow:
+    0 0 2px color-mix(in srgb, var(--mist) 85%, transparent),
+    0 0 12px color-mix(in srgb, var(--mist) 75%, transparent),
+    0 0 30px color-mix(in srgb, var(--mist) 60%, transparent);
+}
 .ks .sect .inner {
   position: relative;
   width: min(1240px, 100%);

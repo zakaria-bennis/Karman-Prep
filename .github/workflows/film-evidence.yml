@@ -30,6 +30,9 @@ on:
       grep:
         description: "Only the recordings whose title matches (Playwright --grep); empty for all"
         default: ""
+      trial:
+        description: "The frames against one video file, WebKit on macOS (scripts/dev/film-video-trial.mjs): no, also, only"
+        default: "no"
 
 concurrency:
   group: film-evidence-${{ github.ref }}
@@ -41,6 +44,7 @@ jobs:
     # the E2E suite runs: a production build needs real Clerk keys (with CI's placeholders every page is
     # Clerk's "Invalid host" error), so motion is judged on the dev server and the bytes from the files.
     name: Film evidence (${{ matrix.cut }})
+    if: inputs.trial != 'only'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -110,7 +114,7 @@ jobs:
         run: npx playwright test tests/e2e/film-motion-evidence.spec.ts --project=e2e --project=e2e-webkit --workers=1 --reporter=line ${GREP:+--grep "$GREP"}
 
       - name: Measure the words' contrast on the real pixels
-        if: always() && !inputs.grep
+        if: always()
         run: PW_BUNDLED=1 node scripts/dev/home-journey-check.mjs http://localhost:3000 | tee film-evidence/contrast.txt
 
       - name: Upload the film evidence
@@ -119,5 +123,39 @@ jobs:
         with:
           name: film-evidence-${{ matrix.cut }}
           path: film-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  trial:
+    # the dark phone film as frames (today) against the same film as one H.264 video scrubbed by scroll, in
+    # WebKit on macOS (which plays H.264 as Safari does), on the same LTE-like line
+    name: Film trial (frames against video, WebKit)
+    if: inputs.trial == 'also' || inputs.trial == 'only'
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install webkit
+      - name: Make the video (H.264, a key frame every 6 frames, no audio)
+        run: |
+          command -v ffmpeg || brew install ffmpeg
+          mkdir -p film-evidence/trial
+          ffmpeg -v error -y -framerate 24 -start_number 1 -i public/footage/film-2/dark-phone/%04d.webp \
+            -c:v libx264 -preset slow -profile:v high -g 6 -keyint_min 6 -sc_threshold 0 \
+            -b:v 650k -maxrate 900k -bufsize 1300k -pix_fmt yuv420p -movflags +faststart -an \
+            film-evidence/trial/dark-phone.mp4
+          ls -l film-evidence/trial
+      - name: Scroll both, down and back up
+        run: node scripts/dev/film-video-trial.mjs public/footage/film-2/dark-phone film-evidence/trial/dark-phone.mp4 film-evidence/trial/trial.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-trial
+          path: film-evidence/trial/
           if-no-files-found: ignore
           retention-days: 14

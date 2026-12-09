@@ -84,7 +84,7 @@ export function nextFrame(
 /** The four moments a visitor sees when motion is reduced: space (or the upper air), the sea of cloud,
  *  inside the cloud, the valley. As fractions of the descent. */
 export const STILLS: Record<Mode, number[]> = {
-  dark: [0.03, 0.5, 0.7, 1],
+  dark: [0.19, 0.5, 0.7, 1],
   light: [0.08, 0.25, 0.5, 1],
 };
 
@@ -148,13 +148,17 @@ export function decodeOrder(at: number, count: number, heading: 1 | -1): number[
 /** On the home page the film's first shot (space in dark, the upper air in light) runs by the end of the
  *  hero's second screen, then the rest of the descent spreads over the page. The first shot moves little
  *  frame to frame, so at an even pace the first screens sat on a near-still picture. The change of pace
- *  falls on the first join, inside the haze. Fractions of the scroll (page) and of the film (film). */
-export const FIRST_SHOT: Record<Mode, { page: number; film: number }> = {
-  dark: { page: 0.14, film: 0.4 },
-  light: { page: 0.14, film: 0.385 },
+ *  falls on the first join, inside the haze. The dark film starts part way down its tilt (from), with the
+ *  Earth already filling the lower part of a phone screen and the headline on the black of space above it:
+ *  the frames before are nearly all black (founder, 2026-12-09: the background "isn't popping"). The guided
+ *  forms fly the whole film; only the home page starts later. Fractions of the scroll (page) and of the
+ *  film (from, film). */
+export const FIRST_SHOT: Record<Mode, { from: number; page: number; film: number }> = {
+  dark: { from: 0.19, page: 0.14, film: 0.4 },
+  light: { from: 0, page: 0.14, film: 0.385 },
 };
 export function homeFilmAt(mode: Mode, page: number): number {
-  const { page: a, film: s } = FIRST_SHOT[mode];
+  const { from: f, page: a, film: s } = FIRST_SHOT[mode];
   const p = Math.min(1, Math.max(0, page));
-  return p <= a ? (p / a) * s : s + ((p - a) / (1 - a)) * (1 - s);
+  return p <= a ? f + (p / a) * (s - f) : s + ((p - a) / (1 - a)) * (1 - s);
 }

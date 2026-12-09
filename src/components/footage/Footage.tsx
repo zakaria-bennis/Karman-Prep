@@ -442,7 +442,11 @@ export default function Footage({
   // guided form starts at its hello (HELLO_AT), where its words were measured to read: with Save-Data on it
   // is all the form ever shows (the light film's frame 0 is too grey for them)
   const first = (m: Mode) =>
-    stay === "rest" ? COUNTS[m] - 1 : drive === "steps" ? frameAt(m, HELLO_AT) : 0;
+    stay === "rest"
+      ? COUNTS[m] - 1
+      : drive === "steps"
+        ? frameAt(m, HELLO_AT)
+        : frameAt(m, homeFilmAt(m, 0));
   const pictures = {
     "--ft-dark-wide": url("dark", "desktop", first("dark")),
     "--ft-dark-tall": url("dark", "phone", first("dark")),
