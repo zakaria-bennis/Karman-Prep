@@ -152,7 +152,7 @@
   cursor: default;
 }
 /* Under a mouse an answer lifts a little: lighter glass, a firmer edge, a soft shadow. */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .choice:not(:disabled):hover {
     border-color: var(--quiz-text-muted);
     background: color-mix(in srgb, var(--quiz-text) 9%, var(--quiz-lens));
@@ -329,7 +329,7 @@
   width: 22px;
   height: 22px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .choiceRow :global([data-transfer-control]) > button:hover {
     background: color-mix(in srgb, var(--quiz-text) 16%, var(--quiz-lens));
   }

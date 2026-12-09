@@ -21,6 +21,25 @@ const ALLOWED: Record<string, { selectors: string[]; why: string }> = {
     selectors: [".btn:hover"],
     why: "PR 469 deletes this dev page; drop this entry when it merges",
   },
+  // The four below sit inside @media (hover: hover) but lack (pointer: fine). They are the quiz's
+  // play layer and its pen tools, which the pinch-crash work is changing; add (pointer: fine) there
+  // when that work lands, then drop these entries.
+  "app/dashboard/student/_portal/play/challengeResults.module.css": {
+    selectors: [".results .x:hover", ".results .leave:hover"],
+    why: "pinch-crash files (play/); gated by (hover: hover) only for now",
+  },
+  "app/dashboard/student/_portal/play/go.module.css": {
+    selectors: [".go:hover"],
+    why: "pinch-crash files (play/); gated by (hover: hover) only for now",
+  },
+  "components/learn/quiz-shell/annotate.module.css": {
+    selectors: [".act:hover"],
+    why: "pinch-crash files (AnnotationLayer); gated by (hover: hover) only for now",
+  },
+  "components/learn/quiz-shell/ink.module.css": {
+    selectors: [".ink:hover .inkDot", ".clear:not(:disabled):hover", ".act:not(:disabled):hover"],
+    why: "pinch-crash files (InkLayer); gated by (hover: hover) only for now",
+  },
 };
 
 function styleSheets(dir: string, out: string[] = []): string[] {
@@ -32,15 +51,22 @@ function styleSheets(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/**
+ * Gated: the @media queries around the rule ask for (hover: hover) and (pointer: fine), in one query
+ * or split between nested ones (the student rail: its width query holds a (pointer: fine) block).
+ * A query with not, or, or a comma around it fails: it can let a touch screen in.
+ */
 const gated = (node: Node) => {
-  for (let p = node.parent; p; p = p.parent)
-    if (
-      p.type === "atrule" &&
-      (p as AtRule).name === "media" &&
-      /hover\s*:\s*hover/.test((p as AtRule).params)
-    )
-      return true;
-  return false;
+  let hover = false;
+  let fine = false;
+  for (let p = node.parent; p; p = p.parent) {
+    if (p.type !== "atrule" || (p as AtRule).name !== "media") continue;
+    const q = (p as AtRule).params;
+    if (/(^|[\s(])(not|or)\s/.test(q) || q.includes(",")) return false;
+    if (/(^|[\s(])\(hover:\s*hover\)/.test(q)) hover = true;
+    if (/\(pointer:\s*fine\)/.test(q)) fine = true;
+  }
+  return hover && fine;
 };
 
 /** Every selector with :hover outside the hover gate, as "file: selector". */
@@ -86,5 +112,21 @@ describe("hover styles", () => {
     expect(check("@media (hover: hover) and (pointer: fine) { .a:hover { color: red; } }")).toEqual(
       []
     );
+    expect(
+      check("@media (hover: hover) { @media (pointer: fine) { .a:hover { color: red; } } }")
+    ).toEqual([]);
+    expect(check("@media (hover: hover) { .a:hover { color: red; } }")).toEqual([".a:hover"]);
+    expect(check("@media (any-hover: hover) and (pointer: fine) { .a:hover { x: y; } }")).toEqual([
+      ".a:hover",
+    ]);
+    expect(check("@media not (hover: hover) and (pointer: fine) { .a:hover { x: y; } }")).toEqual([
+      ".a:hover",
+    ]);
+    expect(
+      check("@media (hover: hover) and (pointer: fine), (min-width: 1px) { .a:hover { x: y; } }")
+    ).toEqual([".a:hover"]);
+    expect(check("@media (hover: hover) or (pointer: fine) { .a:hover { x: y; } }")).toEqual([
+      ".a:hover",
+    ]);
   });
 });

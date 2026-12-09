@@ -148,7 +148,7 @@
   filter: none;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .pick:hover .plaque,
   .pick:focus-visible .plaque {
     transform: translateY(-4px) scale(1.03);
