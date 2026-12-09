@@ -310,12 +310,13 @@
   }
 
   /* the button is half the screen here, so the shell's keyboard ring would only show as a line along
-     the seam: the ring goes round the sign itself */
-  .hero .pick:focus-visible {
+     the seam: the ring goes round the sign itself. (The selector is this long to outrank the kit's
+     own ring, `:root:not([data-kp-look="painted"]) .kp-shell :focus-visible`.) */
+  .hero .picks button.pick:focus-visible {
     outline: none;
   }
 
-  .hero .pick:focus-visible .plaque {
+  .hero .picks button.pick:focus-visible .plaque {
     outline: 3px solid #fffaf3;
     outline-offset: 2px;
   }

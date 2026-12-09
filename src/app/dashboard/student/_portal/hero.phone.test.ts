@@ -30,8 +30,11 @@ describe("the Library chooser on a phone", () => {
   });
 
   it("puts the keyboard ring round the sign, not round the half-screen button", () => {
-    expect(block).toMatch(/\.hero \.pick:focus-visible\s*\{\s*outline:\s*none;/);
-    expect(block).toMatch(/\.hero \.pick:focus-visible \.plaque\s*\{\s*outline:\s*3px solid/);
+    // four classes and a tag, to outrank the kit's ring (:root:not([…]) .kp-shell :focus-visible)
+    expect(block).toMatch(/\.hero \.picks button\.pick:focus-visible\s*\{\s*outline:\s*none;/);
+    expect(block).toMatch(
+      /\.hero \.picks button\.pick:focus-visible \.plaque\s*\{\s*outline:\s*3px solid/
+    );
   });
 
   it("turns the heading pale when there is no WebGL and the stage is the plain night", () => {
