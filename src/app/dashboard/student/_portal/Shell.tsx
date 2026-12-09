@@ -342,6 +342,7 @@ function Shell() {
         <ul
           ref={list}
           className={styles.items}
+          data-places=""
           data-placed={rail || barW > 0 || undefined}
           onPointerDown={down}
           onPointerMove={move}

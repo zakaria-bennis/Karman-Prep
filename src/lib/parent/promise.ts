@@ -129,12 +129,16 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       key: "tests",
       name: "Weekly tests",
       value: `${taken} of ${tests.weeks}`,
+      // a test not yet due is not behind (founder, 2026-12-08: a new student is never off track): this
+      // week's test, still ahead, is the neutral "Not yet"; only a week that went by with none warns
       state:
         tests.missedWeeks > lateAllowed
           ? "missed"
-          : tests.missedWeeks > 0 || !tests.thisWeek
+          : tests.missedWeeks > 0
             ? "warn"
-            : "ok",
+            : tests.thisWeek
+              ? "ok"
+              : "later",
       say:
         tests.missedWeeks > lateAllowed
           ? `${tests.missedWeeks === 1 ? "1 week" : `${tests.missedWeeks} weeks`} with no test`
