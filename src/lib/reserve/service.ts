@@ -17,6 +17,7 @@
 import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import * as Sentry from "@sentry/nextjs";
 import { alertCohortOverPrivate } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed } from "@/lib/billing/rules";
@@ -265,11 +266,14 @@ export async function settleReservation(
     .maybeSingle();
   if (error) throw error;
   if (!data) {
-    const { data: seen } = await db
+    const { data: seen, error: seenError } = await db
       .from(TABLE)
       .select("id, student_first_name, stripe_checkout_session_id")
       .eq("id", id)
       .maybeSingle();
+    // a read that failed is not "missing": the webhook answers with an error, so Stripe sends the
+    // payment again (settling and scheduling are both safe to repeat)
+    if (seenError) throw seenError;
     if (!seen) return "missing";
     const settledBy = (seen as { stripe_checkout_session_id: string | null })
       .stripe_checkout_session_id;
@@ -277,6 +281,12 @@ export async function settleReservation(
     // a second checkout for a seat already paid by another (two payment tabs): the money is in
     // twice, so the founder is told to refund this one; nothing else is made from it
     const name = (seen as { student_first_name: string | null }).student_first_name ?? "a student";
+    // Sentry too, so a failed email never hides a double charge
+    Sentry.captureMessage("cohort seat paid twice", {
+      level: "error",
+      tags: { area: "reserve" },
+      extra: { reservationId: id, paidBy: settledBy, refund: session.id },
+    });
     await later(() =>
       tellFounder(`REFUND: a second payment for ${name}'s cohort seat`, [
         "The same seat was paid twice, from two payment pages. Refund the second payment in Stripe.",
@@ -655,7 +665,15 @@ export async function claimReservation(
     if (r.clerk_user_id !== clerkUserId) return "taken";
     // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
     // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
-    if (paid) await grant();
+    // A grant that fails here still sends the student on to their portal, as "yours" always has;
+    // Sentry records it so the plan can be put right.
+    if (paid)
+      await grant().catch((e) =>
+        Sentry.captureException(e, {
+          tags: { area: "reserve" },
+          extra: { reservationId: r.id, step: "grant on a repeat claim" },
+        })
+      );
     return "yours";
   }
   if (!paid) return "unpaid";

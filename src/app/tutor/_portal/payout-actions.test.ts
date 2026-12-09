@@ -31,6 +31,9 @@ const stripe = vi.hoisted(() => ({
   fetchAccountStatus: vi.fn(),
 }));
 vi.mock("@/lib/integrations/stripe/connect", () => stripe);
+const told = vi.hoisted(() => ({ alert: vi.fn(async (..._a: unknown[]) => {}), sentry: vi.fn() }));
+vi.mock("@/lib/billing/alerts", () => ({ alertOnce: told.alert }));
+vi.mock("@sentry/nextjs", () => ({ captureMessage: told.sentry }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     rpc: async () => ({}),
@@ -153,6 +156,56 @@ describe("actionRequestPayout", () => {
       (c) => (c as unknown as [{ idempotencyKey: string }])[0].idempotencyKey
     );
     expect(keys).toEqual(["tutor-transfer-req-1", "tutor-transfer-req-1"]);
+  });
+
+  /** stripe-node's error classes set `type` to their own name (node_modules/stripe/cjs/Error.js). */
+  const stripeError = (type: string, message: string) =>
+    Object.assign(new Error(message), { type });
+  const reopened = () =>
+    db.updates.some((u) => u.table === "sessions" && u.row.payout_status === "pending");
+
+  it.each([
+    ["too many requests", stripeError("StripeRateLimitError", "Too many requests")],
+    ["the key still in use (409)", stripeError("StripeAPIError", "idempotency_key_in_use")],
+    ["an idempotency error", stripeError("StripeIdempotencyError", "Keys for idempotent requests")],
+  ])(
+    "first try unclear, second refused with %s: the sessions stay claimed, never reopened",
+    async (_why, second) => {
+      stripe.transferToConnectedAccount
+        .mockRejectedValueOnce(stripeError("StripeConnectionError", "timed out"))
+        .mockRejectedValueOnce(second);
+      await expect(actionRequestPayout("standard")).rejects.toThrow("transfer_unclear");
+      expect(reopened()).toBe(false);
+      expect(stripe.createPayoutFromConnectedAccount).not.toHaveBeenCalled();
+    }
+  );
+
+  it("a result still unclear tells the founder and Sentry, with the request, key and amount", async () => {
+    const lost = stripeError("StripeConnectionError", "timed out");
+    stripe.transferToConnectedAccount.mockRejectedValueOnce(lost).mockRejectedValueOnce(lost);
+    await expect(actionRequestPayout("standard")).rejects.toThrow("transfer_unclear");
+    expect(told.alert).toHaveBeenCalledOnce();
+    const [key, , text] = told.alert.mock.calls[0] as [string, string, { lines: string[] }];
+    expect(key).toBe("payout-unclear:req-1");
+    expect(text.lines.join(" ")).toContain("tutor-transfer-req-1");
+    expect(told.sentry).toHaveBeenCalledWith(
+      "tutor transfer result unclear",
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          requestId: "req-1",
+          idempotencyKey: "tutor-transfer-req-1",
+          amount: 100,
+        }),
+      })
+    );
+  });
+
+  it("a refused transfer tells nobody: the sessions are simply free to request again", async () => {
+    stripe.transferToConnectedAccount.mockRejectedValueOnce(
+      stripeError("StripeInvalidRequestError", "No such destination")
+    );
+    await expect(actionRequestPayout("standard")).rejects.toThrow("transfer_failed");
+    expect(told.alert).not.toHaveBeenCalled();
   });
 
   it("still unclear after asking again: the sessions stay claimed and the request is failed", async () => {

@@ -56,4 +56,14 @@ describe("loadStudentBookings", () => {
       latePass: true,
     });
   });
+
+  it("a missing column is a real fault, refused like any other failed read", async () => {
+    const db = fakeDb("bookings", {
+      message: "column bookings.credit_forfeited does not exist",
+      code: "42703",
+    });
+    await expect(loadStudentBookings(db, who, now, { strict: true })).rejects.toThrow(
+      "could not be read"
+    );
+  });
 });

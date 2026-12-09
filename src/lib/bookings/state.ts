@@ -76,9 +76,10 @@ type ChangeRow = {
   pass_back_at: string | null;
 };
 
-/** A table not made yet on this database: read as empty, so it never blocks a booking. */
-const missingTable = (e: { message: string; code?: string }) =>
-  e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message);
+/** A table not made yet on this database (Postgres 42P01, PostgREST PGRST205): read as empty, so it
+ *  never blocks a booking. Matched by code only: a missing column's message also says "does not
+ *  exist", and that is a real fault. */
+const missingTable = (e: { code?: string }) => e.code === "42P01" || e.code === "PGRST205";
 
 /** A read's rows. Any other failure: the Schedule page reads it as empty, but a booking, cancel or
  *  move is refused (`strict`), since an empty ledger means every hour free and the late pass unused

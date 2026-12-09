@@ -33,6 +33,8 @@ import {
   fetchAccountStatus,
 } from "@/lib/integrations/stripe/connect";
 import { resend, FROM } from "@/lib/integrations/resend/client";
+import { alertOnce } from "@/lib/billing/alerts";
+import * as Sentry from "@sentry/nextjs";
 
 const APPLICATION_FEE_INSTANT = 0.025; // 2.5%
 const APPLICATION_FEE_STANDARD = 0; // ACH is free to the tutor
@@ -163,24 +165,37 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     });
   let transferId: string;
   try {
+    transferId = await transfer();
+  } catch (first) {
+    // Stripe answered and refused: nothing was made, so the sessions can be requested again
+    if (stripeRefused(first)) {
+      await rollback(supabase, requestId, sessionIds, first);
+      throw new Error(`transfer_failed: ${errMessage(first)}`);
+    }
     // a timeout or dropped connection may hide a transfer Stripe made: asked again with the same
     // key, Stripe answers with that transfer instead of making a second
-    transferId = await transfer().catch((err) => {
-      if (stripeRefused(err)) throw err;
-      return transfer();
-    });
-  } catch (err) {
-    if (stripeRefused(err)) {
-      await rollback(supabase, requestId, sessionIds, err);
-      throw new Error(`transfer_failed: ${errMessage(err)}`);
+    try {
+      transferId = await transfer();
+    } catch (err) {
+      // once the first try was unclear, any answer to the second is unclear too: a refusal now
+      // (too many requests, a key still in use) says nothing about whether the first went through.
+      // The sessions stay claimed by this request, so no new request can pay them a second time.
+      // Nothing settles it by itself yet: the founder is told what to look up in Stripe.
+      await supabase
+        .from("payout_requests")
+        .update({ status: "failed", notes: `transfer_unclear: ${errMessage(err)}` })
+        .eq("id", requestId);
+      await reportUnclearTransfer({
+        requestId,
+        idempotencyKey: `tutor-transfer-${requestId}`,
+        gross,
+        tutor: [caller.first_name, caller.last_name].filter(Boolean).join(" ") || caller.email,
+        connectedAccountId: caller.stripe_connect_account_id as string,
+        first,
+        err,
+      });
+      throw new Error(`transfer_unclear: ${errMessage(err)}`);
     }
-    // still unclear whether money moved: the sessions stay claimed by this request, so no new
-    // request can pay them a second time, and the admin settles it from the failed request
-    await supabase
-      .from("payout_requests")
-      .update({ status: "failed", notes: `transfer_unclear: ${errMessage(err)}` })
-      .eq("id", requestId);
-    throw new Error(`transfer_unclear: ${errMessage(err)}`);
   }
 
   // 8. Payout from connected account → bank or debit card (net dollars
@@ -294,9 +309,45 @@ function stripeRefused(err: unknown): boolean {
       "StripePermissionError",
       "StripeAuthenticationError",
       "StripeRateLimitError",
-      "StripeIdempotencyError",
     ].includes(type)
   );
+}
+
+/** A transfer whose result is still unknown after asking twice: the founder hears of it by email
+ *  (once per request) and Sentry records it, with what is needed to look it up in Stripe. Never
+ *  throws: the tutor's request has already been answered. */
+async function reportUnclearTransfer(t: {
+  requestId: string;
+  idempotencyKey: string;
+  gross: number;
+  tutor: string | null;
+  connectedAccountId: string;
+  first: unknown;
+  err: unknown;
+}) {
+  Sentry.captureMessage("tutor transfer result unclear", {
+    level: "error",
+    tags: { area: "tutor-payout" },
+    extra: {
+      requestId: t.requestId,
+      idempotencyKey: t.idempotencyKey,
+      amount: t.gross,
+      connectedAccountId: t.connectedAccountId,
+      first: errMessage(t.first),
+      second: errMessage(t.err),
+    },
+  });
+  await alertOnce(`payout-unclear:${t.requestId}`, "payout-unclear", {
+    subject: `CHECK STRIPE: a tutor payout of $${t.gross.toFixed(2)} may or may not have gone out`,
+    lines: [
+      `Stripe did not answer clearly when Karman sent ${t.tutor ?? "a tutor"} $${t.gross.toFixed(2)}.`,
+      "The sessions stay held so they cannot be paid twice. The tutor sees the payout as sending.",
+      `In Stripe, Connect: look for a transfer to ${t.connectedAccountId} with metadata request_id ${t.requestId} (idempotency key ${t.idempotencyKey}).`,
+      "If it is there, the money went out: pay it out from the tutor's balance and mark the request paid.",
+      "If it is not there, nothing moved: put the request's sessions back to pending so the tutor can request again.",
+      `First error: ${errMessage(t.first)}. Second error: ${errMessage(t.err)}.`,
+    ],
+  });
 }
 
 async function rollback(
