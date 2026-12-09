@@ -325,6 +325,27 @@ describe("To place", () => {
     expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s2"]);
   });
 
+  it("siblings on one checkout: a claimed seat whose own plan is not written yet stays listed", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", {
+        clerk_user_id: "user_1",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_fam",
+      }),
+      seat("s2", {
+        clerk_user_id: "user_2",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_fam",
+      }),
+    ];
+    // writing sibling 1's plan failed; sibling 2 was refunded
+    m.tables.plan_grants = [
+      grant(2, { source_ref: "cs_test_fam", revoked_at: "2026-12-01T06:00:00Z" }),
+    ];
+    m.tables.users = [user(1), user(2)];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1"]);
+  });
+
   it("LOW 5: an unclaimed seat under the student's email and their signed-in plan show once", async () => {
     m.tables.seat_reservations = [
       seat("s1", { parent_email: "Ava@Example.test", student_first_name: "STUDENT1" }),

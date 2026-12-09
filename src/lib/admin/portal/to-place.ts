@@ -199,16 +199,16 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
     const seatCounts = (s: Seat) => {
       const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
       if (!isPurchaseAccessOpen(satDayOf(u, [s.program_id]), now)) return false;
-      // matched by the seat's own reference, whoever holds the plan: an unclaimed seat has no student
-      // yet, but a refund still revokes the plan its checkout wrote. The seat's own reservation comes
-      // first; siblings sharing one checkout are told apart by who holds the plan when the seat is
-      // claimed, so a refunded sibling does not borrow the other's current plan
+      // matched by the seat's own reference: its own reservation first. On a checkout, a claimed seat
+      // uses only the plan its own student holds (none yet means "not written yet", so a sibling's
+      // refunded plan never drops it); an unclaimed seat has no student yet, so any plan on its
+      // checkout, whoever holds it (a refund still revokes the plan its checkout wrote)
       const byReservation = grants.filter((g) => g.source_ref === `reservation:${s.id}`);
       const byCheckout = grants.filter(
         (g) => !!s.stripe_checkout_session_id && g.source_ref === s.stripe_checkout_session_id
       );
       const own = byCheckout.filter((g) => !!s.clerk_user_id && g.user_id === s.clerk_user_id);
-      const written = byReservation.length ? byReservation : own.length ? own : byCheckout;
+      const written = byReservation.length ? byReservation : s.clerk_user_id ? own : byCheckout;
       // a plan not written yet (the claim link writes it again) keeps a paid seat listed
       return written.length === 0 || written.some(isCurrent);
     };
