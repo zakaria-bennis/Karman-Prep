@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Guide } from "@/app/onboarding/_steps/Guide";
 import { Progress, ScoreWheel } from "@/app/onboarding/_steps/Parts";
-import { RESERVE_DRIFT, RESERVE_STEPS, reserveBaseAt } from "@/app/onboarding/_steps/shared";
+import { RESERVE_STEPS, reserveBaseAt, reserveDriftAt } from "@/app/onboarding/_steps/shared";
 import { saveStart } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { okScore } from "@/lib/marketing/lead-rules";
@@ -95,6 +95,7 @@ export default function RegistrationFlight({
   // landscape is never still. Each step is measured (never what was answered).
   useEffect(() => {
     const base = reserveBaseAt(step);
+    const most = reserveDriftAt(step);
     let drift = 0;
     const fly = (p: number) => {
       const ks = document.getElementById("ks");
@@ -106,7 +107,7 @@ export default function RegistrationFlight({
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       !!document.getElementById("ks")?.classList.contains("still-motion");
     const t = setInterval(() => {
-      if (document.hidden || still() || drift >= RESERVE_DRIFT) return;
+      if (document.hidden || still() || drift >= most) return;
       drift += 0.0009;
       fly(base + drift);
     }, 160);

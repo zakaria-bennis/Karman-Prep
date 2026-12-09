@@ -346,8 +346,11 @@ export default function Footage({
     // Pinched bigger (a quiz zoomed to read a figure): the film costs nothing. Its decoded pictures and the
     // canvas's pixels go, downloads wait, and the still poster shows; at the page's own size it comes back
     // from the files already fetched.
+    let wasZoomed = false;
     const onZoomed = () => {
       if (zoomed()) {
+        if (wasZoomed) return;
+        wasZoomed = true;
         for (const bitmap of frames) bitmap?.close();
         frames = new Array(COUNTS[film]);
         settled = -1;
@@ -356,6 +359,8 @@ export default function Footage({
         delete canvas.dataset.on;
         return;
       }
+      if (!wasZoomed) return onResize();
+      wasZoomed = false;
       const waiting = paused;
       paused = [];
       for (const one of waiting) one();

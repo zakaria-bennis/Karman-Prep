@@ -199,20 +199,28 @@ export const RESERVE_STEPS = [
 export const GAP_STEP = 5;
 
 /** The reserve welcome flow (components/site/reserve/RegistrationFlight.tsx) has the same two moments, at
- *  its steps 0 (hello) and 3 (gap line), and drifts on by RESERVE_DRIFT while each step is on screen, so a
- *  moment must read from where it arrives to where it stops. Its hello drifts 0.13 to 0.17 (the light film's
- *  sky is too grey before 0.12, the dark film's turns bright at 0.19); its gap line drifts into GAP_AT. The
- *  questions after keep RESERVE_LEG. Measured 2026-12-09, PR 469. */
+ *  its steps 0 (hello) and 3 (gap line), and drifts on while each step is on screen, so a moment must read
+ *  from where it arrives to where it stops. Its hello drifts RESERVE_DRIFT, 0.13 to 0.17 (the light film's
+ *  sky is too grey before 0.12, the dark film's turns bright at 0.19). Its gap line carries a small link
+ *  ("Change the scores", body text: 4.5 to 1) as well as the headline, so it rests at RESERVE_GAP_AT and
+ *  drifts only RESERVE_GAP_DRIFT, where both films pass for both. The questions after keep RESERVE_LEG.
+ *  Measured 2026-12-09, PR 469; the readings are in tests/unit/footage/onboarding-rest.test.ts. */
 export const RESERVE_LEG = 0.065;
 export const RESERVE_DRIFT = 0.04;
 export const RESERVE_HELLO_FROM = 0.13;
 export const RESERVE_GAP_STEP = 3;
+export const RESERVE_GAP_AT = 0.34;
+export const RESERVE_GAP_DRIFT = 0.01;
 export function reserveBaseAt(step: number): number {
   const hello = RESERVE_HELLO_FROM;
-  const gap = GAP_AT - RESERVE_DRIFT;
+  const gap = RESERVE_GAP_AT;
   if (step <= 0) return hello;
   if (step <= RESERVE_GAP_STEP) return hello + ((gap - hello) * step) / RESERVE_GAP_STEP;
   return gap + (step - RESERVE_GAP_STEP) * RESERVE_LEG;
+}
+/** How far the reserve welcome drifts while step `step` is on screen. */
+export function reserveDriftAt(step: number): number {
+  return step === RESERVE_GAP_STEP ? RESERVE_GAP_DRIFT : RESERVE_DRIFT;
 }
 
 /** How far down the filmed descent the plan-finder rests at a step, from HELLO_AT to 1: the questions

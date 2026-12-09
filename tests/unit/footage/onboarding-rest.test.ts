@@ -4,11 +4,11 @@ import {
   GAP_STEP,
   HELLO_AT,
   ONBOARDING_STEPS,
-  RESERVE_DRIFT,
   RESERVE_GAP_STEP,
   RESERVE_STEPS,
   flownAt,
   reserveBaseAt,
+  reserveDriftAt,
 } from "@/app/onboarding/_steps/shared";
 import { BRIGHT_FROM } from "@/lib/footage/frames";
 
@@ -53,14 +53,15 @@ const MOMENTS: Record<string, Moment> = {
   // drifts RESERVE_DRIFT while on screen
   "reserve hello": {
     from: reserveBaseAt(0),
-    to: reserveBaseAt(0) + RESERVE_DRIFT,
+    to: reserveBaseAt(0) + reserveDriftAt(0),
     readable: [0.12, 0.18],
     dark: [{ ink: "night", head: 12.26 }],
     light: [{ ink: "day", head: 3.05 }],
   },
+  // rests at 0.34 and drifts 0.01, so the small link under it reads too (see the todo below)
   "reserve gap line": {
     from: reserveBaseAt(RESERVE_GAP_STEP),
-    to: reserveBaseAt(RESERVE_GAP_STEP) + RESERVE_DRIFT,
+    to: reserveBaseAt(RESERVE_GAP_STEP) + reserveDriftAt(RESERVE_GAP_STEP),
     readable: [0.3, 0.36],
     dark: [{ ink: "dawn", head: 3.8 }],
     light: [{ ink: "day", head: 3.21 }],
@@ -118,7 +119,12 @@ describe("where the sign-up and the reserve welcome rest on the film", () => {
 
   // The "Change the scores" link under the reserve gap line is body text (15.5 px, 600): 4.5 to 1. It read
   // 1.9 to 3.6 in the dark film before it took the moment's ink and halo; not yet measured since.
-  it.todo("reserve gap line: the 'Change the scores' link reads 4.5 to 1 in both films");
+  it.todo(
+    "reserve gap line: the 'Change the scores' link reads 4.5 to 1 in both films, 0.33 to 0.36"
+  );
+  // Thin: the reserve hello in the light film reads 3.05 (0.12) to 3.61 (0.18) on a desktop and 3.15 to 3.47
+  // on a phone, against a bar of 3. A re-encoded film must be measured again here.
+  it.todo("reserve hello, light film: re-measure the thin 3.05 to 3.23 margin after any re-encode");
 
   it("no longer rests the gap line on the grey frames where neither ink reads", () => {
     expect(Math.max(OLD_GAP.night, OLD_GAP.dawn)).toBeLessThan(3);
