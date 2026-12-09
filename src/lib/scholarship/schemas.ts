@@ -5,6 +5,7 @@
 // ============================================================
 
 import { z } from "zod";
+import { centralDay } from "@/lib/dates/test-day";
 
 export const MAX_REPORT_BYTES = 10 * 1024 * 1024;
 
@@ -24,7 +25,9 @@ export const submitClaimFieldsSchema = z.object({
   cohortId: z.guid(),
   declaredTotalScore: satTotalScore,
   declaredTestDate: isoDate.refine(
-    (s) => s <= new Date().toISOString().slice(0, 10),
+    // today in Central (the one clock, test-day.ts), never UTC: in the US evening UTC is already
+    // tomorrow
+    (s) => s <= centralDay(),
     "The test date can't be in the future"
   ),
 });

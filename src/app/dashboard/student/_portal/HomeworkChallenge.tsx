@@ -6,6 +6,7 @@
 //   ChallengeCard    once the banner is sent away, the question sits beside the Daily 10 in the
 //                    same row, with its own look, until it is done.
 // Coins are not spoken of here: they appear only on Rewards.
+import { utcDayKey } from "@/lib/daily-challenge/selection";
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -282,10 +283,12 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
   );
 }
 
-/** True the first time this is asked on a day, in this browser (or when `again` asks for it). The
- *  challenge's banner comes up then, on whichever page the student lands. */
+/** True the first time this is asked on a challenge day, in this browser (or when `again` asks for
+ *  it). The challenge's banner comes up then, on whichever page the student lands. A challenge day
+ *  is the UTC day (utcDayKey: the same two questions for every student, new at midnight UTC), so
+ *  the banner turns over with the challenge, not at this browser's own midnight. */
 export function firstToday(again = false) {
-  const today = new Date().toDateString();
+  const today = utcDayKey(new Date());
   let seen = "";
   try {
     seen = window.localStorage.getItem("kp-challenge-day") ?? "";

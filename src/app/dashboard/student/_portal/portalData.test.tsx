@@ -30,4 +30,14 @@ describe("useToday", () => {
     vi.setSystemTime(Date.parse("2026-12-09T06:01:00Z")); // Dec 9, 00:01 CST
     expect(day(renderHook(useToday).result.current)).toBe(new Date(2026, 11, 9).toDateString());
   });
+
+  it("does not throw where the data has no student (the tutor chat passes an empty object)", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-09T18:00:00Z") });
+    const Wrap = ({ children }: { children: ReactNode }) => (
+      <PortalDataProvider data={{} as PortalData}>{children}</PortalDataProvider>
+    );
+    expect(day(renderHook(useToday, { wrapper: Wrap }).result.current)).toBe(
+      new Date(2026, 11, 9).toDateString()
+    );
+  });
 });

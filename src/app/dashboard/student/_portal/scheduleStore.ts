@@ -21,7 +21,9 @@ import {
 
 export type Sync = "ask" | "apple" | "google" | "later";
 type State = {
-  account: Account;
+  /** None until the page starts (schedule.start or load): the design page's made-up account is
+   *  built when it renders, from that moment's day, never once when this module loads. */
+  account: Account | null;
   /** Whether the family has been offered their own calendar, and what they chose. */
   sync: Sync;
   /** The tutor has nothing open (to see that state). */
@@ -39,7 +41,7 @@ type State = {
 
 const SYNC_KEY = "kp-schedule-sync";
 let state: State = {
-  account: standIn("private-20", Date.now()),
+  account: null,
   sync: "ask",
   full: false,
   fresh: [],
@@ -53,8 +55,9 @@ const set = (next: State) => {
   state = next;
   listeners.forEach((l) => l());
 };
-const edit = (with_: (a: Account) => Account, fresh: string[] = []) =>
-  set({ ...state, account: with_(state.account), fresh });
+const edit = (with_: (a: Account) => Account, fresh: string[] = []) => {
+  if (state.account) set({ ...state, account: with_(state.account), fresh });
+};
 
 export const schedule = {
   /** Starts the page for a package. `soon` puts the next session that many minutes away. */
@@ -108,9 +111,9 @@ export const schedule = {
   },
   /** Books a session. Resolves true once it is booked (at once on the design page). */
   book: async (wanted: { start: number; minutes: Length; focus: string[]; note?: string }) => {
-    if (cannot()) return false;
-    const made: Session = { id: newId(), ...wanted, state: "booked" };
     const before = state.account;
+    if (!before || cannot()) return false;
+    const made: Session = { id: newId(), ...wanted, state: "booked" };
     edit((a) => ({ ...a, sessions: [...a.sessions, made] }), [made.id]);
     if (!state.live) return true;
     const row = await send(
@@ -136,8 +139,8 @@ export const schedule = {
   /** Moves a session, keeping its length. Inside 24 hours it spends the free pass; either way it is
    *  one of the month's three moves, and the session's one move. */
   move: async (id: string, start: number, now: number) => {
-    if (cannot()) return false;
     const before = state.account;
+    if (!before || cannot()) return false;
     const sent = state.live
       ? send(
           "/api/bookings/reschedule",
@@ -164,8 +167,9 @@ export const schedule = {
   },
   /** Cancels a session: its hours go back. Inside 24 hours it spends the free pass. */
   cancel: async (id: string, now: number) => {
-    if (cannot()) return false;
-    const sent = state.live ? send("/api/bookings/cancel", { bookingId: id }, state.account) : null;
+    const before = state.account;
+    if (!before || cannot()) return false;
+    const sent = state.live ? send("/api/bookings/cancel", { bookingId: id }, before) : null;
     edit((a) => {
       const session = a.sessions.find((s) => s.id === id);
       if (!session) return a;
