@@ -39,6 +39,17 @@ const MAX_SHIFT = 0.02;
 
 /** What a visitor can see of the menu, and the admin's Find button. */
 async function read(page: Page, label: string) {
+  // the menu's entrance (a short rise, shell.module.css "settle") runs with or without scripts: the
+  // menu is read once it is done, so the box is where it rests
+  await page.evaluate(
+    (label) =>
+      Promise.all(
+        (document.querySelector(`nav[aria-label="${label}"]`)?.getAnimations() ?? []).map(
+          (a) => a.finished
+        )
+      ).catch(() => undefined),
+    label
+  );
   return page.evaluate((label) => {
     const shows = (el: Element) =>
       el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
