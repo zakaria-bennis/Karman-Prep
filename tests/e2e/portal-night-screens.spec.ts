@@ -20,6 +20,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 
+// a first-try failure must never pass unseen on a retry
+test.describe.configure({ retries: 0 });
+
 const SIZES: [string, number, number][] = [
   ["phone", 390, 844],
   ["desktop", 1440, 900],
@@ -54,6 +57,26 @@ async function impersonate(page: Page, email: string) {
   await expect(page).toHaveURL(/\/admin\/people\/[0-9a-f-]{36}$/);
   await page.getByRole("button", { name: "See the app as them" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/admin"), { timeout: 75_000 });
+}
+
+/** A full-screen ask the portal shows once (the homework challenge prompt, the Streak saver): it is
+ *  answered the way a student would, with its own Later or Not now, and the test waits for it to leave.
+ *  Nothing is hidden: an ask still up afterwards fails the title check as covered. */
+async function settle(page: Page) {
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  for (let k = 0; k < 3; k++) {
+    const ask = page.locator('[role="dialog"][aria-modal="true"]').filter({
+      has: page.getByRole("button", { name: /^(Later|Not now)$/ }),
+    });
+    if ((await ask.count()) === 0) return;
+    await ask
+      .first()
+      .getByRole("button", { name: /^(Later|Not now)$/ })
+      .click();
+    await expect(ask).toHaveCount(0, { timeout: 5000 });
+    await page.waitForTimeout(500);
+  }
 }
 
 const poster = (page: Page) =>
@@ -154,9 +177,8 @@ test("student portal at rest, night and day, phone and desktop", async ({ page }
         await page.setViewportSize({ width: w, height: h });
         await page.goto(`/dashboard/student?page=${view}&night=${look === "dark" ? 1 : 0}`);
         await expect(page.locator("[data-backdrop]").first()).toBeAttached({ timeout: 60_000 });
+        await settle(page);
         await asAStudent(page);
-        await page.waitForLoadState("networkidle");
-        await page.waitForTimeout(1500);
         await page.screenshot({ path: `portal-screens/student-${view}-${look}-${size}.png` });
         await expect.soft(page.locator("html"), at).toHaveAttribute("data-kp-mode", look);
         expect.soft(await poster(page), at).toContain(look === "dark" ? "night-" : "light-");
@@ -181,6 +203,7 @@ test("pressing Light in the account menu turns the picture to day at once", asyn
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/student?page=progress&night=1");
   await expect(page.locator("html")).toHaveAttribute("data-kp-mode", "dark", { timeout: 60_000 });
+  await settle(page);
   expect(await poster(page)).toContain("night-");
   // the rail keeps the avatar tucked until it is hovered, and the dev server's badge lies over it: the
   // same buttons are pressed with a real click event, which runs the same handlers a student's press does
