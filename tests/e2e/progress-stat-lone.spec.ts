@@ -8,6 +8,10 @@ import { expect, test, type Page } from "@playwright/test";
 // question text. Every picture is saved before anything is checked, and the checks are soft, so one
 // failure never costs the other pictures.
 //
+// A second case (claude/progress-no-backfill): the same student with answers on one day only, today.
+// Pacing is then one point, drawn as a dot, and Questions answered counts up from 0: phone at night
+// and desktop by day, four more pictures.
+//
 // The seed student has answered nothing (no seed account has), and Progress then shows only where to
 // start. So before the pictures, 40 answers to the seed's own invented fixture questions are written
 // for them over the past ten days, and those rows (by their own ids) are taken away after.
@@ -56,14 +60,16 @@ const clear = async () => {
   made.length = 0;
 };
 
-test.beforeAll(async () => {
-  test.skip(!LOCAL_CI, "writes answers: CI's throwaway local database only");
+/** Writes a practice set of four answers on each day given (days ago; 0 is half an hour ago) and
+ *  keeps the ids of what it wrote. Throws on any refusal, so a failed seed fails loudly. */
+async function seed(daysAgo: number[]) {
   const stamp = Date.now();
-  // a practice set on each of the last ten days, four answers each (the seed has four fixture
-  // questions, and a run answers each once): 40 answers, mixed right and wrong, invented timings
-  for (const [i, ago] of [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].entries()) {
+  // four answers a run (the seed has four fixture questions, and a run answers each once), mixed
+  // right and wrong, invented timings
+  for (const [i, ago] of daysAgo.entries()) {
     const at = new Date(Date.now() - ago * 86_400_000);
-    at.setUTCHours(16, 0, 0, 0);
+    if (ago > 0) at.setUTCHours(16, 0, 0, 0);
+    else at.setTime(Date.now() - 30 * 60_000);
     const [run] = (await (
       await rest("quiz_runs", {
         method: "POST",
@@ -79,6 +85,7 @@ test.beforeAll(async () => {
         }),
       })
     ).json()) as { id: string }[];
+    if (!run?.id) throw new Error("seed: no practice set was written");
     made.push(run.id);
     await rest("quiz_run_responses", {
       method: "POST",
@@ -94,16 +101,12 @@ test.beforeAll(async () => {
           student_answer: "C",
           is_correct: (i + ordinal) % 3 !== 0,
           response_time_seconds: 50 + ((i * 7 + ordinal * 13) % 60),
-          answered_at: new Date(at.getTime() + (ordinal + 1) * 2 * 60_000).toISOString(),
+          answered_at: new Date(at.getTime() + (ordinal + 1) * 60_000).toISOString(),
         }))
       ),
     });
   }
-});
-
-test.afterAll(async () => {
-  if (LOCAL_CI) await clear();
-});
+}
 
 const SIZES: [string, number, number][] = [
   ["phone", 390, 844],
@@ -139,68 +142,119 @@ async function asSeedStudent(page: Page) {
   );
 }
 
-test("Progress numbers with nothing real behind them: the trend alone, night and day", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await asSeedStudent(page);
-  for (const look of ["dark", "light"] as const)
-    for (const [size, w, h] of SIZES)
-      for (const [slug, name, alone] of STATS) {
-        const at = `${name}, ${look}, ${size}`;
-        await page.setViewportSize({ width: w, height: h });
-        await page.goto(`/dashboard/student?page=progress&night=${look === "dark" ? 1 : 0}`);
-        await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
-        // a phone shows Progress one page at a time (Score, Activity, Calendar): the numbers are on
-        // Activity, as a student would open them. Wider screens show every page at once, but only
-        // once React has measured the screen (useRail): until then the server's phone layout, pager
-        // and all, is what is drawn (run 48336216983 pressed a desktop pager on its way out). So wait
-        // for the page to be React's (the shell's mode on <html>, set by the same first effects),
-        // then look again on every try: the number already on screen is success; otherwise press
-        // Activity if it is there, briefly, so a button on its way out never holds the test.
-        await expect(page.getByRole("heading", { name: "Progress", level: 1 }), at).toBeVisible({
-          timeout: 60_000,
-        });
-        await expect(page.locator("html"), at).toHaveAttribute("data-kp-mode", look, {
-          timeout: 30_000,
-        });
-        const activity = page
-          .getByRole("group", { name: "Page" })
-          .getByRole("button", { name: "Activity", exact: true });
-        const open = page.getByRole("button", { name: new RegExp(`^${name}`) }).first();
-        await expect(async () => {
-          if (await open.isVisible()) return;
-          if (await activity.isVisible()) await activity.click({ timeout: 1000 });
-          await expect(open).toBeVisible({ timeout: 1000 });
-        }, at).toPass({ timeout: 30_000 });
-        await expect(open, at).toBeVisible({ timeout: 60_000 });
-        await open.click();
-        const trend = page.getByRole("region", { name, exact: true }).first();
-        await expect(trend, at).toBeVisible({ timeout: 15_000 });
-        await page.waitForLoadState("networkidle");
-        await page.waitForTimeout(1200);
-        await page.screenshot({
-          path: `portal-screens/progress-stat-${slug}-${look}-${size}.png`,
-          fullPage: true,
-        });
+/** Opens a number's page on Progress, as a student would, and waits for it to settle. */
+async function openStat(page: Page, name: string, look: string, w: number, h: number, at: string) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.goto(`/dashboard/student?page=progress&night=${look === "dark" ? 1 : 0}`);
+  await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
+  // a phone shows Progress one page at a time (Score, Activity, Calendar): the numbers are on
+  // Activity, as a student would open them. Wider screens show every page at once, but only
+  // once React has measured the screen (useRail): until then the server's phone layout, pager
+  // and all, is what is drawn (run 48336216983 pressed a desktop pager on its way out). So wait
+  // for the page to be React's (the shell's mode on <html>, set by the same first effects),
+  // then look again on every try: the number already on screen is success; otherwise press
+  // Activity if it is there, briefly, so a button on its way out never holds the test.
+  await expect(page.getByRole("heading", { name: "Progress", level: 1 }), at).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.locator("html"), at).toHaveAttribute("data-kp-mode", look, {
+    timeout: 30_000,
+  });
+  const activity = page
+    .getByRole("group", { name: "Page" })
+    .getByRole("button", { name: "Activity", exact: true });
+  const open = page.getByRole("button", { name: new RegExp(`^${name}`) }).first();
+  await expect(async () => {
+    if (await open.isVisible()) return;
+    if (await activity.isVisible()) await activity.click({ timeout: 1000 });
+    await expect(open).toBeVisible({ timeout: 1000 });
+  }, at).toPass({ timeout: 30_000 });
+  await expect(open, at).toBeVisible({ timeout: 60_000 });
+  await open.click();
+  const trend = page.getByRole("region", { name, exact: true }).first();
+  await expect(trend, at).toBeVisible({ timeout: 15_000 });
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1200);
+  return trend;
+}
 
-        const sideways = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-        );
-        expect.soft(sideways, `${at}: no sideways scroll`).toBeLessThanOrEqual(0);
-        const pager = page.getByRole("group", { name: "Page" });
-        if (alone) {
-          await expect.soft(pager, `${at}: no pager`).toHaveCount(0);
-          const share = await trend.evaluate((el) => {
-            const column = el.closest("[data-single]") as HTMLElement;
-            const pad = getComputedStyle(column);
-            const inner =
-              column.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
-            return el.getBoundingClientRect().width / inner;
+test.describe("ten days of answers", () => {
+  test.beforeAll(async () => {
+    test.skip(!LOCAL_CI, "writes answers: CI's throwaway local database only");
+    await seed([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+  });
+  test.afterAll(async () => {
+    if (LOCAL_CI) await clear();
+  });
+
+  test("Progress numbers with nothing real behind them: the trend alone, night and day", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await asSeedStudent(page);
+    for (const look of ["dark", "light"] as const)
+      for (const [size, w, h] of SIZES)
+        for (const [slug, name, alone] of STATS) {
+          const at = `${name}, ${look}, ${size}`;
+          const trend = await openStat(page, name, look, w, h, at);
+          await page.screenshot({
+            path: `portal-screens/progress-stat-${slug}-${look}-${size}.png`,
+            fullPage: true,
           });
-          expect.soft(share, `${at}: the trend spans the column`).toBeGreaterThanOrEqual(0.9);
-        } else if (size === "phone") {
-          await expect.soft(pager, `${at}: the control keeps its pager`).toHaveCount(1);
+
+          const sideways = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+          );
+          expect.soft(sideways, `${at}: no sideways scroll`).toBeLessThanOrEqual(0);
+          const pager = page.getByRole("group", { name: "Page" });
+          if (alone) {
+            await expect.soft(pager, `${at}: no pager`).toHaveCount(0);
+            const share = await trend.evaluate((el) => {
+              const column = el.closest("[data-single]") as HTMLElement;
+              const pad = getComputedStyle(column);
+              const inner =
+                column.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+              return el.getBoundingClientRect().width / inner;
+            });
+            expect.soft(share, `${at}: the trend spans the column`).toBeGreaterThanOrEqual(0.9);
+          } else if (size === "phone") {
+            await expect.soft(pager, `${at}: the control keeps its pager`).toHaveCount(1);
+          }
         }
-      }
+  });
+});
+
+test.describe("one day of answers", () => {
+  test.beforeAll(async () => {
+    test.skip(!LOCAL_CI, "writes answers: CI's throwaway local database only");
+    await seed([0]);
+  });
+  test.afterAll(async () => {
+    if (LOCAL_CI) await clear();
+  });
+
+  test("a single day: Pacing is one dot, Questions answered counts up from 0", async ({ page }) => {
+    test.setTimeout(180_000);
+    await asSeedStudent(page);
+    const CASES: [string, string, "dark" | "light", string, number, number][] = [
+      ["pacing", "Pacing", "dark", "phone", 390, 844],
+      ["questions", "Questions answered", "dark", "phone", 390, 844],
+      ["pacing", "Pacing", "light", "desktop", 1440, 900],
+      ["questions", "Questions answered", "light", "desktop", 1440, 900],
+    ];
+    for (const [slug, name, look, size, w, h] of CASES) {
+      const at = `one day, ${name}, ${look}, ${size}`;
+      const trend = await openStat(page, name, look, w, h, at);
+      await page.screenshot({
+        path: `portal-screens/progress-oneday-${slug}-${look}-${size}.png`,
+        fullPage: true,
+      });
+      const sideways = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect.soft(sideways, `${at}: no sideways scroll`).toBeLessThanOrEqual(0);
+      if (slug === "pacing")
+        await expect.soft(trend.locator("circle[data-only]"), `${at}: one dot`).toHaveCount(1);
+    }
+  });
 });
