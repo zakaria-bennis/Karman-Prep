@@ -32,6 +32,8 @@ import { ShellTools, useShellTools } from "./ShellTools";
 import { Timer } from "./Timer";
 import { BarButton, TopBar } from "./TopBar";
 import { QuizWorld } from "./QuizWorld";
+import { usePinched } from "./use-pinched";
+import "./pinched.css";
 import { Explanation } from "./Explanation";
 import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
@@ -100,6 +102,8 @@ export function QuizShell(props: QuizShellProps) {
   const guarded = !props.loading && mode.grading !== "locked";
   const onGuard = useCallback((event: GuardEvent) => noteRecord({ type: event }), [noteRecord]);
   const masked = useGuard({ enabled: guarded, onEvent: onGuard });
+  // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
+  const pinched = usePinched();
   const mark = useMemo(
     () => (guarded ? traceMark(attemptKey, new Date()) : undefined),
     [guarded, attemptKey]
@@ -337,6 +341,7 @@ export function QuizShell(props: QuizShellProps) {
           data-masked={masked || undefined}
           data-calc={calcOpen || undefined}
           data-no-world={props.noWorld || undefined}
+          data-pinched={pinched || undefined}
           data-finger-draw={(s.pencilOn && !s.penSeen) || undefined}
           className={`figure-glass ${styles.shell} ${styles[layout]}`}
           style={
