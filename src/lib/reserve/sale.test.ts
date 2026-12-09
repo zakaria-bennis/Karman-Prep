@@ -18,7 +18,11 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { checkout: { sessions: { retrieve: m.retrieve } }, customers: { create: m.customer } },
 }));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: m.grant }));
-vi.mock("@/lib/checkout/package-rules", () => ({ alertCohortOverPrivate: vi.fn(async () => {}) }));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  alertCohortOverPrivate: vi.fn(async () => {}),
+  endKeptPlans: vi.fn(async () => []),
+}));
+vi.mock("@/lib/onboarding/sat-date-check", () => ({ savedTestDateProblem: async () => null }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => m.db }));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: async () => "kid" }));

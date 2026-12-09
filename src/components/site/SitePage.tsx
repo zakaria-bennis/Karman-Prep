@@ -36,12 +36,16 @@ const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session
  *  exists (its value is a time, or 0 when signed out), so this is known before the page paints, with no
- *  Clerk code and no server work on the marketing pages. ShellBehaviour does the same for the page's other
- *  sign-up buttons. The home page still opens for them (founder, 2026-11-14: "the homepage isn't
+ *  Clerk code and no server work on the marketing pages. Every sign-up button carries its portal twin from
+ *  the start (parts.tsx, Btn), so the same cookie picks it. The home page still opens for them (founder, 2026-11-14: "the homepage isn't
  *  loading"): it used to send a signed-in visitor straight to the portal, which hid the home page from
  *  anyone signed in and sent a visitor whose session had lapsed to the sign-in page. Their portal is one
  *  press away, in the header and on every sign-up button. */
 const SIGNED_IN_BOOT = `try{if(/(?:^|; )__client_uat[^=]*=[1-9]/.test(document.cookie))document.getElementById("ks").dataset.in="1"}catch(e){}`;
+
+/** Safari on an iPhone shows a press (:active) only on a page that listens for touches; React listens
+ *  once it has loaded, and this does from the first paint, so a button is seen to be pressed at once. */
+const PRESS_BOOT = `try{document.addEventListener("touchstart",function(){},{passive:true})}catch(e){}`;
 
 /** Content is never left hidden. The reveals (.rv) and the rising headings (.kin) wait for ShellBehaviour to
  *  watch them; if the page's scripts have not started a few seconds in (a failed load, a very slow phone),
@@ -208,6 +212,7 @@ export default function SitePage({
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
       <noscript>

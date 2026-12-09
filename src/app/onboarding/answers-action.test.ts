@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The sign-up answers kept on the account, on and around the SAT day (Central).
 const updates = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: async () => [] }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_1" }) }));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: async () => {} }));
 vi.mock("@/lib/supabase/queries/admin", () => ({

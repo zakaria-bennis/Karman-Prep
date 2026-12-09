@@ -17,6 +17,8 @@
 import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import * as Sentry from "@sentry/nextjs";
+import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed } from "@/lib/billing/rules";
@@ -33,6 +35,7 @@ import {
 import { UNDECIDED, allPrograms, seatSale } from "./programs";
 import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { saveSatDate } from "@/lib/student/save-sat-date";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
 
 export type ReserveResult<T> =
@@ -241,13 +244,15 @@ export async function checkoutReservation(input: unknown): Promise<ReserveResult
 const returnTo = (r: Reservation) => `${appUrl()}/reserve/pay?id=${r.id}&s={CHECKOUT_SESSION_ID}`;
 
 /** The Stripe webhook's call when a reservation's checkout is paid. Safe to run twice: only the call
- *  that moves the seat to paid tells the founder. `bank`: the money arrived from a bank. */
+ *  that moves the seat to paid tells the founder. `bank`: the money arrived from a bank; `landedAt`:
+ *  when (that event's time, in seconds). */
 export async function settleReservation(
   session: Pick<Stripe.Checkout.Session, "id" | "metadata" | "customer"> & {
     amount_total?: number | null;
   },
-  bank = false
-): Promise<"paid" | "already" | "missing"> {
+  bank = false,
+  landedAt?: number
+): Promise<"paid" | "already" | "duplicate" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
   const db = createAdminClient();
@@ -265,8 +270,25 @@ export async function settleReservation(
     .maybeSingle();
   if (error) throw error;
   if (!data) {
-    const { data: seen } = await db.from(TABLE).select("id").eq("id", id).maybeSingle();
-    return seen ? "already" : "missing";
+    const { data: seen, error: seenError } = await db
+      .from(TABLE)
+      .select("id, student_first_name, stripe_checkout_session_id")
+      .eq("id", id)
+      .maybeSingle();
+    // a failed read is not "missing": thrown, so Stripe sends it again (both steps safe to repeat)
+    if (seenError) throw seenError;
+    if (!seen) return "missing";
+    const settledBy = (seen as { stripe_checkout_session_id: string | null })
+      .stripe_checkout_session_id;
+    if (!settledBy || settledBy === session.id) return "already";
+    // a second checkout for a seat another already paid (two payment tabs): refund it (duplicate.ts)
+    await tellDuplicatePayment({
+      reservationId: id,
+      studentFirstName: (seen as { student_first_name: string | null }).student_first_name,
+      paidBy: settledBy,
+      refund: session,
+    });
+    return "duplicate";
   }
   const r = data as Reservation;
   // the account that reserved gets its seat now, before anything else can fail
@@ -274,6 +296,10 @@ export async function settleReservation(
   await later(async () => {
     const paid = session.amount_total != null ? formatPrice(session.amount_total / 100) : null;
     const deposit = r.payment_option === "installments";
+    // a bank payment sent before the cutoff can land once the cohort's SAT day has begun in Central
+    // (review follow-up, 2026-12-08): the founder hears so, as for a seat bought signed in
+    const sat = allPrograms().find((p) => p.id === r.program_id)?.satDate;
+    const late = bank && !!sat && !testDateOpen(sat, landedAt ? landedAt * 1000 : Date.now());
     await tellFounder(
       `SALE: cohort seat${deposit ? " deposit" : ""}${paid ? `, ${paid}` : ""}, ${r.student_first_name}`,
       [
@@ -283,6 +309,7 @@ export async function settleReservation(
         bank
           ? "Paid by bank transfer. The money has arrived."
           : "Paid by card or wallet. The money is in.",
+        ...(late ? ["Late: landed on or after the SAT date."] : []),
         "Place the student in a class in Admin, Cohorts.",
         "",
         ...describe(r),
@@ -587,23 +614,22 @@ async function rememberOnAccount(r: Reservation, clerkUserId: string) {
       .select("sat_test_date, onboarding_completed_at")
       .eq("clerk_id", clerkUserId)
       .maybeSingle();
-    const { error } = await db
-      .from("users")
-      .update({
-        // the cohort's SAT, only while it is still ahead (after today in Central). A date already
-        // saved stays while it is still the student's (through its own test day); one that has
-        // passed is replaced by the cohort's (founder, 2026-12-08; src/lib/dates/test-day.ts)
-        ...(satDate && testDateOpen(satDate) && !savedTestDate(me?.sat_test_date)
-          ? { sat_test_date: satDate, test_type: "sat" }
-          : {}),
-        ...(goal >= 400 && goal <= 1600 ? { goal_sat_score: goal } : {}),
-        parent_email_collected: r.parent_email,
-        ...(r.parent_phone ? { parent_phone_collected: r.parent_phone } : {}),
-        ...(me?.onboarding_completed_at
-          ? {}
-          : { onboarding_completed_at: new Date().toISOString() }),
-      })
-      .eq("clerk_id", clerkUserId);
+    const rest = {
+      ...(goal >= 400 && goal <= 1600 ? { goal_sat_score: goal } : {}),
+      parent_email_collected: r.parent_email,
+      ...(r.parent_phone ? { parent_phone_collected: r.parent_phone } : {}),
+      ...(me?.onboarding_completed_at ? {} : { onboarding_completed_at: new Date().toISOString() }),
+    };
+    // the cohort's SAT, only while it is still ahead (after today in Central). A date already saved
+    // stays while it is still the student's (through its own test day); one that has passed is
+    // replaced by the cohort's (founder, 2026-12-08; src/lib/dates/test-day.ts), through the one
+    // writer of the date (save-sat-date.ts), so a plan a late package kept ends with it
+    if (satDate && testDateOpen(satDate) && !savedTestDate(me?.sat_test_date)) {
+      const saved = await saveSatDate(clerkUserId, { testType: "sat", testDate: satDate }, rest);
+      if (saved.ok) return;
+      console.error("[reserve] the cohort's SAT date was not saved:", saved.why);
+    }
+    const { error } = await db.from("users").update(rest).eq("clerk_id", clerkUserId);
     if (error) throw error;
   } catch (e) {
     console.error("[reserve] could not copy the reservation onto the account", e);
@@ -625,8 +651,25 @@ export async function claimReservation(
     .eq("clerk_id", clerkUserId)
     .maybeSingle();
   if (who?.role === "parent") return "parent";
-  if (r.clerk_user_id) return r.clerk_user_id === clerkUserId ? "yours" : "taken";
-  if (r.status !== "paid" && r.status !== "placed") return "unpaid";
+  const paid = r.status === "paid" || r.status === "placed";
+  const grant = () =>
+    recordPurchaseGrant({
+      userId: clerkUserId,
+      planId: "cohort",
+      checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
+    });
+  if (r.clerk_user_id) {
+    if (r.clerk_user_id !== clerkUserId) return "taken";
+    // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
+    // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
+    // a grant that fails again still goes on to the portal; Sentry records it
+    if (paid)
+      await grant().catch((e) =>
+        Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } })
+      );
+    return "yours";
+  }
+  if (!paid) return "unpaid";
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })
@@ -635,11 +678,7 @@ export async function claimReservation(
     .select("id")
     .maybeSingle();
   if (!data) return "taken";
-  await recordPurchaseGrant({
-    userId: clerkUserId,
-    planId: "cohort",
-    checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
-  });
+  await grant();
   // the Cohort on top of Private hours: the founder is told (never blocks the claim)
   await alertCohortOverPrivate(
     clerkUserId,

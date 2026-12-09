@@ -5,7 +5,7 @@
  * their test date, and a parent's invite. Each one acts only on the signed-in student's own
  * account; an admin previewing a student can look but not change anything (own-student.ts).
  */
-import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
+import { saveSatDate } from "@/lib/student/save-sat-date";
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -127,16 +127,12 @@ export async function actionSaveTest(
   if (!who.ok) return who;
   const { testType } = parsed.data;
   const testDate = parsed.data.testDate || null;
-  const problem = await savedTestDateProblem(testType, testDate);
-  if (problem) return { ok: false, error: problem };
-  const db = portalDb();
-
-  const { error } = await db
-    .from("users")
-    .update({ test_type: testType, sat_test_date: testDate })
-    .eq("id", who.student.id);
-  if (error) {
-    console.error("[account] test save failed:", error.message);
+  // the one writer of the date (save-sat-date.ts): its check, no clearing once the SAT day has begun
+  // (the page offers no clearing), and a plan a late package kept ends when a later date is saved
+  const saved = await saveSatDate(who.student.clerkId, { testType, testDate });
+  if (!saved.ok) {
+    if (saved.why === "invalid" && saved.problem) return { ok: false, error: saved.problem };
+    if (saved.why === "passed") return { ok: false, error: "Pick SAT or PSAT, and a date." };
     return { ok: false, error: "That didn't save. Try again in a moment." };
   }
   revalidatePath("/dashboard/student", "layout");

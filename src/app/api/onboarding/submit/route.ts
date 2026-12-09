@@ -19,13 +19,12 @@
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getActiveSubscription, getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import { assignTutorOneToOne } from "@/lib/onboarding/placement";
 import { onboardingPayloadSchema } from "../schemas";
-import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
+import { saveSatDate } from "@/lib/student/save-sat-date";
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
@@ -40,12 +39,6 @@ export async function POST(req: NextRequest) {
   }
   const body = parsed.data;
   const testType = body.testType ?? "sat";
-
-  // The account page's rule (src/lib/onboarding/sat-date-check.ts): a date after today in Central, and
-  // for the SAT one of College Board's dates. The words here are this form's own.
-  if (body.satTestDate && (await savedTestDateProblem(testType, body.satTestDate))) {
-    return NextResponse.json({ error: "Pick an upcoming test date." }, { status: 400 });
-  }
 
   const sub = await getActiveSubscription(userId);
   if (!sub) {
@@ -82,13 +75,30 @@ export async function POST(req: NextRequest) {
 
   const supa = createAdminClient();
 
-  // Persist all answers first.
-  // users.test_type is newer than the generated types (migration 20261108084000).
-  const { error: updErr } = await (supa as unknown as SupabaseClient)
+  // The questionnaire is answered once. After that the SAT date changes only on the account page:
+  // this route would otherwise save a date unchecked against an ended purchase (review, 2026-12-08).
+  // The questionnaire page sends a finished student to the portal, so only a stale tab gets here.
+  const { data: me, error: meErr } = await supa
     .from("users")
-    .update({
-      sat_test_date: body.satTestDate,
-      test_type: testType,
+    .select("onboarding_completed_at")
+    .eq("id", studentUuid)
+    .maybeSingle();
+  if (meErr) return NextResponse.json({ error: "Failed to save answers" }, { status: 500 });
+  // a questionnaire left open in another tab (founder's words, 2026-12-08)
+  if (me?.onboarding_completed_at)
+    return NextResponse.json(
+      { ok: false, error: "You've already finished setting up. Open your portal." },
+      { status: 409 }
+    );
+
+  // Persist all answers first, through the one writer of the SAT date (src/lib/student/
+  // save-sat-date.ts): the account page's check (a date after today in Central, and for the SAT one
+  // of College Board's dates), and no clearing of a date whose SAT day has begun. The words here are
+  // this form's own.
+  const saved = await saveSatDate(
+    userId,
+    { testType, testDate: body.satTestDate ?? null },
+    {
       goal_sat_score: body.goalSatScore ?? null,
       hs_year: body.hsYear,
       recent_sat_math: body.recentSatMath ?? null,
@@ -101,10 +111,12 @@ export async function POST(req: NextRequest) {
       parent_email_collected: body.parentEmail ?? null,
       parent_phone_collected: body.parentPhone ?? null,
       heard_about_karman: body.heardAboutKarman ?? null,
-    })
-    .eq("id", studentUuid);
-  if (updErr) {
-    console.error("[onboarding/submit] user update failed:", updErr);
+    }
+  );
+  if (!saved.ok) {
+    if (saved.why === "invalid" || saved.why === "passed")
+      return NextResponse.json({ error: "Pick an upcoming test date." }, { status: 400 });
+    console.error("[onboarding/submit] user update failed:", saved.why);
     return NextResponse.json({ error: "Failed to save answers" }, { status: 500 });
   }
 

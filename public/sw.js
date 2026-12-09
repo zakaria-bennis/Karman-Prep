@@ -10,8 +10,10 @@
 //   self.addEventListener("activate", () => self.registration.unregister());
 // The name ends with the first eight characters of offline.html's SHA-256, so a changed page makes a
 // new worker, which fetches the new copy (src/components/shared/offline-page.test.ts fails until the two agree).
-const CACHE = "kp-offline-17dc3458";
-const OFFLINE_URL = "/offline.html";
+const CACHE = "kp-offline-d4cdcb55";
+// Cloudflare serves public/offline.html at /offline and answers /offline.html with a redirect; a
+// redirected response can't answer a page load, so the worker keeps the page under /offline.
+const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
