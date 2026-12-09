@@ -21,6 +21,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import sharp from "sharp";
 import manifest from "../../public/footage/manifest.json";
+import * as frames from "../../src/lib/footage/frames";
 
 const OUT = "film-evidence";
 const COUNTS = { dark: manifest.dark, light: manifest.light } as const;
@@ -196,8 +197,13 @@ function summarise(film: Film, look: Look, size: string, load: number, scrollSta
     if (a >= 0.999) shown.push({ t, base: i, over: null, y, room });
     else if (shown.length) shown[shown.length - 1].over = i;
   }
-  const wanted = (y: number, room: number) =>
-    Math.round(Math.min(1, Math.max(0, room > 0 ? y / (room * LANDS_AT) : 0)) * (count - 1));
+  // the frame the player aims for at scroll y: on this branch through the home page's pace (homeFilmAt);
+  // main's player (the before run) has none, and runs the film evenly to LANDS_AT
+  const pace = (frames as { homeFilmAt?: (mode: Look, page: number) => number }).homeFilmAt;
+  const wanted = (y: number, room: number) => {
+    const page = Math.min(1, Math.max(0, room > 0 ? y / (room * LANDS_AT) : 0));
+    return Math.round((pace ? pace(look, page) : page) * (count - 1));
+  };
   const during = shown.filter((s) => s.t >= scrollStart);
   const steps = [];
   for (let p = 5; p <= 100; p += 5) {
