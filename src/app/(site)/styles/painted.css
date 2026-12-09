@@ -760,6 +760,38 @@ html.claim-go .ks .claim .keep {
 .ks[data-mode="dark"] .sect > .mist {
   background: color-mix(in srgb, var(--mist) 50%, transparent);
 }
+/* Home: a soft, edgeless pool of the section's own mist behind only the lines that fell under 4.5 to 1 on
+   the moving film (film evidence run 48431481957, scripts/dev/home-journey-check.mjs): the hero's fine
+   print and its guarantee link, the universities paragraph, the receipts' rows, the tutor caption, and
+   the sections' text links. The film shows everywhere else. No edge, no box: a radial fade to nothing. */
+.ks.page-home .claim .fine,
+.ks.page-home .claim .more,
+.ks.page-home .proof .lede,
+.ks.page-home .sect .lk {
+  position: relative;
+  isolation: isolate;
+}
+.ks.page-home .arc-title,
+.ks.page-home .rcp-list {
+  isolation: isolate;
+}
+.ks.page-home .claim .fine::after,
+.ks.page-home .claim .more::after,
+.ks.page-home .proof .lede::after,
+.ks.page-home .sect .lk::after,
+.ks.page-home .arc-title::after,
+.ks.page-home .rcp-list::after {
+  content: "";
+  position: absolute;
+  inset: -1.4em -2.2em;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--mist) 72%, transparent) 55%,
+    transparent
+  );
+}
 .ks .sect .inner {
   position: relative;
   width: min(1240px, 100%);
