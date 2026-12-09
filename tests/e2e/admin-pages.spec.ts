@@ -19,19 +19,42 @@ const PAGES: Array<[string, string]> = [
 // the tenth: one person's page (the seeded Private student, "Mid Student")
 const PERSON_EMAIL = "dev-seed-mid@karman.local";
 
-// Lines that are not the page's errors: next dev's own tooling; the CI suite's placeholder Clerk key
-// (Clerk's script cannot reach a real instance, so it logs an init error and its requests answer
-// 400); and the WebGL context the suite turns off on purpose (playwright.config.ts NO_WEBGL)
-const NOISE =
-  /React DevTools|Fast Refresh|\[HMR\]|webpack-hmr|ClerkJS: Something went wrong initializing Clerk|Error creating WebGL context/;
-const NOISE_FROM = /clerk/i;
+// Console lines this check ignores, each impossible for a real admin on the live site:
+// - Clerk's init sentence and anything a page loads from the placeholder Clerk host: the E2E job signs
+//   in through /dev/as and runs with a placeholder Clerk key (.github/workflows/e2e.yml) whose host,
+//   placeholder.clerk.accounts.dev, is no real Clerk instance; the live site has its real key.
+// - The WebGL context line: the suite turns WebGL off (playwright.config.ts NO_WEBGL); a real browser
+//   has it.
+// Each ignored line is printed to the job log with its source address, so it stays attributed.
+const CLERK_INIT =
+  "ClerkJS: Something went wrong initializing Clerk in development mode. We were unable to attribute this request to an instance running on Clerk.";
+const PLACEHOLDER_CLERK_HOST = "placeholder.clerk.accounts.dev";
+const NO_WEBGL_LINE = "Error creating WebGL context";
+
+function hostOf(url: string | undefined) {
+  try {
+    return url ? new URL(url).hostname : "";
+  } catch {
+    return "";
+  }
+}
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() !== "error" || NOISE.test(m.text())) return;
-    if (NOISE_FROM.test(m.location().url ?? "")) return;
-    errors.push(`${m.text().slice(0, 200)} (${m.location().url ?? "?"})`);
+    if (m.type() !== "error") return;
+    const text = m.text();
+    const from = m.location().url ?? "";
+    const line = `${text.slice(0, 200)} (from ${from || "?"})`;
+    if (
+      text.includes(CLERK_INIT) ||
+      hostOf(from) === PLACEHOLDER_CLERK_HOST ||
+      text.includes(NO_WEBGL_LINE)
+    ) {
+      console.log(`[admin-pages] ignored: ${line}`);
+      return;
+    }
+    errors.push(line);
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message.slice(0, 200)}`));
   return errors;
