@@ -2,11 +2,23 @@
 // score, a log of every day, and the dates. A signed-in student's record is built on the server
 // (src/lib/portal/progress.ts) and carries its own day log (`log`); the made-up students below are
 // for the design page and work theirs out here.
+import { dayKey } from "@/lib/student/streak";
 import type { RealSitting } from "./mistakeLogData";
 
-/** Today, from midnight. Every day of a log is counted back from it. */
-export const TODAY = new Date(new Date().setHours(0, 0, 0, 0));
 export const DAY = 86_400_000;
+
+/** Midnight, on this device's clock, of a calendar day given as YYYY-MM-DD. */
+export const dayStart = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+/** Today in Central, YYYY-MM-DD, at the moment asked: for the design page's made-up students, which
+ *  have no day of their own. */
+export const centralToday = (nowMs = Date.now()) => dayKey(nowMs);
+/** The day a student's log ends on, from midnight: a real student's own (read by the server for this
+ *  request, Student.today), else today in Central. Never a constant fixed when the module loaded: that
+ *  went stale on a long-running server and differed between the server and the browser. */
+export const todayOf = (student: Student) => dayStart(student.today ?? centralToday());
 export const round10 = (n: number) => Math.round(n / 10) * 10;
 
 /** A full-length exam: its day and total, and its two sections when they were stored. */
@@ -22,6 +34,9 @@ export type Student = {
   label: string;
   /** Days since they began. */
   days: number;
+  /** A real student's today, YYYY-MM-DD in Central, read by the server for this request: the day
+   *  `days`, `testIn` and the log count to. The made-up students have none (todayOf). */
+  today?: string;
   exams: readonly Exam[];
   /** Turns in the prediction between exams (stand-in data only). */
   turns?: readonly Exam[];
@@ -178,7 +193,7 @@ function predictReal(exams: readonly Exam[], days: number): Point[] {
 }
 
 export const dateOf = (student: Student, day: number) =>
-  new Date(TODAY.getTime() - (student.days - day) * DAY);
+  new Date(todayOf(student).getTime() - (student.days - day) * DAY);
 export const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 export const long = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 

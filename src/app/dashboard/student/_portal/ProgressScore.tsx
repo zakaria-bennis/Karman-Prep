@@ -31,7 +31,6 @@ import {
   CHIPS,
   DAY,
   NAMES,
-  TODAY,
   dateOf,
   long,
   predict,
@@ -43,7 +42,7 @@ import {
   type StudentKey,
   BEFORE_EXAM,
 } from "./progressData";
-import { usePortalData, useStudent } from "./portalData";
+import { usePortalData, useStudent, useToday } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
 import { takenExamName } from "@/lib/exams/placement";
@@ -57,9 +56,10 @@ function Countdown({ days }: { days: number }) {
   // browser's time zone or how long the page has been open. A real student's SAT is shown as written
   // ("2027-03-13"), so it never moves a day either.
   const written = usePortalData()?.testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const today = useToday();
   const on = written
     ? new Date(+written[1], +written[2] - 1, +written[3])
-    : new Date(TODAY.getTime() + days * DAY);
+    : new Date(today.getTime() + days * DAY);
   // the SAT is behind them: no countdown at all, never "-1 days"
   if (days < 0) return null;
   // this year, as the count's own today: the SAT's day less the days left
