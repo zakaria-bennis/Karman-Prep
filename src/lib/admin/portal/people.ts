@@ -482,6 +482,27 @@ export async function loadPerson(id: string): Promise<Person | null> {
   };
 }
 
+/** Everyone who can be a Private student's tutor: role tutor only (the booking function accepts no
+ *  other), by name, with whether their calendar is connected with a booking type. */
+export async function tutorChoices(): Promise<
+  Array<{ id: string; name: string; calendar: boolean }>
+> {
+  const list = await rows<Row>(
+    adb()
+      .from("users")
+      .select("id, first_name, last_name, email, cal_connected_at, cal_event_type_id")
+      .eq("role", "tutor")
+      .limit(500)
+  );
+  return list
+    .map((u) => ({
+      id: String(u.id),
+      name: fullName(u),
+      calendar: !!u.cal_connected_at && !!u.cal_event_type_id,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** Classes a student can be placed in: not finished (cohortEnded: closed, archived, completed or its
  *  SAT past), with their seats. */
 export async function openClasses(): Promise<
