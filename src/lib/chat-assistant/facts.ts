@@ -14,17 +14,17 @@ import {
   GUARANTEE,
   INTAKE_NOTE,
   MARCH_PROGRAM,
-  NEXT_PROGRAMS,
-  NEXT_PROGRAMS_ENROLLMENT_LABEL,
   PLAN_RENEWAL,
   PRACTICE_PLAN,
   PRIVATE_INCLUDES,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   QUESTION_BANK,
-  SAT_DATES,
 } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
+import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
+import { allPrograms, satLabel } from "@/lib/reserve/programs";
+import { formatTestDate } from "@/components/student-portal/settings/test-dates";
 
 /** How the student portal works (founder's answers, November 2026). */
 export const PORTAL_FACTS = [
@@ -42,8 +42,54 @@ export const PORTAL_FACTS = [
 
 const lines = (label: string, value: unknown) => `${label}:\n${JSON.stringify(value, null, 1)}`;
 
+/** The SATs Karman's cohorts end on that are still ahead (after today in Central), each with its
+ *  year: "Sat, Mar 6, 2027". */
+export const upcomingCohortSats = (now: Date) =>
+  allPrograms()
+    .map((p) => p.satDate)
+    .filter((d) => testDateOpen(d, now))
+    .map(formatTestDate);
+
+/** One cohort's own dates: the rest of MARCH_PROGRAM is what every cohort shares. */
+const DATED = new Set([
+  "id",
+  "name",
+  "shortName",
+  "startDate",
+  "startLabel",
+  "startShort",
+  "satDate",
+  "enrollmentClosesLabel",
+]);
+
+/** What every cohort shares (the price, the classes, what it includes), without any one cohort's
+ *  dates. */
+export const COHORT_TERMS = Object.fromEntries(
+  Object.entries(MARCH_PROGRAM).filter(([key]) => !DATED.has(key))
+);
+
+/** "March 1" with its year when the words lack it: "the week of March 1, 2027". */
+const withYear = (words: string, day: string) =>
+  words.includes(day.slice(0, 4)) ? words : `${words}, ${day.slice(0, 4)}`;
+
+/** The cohorts the assistant may name (src/lib/dates/test-day.ts): a cohort whose SAT is today or
+ *  behind is never handed over, and one whose registration has closed is marked closed, so it is
+ *  never offered. Each date carries its year. */
+export function cohortsFor(now: Date) {
+  return allPrograms()
+    .filter((p) => testDateOpen(p.satDate, now))
+    .map((p) => ({
+      endsOnSat: formatTestDate(p.satDate),
+      starts: withYear(p.starts, p.startDate),
+      registration:
+        now.getTime() < endOfCentralDay(p.closeDay).getTime()
+          ? `open through ${withYear(satLabel(p.closeDay), p.closeDay)}, midnight Central`
+          : "closed",
+    }));
+}
+
 /** Everything the assistant may answer from, as one text. */
-export function karmanFacts(): string {
+export function karmanFacts(now = new Date()): string {
   const faq = section(71);
   const answered = ["money", "promise", "classes", "start"]
     .flatMap((group) => pairs(faq[group]))
@@ -53,9 +99,9 @@ export function karmanFacts(): string {
     "HOW THE PORTAL WORKS\n" + PORTAL_FACTS,
     "QUESTIONS PARENTS ASK, WITH KARMAN'S OWN ANSWERS\n" + answered,
     "THE OFFER, AS DATA (prices are in US dollars)",
-    lines("Cohort program", MARCH_PROGRAM),
-    lines("Later cohorts", { programs: NEXT_PROGRAMS, note: NEXT_PROGRAMS_ENROLLMENT_LABEL }),
-    lines("SAT dates", SAT_DATES),
+    lines("Cohort program (every cohort)", COHORT_TERMS),
+    lines("Cohorts", cohortsFor(now)),
+    lines("Upcoming SAT dates", upcomingCohortSats(now)),
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),
     lines("Free plan", FREE_PLAN),

@@ -21,8 +21,6 @@ import { alertCohortOverPrivate } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed } from "@/lib/billing/rules";
 import { createAdminClient } from "@/lib/supabase/server";
-import { monthName } from "@/lib/onboarding/known";
-import { knownSatDates } from "@/lib/sat-dates-static";
 import {
   appUrl,
   describe,
@@ -32,7 +30,7 @@ import {
   tellParents,
   welcomeFamily,
 } from "./notify";
-import { UNDECIDED, openPrograms } from "./programs";
+import { UNDECIDED, allPrograms, openPrograms } from "./programs";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
 
@@ -69,7 +67,6 @@ export interface Reservation {
 }
 
 const TABLE = "seat_reservations";
-const today = () => new Date().toISOString().slice(0, 10);
 export { referenceOf };
 /** The account that made the reservation, or null for one made before accounts came first. */
 export const buyerOf = (r: Pick<Reservation, "details">): string | null =>
@@ -187,7 +184,7 @@ export async function checkoutReservation(input: unknown): Promise<ReserveResult
   const parsed = seatSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const s = parsed.data;
-  if (s.programId !== UNDECIDED && !openPrograms(today()).some((p) => p.id === s.programId))
+  if (s.programId !== UNDECIDED && !openPrograms(new Date()).some((p) => p.id === s.programId))
     return { ok: false, error: "closed" };
   const db = createAdminClient();
   const { data: row } = await db.from(TABLE).select("*").eq("id", s.reservationId).maybeSingle();
@@ -564,11 +561,8 @@ export async function joinAsParent(
 async function rememberOnAccount(r: Reservation, clerkUserId: string) {
   try {
     await ensureUserRow(clerkUserId);
-    // "March 6" as the College Board's own date for that SAT, after the cohort's first class
-    const program = openPrograms("2000-01-01").find((p) => p.id === r.program_id);
-    const satDate = program
-      ? knownSatDates([], program.startDate).find((d) => monthName(d) === program.month)
-      : undefined;
+    // the SAT the cohort ends on (offer.ts)
+    const satDate = allPrograms().find((p) => p.id === r.program_id)?.satDate;
     const goal = Number(r.details?.goalScore);
     const { untypedAdmin } = await import("@/lib/school/db");
     const db = untypedAdmin();

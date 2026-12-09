@@ -81,6 +81,8 @@ export const MARCH_PROGRAM = {
   /** No fixed first-class day (founder, 2026-11-08): name the week, never a weekday. */
   startLabel: "the week of January 4, 2027",
   startShort: "January 4",
+  /** The official SAT the cohort ends on, as College Board lists it (src/lib/sat-dates-static.ts). */
+  satDate: "2027-03-06",
   weeks: 9,
   classesPerWeek: 2,
   classMinutes: 60,
@@ -91,8 +93,6 @@ export const MARCH_PROGRAM = {
   scoreBands: ["1000 to 1200", "1200 to 1400", "1400 to 1600"],
   /** Registration closes one week before the first class (founder, 2026-11-11). */
   enrollmentClosesLabel: "December 28, 2026",
-  /** The same day as a date, for the countdown on the Program page. */
-  enrollmentCloses: "2026-12-28",
   /** At most six students in a cohort, every seat paid. */
   paidSeats: 6,
   /** Paid seats already held with a deposit. The site shows the seats still open.
@@ -142,7 +142,8 @@ export const MARCH_PROGRAM = {
 } as const;
 
 /**
- * Later cohorts, named by the week they start (never a weekday; founder, 2026-11-08).
+ * Later cohorts, named by the week they start (never a weekday; founder, 2026-11-08), each with the
+ * official SAT it ends on.
  * Registration closes one week before the first class (founder, 2026-11-11).
  */
 export const NEXT_PROGRAMS = [
@@ -151,6 +152,7 @@ export const NEXT_PROGRAMS = [
     startDate: "2027-03-01",
     startLabel: "the week of March 1",
     startShort: "March 1",
+    satDate: "2027-05-01",
     enrollmentClosesLabel: "February 22",
   },
   {
@@ -158,13 +160,10 @@ export const NEXT_PROGRAMS = [
     startDate: "2027-04-05",
     startLabel: "the week of April 5",
     startShort: "April 5",
+    satDate: "2027-06-05",
     enrollmentClosesLabel: "March 29",
   },
 ] as const;
-/** Official SAT dates families can name on the call and test forms (College Board 2026-27 calendar,
- *  checked 2026-10-20). Only asked, never sold against. */
-export const SAT_DATES = ["March 6", "May 1", "June 5"] as const;
-
 export const NEXT_PROGRAMS_ENROLLMENT_LABEL = "Enrollment opens in February.";
 
 /** The free strategy call before private tutoring, and the fit call before a program seat. */

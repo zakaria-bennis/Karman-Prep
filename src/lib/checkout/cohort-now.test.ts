@@ -164,6 +164,41 @@ describe("refused: on the Cohort now", () => {
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 
+  it("a class counts through its SAT day in Central, not in UTC", async () => {
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null }];
+    m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort({ sat_date: "2027-03-06" }) }];
+    // the day before, noon CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-05T18:00:00Z"))).toBe(true);
+    // the SAT day, 23:30 CST (already March 7 in UTC)
+    expect(await holdsCohort(STUDENT, new Date("2027-03-07T05:30:00Z"))).toBe(true);
+    // the day after, 00:30 CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-07T06:30:00Z"))).toBe(false);
+  });
+
+  it("a seat counts through its program's last day in Central, not in UTC", async () => {
+    // the March program runs 2027-01-04 plus nine weeks: its last day is March 8
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null }];
+    m.seats = [{ clerk_user_id: STUDENT, status: "paid", program_id: "cohort-march-2027" }];
+    // March 8, 23:30 CST (already March 9 in UTC)
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T05:30:00Z"))).toBe(true);
+    // March 9, 00:30 CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T06:30:00Z"))).toBe(false);
+  });
+
+  it("an unclaimed seat ends on the same Central day", async () => {
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null, email: "ava@example.test" }];
+    m.seats = [
+      {
+        clerk_user_id: null,
+        status: "paid",
+        program_id: "cohort-march-2027",
+        "details->>buyer": STUDENT,
+      },
+    ];
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T05:30:00Z"))).toBe(true);
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T06:30:00Z"))).toBe(false);
+  });
+
   it("HIGH 1: a paid seat no account has claimed yet, made by the student or under their email", async () => {
     m.seats = [
       {
