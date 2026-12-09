@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Karman: first screen A, The window</title>
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      /* A. The window. A plain, calm field, and one round window cut into it where the world falls away
+         forever. The pitch sits beside it. Start free dives you through the window. */
+      body {
+        overflow: hidden;
+      }
+      .stage {
+        min-height: 100svh;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: clamp(32px, 5vw, 88px);
+        padding: 96px clamp(20px, 6vw, 96px) 56px;
+        position: relative;
+      }
+      /* the window's light falls into the room */
+      .stage::before {
+        content: "";
+        position: absolute;
+        right: calc(clamp(20px, 6vw, 96px) + var(--d) * 0.5);
+        top: 50%;
+        width: calc(var(--d) * 2.4);
+        height: calc(var(--d) * 2.4);
+        translate: 50% -50%;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, var(--spill), transparent);
+        opacity: 0;
+        animation: fade 2.4s 0.6s var(--ease-out) forwards;
+        pointer-events: none;
+      }
+      :root {
+        --d: min(74svh, 46vw);
+      }
+      :root[data-mode="dark"] {
+        --spill: rgb(120 150 220 / 0.16);
+        --field: #070912;
+      }
+      :root[data-mode="light"] {
+        --spill: rgb(255 255 255 / 0.55);
+        --field: #dfe7f1;
+      }
+      .copy {
+        position: relative;
+        max-width: 36rem;
+      }
+      h1 {
+        font: 400 clamp(2.5rem, 5.2vw, 5rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        margin: 0 0 26px;
+        text-wrap: balance;
+      }
+      h1 .w {
+        display: inline-block;
+        opacity: 0;
+        translate: 0 0.35em;
+        filter: blur(8px);
+        animation: rise 1.1s var(--ease-out) forwards;
+        animation-delay: calc(0.9s + var(--i) * 0.07s);
+      }
+      .lede {
+        font-size: clamp(1.05rem, 1.35vw, 1.22rem);
+        line-height: 1.5;
+        font-weight: 500;
+        max-width: 31rem;
+        margin: 0 0 10px;
+      }
+      .source {
+        margin: 0 0 30px;
+      }
+      .acts {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        flex-wrap: wrap;
+      }
+      .note {
+        margin: 16px 0 0;
+      }
+      .later {
+        opacity: 0;
+        translate: 0 12px;
+        animation: rise 0.9s var(--ease-out) forwards;
+        animation-delay: var(--at);
+      }
+
+      /* the window */
+      .porthole {
+        position: relative;
+        width: var(--d);
+        height: var(--d);
+      }
+      .glass {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        overflow: hidden;
+        clip-path: circle(0% at 50% 50%);
+        animation: open 1.8s 0.25s var(--ease-out) forwards;
+        background: #05070f;
+        box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6);
+      }
+      .glass canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+      }
+      .glass canvas[data-on] {
+        opacity: 1;
+      }
+      /* a fine ring round the window, drawn once on arrival */
+      .ring {
+        position: absolute;
+        inset: -16px;
+        width: calc(100% + 32px);
+        height: calc(100% + 32px);
+        overflow: visible;
+        pointer-events: none;
+      }
+      .ring circle {
+        fill: none;
+        stroke: var(--ink);
+        stroke-opacity: 0.28;
+        stroke-width: 1;
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+        animation: draw 2.2s 1s var(--ease-out) forwards;
+      }
+
+      /* Start free: the window opens to fill the screen */
+      .dive .glass {
+        position: fixed;
+        z-index: 30;
+        inset: auto;
+        animation: none;
+        clip-path: none;
+        transition:
+          all 1.1s cubic-bezier(0.7, 0, 0.2, 1);
+      }
+      .arrived {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        font: 400 clamp(1.6rem, 3vw, 2.4rem) var(--serif);
+        color: #fff;
+        text-shadow: 0 2px 30px rgb(0 0 0 / 0.5);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.6s 1s ease;
+      }
+      .dive .arrived {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      @keyframes rise {
+        to {
+          opacity: 1;
+          translate: 0 0;
+          filter: blur(0);
+        }
+      }
+      @keyframes fade {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes open {
+        to {
+          clip-path: circle(50% at 50% 50%);
+        }
+      }
+      @keyframes draw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @media (max-width: 860px) {
+        body {
+          overflow: auto;
+        }
+        :root {
+          --d: min(80vw, 46svh);
+        }
+        .stage {
+          grid-template-columns: 1fr;
+          align-content: start;
+          gap: 30px;
+          padding-top: 84px;
+        }
+        .porthole {
+          order: -1;
+          justify-self: center;
+        }
+        .stage::before {
+          right: 50%;
+          top: calc(84px + var(--d) * 0.5);
+        }
+        h1 {
+          margin-bottom: 16px;
+        }
+        .source {
+          margin-bottom: 22px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        h1 .w,
+        .later,
+        .glass,
+        .ring circle,
+        .stage::before {
+          animation-duration: 0.01s !important;
+          animation-delay: 0s !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="mark" href="#">Karman</a>
+      <nav><a href="#">The SAT Program</a><a href="#">Private tutoring</a><a href="#">Pricing</a></nav>
+      <a class="signin" href="#">Sign in</a>
+      <button class="switch" data-switch aria-label="Switch day and night">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" /></svg>
+      </button>
+      <a class="go small" href="#">Start free</a>
+    </header>
+
+    <main class="stage">
+      <div class="copy">
+        <h1 id="h"></h1>
+        <p class="lede later" style="--at: 1.7s">
+          Our 1:1 students gain <span class="num">280</span> points on average. On our programs we guarantee up to
+          <span class="num">+200</span>, or your money back.
+        </p>
+        <p class="source later" style="--at: 1.8s">Karman 1:1 tutoring, median <span class="num">16</span> weeks.</p>
+        <div class="acts later" style="--at: 2s">
+          <button class="go" data-dive>
+            Start free
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </button>
+          <a class="quiet" href="#">See pricing</a>
+        </div>
+        <p class="note later" style="--at: 2.15s">
+          <span class="num">100</span> practice questions and a full practice test. No card.
+        </p>
+      </div>
+
+      <div class="porthole">
+        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49.5" pathLength="100" vector-effect="non-scaling-stroke" /></svg>
+        <div class="glass" aria-hidden="true"><canvas id="world"></canvas></div>
+      </div>
+    </main>
+    <div class="arrived">This is where sign-up opens.</div>
+    <button class="replay" data-replay>Replay</button>
+
+    <script src="world.js"></script>
+    <script>
+      const { start, reduce, ease } = window.World;
+      const words = "A higher score is closer than it looks.".split(" ");
+      document.getElementById("h").innerHTML = words
+        .map((w, i) => `<span class="w" style="--i:${i}">${w}</span>`)
+        .join(" ");
+
+      // The fall: quick as the window opens, then an unhurried drift. Hovering Start free leans in.
+      let depth = 0,
+        lean = 0,
+        dive = 0;
+      const go = document.querySelector("[data-dive]");
+      go.addEventListener("pointerenter", () => (lean = 1));
+      go.addEventListener("pointerleave", () => (lean = 0));
+      start(document.getElementById("world"), (dt, t) => {
+        if (reduce.matches) return 0.4;
+        const arrive = 1.4 * (1 - ease.out(t / 2.6));
+        depth += dt * (0.045 + arrive * 0.5 + lean * 0.12 + dive * 0.9);
+        return depth;
+      });
+
+      // Start free: the window grows until it is the whole screen, and you are falling through it.
+      go.addEventListener("click", () => {
+        const glass = document.querySelector(".glass");
+        const r = glass.getBoundingClientRect();
+        Object.assign(glass.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
+        document.body.classList.add("dive");
+        dive = 1;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const s = Math.hypot(innerWidth, innerHeight) * 1.05;
+            Object.assign(glass.style, {
+              top: (innerHeight - s) / 2 + "px",
+              left: (innerWidth - s) / 2 + "px",
+              width: s + "px",
+              height: s + "px",
+            });
+            setTimeout(() => dispatchEvent(new Event("resize")), 1150);
+          })
+        );
+      });
+    </script>
+  </body>
+</html>
