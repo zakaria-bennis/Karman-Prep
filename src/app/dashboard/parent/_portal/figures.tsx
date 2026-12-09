@@ -27,13 +27,11 @@ export function ScoreRoad({
   start,
   now,
   target,
-  from = "Start",
 }: {
+  /** The guarantee's official start: the only number a bar is ever drawn from. */
   start: number;
   now: number;
   target: number | null;
-  /** The left end's name: "Start" only for the guarantee's official start. */
-  from?: string;
 }) {
   const end = target ?? Math.max(now, start) + 100;
   const share = (now - start) / Math.max(1, end - start);
@@ -42,13 +40,28 @@ export function ScoreRoad({
       <Meter value={share} label={`From ${start} to ${now}${target ? `, target ${target}` : ""}`} />
       <p className={styles.roadEnds}>
         <span>
-          {from} <b>{start}</b>
+          Start <b>{start}</b>
         </span>
         {target ? (
           <span>
             Target <b>{target}</b>
           </span>
         ) : null}
+      </p>
+    </div>
+  );
+}
+
+/** With no official start, the first exam as a plain fact in the road's own space: no bar and no
+ *  gain, since there is no target to measure toward, and the card keeps its size. */
+export function FirstExamLine({ first }: { first: number }) {
+  return (
+    <div className={styles.road}>
+      <span className={styles.roadSpace} aria-hidden="true" />
+      <p className={styles.roadEnds}>
+        <span>
+          First exam <b>{first}</b>
+        </span>
       </p>
     </div>
   );

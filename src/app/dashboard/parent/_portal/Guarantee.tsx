@@ -113,15 +113,12 @@ export function Guarantee() {
                 value={child.start === "review" ? START_IN_REVIEW : "None yet"}
                 label="Start score"
               />
-              <p className={styles.foot}>
-                The target comes from the starting score
-                {child.start === "review" ? null : (
-                  <>
-                    <br />
-                    {START_STEP}
-                  </>
-                )}
-              </p>
+              {/* two statements, each its own line with space between, until the founder picks one line
+                  per state */}
+              <div className={styles.footLines}>
+                <p className={styles.foot}>The target comes from the starting score</p>
+                {child.start === "review" ? null : <p className={styles.foot}>{START_STEP}</p>}
+              </div>
             </>
           )}
         </div>

@@ -156,6 +156,11 @@
   gap: 8px;
 }
 
+.roadSpace {
+  display: block;
+  height: 12px; /* the bar's own height (portal-kit .meter) */
+}
+
 .roadEnds {
   display: flex;
   justify-content: space-between;
@@ -213,6 +218,18 @@
 
 .startFrame > .foot {
   align-self: end;
+  line-height: 1.5;
+}
+
+/* two statements under the start, each on its own line with space between, in the same type */
+.startFrame > .footLines {
+  display: grid;
+  gap: 8px;
+  align-self: end;
+}
+
+.footLines > .foot {
+  margin: 0;
   line-height: 1.5;
 }
 

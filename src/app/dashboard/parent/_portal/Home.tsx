@@ -14,7 +14,7 @@ import { scoreOf, verdictOf, weekOf, VERDICT, type Verdict } from "@/lib/parent/
 import { Empty, NextSession, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { STATE_TONE, STATE_WORD, alertsOf } from "./Guarantee";
-import { ScoreRoad, SkillRing, StateMark, WeekBars, type Tone } from "./figures";
+import { FirstExamLine, ScoreRoad, SkillRing, StateMark, WeekBars, type Tone } from "./figures";
 import styles from "./styles";
 
 const VERDICT_TONE: Record<Verdict, Tone> = {
@@ -66,6 +66,9 @@ export function Home() {
   const next = child.upcoming[0];
   const note = child.notes[0];
   const g = child.guarantee;
+  // the gain beside the predicted score is measured from the guarantee's official start, or not shown
+  // (one start on the card, never the first exam beside the start)
+  const gain = g?.baseline != null && score.now !== null ? score.now - g.baseline : null;
   const p = child.guaranteed ? child.promise : null;
   const alert = p ? alertsOf(p)[0] : undefined;
 
@@ -116,12 +119,9 @@ export function Home() {
                 value={
                   <>
                     {score.now}
-                    {score.change ? (
-                      <small
-                        className={styles.change}
-                        data-tone={score.change > 0 ? "good" : "bad"}
-                      >
-                        {signed(score.change)}
+                    {gain ? (
+                      <small className={styles.change} data-tone={gain > 0 ? "good" : "bad"}>
+                        {signed(gain)}
                       </small>
                     ) : null}
                   </>
@@ -132,8 +132,8 @@ export function Home() {
                 // the guarantee's official start to its target, the predicted score between
                 <ScoreRoad start={g.baseline} now={score.now} target={g.target} />
               ) : (
-                // no official start yet: the road runs from the first exam, never called a start
-                <ScoreRoad start={score.first} now={score.now} target={null} from="First exam" />
+                // no official start yet: nothing that reads as progress toward a guarantee
+                <FirstExamLine first={score.first} />
               )}
             </>
           ) : (
