@@ -451,6 +451,17 @@ describe("Private hours (founder, 2026-12-02)", () => {
     expect(m.grant).not.toHaveBeenCalled();
   });
 
+  it("a package whose bank payment lands after the SAT day began is kept like any other: no refund", async () => {
+    // founder, 2026-12-08: the hours count toward the next SAT date once it is set. The webhook does
+    // not judge the date: endReplacedPlans keeps Pro while the package gives no access (package-rules)
+    setEvent("checkout.session.async_payment_succeeded", packFor("synthetic"));
+    expect((await POST(request())).status).toBe(200);
+    expect(m.grant).toHaveBeenCalledTimes(1);
+    expect(m.endPlans).toHaveBeenCalledTimes(1);
+    expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
+    expect(m.cohortAlert).not.toHaveBeenCalled();
+  });
+
   it("grants no hours to a Cohort student, and flags the payment to refund", async () => {
     m.cohort = new Set(["synthetic_cohort"]);
     setEvent("checkout.session.completed", packFor("synthetic_cohort"));

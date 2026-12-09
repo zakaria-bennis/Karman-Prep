@@ -7,6 +7,8 @@ import "server-only";
  * Callers have checked the parent's link to the child (requireChild).
  */
 import { holdsCohortCached } from "@/lib/checkout/cohort-now";
+import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { hoursOffer } from "@/lib/checkout/sale-window";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -79,10 +81,17 @@ export async function loadParentView(
       ? quiet(loadDailyReport(me, child, want.day ?? null, now), null, "daily report")
       : null,
   ]);
-  // which children are on the Cohort now: they are not offered Private hours. The same check checkout
-  // refuses with (cohort-now.ts), kept a minute per child; unsure means no offer, as checkout would
-  const cohorts = await Promise.all(
-    ctx.children.map((c) => holdsCohortCached(c.clerkId).catch(() => true))
+  // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
+  // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
+  // with; unsure means no offer, as checkout would
+  const hours = await Promise.all(
+    ctx.children.map(async (c) => {
+      const [cohort, ends] = await Promise.all([
+        holdsCohortCached(c.clerkId).catch(() => true),
+        packageSaleEndsFor(c.clerkId).catch(() => undefined),
+      ]);
+      return hoursOffer(cohort, ends, now);
+    })
   );
   return {
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },
@@ -90,7 +99,7 @@ export async function loadParentView(
       id: c.id,
       firstName: c.firstName,
       name: c.name,
-      cohort: cohorts[i] ?? false,
+      hours: hours[i] ?? "closed",
     })),
     child: childView,
     seats: seats.map((s) => ({

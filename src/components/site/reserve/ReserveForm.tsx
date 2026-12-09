@@ -31,7 +31,7 @@ import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { cleanName, formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
-import { keepKnown, monthName, readKnown } from "@/lib/onboarding/known";
+import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
 
 type Who = "parent" | "student";
@@ -151,7 +151,9 @@ export default function ReserveForm({
     const known = readKnown();
     const role = open?.who ?? me.who ?? known.role ?? null;
     const sat = me.satDate || known.satDate || "";
-    const theirs = sat ? programs.find((p) => p.month === monthName(sat)) : undefined;
+    // the very SAT, year and day: a date saved for March 2026 is not the March 2027 cohort, and a
+    // passed date matches no open cohort, so it pre-places nothing
+    const theirs = sat ? programs.find((p) => p.satDate === sat.slice(0, 10)) : undefined;
     const chosen =
       open?.program && (open.program === UNDECIDED || programs.some((p) => p.id === open.program))
         ? open.program

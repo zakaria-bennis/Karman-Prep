@@ -1,0 +1,128 @@
+"use client";
+
+// Glass: the tints of the quiz's frosted glass (founder, 2026-11-17), a row of small panes of the
+// real glass. One that is the student's is picked in a tap; one that is not shows its price and is
+// bought, and put on, in a tap. Names, colors and the price are in src/lib/portal/glass-tints.ts.
+// Every swatch keeps its size and its three lines whatever its state, so nothing moves on a press.
+import { useState, type CSSProperties } from "react";
+import { Coin } from "@/components/portal/Coin";
+import {
+  TINTS,
+  TINT_PRICE,
+  activeTint,
+  ownsTint,
+  tintGlass,
+  type TintId,
+} from "@/lib/portal/glass-tints";
+import { actionBuyTint } from "@/lib/portal/reward-actions";
+import { heldWith, markBought } from "./glassStore";
+import styles from "./rewardsGlass.module.css";
+import { setSetting, useSettings } from "./settingsStore";
+
+export default function RewardsGlass({
+  coins,
+  onCoins,
+  passes,
+  real,
+}: {
+  coins: number;
+  onCoins: (coins: number) => void;
+  /** The passes the account holds: a bought tint is among them. */
+  passes: Readonly<Record<string, number>>;
+  /** A signed-in student, whose coins are really spent. */
+  real: boolean;
+}) {
+  const picked = useSettings().glass;
+  const [buying, setBuying] = useState<TintId | null>(null);
+  const held = heldWith(passes);
+  const on = activeTint(picked, held);
+
+  const put = (id: TintId) => {
+    markBought(id);
+    setSetting("glass", id);
+  };
+  const press = (id: TintId) => {
+    if (ownsTint(id, held)) {
+      if (id === on) return;
+      setSetting("glass", id);
+      return;
+    }
+    if (buying || coins < TINT_PRICE) return;
+    onCoins(coins - TINT_PRICE);
+    if (!real) return put(id);
+    setBuying(id);
+    void actionBuyTint({ id })
+      .then((r) => {
+        if (r.ok) {
+          onCoins(r.coins);
+          return put(id);
+        }
+        onCoins(coins);
+        window.alert(r.error);
+      })
+      .catch(() => {
+        onCoins(coins);
+        window.alert("That didn't go through. No coins were spent. Try again.");
+      })
+      .finally(() => setBuying(null));
+  };
+
+  return (
+    <div className={styles.glass}>
+      <h3>Glass</h3>
+      <ul className={styles.tints}>
+        {TINTS.map((t) => {
+          const mine = ownsTint(t.id, held);
+          const isOn = t.id === on;
+          return (
+            <li key={t.id}>
+              <button
+                type="button"
+                className={styles.tint}
+                aria-pressed={mine ? isOn : undefined}
+                aria-label={
+                  mine
+                    ? `${t.name} glass${isOn ? ", on" : ""}`
+                    : `Buy ${t.name} glass for ${TINT_PRICE} coins`
+                }
+                disabled={!mine && (coins < TINT_PRICE || buying !== null)}
+                onClick={() => press(t.id)}
+              >
+                <span
+                  className={styles.pane}
+                  style={
+                    {
+                      "--day": tintGlass(t.id, "day", "panel"),
+                      "--night": tintGlass(t.id, "night", "panel"),
+                    } as CSSProperties
+                  }
+                  aria-hidden="true"
+                >
+                  <span>Aa</span>
+                  {isOn && (
+                    <svg className={styles.check} viewBox="0 0 16 16">
+                      <path d="M3.5 8.4l3 3 6-6.6" />
+                    </svg>
+                  )}
+                </span>
+                <b>{t.name}</b>
+                <small data-price={!mine || undefined}>
+                  {isOn ? (
+                    "On"
+                  ) : mine ? (
+                    "Owned"
+                  ) : (
+                    <>
+                      <Coin size={14} />
+                      {TINT_PRICE.toLocaleString("en-US")}
+                    </>
+                  )}
+                </small>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

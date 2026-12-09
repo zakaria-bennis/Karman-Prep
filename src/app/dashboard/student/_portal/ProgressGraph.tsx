@@ -22,7 +22,7 @@ import {
 } from "react";
 import lib from "./library.module.css";
 import styles from "./progress.module.css";
-import { DAY, TODAY, dateOf, long, short, type Student } from "./progressData";
+import { DAY, dateOf, long, short, todayOf, type Student } from "./progressData";
 import { useStill } from "@/lib/painting/useStill";
 
 /** The spans of time a graph can show. `said` follows the number on a ticker: "+150 all time",
@@ -108,7 +108,8 @@ function dayMarks(student: Student, from: number): { day: number; label: string 
     const first = dateOf(student, 0);
     const start = dateOf(student, from);
     const at = new Date(start.getFullYear(), start.getMonth() + 1, 1);
-    while (at <= TODAY) {
+    const today = todayOf(student);
+    while (at <= today) {
       marks.push({
         day: Math.round((at.getTime() - first.getTime()) / DAY),
         label: at.toLocaleDateString("en-US", { month: "short" }),
