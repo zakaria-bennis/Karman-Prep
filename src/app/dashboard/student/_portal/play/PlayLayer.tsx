@@ -23,7 +23,7 @@ import {
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
-import { SLOW_WAIT_MS, failedToReach, isOnline, useOnline } from "@/lib/connection/online";
+import { SLOW_WAIT_MS, failedToReach, isOnline, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionFinishStrategy } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
@@ -364,7 +364,7 @@ export function PlayLayer({
   }, [opening, attempt]);
 
   // it failed with no connection: open it again the moment the connection is back
-  const online = useOnline();
+  const online = useBrowserOnline();
   const offlineFail = phase.at === "error" && !!phase.net;
   useEffect(() => {
     if (online && offlineFail) setAttempt((n) => n + 1);
