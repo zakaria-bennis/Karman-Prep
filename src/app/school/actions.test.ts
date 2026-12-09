@@ -60,7 +60,24 @@ function query(table: string) {
   q.then = (ok: (v: unknown) => unknown) => ok({ data: lists[table] ?? [], error: null });
   return q;
 }
-vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query }) }));
+/** The claim_school_nudges function: which students it claims (all asked, unless a test says), or
+ *  an error. Each call is recorded. */
+const claim = {
+  only: null as string[] | null,
+  error: null as { message: string } | null,
+  calls: [] as { p_student_ids: string[] }[],
+};
+function rpc(name: string, args: { p_student_ids: string[] }) {
+  if (name !== "claim_school_nudges") throw new Error(`unexpected rpc ${name}`);
+  claim.calls.push(args);
+  if (claim.error) return Promise.resolve({ data: null, error: claim.error });
+  const ids = args.p_student_ids.filter((id) => !claim.only || claim.only.includes(id));
+  return Promise.resolve({
+    data: ids.map((id) => ({ student_user_id: id, nudge_id: `nudge-${id}` })),
+    error: null,
+  });
+}
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
   sendNudgeEmail: vi.fn(async () => false),
   sendInviteEmail: vi.fn(async () => false),
@@ -85,6 +102,9 @@ beforeEach(() => {
   writes.length = 0;
   for (const k of Object.keys(rows)) delete rows[k];
   for (const k of Object.keys(lists)) delete lists[k];
+  claim.only = null;
+  claim.error = null;
+  claim.calls.length = 0;
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
@@ -304,22 +324,74 @@ describe("a nudge is its email", () => {
   });
   const TWO = [seat(OTHER_USER, "Kai"), seat(ME, "Kit")];
 
-  it("is not counted or recorded when no email went out", async () => {
+  it("gives every claim back when no email went out", async () => {
     lists.school_seats = TWO;
     const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
     expect(result).toEqual({
       ok: false,
       message: "The nudge could not be sent. Try again in a little while.",
     });
-    expect(writes).toEqual([]);
+    expect(writes).toEqual([{ table: "school_nudges", op: "delete" }]);
   });
 
-  it("counts and records only the students it reached", async () => {
+  it("counts only the students it reached, and gives back the claim of one it did not", async () => {
     lists.school_seats = TWO;
     const { sendNudgeEmail } = await import("@/lib/school/email");
     vi.mocked(sendNudgeEmail).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
     expect(result).toEqual({ ok: true, message: "Nudged 1 student. 1 could not be reached." });
-    expect(writes).toEqual([{ table: "school_nudges", op: "insert" }]);
+    expect(writes).toEqual([{ table: "school_nudges", op: "delete" }]);
+  });
+});
+
+describe("one nudge a day, held by the database", () => {
+  const seat = (id: string, name: string) => ({
+    id,
+    student_user_id: id,
+    student: { first_name: name, email: `${name.toLowerCase()}@school.test` },
+  });
+
+  it("emails only the students the database claimed", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai"), seat(ME, "Kit")];
+    claim.only = [ME];
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear().mockResolvedValue(true);
+    const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
+    expect(result).toEqual({ ok: true, message: "Nudged 1 student. 1 already had one today." });
+    expect(vi.mocked(sendNudgeEmail).mock.calls.map((c) => c[0])).toEqual(["kit@school.test"]);
+    expect(writes).toEqual([]);
+    vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);
+  });
+
+  it("sends nothing when everyone was nudged in the last 20 hours", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    claim.only = [];
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear();
+    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
+      ok: true,
+      message: "Already nudged today. One a day keeps it kind.",
+    });
+    expect(sendNudgeEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuses, and emails nobody, when the claim cannot be made", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    claim.error = { message: "down" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear();
+    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
+      ok: false,
+      message: "We couldn't send the nudge. Try again.",
+    });
+    expect(sendNudgeEmail).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+  });
+
+  it("asks the database for each student once, by their user id", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] });
+    expect(claim.calls.map((c) => c.p_student_ids)).toEqual([[OTHER_USER]]);
   });
 });

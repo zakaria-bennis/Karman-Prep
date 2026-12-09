@@ -260,9 +260,6 @@ const nudgeSchema = z
   })
   .strict();
 
-/** Nudges are kept to one a day for each student. */
-const NUDGE_GAP_MS = 20 * 60 * 60 * 1000;
-
 /**
  * Emails a short nudge to students of one class: about an assignment, or to practice. A student
  * nudged in the last 20 hours is skipped. Each nudge is recorded, so the screen can say "Nudged".
@@ -290,20 +287,28 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   type Seat = { id: string; student_user_id: string; student: unknown };
   const rows = (seats ?? []) as Seat[];
   if (!rows.length) return fail("Those students are not in this class.");
-  const since = new Date(Date.now() - NUDGE_GAP_MS).toISOString();
-  const { data: recent, error: recentError } = await supabase
-    .from("school_nudges")
-    .select("student_user_id")
-    .in(
-      "student_user_id",
-      rows.map((r) => r.student_user_id)
-    )
-    .gte("created_at", since);
-  if (recentError) return fail("Nudges are not switched on yet.");
-  const skip = new Set(
-    ((recent ?? []) as { student_user_id: string }[]).map((r) => r.student_user_id)
+  // The database claims each student in one guarded statement (claim_school_nudges: a per-student
+  // lock, the 20-hour check and the record together), so two presses at once cannot email a child
+  // twice. Only the students it claims are emailed; a claim that cannot be made sends nothing.
+  const { data: claims, error: claimError } = await supabase.rpc("claim_school_nudges", {
+    p_school_id: ctx.school.id,
+    p_class_id: cls.id,
+    p_assignment_id: a?.id ?? null,
+    p_sender_id: ctx.viewer.userId,
+    p_student_ids: [...new Set(rows.map((r) => r.student_user_id))],
+  });
+  if (claimError) {
+    console.error("[school] nudge claim failed", claimError.message);
+    return fail("We couldn't send the nudge. Try again.");
+  }
+  const claimed = new Map(
+    ((claims ?? []) as { student_user_id: string; nudge_id: string }[]).map((c) => [
+      c.student_user_id,
+      c.nudge_id,
+    ])
   );
-  const go = rows.filter((r) => !skip.has(r.student_user_id));
+  const skipped = new Set(rows.map((r) => r.student_user_id).filter((id) => !claimed.has(id)));
+  const go = rows.filter((r) => claimed.has(r.student_user_id));
   if (!go.length) return { ok: true, message: "Already nudged today. One a day keeps it kind." };
   const teacher = ctx.viewer.firstName ? `${ctx.viewer.firstName}` : "Your teacher";
   const about = a
@@ -325,26 +330,20 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
         : Promise.resolve(false);
     })
   );
-  // A nudge is its email: one that did not go out reached nobody, so it is neither counted nor
-  // recorded (walk, 2026-12-01: the provider refused both emails and the screen said "Nudged 2
-  // students", which also kept those two from being nudged again for a day).
+  // A nudge is its email: one that did not go out reached nobody, so its claim is given back (walk,
+  // 2026-12-01: a refused email must not keep that student from being nudged again for a day).
   const reached = go.filter((_, i) => sent[i]);
+  const unsent = go.filter((_, i) => !sent[i]).map((r) => claimed.get(r.student_user_id)!);
+  if (unsent.length) {
+    const { error: releaseError } = await supabase.from("school_nudges").delete().in("id", unsent);
+    if (releaseError) console.error("[school] unsent nudge not released", releaseError.message);
+  }
   if (!reached.length) return fail("The nudge could not be sent. Try again in a little while.");
-  const { error: insertError } = await supabase.from("school_nudges").insert(
-    reached.map((r) => ({
-      school_id: ctx.school.id,
-      class_id: cls.id,
-      assignment_id: a?.id ?? null,
-      student_user_id: r.student_user_id,
-      sent_by_user_id: ctx.viewer.userId,
-    }))
-  );
-  if (insertError) console.error("[school] nudge not recorded", insertError.message);
   refresh();
   const n = reached.length;
   const missed = go.length - n;
   return {
     ok: true,
-    message: `Nudged ${n === 1 ? "1 student" : `${n} students`}.${skip.size ? ` ${skip.size} already had one today.` : ""}${missed ? ` ${missed} could not be reached.` : ""}`,
+    message: `Nudged ${n === 1 ? "1 student" : `${n} students`}.${skipped.size ? ` ${skipped.size} already had one today.` : ""}${missed ? ` ${missed} could not be reached.` : ""}`,
   };
 }
