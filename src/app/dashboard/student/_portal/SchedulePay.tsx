@@ -98,6 +98,14 @@ function look(dark: boolean): Appearance {
   };
 }
 
+// New words (sweep review, 2026-12-09), for the founder's list
+/** The connection dropped after the payment was sent: whether it went through is not known yet. */
+const NOT_KNOWN =
+  "We couldn't confirm your payment yet. If it went through, your hours will show here in a few minutes.";
+/** A bank debit is processing: the hours come once it clears. */
+const BANK_CLEARING =
+  "Your bank payment is on its way. Your hours will show here once it clears, in 1 to 2 business days.";
+
 export default function Pay({
   onPaid,
   onClose,
@@ -128,6 +136,10 @@ export default function Pay({
   const opened = useRef<Opened | null>(null);
   const elements = useRef<StripeElements | null>(null);
   const want = useRef(1);
+  /** The hours the payment is set to on the server: what a wallet or a card would charge. */
+  const kept = useRef(1);
+  /** A press of Pay already on its way: a second press makes no second payment. */
+  const busy = useRef(false);
   const paid = useRef(onPaid);
   const close = useRef(onClose);
   useEffect(() => {
@@ -163,7 +175,7 @@ export default function Pay({
   }, []);
 
   // paid: it is checked with the server, the hours are added, and the sheet celebrates
-  const finish = async () => {
+  const finish = async (status?: string) => {
     const id = opened.current?.intentId ?? "";
     const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`).catch(
       () => null
@@ -193,7 +205,13 @@ export default function Pay({
     if (body.pending || !res?.ok || !body.paid || !body.hours) {
       ready = null;
       setState("told");
-      return setTold("Your payment went through. Your hours will show here in a few minutes.");
+      // a bank debit sits in processing for 1 to 2 business days (founder, ACH); a card or a
+      // wallet settles in minutes
+      return setTold(
+        status === "processing"
+          ? BANK_CLEARING
+          : "Your payment went through. Your hours will show here in a few minutes."
+      );
     }
     ready = null;
     setGot(body.hours);
@@ -227,13 +245,24 @@ export default function Pay({
     };
   }, []);
 
-  const settled = (error: { message?: string } | undefined, status: string | undefined) => {
+  const settled = (
+    error: { message?: string; type?: string } | undefined,
+    status: string | undefined
+  ) => {
+    // the connection dropped after the payment was sent: it may have gone through. Pay stays open
+    // (the same payment is used again, so it cannot be charged twice) and the sheet says so.
+    if (error?.type === "api_connection_error") {
+      setState("ready");
+      return setBad(NOT_KNOWN);
+    }
     if (error || (status && status !== "succeeded" && status !== "processing")) {
       setState("ready");
       return setBad(error?.message || "The payment did not go through.");
     }
-    return finish();
+    return finish(status);
   };
+  /** A confirm that threw (the network): the outcome is not known yet. */
+  const lost = () => ({ error: { type: "api_connection_error" }, paymentIntent: undefined });
 
   // Stripe's buttons and fields are placed in the sheet
   const { isLoaded, userId } = useAuth();
@@ -280,16 +309,42 @@ export default function Pay({
         setState("ready");
       };
       one.on("ready", (e) => settle(Object.values(e.availablePaymentMethods ?? {}).some(Boolean)));
-      one.on("confirm", async () => {
+      // the wallet's sheet shows the amount set on the payment, so it opens only once the hours
+      // on screen are the hours set: a change still waiting is sent now, and waited for (Stripe
+      // gives the click one second)
+      one.on("click", (e) => {
+        void (async () => {
+          if (timer.current) {
+            window.clearTimeout(timer.current);
+            timer.current = 0;
+            void amount(want.current);
+          }
+          const set = await Promise.race([
+            changing.current,
+            new Promise<boolean>((done) => window.setTimeout(() => done(false), 900)),
+          ]);
+          if (set && kept.current === want.current) e.resolve();
+        })();
+      });
+      one.on("confirm", async (e) => {
+        // the hours changed while the wallet was open: nothing is charged
+        if (kept.current !== want.current || busy.current) {
+          e.paymentFailed({ reason: "fail" });
+          return setBad("That amount could not be set. Try again.");
+        }
+        busy.current = true;
         setState("paying");
         setBad("");
-        const { error, paymentIntent } = await at.stripe.confirmPayment({
-          elements: group,
-          clientSecret: at.clientSecret,
-          confirmParams: { return_url: window.location.href },
-          redirect: "if_required",
-        });
+        const { error, paymentIntent } = await at.stripe
+          .confirmPayment({
+            elements: group,
+            clientSecret: at.clientSecret,
+            confirmParams: { return_url: window.location.href },
+            redirect: "if_required",
+          })
+          .catch(lost);
         await settled(error, paymentIntent?.status);
+        busy.current = false;
       });
       if (express.current) one.mount(express.current);
       // the ways most people pay come first in the list
@@ -342,6 +397,7 @@ export default function Pay({
         setBad("That amount could not be set. Try again.");
         return false;
       }
+      kept.current = hours;
       await elements.current?.fetchUpdates();
       return true;
     };
@@ -354,23 +410,35 @@ export default function Pay({
     setCount(next);
     want.current = next;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void amount(next), 220);
+    timer.current = window.setTimeout(() => {
+      timer.current = 0;
+      void amount(next);
+    }, 220);
   };
 
   /** Pays with the card on file, or with whatever was filled in under "More ways to pay". */
   const pay = async (how: "card" | "fields") => {
     const at = opened.current;
-    if (!at || state !== "ready") return;
+    if (!at || state !== "ready" || busy.current) return;
+    busy.current = true;
+    try {
+      await paying(at, how);
+    } finally {
+      busy.current = false;
+    }
+  };
+  const paying = async (at: Opened, how: "card" | "fields") => {
     setState("paying");
     setBad("");
     // a change of hours still on its way is waited for, so the price charged is the one shown
     window.clearTimeout(timer.current);
+    timer.current = 0;
     // the price on screen could not be set: stop, rather than charge the amount set before
     if (!(await amount(want.current))) return setState("ready");
     if (how === "card" && card) {
-      const { error, paymentIntent } = await at.stripe.confirmCardPayment(at.clientSecret, {
-        payment_method: card.id,
-      });
+      const { error, paymentIntent } = await at.stripe
+        .confirmCardPayment(at.clientSecret, { payment_method: card.id })
+        .catch(lost);
       return settled(error, paymentIntent?.status);
     }
     const group = elements.current;
@@ -380,12 +448,14 @@ export default function Pay({
       setState("ready");
       return setBad(checked.error.message || "Check the details and try again.");
     }
-    const { error, paymentIntent } = await at.stripe.confirmPayment({
-      elements: group,
-      clientSecret: at.clientSecret,
-      confirmParams: { return_url: window.location.href },
-      redirect: "if_required",
-    });
+    const { error, paymentIntent } = await at.stripe
+      .confirmPayment({
+        elements: group,
+        clientSecret: at.clientSecret,
+        confirmParams: { return_url: window.location.href },
+        redirect: "if_required",
+      })
+      .catch(lost);
     return settled(error, paymentIntent?.status);
   };
 
@@ -432,6 +502,7 @@ export default function Pay({
                       type="button"
                       aria-pressed={count === n}
                       data-n={i}
+                      disabled={state === "paying"}
                       onClick={(e) => {
                         press(e.currentTarget);
                         pick(n);
@@ -447,7 +518,7 @@ export default function Pay({
                     <button
                       type="button"
                       aria-label="One hour fewer"
-                      disabled={count <= 1}
+                      disabled={count <= 1 || state === "paying"}
                       onClick={() => pick(count - 1)}
                     >
                       <svg
@@ -467,7 +538,7 @@ export default function Pay({
                     <button
                       type="button"
                       aria-label="One hour more"
-                      disabled={count >= HOURS_MAX}
+                      disabled={count >= HOURS_MAX || state === "paying"}
                       onClick={() => pick(count + 1)}
                     >
                       <svg
