@@ -1,16 +1,21 @@
 // The cohorts a family can reserve a seat in today: each is named by the SAT it ends on, and one whose
-// registration has closed is no longer offered. Dates and ids: offer.ts.
-import { MARCH_PROGRAM, NEXT_PROGRAMS, SAT_DATES } from "@/lib/marketing/offer";
+// registration has closed is no longer offered. Dates and ids: offer.ts. The clock: src/lib/dates.
+import { endOfCentralDay } from "@/lib/dates/test-day";
+import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 
 export interface OpenProgram {
   id: string;
   /** "March 6": the SAT the cohort ends on. */
   sat: string;
+  /** "2027-03-06": the same SAT as a date. */
+  satDate: string;
   /** "March": that SAT's month, which is how the form names the cohort. */
   month: string;
   /** "the week of January 4, 2027" */
   starts: string;
   startDate: string;
+  /** "2026-12-28": the last day registration is open, through midnight Central. */
+  closeDay: string;
 }
 
 const DAY = 864e5;
@@ -19,18 +24,36 @@ const DAY = 864e5;
  *  with them afterwards. */
 export const UNDECIDED = "undecided";
 
-/** The cohorts for the next three SATs (founder, 2026-11-14). Registration for each closes one week before
- *  its first class (founder, 2026-11-11). */
-export function openPrograms(today: string): OpenProgram[] {
-  const now = Date.parse(`${today}T00:00:00Z`);
-  return [MARCH_PROGRAM, ...NEXT_PROGRAMS]
-    .map((p, i) => ({
-      id: p.id,
-      sat: SAT_DATES[i] ?? p.startShort,
-      month: (SAT_DATES[i] ?? p.startShort).split(" ")[0],
-      starts: p.startLabel,
-      startDate: p.startDate,
-    }))
-    .filter((p) => Date.parse(`${p.startDate}T00:00:00Z`) - 7 * DAY >= now)
+/** "March 6" for 2027-03-06: a calendar day, so no time zone can move it. */
+export function satLabel(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Registration closes one week before the first class (founder, 2026-11-11). */
+export const closeDayOf = (startDate: string) =>
+  new Date(Date.parse(`${startDate}T12:00:00Z`) - 7 * DAY).toISOString().slice(0, 10);
+
+/** Every cohort in offer.ts, open or not, in order. */
+export function allPrograms(): OpenProgram[] {
+  return [MARCH_PROGRAM, ...NEXT_PROGRAMS].map((p) => ({
+    id: p.id,
+    sat: satLabel(p.satDate),
+    satDate: p.satDate,
+    month: satLabel(p.satDate).split(" ")[0],
+    starts: p.startLabel,
+    startDate: p.startDate,
+    closeDay: closeDayOf(p.startDate),
+  }));
+}
+
+/** The cohorts for the next three SATs (founder, 2026-11-14) whose registration is still open: through
+ *  the close day, until midnight Central (founder, 2026-12-08). */
+export function openPrograms(now: Date): OpenProgram[] {
+  return allPrograms()
+    .filter((p) => now.getTime() < endOfCentralDay(p.closeDay).getTime())
     .slice(0, 3);
 }

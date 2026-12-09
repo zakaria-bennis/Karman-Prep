@@ -1,7 +1,7 @@
 import "server-only";
 /*
- * Reads and writes for the parent portal's Messages, official SAT scores and alert choices
- * (founder, 2026-11-12). The pure parts live in ./messages-model.ts and ./test-day.ts. Callers
+ * Reads and writes for the parent portal's Messages and alert choices
+ * (founder, 2026-11-12). The pure parts live in ./messages-model.ts. Callers
  * must have checked the parent's link to the child (requireChild) or that the viewer is an
  * admin (requireAdmin). Parents never see question ids or answers: practice is read only as
  * counts for the week glance under each tutor note.

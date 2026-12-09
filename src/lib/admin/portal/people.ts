@@ -22,6 +22,7 @@ import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows, type Row } from "./db";
 import { loadOfficialStart, NO_START, type OfficialStart } from "@/lib/guarantee/official-start";
+import { centralDay } from "@/lib/dates/test-day";
 
 export const ROLES = ["student", "parent", "tutor", "admin"] as const;
 export type RoleFilter = (typeof ROLES)[number] | "all";
@@ -437,7 +438,8 @@ export async function openClasses(): Promise<
   Array<{ id: string; name: string; seats: number; filled: number }>
 > {
   const db = adb();
-  const today = new Date().toISOString().slice(0, 10);
+  // the Central day, as the Cohort check counts it (src/lib/dates/test-day.ts)
+  const today = centralDay();
   const [classes, members] = await Promise.all([
     rows<{
       id: string;

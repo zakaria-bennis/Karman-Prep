@@ -41,7 +41,7 @@ export default async function ReservePage() {
       <section className="pg-hero gq rs-page" id="top" aria-label={RESERVE.title}>
         <div className="mist" aria-hidden="true" />
         <ReserveForm
-          programs={openPrograms(new Date().toISOString().slice(0, 10))}
+          programs={openPrograms(new Date())}
           me={{
             who: me.who,
             firstName: me.firstName,

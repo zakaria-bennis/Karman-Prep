@@ -34,6 +34,7 @@ import { Options, Progress, ScoreWheel } from "./_steps/Parts";
 import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
+import { daysUntil } from "@/lib/dates/test-day";
 
 const KEEP = "karman:finder";
 const NOT_SURE = "not_sure";
@@ -225,7 +226,8 @@ export default function OnboardingClient({
     const weeksToTest =
       satDate === NOT_SURE
         ? null
-        : Math.max(1, Math.round((new Date(satDate).getTime() - Date.now()) / (7 * 864e5)));
+        : // whole Central days to it (src/lib/dates/test-day.ts), never the UTC midnight
+          Math.max(1, Math.round((daysUntil(satDate) ?? 0) / 7));
     return recommendPlan({
       weeksToTest,
       goalScore: Number(goal),

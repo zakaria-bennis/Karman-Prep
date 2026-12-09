@@ -25,6 +25,7 @@ import { pickGreeting } from "./greetings";
 import { Flame, KarmanWordmark, PortalIcon, type PortalIconName } from "./icons";
 import PaintedBackdrop, { COLORS_KEY, PAINTED_IN_KEY } from "./PaintedBackdrop";
 import PortalFlight from "./PortalFlight";
+import { daysUntil } from "@/lib/dates/test-day";
 
 export interface PortalNavItem {
   href: string;
@@ -155,7 +156,7 @@ export default function PortalShell({
       /* The landscape has no opening to wait for: the page shows at once. */
       root.removeAttribute("data-paint-opening");
       setLit(true);
-      setHeading(title ?? pickGreeting(new Date(), name, satDate ? new Date(satDate) : null));
+      setHeading(title ?? pickGreeting(new Date(), name, daysUntil(satDate)));
       return;
     }
     const dev = process.env.NODE_ENV !== "production";
@@ -178,8 +179,7 @@ export default function PortalShell({
     }
     setOpening(willOpen);
     setChoice(picked);
-    if (!willOpen)
-      setHeading(title ?? pickGreeting(new Date(), name, satDate ? new Date(satDate) : null));
+    if (!willOpen) setHeading(title ?? pickGreeting(new Date(), name, daysUntil(satDate)));
     /* If the painting never starts, show the page anyway. */
     if (willOpen) safety.current = setTimeout(() => finishOpening(false), 4000);
     return () => {
@@ -201,9 +201,7 @@ export default function PortalShell({
       document.querySelectorAll(".kp-panel").forEach((el) => el.setAttribute("data-arrive", ""));
     }
     setOpening(false);
-    setHeading(
-      (h) => h ?? title ?? pickGreeting(new Date(), name, satDate ? new Date(satDate) : null)
-    );
+    setHeading((h) => h ?? title ?? pickGreeting(new Date(), name, daysUntil(satDate)));
   }
 
   const events = useMemo(
@@ -213,7 +211,7 @@ export default function PortalShell({
         if (safety.current) clearTimeout(safety.current);
         safety.current = setTimeout(() => finishOpening(false), ms + 1000);
         setTypeMs(ms);
-        setHeading(title ?? pickGreeting(new Date(), name, satDate ? new Date(satDate) : null));
+        setHeading(title ?? pickGreeting(new Date(), name, daysUntil(satDate)));
       },
       onReady: () => finishOpening(true),
       onTone: setTone,
