@@ -242,12 +242,22 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
     clerk_id: string;
     first_name: string | null;
   } | null;
-  if (student)
-    await revokeSchoolPracticeIfUnseated({
-      studentClerkId: student.clerk_id,
-      studentUserId: seat.student_user_id as string,
-      schoolId: ctx.school.id,
-    });
+  // The seat is removed, so the student has left: that is what the teacher is told. The two steps
+  // after it are reported truthfully in the logs, never as a failed removal: ending the school's
+  // Practice plan (if it fails, the plan still ends at the school's paid-until date: plan-bridge.ts),
+  // and the yearly seat count in Stripe (if it fails, the removed seat is not billed: nothing
+  // prorates, and the renewal notice syncs the count again before any charge: seat-sync.ts).
+  if (student) {
+    try {
+      await revokeSchoolPracticeIfUnseated({
+        studentClerkId: student.clerk_id,
+        studentUserId: seat.student_user_id as string,
+        schoolId: ctx.school.id,
+      });
+    } catch (e) {
+      console.error("[school] removed seat's plan not ended", { seatId: seat.id, error: e });
+    }
+  }
   await syncSeatsQuietly(ctx.school.id);
   refresh();
   return { ok: true, message: `${student?.first_name ?? "The student"} left ${cls.name}.` };

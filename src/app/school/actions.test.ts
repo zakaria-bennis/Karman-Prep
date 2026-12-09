@@ -47,22 +47,26 @@ const rows: Record<string, unknown> = {};
 const lists: Record<string, unknown[]> = {};
 /** Tables whose reads of many rows fail (a test sets them). */
 const failing = new Set<string>();
+/** Tables whose writes fail (a test sets them). */
+const failingWrites = new Set<string>();
 function query(table: string) {
   const q: Record<string, unknown> = {};
+  let wrote = false;
   const chain = () => q;
   for (const m of ["select", "eq", "in", "is", "gte", "lte", "not", "order", "limit", "ilike"])
     q[m] = chain;
   for (const op of ["insert", "update", "delete", "upsert"])
     q[op] = () => {
-      writes.push({ table, op });
+      wrote = true;
+      if (!failingWrites.has(table)) writes.push({ table, op });
       return q;
     };
   q.maybeSingle = async () => ({ data: rows[table] ?? null, error: null });
   q.single = async () => ({ data: rows[table] ?? null, error: null });
   q.then = (ok: (v: unknown) => unknown) =>
     ok(
-      failing.has(table)
-        ? { data: null, error: { message: "read failed" } }
+      (wrote ? failingWrites : failing).has(table)
+        ? { data: null, error: { message: wrote ? "write failed" : "read failed" } }
         : { data: lists[table] ?? [], error: null }
     );
   return q;
@@ -131,6 +135,7 @@ beforeEach(() => {
   close.error = null;
   close.calls.length = 0;
   failing.clear();
+  failingWrites.clear();
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
@@ -476,5 +481,62 @@ describe("one nudge a day, held by the database", () => {
     lists.school_seats = [seat(OTHER_USER, "Kai")];
     await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] });
     expect(claim.calls.map((c) => c.p_student_ids)).toEqual([[OTHER_USER]]);
+  });
+});
+
+describe("removing a student", () => {
+  it("reports the removal, and still syncs the seat count, when ending the plan fails", async () => {
+    rows.school_seats = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: { clerk_id: "clerk_kai", first_name: "Kai" },
+    };
+    const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
+    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
+    vi.mocked(revokeSchoolPracticeIfUnseated).mockRejectedValueOnce(new Error("grants down"));
+    vi.mocked(syncSeatsQuietly).mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
+      ok: true,
+      message: "Kai left Period 3.",
+    });
+    expect(writes).toEqual([{ table: "school_seats", op: "update" }]);
+    expect(syncSeatsQuietly).toHaveBeenCalledWith("school-1");
+  });
+
+  it("reports the removal when the seat count cannot reach Stripe, and logs it", async () => {
+    rows.school_seats = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: { clerk_id: "clerk_kai", first_name: "Kai" },
+    };
+    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
+    vi.mocked(syncSeatsQuietly).mockResolvedValueOnce("failed");
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
+      ok: true,
+      message: "Kai left Period 3.",
+    });
+  });
+
+  it("neither ends a plan nor touches the count when the seat could not be removed", async () => {
+    rows.school_seats = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: { clerk_id: "clerk_kai", first_name: "Kai" },
+    };
+    failingWrites.add("school_seats");
+    const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
+    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
+    vi.mocked(revokeSchoolPracticeIfUnseated).mockClear();
+    vi.mocked(syncSeatsQuietly).mockClear();
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
+      ok: false,
+      message: "We couldn't remove them. Try again.",
+    });
+    expect(revokeSchoolPracticeIfUnseated).not.toHaveBeenCalled();
+    expect(syncSeatsQuietly).not.toHaveBeenCalled();
   });
 });
