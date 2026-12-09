@@ -823,6 +823,16 @@ a.row:active {
   color: color-mix(in srgb, var(--down) 86%, #000);
 }
 
+/* dark mode: the colored words on a deeper glass of their own color (founder, 2026-12-08, option C).
+   On the light tint the words read 3.42:1 (Here) and 2.60:1 (Missed); on this dark glass they pass. */
+.tutor[data-mode="dark"] .attend button[aria-pressed="true"][data-v="in"] {
+  background: color-mix(in srgb, var(--go) 20%, rgb(8 16 18 / 0.86));
+}
+
+.tutor[data-mode="dark"] .attend button[aria-pressed="true"][data-v="out"] {
+  background: color-mix(in srgb, var(--down) 18%, rgb(16 8 12 / 0.86));
+}
+
 .skeleton {
   height: 120px;
   border-radius: var(--r-piece);
@@ -1609,6 +1619,15 @@ a.row:active {
 
 .tutor .attend button[aria-pressed="true"][data-v="out"]:active:not(:disabled) {
   background: color-mix(in srgb, var(--down) 14%, transparent);
+}
+
+/* dark: the deeper glass presses a step toward its color, the words stay well clear */
+.tutor[data-mode="dark"] .attend button[aria-pressed="true"][data-v="in"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--go) 30%, rgb(8 16 18 / 0.86));
+}
+
+.tutor[data-mode="dark"] .attend button[aria-pressed="true"][data-v="out"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--down) 28%, rgb(16 8 12 / 0.86));
 }
 
 .tutor .add:active:not(:disabled) {
