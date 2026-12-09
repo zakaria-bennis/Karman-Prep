@@ -1527,7 +1527,8 @@ a.row:active {
 
 /* ---- pressed: a color step on every button, so a press shows with reduced motion too ----
    Each step starts from that button's own fill in that mode, and keeps its label at 4.5:1 or better.
-   - Glass and clear buttons: light, 12% of the ink; dark (cream label), a lift toward white of 8%.
+   - Glass and clear buttons: light, 12% of the ink; dark (cream label), 18% white mixed into the
+     glass, about 27% white against 11% at rest, so a filled glass button shows a clear step too.
    - Filled buttons (blue or gold accent, the session's green door, a current queue item): 20% toward
      black, under a light label in light mode and a dark label in dark mode.
    - A chosen item tinted green, red or the accent, with a label in that color or in ink: its tint
@@ -1563,15 +1564,16 @@ a.row:active {
     .queue button:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
     .attend button:not([aria-pressed="true"])
   ):active:not(:disabled, [aria-disabled="true"]) {
-  background: color-mix(in srgb, #fff 8%, var(--lens));
+  background: color-mix(in srgb, #fff 18%, var(--lens));
 }
 
-.tutor :where(.go, .queue button[aria-current="true"]):active:not(:disabled) {
+.tutor
+  :where(.go, .queue button[aria-current="true"]):active:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--accent) 80%, #000);
 }
 
 /* the session's green door: its own green, darker */
-.tutor .go.join:active:not(:disabled) {
+.tutor .go.join:active:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--go) 80%, #000);
 }
 
