@@ -261,6 +261,44 @@ export async function writeResponses(sittingId: string, rows: readonly ResponseR
   if (error) throw new Error("Exam answers could not be saved");
 }
 
+export type AnswerSave = { state: "saved" | "late" | "missing"; saved: number };
+
+/**
+ * Saves answers while the student works, in one statement that also checks the module is still open
+ * (started, not ended, within its time plus grace, in an unfinished sitting the student owns). An
+ * answer already graded is never changed, so a save that lands late never touches a score
+ * (migration 20261209140000_exam_answers_late_save.sql).
+ */
+export async function saveOpenAnswers(input: {
+  studentId: string;
+  sittingId: string;
+  module: string;
+  rows: readonly ResponseRow[];
+  now: Date;
+  graceSeconds: number;
+}): Promise<AnswerSave> {
+  const { data, error } = await db().rpc("save_exam_answers", {
+    p_student: input.studentId,
+    p_sitting: input.sittingId,
+    p_module: input.module,
+    p_rows: input.rows.map(
+      ({ position, question_id, answer, trial, seconds, changes, flagged }) => ({
+        position,
+        question_id,
+        answer,
+        trial,
+        seconds,
+        changes,
+        flagged,
+      })
+    ),
+    p_now: input.now.toISOString(),
+    p_grace_seconds: input.graceSeconds,
+  });
+  if (error || !data) throw new Error("Exam answers could not be saved");
+  return data as AnswerSave;
+}
+
 export type StudentFacts = {
   timeZone: string | null;
   accommodation: number;
