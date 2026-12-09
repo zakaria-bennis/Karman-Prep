@@ -76,7 +76,9 @@ const earlier = (a: string | null, b: string | null) =>
 /**
  * Turn loaded rows into a user's access. `subscriptions` holds the user's own
  * rows plus their affiliate sponsors' rows; the rest are ignored. A purchase
- * grant also counts only until the user's SAT date is over (purchase-access.ts).
+ * grant also counts only until its SAT day is over (purchase-access.ts): a
+ * Cohort's own SAT when it is known (cohort-sat.ts), otherwise the user's
+ * saved SAT date.
  */
 export function resolvePlan(input: {
   userId: string;
@@ -84,9 +86,12 @@ export function resolvePlan(input: {
   grants: readonly PlanGrant[];
   /** The user's `sat_test_date` (YYYY-MM-DD); null when none is set. */
   satTestDate: string | null;
+  /** The SAT the user's Cohort ends with (cohort-sat.ts); null or absent when it is not known. */
+  cohortSatDate?: string | null;
   now?: Date;
 }): ResolvedPlan {
   const { userId, subscriptions, grants, satTestDate } = input;
+  const cohortSat = input.cohortSatDate ?? null;
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
   for (const sub of subscriptions) {
@@ -114,14 +119,14 @@ export function resolvePlan(input: {
     )
       continue;
     const purchase = grant.source === "purchase";
-    if (purchase && !isPurchaseAccessOpen(satTestDate, now)) continue;
+    // the Cohort ends with its own SAT, whatever date the student saves (founder, 2026-12-09)
+    const satDay = grant.planId === "cohort" && cohortSat ? cohortSat : satTestDate;
+    if (purchase && !isPurchaseAccessOpen(satDay, now)) continue;
     sources.push({
       kind: grant.source,
       planId: grant.planId,
       id: grant.id,
-      endsAt: purchase
-        ? earlier(grant.expiresAt, purchaseAccessEndsAt(satTestDate))
-        : grant.expiresAt,
+      endsAt: purchase ? earlier(grant.expiresAt, purchaseAccessEndsAt(satDay)) : grant.expiresAt,
       ...(sponsor ? { sponsorUserId: sponsor } : {}),
     });
   }
@@ -241,16 +246,23 @@ export async function getPlan(
     if (grant.source === "tutor-affiliate" && grant.sponsorUserId)
       sponsorIds.add(grant.sponsorUserId);
   }
-  // The SAT date only matters to a purchase, so skip the lookup without one.
-  const [sponsors, satTestDate] = await Promise.all([
+  // The SAT date only matters to a purchase, so skip the lookup without one; the Cohort's own SAT only
+  // to a Cohort purchase.
+  const cohortRefs = current
+    .filter((grant) => grant.source === "purchase" && grant.planId === "cohort")
+    .map((grant) => grant.sourceRef)
+    .filter((ref): ref is string => !!ref);
+  const [sponsors, satTestDate, cohortSatDate] = await Promise.all([
     sponsorIds.size ? source.subscriptions([...sponsorIds]) : [],
     current.some((grant) => grant.source === "purchase") ? source.satTestDate(id) : null,
+    cohortRefs.length ? source.cohortSatDate(id, cohortRefs) : null,
   ]);
   return resolvePlan({
     userId: id,
     subscriptions: [...own, ...sponsors],
     grants,
     satTestDate,
+    cohortSatDate,
     now,
   });
 }
@@ -341,7 +353,8 @@ export async function grantPlan(
 /**
  * The Stripe webhook's call after a one-time payment (cohort, private-10,
  * private-20). Idempotent on the checkout session id. The grant has no
- * expiry: `getPlan` keeps it open until the student's SAT date is over.
+ * expiry: `getPlan` keeps it open until its SAT day is over (the Cohort's own
+ * SAT, or the student's saved date for Private hours).
  */
 export async function recordPurchaseGrant(
   input: PurchaseGrantInput,

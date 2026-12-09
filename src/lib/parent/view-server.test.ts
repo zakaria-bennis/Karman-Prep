@@ -97,6 +97,7 @@ describe("a Cohort purchase in the parent view", () => {
     revokeGrants: async () => 0,
     answeredQuestionCount: async () => 0,
     satTestDate: async () => sat,
+    cohortSatDate: async () => null,
     testerPlan: async () => null,
     saveTesterPlan: async () => {},
   });
