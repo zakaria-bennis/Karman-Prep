@@ -26,7 +26,7 @@ import {
 import { subSkillQuestionCount } from "@/lib/subskills/map";
 import { createAdminClient } from "@/lib/supabase/server";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
-import { CHALLENGE_SUBJECTS, getUsage } from "@/lib/plans";
+import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData } from "./data";
 import { portalPlanOf } from "./plan";
@@ -342,18 +342,34 @@ export async function loadPortalData(
     plan === "private"
       ? quiet(calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)))
       : null;
-  // a taught plan's way in: the score report, or the placement exam
+  // a taught plan's way in: the score report, or the placement exam. Once the Cohort or Private plan
+  // has ended, the report that claims the guarantee still goes in while the claim window is open
+  // (plans/claim-window.ts; GUARANTEE.claimDays), so the upload stays.
+  const entryOf = (taught: "cohort" | "private") =>
+    loadEntry(
+      db,
+      { clerkId: ctx.clerkId, firstName: ctx.firstName },
+      taught,
+      utcDayKey(new Date(nowMs))
+    );
+  // never fails the page: without the read, the upload and the folder are simply not shown. Read off
+  // the Cohort only (a Private student may have bought the Cohort before, for the Scholarship folder).
+  const claimRead =
+    plan !== "cohort"
+      ? quiet(getClaimState(ctx.clerkId, undefined, new Date(nowMs)).catch(() => null))
+      : null;
   const entryRead =
     plan === "practice"
-      ? null
-      : quiet(
-          loadEntry(
-            db,
-            { clerkId: ctx.clerkId, firstName: ctx.firstName },
-            plan,
-            utcDayKey(new Date(nowMs))
-          )
-        );
+      ? (claimRead?.then((claim) =>
+          claim?.plan
+            ? entryOf(claim.plan === "cohort" ? "cohort" : "private")
+                // after the plan the way in is over: the reports stay listed in Settings, but the
+                // starting-score dialog (Entry.tsx useEntryAsk) never opens
+                .then((e) => ({ ...e, done: true }))
+                .catch(() => null)
+            : null
+        ) ?? null)
+      : quiet(entryOf(plan));
 
   const [
     answers,
@@ -537,6 +553,9 @@ export async function loadPortalData(
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,
+    // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
+    // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
+    heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
   };
 }
 

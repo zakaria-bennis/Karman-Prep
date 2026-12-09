@@ -21,7 +21,14 @@ import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
-import { isPromisePlan, promiseStatus, weeklyTestTimes, withClassAttendance } from "./promise";
+import {
+  isPromisePlan,
+  promiseStatus,
+  weeklyTestTimes,
+  withClassAttendance,
+  type PromisePlan,
+} from "./promise";
+import { getClaimPlan } from "@/lib/plans/claim-window";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
 import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone } from "./daily-report";
@@ -141,10 +148,16 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
     quiet(attendanceOf(db, child.id), [], "class attendance"),
   ]);
-  const official = isPromisePlan(data.planId as PlanId)
+  // The guarantee is claimed after the SAT, so its card stays while the claim window is open even once
+  // the Cohort or Private plan itself has ended (plans/claim-window.ts; GUARANTEE.claimDays).
+  const live = data.planId as PlanId;
+  const promisePlan: PromisePlan | null = isPromisePlan(live)
+    ? live
+    : await quiet(getClaimPlan(child.clerkId, undefined, now), null, "claim window");
+  const official = promisePlan
     ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
     : NO_START;
-  const start = isPromisePlan(data.planId as PlanId)
+  const start = promisePlan
     ? official.unknown
       ? ("unknown" as const)
       : official.start
@@ -153,8 +166,8 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
           ? ("review" as const)
           : ("none" as const)
     : null;
-  const planId = data.planId as PlanId;
-  const guaranteed = isPromisePlan(planId);
+  const planId = live;
+  const guaranteed = promisePlan !== null;
   const nowMs = now.getTime();
 
   // the student's record, as their Progress page has it, with every answer left out
@@ -192,18 +205,18 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
 
   const firstAt =
     [...past, ...upcoming]
-      .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
+      .filter((x) => ((promisePlan ?? planId) === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
       .map((x) => x.startsAt)
       .sort()[0] ?? null;
-  const promise = guaranteed
+  const promise = promisePlan
     ? promiseStatus({
-        plan: planId,
+        plan: promisePlan,
         now: nowMs,
         held: withClassAttendance(
           past
-            .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
+            .filter((x) => (promisePlan === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
             .map((x) => ({ id: x.id, startsAt: x.startsAt, status: x.status })),
-          planId === "cohort" ? marks : []
+          promisePlan === "cohort" ? marks : []
         ),
         firstAt,
         exams: tests,
@@ -244,7 +257,7 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     tutor: chat.tutor ?? data.schedule?.tutor?.name ?? null,
     chat: chat.lines,
     thread,
-    guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
+    guarantee: guaranteeFor(promisePlan, official.start?.score ?? null, scoreOf(s).now),
     start,
     startWhy: start === "review" ? official.reviewWhy : null,
     promise,
