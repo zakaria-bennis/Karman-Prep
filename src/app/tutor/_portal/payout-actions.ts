@@ -383,3 +383,36 @@ function errMessage(err: unknown): string {
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/** What a payout refusal is, without its details: a production build hides a thrown server error's
+ *  message from the browser, so Pay could never say "Set up payouts in Account first". The Pay
+ *  button calls this, which answers with the reason's code instead of throwing. */
+export async function actionPayOut(
+  input: PayoutMethod
+): Promise<{ ok: true; value: PayoutResult } | { ok: false; code: string }> {
+  try {
+    return { ok: true, value: await actionRequestPayout(input) };
+  } catch (err) {
+    const code = errMessage(err).split(":")[0];
+    // only this file's own refusal codes go back; any other error's text stays on the server
+    return { ok: false, code: REFUSALS.has(code) ? code : "" };
+  }
+}
+
+/** Every code actionRequestPayout refuses with (the part before any ":" detail). */
+const REFUSALS = new Set([
+  "bad_method",
+  "not_signed_in",
+  "user_not_found",
+  "forbidden",
+  "not_onboarded",
+  "payouts_not_enabled",
+  "instant_not_available",
+  "no_eligible_sessions",
+  "zero_amount",
+  "request_insert_failed",
+  "payout_in_progress",
+  "transfer_failed",
+  "transfer_unclear",
+  "payout_failed",
+]);
