@@ -14,7 +14,7 @@
 //   - Choice persists "forever" (cookie max-age 100y) — see
 //     /api/consent/route.ts.
 //
-// Hidden on portal and quiz screens (see APP_PREFIXES).
+// Hidden on portal and quiz screens and on the guided forms (see NO_CARD).
 //
 // Visibility is driven by a server-resolved `ConsentState` passed
 // in as a prop: only renders when state === "banner_show". Once
@@ -28,19 +28,33 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import "./consent.css";
 
-/** Portal and quiz screens have a fixed Submit bar or phone tab bar at the bottom. The banner
- *  never covers them (design rule 34), so it shows on the public site only. Without an answer
- *  nothing is recorded: replay is opt-in. */
-const APP_PREFIXES = [
+/** Where the card never shows. Portal and quiz screens have a fixed Submit bar or phone tab bar at
+ *  the bottom (design rule 34). The guided forms are a visitor in the middle of one task, and on a
+ *  phone the card sits over their Continue or their fields (the reserve welcome's seat questions,
+ *  website sweep 2026-12-09), so they are not asked there either. The marketing pages ask.
+ *  Without an answer nothing is recorded: Sentry replay needs a yes (sentry.client.config.ts) and
+ *  so does Karman's own visit counter (src/lib/analytics/client.ts). */
+const NO_CARD = [
+  // portal and quiz screens
   "/dashboard",
   "/learn",
   "/diagnostic",
   "/tutor",
   "/admin",
   "/school",
-  "/onboarding",
   "/billing",
   "/checkout",
+  // guided forms: the plan finder, reserving a seat and the questions after paying, booking a call,
+  // choosing a private package, signing in or up, joining a class or a family, a tutor's first step
+  "/onboarding",
+  "/reserve",
+  "/call",
+  "/private-tutoring/start",
+  "/auth",
+  "/join",
+  "/tutors/welcome",
+  "/coming-soon",
+  "/dev/registration",
 ];
 
 /** The crumbs a bite throws: how far sideways, how high, how big, and which part of the cookie.
@@ -57,9 +71,9 @@ const CRUMBS: [number, number, number, string][] = [
   [14, 8, 2.4, "var(--kc-crumb)"],
 ];
 
-function isAppScreen(pathname: string | null): boolean {
+export function cardHiddenOn(pathname: string | null): boolean {
   if (!pathname) return false;
-  return APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return NO_CARD.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 interface Props {
@@ -76,7 +90,7 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
   const [submitting, setSubmitting] = useState(false);
   const pathname = usePathname();
 
-  if (!show || dismissed || isAppScreen(pathname)) return null;
+  if (!show || dismissed || cardHiddenOn(pathname)) return null;
 
   async function submit(choice: "yes" | "no") {
     setSubmitting(true);
