@@ -25,6 +25,15 @@ const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b
 
 type Line = { what: string; color: number[]; x: number; y: number; w: number; h: number };
 
+// the cookie note, already answered: on a phone it sits over the form's button and the link under the line
+async function consented(page: Page, baseURL: string | undefined) {
+  await page
+    .context()
+    .addCookies([
+      { name: "karman_replay_consent", value: "no", url: baseURL ?? "http://localhost:3000" },
+    ]);
+}
+
 async function toGapLine(page: Page, film: "dark" | "light") {
   await page.route("**/*", (r) =>
     ["GET", "HEAD"].includes(r.request().method()) ? r.continue() : r.abort()
@@ -49,6 +58,7 @@ async function toGapLine(page: Page, film: "dark" | "light") {
     await expect(say).not.toHaveText(before, { timeout: 10_000 });
   }
   await expect(say).toHaveText(/^From/);
+  await expect(page.getByRole("dialog").filter({ hasText: "Cookie Monster" })).toHaveCount(0);
   await expect(page.locator("#ks")).toHaveAttribute("data-mode", film);
   // resting exactly at its film's point
   await page.waitForFunction(
@@ -124,8 +134,12 @@ for (const motion of ["reduce", "no-preference"] as const) {
   test.describe(`reserve gap line on the film, motion ${motion}`, () => {
     for (const film of ["dark", "light"] as const)
       for (const [w, h] of WIDTHS) {
-        test(`${film} film, ${w} wide: headline 3 to 1, link 4.5 to 1`, async ({ page }) => {
+        test(`${film} film, ${w} wide: headline 3 to 1, link 4.5 to 1`, async ({
+          page,
+          baseURL,
+        }) => {
           test.setTimeout(120_000);
+          await consented(page, baseURL);
           await page.setViewportSize({ width: w, height: h });
           await page.emulateMedia({ colorScheme: film, reducedMotion: motion });
           await toGapLine(page, film);

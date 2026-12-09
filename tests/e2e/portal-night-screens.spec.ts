@@ -20,8 +20,14 @@ async function impersonate(page: Page, email: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/admin"), { timeout: 75_000 });
 }
 
-test("student home at rest, night and day, phone and desktop", async ({ page }) => {
+test("student home at rest, night and day, phone and desktop", async ({ page, baseURL }) => {
   test.setTimeout(240_000);
+  // the cookie note, already answered, so it is not in the pictures
+  await page
+    .context()
+    .addCookies([
+      { name: "karman_replay_consent", value: "no", url: baseURL ?? "http://localhost:3000" },
+    ]);
   await impersonate(page, "dev-seed-mid@karman.local");
   for (const look of ["dark", "light"] as const)
     for (const [name, w, h] of SIZES) {
