@@ -144,6 +144,7 @@ jobs:
       - run: npx playwright install --with-deps webkit
       - name: Make the video (H.264 and VP9, a key frame every 6 frames, no audio)
         run: |
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
           mkdir -p film-evidence/trial
           ffmpeg -v error -y -framerate 24 -start_number 1 -i public/footage/film-2/dark-phone/%04d.webp \
             -c:v libvpx-vp9 -g 6 -b:v 650k -deadline good -cpu-used 2 -row-mt 1 -pix_fmt yuv420p -an \
