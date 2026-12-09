@@ -296,11 +296,16 @@
   opacity: 0.5;
 }
 
-.bad {
+.bad,
+.told {
   margin: 0;
-  color: #d83a4a;
   font-weight: 700;
   text-align: center;
+}
+
+/* a failure in red; a payment that went through ("told") in the sheet's own ink */
+.bad {
+  color: #d83a4a;
 }
 
 :global([data-kp-mode="dark"]) .bad {
