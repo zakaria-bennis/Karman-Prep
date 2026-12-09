@@ -39,15 +39,19 @@ const MAX_SHIFT = 0.02;
 
 /** What a visitor can see of the menu, and the admin's Find button. */
 async function read(page: Page, label: string) {
-  // the menu's entrance (a short rise, shell.module.css "settle") runs with or without scripts: the
-  // menu is read once it is done, so the box is where it rests
+  // the menu's entrance (a short rise, shell.module.css "settle", 0.22 s) runs with or without
+  // scripts: the menu is read once it is done, so the box is where it rests. Never waited on for
+  // more than 3 s: an animation that never ends must not hold the suite
   await page.evaluate(
     (label) =>
-      Promise.all(
-        (document.querySelector(`nav[aria-label="${label}"]`)?.getAnimations() ?? []).map(
-          (a) => a.finished
-        )
-      ).catch(() => undefined),
+      Promise.race([
+        Promise.all(
+          (document.querySelector(`nav[aria-label="${label}"]`)?.getAnimations() ?? []).map(
+            (a) => a.finished
+          )
+        ).catch(() => undefined),
+        new Promise((done) => setTimeout(done, 3000)),
+      ]),
     label
   );
   return page.evaluate((label) => {
