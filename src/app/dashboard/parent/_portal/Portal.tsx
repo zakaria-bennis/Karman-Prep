@@ -130,6 +130,8 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   const y = useMotionValue(0);
   const w = useMotionValue(64);
   const placed = useRef(false);
+  // the phone bar's pictures wait unseen until they are placed (shell.module.css, .items:not([data-placed]))
+  const [barPlaced, setBarPlaced] = useState(false);
   const at = items.indexOf(page);
   useLayoutEffect(() => {
     const place = () => {
@@ -141,6 +143,8 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
       animate(w, li.offsetWidth, how);
       placed.current = true;
     };
+    // the bar is laid out once this runs, even on a page with no item of its own (Guarantee)
+    setBarPlaced(true);
     place();
     const again = () => {
       placed.current = false;
@@ -188,7 +192,11 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
           {...hoverRail.navProps}
           transition={still ? STILL : OPEN}
         >
-          <ul ref={list} className={`${shell.items} ${styles.items}`}>
+          <ul
+            ref={list}
+            className={`${shell.items} ${styles.items}`}
+            data-placed={rail || barPlaced || undefined}
+          >
             <motion.li
               className={shell.lens}
               data-off={at < 0 || undefined}
