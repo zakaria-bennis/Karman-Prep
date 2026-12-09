@@ -123,7 +123,9 @@ export interface PayStageProps {
   flow: "reserve" | "plan";
   /** Called with Stripe's finished checkout the moment a payment is made: records it at once. The
    *  mobile number Stripe took with it comes back when the paid screen shows it. */
-  settle: (session: string) => Promise<{ state: string; phone?: string; ended?: string | null }>;
+  settle: (
+    session: string
+  ) => Promise<{ state: string; phone?: string; ended?: string | null; late?: true }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -183,7 +185,10 @@ export default function PayStage(p: PayStageProps) {
     amount: string;
     phone: string;
     ended: string | null;
+    /** Refused (a race only): said in place of "paid". */
     refused: boolean;
+    /** A package paid after the SAT day began: a plain receipt in place of the welcome. */
+    late: boolean;
   } | null>(null);
 
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
@@ -203,6 +208,7 @@ export default function PayStage(p: PayStageProps) {
       phone: settled.phone ? showPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
       refused: settled.state === "refused",
+      late: "late" in settled && settled.late === true,
     });
   };
 
@@ -395,7 +401,8 @@ export default function PayStage(p: PayStageProps) {
         state={done.state}
         phone={done.phone}
         ended={done.ended}
-        refused={done.refused ? CHECKOUT_NOTICES["cohort-refund"] : null}
+        instead={done.refused ? CHECKOUT_NOTICES["cohort-refund"] : null}
+        late={done.late}
       />
     );
 

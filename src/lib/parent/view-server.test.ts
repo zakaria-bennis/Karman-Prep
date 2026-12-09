@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/cohort-now", () => ({ holdsCohortCached: vi.fn(async () => false) }));
+vi.mock("@/lib/checkout/package-rules", () => ({ packageSaleEndsFor: vi.fn(async () => null) }));
 vi.mock("@/lib/portal/load", () => ({ loadPortalData: vi.fn() }));
 vi.mock("@/lib/student/context", () => ({ studentContextFor: vi.fn() }));
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: vi.fn() }));

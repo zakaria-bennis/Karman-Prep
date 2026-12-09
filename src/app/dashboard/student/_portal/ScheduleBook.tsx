@@ -16,7 +16,7 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { activity } from "./progressData";
 import { ledger } from "./progressStats";
-import { usePortalData, useSkills } from "./portalData";
+import { usePortalData, useSkills, useToday } from "./portalData";
 import { calm } from "./homeworkMotion";
 import Cheer from "./ScheduleCheer";
 import { press, wave } from "./scheduleMotion";
@@ -26,7 +26,6 @@ import {
   RECOMMENDED,
   RULES,
   recommendFor,
-  SAT_DAY,
   choices,
   clock,
   dateLong,
@@ -35,6 +34,7 @@ import {
   lengthText,
   lengthsFor,
   skyOf,
+  standInSat,
   weekStart,
   type Account,
   type Length,
@@ -78,7 +78,7 @@ export default function Book({
     return recommendFor(skills, pace);
   }, [real, skills]);
   const [busy, setBusy] = useState(false);
-  const sat = satDayOf(SAT_DAY);
+  const sat = satDayOf(standInSat(useToday().getTime()));
   const [minutes, setMinutes] = useState<Length>(moving?.minutes ?? lengths[0]);
   // the page's clock ticks every second; the open times only need the minute
   const minute = Math.floor(now / 60_000) * 60_000;

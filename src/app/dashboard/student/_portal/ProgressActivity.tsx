@@ -21,10 +21,10 @@ import { Icon } from "./practice";
 import styles from "./progressActivity.module.css";
 import {
   DAY,
-  TODAY,
   dateOf,
   proficientOn,
   streak,
+  todayOf,
   type DayLog,
   type Student,
 } from "./progressData";
@@ -154,7 +154,9 @@ const monthName = (d: Date) => d.toLocaleDateString("en-US", { month: "long", ye
 
 export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }) {
   const first = dateOf(student, 0);
-  const [month, setMonth] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
+  // today, from midnight: the student's own day (the server's, for this request), not the module's
+  const today = todayOf(student);
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [picked, setPicked] = useState(student.days);
   const [listing, setListing] = useState(false);
   const head = useRef<HTMLElement>(null);
@@ -164,12 +166,17 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   // day of the SAT in ruby, and the day 30 days before it in gold. Counted as days of the log, so the
   // SAT's day lies past today.
   const satDay = student.testIn === null ? null : student.days + student.testIn;
-  const thisMonth = useMemo(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), []);
+  const thisYear = today.getFullYear();
+  const thisMonthIndex = today.getMonth();
+  const thisMonth = useMemo(
+    () => new Date(thisYear, thisMonthIndex, 1),
+    [thisYear, thisMonthIndex]
+  );
 
   /** Every month the student has been here, the newest first, and on to the month of their SAT. */
   const months = useMemo(() => {
     const out: Date[] = [];
-    const sat = satDay === null ? TODAY : dateOf(student, satDay);
+    const sat = satDay === null ? today : dateOf(student, satDay);
     const at = new Date(
       Math.max(thisMonth.getTime(), new Date(sat.getFullYear(), sat.getMonth(), 1).getTime())
     );
@@ -179,7 +186,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
       at.setMonth(at.getMonth() - 1);
     }
     return out;
-  }, [first, satDay, student, thisMonth]);
+  }, [first, satDay, student, thisMonth, today]);
 
   useEffect(() => {
     if (!listing) return;
@@ -206,7 +213,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   const dayOf = (date: number) =>
     student.days -
     Math.round(
-      (TODAY.getTime() - new Date(month.getFullYear(), month.getMonth(), date).getTime()) / DAY
+      (today.getTime() - new Date(month.getFullYear(), month.getMonth(), date).getTime()) / DAY
     );
   /** The place in the student's log of a date in the month shown, or -1 if it is outside their time. */
   const logOf = (date: number) => {

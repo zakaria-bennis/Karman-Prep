@@ -602,7 +602,8 @@
 
 /* The one button to press: the portal's main button (DESIGN.md 7, the kit's .go; founder 2026-12-05:
    "in line with all the normal buttons"): flat green, 44 tall, a soft brightening under a mouse, a
-   small press, and a state for waiting and for off. */
+   small press, and a state for waiting and for off. Its corners are the quiz's own: the rounded
+   rectangle of Exit and the clock, not a pill (founder, 2026-12-08). */
 .primary {
   position: relative;
   display: inline-flex;
@@ -614,7 +615,7 @@
   padding: 0 16px 0 20px;
   overflow: hidden;
   border: 0;
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--quiz-go);
   color: var(--quiz-on-go);
   font: 600 16px/1 var(--font-sans, var(--font-hanken, system-ui));

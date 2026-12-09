@@ -30,7 +30,8 @@ import {
   tellParents,
   welcomeFamily,
 } from "./notify";
-import { UNDECIDED, allPrograms, openPrograms } from "./programs";
+import { UNDECIDED, allPrograms, seatSale } from "./programs";
+import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
 
@@ -184,8 +185,12 @@ export async function checkoutReservation(input: unknown): Promise<ReserveResult
   const parsed = seatSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const s = parsed.data;
-  if (s.programId !== UNDECIDED && !openPrograms(new Date()).some((p) => p.id === s.programId))
-    return { ok: false, error: "closed" };
+  // a seat is sold only while its cohort's registration is open, through the close day until
+  // midnight Central; "not sure yet" only while some cohort is (founder, 2026-12-08). Its page
+  // stops taking payment then, and inside Stripe's shortest expiry it is not opened at all.
+  const now = new Date();
+  const sale = seatSale(s.programId, now);
+  if (!sale.open) return { ok: false, error: "closed" };
   const db = createAdminClient();
   const { data: row } = await db.from(TABLE).select("*").eq("id", s.reservationId).maybeSingle();
   const r = row as Reservation | null;
@@ -209,6 +214,7 @@ export async function checkoutReservation(input: unknown): Promise<ReserveResult
       payment: s.payment,
       returnUrl: returnTo(r),
       receiptEmail: r.parent_email,
+      ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
     });
     if (!session.client_secret) return { ok: false, error: "server" };
     await db
@@ -344,6 +350,14 @@ export async function paymentFor(
     });
     // the bank payment didn't go through: a new checkout for the same seat, and the page says so
     const retried = bankFailed(session) && !!seat.program_id && !!seat.payment_option;
+    if (!retried && session.status === "complete")
+      return { state: session.payment_status === "unpaid" ? "clearing" : "paid", seat };
+    // registration has closed: no new payment, and a page still open is not shown; the family goes
+    // back to Reserve, which offers only the cohorts still open (founder, 2026-12-08)
+    const now = new Date();
+    const sale = seatSale(seat.program_id ?? UNDECIDED, now);
+    if (!sale.open) return null;
+    const until = sale.expiresAt ? { expiresAt: sale.expiresAt } : {};
     if (retried && seat.program_id && seat.payment_option && seat.stripe_customer_id) {
       session = await createReservationCheckoutSession({
         customerId: seat.stripe_customer_id,
@@ -352,6 +366,7 @@ export async function paymentFor(
         payment: seat.payment_option,
         returnUrl: returnTo(seat),
         receiptEmail: seat.parent_email,
+        ...until,
       });
       await createAdminClient()
         .from(TABLE)
@@ -373,6 +388,7 @@ export async function paymentFor(
             returnUrl: returnTo(seat),
             receiptEmail: seat.parent_email,
             tap: true,
+            ...until,
           }).catch(() => null)
         : null;
     return {
@@ -574,7 +590,12 @@ async function rememberOnAccount(r: Reservation, clerkUserId: string) {
     const { error } = await db
       .from("users")
       .update({
-        ...(satDate && !me?.sat_test_date ? { sat_test_date: satDate, test_type: "sat" } : {}),
+        // the cohort's SAT, only while it is still ahead (after today in Central). A date already
+        // saved stays while it is still the student's (through its own test day); one that has
+        // passed is replaced by the cohort's (founder, 2026-12-08; src/lib/dates/test-day.ts)
+        ...(satDate && testDateOpen(satDate) && !savedTestDate(me?.sat_test_date)
+          ? { sat_test_date: satDate, test_type: "sat" }
+          : {}),
         ...(goal >= 400 && goal <= 1600 ? { goal_sat_score: goal } : {}),
         parent_email_collected: r.parent_email,
         ...(r.parent_phone ? { parent_phone_collected: r.parent_phone } : {}),

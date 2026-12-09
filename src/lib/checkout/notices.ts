@@ -19,6 +19,10 @@ export const CHECKOUT_NOTICES = {
     "Private hours aren't offered with the Cohort, so none were added. We'll refund this payment.",
 } as const;
 
+/** Said by the Schedule's extra hours to a student without Private 10 or 20 (only a stale tab can
+ *  ask). Founder's words, 2026-12-08 (W3). */
+export const HOURS_NEED_PRIVATE = "Extra hours are for students on a Private plan.";
+
 export type CheckoutNotice = keyof typeof CHECKOUT_NOTICES;
 
 /** The line for a `?said=` code, or null for anything else. */
