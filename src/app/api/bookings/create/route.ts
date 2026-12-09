@@ -95,7 +95,9 @@ export async function POST(req: NextRequest) {
 
     // The Schedule's rules, on the same ledger the page shows.
     const now = Date.now();
-    const state = await loadStudentBookings(db, { studentUuid, clerkId: userId, pack }, now);
+    const state = await loadStudentBookings(db, { studentUuid, clerkId: userId, pack }, now, {
+      strict: true,
+    });
     const verdict = checkBook({
       pack,
       minutes,

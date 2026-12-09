@@ -14,6 +14,31 @@ const stem = (page: Page) => page.locator("[data-quiz-shell] [data-ink-block='st
 const choices = (page: Page) => page.getByRole("radiogroup", { name: "Answer choices" });
 const typed = (page: Page) => page.locator("#quiz-numeric-answer");
 
+/** The question's own words, without the controls that mount inside it later: the calculator's
+ *  Transfer to Calculator chip arrives with its lazy classifier, sometimes after the text was first
+ *  read (run 48247245284), and its label is not part of the question. */
+const stemWords = (page: Page) =>
+  stem(page).evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("[data-transfer-control]").forEach((c) => c.remove());
+    return (copy.textContent ?? "").trim();
+  });
+
+/** True once the tab's own storage holds a picked answer for the quiz on screen: the shell writes
+ *  each question's working state there (lib/quiz/workspace.ts), and a reload reads it back. */
+const pickSaved = (page: Page) =>
+  page.evaluate(() =>
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith("karman-quiz-ws:"))
+      .some((k) => {
+        const kept = JSON.parse(sessionStorage.getItem(k) ?? "{}") as Record<
+          string,
+          { answer?: string | null }
+        >;
+        return Object.values(kept).some((w) => w?.answer != null);
+      })
+  );
+
 async function signIn(page: Page) {
   await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
     route.continue({
@@ -49,7 +74,7 @@ test("a reload reopens the quiz on its question with the picked answer; after Ex
     .first()
     .click();
   await expect(stem(page)).toBeVisible({ timeout: 60_000 });
-  const question = (await stem(page).textContent())?.trim() ?? "";
+  const question = await stemWords(page);
   expect(question.length).toBeGreaterThan(0);
 
   // pick an answer, whichever kind the first question is
@@ -66,8 +91,8 @@ test("a reload reopens the quiz on its question with the picked answer; after Ex
     await typed(page).fill("7");
     picked = "7";
   }
-  // the pick is kept for the tab as it is made; give its save a moment to land
-  await page.waitForTimeout(500);
+  // the pick is kept for the tab as it is made: reload only once it is really there
+  await expect.poll(() => pickSaved(page), { timeout: 10_000 }).toBe(true);
 
   await page.reload();
 
@@ -75,7 +100,8 @@ test("a reload reopens the quiz on its question with the picked answer; after Ex
   await expect(page.locator("html")).toHaveAttribute("data-resume-looked", "reopening", {
     timeout: 60_000,
   });
-  await expect(stem(page)).toHaveText(question, { timeout: 60_000 });
+  await expect(stem(page)).toBeVisible({ timeout: 60_000 });
+  await expect.poll(() => stemWords(page), { timeout: 60_000 }).toBe(question);
   if (multipleChoice) {
     const again = choices(page).getByRole("radio").nth(1);
     await expect(again).toHaveText(picked);
