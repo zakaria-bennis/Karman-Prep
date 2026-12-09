@@ -26,6 +26,7 @@ import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { viewingAs } from "@/lib/tutor-portal/viewing";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   transferToConnectedAccount,
@@ -61,6 +62,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   const method = parsed.data;
   const { userId: clerkId } = await safeAuth();
   if (!clerkId) throw new Error("not_signed_in");
+  // an admin only viewing as a tutor would be paid out from their own record: refused
+  if (await viewingAs(clerkId)) throw new Error("viewing");
 
   const supabase = createAdminClient();
 
@@ -402,6 +405,7 @@ export async function actionPayOut(
 /** Every code actionRequestPayout refuses with (the part before any ":" detail). */
 const REFUSALS = new Set([
   "bad_method",
+  "viewing",
   "not_signed_in",
   "user_not_found",
   "forbidden",
