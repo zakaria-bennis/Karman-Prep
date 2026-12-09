@@ -327,6 +327,8 @@
    bar's width (.bars li), and unsafe keeps the last name's right edge on it instead of falling back to
    the start and running past the panel's edge */
 .bars[data-edge] li:last-child > :is(span, b) {
+  /* a browser that does not read "unsafe" keeps the plain end */
+  justify-self: end;
   justify-self: unsafe end;
 }
 
