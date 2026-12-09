@@ -22,8 +22,7 @@ export default async function ParentPortalPage({
   // 404; only an admin may open a child who is not theirs
   const linked = asked ? ctx.children.find((c) => c.id === asked) : undefined;
   const child =
-    linked ??
-    (asked && ctx.isAdmin ? await requireChild(ctx, asked) : (ctx.children[0] ?? null));
+    linked ?? (asked && ctx.isAdmin ? await requireChild(ctx, asked) : (ctx.children[0] ?? null));
   const data = await loadParentView(ctx, child, { page, day });
   return <Portal data={data} asked={page ?? null} />;
 }
