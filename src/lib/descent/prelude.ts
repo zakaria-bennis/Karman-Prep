@@ -51,6 +51,27 @@ float wfbm(vec2 p, float n){
   for (int i = 0; i < 5; i++){ s += a*wnoise(p, n); p = p*2.0 + vec2(17.3, 0.0); n *= 2.0; a *= 0.5; }
   return s;
 }
+/* How far away a point is, 0 at the screen's corners and 1 at its centre. It is measured on the screen,
+   not in the scene, so the light at the end of the tunnel carries straight on into the next scene. */
+float ZS;
+float depth(){ return ZS; }
+/* one screen pixel, in log-radius units and in turns, for crisp edges in log-polar space */
+float pxLx(vec2 p){ return PX/(max(length(p), 1e-4)*2.302585); }
+float pxTurn(vec2 p){ return PX/(max(length(p), 1e-4)*TAU); }
+/* a row of half-circles (cloud lobes) and a row of peaks (ridges), one per unit of x */
+float semi(float x){ float u = 2.0*fract(x) - 1.0; return sqrt(max(0.0, 1.0 - u*u)); }
+float tri(float x){ return 1.0 - abs(fract(x) - 0.5)*2.0; }
+/* small, sharp stars that twinkle slowly; a = how much they show */
+vec3 stars(vec2 L, float t, vec4 seed, float a){
+  if (a <= 0.0) return vec3(0.0);
+  vec2 g = vec2(L.x*34.0, L.y*120.0);
+  vec2 id = floor(g); id.y = mod(id.y, 120.0);
+  vec2 f = fract(g) - 0.5 - 0.6*(hash22(id + seed.xy*13.0) - 0.5);
+  float h = hash21(id*1.3 + 5.0);
+  float s = smoothstep(0.11, 0.0, length(f*vec2(1.0, 0.75)))*step(0.84, h);
+  float tw = 0.55 + 0.45*sin(t*(0.4 + h) + h*60.0);
+  return vec3(0.88, 0.92, 1.0)*s*tw*a*(0.5 + 0.5*h);
+}
 /* soft, even-width line at distance d, in pixels */
 float line(float d, float w){ return 1.0 - smoothstep(w*PX*0.5, w*PX*0.5 + PX*1.5, abs(d)); }
 `;
@@ -63,6 +84,7 @@ void main(){
   if (uPortal > 0.0 && r < uPortal - e) discard;
   vec2 p = rot(uRot)*q/uScale;
   PX = 2.0/(uRes.y*uScale);
+  ZS = clamp((0.30 - lp(q).x)/1.6, 0.0, 1.0);
   vec3 col = chamber(p, uTime, uSeed, uDay);
   if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
   col = clamp(col, 0.0, 1.5);
@@ -70,6 +92,11 @@ void main(){
   /* a soft lit lip round each hole: lamplight at night, a pale sheen by day */
   float rim = uPortal > 0.0 ? exp(-abs(r - uPortal)/(0.008 + 0.05*uPortal)) : 0.0;
   col += (col*mix(0.3, 0.06, uDay) + mix(vec3(1.0, 0.78, 0.48), vec3(1.0, 0.97, 0.9), uDay)*mix(0.12, 0.04, uDay))*rim;
+  /* the light at the far end: everything fades into it with distance, so each new scene comes out of it */
+  col = mix(col, mix(vec3(0.62, 0.70, 0.88), vec3(1.0, 0.96, 0.86), uDay), smoothstep(0.5, 1.0, ZS)*0.8);
+  /* a film's finish: the corners fall off a little, and a fine moving grain hides banding */
+  col *= 1.0 - mix(0.32, 0.14, uDay)*smoothstep(0.7, 2.0, length(q*vec2(0.85, 1.0)));
+  col += (hash21(gl_FragCoord.xy + fract(uTime*7.0)*vec2(91.3, 47.7)) - 0.5)*0.03;
   fragColor = vec4(col, a);
 }
 `;

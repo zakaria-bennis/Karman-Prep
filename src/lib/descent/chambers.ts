@@ -1,170 +1,168 @@
-// The scenes of the descent (engine.ts, prelude.ts). All our own, drawn in code: no images, nothing copied.
-// Each is calm on purpose (portal rule, 2026-12-09: night and day, calm): slow flow inward, soft colour,
-// no flashing. Each has a night look (day = 0) and a day look (day = 1), and stays rich across the 10x zoom
-// because it is built in log-polar space (lp), where zooming in is sliding along.
+// The scenes of the descent (engine.ts, prelude.ts). All our own, drawn in code: no images, nothing copied,
+// nothing man-made. Round two (2026-12-09, after "you can do a lot better"): every scene is a real place
+// with crisp shapes and depth, not soft noise. Each is a tunnel you look down: the hole at its centre is the
+// far end, the light comes from there, and things fade into that light the farther away they are.
+//
+// A scene is only ever seen between |p| = 0.21 (its hole) and about 1.9 (the screen's corners), so each is
+// a fixed picture in that ring. `depth()` gives 0 at the screen's corners and 1 at its centre.
 
 export type Chamber = { id: string; title: string; glsl: string };
 
-const SKY = `
+/** Falling through a tunnel of cumulus towards the light. */
+const CLOUDS = `
 vec3 chamber(vec2 p, float t, vec4 seed, float day){
   vec2 L = lp(p);
-  float u = L.x + t*0.018;
-  vec2 q = vec2(u*5.0, L.y*10.0) + seed.xy*vec2(40.0, 0.0);
-  float w = wfbm(q + vec2(t*0.01, 0.0), 10.0);
-  float n = wfbm(q*vec2(1.0, 1.0) + vec2(w*1.6, 0.0) + vec2(0.0, t*0.004*10.0), 10.0);
-  float cloud = smoothstep(0.42, 0.78, n);
-  float deep = smoothstep(-0.75, 0.35, L.x);
-  vec3 nightSky = mix(vec3(0.015, 0.025, 0.07), vec3(0.07, 0.09, 0.22), deep);
-  vec3 daySky = mix(vec3(0.97, 0.86, 0.76), vec3(0.56, 0.74, 0.93), smoothstep(-0.85, -0.2, L.x));
-  vec3 col = mix(nightSky, daySky, day);
-  vec3 lit = mix(vec3(0.30, 0.33, 0.52), vec3(1.0, 0.98, 0.95), day);
-  vec3 shade = mix(vec3(0.10, 0.12, 0.24), vec3(0.78, 0.82, 0.92), day);
-  col = mix(col, mix(shade, lit, smoothstep(0.5, 0.85, n + 0.15*w)), cloud*0.9);
-  /* stars at night, on a log-polar grid so they keep their size on screen as they stream past */
-  vec2 g = vec2(u*24.0, L.y*72.0);
-  vec2 id = floor(g); id.y = mod(id.y, 72.0);
-  vec2 f = fract(g) - 0.5 - 0.35*(hash22(id + seed.zw*9.0) - 0.5);
-  float h = hash21(id*1.7 + 3.0);
-  float tw = 0.6 + 0.4*sin(t*(0.6 + h) + h*40.0);
-  float star = smoothstep(0.09, 0.0, length(f))*step(0.82, h)*tw;
-  col += vec3(0.85, 0.9, 1.0)*star*(1.0 - day)*(1.0 - cloud)*0.9;
-  return col;
-}`;
-
-const POND = `
-vec3 chamber(vec2 p, float t, vec4 seed, float day){
-  vec2 L = lp(p);
-  float wob = 0.05*sin(L.y*TAU*3.0 + t*0.25 + seed.x*TAU) + 0.12*wfbm(vec2(L.x*4.0, L.y*8.0) + seed.zw*30.0, 8.0);
-  float u = (L.x + wob*0.25)*6.0 + t*0.05;
-  float crest = pow(0.5 + 0.5*cos(TAU*u), 7.0);
-  float fine = pow(0.5 + 0.5*cos(TAU*u*3.0 + 1.0), 10.0)*0.35;
-  float deep = smoothstep(-0.8, 0.35, L.x);
-  vec3 nightW = mix(vec3(0.01, 0.04, 0.07), vec3(0.03, 0.10, 0.14), deep);
-  vec3 dayW = mix(vec3(0.62, 0.84, 0.82), vec3(0.80, 0.92, 0.90), deep);
-  vec3 col = mix(nightW, dayW, day);
-  /* the moon's or the sun's path on the water: a bright wedge that turns slowly */
-  float a = fract(L.y - t*0.006 - seed.y);
-  float path = exp(-pow(min(a, 1.0 - a)*7.0, 2.0));
-  vec3 glint = mix(vec3(0.75, 0.82, 0.95), vec3(1.0, 0.96, 0.82), day);
-  col += glint*(crest*(0.18 + 0.6*path) + fine*0.4*path)*mix(0.8, 0.55, day);
-  /* lily pads drifting in, on a log-polar lattice */
-  vec2 g = vec2(L.x*9.0 + t*0.075, L.y*16.0 + L.x*4.0);
-  vec2 id = floor(g); id.y = mod(id.y, 16.0);
-  vec2 f = fract(g) - 0.5 - 0.25*(hash22(id + seed.xy*11.0) - 0.5);
-  float h = hash21(id + 7.0);
-  float pad = smoothstep(0.24, 0.20, length(f*vec2(1.0, 1.15)))*step(0.72, h);
-  float notch = smoothstep(0.02, 0.0, abs(atan(f.y, f.x) - 0.5 + h) - 0.2);
-  pad *= 1.0 - notch;
-  vec3 padC = mix(vec3(0.05, 0.12, 0.10), vec3(0.42, 0.62, 0.40), day);
-  col = mix(col, padC*(0.8 + 0.4*h), pad*0.9);
-  return col;
-}`;
-
-const PETALS = `
-vec3 chamber(vec2 p, float t, vec4 seed, float day){
-  vec2 L = lp(p);
-  float n = 13.0, m = 8.0;
-  vec2 g = vec2(L.x*m + t*0.06, L.y*n + L.x*(5.0 + floor(seed.x*3.0)));
-  vec2 id = floor(g); id.y = mod(id.y, n);
-  vec2 f = fract(g) - 0.5;
-  float h = hash21(id + seed.zw*13.0);
-  float breathe = 0.04*sin(t*0.5 + h*TAU);
-  float d = length(f*vec2(1.25, 0.8)) - (0.34 + breathe);
-  float petal = 1.0 - smoothstep(-0.02, 0.03, d);
-  float edge = exp(-abs(d)*28.0);
-  float vein = exp(-abs(f.y)*40.0)*smoothstep(0.3, -0.1, f.x)*petal;
-  float deep = smoothstep(-0.8, 0.35, L.x);
-  vec3 nightBg = mix(vec3(0.03, 0.02, 0.06), vec3(0.08, 0.05, 0.13), deep);
-  vec3 dayBg = mix(vec3(1.0, 0.93, 0.86), vec3(0.98, 0.88, 0.86), deep);
-  vec3 nightP = mix(vec3(0.20, 0.12, 0.32), vec3(0.34, 0.20, 0.42), h);
-  vec3 dayP = mix(vec3(0.98, 0.76, 0.80), vec3(1.0, 0.86, 0.84), h);
-  vec3 col = mix(nightBg, dayBg, day);
-  vec3 pc = mix(nightP, dayP, day)*(0.75 + 0.35*smoothstep(0.4, -0.3, f.x));
-  col = mix(col, pc, petal);
-  col += mix(vec3(0.75, 0.55, 0.95), vec3(0.95, 0.55, 0.55), day)*edge*mix(0.35, 0.18, day);
-  col = mix(col, col*mix(1.25, 0.88, day), vein*0.5);
-  return col;
-}`;
-
-const AURORA = `
-vec3 chamber(vec2 p, float t, vec4 seed, float day){
-  vec2 L = lp(p);
-  float k = 5.0 + floor(seed.x*3.0);
-  float warp = wfbm(vec2(L.x*3.0 + t*0.02, L.y*k*2.0) + seed.zw*20.0, k*2.0);
-  float s = L.y*k + warp*1.4 + 0.15*sin(L.x*TAU*2.0 + t*0.2);
-  float band = pow(0.5 + 0.5*cos(TAU*s), 3.0);
-  float fold = wnoise(vec2(L.x*14.0 + t*0.1, L.y*k*12.0), k*12.0);
-  float curtain = band*(0.55 + 0.45*fold);
-  float u = fract(L.x*2.0 + t*0.015);
-  float glow = curtain*smoothstep(0.0, 0.5, u)*smoothstep(1.0, 0.6, u);
-  float deep = smoothstep(-0.8, 0.35, L.x);
-  vec3 nightBg = mix(vec3(0.01, 0.02, 0.05), vec3(0.03, 0.05, 0.12), deep);
-  vec3 dayBg = mix(vec3(0.99, 0.90, 0.80), vec3(0.86, 0.88, 0.96), deep);
-  vec3 nightA = mix(vec3(0.10, 0.75, 0.55), vec3(0.45, 0.35, 0.85), u);
-  vec3 dayA = mix(vec3(1.0, 0.80, 0.62), vec3(0.95, 0.72, 0.80), u);
-  vec3 col = mix(nightBg, dayBg, day);
-  col += mix(nightA*0.55, (dayA - dayBg)*1.4, day)*glow;
-  return col;
-}`;
-
-const FIREFLIES = `
-vec3 chamber(vec2 p, float t, vec4 seed, float day){
-  vec2 L = lp(p);
-  float deep = smoothstep(-0.8, 0.35, L.x);
-  float mist = wfbm(vec2(L.x*4.0 + t*0.015, L.y*9.0) + seed.xy*25.0, 9.0);
-  vec3 nightBg = mix(vec3(0.01, 0.03, 0.03), vec3(0.04, 0.08, 0.07), deep) + vec3(0.02, 0.05, 0.05)*mist;
-  vec3 dayBg = mix(vec3(0.93, 0.92, 0.74), vec3(0.74, 0.86, 0.66), deep) + vec3(0.06, 0.05, 0.0)*mist;
-  vec3 col = mix(nightBg, dayBg, day);
-  /* two layers of motes drifting inward, each on its own log-polar lattice */
-  for (int i = 0; i < 2; i++){
-    float fi = float(i);
-    float n = 28.0 + 20.0*fi;
-    vec2 g = vec2(L.x*(10.0 + 8.0*fi) + t*(0.09 + 0.04*fi), L.y*n);
-    g.y += 0.3*sin(g.x*0.7 + t*0.3 + fi);
-    vec2 id = floor(g); id.y = mod(id.y, n);
-    vec2 f = fract(g) - 0.5 - 0.5*(hash22(id + seed.zw*7.0 + fi) - 0.5);
-    float h = hash21(id*0.9 + 5.0 + fi);
-    float pulse = 0.5 + 0.5*sin(t*(0.4 + 0.5*h) + h*30.0);
-    pulse *= pulse;
-    float d = length(f);
-    float on = step(0.7, h);
-    vec3 fly = mix(vec3(1.0, 0.82, 0.42), vec3(1.0, 1.0, 0.94), day);
-    col += fly*on*pulse*(smoothstep(0.08, 0.0, d)*mix(1.0, 0.5, day) + exp(-d*9.0)*mix(0.22, 0.10, day));
+  float z = depth();
+  float pl = pxLx(p);
+  vec3 skyD = mix(vec3(0.36, 0.52, 0.80), vec3(1.0, 0.88, 0.66), pow(z, 2.0));
+  vec3 skyN = mix(vec3(0.015, 0.025, 0.075), vec3(0.24, 0.27, 0.46), pow(z, 2.4));
+  vec3 sky = mix(skyN, skyD, day);
+  vec3 col = sky + stars(L, t, seed, 1.0 - day);
+  for (int k = 0; k < 5; k++){
+    float fk = float(k);
+    float n = 9.0 - fk;
+    float A = 0.085 + 0.018*fk;
+    float x = L.y*n + seed.y*3.0 + fk*0.21 + t*0.004*(mod(fk, 2.0)*2.0 - 1.0);
+    float hb = hash21(vec2(mod(floor(x), n), fk + seed.w*5.0));
+    float b = -0.64 + 0.17*fk - A*semi(x)*(0.65 + 0.55*hb) - 0.4*A*semi(x*3.0 + 0.5) - 0.18*A*semi(x*7.0 + 0.2);
+    float d = L.x - b;
+    float inside = smoothstep(-pl*1.2, pl*1.2, d);
+    float lit = exp(-max(d, 0.0)/0.04);
+    float tex = wfbm(vec2(L.x*16.0 + fk*4.0, L.y*n*3.0), n*3.0);
+    vec3 cD = mix(vec3(0.60, 0.65, 0.76), vec3(1.0, 0.97, 0.92), clamp(lit + 0.25*tex, 0.0, 1.0));
+    vec3 cN = mix(vec3(0.04, 0.06, 0.13), vec3(0.58, 0.65, 0.82), clamp(lit*0.9 + 0.12*tex, 0.0, 1.0));
+    vec3 cc = mix(cN, cD, day);
+    float haze = mix(0.6, 0.0, fk/4.0);
+    cc = mix(cc, sky, haze*(1.0 - 0.4*lit));
+    col = mix(col, cc, inside);
   }
   return col;
 }`;
 
-const FERN = `
+/** Layer after layer of mountain ridges, round a low sun (by day) or the moon (by night). */
+const RIDGES = `
 vec3 chamber(vec2 p, float t, vec4 seed, float day){
   vec2 L = lp(p);
-  float n = 6.0 + floor(seed.x*3.0);
-  float s = L.y*n - L.x*2.0 + t*0.004;
-  float arm = fract(s) - 0.5;
-  /* leaflets along each arm, repeating in log-radius, so they stream in at every size */
-  float u = L.x*14.0 + t*0.07;
-  float side = sign(arm);
-  float lf = fract(u + side*0.25) - 0.5;
-  float leaf = smoothstep(0.03, 0.0, length(vec2(lf*0.9, abs(arm) - 0.16)*vec2(1.0, 2.4)) - 0.11);
-  float stem = 1.0 - smoothstep(0.012, 0.03, abs(arm));
-  float deep = smoothstep(-0.8, 0.35, L.x);
-  vec3 nightBg = mix(vec3(0.01, 0.03, 0.03), vec3(0.03, 0.07, 0.07), deep);
-  vec3 dayBg = mix(vec3(0.96, 0.93, 0.80), vec3(0.86, 0.92, 0.80), deep);
-  vec3 nightL = vec3(0.09, 0.24, 0.20);
-  vec3 dayL = vec3(0.45, 0.66, 0.42);
-  vec3 col = mix(nightBg, dayBg, day);
-  float light = 0.75 + 0.35*sin(L.y*TAU - t*0.05 + seed.y*TAU);
-  col = mix(col, mix(nightL, dayL, day)*light, max(leaf, stem)*0.9);
-  /* moonlight or sun catching the leaf edges */
-  float rimL = leaf*(1.0 - smoothstep(0.0, 0.25, abs(lf)));
-  col += mix(vec3(0.25, 0.45, 0.45), vec3(0.95, 0.9, 0.6), day)*rimL*0.12;
+  float z = depth();
+  float pl = pxLx(p);
+  vec3 skyD = mix(mix(vec3(0.42, 0.52, 0.74), vec3(0.98, 0.70, 0.52), smoothstep(0.2, 0.75, z)), vec3(1.0, 0.93, 0.70), smoothstep(0.75, 1.0, z));
+  vec3 skyN = mix(mix(vec3(0.015, 0.02, 0.06), vec3(0.10, 0.13, 0.28), smoothstep(0.2, 0.8, z)), vec3(0.62, 0.68, 0.82), smoothstep(0.85, 1.0, z));
+  vec3 sky = mix(skyN, skyD, day);
+  vec3 col = sky + stars(L, t, seed, (1.0 - day)*(1.0 - z));
+  for (int k = 0; k < 6; k++){
+    float fk = float(k);
+    float ph = seed.x*9.0 + fk*1.31 + t*0.002*(mod(fk, 2.0)*2.0 - 1.0);
+    float n1 = 4.0 + fk, n2 = 11.0 + 2.0*fk;
+    float prof = 0.55*pow(tri(L.y*n1 + ph), 1.6) + 0.3*tri(L.y*n2 + ph*2.3) + 0.15*wnoise(vec2(fk*5.0, L.y*90.0), 90.0);
+    float b = -0.63 + 0.145*fk - (0.09 + 0.014*fk)*prof;
+    float d = L.x - b;
+    float inside = smoothstep(-pl, pl, d);
+    float f = fk/5.0;
+    vec3 near = mix(vec3(0.02, 0.03, 0.075), vec3(0.07, 0.16, 0.22), day);
+    vec3 lc = mix(sky, near, 0.32 + 0.68*f);
+    vec3 mist = mix(sky, vec3(1.0), 0.15*day);
+    lc = mix(lc, mist, smoothstep(0.0, 0.16, d)*0.22*(1.0 - f*0.6));
+    vec3 rimC = mix(vec3(0.75, 0.8, 0.95), vec3(1.0, 0.82, 0.55), day);
+    lc += rimC*exp(-max(d, 0.0)/0.005)*(0.35 - 0.25*f);
+    col = mix(col, lc, inside);
+  }
+  return col;
+}`;
+
+/** Inside a breaking wave, looking out through its open end. */
+const WAVE = `
+vec3 chamber(vec2 p, float t, vec4 seed, float day){
+  vec2 L = lp(p);
+  float z = depth();
+  float sp = L.y + L.x*0.85 - t*0.012 + seed.x;
+  float n = wfbm(vec2(L.x*5.0 + t*0.03, sp*24.0), 24.0);
+  vec3 deepD = vec3(0.02, 0.17, 0.30), litD = vec3(0.36, 0.86, 0.80);
+  vec3 deepN = vec3(0.004, 0.018, 0.045), litN = vec3(0.05, 0.27, 0.34);
+  vec3 col = mix(mix(deepN, deepD, day), mix(litN, litD, day), pow(z, 1.5)*(0.8 + 0.4*n));
+  float c = abs(fract(n*5.0 + L.x*2.0) - 0.5);
+  float streak = smoothstep(0.07, 0.015, c)*(0.25 + 0.75*z);
+  col += mix(vec3(0.25, 0.65, 0.75), vec3(0.85, 1.0, 0.96), day)*streak*0.22;
+  float band = abs(fract(sp*2.0 + 0.35*n) - 0.5);
+  float foam = smoothstep(0.16, 0.12, band)*smoothstep(-0.55, 0.1, L.x);
+  float bubbles = step(0.55, wnoise(vec2(L.x*60.0, sp*240.0), 240.0));
+  foam *= 0.55 + 0.45*bubbles;
+  col = mix(col, mix(vec3(0.55, 0.72, 0.80), vec3(0.97, 1.0, 1.0), day), foam*0.85);
+  vec3 exitC = mix(vec3(0.55, 0.65, 0.85), vec3(1.0, 0.95, 0.80), day);
+  col = mix(col, exitC, pow(z, 9.0)*0.8);
+  return col;
+}`;
+
+/** Into the heart of a flower, petal over petal. */
+const BLOOM = `
+vec3 chamber(vec2 p, float t, vec4 seed, float day){
+  vec2 L = lp(p);
+  float z = depth();
+  float pa = pxTurn(p), pl = pxLx(p);
+  vec3 heartD = vec3(1.0, 0.86, 0.45), heartN = vec3(0.55, 0.75, 0.80);
+  vec3 col = mix(mix(vec3(0.02, 0.01, 0.05), vec3(0.45, 0.18, 0.28), day), mix(heartN, heartD, day), pow(z, 3.0));
+  for (int i = 0; i < 5; i++){
+    float fk = float(4 - i);
+    float n = 7.0 + fk;
+    float base = -0.67 + 0.11*fk;
+    float len = 0.44 + 0.05*fk;
+    float x = L.y*n + seed.w*5.0 + 0.5*mod(fk, 2.0) + 0.008*sin(t*0.3 + fk);
+    float local = fract(x) - 0.5;
+    float s = (L.x - base)/len;
+    float hw = 0.56*pow(sin(PI*clamp(s, 0.0, 1.0)), 0.7);
+    float d = abs(local) - hw;
+    float w = pa*n*1.1;
+    float on = smoothstep(-pl, pl, L.x - base)*smoothstep(pl, -pl, L.x - base - len);
+    col *= 1.0 - 0.35*smoothstep(0.12, 0.0, d)*on;
+    float inside = smoothstep(w, -w, d)*on;
+    float hue = fk/4.0;
+    vec3 baseD = mix(vec3(0.80, 0.22, 0.36), vec3(0.93, 0.45, 0.30), hue);
+    vec3 tipD = mix(vec3(1.0, 0.80, 0.82), vec3(1.0, 0.90, 0.78), hue);
+    vec3 baseN = vec3(0.03, 0.02, 0.09);
+    vec3 tipN = mix(vec3(0.28, 0.20, 0.52), vec3(0.18, 0.30, 0.55), hue);
+    vec3 pc = mix(mix(baseN, tipN, s), mix(baseD, tipD, s), day);
+    pc *= 1.0 - 0.18*smoothstep(w*1.5, 0.0, abs(local))*(1.0 - s);
+    float edge = 1.0 - smoothstep(0.0, 0.05, -d);
+    pc += mix(vec3(0.35, 0.75, 0.85), vec3(1.0, 0.95, 0.9), day)*edge*edge*mix(0.35, 0.25, day)*s;
+    col = mix(col, pc, inside);
+  }
+  return col;
+}`;
+
+/** An ice cave: faceted walls lit from its far mouth. */
+const ICE = `
+vec3 chamber(vec2 p, float t, vec4 seed, float day){
+  vec2 L = lp(p);
+  float z = depth();
+  const float N = 22.0;
+  vec2 g = vec2(L.x*8.0 + t*0.01, L.y*N) + vec2(seed.x*20.0, 0.0);
+  vec2 cell = floor(g);
+  float d1 = 9.0, d2 = 9.0;
+  vec2 best = vec2(0.0), bestP = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){
+    vec2 id = cell + vec2(float(i), float(j));
+    vec2 idw = vec2(id.x, mod(id.y, N));
+    vec2 pt = id + 0.12 + 0.76*hash22(idw + seed.zw*13.0);
+    float d = length(g - pt);
+    if (d < d1){ d2 = d1; d1 = d; best = idw; bestP = pt; } else if (d < d2){ d2 = d; }
+  }
+  float edgeD = (d2 - d1)*0.5;
+  float pg = N*pxTurn(p);
+  vec2 nrm = hash22(best*3.1) - 0.5;
+  float lit = 0.5 + 0.5*hash21(best + 2.0) + 0.6*dot(nrm, g - bestP);
+  float glow = pow(z, 1.8);
+  vec3 dD = mix(vec3(0.30, 0.52, 0.70), vec3(0.80, 0.94, 1.0), clamp(lit*0.6 + glow*0.6, 0.0, 1.0));
+  vec3 dN = mix(vec3(0.005, 0.02, 0.06), vec3(0.08, 0.38, 0.50), clamp(lit*0.35 + glow*0.8, 0.0, 1.0));
+  vec3 col = mix(dN, dD, day);
+  float ln = smoothstep(pg*1.4, 0.0, edgeD)*(0.35 + 0.65*glow);
+  col += mix(vec3(0.35, 0.85, 0.95), vec3(1.0), day)*ln*mix(0.45, 0.35, day);
+  col = mix(col, mix(vec3(0.70, 0.92, 1.0), vec3(1.0, 1.0, 0.97), day), pow(z, 10.0)*0.85);
   return col;
 }`;
 
 export const CHAMBERS: Chamber[] = [
-  { id: "sky", title: "Sky", glsl: SKY },
-  { id: "pond", title: "Pond", glsl: POND },
-  { id: "petals", title: "Petals", glsl: PETALS },
-  { id: "aurora", title: "Aurora", glsl: AURORA },
-  { id: "fireflies", title: "Fireflies", glsl: FIREFLIES },
-  { id: "fern", title: "Fern", glsl: FERN },
+  { id: "clouds", title: "Clouds", glsl: CLOUDS },
+  { id: "ridges", title: "Ridges", glsl: RIDGES },
+  { id: "wave", title: "Wave", glsl: WAVE },
+  { id: "bloom", title: "Bloom", glsl: BLOOM },
+  { id: "ice", title: "Ice", glsl: ICE },
 ];
