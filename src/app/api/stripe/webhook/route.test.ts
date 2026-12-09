@@ -566,6 +566,12 @@ it.each(["paid", "already"])(
     expect(m.schedule).toHaveBeenCalledTimes(1);
   }
 );
+it("schedules nothing for a second payment of a seat another checkout already paid", async () => {
+  m.settle.mockResolvedValue("duplicate");
+  setEvent("checkout.session.completed", depositSeat());
+  expect((await POST(request())).status).toBe(200);
+  expect(m.schedule).not.toHaveBeenCalled();
+});
 it("schedules nothing for a reservation it cannot find, or for a seat paid in full", async () => {
   m.settle.mockResolvedValue("missing");
   setEvent("checkout.session.completed", depositSeat());

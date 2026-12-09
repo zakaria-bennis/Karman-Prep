@@ -169,4 +169,38 @@ describe("the exam's autosave", () => {
     await flush();
     expect(order).toEqual(["save", "submit"]);
   });
+
+  it("a submit that failed and read the module again keeps the answers this device has not saved", async () => {
+    // saves fail, so the pick exists only on this device; the server still holds A
+    const onSave = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    const onSubmit = vi.fn(async () => undefined);
+    const props = {
+      sittingId: SITTING,
+      serverNow: new Date().toISOString(),
+      onSave,
+      onSubmit,
+    };
+    const savedA = () => ({
+      [QID]: { answer: "A", seconds: 5, changes: 1, flagged: false },
+    });
+    const older = {
+      ...(view as object),
+      saved: { [QID]: { answer: "A", seconds: 5, changes: 1, flagged: false } },
+    } as never;
+    const shown = render(<ExamModule {...props} module={older} />);
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    // the submit failed; the flow read the exam again and handed over a new copy of the same module
+    shown.rerender(
+      <ExamModule {...props} module={{ ...(older as object), saved: savedA() } as never} />
+    );
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    const sent = (
+      onSubmit.mock.calls[0] as unknown as [{ questionId: string; answer: string }[]]
+    )[0];
+    expect(sent.find((a) => a.questionId === QID)?.answer).toBe("B");
+  });
 });

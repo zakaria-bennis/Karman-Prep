@@ -17,6 +17,8 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {},
 }));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant }));
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
+vi.mock("@sentry/nextjs", () => sentry);
 const overPrivate = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/checkout/package-rules", () => ({ alertCohortOverPrivate: overPrivate }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hold.db }));
@@ -116,6 +118,44 @@ describe("a parent pays for the seat", () => {
     expect(welcomeFamily).toHaveBeenCalledOnce();
   });
 
+  it("a second checkout paid for the same seat is a duplicate the founder is told to refund", async () => {
+    expect(await pay()).toBe("paid");
+    // the same checkout again (Stripe's resend, or the payment page) is just "already"
+    expect(await pay()).toBe("already");
+    expect(tellFounder).not.toHaveBeenCalledWith(
+      expect.stringContaining("REFUND"),
+      expect.anything()
+    );
+    const second = await settleReservation({
+      id: "cs_test_2",
+      metadata: { reservationId: SEAT },
+      customer: "cus_1",
+      amount_total: 9500,
+    });
+    expect(second).toBe("duplicate");
+    expect(sentry.captureMessage).toHaveBeenCalledWith(
+      "cohort seat paid twice",
+      expect.objectContaining({ extra: expect.objectContaining({ refund: "cs_test_2" }) })
+    );
+    expect(seat().stripe_checkout_session_id).toBe("cs_test_1");
+    expect(tellFounder).toHaveBeenCalledWith(
+      expect.stringContaining("REFUND"),
+      expect.arrayContaining([expect.stringContaining("cs_test_2")])
+    );
+  });
+
+  it("a seat that cannot be read after the paid update is an error for Stripe to retry, not missing", async () => {
+    // the conditional update finds no started seat, and the read that follows fails
+    const blip = { message: "connection reset" };
+    const chain: Record<string, unknown> = {};
+    for (const k of ["update", "select", "eq"]) chain[k] = () => chain;
+    let reads = 0;
+    chain.maybeSingle = async () =>
+      reads++ === 0 ? { data: null, error: null } : { data: null, error: blip };
+    hold.db = { from: () => chain };
+    await expect(pay()).rejects.toBe(blip);
+  });
+
   it("the student takes the seat and the plan; the parent only waits for an answer", async () => {
     await pay();
     expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
@@ -130,6 +170,26 @@ describe("a parent pays for the seat", () => {
       "Maya",
     ]);
     expect((await claimsToAnswer("kid", db(), now)).map((c) => c.name)).toEqual(["Sam Doe"]);
+  });
+
+  it("a repeat claim whose grant fails still goes to the portal, and Sentry hears of it", async () => {
+    await pay();
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+    recordPurchaseGrant.mockRejectedValueOnce(new Error("Plan grant could not be saved"));
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(sentry.captureException).toHaveBeenCalledOnce();
+  });
+
+  it("a claim whose plan could not be written gets its plan when the link is opened again", async () => {
+    await pay();
+    recordPurchaseGrant.mockRejectedValueOnce(new Error("Plan grant could not be saved"));
+    await expect(claimReservation(CLAIM, "c-kid")).rejects.toThrow();
+    expect(seat().clerk_user_id).toBe("c-kid");
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(recordPurchaseGrant).toHaveBeenCalledTimes(2);
+    expect(recordPurchaseGrant).toHaveBeenLastCalledWith(
+      expect.objectContaining({ userId: "c-kid", planId: "cohort", checkoutSessionId: "cs_test_1" })
+    );
   });
 
   it("the student's yes connects the parent", async () => {
