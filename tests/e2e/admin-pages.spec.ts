@@ -19,13 +19,19 @@ const PAGES: Array<[string, string]> = [
 // the tenth: one person's page (the seeded Private student, "Mid Student")
 const PERSON_EMAIL = "dev-seed-mid@karman.local";
 
-// next dev's own tooling talks on the console; those lines are not the page's errors
-const DEV_NOISE = /React DevTools|Fast Refresh|\[HMR\]|webpack-hmr/;
+// Lines that are not the page's errors: next dev's own tooling; the CI suite's placeholder Clerk key
+// (Clerk's script cannot reach a real instance, so it logs an init error and its requests answer
+// 400); and the WebGL context the suite turns off on purpose (playwright.config.ts NO_WEBGL)
+const NOISE =
+  /React DevTools|Fast Refresh|\[HMR\]|webpack-hmr|ClerkJS: Something went wrong initializing Clerk|Error creating WebGL context/;
+const NOISE_FROM = /clerk/i;
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error" && !DEV_NOISE.test(m.text())) errors.push(m.text().slice(0, 200));
+    if (m.type() !== "error" || NOISE.test(m.text())) return;
+    if (NOISE_FROM.test(m.location().url ?? "")) return;
+    errors.push(`${m.text().slice(0, 200)} (${m.location().url ?? "?"})`);
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message.slice(0, 200)}`));
   return errors;
