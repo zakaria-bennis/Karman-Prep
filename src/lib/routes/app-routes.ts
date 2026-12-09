@@ -73,6 +73,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/bookings/cancel",
   "/api/bookings/create",
   "/api/bookings/reschedule",
+  "/api/build",
   "/api/cal/oauth/callback",
   "/api/cal/oauth/disconnect",
   "/api/cal/oauth/start",
