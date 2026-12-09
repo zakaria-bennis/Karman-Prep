@@ -63,7 +63,7 @@ export default function ComingSoonForm() {
         <button
           type="submit"
           disabled={status === "loading" || !email.trim()}
-          className="text-taupe hover:text-ivory disabled:opacity-50"
+          className="text-taupe hover:text-ivory active:text-ivory disabled:opacity-50"
           aria-label="Subscribe"
         >
           <ArrowRight className="h-4 w-4" />

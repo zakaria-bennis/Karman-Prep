@@ -221,7 +221,7 @@ function PanelCard({
         )}
         <button
           onClick={onClose}
-          className="ml-auto flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+          className="ml-auto flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
           aria-label={`Close ${title}`}
         >
           <X className="h-3.5 w-3.5" />
@@ -308,7 +308,7 @@ function PdfPanel({ question: q }: { question: PreviewQuestionWithLineage }) {
             className={
               view === "cropped"
                 ? "rounded-md bg-[color:var(--raised)] px-2.5 py-1 font-semibold text-[color:var(--ink)]"
-                : "rounded-md px-2.5 py-1 text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                : "rounded-md px-2.5 py-1 text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             }
           >
             Cropped figure
@@ -318,7 +318,7 @@ function PdfPanel({ question: q }: { question: PreviewQuestionWithLineage }) {
             className={
               view === "source"
                 ? "rounded-md bg-[color:var(--raised)] px-2.5 py-1 font-semibold text-[color:var(--ink)]"
-                : "rounded-md px-2.5 py-1 text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                : "rounded-md px-2.5 py-1 text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             }
           >
             Source PDF page

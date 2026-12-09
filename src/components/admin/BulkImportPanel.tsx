@@ -151,7 +151,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
         <h3 className="text-sm font-bold text-[color:var(--ink)]">Bulk import</h3>
         <button
           onClick={handleDownloadTemplate}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:text-[color:var(--accent-text)]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:text-[color:var(--accent-text)] active:text-[color:var(--accent-text)]"
         >
           <Download className="h-3.5 w-3.5" /> CSV template
         </button>
@@ -187,7 +187,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
         />
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line)] bg-[color:var(--raised)] px-3 py-1.5 text-sm font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line)] bg-[color:var(--raised)] px-3 py-1.5 text-sm font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
         >
           <Upload className="h-3.5 w-3.5" /> Choose file
         </button>
@@ -249,7 +249,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
           <div className="mt-3 flex justify-end gap-2">
             <button
               onClick={() => setPreview(null)}
-              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)]"
+              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
             >
               Cancel
             </button>
@@ -258,7 +258,9 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
               disabled={importing}
               className={cn(
                 "rounded-lg bg-[color:var(--accent)] px-4 py-1.5 text-sm font-bold text-[color:var(--accent-ink)]",
-                importing ? "cursor-not-allowed opacity-50" : "hover:bg-[color:var(--accent)]"
+                importing
+                  ? "cursor-not-allowed opacity-50"
+                  : "hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
               )}
             >
               {importing ? "Importing…" : `Import ${preview.length} questions`}

@@ -116,7 +116,7 @@ export default function Flashcards() {
             type="button"
             onClick={() => chooseDeck(item.id)}
             aria-pressed={deck === item.id}
-            className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-fast ${deck === item.id ? "border-gold bg-gold/15 text-ivory" : "border-bronze bg-night text-taupe hover:text-ivory"}`}
+            className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-fast ${deck === item.id ? "border-gold bg-gold/15 text-ivory" : "border-bronze bg-night text-taupe hover:text-ivory active:text-ivory"}`}
           >
             {item.label}
           </button>
@@ -161,7 +161,7 @@ export default function Flashcards() {
                 ? `Back of the card. Flip to see ${card.front}`
                 : `${frontLabel} ${card.front}. Flip to see the meaning`
             }
-            className="mt-3 flex min-h-56 w-full flex-col items-center justify-center rounded-2xl border border-bronze bg-night p-6 text-center transition-colors duration-fast hover:border-gold focus-visible:border-gold sm:min-h-64"
+            className="mt-3 flex min-h-56 w-full flex-col items-center justify-center rounded-2xl border border-bronze bg-night p-6 text-center transition-colors duration-fast hover:border-gold focus-visible:border-gold active:border-gold sm:min-h-64"
           >
             {flipped ? (
               <Back card={card} />

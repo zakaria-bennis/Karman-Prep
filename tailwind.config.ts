@@ -2,6 +2,9 @@ import type { Config } from "tailwindcss";
 
 const config: Config = {
   darkMode: "class", // controlled by next-themes via class on <html>
+  // hover: utilities only for a mouse: @media (hover: hover) and (pointer: fine), so a tapped
+  // element never keeps its hover look on a phone. A finger's feedback is the active: twin.
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",

@@ -122,7 +122,7 @@ export default function HistoryPane({ questionId, history }: Props) {
               <div className="flex items-start gap-2">
                 <button
                   onClick={() => toggle(entry.id)}
-                  className="mt-0.5 shrink-0 rounded p-0.5 text-[color:var(--mute)] hover:bg-[color:var(--raised)] hover:text-[color:var(--ink)]"
+                  className="mt-0.5 shrink-0 rounded p-0.5 text-[color:var(--mute)] hover:bg-[color:var(--raised)] hover:text-[color:var(--ink)] active:bg-[color:var(--raised)] active:text-[color:var(--ink)]"
                   aria-label={isExpanded ? "Collapse details" : "Expand details"}
                 >
                   {isExpanded ? (
@@ -155,7 +155,7 @@ export default function HistoryPane({ questionId, history }: Props) {
                   onClick={() => restore(entry)}
                   disabled={restoringId !== null}
                   title="Restore to this state"
-                  className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {restoringId === entry.id ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
