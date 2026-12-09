@@ -47,6 +47,10 @@ export async function POST(req: NextRequest) {
       who.error === "plan" ? 403 : 401
     );
 
+  // after the plan, only the report that claims the guarantee goes in, not a starting one
+  if (who.owner.afterOnly && fields.data.kind === "before")
+    return refuse("Score reports are for Cohort and Private students.", 403);
+
   const saved = await saveReport({
     owner: who.owner,
     kind: fields.data.kind,
