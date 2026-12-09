@@ -490,13 +490,37 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     gsap.delayedCall(4, again);
   }
 
+  /* the book's room on a tall stage, from the page (room()); until it is known, its old place */
+  let room: [number, number] | null = null;
+  // how far the book reaches above and below its own centre, in world units at the phone's station
+  // scale: the letters rise above it, the ribbon hangs below (measured on a 390 by 844 stage)
+  const REACH_UP = 1.0;
+  const REACH_DOWN = 0.75;
+  const placeBook = (l: typeof stage.layout) => {
+    if (!l.portrait || !room) {
+      book.root.position.y = l.portrait ? -l.halfH * 0.1 : 0;
+      book.root.scale.setScalar(1);
+      return;
+    }
+    const perWorld = l.height / (2 * l.halfH);
+    const station = stage.stations[0];
+    const [top, bottom] = room;
+    const tall = (REACH_UP + REACH_DOWN) * perWorld;
+    const k = Math.max(0.45, Math.min(1, (bottom - top) / tall));
+    // the book's whole reach, centred in the room
+    const middle = (top + bottom) / 2 + ((REACH_UP - REACH_DOWN) / 2) * k * perWorld;
+    const worldY = l.halfH - middle / perWorld;
+    book.root.position.y = (worldY - station.position.y) / station.scale.y;
+    book.root.scale.setScalar(k);
+  };
+
   stage.onLayout((l) => {
     // wide: the seam stands nearly upright with a slight lean; tall: it runs nearly level with a slight
     // slope and Reading and Writing on top. Either way it passes through the centre: an even half each.
     if (l.portrait) normal.set(0.26, -0.966);
     else normal.set(0.987, 0.159);
-    // on a phone the book sits in the middle of its half, a little lower than its station
-    book.root.position.y = l.portrait ? -l.halfH * 0.1 : 0;
+    // on a phone the book stands in the room above its sign (placeBook)
+    placeBook(l);
     state.range = Math.abs(normal.x) * l.halfW + Math.abs(normal.y) * l.halfH;
     uniforms.uHalf.value.set(l.halfW, l.halfH);
     uniforms.uObs.value.set(
@@ -541,6 +565,11 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     });
 
   return {
+    room(top, bottom) {
+      room = [top, bottom];
+      placeBook(stage.layout);
+      if (stage.still) stage.renderer.render(stage.scene, stage.camera);
+    },
     hover(side) {
       book.lively(side === 0);
       gsap.to(shared.uSurge, {
