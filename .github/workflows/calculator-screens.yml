@@ -12,6 +12,10 @@ on:
       - "src/components/calculator/**"
       - "src/lib/calculator/**"
       - "tests/calculator/**"
+      # the quiz's own screens: the calculator's test page mounts them, and a new server import
+      # there leaves it blank (2026-12-04 to 2026-12-09)
+      - "src/components/learn/**"
+      - "src/app/learn/**"
       - "playwright.calculator.config.ts"
       - ".github/workflows/calculator-screens.yml"
   workflow_dispatch:
@@ -45,6 +49,12 @@ jobs:
           npx playwright test --config=playwright.calculator.config.ts
           --project=calculator-chrome editor.spec.ts shell.spec.ts
           -g "K-1 the fine-pointer tray|K-6 every width|K-4 the Functions popover|AN-1 the keypad slides|L-14 no horizontal scroll"
+
+      - name: The quiz test page loads and opens the calculator
+        if: always()
+        run: >
+          npx playwright test --config=playwright.calculator.config.ts
+          --project=calculator-chrome quiz-loading.spec.ts quiz-fresh-question.spec.ts
 
       - name: Keypad pictures and measurements
         if: always()
