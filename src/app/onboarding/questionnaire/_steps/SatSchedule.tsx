@@ -7,11 +7,7 @@
  * (founder rule: never a score goal anywhere).
  */
 import { cn } from "@/lib/utils";
-import {
-  MAX_DAYS_AHEAD,
-  addDays,
-  type TestType,
-} from "@/components/student-portal/settings/test-dates";
+import { type TestType } from "@/components/student-portal/settings/test-dates";
 import { Label } from "./shared";
 
 export interface SatDateOption {
@@ -32,7 +28,8 @@ const choice = (on: boolean) =>
 
 export function SatScheduleStep(props: {
   satDates: SatDateOption[];
-  today: string;
+  firstDay: string;
+  lastDay: string;
   testType: TestType;
   setTestType: (v: TestType) => void;
   satTestDate: string;
@@ -86,8 +83,8 @@ export function SatScheduleStep(props: {
           <input
             type="date"
             aria-label="PSAT date"
-            min={props.today}
-            max={addDays(props.today, MAX_DAYS_AHEAD)}
+            min={props.firstDay}
+            max={props.lastDay}
             value={psatTyped}
             onChange={(e) => setSatTestDate(e.target.value)}
             className="w-full rounded-lg border border-ivory/10 bg-surface/[0.03] px-3 py-2 text-base text-ivory"

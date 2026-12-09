@@ -95,8 +95,11 @@
   transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-.promiseLine:hover svg {
-  transform: translateX(3px);
+/* the arrow nudges under a mouse only: on a touch screen the hover would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
+  .promiseLine:hover svg {
+    transform: translateX(3px);
+  }
 }
 
 /* the tutor's module: the next session's photo, then the latest note */
@@ -180,6 +183,15 @@
   .promiseLine svg {
     transition: none;
   }
+
+  .promiseLine:hover svg {
+    transform: none;
+  }
+}
+
+/* the same for Settings, Reduce motion (data-kp-still) */
+:global(:root[data-kp-still]) .promiseLine:hover svg {
+  transform: none;
 }
 
 /* the footnote under a card: on a phone a grey sentence is 15 px; times and chips keep 13 px

@@ -1157,8 +1157,18 @@
   --kc-error-tip-pad: 8px 12px;
   --kc-error-tip-radius: 12px;
   --kc-error-tip-shadow: var(--kc-popover-shadow);
+  --kc-marker-radius: 9px;
+  --kc-marker-hit: 9px;
+  --kc-toast-button-radius: 9px;
 
-  /* Statistics */
+  /* Statistics: the distribution and test screens. Rounder, the wizard's cover a plain dim
+     (the ink is white by night, which washed the graph out), the quiz's own focus ring. */
+  --kc-inf-radius: 12px;
+  --kc-inf-radius-small: 9px;
+  --kc-inf-popover-radius: 14px;
+  --kc-inf-check-radius: 5px;
+  --kc-inf-cover: rgb(0 0 0 / 0.42);
+  --kc-inf-focus: var(--kc-focus-ring);
 
   /* Regressions */
   --kc-tr-control-radius: 11px;
@@ -1167,6 +1177,9 @@
   --kc-tr-menu-edge: var(--quiz-line);
   --kc-tr-button-radius: 9px;
   --kc-tr-danger: var(--kc-error);
+  --kc-tr-danger-edge: transparent;
+  --kc-tr-control-edge: 1px solid var(--quiz-line);
+  --kc-tr-option-on: color-mix(in srgb, var(--quiz-pick) 18%, transparent);
   --kc-tr-plot-edge: var(--quiz-line);
   --kc-tr-plot-radius: 9px;
 
@@ -1174,6 +1187,8 @@
   --kc-slider-tick: color-mix(in srgb, var(--quiz-ink) 40%, transparent);
   --kc-slider-menu-edge: var(--quiz-line);
   --kc-slider-button-radius: 9px;
+  --kc-slider-button-edge: var(--quiz-line);
+  --kc-table-disc-shadow: none;
   --kc-letter-radius: 9px;
   --kc-table-radius: 12px;
   --kc-table-fill: color-mix(in srgb, var(--quiz-ink) 4%, transparent);

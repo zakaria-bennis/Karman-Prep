@@ -84,7 +84,7 @@ export default async function BillingPage({
       className={`${litFonts} ${fraunces.variable}`}
     >
       <PricingPage
-        {...pricingData(new Date().toISOString().slice(0, 10))}
+        {...pricingData(new Date())}
         start={selfStudy || live ? { side: "self", plan, term: TERM_AT[term] } : undefined}
         top={
           live && NAMES[live.plan_id] ? (

@@ -1,0 +1,83 @@
+/* The Mistake Log's kept calculator (MistakeLogCalculator.tsx). The wrappers borrow the quiz
+   shell's classes for its colours and its calculator rules; here they lose their own boxes. */
+.plain.plain {
+  display: contents;
+}
+
+/* The quiz closes its calculator from its top bar; here the window keeps its own bar and X, on
+   the same glass. */
+.plain.plain
+  :global(
+    [data-calculator-window]:is([data-mode="docked"], [data-mode="fullscreen"])
+      > [data-calculator-titlebar]
+  ) {
+  display: flex;
+  border-bottom-color: var(--quiz-line);
+  background: transparent;
+  color: var(--quiz-text);
+}
+
+/* Docked on a wide screen, the calculator sits exactly over the log's list (the page measures
+   it), so the question beside it stays whole. Its width is the list's: no resize handle. */
+.placed :global([data-calculator-window][data-mode="docked"]) {
+  top: var(--calc-y) !important;
+  bottom: auto !important;
+  left: var(--calc-x) !important;
+  width: var(--calc-w) !important;
+  height: var(--calc-h) !important;
+}
+
+.placed :global([data-calculator-window][data-mode="docked"] [role="separator"]) {
+  display: none;
+}
+
+/* where a bookmarked question's kept calculator puts its button (the span in MistakeLogViews.tsx): the
+   calculator's own button, dressed as a tool of this row, its word left to its label */
+.calc {
+  display: contents;
+}
+
+.calc :global([data-calculator-trigger]) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lens);
+  background: none;
+  color: inherit;
+  font-size: 0;
+  transition:
+    background 0.2s var(--out),
+    transform 0.2s var(--out);
+}
+
+.calc :global([data-calculator-trigger] svg) {
+  width: 20px;
+  height: 20px;
+}
+
+.calc :global([data-calculator-trigger]:active) {
+  transform: scale(0.92);
+}
+
+.calc :global([data-calculator-trigger][aria-pressed="true"]) {
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+/* Here the bar is only for closing: the window is placed by the page, so it does not offer to
+   float, fill the screen or shrink. */
+.plain.plain
+  :global(
+    [data-calculator-titlebar]
+      :is(
+        [aria-label="Undock calculator"],
+        [aria-label="Maximize calculator"],
+        [aria-label="Minimize calculator"]
+      )
+  ) {
+  display: none;
+}

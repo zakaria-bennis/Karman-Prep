@@ -11,7 +11,34 @@ export function studentFigureSvg(question: QuizQuestionWithChoices): string | nu
     : null;
 }
 
-export function toStudentQuizQuestion(question: QuizQuestionWithChoices): StudentQuizQuestion {
+/**
+ * A Math question is one panel, as on the real SAT. Some imported Math rows keep their
+ * setup ("f(x) = 3x - 7") in a passage field, which drew it on the left and the question
+ * on the right. Fold any such setup into the question text so it can never split.
+ */
+export function mathSetupFoldedIn<
+  Q extends Pick<
+    QuizQuestionWithChoices,
+    "subject" | "question_text" | "passage_intro" | "passage" | "passage_a" | "passage_b"
+  >,
+>(question: Q): Q {
+  if (question.subject !== "math") return question;
+  const setup = [question.passage_intro, question.passage, question.passage_a, question.passage_b]
+    .map((part) => part?.trim())
+    .filter(Boolean);
+  if (setup.length === 0) return question;
+  return {
+    ...question,
+    question_text: [...setup, question.question_text].join("\n\n"),
+    passage_intro: null,
+    passage: null,
+    passage_a: null,
+    passage_b: null,
+  };
+}
+
+export function toStudentQuizQuestion(raw: QuizQuestionWithChoices): StudentQuizQuestion {
+  const question = mathSetupFoldedIn(raw);
   return {
     id: question.id,
     node_id: question.node_id,
