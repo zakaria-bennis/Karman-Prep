@@ -28,6 +28,7 @@ import {
   STILLS,
   BRIGHT_FROM,
   keep,
+  frameAt,
   frameUrl,
   loadOrder,
   nearestLoaded,
@@ -36,6 +37,7 @@ import {
   type Mode,
   type Size,
 } from "@/lib/footage/frames";
+import { HELLO_AT } from "@/app/onboarding/_steps/shared";
 import styles from "./footage.module.css";
 
 /** Where the camera lands in the valley, as a share of the page; the rest of the page sits on the valley. */
@@ -413,8 +415,11 @@ export default function Footage({
     };
   }, [mode, stay, drive, stillEvent]);
 
-  // the first picture, for each mode and each screen shape; the stylesheet shows the one that applies
-  const first = (m: Mode) => (stay === "rest" ? COUNTS[m] - 1 : 0);
+  // the first picture, for each mode and each screen shape; the stylesheet shows the one that applies. A
+  // guided form starts at its hello (HELLO_AT), where its words were measured to read: with Save-Data on it
+  // is all the form ever shows (the light film's frame 0 is too grey for them)
+  const first = (m: Mode) =>
+    stay === "rest" ? COUNTS[m] - 1 : drive === "steps" ? frameAt(m, HELLO_AT) : 0;
   const pictures = {
     "--ft-dark-wide": url("dark", "desktop", first("dark")),
     "--ft-dark-tall": url("dark", "phone", first("dark")),
