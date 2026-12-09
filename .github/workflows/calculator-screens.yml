@@ -40,11 +40,11 @@ jobs:
       - name: Install Playwright browsers (Chromium only)
         run: npx playwright install --with-deps chromium
 
-      - name: Keypad size tests (K-1, K-6, K-4, AN-1, L-14)
+      - name: Keypad size and row tests (K-1, K-6, K-4, AN-1, L-14, L-3)
         run: >
           npx playwright test --config=playwright.calculator.config.ts
           --project=calculator-chrome editor.spec.ts shell.spec.ts
-          -g "K-1 the fine-pointer tray|K-6 every width|K-4 the Functions popover|AN-1 the keypad slides|L-14 no horizontal scroll"
+          -g "K-1 the fine-pointer tray|K-6 every width|K-4 the Functions popover|AN-1 the keypad slides|L-14 no horizontal scroll|L-3 the focused row"
 
       - name: Keypad pictures and measurements
         if: always()
