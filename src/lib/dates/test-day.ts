@@ -116,3 +116,21 @@ export function daysUntil(
   const utc = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
   return Math.round((utc(day) - utc(centralDay(now))) / 86_400_000);
 }
+
+/** The student's SAT among several chosen dates: the nearest that is still theirs (today or ahead in
+ *  Central), so on its test day it is still the one, and from the next Central midnight the next date
+ *  takes over. Null when none is ahead. Malformed dates are ignored. */
+export function nearestTestDate(
+  dates: readonly (string | null | undefined)[],
+  now: Date | number = Date.now()
+): string | null {
+  const ahead = dates.map((d) => savedTestDate(d, now)).filter((d): d is string => d !== null);
+  return ahead.length ? ahead.reduce((a, b) => (b < a ? b : a)) : null;
+}
+
+/** The last chosen date, passed or not: a Private purchase's access follows it. Null with none.
+ *  Malformed dates are ignored. */
+export function lastTestDate(dates: readonly (string | null | undefined)[]): string | null {
+  const days = dates.map(dayOf).filter((d): d is string => d !== null);
+  return days.length ? days.reduce((a, b) => (b > a ? b : a)) : null;
+}

@@ -6,6 +6,7 @@
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
+import { unlessAccountUnread } from "@/lib/auth/account-read-route";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
@@ -19,7 +20,7 @@ import {
 import { setReaction } from "@/lib/chat/extras";
 import { reactBodySchema } from "../schemas";
 
-export async function POST(req: NextRequest) {
+async function handle(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const parsed = reactBodySchema.safeParse(await req.json().catch(() => ({})));
@@ -61,4 +62,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "The reaction was not saved" }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
+}
+
+/** An account that could not be read answers 503 with the words this screen already shows. */
+export async function POST(req: NextRequest) {
+  return unlessAccountUnread(() => handle(req), { error: "The reaction was not saved" });
 }

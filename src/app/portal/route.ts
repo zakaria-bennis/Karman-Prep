@@ -3,6 +3,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { AccountReadError } from "@/lib/auth/account-read";
 import { portalFor } from "@/lib/auth/portal-home";
 import { INVITE_COOKIE, rememberedInvitePath } from "@/lib/parent/invite-resume";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
@@ -22,7 +23,15 @@ export async function GET(request: NextRequest) {
     res.cookies.delete(INVITE_COOKIE);
     return res;
   }
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  // An admin viewing as someone whose role cannot be read (the one case this throws): the student
+  // portal, whose layout reads again and shows the error screen with Try again if it still cannot. A
+  // throw here would be a bare 500 page (a route has no error screen).
+  const effective = await resolveEffectiveClerkId(realUserId).catch((error: unknown) => {
+    if (error instanceof AccountReadError) return null;
+    throw error;
+  });
+  if (!effective) return to(portalFor({ role: null, schoolMember: false }));
+  const { clerkId } = effective;
   const db = createAdminClient() as unknown as SupabaseClient;
   const { data: user } = await db
     .from("users")
