@@ -119,6 +119,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Upload the end screen pictures
+        # tests/e2e/end-screens.spec.ts: an ending and a start page at four laptop sizes, an iPad, a phone
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: end-screens
+          path: end-screens/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload the quiz tool pictures
         # tests/e2e/quiz-*.spec.ts: pictures and videos of the quiz's tools (pencil, highlighter)
         if: always()

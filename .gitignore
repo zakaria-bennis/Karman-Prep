@@ -93,5 +93,6 @@ assets/generation-state.json
 
 # Motion lab (Remotion) dependencies and cache
 portal-screens/
+end-screens/
 calculator-screens/
 quiz-screens/
