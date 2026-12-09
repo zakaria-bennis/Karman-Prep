@@ -9,6 +9,7 @@ import { longSet } from "../../../../tests/quiz-shell/fixture/questions";
 
 const zoom = vi.hoisted(() => ({ pinched: false }));
 vi.mock("./use-pinched", () => ({ usePinched: () => zoom.pinched }));
+vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 const { QuizShell } = await import("./QuizShell");
 const { FlowStage } = await import("@/components/quiz-flows/FlowStage");
 const { StageFrame } = await import("@/components/quiz-flows/StageFrame");
