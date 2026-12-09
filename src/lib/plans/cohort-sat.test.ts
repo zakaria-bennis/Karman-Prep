@@ -18,10 +18,23 @@ describe("programSatDate", () => {
 });
 
 describe("cohortSatDate", () => {
-  it("takes the class's SAT over the seat's program", () => {
+  it("a move to a later class extends it", () => {
     // paid for March, moved by the founder to the May class: the May SAT
     expect(cohortSatDate({ classSatDates: [MAY.satDate], programIds: [MARCH_PROGRAM.id] })).toBe(
       MAY.satDate
+    );
+  });
+
+  it("an old, finished class never cuts short a new seat that is not placed yet", () => {
+    // a returning student: last fall's class (its SAT passed, left_at never set) and a new paid seat
+    expect(cohortSatDate({ classSatDates: ["2026-11-07"], programIds: [MAY.id] })).toBe(
+      MAY.satDate
+    );
+  });
+
+  it("a move to an earlier class does not cut it short (errs toward the payer)", () => {
+    expect(cohortSatDate({ classSatDates: [MARCH_PROGRAM.satDate], programIds: [JUNE.id] })).toBe(
+      JUNE.satDate
     );
   });
 

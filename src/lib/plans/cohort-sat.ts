@@ -24,10 +24,11 @@ const latest = (days: readonly (string | null | undefined)[]): string | null =>
     .at(-1) ?? null;
 
 /**
- * The student's cohort SAT: the SAT date of the Cohort class they are in (the founder places each
- * student, and moving a student to a later class moves their SAT with it), else the SAT of the
- * program their paid seat is for. The latest one when there are several. Null when neither is
- * known, and the purchase then follows the saved date, as before.
+ * The student's cohort SAT: the latest of the SAT dates of the Cohort classes they are in and of the
+ * programs their paid seats are for. Moving a student to a later class extends it; a class that has
+ * finished (nothing sets its left_at) never cuts short a newer seat paid for a later cohort, and moving
+ * to an earlier class does not cut it short either, which errs toward the payer (independent review of
+ * PR 525). Null when neither is known, and the purchase then follows the saved date, as before.
  */
 export function cohortSatDate(input: {
   /** `cohorts.sat_date` of the student's current Cohort classes (left_at empty). */
@@ -35,5 +36,5 @@ export function cohortSatDate(input: {
   /** `seat_reservations.program_id` of the paid seats behind the student's Cohort grants. */
   programIds: readonly (string | null | undefined)[];
 }): string | null {
-  return latest(input.classSatDates) ?? latest(input.programIds.map(programSatDate));
+  return latest([...input.classSatDates, ...input.programIds.map(programSatDate)]);
 }
