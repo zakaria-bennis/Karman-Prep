@@ -21,6 +21,7 @@ import type { TransferPayload, TransferTrigger } from "@/lib/calculator-transfer
 import { useCalculator } from "./bridge-context"; // not CalculatorScope (AR-33)
 import type { CalculatorBridge } from "./CalculatorScope";
 import { TransferChooser } from "./TransferChooser";
+import { useChoiceReveal } from "./choice-reveal";
 import { isCoreRejection, reportTransferRejection } from "./transfer-report";
 import {
   isHoverPointer,
@@ -38,9 +39,12 @@ export const COARSE_TARGET_PX = 44; // TR-44, TR-55
 export const INLINE_OVERLAP_PX = 4; // TR-46
 const TOOLTIP_EDGE_PX = 8; // the tooltip flips left when its right edge would pass innerWidth - 8
 
-/** TR-46: inline controls sit above the end of the item's last line, overlapping it by 4 px;
- * block controls sit inside the item's top-right corner. With no rects (jsdom, detached) the
- * styles stay as they are. */
+export const INLINE_GAP_PX = 8; // the quiet icon's distance from the end of the math beside it
+
+/** TR-46, as redrawn by the founder on 2026-12-07: an inline control sits just after the end of
+ * the item's last line, centred on it, when nothing follows on that line and there is room inside
+ * the item's block; otherwise above the end of that line, overlapping it by 4 px. Block controls
+ * sit inside the item's top-right corner. With no rects (jsdom, detached) the styles stay. */
 export function placeControl(
   anchor: HTMLElement,
   item: HTMLElement,
@@ -51,10 +55,33 @@ export function placeControl(
   const rects = item.getClientRects();
   if (rects.length === 0) return;
   const a = anchor.getBoundingClientRect();
-  const r = placement === "inline" ? rects[rects.length - 1] : item.getBoundingClientRect();
+  if (placement === "block") {
+    const r = item.getBoundingClientRect();
+    button.style.left = `${r.right - a.left - size}px`;
+    button.style.top = `${r.top - a.top}px`;
+    return;
+  }
+  const r = rects[rects.length - 1];
+  if (lineEndsAt(anchor, r)) {
+    button.style.left = `${r.right - a.left + INLINE_GAP_PX}px`;
+    button.style.top = `${r.top - a.top + (r.height - size) / 2}px`;
+    return;
+  }
   button.style.left = `${r.right - a.left - size}px`;
-  button.style.top =
-    placement === "inline" ? `${r.top - a.top - size + INLINE_OVERLAP_PX}px` : `${r.top - a.top}px`;
+  button.style.top = `${r.top - a.top - size + INLINE_OVERLAP_PX}px`;
+}
+
+/** True when no text follows the item on its last line and the icon fits before the block's edge. */
+function lineEndsAt(anchor: HTMLElement, last: DOMRect): boolean {
+  const block = anchor.parentElement?.closest("p, h1, h2, h3, li, div, section, article");
+  if (!(block instanceof HTMLElement)) return false;
+  const edge = block.getBoundingClientRect().right;
+  if (last.right + INLINE_GAP_PX + COARSE_TARGET_PX > edge) return false;
+  const range = document.createRange();
+  range.setStartAfter(anchor);
+  range.setEnd(block, block.childNodes.length);
+  const next = Array.from(range.getClientRects()).find((r) => r.width > 1);
+  return next === undefined || next.top >= last.bottom - 2;
 }
 
 /** TR-51: the tooltip beside the button with no gap, vertically centred on it; right of the
@@ -133,6 +160,7 @@ function TransferControlBody({
     place: () => {}, // places the button now (inline and block)
   });
   const inlineOrBlock = placement !== "cluster";
+  useChoiceReveal(anchor, placement, false);
   const visible = focused || selected || hovered || menu !== null;
   pointer.current.focused = focused;
   pointer.current.selected = selected;
@@ -513,6 +541,7 @@ function TransferControlBody({
             </g>
           </svg>
         </span>
+        {placement === "cluster" && <span data-transfer-label="">Calculator</span>}
       </button>
       <span
         ref={tip}

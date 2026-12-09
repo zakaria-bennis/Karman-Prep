@@ -24,35 +24,89 @@
 [data-calculator-cluster]:focus-within > [data-transfer-control][data-placement="cluster"] {
   opacity: 1;
 }
+/* The look (founder, 2026-12-07): beside a stem's math or table, only the icon, in the quiz's own
+   ink (color: inherit), softened until pointed at. On an answer choice, a frosted pill with the icon
+   and the word Calculator, only on the choice the pointer is over (on touch, the picked choice).
+   The fill and edge are the ink itself at low opacity, so light and dark follow the page. */
 [data-transfer-control] > button {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 1;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   margin: 0;
   padding: 0;
-  border-radius: 6px;
+  border: 0;
+  border-radius: 8px;
   cursor: pointer;
-  background: var(--kcc-chrome);
-  color: var(--kcc-text);
-  /* TR-53: --kcc-boundary measured 2.7:1 beside ivory's choice cluster, so the 3:1 boundary uses
-     the secondary text colour in every skin (decision "Light-DOM colours"). */
-  border: 1px solid var(--kcc-text-secondary);
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-transfer-control] > button::before,
+[data-transfer-control] > button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-transfer-control] > button::before {
+  background: currentColor;
+  opacity: 0;
+}
+@media (hover: hover) {
+  [data-transfer-control] > button:hover {
+    opacity: 1;
+  }
+  [data-transfer-control] > button:hover::before {
+    opacity: 0.12;
+  }
+}
+[data-transfer-control] > button:focus-visible,
+[data-transfer-control][data-reveal="coarse"] > button {
+  opacity: 1;
 }
 [data-transfer-control][data-placement="cluster"] > button {
   position: static;
-  width: 44px;
-  height: 44px;
+  width: auto;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 16px;
+  opacity: 1;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+[data-transfer-control][data-placement="cluster"] > button::before {
+  opacity: 0.1;
+}
+[data-transfer-control][data-placement="cluster"] > button::after {
+  box-shadow: inset 0 0 0 1px currentColor;
+  opacity: 0.26;
+}
+@media (hover: hover) {
+  [data-transfer-control][data-placement="cluster"] > button:hover::before {
+    opacity: 0.17;
+  }
 }
 [data-transfer-control][data-reveal="coarse"] > button {
   width: 44px;
   height: 44px;
+  border-radius: 12px;
 }
 [data-transfer-control] > button:focus-visible {
   outline: 2px solid var(--kcc-focus);
@@ -115,12 +169,22 @@
   width: 20px;
   height: 20px;
 }
-/* TR-42, TR-43, AR-11: whenever a coarse pointer exists, answer-choice controls are always
-   visible with the coarse glyph. The condition names no hover or pointer feature, so it applies
-   whatever hover reports (OI-36). */
+/* On a touch screen there is no hover, so the pill shows on the picked choice only (founder,
+   2026-12-07: never all four at once), at the coarse size. data-picked is set by TransferControl. */
 @media (any-pointer: coarse) {
-  [data-transfer-control][data-placement="cluster"][data-placement] {
+  [data-transfer-control][data-placement="cluster"][data-picked="true"] {
     opacity: 1;
+  }
+  /* an unseen pill never takes a tap meant for the choice; keyboard focus still reveals it */
+  [data-transfer-control][data-placement="cluster"]:not([data-picked="true"]):not(:focus-within)
+    > button {
+    pointer-events: none;
+  }
+  [data-transfer-control][data-placement="cluster"] > button {
+    height: 44px;
+    padding: 0 16px 0 13px;
+    border-radius: 22px;
+    font-size: 15px;
   }
   [data-transfer-control][data-placement="cluster"] [data-transfer-glyph] {
     width: 20px;
@@ -228,10 +292,10 @@
   font-size: 12px;
   font-style: italic;
 }
-/* TR-91 to TR-97: the table control (TableTransferControl.tsx), always visible. In a table frame
-   it is set into the top-right corner, in the room TableView keeps there (TR-93); in a table
-   choice's cluster it is a 44 px cluster button. Its tooltip sits to its left, since it is at the
-   right edge. Colours come only from --kcc-* (TH-2). */
+/* TR-91 to TR-97: the table control (TableTransferControl.tsx). In a table frame it is set into
+   the top-right corner, in the room TableView keeps there (TR-93), and shows while the pointer is
+   over the table or it has focus (founder, 2026-12-07); on touch it stays. In a table choice's
+   cluster it is the same frosted pill as a choice's control. Its tooltip sits to its left. */
 [data-transfer-control][data-kind="table"][data-placement="corner"] {
   position: absolute;
   top: 6px;
@@ -240,37 +304,41 @@
   display: block;
   width: 26px;
   height: 26px;
+  opacity: 0;
 }
-[data-transfer-control][data-kind="table"][data-placement="cluster"] {
+[data-transfer-control][data-kind="table"][data-placement="corner"][data-hover="true"],
+[data-transfer-control][data-kind="table"][data-placement="corner"][data-sent="true"],
+[data-transfer-control][data-kind="table"][data-placement="corner"]:focus-within,
+[data-transfer-control][data-kind="table"][data-placement="cluster"][data-hover="true"],
+[data-transfer-control][data-kind="table"][data-placement="cluster"]:focus-within,
+[data-calculator-cluster]:hover
+  > [data-transfer-control][data-kind="table"][data-placement="cluster"] {
   opacity: 1;
 }
-[data-transfer-control][data-kind="table"] > button {
+[data-transfer-control][data-kind="table"][data-placement="corner"] > button {
   position: relative;
-  width: 26px;
-  height: 26px;
-  color: var(--kcc-text-secondary);
 }
-[data-transfer-control][data-kind="table"][data-placement="cluster"] > button {
-  width: 44px;
-  height: 44px;
-}
-[data-transfer-control][data-kind="table"] > button:hover,
 [data-transfer-control][data-kind="table"][data-sent="true"] > button {
-  color: var(--kcc-text);
+  opacity: 1;
 }
-/* TR-95: on any touch screen the corner button's hit area is 44 px, anchored at the frame's
-   corner so it stays inside the frame, while the visible button stays small. */
+/* TR-95: on any touch screen the corner button's hit area is 44 px, anchored at the frame's corner
+   so it stays inside the frame, while the visible button stays small; and there it always shows. */
 @media (any-pointer: coarse) {
   [data-transfer-control][data-kind="table"][data-placement="corner"] > button::before {
-    content: "";
-    position: absolute;
+    inset: auto;
     top: -7px;
     right: -7px;
     width: 44px;
     height: 44px;
+    background: transparent;
+    pointer-events: auto;
+  }
+  [data-transfer-control][data-kind="table"][data-placement="corner"] {
+    opacity: 1;
   }
 }
 [data-transfer-control][data-kind="table"] svg {
+  flex: none;
   display: block;
   width: 16px;
   height: 16px;
