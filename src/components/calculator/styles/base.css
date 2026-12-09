@@ -69,17 +69,30 @@ textarea {
    lies across the bottom over both, so the graph never resizes for it. Stacked (RS-3) the graph
    keeps the top 42% and the keypad takes its height from the list. */
 .kc-app {
-  /* One number sets the keypad's size: a key's height. A row is the key plus its 2 px margins, and
-     the tray (VIS-KEYPAD-1) is four rows, 4 px of padding above and below and a 1 px edge: 169 px
-     at 36. A phone's own height goes on .kc-app[data-compact-touch="true"] (CalculatorLayout). */
+  /* Three numbers set the keypad's height: a key's height, the gap between two rows, and the
+     padding above the first row and under the last (each row also keeps half a gap inside it).
+     A row is the key plus the gap, and the tray (VIS-KEYPAD-1) is four rows, the padding twice
+     and a 1 px edge: 169 px at 36, 4 and 4. */
   --kc-key-h: 36px;
-  --kc-keypad-row: calc(var(--kc-key-h) + 4px);
-  --kc-keypad-tray: calc(4 * var(--kc-keypad-row) + 9px);
+  --kc-key-gap: 4px;
+  --kc-keypad-pad: 4px;
+  --kc-keypad-row: calc(var(--kc-key-h) + var(--kc-key-gap));
+  --kc-keypad-tray: calc(4 * var(--kc-keypad-row) + 2 * var(--kc-keypad-pad) + 1px);
   position: relative;
   display: grid;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+/* Founder, 2026-12-09: on a phone the keys are taller, so a thumb does not miss. Upright on a
+   phone the layout sets --kc-key-h itself (phoneKeyHeight in ui/layout/phone-keypad.ts: 49 px
+   where the list still holds its toolbar and one whole row above the keypad, and never under
+   44). With it rows sit 5 px apart, 54 px from one to the next, with 8 px of room above the
+   first key and under the last (5.5 px of padding and half a gap): a 228 px tray at 49.
+   Tablets, desktop and a mouse never get the attribute. */
+.kc-app[data-phone-keys] {
+  --kc-key-gap: 5px;
+  --kc-keypad-pad: 5.5px;
 }
 .kc-app[data-kc-layout="desktop"] {
   grid-template:

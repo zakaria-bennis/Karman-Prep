@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { overlapPx, phoneKeypadState } from "./phone-keypad";
+import { overlapPx, phoneKeyHeight, phoneKeypadState } from "./phone-keypad";
 
 const rect = (top: number, bottom: number, width = 390) =>
   ({ top, bottom, height: bottom - top, width }) as DOMRect;
@@ -18,4 +18,18 @@ it("upright on a phone with the keypad open the root says open or bar; elsewhere
   expect(phoneKeypadState({ ...upright, keypadOpen: false })).toBeUndefined();
   expect(phoneKeypadState({ ...upright, layout: "desktop" })).toBeUndefined(); // on its side
   expect(phoneKeypadState({ ...upright, phone: false })).toBeUndefined(); // a tablet or desktop
+});
+
+it("a phone's keys are 49 px where the list keeps its toolbar and a whole row, never under 44, and the usual 36 where even 44 does not fit (founder, 2026-12-09)", () => {
+  // the quiz gives the calculator the screen's height less 80 px
+  expect(phoneKeyHeight(956 - 80)).toBe(49); // 440 x 956, the phone he measured
+  expect(phoneKeyHeight(844 - 80)).toBe(49); // 390 x 844
+  expect(phoneKeyHeight(667 - 80)).toBe(49); // 375 x 667
+  expect(phoneKeyHeight(575)).toBe(49);
+  expect(phoneKeyHeight(574)).toBe(48); // the list would lose part of its row at 49
+  expect(phoneKeyHeight(540)).toBe(44);
+  expect(phoneKeyHeight(539)).toBeNull(); // 44 does not fit: the keypad stays as it was
+  expect(phoneKeyHeight(568 - 80)).toBeNull(); // 320 x 568
+  expect(phoneKeyHeight(undefined)).toBeNull();
+  expect(phoneKeyHeight(Infinity)).toBeNull();
 });

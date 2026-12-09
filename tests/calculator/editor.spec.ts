@@ -212,7 +212,7 @@ test("K-1 the fine-pointer tray is 169 px tall with the 123 page's keys (U - 4) 
 
 // This page mounts the list and the keypad without the calculator's own layout, so it has no
 // phone layout: keys here are KEY_HEIGHT at every width. A phone's own key height
-// (PHONE_KEY_HEIGHT) is measured on the real layout in phone-keypad-screens.spec.ts.
+// (PHONE_KEYPAD) is measured on the real layout in phone-keypad-screens.spec.ts.
 test("K-6 every width from 320 px keeps the 123 and letters pages at the unit width, keys KEY_HEIGHT tall and 4 px apart, with no Show or Hide keypad control on coarse pointers", async ({
   page,
 }) => {

@@ -1,17 +1,17 @@
-// Pictures and measurements of the keypad, for a person to compare before and after a change
-// to its size (founder, 2026-12-09: bigger keys on a phone). On the calculator's own test page
-// (the real calculator and its real layout, no question on screen): as a touch phone, in the box
-// the quiz gives the calculator on a 390 x 844 and a 320 x 568 screen (the screen less 8 px at
-// the sides and bottom and 72 px at the top: 374 x 764 and 304 x 488), the 123 page and the
-// letters page; and at 900 px with a mouse, the tray that must never change.
-// Everything goes to calculator-screens/, with measurements.json beside the pictures: the key,
-// the row, the tray, the list's toolbar and the focused row, and from those the tallest key that
-// still leaves the focused row whole above the keypad (L-14). GitHub's calculator-screens job
-// uploads the folder. Nothing here is retried: every wait is on a real signal.
+// Pictures and measurements of the keypad (founder, 2026-12-09: taller keys on a phone, 49 px
+// with rows 54 px apart, the size he measured on his own 440 x 956 phone). On the calculator's
+// own test page (the real calculator and its real layout, no question on screen): as a touch
+// phone, in the box the quiz gives the calculator (the screen less 8 px at the sides and bottom
+// and 72 px at the top), on a 440 x 956, a 390 x 844, a 375 x 667 and a 320 x 568 screen, the
+// 123 page and the letters page; then the same two pages with the keys forced back to 36 px, as
+// the "before"; and at 900 px with a mouse, the tray that must never change.
+// Everything goes to calculator-screens/, with measurements.json beside the pictures. GitHub's
+// calculator-screens job uploads the folder. Nothing here is retried: every wait is on a real
+// signal.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { KEY_HEIGHT, PHONE_KEY_HEIGHT, trayHeight } from "./keypad-size";
+import { KEYPAD, PHONE_KEYPAD, type KeypadSize } from "./keypad-size";
 import { enc, keypadOpen, openShell, rowField } from "./shell-helpers";
 
 const OUT = "calculator-screens";
@@ -46,6 +46,7 @@ const measure = (page: Page) =>
     return {
       screen: { width: innerWidth, height: innerHeight },
       phone: app.getAttribute("data-compact-touch") === "true",
+      phoneKeys: app.getAttribute("data-phone-keys"),
       calculator: box(app),
       graph: box(app.querySelector(".kc-graph-region")),
       list: box(app.querySelector(".kc-list-region")),
@@ -56,6 +57,7 @@ const measure = (page: Page) =>
       keyRow: box(app.querySelector(".kc-keypad-row")),
       key7: key("7"),
       key4: key("4"),
+      key0: key("0"),
       sidewaysScroll: document.documentElement.scrollWidth > innerWidth,
     };
   });
@@ -63,23 +65,34 @@ const measure = (page: Page) =>
 type Measured = Awaited<ReturnType<typeof measure>>;
 
 /**
- * Upright on a phone the list is 58% of the calculator less the tray (styles/base.css), and the
- * tray is 4 rows of (key + 4) plus 9. The focused row is whole while the list holds its toolbar
- * and that row, so the tallest key is the largest k with 0.58 H - (4 (k + 4) + 9) >= toolbar + row.
+ * Upright on a phone the list is 58% of the calculator less the tray (styles/base.css), and a
+ * phone's tray is 4 keys plus 32. The focused row is whole while the list holds its toolbar and
+ * that row, so the tallest key is the largest k with 0.58 H - (4 k + 32) >= toolbar + row.
  */
 function tallestKey(m: Measured): number | null {
   if (!m.calculator || !m.toolbar || !m.focusedRow) return null;
   const room = 0.58 * m.calculator.height - m.toolbar.height - m.focusedRow.height;
-  return Math.floor((room - 9) / 4 - 4);
+  return Math.floor((room - 32) / 4);
+}
+
+/** The keypad is exactly `size`: key, row pitch, the room above and below, and the tray. */
+function expectKeypad(m: Measured, size: KeypadSize, at: string) {
+  expect(m.key7!.height, `key at ${at}`).toBe(size.key);
+  expect(m.key4!.y - m.key7!.y, `row pitch at ${at}`).toBe(size.pitch);
+  expect(m.key7!.y - m.tray!.y - 1, `room above the keys at ${at}`).toBe(size.space);
+  expect(m.tray!.y + m.tray!.height - (m.key0!.y + m.key0!.height), `room below at ${at}`).toBe(
+    size.space
+  );
+  expect(m.tray!.height, `tray at ${at}`).toBe(size.tray);
 }
 
 const openKeypad = (page: Page) =>
   page.evaluate(() => globalThis.__calculatorHarness!.engine.updateSettings({ keypad: true }));
 
 /** The tray's height eases for 300 ms: wait until two readings agree. */
-async function settled(page: Page) {
+async function settled(page: Page, key = "7") {
   const keypad = page.locator("#calc").getByRole("region", { name: "Keypad" });
-  await expect(keypad.getByRole("button", { name: "7", exact: true })).toBeVisible();
+  await expect(keypad.getByRole("button", { name: key, exact: true })).toBeVisible();
   let last = -1;
   await expect
     .poll(async () => {
@@ -92,15 +105,21 @@ async function settled(page: Page) {
   return keypad;
 }
 
-for (const [width, height] of [
-  [390, 844],
-  [320, 568],
+// [screen, the keypad it gets]. 320 x 568 leaves the calculator 488 px: even 44 px keys would
+// push the focused row under the keypad there, so it keeps the usual keys.
+for (const [width, height, size] of [
+  [440, 956, PHONE_KEYPAD],
+  [390, 844, PHONE_KEYPAD],
+  [375, 667, PHONE_KEYPAD],
+  [320, 568, KEYPAD],
 ] as const) {
-  const size = `${width}x${height}`;
-  test.describe(`phone ${size}`, () => {
+  const at = `${width}x${height}`;
+  test.describe(`phone ${at}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
 
-    test(`the 123 page and the letters page on a ${size} touch phone`, async ({ page }) => {
+    test(`K-6, L-14 a ${at} touch phone: ${size.key} px keys ${size.pitch} px apart, the focused row whole above them`, async ({
+      page,
+    }) => {
       const rows = ["y=x", "y=2x", "y=3x"];
       await openShell(page, `?rows=${enc(rows)}&w=${width - 16}&h=${height - 80}`);
       await openKeypad(page);
@@ -109,28 +128,39 @@ for (const [width, height] of [
       const keypad = await settled(page);
 
       const m = await measure(page);
-      measurements[`phone-${size}`] = {
-        ...m,
-        tallestKeyThatKeepsTheFocusedRowWhole: tallestKey(m),
-      };
+      measurements[`phone-${at}`] = { ...m, tallestKeyThatKeepsTheFocusedRowWhole: tallestKey(m) };
       expect(m.phone).toBe(true);
+      expect(m.phoneKeys).toBe(size === PHONE_KEYPAD ? String(size.key) : null);
       expect(m.sidewaysScroll).toBe(false);
       expect(m.calculator).toMatchObject({ width: width - 16, height: height - 80 });
-      expect(m.key7!.height).toBe(PHONE_KEY_HEIGHT);
-      expect(m.keyRow!.height).toBe(PHONE_KEY_HEIGHT + 4);
-      expect(m.tray!.height).toBe(trayHeight(PHONE_KEY_HEIGHT));
-      expect(m.key4!.y - (m.key7!.y + m.key7!.height)).toBe(4);
+      expectKeypad(m, size, at);
       // L-14: the focused row is whole, under the toolbar and above the keypad
       expect(m.focusedRow).not.toBeNull();
       expect(m.focusedRow!.y).toBeGreaterThanOrEqual(m.toolbar!.y + m.toolbar!.height - 0.5);
       expect(m.focusedRow!.y + m.focusedRow!.height).toBeLessThanOrEqual(m.tray!.y + 0.5);
-      await page.screenshot({ path: `${OUT}/phone-${size}-123.png` });
+      await page.screenshot({ path: `${OUT}/phone-${at}-123.png` });
 
       await keypad.getByRole("button", { name: "ABC", exact: true }).tap();
       await expect(keypad.getByRole("button", { name: "q", exact: true })).toBeVisible();
       const q = (await keypad.getByRole("button", { name: "q", exact: true }).boundingBox())!;
-      expect(q.height).toBe(PHONE_KEY_HEIGHT);
-      await page.screenshot({ path: `${OUT}/phone-${size}-letters.png` });
+      expect(q.height).toBe(size.key);
+      await page.screenshot({ path: `${OUT}/phone-${at}-letters.png` });
+
+      // The "before": the same page with the phone's key height taken off, so 36 px keys.
+      await page.evaluate(() => {
+        const app = document
+          .querySelector("#calc")!
+          .shadowRoot!.querySelector<HTMLElement>(".kc-app")!;
+        app.removeAttribute("data-phone-keys");
+        app.style.removeProperty("--kc-key-h");
+      });
+      await settled(page, "q");
+      expect((await keypad.boundingBox())!.height).toBe(KEYPAD.tray);
+      await page.screenshot({ path: `${OUT}/before-${at}-letters.png` });
+      await keypad.getByRole("button", { name: "Toggle Numbers" }).tap();
+      await expect(keypad.getByRole("button", { name: "7", exact: true })).toBeVisible();
+      expect((await keypad.boundingBox())!.height).toBe(KEYPAD.tray);
+      await page.screenshot({ path: `${OUT}/before-${at}-123.png` });
     });
   });
 }
@@ -138,7 +168,9 @@ for (const [width, height] of [
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the 123 page at 900 px with a mouse: the tray that does not change", async ({ page }) => {
+  test("K-1 the 123 page at 900 px with a mouse: 36 px keys, the tray that does not change", async ({
+    page,
+  }) => {
     await openShell(page, `?rows=${enc(["y=x"])}&w=900&h=700`);
     await openKeypad(page);
     await expect.poll(() => keypadOpen(page)).toBe(true);
@@ -146,8 +178,8 @@ test.describe("desktop", () => {
     const m = await measure(page);
     measurements["desktop-900-fine"] = m;
     expect(m.phone).toBe(false);
-    expect(m.key7!.height).toBe(KEY_HEIGHT);
-    expect(m.tray!.height).toBe(trayHeight(KEY_HEIGHT));
+    expect(m.phoneKeys).toBeNull();
+    expectKeypad(m, KEYPAD, "900 with a mouse");
     await page.screenshot({ path: `${OUT}/desktop-900-fine-123.png` });
   });
 });

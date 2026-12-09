@@ -26,11 +26,11 @@
   box-sizing: border-box;
   max-width: 835px;
   margin-inline: auto;
-  padding: 4px 3px;
+  padding: var(--kc-keypad-pad, 4px) 3px;
 }
 
-/* VIS-KEYPAD-3: 40 px rows; each cell carries a 2 px margin round a 36 px key (--kc-key-h,
-   base.css). */
+/* VIS-KEYPAD-3: 40 px rows; each cell carries a 2 px margin round a 36 px key. The key's height
+   and the gap between rows are --kc-key-h and --kc-key-gap (base.css). */
 .kc-keypad-row {
   position: relative;
   height: var(--kc-keypad-row, 40px);
@@ -41,8 +41,8 @@
   --kc-x: 0;
   --kc-w: 0;
   position: absolute;
-  top: 2px;
-  bottom: 2px;
+  top: calc(var(--kc-key-gap, 4px) / 2);
+  bottom: calc(var(--kc-key-gap, 4px) / 2);
   left: calc(var(--kc-x) * 100% + 2px);
   width: calc(var(--kc-w) * 100% - 4px);
   display: flex;
