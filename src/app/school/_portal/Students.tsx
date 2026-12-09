@@ -49,6 +49,16 @@ export default function Students({
     students.some((x) => x.seatId === openFirst) ? openFirst : null
   );
   const one = students.find((x) => x.seatId === open);
+  // a sheet opened from a link (?student=, from Today) is closed for good: the address forgets it, so
+  // a reload does not open it again
+  const close = () => {
+    setOpen(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("student")) {
+      url.searchParams.delete("student");
+      window.history.replaceState(window.history.state, "", url);
+    }
+  };
   const order = { stuck: 0, idle: 1, new: 2, steady: 3 } as const;
   const sorted = [...students].sort((a, b) => order[a.need] - order[b.need]);
   return (
@@ -71,15 +81,8 @@ export default function Students({
           </li>
         ))}
       </ul>
-      <Sheet open={!!one} onClose={() => setOpen(null)} title={one?.name ?? ""} wide>
-        {one && (
-          <StudentSheet
-            classId={classId}
-            className={className}
-            x={one}
-            onGone={() => setOpen(null)}
-          />
-        )}
+      <Sheet open={!!one} onClose={close} title={one?.name ?? ""} wide>
+        {one && <StudentSheet classId={classId} className={className} x={one} onGone={close} />}
       </Sheet>
     </>
   );

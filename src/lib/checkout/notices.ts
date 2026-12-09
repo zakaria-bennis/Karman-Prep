@@ -2,6 +2,7 @@
  * Why a package could not be bought, carried to the page the buyer lands on as `?said=<code>` (a
  * fixed code, never free text). Safe anywhere.
  */
+import { CONTACT } from "@/lib/marketing/offer";
 
 export const CHECKOUT_NOTICES = {
   /** Founder, 2026-12-02: "Cohort students cannot buy one-on-one hours." */
@@ -21,6 +22,10 @@ export const CHECKOUT_NOTICES = {
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
     "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.",
+  /** Checkout broke on the way to payment (checkout/start: a throw, Stripe's 5xx, or no email on the
+   *  account). The portal's own words, already said when Stripe's billing page will not open
+   *  (SettingsPlan.tsx); the public Billing page says its own "plan trouble" line for the same code. */
+  "checkout-failed": `Billing didn't open. Email ${CONTACT.billing} and we'll sort it out.`,
 } as const;
 
 /** Said by the Schedule's extra hours to a student without Private 10 or 20 (only a stale tab can

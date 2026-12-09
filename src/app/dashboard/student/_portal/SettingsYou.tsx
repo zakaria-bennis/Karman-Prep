@@ -221,11 +221,14 @@ export function Sat() {
             setSaid(null);
             setSetting("testDate", day);
             if (real)
-              void actionSaveTest({ testType: "sat", testDate: day }).then((r) => {
-                if (r.ok) return setSaid({ tone: "done", text: "Test date saved." });
-                setSetting("testDate", was);
-                setSaid({ tone: "problem", text: r.error });
-              });
+              void actionSaveTest({ testType: "sat", testDate: day })
+                // the network dropped: the date goes back, so it never shows one not saved
+                .catch(() => ({ ok: false as const, error: "That didn't work. Try again." }))
+                .then((r) => {
+                  if (r.ok) return setSaid({ tone: "done", text: "Test date saved." });
+                  setSetting("testDate", was);
+                  setSaid({ tone: "problem", text: r.error });
+                });
           }}
         />
         {said && <Say tone={said.tone}>{said.text}</Say>}

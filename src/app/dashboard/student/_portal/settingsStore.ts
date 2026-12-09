@@ -43,6 +43,8 @@ export const DEFAULTS: Settings = {
 const KEY = "kp-settings";
 /** One save, this long after the last change: a slider dragged end to end is one write. */
 const WAIT_MS = 700;
+/** A failed save is tried once more on its own after this long, in case nothing else changes. */
+const RETRY_MS = 4000;
 let now: Settings = DEFAULTS;
 let read = false;
 /** The account whose choices are in `now` (its email), or null on the design page. */
@@ -53,6 +55,18 @@ type Saver = (patch: Partial<Prefs>) => Promise<{ ok: boolean; error?: string }>
 let saver: Saver | null = null;
 let queued: Partial<Record<PrefKey, unknown>> = {};
 let timer: ReturnType<typeof setTimeout> | null = null;
+/** Each save is numbered; a choice remembers the save that last carried it, so a failed earlier
+ *  save never sends its old value over a later one. */
+let sends = 0;
+const lastSent: Partial<Record<PrefKey, number>> = {};
+/** The last save failed: Settings says so until a save goes through. */
+let failed = false;
+const failure = new Set<() => void>();
+const setFailed = (to: boolean) => {
+  if (failed === to) return;
+  failed = to;
+  failure.forEach((tell) => tell());
+};
 
 /** What the account holds, over the defaults: the same on the server and on the first paint. */
 function fromAccount(data: Pick<PortalData, "prefs" | "name" | "testDate">): Settings {
@@ -117,16 +131,36 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 
 /** Sends what is waiting now (the page is being hidden or left). */
 export function flushSettings() {
+  send(false);
+}
+
+function send(retry: boolean) {
   if (timer) clearTimeout(timer);
   timer = null;
   const patch = queued as Partial<Prefs>;
   queued = {};
   if (!saver || Object.keys(patch).length === 0) return;
+  const n = ++sends;
+  const keys = Object.keys(patch) as PrefKey[];
+  for (const key of keys) lastSent[key] = n;
+  const who = account;
+  // a failed save is said on Settings, and what it held goes out again: with the next change, or
+  // once on its own after a short wait. A choice a later save already carried is not sent again.
+  const lost = (why: unknown) => {
+    console.warn("[settings] not saved:", why);
+    if (account !== who) return;
+    const still = keys.filter((key) => lastSent[key] === n && !(key in queued));
+    // everything it held was saved by a later save: nothing is lost
+    if (still.length === 0) return;
+    const back = Object.fromEntries(still.map((key) => [key, patch[key as keyof Prefs]]));
+    queued = { ...back, ...queued };
+    setFailed(true);
+    if (!retry && !timer && Object.keys(queued).length > 0)
+      timer = setTimeout(() => send(true), RETRY_MS);
+  };
   saver(patch)
-    .then((r) => {
-      if (!r.ok) console.warn("[settings] not saved:", r.error);
-    })
-    .catch((e: unknown) => console.warn("[settings] not saved:", e));
+    .then((r) => (r.ok ? setFailed(false) : lost(r.error)))
+    .catch(lost);
 }
 
 /** From now on each change to a choice is also saved with the account (null stops it). */
@@ -141,6 +175,18 @@ const listen = (tell: () => void) => {
 };
 
 export const onSettings = listen;
+
+/** Whether the last save of a choice failed. */
+export function useSettingsFailed(): boolean {
+  return useSyncExternalStore(
+    (tell) => {
+      failure.add(tell);
+      return () => failure.delete(tell);
+    },
+    () => failed,
+    () => false
+  );
+}
 
 export function useSettings(): Settings {
   const real = usePortalData();
