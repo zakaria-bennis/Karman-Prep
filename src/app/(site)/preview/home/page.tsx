@@ -8,6 +8,7 @@
 // motion are new.
 import type { Metadata } from "next";
 import Doubts from "@/components/site/home/Doubts";
+import { nextCohortAnswers, nextCohortQuestion, withNextCohort } from "@/lib/marketing/next-cohort";
 import { Signature } from "@/components/site/home/Guarantee";
 import { nums } from "@/components/site/home/Head";
 import Lanterns from "@/components/site/home/Lanterns";
@@ -83,6 +84,10 @@ export default function PreviewHomePage() {
   }));
   const how = section(6);
   const doubts = section(13);
+  /* the next cohort's answer: the one true at build time, and the ones after it, picked when asked */
+  const asks = pairs(doubts.asks);
+  const cohortAnswers = nextCohortAnswers(new Date());
+  const cohortQuestion = nextCohortQuestion(asks);
   const receipts = section(14);
   return (
     <SitePage kind="home" drive="steps" className={`${litFonts} pv`}>
@@ -233,7 +238,10 @@ export default function PreviewHomePage() {
             {doubts.headline}
           </h2>
           <Doubts
-            items={pairs(doubts.asks)}
+            items={withNextCohort(asks, cohortAnswers[0].text)}
+            timed={
+              cohortQuestion ? { question: cohortQuestion, answers: cohortAnswers } : undefined
+            }
             words={{
               label: doubts.label,
               box: doubts.box,

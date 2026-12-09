@@ -1,5 +1,6 @@
 import ClaimPill from "@/components/site/home/ClaimPill";
 import Doubts from "@/components/site/home/Doubts";
+import { nextCohortAnswers, nextCohortQuestion, withNextCohort } from "@/lib/marketing/next-cohort";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
 import { HeadWords, nums } from "@/components/site/home/Head";
@@ -65,6 +66,10 @@ export default function HomePage() {
   }));
   const how = section(6);
   const doubts = section(13);
+  /* the next cohort's answer: the one true at build time, and the ones after it, picked when asked */
+  const asks = pairs(doubts.asks);
+  const cohortAnswers = nextCohortAnswers(new Date());
+  const cohortQuestion = nextCohortQuestion(asks);
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
@@ -182,7 +187,10 @@ export default function HomePage() {
             {doubts.headline}
           </h2>
           <Doubts
-            items={pairs(doubts.asks)}
+            items={withNextCohort(asks, cohortAnswers[0].text)}
+            timed={
+              cohortQuestion ? { question: cohortQuestion, answers: cohortAnswers } : undefined
+            }
             words={{
               label: doubts.label,
               box: doubts.box,
