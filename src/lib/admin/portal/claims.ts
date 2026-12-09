@@ -76,5 +76,6 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
     });
   }
   // the ones waiting on an admin first: a voided start or a report in review
-  return out.sort((a, b) => Number(b.start === "review") - Number(a.start === "review"));
+  const waits = (g: (typeof out)[number]) => g.start === "review" || g.start === "voided";
+  return out.sort((a, b) => Number(waits(b)) - Number(waits(a)));
 }

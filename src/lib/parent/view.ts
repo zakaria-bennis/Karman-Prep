@@ -109,6 +109,9 @@ export interface ChildView {
   /** The guarantee's official start (official-start.ts): in, a sent report in review, none yet, or
    *  unknown (a read failed, so nothing is claimed). Null on a plan without the guarantee. */
   start: "in" | "review" | "none" | "unknown" | null;
+  /** Why the start is in review (official-start.ts, reviewWhy): only "report" may say a score report
+   *  was sent. Null unless start is "review". */
+  startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
   billing: { status: string | null; canManage: boolean; payments: Payment[] };
   parents: { id: string; name: string; me: boolean }[];

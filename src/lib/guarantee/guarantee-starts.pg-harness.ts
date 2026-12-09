@@ -74,7 +74,7 @@ export function pgHarness(name: string) {
     student_total int, corrected_at timestamptz, review_verdict text, reviewed_by text,
     reviewed_at timestamptz);
   create table public.users (id uuid primary key default gen_random_uuid(), clerk_id text);
-  create table public.plan_grants (user_id text, plan_id text, revoked_at timestamptz);
+  create table public.plan_grants (user_id text, plan_id text, revoked_at timestamptz, expires_at timestamptz);
   `;
   const migration = () => readFileSync(path.join(ROOT, "supabase/migrations", MIGRATION), "utf8");
 
@@ -115,7 +115,12 @@ export function pgHarness(name: string) {
         who.seat ? `'${who.seat}'` : "null"
       }, '${source}', '${id}', ${shown}, '${reason.replace(/'/g, "''")}', 'admin_invented')`
     );
-  const onPlan = (kid = KID) => run(`insert into plan_grants values ('${kid}', 'cohort', null)`);
+  const onPlan = (kid = KID, expiresAt: string | null = null) =>
+    run(
+      `insert into plan_grants (user_id, plan_id, revoked_at, expires_at) values ('${kid}', 'cohort', null, ${
+        expiresAt ? `'${expiresAt}'` : "null"
+      })`
+    );
   const needs = () =>
     run(
       `select string_agg(coalesce(student_clerk_id, reservation_id::text) || ':' || why, ',' order by why)

@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { memorySupabase } from "@/test/memory-supabase";
+import { PLACEMENT_FORM } from "@/lib/exams/placement";
 import { loadOfficialStarts, reportWaiting, type ReportFact } from "./official-start";
 
 /** Reading the saved start (guarantee_starts); the saving itself is proved on Postgres in
@@ -113,6 +114,7 @@ describe("loadOfficialStarts", () => {
       start: null,
       inReview: true,
       voided: false,
+      reviewWhy: "report",
       unknown: false,
     });
     // after a void with nothing in its place: in review until an admin sets one
@@ -120,8 +122,59 @@ describe("loadOfficialStarts", () => {
       start: null,
       inReview: true,
       voided: true,
+      reviewWhy: "voided",
       unknown: false,
     });
+  });
+
+  it("says why a start is in review: a sent report first, then a finished exam, then a void", async () => {
+    const db = memorySupabase({
+      seat_reservations: [],
+      guarantee_starts: [
+        saved({ id: "v1", student_clerk_id: "user_invented_p", voided_at: "2026-11-09T00:00:00Z" }),
+        saved({ id: "v2", student_clerk_id: "user_invented_q", voided_at: "2026-11-09T00:00:00Z" }),
+        saved({ id: "v3", student_clerk_id: "user_invented_v", voided_at: "2026-11-09T00:00:00Z" }),
+      ],
+      score_reports: [
+        {
+          ...report({ read_total: null }),
+          student_clerk_id: "user_invented_q",
+          reservation_id: null,
+        },
+      ],
+      exam_sittings: [
+        {
+          student_id: "user_invented_x",
+          form: PLACEMENT_FORM,
+          completed_at: "2026-11-02T00:00:00Z",
+        },
+        {
+          student_id: "user_invented_p",
+          form: PLACEMENT_FORM,
+          completed_at: "2026-11-10T00:00:00Z",
+        },
+        { student_id: "user_invented_o", form: PLACEMENT_FORM, completed_at: null },
+      ],
+    }).client;
+    const starts = await loadOfficialStarts(db as never, [
+      "user_invented_x",
+      "user_invented_p",
+      "user_invented_q",
+      "user_invented_v",
+      "user_invented_o",
+    ]);
+    const why = (id: string) => starts.get(id)?.reviewWhy;
+    // the exam finished, no start saved yet: the family sent no report
+    expect(why("user_invented_x")).toBe("placement");
+    // voided, then the exam finished again: still the exam
+    expect(why("user_invented_p")).toBe("placement");
+    // a report the family sent wins over a void
+    expect(why("user_invented_q")).toBe("report");
+    // a void with nothing in its place
+    expect(why("user_invented_v")).toBe("voided");
+    expect(starts.get("user_invented_v")?.inReview).toBe(true);
+    // an exam not finished is no start and nothing in review
+    expect(starts.get("user_invented_o")).toMatchObject({ inReview: false, reviewWhy: null });
   });
 
   it("is unknown, never none, when a read fails", async () => {
@@ -140,6 +193,7 @@ describe("loadOfficialStarts", () => {
       start: null,
       inReview: false,
       voided: false,
+      reviewWhy: null,
       unknown: true,
     });
   });
@@ -160,6 +214,7 @@ describe("loadOfficialStarts", () => {
       start: null,
       inReview: false,
       voided: false,
+      reviewWhy: null,
       unknown: true,
     });
   });

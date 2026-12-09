@@ -111,6 +111,17 @@ describe.skipIf(!pgTarget)("the sweep and the admin's starts", () => {
     expect(needs()).toBe(`${KID}:bad_total`);
   });
 
+  it("a grant that has ended no longer puts a student on the admin's list", () => {
+    onPlan(KID, "2026-11-01T00:00:00Z");
+    run(
+      `insert into exam_sittings (student_id, form, completed_at, result)
+       values ('${KID}', 99, '2026-11-01T15:00:00Z', '{"total":1205.5}')`
+    );
+    expect(needs()).toBe("");
+    onPlan(KID, "2999-01-01T00:00:00Z");
+    expect(needs()).toBe(`${KID}:bad_total`);
+  });
+
   it("a row whose save fails waits 24 hours, so it never holds the sweep's window", () => {
     run(
       `insert into exam_sittings (student_id, form, completed_at, result) values

@@ -600,6 +600,8 @@ language sql stable security definer set search_path = public as $$
    where (a.owner is not null and exists (
             select 1 from public.plan_grants g
              where g.plan_id in ('cohort', 'private-10', 'private-20') and g.revoked_at is null
+               -- a grant that has ended no longer counts (review of PR 472, 2026-12-09)
+               and (g.expires_at is null or g.expires_at > now())
                and (g.user_id = a.owner
                     or g.user_id in (select u.id::text from public.users u where u.clerk_id = a.owner))))
       or exists (

@@ -246,6 +246,7 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     thread,
     guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
     start,
+    startWhy: start === "review" ? official.reviewWhy : null,
     promise,
     billing,
     parents: parents.map((p) => ({ ...p, me: p.id === ctx.viewer.userId })),

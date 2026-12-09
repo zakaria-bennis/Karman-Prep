@@ -19,7 +19,7 @@ import {
   START_STEP,
   START_UNREAD,
   startMissingLine,
-  startReviewLine,
+  startReviewLineFor,
 } from "@/lib/guarantee/start-words";
 import { scoreOf } from "@/lib/parent/view";
 import { roadOf } from "@/lib/parent/guarantee";
@@ -123,7 +123,9 @@ export function Guarantee() {
             </>
           ) : child.start === "review" ? (
             // in review: no big word, the founder's sentence (2026-12-08), nothing to press
-            <p className={styles.startLead}>{startReviewLine(child.firstName)}</p>
+            <p className={styles.startLead}>
+              {startReviewLineFor(child.startWhy, child.firstName)}
+            </p>
           ) : (
             // no start yet: what starts it, and the one thing a parent can do from here
             <>

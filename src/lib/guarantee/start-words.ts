@@ -15,6 +15,18 @@ export const startMissingLine = (firstName: string) =>
 export const startReviewLine = (firstName: string) =>
   `${firstName}'s score report is in review. This will update once it has been reviewed.`;
 
+/** The Status card while the start is in review for any other reason: the placement exam finished
+ *  with no start saved yet, or an admin voided the start with nothing in its place. The family sent
+ *  no report, so the report sentence would be false. Proposed 2026-12-09, waiting for the founder. */
+export const startReviewOtherLine = (firstName: string) =>
+  `${firstName}'s starting score is in review. This will update once it has been reviewed.`;
+
+/** The Status card in review, by why: the founder's report sentence only for a report sent. */
+export const startReviewLineFor = (
+  why: "report" | "placement" | "voided" | null,
+  firstName: string
+) => (why === "report" ? startReviewLine(firstName) : startReviewOtherLine(firstName));
+
 /** The Requirements row's value while a sent score report waits for our check. */
 export const START_IN_REVIEW = "In review";
 

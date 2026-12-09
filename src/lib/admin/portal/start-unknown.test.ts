@@ -50,7 +50,12 @@ describe("a start that cannot be read", () => {
     expect(startStanding(undefined)).toBe("unknown");
     expect(startStanding(UNKNOWN_START)).toBe("unknown");
     expect(startStanding(NO_START)).toBe("none");
-    expect(startStanding({ ...NO_START, inReview: true, voided: true })).toBe("review");
+    expect(startStanding({ ...NO_START, inReview: true, reviewWhy: "report" })).toBe("review");
+    expect(startStanding({ ...NO_START, inReview: true, reviewWhy: "placement" })).toBe("review");
+    // a void with nothing in its place says so on the lists, as the person page does
+    expect(startStanding({ ...NO_START, inReview: true, voided: true, reviewWhy: "voided" })).toBe(
+      "voided"
+    );
   });
 
   it("shows as unknown on the claims list", async () => {

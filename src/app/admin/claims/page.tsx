@@ -247,9 +247,11 @@ export default async function ClaimsPage({
                           ? ", the start could not be read"
                           : g.status?.baseline
                             ? `, started ${g.status.baseline}`
-                            : g.start === "review"
-                              ? ", start in review"
-                              : ", no starting score"}
+                            : g.start === "voided"
+                              ? ", start voided, none set"
+                              : g.start === "review"
+                                ? ", start in review"
+                                : ", no starting score"}
                         {g.status?.target ? `, target ${g.status.target}` : ""}
                       </span>
                       {/* a prediction, named as one: never a gain or a met target */}
@@ -264,9 +266,11 @@ export default async function ClaimsPage({
                           ? "No target"
                           : g.status?.needed
                             ? `${signed(g.status.needed)} promised`
-                            : g.start === "review"
-                              ? "In review"
-                              : "No start yet"}
+                            : g.start === "voided"
+                              ? "Voided"
+                              : g.start === "review"
+                                ? "In review"
+                                : "No start yet"}
                     </Chip>
                   }
                 />

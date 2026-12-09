@@ -42,15 +42,27 @@ export interface StartState {
   inReview: boolean;
   /** No live start because an admin voided it: an admin sets the next one. */
   voided: boolean;
+  /** Why the start is in review, so no screen tells a family something they did not do: a "before"
+   *  report the family sent ("report"), a finished placement exam with no start saved yet
+   *  ("placement"), or a void with nothing in its place ("voided"). A sent report wins, then the
+   *  exam. Null when not in review. */
+  reviewWhy: "report" | "placement" | "voided" | null;
   /** A read failed: nothing is known, and nothing may be claimed. */
   unknown: boolean;
 }
 
-export const NO_START: StartState = { start: null, inReview: false, voided: false, unknown: false };
+export const NO_START: StartState = {
+  start: null,
+  inReview: false,
+  voided: false,
+  reviewWhy: null,
+  unknown: false,
+};
 export const UNKNOWN_START: StartState = {
   start: null,
   inReview: false,
   voided: false,
+  reviewWhy: null,
   unknown: true,
 };
 
@@ -142,7 +154,8 @@ export async function loadOfficialStarts(
       startOf.set(owner, { id: r.id, score: r.score, source: r.source, at: r.set_at });
   }
   const without = ids.filter((id) => !startOf.has(id));
-  const waiting = new Set<string>();
+  const sent = new Set<string>();
+  const sat = new Set<string>();
   if (without.length) {
     const seatsOf = [...seatOwner].filter(([, o]) => without.includes(o)).map(([s]) => s);
     const reports = await db
@@ -159,7 +172,7 @@ export async function loadOfficialStarts(
     })[]) {
       const owner = ownerOf(r);
       // waiting for an admin, or counted with its start not saved yet: in review either way
-      if (owner && (reportWaiting(r) || reportCounts(r))) waiting.add(owner);
+      if (owner && (reportWaiting(r) || reportCounts(r))) sent.add(owner);
     }
     // a finished placement exam with no start saved behind it: in review, never "not taken yet"
     const sittings = await db
@@ -169,21 +182,34 @@ export async function loadOfficialStarts(
       .not("completed_at", "is", null)
       .in("student_id", without);
     if (sittings.error) return unknown();
-    for (const s of (sittings.data ?? []) as { student_id: string }[]) waiting.add(s.student_id);
+    for (const s of (sittings.data ?? []) as { student_id: string }[]) sat.add(s.student_id);
   }
   for (const id of ids) {
     const start = startOf.get(id) ?? null;
     const voided = !start && hadOne.has(id);
-    out.set(id, { start, inReview: voided || waiting.has(id), voided, unknown: false });
+    const reviewWhy = start
+      ? null
+      : sent.has(id)
+        ? ("report" as const)
+        : sat.has(id)
+          ? ("placement" as const)
+          : voided
+            ? ("voided" as const)
+            : null;
+    out.set(id, { start, inReview: reviewWhy !== null, voided, reviewWhy, unknown: false });
   }
   return out;
 }
 
 /** A student's start in one word for admin lists: a failed read (or no answer at all) is "unknown",
- *  never "none". */
-export function startStanding(state: StartState | undefined): "unknown" | "in" | "review" | "none" {
+ *  never "none"; a void with nothing in its place is "voided", as the person page says. */
+export function startStanding(
+  state: StartState | undefined
+): "unknown" | "in" | "review" | "voided" | "none" {
   if (!state || state.unknown) return "unknown";
-  return state.start ? "in" : state.inReview ? "review" : "none";
+  if (state.start) return "in";
+  if (state.reviewWhy === "voided") return "voided";
+  return state.inReview ? "review" : "none";
 }
 
 export async function loadOfficialStart(db: SupabaseClient, clerkId: string): Promise<StartState> {
