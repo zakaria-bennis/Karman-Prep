@@ -3,7 +3,7 @@
 // shrunk and dead until a reload (review of PR 486).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("thinking-orbs", () => ({}));
+vi.mock("thinking-orbs", () => ({ ThinkingOrb: () => null }));
 
 import { PRESS_CEILING_MS, watchPresses } from "./press";
 
