@@ -9,6 +9,12 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The filmed descent's frames (public/footage): 576 small pictures, so a return visit must not ask for
+# each one again
+/footage/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The service worker and the offline page it keeps: always asked for again, so a fix reaches every
 # device at its next visit.
 /sw.js

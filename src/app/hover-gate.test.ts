@@ -17,10 +17,6 @@ const ALLOWED: Record<string, { selectors: string[]; why: string }> = {
     selectors: [".ks .cb .cl-formButtonPrimary:hover"],
     why: "sets the button's resting fill on hover, so Clerk's own hover color never sticks after a tap",
   },
-  "app/dev/world/world.module.css": {
-    selectors: [".btn:hover"],
-    why: "PR 469 deletes this dev page; drop this entry when it merges",
-  },
   // The four below sit inside @media (hover: hover) but lack (pointer: fine). They are the quiz's
   // play layer and its pen tools, which the pinch-crash work is changing; add (pointer: fine) there
   // when that work lands, then drop these entries.

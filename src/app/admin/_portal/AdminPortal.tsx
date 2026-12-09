@@ -1,7 +1,7 @@
 "use client";
 
 // The admin portal's frame (2026-11-30 rebuild): the student portal's world and glass, with the
-// admin's own menu. The live landscape behind; a narrow rail of icons on desktop that opens over
+// admin's own menu. The filmed valley behind; a narrow rail of icons on desktop that opens over
 // the page on hover; on the phone a bar of five at the bottom whose last item, More, opens the other places.
 // The menu's material is the student shell's own CSS (shell.module.css), imported, not copied.
 // Dark is the default, like the student portal (founder, 2026-11-18).
@@ -12,7 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -145,7 +145,7 @@ export default function AdminPortal({
       data-admin-root=""
     >
       <KeptModeScript />
-      <PortalFlight />
+      <PortalFootage />
       <motion.nav
         className={shell.nav}
         aria-label="Admin"

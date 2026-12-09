@@ -1,0 +1,131 @@
+/* The filmed descent's stage (Footage.tsx): fixed behind the page. The first picture is a background, so
+   only the one for this mode and this screen shape downloads; the canvas covers it once its first frame is
+   drawn. */
+/* As tall as the screen gets (100lvh), not as tall as it is now: when Safari's address bar slides away
+   the stage keeps its size, so the picture never rescales or redraws mid-scroll. */
+.stage {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0b0f1a;
+  --ft-wide: var(--ft-dark-wide);
+  --ft-tall: var(--ft-dark-tall);
+}
+/* the dark portals rest at night: the valley's last frame graded as moonlight (scripts/dev/footage-night.mjs;
+   founder, 2026-12-09: "Dark mode actually looks like night, and light mode is day") */
+.stage[data-mode="portal"] {
+  --ft-wide: var(--ft-night-wide);
+  --ft-tall: var(--ft-night-tall);
+}
+.stage[data-mode="light"],
+:global(.ks[data-mode="light"]) .stage[data-mode="site"],
+:global(:root[data-kp-mode="light"]) .stage[data-mode="portal"] {
+  --ft-wide: var(--ft-light-wide);
+  --ft-tall: var(--ft-light-tall);
+  background: #cbdcec;
+}
+
+.poster,
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.poster {
+  background: var(--ft-wide) center / cover no-repeat;
+}
+/* a phone held upright (PHONE_MAX in lib/footage/frames.ts) */
+@media (orientation: portrait) and (max-width: 699px) {
+  .poster {
+    background-image: var(--ft-tall);
+  }
+}
+.canvas {
+  opacity: 0;
+}
+.canvas[data-on] {
+  opacity: 1;
+}
+
+/* resting on the valley's last frame: a slow drift in, on the compositor (transform only) */
+.stage[data-stay="rest"] .poster {
+  transform-origin: 38% 62%;
+  animation: drift 70s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+@keyframes drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05) translate3d(-0.6%, 0.4%, 0);
+  }
+}
+/* held still: reduced motion, the site footer's "Hold the painting still" (.still-motion), or the
+   portal's Settings, Reduce motion (data-kp-still) */
+:global(.ks.still-motion) .stage .poster,
+:global(:root[data-kp-still]) .stage .poster {
+  animation: none;
+}
+/* pinched bigger (data-zoomed): the drift stops outright, so Safari does not keep a moving layer at five
+   times its size (measured in a quiz, 2026-12-09); the small jump back to 1x is the price */
+.stage[data-zoomed] .poster {
+  animation: none;
+}
+/* something in front of the stage (data-held, lib/flight/hold.ts): paused where it is, with no jump */
+.stage[data-held] .poster {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .poster {
+    animation: none;
+  }
+}
+
+/* the rest frame's sunset sky is bright, so a dusk veil keeps cream words readable on it: in the portals
+   in dark mode (veil), and on the site's pages in dark mode (measured on the real pixels,
+   scripts/dev/footage-contrast.mjs) */
+.stage[data-veil]:not([data-mode="portal"])::after,
+:global(.ks[data-mode="dark"]) .stage[data-stay="rest"]:not([data-mode="portal"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(8 10 20 / 0.62),
+    rgb(8 10 20 / 0.3) 45%,
+    rgb(8 10 20 / 0.4)
+  );
+}
+
+/* the portals in dark mode: the night picture is already dark, so a lighter veil than the dusk one (measured
+   on the composed still, 2026-12-09: ivory reads 8.1 or better behind a glass card, 10.0 on the bare picture) */
+:global(:root:not([data-kp-mode="light"])) .stage[data-veil][data-mode="portal"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(6 8 20 / 0.55),
+    rgb(6 8 20 / 0.3) 45%,
+    rgb(6 8 20 / 0.45)
+  );
+}
+
+/* the portals in light mode: dark words on the daylight valley, so a pale haze instead of the dusk */
+:global(:root[data-kp-mode="light"]) .stage[data-veil][data-mode="portal"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(244 246 250 / 0.55),
+    rgb(244 246 250 / 0.3) 45%,
+    rgb(244 246 250 / 0.4)
+  );
+}

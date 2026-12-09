@@ -2,7 +2,6 @@
 // Root layout — Clerk + ThemeProvider + global styles
 // ============================================================
 
-import { STILL_BOOT } from "@/lib/flight/carry";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import localFont from "next/font/local";
@@ -220,8 +219,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
           {/* the portal's light or dark choice, on every signed-in screen (lib/themes/portal-mode.ts) */}
           <script dangerouslySetInnerHTML={{ __html: portalModeBootScript() }} />
-          {/* the last picture of the landscape, for a page that carries it on (lib/flight/carry.ts) */}
-          <script dangerouslySetInnerHTML={{ __html: STILL_BOOT }} />
         </head>
         <body
           className={`${geistSans.variable} ${geistMono.variable} ${plexSerif.variable} ${plexSans.variable} ${plexMono.variable} ${atkinson.variable} ${figureSerif.variable} antialiased`}

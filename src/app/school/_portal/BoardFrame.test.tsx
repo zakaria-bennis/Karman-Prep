@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MODE_KEY } from "@/lib/themes/portal-mode";
 import BoardFrame from "./BoardFrame";
 
-vi.mock("@/components/portal/PortalFlight", () => ({ default: () => null }));
+vi.mock("@/components/portal/PortalFootage", () => ({ default: () => null }));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 
 const frame = () => screen.getByRole("main").parentElement!;

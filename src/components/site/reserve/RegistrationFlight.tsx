@@ -2,7 +2,7 @@
 
 // Right after payment (founder, 2026-11-13: "pay first"): the few questions that get the student started,
 // asked as a flight seen through a bird's eyes, from high above the clouds down through the valley. The
-// live landscape moves forward with each answer and keeps drifting in between (karman:fly). Karman the fox
+// filmed descent moves down with each answer (karman:fly, SiteFootage). Karman the fox
 // does the talking; he is the earnable fox face from the quiz engine. The buyer has already paid, so this
 // is a welcome, not a hurdle: four short questions, saved once at the end. The last step is the way in
 // (founder, 2026-11-28): the SAT score report to upload, or the placement exam and the day it is due
@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Guide } from "@/app/onboarding/_steps/Guide";
 import { Progress, ScoreWheel } from "@/app/onboarding/_steps/Parts";
+import { RESERVE_STEPS, reserveBaseAt, reserveDriftAt } from "@/app/onboarding/_steps/shared";
 import { saveStart } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { okScore } from "@/lib/marketing/lead-rules";
@@ -23,16 +24,12 @@ import { fillFor } from "@/components/score-report/ScoreReportUpload";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
 
 const W = RESERVE.start;
-const STEPS = ["hello", "score", "goal", "gap", "hardest", "times", "note", "entry"] as const;
+const STEPS = RESERVE_STEPS;
 type Step = (typeof STEPS)[number];
 /** The steps that ask something: one segment of the progress each. */
 const QUESTIONS: Step[] = ["score", "goal", "hardest", "times", "note"];
 type Hardest = (typeof HARDEST)[number];
 type Time = (typeof CLASS_TIMES)[number];
-/** Where each step is along the landscape's route: from above the clouds (0) down into the valley. */
-const LEG = 0.065;
-/** How far the view may drift on by itself while a question is on screen. */
-const DRIFT = 0.04;
 
 export default function RegistrationFlight({
   token,
@@ -97,25 +94,36 @@ export default function RegistrationFlight({
   // The flight: each answer is a leg, and between answers the view keeps drifting forward, so the
   // landscape is never still. Each step is measured (never what was answered).
   useEffect(() => {
-    const base = step * LEG;
+    // the film shown (the site's light or dark look): the gap line rests at its own film's point
+    const ks = document.getElementById("ks");
+    const film = () => (ks?.dataset.mode === "light" ? "light" : "dark");
+    let base = reserveBaseAt(step, film());
+    const most = reserveDriftAt(step);
     let drift = 0;
     const fly = (p: number) => {
-      const ks = document.getElementById("ks");
       if (ks) ks.dataset.flown = String(p);
       document.dispatchEvent(new CustomEvent("karman:fly", { detail: p }));
     };
     fly(base);
+    const watch = new MutationObserver(() => {
+      base = reserveBaseAt(step, film());
+      fly(base + drift);
+    });
+    if (ks) watch.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
     const still = () =>
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       !!document.getElementById("ks")?.classList.contains("still-motion");
     const t = setInterval(() => {
-      if (document.hidden || still() || drift >= DRIFT) return;
+      if (document.hidden || still() || drift >= most) return;
       drift += 0.0009;
       fly(base + drift);
     }, 160);
     track("form_step", { form: "reserve", step: `start-${STEPS[step]}`, kind: "view" });
     if (step > 0) card.current?.querySelector<HTMLElement>("input[type='text']")?.focus();
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      watch.disconnect();
+    };
   }, [step]);
 
   const go = (to: number) => {

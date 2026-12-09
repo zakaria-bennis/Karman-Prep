@@ -1,6 +1,6 @@
 "use client";
 // Every quiz-flow screen that is not the question screen itself (loading, a break, a plan limit, a
-// result) stands on the quiz's live landscape, with the Library as the way back (StageFrame.tsx).
+// result) stands on the quiz's filmed valley, with the Library as the way back (StageFrame.tsx).
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Go } from "./FlowStage";
