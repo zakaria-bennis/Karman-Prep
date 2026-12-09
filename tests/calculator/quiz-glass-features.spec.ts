@@ -1,5 +1,5 @@
 // The calculator items finished on 2026-11-22, in the quiz's own glass calculator: a bookmarked
-// question keeps its calculator, the Statistics buttons, a straight-line fit's r² and parameters,
+// question keeps its calculator with the bookmark (2026-12-01), the Statistics buttons, a straight-line fit's r² and parameters,
 // and a friendly error tip. Day and night, desktop and phone.
 
 import { expect, test, type Page } from "@playwright/test";
@@ -20,24 +20,34 @@ for (const scheme of ["light", "dark"] as const) {
   test.describe(scheme, () => {
     test.beforeEach(({ page }) => page.emulateMedia({ colorScheme: scheme }));
 
-    test("a bookmarked question keeps its calculator; a question that is not starts clean (founder, 2026-11-17)", async ({
+    test("a bookmarked question's calculator is kept with the bookmark: there in a later attempt, gone when the bookmark is (founder, 2026-12-01)", async ({
       page,
     }) => {
+      const saved = () => page.evaluate(() => localStorage.getItem("karman.calculator.saved"));
       await openCalculator(page, "diagnostic", undefined, { docked: true });
       await row(page).focus();
       await page.keyboard.type("y=2x");
       // a phone's full-screen calculator covers the question: close it to reach Bookmark
-      if ((await frame(page).getAttribute("data-mode")) === "fullscreen")
-        await trigger(page).click();
-      await page.getByRole("button", { name: "Bookmark", exact: true }).first().click();
+      if (await frame(page).isVisible()) await trigger(page).click();
+      const bookmark = page.getByRole("button", { name: "Bookmark", exact: true }).first();
+      await bookmark.click();
       await move(page, "Next");
       expect(await latex(page)).toEqual([""]); // the next question is clean
+      // kept by question id, in this browser only (once the question that left has gone)
+      await expect.poll(saved).toContain("y=2x");
       await row(page).focus();
       await page.keyboard.type("y=5");
       await move(page, "Back");
-      expect(await latex(page)).toEqual(["y=2x"]); // the bookmarked one is as it was left
+      expect(await latex(page)).toEqual(["y=2x"]); // as it was left
       await move(page, "Next");
-      expect(await latex(page)).toEqual([""]); // not bookmarked: clean again
+      expect(await latex(page)).toEqual(["y=5"]); // every question keeps its own
+      expect(await saved()).not.toContain("y=5"); // but only a bookmark's outlives the tab
+      // taking the bookmark off drops what was saved with it
+      await move(page, "Back");
+      await trigger(page).click();
+      await bookmark.click();
+      await press(page, "Next");
+      await expect.poll(saved).not.toContain("y=2x");
     });
 
     test("Statistics buttons insert their function, and a straight-line fit shows r², r and its parameters", async ({

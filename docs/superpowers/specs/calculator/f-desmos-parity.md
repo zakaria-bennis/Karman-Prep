@@ -64,7 +64,7 @@ www.desmos.com/calculator on 2026-10-21), and Karman's extras for them are remov
    add-slider chip shown as °, `y=\sin(x\degree)` is Desmos's "Too many variables. Try defining
    'degree'." (shown as "degree is not defined."), and with `\degree=3`, `\sin(30\degree)` is
    sin 90. A raw ° in API LaTeX is Desmos's "Sorry, I don't understand the '°' symbol.", shown as
-   "Unknown symbol '°'." (PR-8, NM-27; error copy, `a-math-semantics.md` section 2.8).
+   "The calculator doesn't know '°'. Remove it." (PR-8, NM-27; error copy, `a-math-semantics.md` section 2.8).
 6. **A lone i in real mode is an ordinary name.** `2i` and `1+i` give the "Add y= at the start." error
    (Desmos: "Try adding 'y=' …") and offer an add-slider chip for i; a lone `i` offers none, like any lone name. The "Turn on complex mode
    to use i." hint and its button are removed (NM-17, FN-16). Complex mode is unchanged.

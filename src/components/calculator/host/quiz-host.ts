@@ -10,6 +10,7 @@ import type { ThemeChoice } from "@/lib/calculator/theme/choice";
 import { KarmanCalculator, lastFocusedRow } from "../KarmanCalculator";
 import type { ThemeHint } from "../theme-hint";
 import { nearestSkin } from "./nearest-skin";
+import { KEPT_LIMIT, keptShelf, savedIdOf, savedShelf } from "./calculator-memory";
 import { preferencesOf, type CalculatorPreferences } from "../calculator-window-store";
 import { CALCULATOR_BUILD } from "../styles/generated";
 import { applyTransfer as applyTransferPayload } from "../transfer/apply";
@@ -35,33 +36,40 @@ export interface QuizMountOptions {
   themeHint?: ThemeHint | null;
   // True on the /calculator page: side by side, as desmos.com/calculator, with no layout setting.
   fixedSideBySide?: boolean;
-  // Founder, 2026-11-17: a bookmarked question keeps its own calculator for the rest of the quiz.
-  // The loader's live props: `memory` is the question's key (makeQuestionKey) while it is
-  // bookmarked. Read at mount, a kept calculator for it comes back; read again on destroy, this
-  // one is kept for the next visit. Absent, every calculator starts clean (AR-58).
-  live?: { readonly current: { readonly memory?: string | false } };
+  // Founder, 2026-12-01: every question keeps its own calculator. The loader's live props:
+  // `memory` is the question's key (makeQuestionKey) and `saved` says the question is bookmarked.
+  // Read at mount, the calculator kept for the key comes back, or else, on a bookmarked question,
+  // the one saved with the bookmark; read again on destroy and when the page is hidden, this one
+  // is kept (calculator-memory.ts). With no `memory`, every calculator starts clean (AR-58).
+  live?: { readonly current: { readonly memory?: string | false; readonly saved?: boolean } };
 }
 
-/** The most kept calculators a page holds; the oldest goes first. */
-export const KEPT_LIMIT = 120;
+export { KEPT_LIMIT };
 
-// One kept calculator per bookmarked question, for the page session (this module loads once a
-// page). A Map keeps insertion order, so the first key is the oldest.
-const kept = new Map<string, CalculatorState>();
-
-/** The kept calculator for `key`, if any (tests and the host). */
+/** The calculator kept for `key` in this tab, if any (tests and the host). */
 export function keptCalculator(key: string): CalculatorState | undefined {
-  return kept.get(key);
+  return keptShelf.get(key) as CalculatorState | undefined;
 }
 
-export function forgetKeptCalculatorsForTests(): void {
-  kept.clear();
+/** True when nothing was typed: no math in any row and no table, so there is nothing to keep. */
+export function isUntouched(state: CalculatorState): boolean {
+  return state.expressions.every(
+    (row) => (row.type ?? "expression") === "expression" && !row.latex && !row.inference
+  );
 }
 
-function keepCalculator(key: string, state: CalculatorState): void {
-  kept.delete(key);
-  kept.set(key, state);
-  while (kept.size > KEPT_LIMIT) kept.delete(kept.keys().next().value as string);
+function keepCalculator(key: string, saved: boolean, state: CalculatorState): void {
+  const questionId = savedIdOf(key);
+  savedShelf.refresh(); // the Mistake Log may have dropped a bookmark's calculator meanwhile
+  if (isUntouched(state)) {
+    // a calculator cleared by hand is a clean one on the next visit too
+    keptShelf.delete(key);
+    if (saved) savedShelf.delete(questionId);
+    return;
+  }
+  keptShelf.set(key, state);
+  if (saved) savedShelf.set(questionId, state);
+  else savedShelf.delete(questionId); // the bookmark was taken off
 }
 
 export interface QuizCalculatorHandle {
@@ -75,8 +83,19 @@ export interface QuizCalculatorHandle {
 }
 
 export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHandle {
-  const memory = options.live?.current.memory;
-  const back = memory ? kept.get(memory) : undefined;
+  // An attempt the server has not named yet ("pending") shares its key with the next one: no memory.
+  const memoryKey = () => {
+    const key = options.live?.current.memory;
+    return key && !key.startsWith("pending:") ? key : undefined;
+  };
+  const memory = memoryKey();
+  savedShelf.refresh();
+  const back = (
+    memory
+      ? (keptShelf.get(memory) ??
+        (options.live?.current.saved ? savedShelf.get(savedIdOf(memory)) : undefined))
+      : undefined
+  ) as CalculatorState | undefined;
   const calculator = new KarmanCalculator(
     options.element,
     {
@@ -92,8 +111,8 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
       fixedSideBySide: options.fixedSideBySide,
     }
   );
-  // A bookmarked question's kept calculator comes back as it was left; everything else starts
-  // blank (AR-58). The carried settings are applied after it, before the first frame, so the
+  // A question's kept calculator comes back as it was left; a first visit starts blank
+  // (AR-58). The carried settings are applied after it, before the first frame, so the
   // student's latest angle mode and the rest win over the ones kept with the question.
   if (back !== undefined) {
     try {
@@ -104,7 +123,17 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
   }
   if (options.preferences) {
     try {
-      calculator.updateSettings(options.preferences);
+      // a kept calculator keeps its own axis labels and steps: they describe its graph
+      const kept = back?.settings;
+      calculator.updateSettings(
+        kept
+          ? {
+              ...options.preferences,
+              xAxis: { ...kept.xAxis, show: options.preferences.xAxis.show },
+              yAxis: { ...kept.yAxis, show: options.preferences.yAxis.show },
+            }
+          : options.preferences
+      );
     } catch (error) {
       reportCalculatorError(error, CALCULATOR_BUILD); // a malformed carry keeps the defaults
     }
@@ -113,6 +142,18 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
   const unobserve = calculator.observe("settings", report);
   const unexpose = exposeEngineForTests(calculator.engine);
   let destroyed = false;
+  // Kept on leaving the question and whenever the page is hidden (a reload, a closed tab), since
+  // a reload never runs destroy.
+  const keep = () => {
+    const key = memoryKey();
+    if (!key) return;
+    try {
+      keepCalculator(key, options.live?.current.saved === true, calculator.getState());
+    } catch (error) {
+      reportCalculatorError(error, CALCULATOR_BUILD);
+    }
+  };
+  window.addEventListener("pagehide", keep);
 
   return {
     calculator,
@@ -157,15 +198,8 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
       } catch (error) {
         reportCalculatorError(error, CALCULATOR_BUILD);
       }
-      // A question bookmarked now keeps this calculator for its next visit (founder, 2026-11-17).
-      const key = options.live?.current.memory;
-      if (key) {
-        try {
-          keepCalculator(key, calculator.getState());
-        } catch (error) {
-          reportCalculatorError(error, CALCULATOR_BUILD);
-        }
-      }
+      window.removeEventListener("pagehide", keep);
+      keep();
       unobserve();
       unexpose();
       calculator.destroy();

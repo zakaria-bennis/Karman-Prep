@@ -2608,7 +2608,7 @@
     ],
     "desmos": [
       {
-        "error": "Use the data's name here, like x_1, not x.",
+        "error": "Use the data's name here, like x₁, not x.",
         "graph": false,
         "desmosText": "'x' may not be used as a regression parameter. Try using a different variable name."
       }
@@ -2625,7 +2625,7 @@
     ],
     "desmos": [
       {
-        "error": "Use the data's name here, like y_1, not y.",
+        "error": "Use the data's name here, like y₁, not y.",
         "graph": false,
         "desmosText": "'y' may not be used as a regression parameter. Try using a different variable name."
       }
