@@ -20,7 +20,8 @@
 /* with room (the desktop rail): the folders at the left and the open one beside them. Set by the
    screen itself, so the server's page is already laid out this way (first-paint.spec.ts) */
 @media (min-width: 960px) and (hover: hover) {
-  .settings {
+  /* named twice to outweigh .library's own grid on the same box, as .settings[data-rail] did */
+  .settings.settings {
     grid-template-columns: minmax(280px, 340px) minmax(0, 560px);
     align-items: start;
     /* in line with the page's title, at the left */
