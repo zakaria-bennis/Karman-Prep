@@ -15,7 +15,7 @@
 // A bank payment already sent is not stopped by expiry: the check when the money is recorded is what
 // catches it (D4). Pure, safe anywhere.
 // ============================================================
-import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
+import { centralDay, endOfCentralDay, savedTestDatePassed } from "@/lib/dates/test-day";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -27,8 +27,8 @@ export const LONGEST_PAGE = DAY;
  *  minutes inside Stripe's own limit. */
 const STRIPE_MARGIN = MINUTE;
 
-/** The moment a Private sale for this SAT stops: midnight Central as the SAT day starts. Null with no
- *  SAT date. */
+/** The moment a sale for this SAT stops (a Private package, extra hours, or a Cohort seat paid in the
+ *  app): midnight Central as the SAT day starts. Null with no SAT date. */
 export function packageSaleEnds(satDate: string | null | undefined): Date | null {
   if (!satDate) return null;
   const day = satDate.slice(0, 10);
@@ -36,9 +36,12 @@ export function packageSaleEnds(satDate: string | null | undefined): Date | null
   return endOfCentralDay(before);
 }
 
-/** Whether a package or hours may be sold at `at` to a student with this saved SAT date. */
-export const packageOnSale = (satDate: string | null | undefined, at: Date | number): boolean =>
-  satDate ? testDateOpen(satDate, at) : true;
+/** Whether the SAT a sale ended for (`ends`, from packageSaleEnds) has passed: its day is over in
+ *  Central. False on the SAT day itself and in the last minutes before it, when the sale has ended but
+ *  the date is still the student's, so no "has passed" line may be shown then. */
+export function saleDatePassed(ends: Date | null, now: Date | number): boolean {
+  return ends !== null && savedTestDatePassed(centralDay(ends), now);
+}
 
 /** Whether a payment page may be opened now for a sale that ends at `ends`, and the expiry to give it
  *  (Unix seconds; none when the sale runs a day or more past now). */
@@ -52,4 +55,18 @@ export function pageExpiry(
   if (left >= LONGEST_PAGE) return { open: true };
   const at = Math.max(ends.getTime(), now.getTime() + SHORTEST_PAGE + STRIPE_MARGIN);
   return { open: true, expiresAt: Math.floor(at / 1000) };
+}
+
+/** Whether Private hours are offered on a plan screen (the student's Plan, the parent's Account): "open"
+ *  while the package sale runs (checkout's own window); "sat-date" (the line asking for the next SAT
+ *  date) only once the SAT date has passed; "closed" on the Cohort, on the SAT day itself and the half
+ *  hour before it (no offer and no line), and when unsure (`ends` undefined: the date was not read). */
+export function hoursOffer(
+  cohort: boolean,
+  ends: Date | null | undefined,
+  now: Date
+): "open" | "sat-date" | "closed" {
+  if (cohort || ends === undefined) return "closed";
+  if (pageExpiry(ends, now).open) return "open";
+  return saleDatePassed(ends, now) ? "sat-date" : "closed";
 }

@@ -28,7 +28,7 @@ import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
 import { holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
-import { pageExpiry } from "@/lib/checkout/sale-window";
+import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 
@@ -38,11 +38,12 @@ type CohortRow = {
   ended_at: string | null;
   archived_at: string | null;
 };
+import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
+import type { UntypedAdmin } from "@/lib/school/db";
+
 /** Founder's words, 2026-12-08 (W2). */
 const COHORT_ENDED =
   "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
-import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
-import type { UntypedAdmin } from "@/lib/school/db";
 
 /** Subscription statuses that still hold a plan. A second renewing plan
  *  would bill twice, so those users change plan in the Stripe portal. */
@@ -129,6 +130,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
 
   // Families join a call before any cohort seat. Karman adds the student to a
   // cohort after the call; only then can that seat be paid here.
+  // The seat's payment page expires as its SAT day starts in Central, like a package's (sale-window.ts).
+  let seatExpiresAt: number | undefined;
   if (spec.planId === "cohort") {
     const { data: seat } =
       me && parsed.data.cohortId
@@ -156,6 +159,10 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     const c = Array.isArray(cohort) ? cohort[0] : cohort;
     if (!c || cohortEnded(c, centralDay()) || (c.sat_date && !testDateOpen(c.sat_date)))
       return { ok: false, status: 409, error: COHORT_ENDED };
+    // inside Stripe's shortest expiry (30 minutes) before the SAT day the page is not opened at all
+    const page = pageExpiry(packageSaleEnds(c.sat_date), new Date());
+    if (!page.open) return { ok: false, status: 409, error: COHORT_ENDED };
+    seatExpiresAt = page.expiresAt;
   }
 
   if (subsError) throw subsError;
@@ -208,13 +215,21 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
   // a package is sold until midnight Central as the SAT day starts, and its payment page expires
   // then; inside Stripe's shortest expiry (30 minutes) it is not opened at all (sale-window.ts)
+  const now = new Date();
+  const ends = isPackage(spec.planId) ? await packageSaleEndsFor(student) : null;
   const sale = isPackage(spec.planId)
-    ? pageExpiry(await packageSaleEndsFor(student), new Date())
+    ? pageExpiry(ends, now)
     : { open: true as const, expiresAt: undefined };
-  if (!sale.open)
+  if (!sale.open) {
+    const back = student === userId ? studentBack : parentBack;
+    // "has passed" only once it has: on the SAT day itself, and in the half hour before, the buyer
+    // goes back with no line, to a plan screen that offers nothing then
+    if (!saleDatePassed(ends, now))
+      return { ok: false, status: 409, error: "That plan is not sold here", redirect: back };
     return student === userId
       ? refuse("sat-date", studentBack)
       : refuse("sat-date-parent", parentBack);
+  }
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
     return {
@@ -254,6 +269,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     userId,
     cohortId: parsed.data.cohortId,
     payment: parsed.data.payment,
+    ...(seatExpiresAt ? { expiresAt: seatExpiresAt } : {}),
     // A tutor lands on the page that makes the account a tutor's (its code, then the portal);
     // students go to their dashboard.
     successUrl: forTutors ? `${appUrl}/tutors/welcome` : `${appUrl}/dashboard/student?welcome=1`,

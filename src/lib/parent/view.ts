@@ -32,7 +32,8 @@ export interface ChildLite {
   firstName: string;
   name: string;
   /** Whether Private hours are offered for this student now: "open"; "sat-date" when their SAT date
-   *  has passed (founder, 2026-12-08); "closed" on the Cohort (founder, 2026-12-02) or when unsure.
+   *  has passed (founder, 2026-12-08); "closed" on the Cohort (founder, 2026-12-02), on the SAT day
+   *  itself and the half hour before it (no offer and no line), or when unsure.
    *  The checks checkout refuses with. */
   hours: "open" | "sat-date" | "closed";
 }

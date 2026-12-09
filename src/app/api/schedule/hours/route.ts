@@ -15,9 +15,22 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { hoursPaid, hoursSalesOpen, openHoursPayment, setHours } from "@/lib/schedule/hours";
 import { hoursBodySchema, hoursChangeBodySchema } from "@/lib/schedule/hours-shared";
 import { createAdminClient } from "@/lib/supabase/server";
-import { holdsCohort, packageSaleEndsFor, paidInTime } from "@/lib/checkout/package-rules";
+import {
+  holdsCohort,
+  holdsPrivatePurchase,
+  packageSaleEndsFor,
+  paidInTime,
+} from "@/lib/checkout/package-rules";
+import { saleDatePassed } from "@/lib/checkout/sale-window";
 import { CHECKOUT_NOTICES, HOURS_NEED_PRIVATE } from "@/lib/checkout/notices";
 import { getPlan } from "@/lib/plans";
+
+/** Said when a payment for hours cannot be opened (the Schedule sheet's own words). */
+const CANNOT_OPEN = "The payment could not be opened.";
+
+/** A payment for hours made after the SAT day began: the first sentence of the sheet's own "paid, not
+ *  settled" line (SchedulePay.tsx). The words for what happens next wait for the founder. */
+const PAID_LATE = "Your payment went through.";
 
 const shut = () => NextResponse.json({ error: "Buying hours is not open yet." }, { status: 503 });
 
@@ -47,13 +60,27 @@ export async function POST(req: NextRequest) {
   // extra hours come only with Private, and only while its SAT date is ahead: the sale ends at
   // midnight Central as the SAT day starts (founder, 2026-12-08). A payment for hours cannot be made
   // to expire, so recording it checks the same moment again (hours.ts).
-  const sale = await Promise.all([getPlan(userId), packageSaleEndsFor(userId)]).catch(() => null);
-  if (!sale) return NextResponse.json({ error: "Your plan could not be read." }, { status: 502 });
-  const [plan, ends] = sale;
-  if (!plan.planIds.some((id) => id === "private-10" || id === "private-20"))
+  const now = new Date();
+  const sale = await Promise.all([
+    getPlan(userId),
+    packageSaleEndsFor(userId),
+    holdsPrivatePurchase(userId),
+  ]).catch(() => null);
+  // the sheet's own words when a payment cannot be opened (SchedulePay.tsx)
+  if (!sale) return NextResponse.json({ error: CANNOT_OPEN }, { status: 502 });
+  const [plan, ends, bought] = sale;
+  const onPrivate = plan.planIds.some((id) => id === "private-10" || id === "private-20");
+  // a student who bought Private and whose SAT date has passed is told to set the next one; with no
+  // Private bought at all, that extra hours come with it (W3)
+  if (!onPrivate && !(bought && saleDatePassed(ends, now)))
     return NextResponse.json({ error: HOURS_NEED_PRIVATE }, { status: 403 });
-  if (!paidInTime(ends, new Date()))
-    return NextResponse.json({ error: CHECKOUT_NOTICES["sat-date"] }, { status: 409 });
+  if (!onPrivate || !paidInTime(ends, now))
+    // "has passed" is said only once it is true: on the SAT day itself the sale is over but the date
+    // is not, so the plain words for a payment that cannot be opened stand in
+    return NextResponse.json(
+      { error: saleDatePassed(ends, now) ? CHECKOUT_NOTICES["sat-date"] : CANNOT_OPEN },
+      { status: 409 }
+    );
 
   try {
     const { intent, card } = await openHoursPayment({
@@ -70,7 +97,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("[api/schedule/hours] could not open a payment:", error);
-    return NextResponse.json({ error: "The payment could not be opened." }, { status: 502 });
+    return NextResponse.json({ error: CANNOT_OPEN }, { status: 502 });
   }
 }
 
@@ -100,12 +127,12 @@ export async function GET(req: NextRequest) {
   try {
     const paid = await hoursPaid(intentId, userId);
     if (paid && "pending" in paid) return NextResponse.json({ paid: false, pending: true });
-    // said on the sheet instead of the celebration: refused (a Cohort seat), or the hours wait for
-    // the next SAT date
+    // said on the sheet instead of the celebration: refused (a Cohort seat), or paid after the SAT
+    // day began, when the hours wait for the next SAT date: the payment is confirmed in the sheet's
+    // own words, and nothing says the hours were added
     if (paid && "refused" in paid)
       return NextResponse.json({ paid: false, said: CHECKOUT_NOTICES[paid.refused] });
-    if (paid && "later" in paid)
-      return NextResponse.json({ paid: false, said: CHECKOUT_NOTICES[paid.later] });
+    if (paid && "late" in paid) return NextResponse.json({ paid: false, said: PAID_LATE });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });
   } catch (error) {
     console.error("[api/schedule/hours] could not read a payment:", error);

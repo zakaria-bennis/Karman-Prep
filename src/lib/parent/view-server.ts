@@ -8,7 +8,7 @@ import "server-only";
  */
 import { holdsCohortCached } from "@/lib/checkout/cohort-now";
 import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
-import { pageExpiry } from "@/lib/checkout/sale-window";
+import { hoursOffer } from "@/lib/checkout/sale-window";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -82,8 +82,7 @@ export async function loadParentView(
         holdsCohortCached(c.clerkId).catch(() => true),
         packageSaleEndsFor(c.clerkId).catch(() => undefined),
       ]);
-      if (cohort || ends === undefined) return "closed" as const;
-      return pageExpiry(ends, now).open ? ("open" as const) : ("sat-date" as const);
+      return hoursOffer(cohort, ends, now);
     })
   );
   return {

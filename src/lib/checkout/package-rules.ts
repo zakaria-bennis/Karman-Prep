@@ -14,7 +14,8 @@ import "server-only";
  *      founder is told (it bills beside Private);
  *    - not when the grant is revoked or the payment refunded or disputed;
  *    - not when the package gives no access yet (the SAT date on the profile has passed: a purchase
- *      counts until the SAT, purchase-access.ts); the founder is told instead.
+ *      counts until the SAT, purchase-access.ts), nor when its SAT day has begun in Central (the
+ *      package would count only until noon UTC the next day); the founder is told instead.
  *    Plans are found in our records and in Stripe (a Pro whose record has not arrived yet).
  *    Stripe's cancel ends the plan now and by default neither refunds nor credits the unused part of
  *    the month (no `prorate`, no `invoice_now`). A cancel Stripe refuses throws, so the webhook is
@@ -25,6 +26,7 @@ import { stripe } from "@/lib/integrations/stripe/client";
 import { getPlan } from "@/lib/plans";
 import type { PlanId } from "@/lib/plans/catalog";
 import { packageSaleEnds } from "./sale-window";
+import { testDateOpen } from "@/lib/dates/test-day";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
@@ -48,13 +50,34 @@ const db = () => createAdminClient();
  *  (sale-window.ts). Null while they have no SAT date. Throws when the date cannot be read, so nothing
  *  is sold, or recorded as fine, on a guess. */
 export async function packageSaleEndsFor(studentClerkId: string): Promise<Date | null> {
+  return packageSaleEnds(await savedSatDate(studentClerkId));
+}
+
+/** Whether the student has paid for a Private package that was never withdrawn (refunded or revoked),
+ *  whether or not it gives access now. Throws when it cannot be read. */
+export async function holdsPrivatePurchase(studentClerkId: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from("plan_grants")
+    .select("id")
+    .eq("user_id", studentClerkId)
+    .eq("source", "purchase")
+    .in("plan_id", ["private-10", "private-20"])
+    .is("revoked_at", null)
+    .limit(1);
+  if (error) throw new Error(`the Private purchases could not be read: ${error.message}`);
+  return (data ?? []).length > 0;
+}
+
+/** The SAT date saved on the student's account (YYYY-MM-DD), or null. Throws when it cannot be read. */
+async function savedSatDate(studentClerkId: string): Promise<string | null> {
   const { data, error } = await db()
     .from("users")
     .select("sat_test_date")
     .eq("clerk_id", studentClerkId)
     .maybeSingle();
   if (error) throw new Error(`the SAT date could not be read: ${error.message}`);
-  return packageSaleEnds((data as { sat_test_date?: string | null } | null)?.sat_test_date ?? null);
+  const day = (data as { sat_test_date?: string | null } | null)?.sat_test_date ?? null;
+  return day ? day.slice(0, 10) : null;
 }
 
 /** Whether a package or hours paid at `at` came in before the sale ended. */
@@ -285,15 +308,18 @@ export async function endReplacedPlans(
     await markRan(paid.id, []);
     return [];
   }
-  // the package must really give Pro-level access before Pro goes
+  // the package must really give Pro-level access before Pro goes, and keep giving it: a package paid
+  // once its SAT date is no longer sold (from midnight Central as the SAT day starts) counts only
+  // until noon UTC the next day, so Pro stays (founder ruling via review, 2026-12-08)
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
-  if (!plan.planIds.includes(paid.planId as PlanId)) {
+  const sat = await savedSatDate(studentClerkId);
+  if (!plan.planIds.includes(paid.planId as PlanId) || (sat !== null && !testDateOpen(sat))) {
     await alertUntilSent(`package-no-access:${paid.id}`, "package-no-access", {
       subject: "Private bought, but it gives no access yet: Pro kept",
       lines: [
         "A student bought Private hours, but the package does not count yet (most likely the SAT date on their profile has passed).",
         "Their Practice or Pro plan was NOT cancelled, so they lose nothing. Set their SAT date, then cancel the plan by hand.",
-        `Checkout ${paid.id}.`,
+        `Checkout ${paid.id}. Student ${studentClerkId}. Saved SAT date ${sat ?? "none"}.`,
       ],
     });
     return [];

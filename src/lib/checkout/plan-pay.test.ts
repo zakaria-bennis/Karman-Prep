@@ -21,6 +21,8 @@ const rules = vi.hoisted(() => ({
   alert: vi.fn(async () => {}),
   /** when each student's package sale ends */
   saleEnds: new Map<string, Date>(),
+  /** when the purchase grant was first written (its starts_at); now when unset */
+  grantedAt: null as string | null,
 }));
 
 vi.mock("@/lib/integrations/stripe/client", () => client);
@@ -91,9 +93,10 @@ beforeEach(() => {
   rules.alert.mockResolvedValue(undefined);
   rules.ended = [];
   rules.order = [];
+  rules.grantedAt = null;
   grants.recordPurchaseGrant.mockImplementation(async () => {
     rules.order.push("grant");
-    return {};
+    return { grant: { startsAt: rules.grantedAt ?? new Date().toISOString() }, status: "created" };
   });
   rules.endReplacedPlans.mockImplementation(async () => {
     rules.order.push("cancel");
@@ -344,19 +347,13 @@ describe("a package paid after its sale ended (founder, 2026-12-08: never refund
       customer_details: { phone: null },
     });
 
-  it("is kept like any package, and the page says to set the next SAT date instead of the welcome", async () => {
+  it("is kept like any package, and the page shows a plain receipt in place of the welcome", async () => {
     rules.saleEnds.set("user_1", new Date("2026-12-05T06:00:00Z")); // past at the real now
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
-    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({
-      state: "paid",
-      notice: "sat-date",
-    });
-    expect(await planPayment("user_1", ID, APP)).toMatchObject({
-      state: "paid",
-      notice: "sat-date",
-    });
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", late: true });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid", late: true });
     // recorded and never refused: no refusal, no refund alert; the plan step runs as for any
-    // package (it keeps Pro while the package gives no access: package-rules.test.ts HIGH 2)
+    // package (it keeps Pro then: package-rules.test.ts)
     expect(grants.recordPurchaseGrant).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user_1", checkoutSessionId: ID })
     );
@@ -364,7 +361,7 @@ describe("a package paid after its sale ended (founder, 2026-12-08: never refund
     expect(rules.alert).not.toHaveBeenCalled();
   });
 
-  it("says it to a parent in the parent's words", async () => {
+  it("a parent who paid sees the same receipt", async () => {
     rules.saleEnds.set("user_1", new Date("2026-12-05T06:00:00Z"));
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(
       pack({
@@ -374,15 +371,27 @@ describe("a package paid after its sale ended (founder, 2026-12-08: never refund
         metadata: { ...pack().metadata, buyerId: "parent_1" },
       })
     );
-    expect(await confirmPlanPaid("parent_1", ID)).toMatchObject({ notice: "sat-date-parent" });
+    expect(await confirmPlanPaid("parent_1", ID)).toMatchObject({ late: true });
   });
 
-  it("a package paid in time carries no notice", async () => {
+  it("a package paid in time is not late", async () => {
     rules.saleEnds.set("user_1", new Date("2099-01-01T06:00:00Z"));
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
     const done = await confirmPlanPaid("user_1", ID);
     expect(done).toMatchObject({ state: "paid" });
-    expect(done && "notice" in done).toBe(false);
+    expect(done && "late" in done).toBe(false);
+  });
+
+  it("LOW 6: judged by when it was paid: a receipt paid Mar 1 for the Mar 6 SAT, reopened Mar 10, is not late", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-10T15:00:00Z"));
+    rules.saleEnds.set("user_1", new Date("2027-03-06T06:00:00Z"));
+    rules.grantedAt = "2027-03-01T15:00:00.000Z"; // the grant written when it was paid
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid", late: false });
+    // paid (first recorded) after the SAT day began: late, whenever the page is opened
+    rules.grantedAt = "2027-03-06T08:00:00.000Z";
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid", late: true });
   });
 
   it("the one-tap checkout stops taking payment with the card one", async () => {
@@ -396,12 +405,10 @@ describe("a package paid after its sale ended (founder, 2026-12-08: never refund
       tap: true,
       expiresAt: cutoff / 1000,
     });
-    // inside the last 30 minutes the page does not open at all
+    // inside the last 30 minutes the page does not open at all; the date has not passed, so the
+    // buyer goes back with no line
     vi.setSystemTime(new Date(cutoff - 20 * 60_000));
-    expect(await planPayment("user_1", ID, APP)).toMatchObject({
-      state: "closed",
-      said: "sat-date",
-    });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "closed", said: null });
   });
 });
 

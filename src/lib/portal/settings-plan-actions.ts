@@ -24,7 +24,7 @@ import type { UntypedAdmin } from "@/lib/school/db";
 import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { holdsCohort } from "@/lib/checkout/cohort-now";
 import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
-import { pageExpiry } from "@/lib/checkout/sale-window";
+import { hoursOffer } from "@/lib/checkout/sale-window";
 
 /** Renewing plans that still hold the student (start-checkout.ts refuses a second one). */
 const LIVE = new Set(["active", "trialing", "past_due", "incomplete"]);
@@ -74,10 +74,10 @@ export async function actionPlanState(
       cohortWithin(who.student.clerkId, 5000),
     ]);
     // a package is sold only while the SAT date is ahead, as checkout opens it; unsure means no
-    // offer and no notice (founder, 2026-12-08)
-    const dateOpen = await packageSaleEndsFor(who.student.clerkId)
-      .then((ends) => pageExpiry(ends, new Date()).open)
-      .catch(() => null);
+    // offer and no notice (founder, 2026-12-08). The "has passed" line only once it has: on the SAT
+    // day itself, and in the last half hour before it, no offer and no line.
+    const ends = await packageSaleEndsFor(who.student.clerkId).catch(() => undefined);
+    const offer = hoursOffer(onCohort, ends, new Date());
     const rows = (subs.data ?? []) as { status: string; stripe_customer_id: string | null }[];
     const source = resolved.sources.find((s) => s.planId === resolved.planId) ?? null;
     return {
@@ -88,8 +88,8 @@ export async function actionPlanState(
       status: source?.kind === "subscription" ? (pickSubscription(rows)?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),
-      hoursOffered: !onCohort && dateOpen === true,
-      hoursNotice: !onCohort && dateOpen === false ? "sat-date" : null,
+      hoursOffered: offer === "open",
+      hoursNotice: offer === "sat-date" ? "sat-date" : null,
       receipts: receipts.map(({ id, at, cents, label, receiptUrl }) => ({
         id,
         at,

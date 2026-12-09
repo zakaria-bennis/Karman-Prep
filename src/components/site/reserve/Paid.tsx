@@ -44,9 +44,12 @@ export interface PaidProps {
   next: string;
   /** A package that ended the student's Practice or Pro plan: the line saying so. */
   ended?: string | null;
-  /** Said instead of the welcome: no hours could be added (a Cohort seat), or the hours wait for the
-   *  next SAT date (src/lib/checkout/notices.ts PaidNotice). */
+  /** Said instead of the welcome: no hours could be added (a Cohort seat; notices.ts). */
   instead?: string | null;
+  /** A package paid after its SAT day began: a plain receipt (what, paid today, where the details
+   *  went) in place of the welcome, saying nothing about hours, which count once the next SAT date is
+   *  set (founder, 2026-12-08). Existing words only until his own for this case. */
+  late?: boolean;
 }
 
 export default function Paid({
@@ -61,6 +64,7 @@ export default function Paid({
   next,
   ended,
   instead,
+  late,
 }: PaidProps) {
   const say = (t: string) => t.replace("{name}", name).replace("{email}", email ?? "");
   const paid = state === "paid";
@@ -69,6 +73,22 @@ export default function Paid({
       <div className="pw" role="status">
         <p className="pw-paid">{instead}</p>
         <a className="btn pw-go" href={next} suppressHydrationWarning>
+          <span className="lb">{W.button}</span>
+        </a>
+      </div>
+    );
+  if (late)
+    return (
+      <div className="gq-card pp-paid" role="status">
+        <h1>{what}</h1>
+        <dl className="pp-bill">
+          <div className="pp-total">
+            <dt>{W.amount}</dt>
+            <dd className="num">{amount}</dd>
+          </div>
+        </dl>
+        {email ? <p className="pp-sent">{say(W.sent)}</p> : null}
+        <a className="btn pp-go" href={next} suppressHydrationWarning>
           <span className="lb">{W.button}</span>
         </a>
       </div>

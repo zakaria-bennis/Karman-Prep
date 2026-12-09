@@ -173,13 +173,38 @@ describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
       });
     });
 
-    it("20 minutes before: not opened (Stripe's shortest expiry is 30 minutes)", async () => {
-      before(20 * 60_000);
+    it("exactly 24 hours before: opened with Stripe's own 24 hours", async () => {
+      before(24 * H);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+    });
+
+    it("exactly 30 minutes before: opened, with the shortest expiry Stripe takes", async () => {
+      before(30 * 60_000);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        expiresAt: (CUTOFF + 60_000) / 1000,
+      });
+    });
+
+    it("20 minutes before, and on the SAT day: not opened, and back with no line (the date has not passed)", async () => {
+      for (const ms of [20 * 60_000, -12 * H]) {
+        before(ms);
+        expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
+          ok: false,
+          status: 409,
+          error: "That plan is not sold here",
+          redirect: "/dashboard/student?page=account&folder=plan",
+        });
+      }
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    });
+
+    it("the day after the SAT: back with the line asking for the next date", async () => {
+      before(-30 * H); // Mar 7, 00:00 Central and later
       expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
-        ok: false,
         redirect: "/dashboard/student?page=account&folder=plan&said=sat-date",
       });
-      expect(client.createPlanPaySession).not.toHaveBeenCalled();
     });
 
     it("no SAT date: opened as before, with no expiry of ours", async () => {
@@ -397,10 +422,27 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     db.me = { id: "u1", role: "student" };
   });
 
-  it("is paid while the class runs and its SAT is ahead", async () => {
+  it("25 hours before its SAT day: opened with Stripe's own 24 hours", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-06T05:30:00Z")); // Mar 5, 23:30 Central
+    vi.setSystemTime(new Date("2027-03-05T05:00:00Z")); // Mar 4, 23:00 Central
     expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+  });
+
+  it("the night before: opened, and the page stops taking payment as the SAT day starts", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-06T05:00:00Z")); // Mar 5, 23:00 Central
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      expiresAt: Date.parse("2027-03-06T06:00:00Z") / 1000,
+    });
+  });
+
+  it("inside the last 30 minutes before the SAT day: not opened", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-06T05:40:00Z")); // Mar 5, 23:40 Central
+    expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED });
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
   it("is refused from midnight Central on its SAT day, and after", async () => {

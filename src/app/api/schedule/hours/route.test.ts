@@ -4,6 +4,8 @@ const m = vi.hoisted(() => ({
   cohort: new Set<string>(),
   planIds: ["private-10"] as string[],
   saleEnds: null as Date | null,
+  bought: false,
+  readFails: false,
   open: vi.fn(async () => ({
     intent: { client_secret: "secret", id: "pi_1", amount: 100 },
     card: null,
@@ -21,6 +23,10 @@ vi.mock("@/lib/schedule/hours", () => ({
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
   packageSaleEndsFor: async () => m.saleEnds,
+  holdsPrivatePurchase: async () => {
+    if (m.readFails) throw new Error("Synthetic read failure");
+    return m.bought;
+  },
   paidInTime: (ends: Date | null, at: Date) => !ends || at.getTime() < ends.getTime(),
 }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: m.planIds }) }));
@@ -51,7 +57,10 @@ beforeEach(() => {
   m.cohort = new Set();
   m.planIds = ["private-10"];
   m.saleEnds = null;
+  m.bought = false;
+  m.readFails = false;
 });
+const DAY = 86_400_000;
 
 describe("extra hours from the Schedule", () => {
   it("MEDIUM 4: are refused to a Cohort student before any payment opens", async () => {
@@ -72,11 +81,41 @@ describe("extra hours from the Schedule", () => {
     expect(m.open).not.toHaveBeenCalled();
   });
 
-  it("are refused once the SAT day has started in Central, though Private is still active", async () => {
-    m.saleEnds = new Date(Date.now() - 60_000);
+  it("on the SAT day itself (sale over, date not passed): refused with the sheet's plain words", async () => {
+    m.saleEnds = new Date(Date.now() - 60_000); // the SAT day began a minute ago
+    const res = await post();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("The payment could not be opened.");
+    expect(m.open).not.toHaveBeenCalled();
+  });
+
+  it("once the SAT date has passed, Private still counting until noon UTC: set the next date", async () => {
+    m.saleEnds = new Date(Date.now() - 2 * DAY);
     const res = await post();
     expect(res.status).toBe(409);
     expect((await res.json()).error).toMatch(/SAT date on the profile has passed/);
+  });
+
+  it("LOW 4: bought Private, its SAT date passed and access over: set the next date, not W3", async () => {
+    m.planIds = ["free"];
+    m.bought = true;
+    m.saleEnds = new Date(Date.now() - 2 * DAY);
+    const res = await post();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/SAT date on the profile has passed/);
+    // never bought (or refunded): W3
+    m.bought = false;
+    expect((await (await post()).json()).error).toBe(
+      "Extra hours are for students on a Private plan."
+    );
+    expect(m.open).not.toHaveBeenCalled();
+  });
+
+  it("LOW 3: a plan that cannot be read: the sheet's own words, nothing opened", async () => {
+    m.readFails = true;
+    const res = await post();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe("The payment could not be opened.");
     expect(m.open).not.toHaveBeenCalled();
   });
 
@@ -98,12 +137,9 @@ describe("the sheet asking whether its payment went through", () => {
       }) as never
     );
 
-  it("hours paid after the SAT day began: says to set the next SAT date, never that they were added", async () => {
-    paid.mockResolvedValue({ later: "sat-date" });
-    expect(await (await get()).json()).toEqual({
-      paid: false,
-      said: "Private hours count until the SAT, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.",
-    });
+  it("hours paid after the SAT day began: confirms the payment, never that they were added", async () => {
+    paid.mockResolvedValue({ late: true });
+    expect(await (await get()).json()).toEqual({ paid: false, said: "Your payment went through." });
   });
 
   it("a Cohort seat: says no hours and a refund", async () => {

@@ -164,17 +164,24 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
   return `${paid.hours} hours`;
 }
 
+/** When a payment for hours was first kept here (its row's created_at), or now if it cannot be read. */
+async function keptMoment(intentId: string): Promise<Date> {
+  const { data } = await createAdminClient()
+    .from("private_hour_purchases")
+    .select("created_at")
+    .eq("stripe_payment_intent_id", intentId)
+    .maybeSingle();
+  const at = (data as { created_at?: string | null } | null)?.created_at;
+  return at && !Number.isNaN(Date.parse(at)) ? new Date(at) : new Date();
+}
+
 /** The page asks whether its payment went through. If it did, the purchase is kept here too, in
  *  case the webhook is slow. Null unless it is this person's and paid. */
 export async function hoursPaid(
   intentId: string,
   clerkId: string
 ): Promise<
-  | { hours: number }
-  | { refused: "cohort-refund" }
-  | { later: "sat-date" }
-  | { pending: true }
-  | null
+  { hours: number } | { refused: "cohort-refund" } | { late: true } | { pending: true } | null
 > {
   const intent = await stripe.paymentIntents.retrieve(intentId);
   if (!mine(intent, clerkId)) return null;
@@ -189,9 +196,13 @@ export async function hoursPaid(
   if (kept === REFUSED_COHORT) return { refused: "cohort-refund" };
   // not settled here (a read or the alert failed): the page must not say hours were added either
   if (kept !== `${paid.hours} hours`) return { pending: true };
-  // kept, but the sale has ended (the SAT day has begun in Central): the hours wait for the next SAT
-  // date, so the page says to set it rather than that they were added (the approved "sat-date" line)
-  const ends = await packageSaleEndsFor(clerkId).catch(() => null);
-  if (!paidInTime(ends, new Date())) return { later: "sat-date" };
+  // kept, but paid after the sale ended (the SAT day had begun in Central): the hours wait for the
+  // next SAT date, so the page must not say they were added. Judged by when the purchase was first
+  // kept, not when the page is opened: a receipt reopened days later still says what it said then.
+  const [ends, keptAt] = await Promise.all([
+    packageSaleEndsFor(clerkId).catch(() => null),
+    keptMoment(intent.id),
+  ]);
+  if (!paidInTime(ends, keptAt)) return { late: true };
   return { hours: paid.hours };
 }
