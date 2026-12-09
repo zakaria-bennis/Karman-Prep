@@ -1,7 +1,7 @@
 "use client";
 
 // Small effects the portal's frame (Shell.tsx) runs, kept here so the frame stays readable.
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { keepMode, keptMode, matchPalette } from "@/lib/themes/portal-mode";
 
 /** The desktop rail: a wide screen with a pointer that can hover. */
@@ -47,15 +47,23 @@ export function useKeptMode(look: "dark" | "light" | null = null) {
   return [dark, setDark] as const;
 }
 
-/** Whether the desktop rail is shown, following the screen as it changes. */
-export function useRail(setRail: (rail: boolean) => void) {
-  useEffect(() => {
-    const m = matchMedia(RAIL);
-    const set = () => setRail(m.matches);
-    set();
-    m.addEventListener("change", set);
-    return () => m.removeEventListener("change", set);
-  }, [setRail]);
+/**
+ * Whether the screen has the desktop rail, following it as it changes: null while it is not known
+ * (the server's page, and the render that takes it over in the browser), then the screen's answer.
+ * The server cannot know the screen, so a page that draws something different for the rail draws
+ * both while it is null, and the same media query in CSS shows the right one: the first paint is
+ * already the settled layout at every width (first-paint.spec.ts).
+ */
+export function useRailNow(): boolean | null {
+  return useSyncExternalStore(listenRail, railNow, () => null);
+}
+
+const railNow = () => typeof matchMedia === "function" && matchMedia(RAIL).matches;
+function listenRail(tell: () => void) {
+  if (typeof matchMedia !== "function") return () => undefined;
+  const m = matchMedia(RAIL);
+  m.addEventListener("change", tell);
+  return () => m.removeEventListener("change", tell);
 }
 
 /** Escape steps back out of a number's page to Progress. */
