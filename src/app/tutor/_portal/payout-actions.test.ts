@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
+  role: "tutor",
   claimed: 2,
   updates: [] as { table: string; row: Record<string, unknown>; eqs: [string, unknown][] }[],
   sessions: [] as Record<string, unknown>[],
@@ -21,6 +22,8 @@ const approved = (id: string) => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => db.needsApproval }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "tutor_clerk" }) }));
+const view = vi.hoisted(() => ({ viewing: false }));
+vi.mock("@/lib/tutor-portal/viewing", () => ({ viewingAs: async () => view.viewing }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "x@y.z",
   resend: { emails: { send: vi.fn() } },
@@ -44,7 +47,7 @@ vi.mock("@/lib/supabase/server", () => ({
       chain.maybeSingle = async () => ({
         data: {
           id: "t1",
-          role: "tutor",
+          role: db.role,
           email: "t@x.co",
           stripe_connect_account_id: "acct_1",
           stripe_payouts_enabled: true,
@@ -80,6 +83,7 @@ import { actionPayOut, actionRequestPayout } from "./payout-actions";
 beforeEach(() => {
   db.claimed = 2;
   db.updates = [];
+  db.role = "tutor";
   db.sessions = [approved("s1"), approved("s2")];
   db.needsApproval = true;
   vi.clearAllMocks();
@@ -256,5 +260,33 @@ describe("actionPayOut (what the Pay button calls)", () => {
   it("sends back an empty code, never the text, for an error that is not one of its refusals", async () => {
     stripe.fetchAccountStatus.mockRejectedValueOnce(new TypeError("fetch failed"));
     expect(await actionPayOut("instant")).toEqual({ ok: false, code: "" });
+  });
+});
+
+describe("who may request a payout (unchanged by the viewing refusal)", () => {
+  it("a tutor as themself still can", async () => {
+    expect((await actionPayOut("standard")).ok).toBe(true);
+    expect(stripe.transferToConnectedAccount).toHaveBeenCalled();
+  });
+
+  it("an affiliate tutor still cannot, as before (the role check is tutor or admin)", async () => {
+    db.role = "affiliate_tutor";
+    expect(await actionPayOut("standard")).toEqual({ ok: false, code: "forbidden" });
+    expect(stripe.transferToConnectedAccount).not.toHaveBeenCalled();
+  });
+});
+
+describe("an admin only viewing as a tutor", () => {
+  it("is refused before anything is read, written or sent to Stripe", async () => {
+    view.viewing = true;
+    try {
+      expect(await actionPayOut("standard")).toEqual({ ok: false, code: "viewing" });
+      await expect(actionRequestPayout("standard")).rejects.toThrow("viewing");
+      expect(stripe.transferToConnectedAccount).not.toHaveBeenCalled();
+      expect(stripe.createPayoutFromConnectedAccount).not.toHaveBeenCalled();
+      expect(db.updates).toHaveLength(0);
+    } finally {
+      view.viewing = false;
+    }
   });
 });
