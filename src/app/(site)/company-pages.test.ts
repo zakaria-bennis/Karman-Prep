@@ -15,6 +15,8 @@ describe("About, FAQ and Research", () => {
     });
     expect(list(section(71).groups)).toHaveLength(4);
     expect(qa[0][1]).toContain(formatPrice(MARCH_PROGRAM.price));
+    // the price question as the site says it today; a month-free wording awaits the founder
+    expect(qa[0][0]).toBe("What does the January cohort cost, all in?");
     expect(qa.some(([, a]) => a.includes("{"))).toBe(false); // every slot filled
   });
 
