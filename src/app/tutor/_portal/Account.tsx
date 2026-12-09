@@ -131,6 +131,8 @@ export default function Account({
                     className={t.go}
                     // while an admin only views as the tutor there is nothing to connect
                     href={data.readOnly ? undefined : "/api/cal/oauth/start"}
+                    // without an href a screen reader reads plain text: still a link, disabled
+                    role={data.readOnly ? "link" : undefined}
                     aria-disabled={data.readOnly || undefined}
                   >
                     Connect Cal.com
