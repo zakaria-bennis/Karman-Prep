@@ -118,6 +118,7 @@ vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn(
 import {
   alertCohortOverPrivate,
   endClaimedPlan,
+  endPlansOnNewDate,
   endReplacedPlans,
   endedLine,
   packageSaleEndsFor,
@@ -515,5 +516,36 @@ describe("HIGH 1: the Cohort paid on top of Private hours", () => {
     m.planIds = ["cohort", "pro"];
     await alertCohortOverPrivate(STUDENT, "cs_cohort");
     expect(m.alert).not.toHaveBeenCalled();
+  });
+});
+
+describe("a later SAT date (founder ruling via review, 2026-12-08)", () => {
+  it("ends the Pro a late payment kept, once, in the save; a retry after that does nothing", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-06T08:00:00Z")); // 02:00 Central on the SAT day
+    try {
+      m.users[0].sat_test_date = "2027-03-06";
+      // the payment lands late: Pro is kept
+      expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
+      expect(m.cancel).not.toHaveBeenCalled();
+      // the student saves the next SAT: Pro ends then
+      m.users[0].sat_test_date = "2027-05-01";
+      expect(await endPlansOnNewDate(STUDENT)).toEqual(["Pro"]);
+      expect(m.cancel).toHaveBeenCalledTimes(1);
+      expect(m.updates).toEqual([{ id: "sub_pro", status: "canceled" }]);
+      // saving again, a webhook retry, a receipt reopened: nothing more
+      expect(await endPlansOnNewDate(STUDENT)).toEqual([]);
+      expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
+      expect(m.cancel).toHaveBeenCalledTimes(1);
+      expect(m.events.filter((e) => e.external_event_id === "cs_paid")).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does nothing for a student with no package", async () => {
+    m.grants = [];
+    expect(await endPlansOnNewDate(STUDENT)).toEqual([]);
+    expect(m.sessionRetrieve).not.toHaveBeenCalled();
   });
 });

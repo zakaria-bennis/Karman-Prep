@@ -6,6 +6,8 @@
  * account; an admin previewing a student can look but not change anything (own-student.ts).
  */
 import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
+import { testDateOpen } from "@/lib/dates/test-day";
+import { endPlansOnNewDate } from "@/lib/checkout/package-rules";
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -130,6 +132,19 @@ export async function actionSaveTest(
   const problem = await savedTestDateProblem(testType, testDate);
   if (problem) return { ok: false, error: problem };
   const db = portalDb();
+  // a date is never cleared once its SAT day has begun: with no date a package's access stays open
+  // (purchase-access.ts), so clearing would reopen a Private or Cohort purchase that has ended. The
+  // page offers no clearing; this closes it on the server (review, 2026-12-08).
+  if (testDate === null) {
+    const { data: was, error: readError } = await db
+      .from("users")
+      .select("sat_test_date")
+      .eq("id", who.student.id)
+      .maybeSingle();
+    if (readError) return { ok: false, error: "That didn't save. Try again in a moment." };
+    const saved = (was as { sat_test_date?: string | null } | null)?.sat_test_date ?? null;
+    if (saved && !testDateOpen(saved)) return { ok: false, error: "Pick SAT or PSAT, and a date." };
+  }
 
   const { error } = await db
     .from("users")
@@ -139,6 +154,13 @@ export async function actionSaveTest(
     console.error("[account] test save failed:", error.message);
     return { ok: false, error: "That didn't save. Try again in a moment." };
   }
+  // a later SAT date makes a package paid late count again: the Practice or Pro plan it kept ends now
+  // (package-rules.ts endPlansOnNewDate). A refusal from Stripe leaves the date saved; the founder is
+  // told, and the webhook's retry ends it.
+  if (testDate && testDateOpen(testDate))
+    await endPlansOnNewDate(who.student.clerkId).catch((e: unknown) =>
+      console.error("[account] plan end after a new SAT date failed:", e)
+    );
   revalidatePath("/dashboard/student", "layout");
   return { ok: true, testType, testDate, summary: describeTest(testType, testDate) };
 }

@@ -106,11 +106,14 @@ export default function Pay({
   onClose: () => void;
 }) {
   const [count, setCount] = useState(1);
-  const [state, setState] = useState<"loading" | "ready" | "paying" | "done">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "paying" | "told" | "done">("loading");
   const [card, setCard] = useState<Card | null>(null);
   const [oneTap, setOneTap] = useState(false);
   const [more, setMore] = useState(false);
   const [bad, setBad] = useState("");
+  /** The payment went through but adds no hours here (yet): said plainly, never as a failure, and
+   *  the sheet does not offer to pay again. */
+  const [told, setTold] = useState("");
   const [got, setGot] = useState(0);
   const cents = hoursPriceCents(count);
   const total = useCount(cents / 100, 2);
@@ -169,15 +172,21 @@ export default function Pay({
       /** What the server says instead of "hours added": a refusal, or set the next SAT date. */
       said?: string;
       pending?: boolean;
+      /** Paid after the SAT day began: the payment stands, no hours are added. */
+      late?: boolean;
     };
+    if (body.late && body.said) {
+      setState("told");
+      return setTold(body.said);
+    }
     if (body.said) {
       setState("ready");
       return setBad(body.said);
     }
     // paid, but not settled yet: never "nothing was charged", never "hours added"
     if (body.pending) {
-      setState("ready");
-      return setBad("Your payment went through. Your hours will show here in a few minutes.");
+      setState("told");
+      return setTold("Your payment went through. Your hours will show here in a few minutes.");
     }
     if (!body.paid || !body.hours) {
       setState("ready");
@@ -373,7 +382,8 @@ export default function Pay({
 
   const shell = typeof document === "undefined" ? null : document.querySelector(".kp-shell");
   if (!shell) return null;
-  const hiddenWays = state === "loading" || (!!card && !more) || !oneTap;
+  // once a payment has gone through ("told"), no way to pay is offered again
+  const hiddenWays = state === "loading" || state === "told" || (!!card && !more) || !oneTap;
   return createPortal(
     <div className={styles.pay}>
       <div className={styles.shade} ref={shade} onClick={leave} />
@@ -511,6 +521,11 @@ export default function Pay({
             {bad && (
               <p className={styles.bad} role="alert">
                 {bad}
+              </p>
+            )}
+            {told && (
+              <p className={styles.told} role="status">
+                {told}
               </p>
             )}
           </>

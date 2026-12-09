@@ -17,6 +17,7 @@ import {
   formatPrice,
 } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
+import { testDateOpen } from "@/lib/dates/test-day";
 import {
   bankFailedText,
   installmentFailedText,
@@ -83,8 +84,28 @@ export async function alertCheckoutSale(session: Stripe.Checkout.Session, bank =
       buyer,
       bank,
       call: planId.startsWith("private-"),
+      late: await landedLate(session, bank),
     })
   );
+}
+
+/** A Cohort seat paid from a bank whose money arrived once its SAT day had begun in Central: sent
+ *  before the cutoff, landed after (review follow-up, 2026-12-08). Only a bank payment can: a card
+ *  page expires before the SAT day. A failed read says nothing rather than hold the sale alert. */
+async function landedLate(session: Stripe.Checkout.Session, bank: boolean): Promise<boolean> {
+  const cohortId = session.metadata?.cohort_id;
+  if (!bank || session.metadata?.planId !== "cohort" || !cohortId) return false;
+  const { data } = await createAdminClient()
+    .from("cohorts")
+    .select("sat_date")
+    .eq("id", cohortId)
+    .maybeSingle()
+    .then(
+      (r) => r,
+      () => ({ data: null })
+    );
+  const sat = (data as { sat_date?: string | null } | null)?.sat_date ?? null;
+  return !!sat && !testDateOpen(sat);
 }
 
 // ---------- cohort installments ----------

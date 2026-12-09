@@ -318,7 +318,7 @@ export async function endReplacedPlans(
       subject: "Private bought, but it gives no access yet: Pro kept",
       lines: [
         "A student bought Private hours, but the package does not count yet (most likely the SAT date on their profile has passed).",
-        "Their Practice or Pro plan was NOT cancelled, so they lose nothing. Set their SAT date, then cancel the plan by hand.",
+        "Their Practice or Pro plan was NOT cancelled, so they lose nothing. It stays until a later SAT date is set, then ends by itself.",
         `Checkout ${paid.id}. Student ${studentClerkId}. Saved SAT date ${sat ?? "none"}.`,
       ],
     });
@@ -335,6 +335,46 @@ export async function endReplacedPlans(
     await stripe.paymentIntents
       .update(pi, { description: endedLine(ended, name) ?? undefined })
       .catch(() => null);
+  }
+  return ended;
+}
+
+/**
+ * The student has just saved a later SAT date (founder ruling via review, 2026-12-08). A package paid
+ * once its SAT date was no longer sold kept Practice or Pro (endReplacedPlans, "Pro kept"); it counts
+ * again from now, so the plan ends here, in the same server path that saves the date, not later when
+ * a receipt is reopened or a webhook retried. Each checkout runs once (markRan), so a retry after
+ * this does nothing. Returns the names of the plans ended. Throws when Stripe refuses a cancel (the
+ * founder is told by settle()).
+ */
+export async function endPlansOnNewDate(studentClerkId: string): Promise<string[]> {
+  const { data, error } = await db()
+    .from("plan_grants")
+    .select("plan_id, source_ref")
+    .eq("user_id", studentClerkId)
+    .eq("source", "purchase")
+    .in("plan_id", ["private-10", "private-20"])
+    .is("revoked_at", null)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(`the packages could not be read: ${error.message}`);
+  const ended: string[] = [];
+  for (const g of (data ?? []) as { plan_id: string; source_ref: string | null }[]) {
+    if (!g.source_ref?.startsWith("cs_") || (await alreadyRan(g.source_ref))) continue;
+    const session = await stripe.checkout.sessions.retrieve(g.source_ref).catch((e: unknown) => {
+      if (stripeMissing(e)) return null;
+      throw e;
+    });
+    if (!session) continue;
+    ended.push(
+      ...(await endReplacedPlans(studentClerkId, {
+        id: session.id,
+        created: session.created,
+        planId: g.plan_id,
+        paymentIntent: session.payment_intent,
+        customer: session.customer,
+        buyerId: session.metadata?.buyerId ?? null,
+      }))
+    );
   }
   return ended;
 }

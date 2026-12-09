@@ -31,6 +31,8 @@ import { holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
+import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
+import type { UntypedAdmin } from "@/lib/school/db";
 
 type CohortRow = {
   status: string | null;
@@ -38,8 +40,6 @@ type CohortRow = {
   ended_at: string | null;
   archived_at: string | null;
 };
-import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
-import type { UntypedAdmin } from "@/lib/school/db";
 
 /** A Cohort seat that can no longer be bought (founder, 2026-12-08, W2). The seat is always the
  *  buyer's own (cohort_members.user_id), so the buyer is the student: back to their Plan screen, which
