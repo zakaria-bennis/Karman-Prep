@@ -17,7 +17,6 @@ import {
   type NoteEntry,
 } from "./messages-model";
 import type { Child } from "./server";
-import type { OfficialScore } from "./test-day";
 
 type One<T> = T | T[] | null;
 const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -220,49 +219,6 @@ export async function loadNoteTimeline(
     thisWeek: weekStats(answers, now.toISOString()),
     lastWeek: weekStats(answers, new Date(now.getTime() - 7 * DAY_MS).toISOString()),
   };
-}
-
-// ── Official SAT scores ─────────────────────────────────────
-
-export async function loadOfficialScores(
-  studentUserId: string,
-  supabase: UntypedAdmin = untypedAdmin()
-): Promise<OfficialScore[]> {
-  const { data, error } = await supabase
-    .from("official_sat_scores")
-    .select("test_date, reading_writing, math, total")
-    .eq("student_user_id", studentUserId)
-    .order("test_date", { ascending: false });
-  if (error) return [];
-  return (
-    (data ?? []) as { test_date: string; reading_writing: number; math: number; total: number }[]
-  ).map((s) => ({
-    testDate: s.test_date,
-    readingWriting: s.reading_writing,
-    math: s.math,
-    total: s.total,
-  }));
-}
-
-/** One score per test date: typing the same date again corrects it. */
-export async function saveOfficialScore(row: {
-  studentUserId: string;
-  enteredByUserId: string;
-  testDate: string;
-  readingWriting: number;
-  math: number;
-}): Promise<void> {
-  const { error } = await untypedAdmin().from("official_sat_scores").upsert(
-    {
-      student_user_id: row.studentUserId,
-      entered_by_user_id: row.enteredByUserId,
-      test_date: row.testDate,
-      reading_writing: row.readingWriting,
-      math: row.math,
-    },
-    { onConflict: "student_user_id,test_date" }
-  );
-  if (error) throw error;
 }
 
 /** The SAT date the student picked in their settings, if any. */

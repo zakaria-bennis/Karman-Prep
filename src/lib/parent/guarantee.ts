@@ -1,8 +1,9 @@
 /*
  * The score guarantee as a parent sees it: the Cohort, Private 10 and Private 20 carry it. The target
  * depends on the starting score and on the plan (offer.ts, GUARANTEE; founder, 2026-11-09), and from a
- * start of 1460 there is none. Baseline is the first measured score; progress is the latest predicted
- * score.
+ * start of 1460 there is none. The baseline is only ever the guarantee's official start
+ * (src/lib/guarantee/official-start.ts: a placement exam or a score report that counts), never a
+ * practice test; how the student is doing now is the latest predicted score.
  */
 import { GUARANTEE, guaranteedGain, type GuaranteeTrack } from "@/lib/marketing/offer";
 
@@ -34,15 +35,15 @@ function guaranteedPlan(tier: string | null): GuaranteeStatus["plan"] | null {
 
 export function guaranteeFor(
   tier: string | null,
-  history: readonly { score: number }[]
+  start: number | null,
+  predicted: number | null
 ): GuaranteeStatus | null {
   const plan = guaranteedPlan(tier);
   if (!plan) return null;
-  const baseline = history[0]?.score ?? null;
+  const baseline = start;
   if (baseline === null)
     return { plan, baseline: null, target: null, gained: 0, needed: null, none: false, met: false };
-  const latest = history.at(-1)?.score ?? baseline;
-  const gained = Math.max(0, latest - baseline);
+  const gained = Math.max(0, (predicted ?? baseline) - baseline);
   const needed = guaranteedGain(baseline, trackOf(tier, plan));
   if (needed === null)
     return { plan, baseline, target: null, gained, needed: null, none: true, met: false };

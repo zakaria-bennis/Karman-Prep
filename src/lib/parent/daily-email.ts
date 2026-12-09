@@ -1,12 +1,12 @@
 /*
  * The daily report email for parents (founder, 2026-11-11: "the work done, the predicted score
- * and a note from the tutor"). Built the same way as the weekly recap (./recap.ts): plain HTML
+ * and a note from the tutor"). Plain HTML
  * from the same report object the portal page shows. It is a short brief for the evening (founder,
  * 2026-11-12: "almost like a brief on progress"); the Report tab is the full, visual version.
  * Sending lives in ./daily-email-run.ts and is off unless DAILY_PARENT_EMAIL=on.
  */
 import { dayLabel, type DailyReport } from "./daily-report-build";
-import { esc } from "./recap";
+import { esc } from "./esc";
 
 export interface DailyEmailInput {
   childFirstName: string;

@@ -8,6 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLACEMENT_FORM } from "@/lib/exams/placement";
 import { seatPlacementDue } from "@/lib/exams/placement-due";
+import { loadOfficialStart } from "@/lib/guarantee/official-start";
 import type { EntryState } from "./rules";
 import { reportsFor } from "./store";
 
@@ -45,18 +46,23 @@ export async function loadEntry(
         () => null
       ),
   ]);
-  const reports = await reportsFor({
-    studentClerkId: student.clerkId,
-    reservationId: null,
-    seatIds: seats.map((s) => s.id),
-    firstName: student.firstName,
-    lastName: null,
-    declaredTotal: null,
-    uploadedBy: student.clerkId,
-  }).catch(() => []);
+  const [reports, official] = await Promise.all([
+    reportsFor({
+      studentClerkId: student.clerkId,
+      reservationId: null,
+      seatIds: seats.map((s) => s.id),
+      firstName: student.firstName,
+      lastName: null,
+      declaredTotal: null,
+      uploadedBy: student.clerkId,
+    }).catch(() => []),
+    loadOfficialStart(db, student.clerkId),
+  ]);
   const seat = seats[0] ?? null;
   return {
-    done: Boolean(sitting?.completed_at) || reports.some((r) => r.kind === "before"),
+    // the guarantee's own start (official-start.ts), or a report the family sent that waits for our
+    // check; a report ruled fake leaves the way in open
+    done: official.start !== null || official.inReview,
     hasScore: seats.some((s) => s.start_score !== null),
     placementDue:
       plan === "cohort" && seat

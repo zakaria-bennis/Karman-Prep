@@ -21,6 +21,7 @@ import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows, type Row } from "./db";
+import { loadOfficialStart, NO_START, type OfficialStart } from "@/lib/guarantee/official-start";
 
 export const ROLES = ["student", "parent", "tutor", "admin"] as const;
 export type RoleFilter = (typeof ROLES)[number] | "all";
@@ -179,7 +180,9 @@ export interface Person {
   refunds: Array<{ amount: number; issuedAt: string; reason: string | null }>;
   hourPurchases: Array<{ hours: number; amount: number; at: string }>;
   score: { current: number | null; first: number | null; tests: number };
-  official: Array<{ date: string; total: number }>;
+  /** The guarantee's official start (official-start.ts); null with none, never practice. */
+  start: OfficialStart | null;
+  startInReview: boolean;
   guarantee: GuaranteeStatus | null;
   answered: number;
   lastActive: string | null;
@@ -231,13 +234,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     loadScoreHistory([id], db).catch(
       () => new Map<string, { takenAt: string; low: number; high: number }[]>()
     ),
-    rows<{ test_date: string; total: number }>(
-      db
-        .from("official_sat_scores")
-        .select("test_date, total")
-        .eq("student_user_id", id)
-        .order("test_date")
-    ),
+    loadOfficialStart(db, clerkId).catch(() => NO_START),
     rows<{ parent_user_id: string; student_user_id: string }>(
       db
         .from("parent_student_links")
@@ -337,7 +334,6 @@ export async function loadPerson(id: string): Promise<Person | null> {
     takenAt: s.takenAt,
     score: predictedScore(s.low, s.high),
   }));
-  const officialHistory = official.map((o) => ({ score: o.total }));
   const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
 
   const otherIds = [
@@ -386,9 +382,10 @@ export async function loadPerson(id: string): Promise<Person | null> {
       first: history[0]?.score ?? null,
       tests: history.length,
     },
-    official: official.map((o) => ({ date: o.test_date, total: o.total })),
+    start: official.start,
+    startInReview: official.inReview,
     guarantee: guaranteed
-      ? guaranteeFor(plan.planId, officialHistory.length ? officialHistory : history)
+      ? guaranteeFor(plan.planId, official.start?.score ?? null, history.at(-1)?.score ?? null)
       : null,
     answered,
     lastActive: lastRun[0]?.started_at ?? null,

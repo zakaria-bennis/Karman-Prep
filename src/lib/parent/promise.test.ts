@@ -19,7 +19,7 @@ const base: PromiseInput = {
   firstAt: null,
   exams: [],
   due: [],
-  baseline: true,
+  baseline: "in",
 };
 
 const req = (s: ReturnType<typeof promiseStatus>, key: string) =>
@@ -97,16 +97,36 @@ describe("promiseStatus", () => {
   it("asks for the start score when it is missing once classes have begun", () => {
     const s = promiseStatus({
       ...base,
-      baseline: false,
+      baseline: "none",
       firstAt: new Date(NOW - DAY).toISOString(),
     });
     expect(req(s, "baseline").state).toBe("warn");
     expect(s.state).toBe("attention");
   });
 
+  it("reads a sent score report waiting for our check as in review, not missing", () => {
+    const s = promiseStatus({
+      ...base,
+      baseline: "review",
+      firstAt: new Date(NOW - DAY).toISOString(),
+    });
+    expect(req(s, "baseline")).toMatchObject({ value: "In review", state: "later", say: "" });
+    expect(s.missing).toEqual([]);
+    expect(s.state).not.toBe("attention");
+  });
+
+  it("reads an official start as in", () => {
+    const s = promiseStatus({
+      ...base,
+      baseline: "in",
+      firstAt: new Date(NOW - DAY).toISOString(),
+    });
+    expect(req(s, "baseline")).toMatchObject({ value: "In", state: "met" });
+  });
+
   it("does not alarm a family that has just paid: the start score is due before the first class", () => {
     for (const firstAt of [null, new Date(NOW + 30 * DAY).toISOString()]) {
-      const s = promiseStatus({ ...base, baseline: false, firstAt });
+      const s = promiseStatus({ ...base, baseline: "none", firstAt });
       expect(req(s, "baseline")).toMatchObject({ state: "later", value: "Not yet" });
       expect(s.state).toBe("starting");
       expect(s.missing).toEqual([]);

@@ -13,10 +13,12 @@
  *             real finish time (weeklyTestTimes). Diagnostics and the placement exam are not weekly
  *             tests. The Cohort may take one a week late (GUARANTEE.lateTestsAllowed); Private may not.
  *   practice  homework due so far, done, at least GUARANTEE.practicePct percent.
- *   baseline  the starting score: a score report in, or the placement exam finished.
+ *   baseline  the starting score: the guarantee's official start (src/lib/guarantee/official-start.ts):
+ *             in, a sent score report waiting for our check, or none.
  */
 import { CLASSES_MAY_MISS, GUARANTEE } from "@/lib/marketing/offer";
 import { isPlacement } from "@/lib/exams/placement";
+import { START_IN_REVIEW } from "@/lib/guarantee/start-words";
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -38,7 +40,8 @@ export interface PromiseInput {
   /** Homework due by now: whether each is done. */
   due: readonly { done: boolean }[];
   /** The starting score is in (a score report, or the placement exam finished); null when unknown. */
-  baseline: boolean | null;
+  /** Null when there is no way in to read (a plan without one). */
+  baseline: "in" | "review" | "none" | null;
 }
 
 export type ReqState = "met" | "ok" | "warn" | "missed" | "later";
@@ -71,17 +74,20 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   // a family that has just paid is not told something is wrong while there is still time
   const started = Boolean(input.firstAt && Date.parse(input.firstAt) <= input.now);
   reqs.push(
-    input.baseline === null || (!input.baseline && !started)
-      ? { key: "baseline", name: "Start score", value: "Not yet", state: "later", say: "" }
-      : input.baseline
-        ? { key: "baseline", name: "Start score", value: "In", state: "met", say: "" }
-        : {
-            key: "baseline",
-            name: "Start score",
-            value: "Missing",
-            state: "warn",
-            say: "No starting score yet",
-          }
+    input.baseline === "in"
+      ? { key: "baseline", name: "Start score", value: "In", state: "met", say: "" }
+      : input.baseline === "review"
+        ? // the family sent a score report and it waits for our check: nothing is missing
+          { key: "baseline", name: "Start score", value: START_IN_REVIEW, state: "later", say: "" }
+        : input.baseline === null || !started
+          ? { key: "baseline", name: "Start score", value: "Not yet", state: "later", say: "" }
+          : {
+              key: "baseline",
+              name: "Start score",
+              value: "Missing",
+              state: "warn",
+              say: "No starting score yet",
+            }
   );
 
   // classes or sessions

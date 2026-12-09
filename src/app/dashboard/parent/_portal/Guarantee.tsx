@@ -3,8 +3,9 @@
 // Guarantee (Cohort, Private 10, Private 20): the refund shown as real and earned, warned early (the
 // research's second pain: conditions families learned about only when they claimed). On the student
 // portal's plain glass; color is carried by the marks and the state's word, never by the card.
-//   1. State: on track or not, points gained of the promise, the road from start to target, and the
-//      one or two things that need the parent.
+//   1. State: on track or not, the predicted score on the road from the guarantee's official start to
+//      its target (none until that start is in: then one step), and what needs the parent. The frame
+//      keeps its size in every state, so nothing jumps when the start comes in.
 //   2. Requirements: each with its count and one pill.
 //   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
 //      until asked for.
@@ -14,6 +15,8 @@ import { Empty, Link, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { Pill, Stat, glass } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
+import { START_IN_REVIEW, START_STEP } from "@/lib/guarantee/start-words";
+import { scoreOf } from "@/lib/parent/view";
 import styles from "./styles";
 
 export const STATE_WORD: Record<PromiseState, string> = {
@@ -69,6 +72,8 @@ export function Guarantee() {
       : o.remedy,
   }));
   const tone = STATE_TONE[p.state];
+  // how the student is doing now: the predicted score, never called the guarantee's gain
+  const predicted = scoreOf(child.student).now;
 
   return (
     <div className={styles.grid}>
@@ -82,18 +87,41 @@ export function Guarantee() {
         }
         className={styles.module}
       >
-        {g.needed && g.baseline !== null && g.target !== null ? (
-          <>
-            <Stat hero value={`+${g.gained}`} unit={`of +${g.needed}`} label="Points" />
-            <ScoreRoad start={g.baseline} now={g.baseline + g.gained} target={g.target} />
-          </>
-        ) : (
-          <p className={styles.foot}>
-            {g.none
-              ? `From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`
-              : "The target comes from the starting score"}
-          </p>
-        )}
+        <div className={styles.startFrame}>
+          {g.baseline !== null ? (
+            <>
+              <Stat
+                hero
+                value={predicted ?? g.baseline}
+                label={predicted !== null ? "Predicted" : "Start score"}
+              />
+              {g.target !== null ? (
+                <ScoreRoad start={g.baseline} now={predicted ?? g.baseline} target={g.target} />
+              ) : (
+                <p className={styles.foot}>
+                  {`From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <Stat
+                hero
+                value={child.start === "review" ? START_IN_REVIEW : "None yet"}
+                label="Start score"
+              />
+              <p className={styles.foot}>
+                The target comes from the starting score
+                {child.start === "review" ? null : (
+                  <>
+                    <br />
+                    {START_STEP}
+                  </>
+                )}
+              </p>
+            </>
+          )}
+        </div>
         {p.missing.length > 0 && (
           <ul className={styles.alerts}>
             {alertsOf(p).map((a) => (

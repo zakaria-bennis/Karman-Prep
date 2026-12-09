@@ -5,6 +5,7 @@ import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { adb, fullName, rows } from "./db";
+import { loadOfficialStarts, type StartState } from "@/lib/guarantee/official-start";
 
 export async function loadGuaranteed(): Promise<
   Array<{ id: string; name: string; plan: string; status: GuaranteeStatus | null }>
@@ -33,17 +34,15 @@ export async function loadGuaranteed(): Promise<
     ...(uuids.length ? await rows<U>(db.from("users").select(cols).in("id", uuids)) : []),
   ];
   const ids = [...new Set(users.map((u) => u.id))];
-  const [scores, official] = await Promise.all([
+  const [scores, starts] = await Promise.all([
     loadScoreHistory(ids, db).catch(
       () => new Map<string, { takenAt: string; low: number; high: number }[]>()
     ),
-    rows<{ student_user_id: string; total: number; test_date: string }>(
-      db
-        .from("official_sat_scores")
-        .select("student_user_id, total, test_date")
-        .in("student_user_id", ids)
-        .order("test_date")
-    ),
+    // the guarantee's official start (placement exam or a score report that counts), never practice
+    loadOfficialStarts(
+      db,
+      users.map((u) => u.clerk_id)
+    ).catch(() => new Map<string, StartState>()),
   ]);
   const seen = new Set<string>();
   const out: Array<{ id: string; name: string; plan: string; status: GuaranteeStatus | null }> = [];
@@ -51,8 +50,7 @@ export async function loadGuaranteed(): Promise<
     const u = users.find((x) => x.clerk_id === g.user_id || x.id === g.user_id);
     if (!u || seen.has(u.id)) continue;
     seen.add(u.id);
-    const off = official.filter((o) => o.student_user_id === u.id).map((o) => ({ score: o.total }));
-    const pred = (scores.get(u.id) ?? []).map((s) => ({ score: predictedScore(s.low, s.high) }));
+    const pred = (scores.get(u.id) ?? []).map((s) => predictedScore(s.low, s.high));
     out.push({
       id: u.id,
       name: fullName(u),
@@ -62,7 +60,11 @@ export async function loadGuaranteed(): Promise<
           : g.plan_id === "private-20"
             ? "Private 20"
             : "Private 10",
-      status: guaranteeFor(g.plan_id, off.length ? off : pred),
+      status: guaranteeFor(
+        g.plan_id,
+        starts.get(u.clerk_id)?.start?.score ?? null,
+        pred.at(-1) ?? null
+      ),
     });
   }
   return out;

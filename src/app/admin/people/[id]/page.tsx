@@ -162,13 +162,19 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <Figure
                 label="Predicted"
                 value={show(p.score.current)}
-                note={p.score.first ? `Started at ${p.score.first}` : "No test yet"}
+                note={p.score.first ? `First exam ${p.score.first}` : "No test yet"}
               />
               <Figure label="Questions" value={show(p.answered)} note="Answered" />
               <Figure
-                label="Official SAT"
-                value={p.official.length ? p.official.at(-1)!.total : "–"}
-                note={p.official.length ? day(p.official.at(-1)!.date) : "None on file"}
+                label="Start score"
+                value={p.start ? p.start.score : "–"}
+                note={
+                  p.start
+                    ? `${p.start.source === "placement" ? "Placement exam" : "Score report"}, ${day(p.start.at.slice(0, 10))}`
+                    : p.startInReview
+                      ? "Score report in review"
+                      : "None on file"
+                }
               />
             </Figures>
             {g &&

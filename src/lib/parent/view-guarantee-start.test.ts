@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The parent's guarantee in each state of its official start, through the real portal loader and the
+ * real parent view with only the database faked (in memory): no start (practice tests only), a sent
+ * score report in review, a report ruled fake, and a placement exam in. The start, target and the
+ * Requirements row come only from the official start (founder, 2026-12-08). Invented people and ids.
+ */
+const tables = vi.hoisted(() => ({}) as Record<string, Record<string, unknown>[]>);
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase } = await import("@/test/memory-supabase");
+  const db = memorySupabase(tables).client;
+  return { createAdminClient: () => db, createClient: async () => db };
+});
+vi.mock("@/lib/school/db", async () => {
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  return { untypedAdmin: () => createAdminClient() };
+});
+vi.mock("@/lib/checkout/cohort-now", () => ({ holdsCohortCached: vi.fn(async () => false) }));
+vi.mock("@/lib/billing-portal/stripe", () => ({
+  isPayer: vi.fn(),
+  isPlaceholderCustomer: vi.fn(),
+  mayCreateTestCustomer: vi.fn(),
+}));
+
+import { loadParentView } from "./view-server";
+import type { ParentContext } from "./server";
+
+const KID = "user_invented_kid";
+const NOW = "2026-11-20T15:00:00Z";
+
+const ctx: ParentContext = {
+  viewer: { userId: "parent", clerkId: "user_invented_parent", firstName: "Invented", email: null },
+  isAdmin: false,
+  viewingAs: false,
+  children: [
+    {
+      id: "00000000-0000-4000-8000-0000000000a1",
+      clerkId: KID,
+      firstName: "Invented",
+      name: "Invented Kid",
+    },
+  ],
+};
+
+const sitting = (form: number, at: string, total: number) => ({
+  id: `sitting_${form}_${at}`,
+  student_id: KID,
+  form,
+  started_at: at,
+  completed_at: at,
+  result: {
+    total,
+    reading: { score: total / 2, right: 30, scored: 54 },
+    math: { score: total / 2, right: 25, scored: 44 },
+  },
+});
+
+const report = (over: Record<string, unknown>) => ({
+  id: "report_invented",
+  student_clerk_id: KID,
+  reservation_id: null,
+  kind: "before",
+  created_at: "2026-11-05T10:00:00Z",
+  read_total: 1180,
+  student_total: null,
+  corrected_at: null,
+  verdict: "looks-real",
+  review_verdict: null,
+  reviewed_at: null,
+  ...over,
+});
+
+function reset(extra: Record<string, Record<string, unknown>[]>) {
+  for (const k of Object.keys(tables)) delete tables[k];
+  Object.assign(tables, {
+    users: [
+      {
+        id: "00000000-0000-4000-8000-0000000000a1",
+        clerk_id: KID,
+        first_name: "Invented",
+        last_name: "Kid",
+        role: "student",
+        sat_test_date: "2027-03-06",
+      },
+    ],
+    plan_grants: [
+      {
+        id: "00000000-0000-4000-8000-0000000000b1",
+        user_id: KID,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_test_invented",
+        sponsor_user_id: null,
+        starts_at: "2026-10-01T00:00:00Z",
+        expires_at: null,
+        revoked_at: null,
+        created_at: "2026-10-01T00:00:00Z",
+      },
+    ],
+    // two practice exams: enough for a predicted score, never the start
+    ...extra,
+    exam_sittings: [
+      sitting(1, "2026-11-07T15:00:00Z", 1100),
+      sitting(2, "2026-11-14T15:00:00Z", 1240),
+      ...(extra.exam_sittings ?? []),
+    ],
+  });
+}
+
+async function view() {
+  const v = await loadParentView(ctx, ctx.children[0]!, {}, new Date(NOW));
+  const c = v.child!;
+  return {
+    start: c.start,
+    baseline: c.guarantee?.baseline ?? null,
+    target: c.guarantee?.target ?? null,
+    row: c.promise?.requirements.find((r) => r.key === "baseline"),
+  };
+}
+
+describe("the parent's guarantee comes only from the official start", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(NOW));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("has no start, target or road from practice exams alone", async () => {
+    reset({});
+    expect(await view()).toMatchObject({ start: "none", baseline: null, target: null });
+  });
+
+  it("reads a flagged report as in review: no numbers, and the row says so", async () => {
+    reset({ score_reports: [report({ verdict: "needs-look" })] });
+    const v = await view();
+    expect(v).toMatchObject({ start: "review", baseline: null, target: null });
+    expect(v.row).toMatchObject({ value: "In review", say: "" });
+  });
+
+  it("never counts a report ruled fake", async () => {
+    reset({
+      score_reports: [report({ review_verdict: "fake", reviewed_at: "2026-11-06T09:00:00Z" })],
+    });
+    expect(await view()).toMatchObject({ start: "none", baseline: null, target: null });
+  });
+
+  it("starts from the placement exam, and a later, higher practice exam does not move it", async () => {
+    reset({ exam_sittings: [sitting(99, "2026-11-01T15:00:00Z", 1150)] });
+    const v = await view();
+    expect(v).toMatchObject({ start: "in", baseline: 1150, target: 1310 });
+    expect(v.row).toMatchObject({ value: "In", state: "met" });
+  });
+
+  it("starts from a report whose check found nothing", async () => {
+    reset({ score_reports: [report({})] });
+    expect(await view()).toMatchObject({ start: "in", baseline: 1180, target: 1340 });
+  });
+});

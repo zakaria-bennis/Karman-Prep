@@ -27,10 +27,13 @@ export function ScoreRoad({
   start,
   now,
   target,
+  from = "Start",
 }: {
   start: number;
   now: number;
   target: number | null;
+  /** The left end's name: "Start" only for the guarantee's official start. */
+  from?: string;
 }) {
   const end = target ?? Math.max(now, start) + 100;
   const share = (now - start) / Math.max(1, end - start);
@@ -39,7 +42,7 @@ export function ScoreRoad({
       <Meter value={share} label={`From ${start} to ${now}${target ? `, target ${target}` : ""}`} />
       <p className={styles.roadEnds}>
         <span>
-          Start <b>{start}</b>
+          {from} <b>{start}</b>
         </span>
         {target ? (
           <span>
