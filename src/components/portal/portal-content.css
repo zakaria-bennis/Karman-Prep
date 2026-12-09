@@ -184,7 +184,7 @@
 .kp-row [data-tone="late"] {
   color: var(--late);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   a.kp-row:hover {
     transform: translateX(4px);
   }
@@ -283,7 +283,7 @@
   stroke-linejoin: round;
   transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .kp-cta:hover {
     transform: translateY(-1px);
   }

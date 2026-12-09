@@ -368,7 +368,7 @@ button.choice:active {
   transform: scale(0.985);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   button.choice:not(:disabled):hover {
     background: color-mix(in srgb, var(--lens) 60%, var(--lens-edge));
   }
@@ -544,7 +544,7 @@ button.choice:active {
   transform: scale(0.985);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .go:hover > svg {
     transform: translateX(3px);
     opacity: 1;

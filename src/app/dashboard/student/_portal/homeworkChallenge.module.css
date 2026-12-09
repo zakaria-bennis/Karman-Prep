@@ -185,7 +185,7 @@
   flex: none;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .card .later:hover {
     background: rgb(255 255 255 / 0.12);
   }
