@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TINT,
@@ -96,6 +96,17 @@ describe("glass tints", () => {
         `--quiz-bar: var(--kp-glass-thinbar-${mode}, ${css(GLASS_BASE[mode].thinbar)});`
       );
     }
+  });
+
+  it("colors the quiz's glass and nothing else", () => {
+    // founder, 2026-12-08: a tint is "only on the quiz engine itself". The root carries the tint's
+    // colors, so the one stylesheet that may read them is the quiz's.
+    const src = join(process.cwd(), "src");
+    const readers = (readdirSync(src, { recursive: true }) as string[])
+      .filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .filter((f) => readFileSync(join(src, f), "utf8").includes("var(--kp-glass-"))
+      .map((f) => relative(src, join(src, f)));
+    expect(readers).toEqual(["components/learn/quiz-shell/quiz-shell.module.css"]);
   });
 
   it("keeps the quiz's text readable on every tint, whatever is behind the glass", () => {

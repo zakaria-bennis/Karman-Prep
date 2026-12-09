@@ -31,7 +31,8 @@
   --quiz-choice-edge: rgb(29 26 34 / 0.6);
   --quiz-accent: #2a4fc4;
   /* a picked answer: a bright blue */
-  --quiz-pick: #0a6cff;
+  /* a picked answer: its letter is white on this blue, 4.9:1 (#0a6cff was 4.4) */
+  --quiz-pick: #0a64f0;
   --quiz-correct: #12834a;
   --quiz-correct-soft: rgb(31 107 69 / 0.16);
   --quiz-wrong: #c9302c;
@@ -950,10 +951,12 @@
    see-through as its panels, so the picture moves behind it */
 .shell[data-no-world] {
   /* lighter frost than the landscape's (founder, 2026-11-21: "see the buildings a little bit and
-     some lights"): the buildings and their windows stay readable behind the words */
-  --quiz-panel: var(--kp-glass-thin-day, rgb(255 251 244 / 0.5));
-  --quiz-sheet: var(--kp-glass-thin-day, rgb(255 251 244 / 0.5));
-  --quiz-bar: var(--kp-glass-thinbar-day, rgb(255 251 244 / 0.62));
+     some lights"): the buildings and their windows stay readable behind the words. By day the city's
+     foot is dark under the challenge's shade, so the glass is thicker then (0.78, was 0.5): thinner,
+     the words fell under 4.5:1, measured on the pixels (scripts/dev/glass-tints-shots.mjs, CITY=1) */
+  --quiz-panel: var(--kp-glass-thin-day, rgb(255 251 244 / 0.78));
+  --quiz-sheet: var(--kp-glass-thin-day, rgb(255 251 244 / 0.78));
+  --quiz-bar: var(--kp-glass-thinbar-day, rgb(255 251 244 / 0.86));
   --quiz-frost: blur(5px) saturate(1.3);
   background: transparent;
 }
