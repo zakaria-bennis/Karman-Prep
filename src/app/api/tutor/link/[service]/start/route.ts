@@ -4,6 +4,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { tutorCaller } from "@/lib/tutor-portal/access";
+import { AccountReadError } from "@/lib/auth/account-read";
 import { authorizeUrl, linkReady, type LinkService } from "@/lib/tutor-portal/links";
 
 const SERVICES = new Set<LinkService>(["google", "microsoft", "zoom"]);
@@ -12,7 +13,11 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ service: st
   const { service } = await ctx.params;
   const back = new URL("/tutor?page=account", req.url);
   if (!SERVICES.has(service as LinkService)) return NextResponse.redirect(back);
-  const caller = await tutorCaller();
+  // an account that could not be read goes back to the account page, never a bare 500 page
+  const caller = await tutorCaller().catch((error: unknown) => {
+    if (error instanceof AccountReadError) return null;
+    throw error;
+  });
   if (!caller || caller.readOnly || caller.kind !== "staff") return NextResponse.redirect(back);
   if (!linkReady(service as LinkService)) return NextResponse.redirect(back);
   const state = randomBytes(18).toString("base64url");

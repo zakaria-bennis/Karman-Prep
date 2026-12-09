@@ -24,6 +24,7 @@
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
+import { unlessAccountUnread } from "@/lib/auth/account-read-route";
 import { currentUser } from "@clerk/nextjs/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -116,7 +117,7 @@ async function senderName(
   return data ?? null;
 }
 
-export async function POST(req: NextRequest) {
+async function handle(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -178,9 +179,11 @@ export async function POST(req: NextRequest) {
       senderUuid,
       channelId: channel.id,
       messageType: body.messageType,
-      staff: Promise.all([roleLookup, tutorLookup]).then(
-        ([role, teaches]) => role === "admin" || teaches
-      ),
+      // awaited only when the message is flagged, so a failed read must not go unhandled: not staff,
+      // the stricter answer (the send itself fails on the same read and answers 503)
+      staff: Promise.all([roleLookup, tutorLookup])
+        .then(([role, teaches]) => role === "admin" || teaches)
+        .catch(() => false),
     }),
   ]);
   const isAdmin = role === "admin";
@@ -361,4 +364,9 @@ export async function POST(req: NextRequest) {
 
   const updated = await updateChatMessageSlackTs(row.id, slackTs);
   return NextResponse.json({ message: updated }, { status: 201 });
+}
+
+/** An account that could not be read answers 503 with the words this screen already shows. */
+export async function POST(req: NextRequest) {
+  return unlessAccountUnread(() => handle(req), { error: "Not sent." });
 }
