@@ -14,6 +14,8 @@ export interface Layout {
   /** Half the width and height of what the camera sees at z = 0, in world units. */
   halfW: number;
   halfH: number;
+  /** The stage's height in CSS pixels. */
+  height: number;
 }
 
 export interface Hero {
@@ -22,6 +24,9 @@ export interface Hero {
   /** Split sky only: the pointer is dragging at this point, or (null) was let go; `back` lets go
    *  without choosing (a pinch took over), and the seam goes home. */
   drag?(at: { x: number; y: number } | null, back?: boolean): Side | null;
+  /** Split sky, tall stage: the free room for the upper subject, in CSS pixels from the stage's top
+   *  (under the heading, above its sign). The subject fits itself inside it, never under the sign. */
+  room?(top: number, bottom: number): void;
 }
 
 export interface Stage {
@@ -64,7 +69,7 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
   const stations: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
   scene.add(...stations);
 
-  const layout: Layout = { portrait: false, halfW: 1, halfH: 1 };
+  const layout: Layout = { portrait: false, halfW: 1, halfH: 1, height: 1 };
   const layoutFns: ((layout: Layout) => void)[] = [];
   const frameFns: ((time: number, dt: number) => void)[] = [];
   const draw = () => renderer.render(scene, camera);
@@ -84,6 +89,7 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
     camera.position.set(0, 0, z);
     camera.updateProjectionMatrix();
     layout.portrait = portrait;
+    layout.height = h;
     layout.halfH = t * z;
     layout.halfW = layout.halfH * aspect;
     // each subject stands in the middle of its own half (founder, 2026-11-15); the signs are small
