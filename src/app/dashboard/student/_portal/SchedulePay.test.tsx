@@ -10,6 +10,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 const LATE = "Your payment went through.";
 const SETTLING = "Your payment went through. Your hours will show here in a few minutes.";
 let answer: Record<string, unknown> = { paid: false, late: true, said: LATE };
+/** The status the amount update (PATCH) and the paid check (GET) answer with. */
+let patchStatus = 200;
+let checkStatus = 200;
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: "user_1" }) }));
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn() } }));
 vi.mock("./homeworkMotion", () => ({ calm: () => true }));
@@ -19,30 +22,54 @@ vi.mock("./scheduleMotion", () => ({
   press: vi.fn(),
   useCount: (v: number) => v,
 }));
-const element = () => ({
-  on: (event: string, done: (e: unknown) => void) =>
-    event === "ready" && done({ availablePaymentMethods: {} }),
+/** The express (wallet) button's handlers, so a test can tap it. */
+const wallet: Record<string, (e: unknown) => unknown> = {};
+/** The "More ways to pay" fields' handlers (to choose a way, as Stripe's change event does). */
+const fieldsOn: Record<string, (e: unknown) => unknown> = {};
+let methods: Record<string, boolean> = {};
+const element = (kind: string) => ({
+  on: (event: string, done: (e: unknown) => unknown) => {
+    if (kind === "expressCheckout") wallet[event] = done;
+    if (kind === "payment") fieldsOn[event] = done;
+    if (event === "ready")
+      done({ availablePaymentMethods: kind === "expressCheckout" ? methods : {} });
+  },
   mount: vi.fn(),
 });
+/** What the card confirm answers: a status, or a throw (the network). */
+let cardAnswer: () => Promise<unknown> = async () => ({ paymentIntent: { status: "succeeded" } });
+const walletConfirm = vi.fn(async () => ({ paymentIntent: { status: "succeeded" } }));
 vi.mock("@stripe/stripe-js", () => ({
   loadStripe: async () => ({
-    elements: () => ({ create: element, fetchUpdates: vi.fn(), submit: vi.fn() }),
-    confirmCardPayment: async () => ({ paymentIntent: { status: "succeeded" } }),
+    elements: () => ({ create: element, fetchUpdates: vi.fn(), submit: async () => ({}) }),
+    confirmCardPayment: async () => (confirmed(), cardAnswer()),
+    confirmPayment: walletConfirm,
   }),
 }));
 
 import Pay from "./SchedulePay";
 
-const calls: { method: string; url: string }[] = [];
+const calls: { method: string; url: string; body?: string }[] = [];
+const confirmed = vi.fn();
 beforeEach(() => {
   answer = { paid: false, late: true, said: LATE };
+  patchStatus = 200;
+  checkStatus = 200;
+  confirmed.mockClear();
+  walletConfirm.mockClear();
+  methods = {};
+  cardAnswer = async () => ({ paymentIntent: { status: "succeeded" } });
+  for (const k of Object.keys(wallet)) delete wallet[k];
+  for (const k of Object.keys(fieldsOn)) delete fieldsOn[k];
+  // jsdom has no matchMedia; the sheet asks it whether this is a phone (for Apple Pay)
+  window.matchMedia = ((query: string) => ({ matches: true, media: query })) as never;
   document.body.innerHTML = '<div class="kp-shell"></div>';
   calls.length = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
-      calls.push({ method, url });
+      calls.push({ method, url, body: init?.body as string | undefined });
       const body =
         method === "POST"
           ? {
@@ -52,9 +79,14 @@ beforeEach(() => {
               card: { id: "pm_1", brand: "visa", last4: "4242" },
             }
           : method === "PATCH"
-            ? { error: "Synthetic" }
-            : answer;
-      return new Response(JSON.stringify(body), { status: method === "PATCH" ? 500 : 200 });
+            ? patchStatus === 200
+              ? { ok: true }
+              : { error: "Synthetic" }
+            : checkStatus === 200
+              ? answer
+              : { error: "Synthetic" };
+      const status = method === "PATCH" ? patchStatus : method === "GET" ? checkStatus : 200;
+      return new Response(JSON.stringify(body), { status });
     })
   );
 });
@@ -90,5 +122,179 @@ describe("the hours sheet once a late payment has gone through", () => {
     const after = calls.length;
     await new Promise((done) => setTimeout(done, 300));
     expect(calls.length).toBe(after);
+  });
+});
+
+describe("the hours sheet when our own server stumbles (sweep, 2026-12-09)", () => {
+  async function press() {
+    render(<Pay onPaid={() => {}} onClose={() => {}} />);
+    const payCard = await screen.findByRole("button", { name: /^Pay \$/ });
+    await waitFor(() => expect(payCard).toBeEnabled());
+    await act(async () => fireEvent.click(payCard));
+  }
+
+  it("never says nothing was charged when Stripe took the payment and the check failed", async () => {
+    checkStatus = 500;
+    await press();
+    expect((await screen.findByRole("status")).textContent).toBe(SETTLING);
+    expect(document.body.textContent).not.toContain("Nothing was charged");
+    expect(screen.queryByRole("button", { name: /^Pay/ })).toBeNull();
+  });
+
+  it("charges nothing when the amount on screen could not be set", async () => {
+    patchStatus = 500;
+    await press();
+    expect(await screen.findByText("That amount could not be set. Try again.")).toBeTruthy();
+    expect(confirmed).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^Pay \$/ })).toBeEnabled();
+  });
+});
+
+describe("the hours sheet after review (2026-12-09)", () => {
+  const BANK =
+    "Your bank payment is on its way. Your hours will show here once it clears, in 1 to 2 business days.";
+  const UNKNOWN =
+    "We couldn't confirm your payment yet. If it went through, your hours will show here in a few minutes.";
+  async function open() {
+    render(<Pay onPaid={() => {}} onClose={() => {}} />);
+    const payCard = await screen.findByRole("button", { name: /^Pay \$/ });
+    await waitFor(() => expect(payCard).toBeEnabled());
+    return payCard;
+  }
+  const patches = () => calls.filter((c) => c.method === "PATCH").length;
+
+  it("opens the wallet only once the hours on screen are set on the payment", async () => {
+    methods = { applePay: true };
+    await open();
+    // the sheet sets its own hours once when it opens
+    const opened = patches();
+    fireEvent.click(screen.getByRole("button", { name: "One hour more" }));
+    const resolve = vi.fn();
+    await act(async () => {
+      await wallet.click({ resolve, reject: vi.fn() });
+    });
+    // the change still waiting was sent at the tap, and the wallet opened after it was set
+    expect(patches()).toBe(opened + 1);
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it("never opens the wallet when the new hours could not be set", async () => {
+    methods = { applePay: true };
+    patchStatus = 500;
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "One hour more" }));
+    const resolve = vi.fn();
+    const reject = vi.fn();
+    await act(async () => {
+      await wallet.click({ resolve, reject });
+      await new Promise((done) => setTimeout(done, 950));
+    });
+    expect(resolve).not.toHaveBeenCalled();
+    // the wallet is told no, and the page says why
+    expect(reject).toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("That amount could not be set. Try again.");
+    expect(screen.getByRole("button", { name: "One hour more" })).toBeEnabled();
+  });
+
+  it("sets the hours on screen again when the sheet is reopened (picked 5, closed, reopened on 1)", async () => {
+    methods = { applePay: true };
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: /^5/ }));
+    await act(async () => new Promise((done) => setTimeout(done, 300)));
+    cleanup();
+    document.body.innerHTML = '<div class="kp-shell"></div>';
+    const before = calls.length;
+    await open();
+    const sent = calls.slice(before).filter((c) => c.method === "PATCH");
+    expect(sent.map((c) => JSON.parse(c.body ?? "{}").hours)).toEqual([1]);
+    const resolve = vi.fn();
+    await act(async () => {
+      await wallet.click({ resolve, reject: vi.fn() });
+    });
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the hours still while a wallet's own sheet is open, until it is closed", async () => {
+    methods = { applePay: true };
+    await open();
+    await act(async () => {
+      await wallet.click({ resolve: vi.fn(), reject: vi.fn() });
+    });
+    expect(screen.getByRole("button", { name: "One hour more" })).toBeDisabled();
+    await act(async () => {
+      wallet.cancel({});
+    });
+    expect(screen.getByRole("button", { name: "One hour more" })).toBeEnabled();
+  });
+
+  it("charges nothing in the wallet when the hours changed and were not set", async () => {
+    methods = { applePay: true };
+    patchStatus = 500;
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "One hour more" }));
+    await act(async () => new Promise((done) => setTimeout(done, 300)));
+    const paymentFailed = vi.fn();
+    await act(async () => {
+      await wallet.confirm({ paymentFailed });
+    });
+    expect(paymentFailed).toHaveBeenCalled();
+    expect(walletConfirm).not.toHaveBeenCalled();
+  });
+
+  it("makes one payment for a double press of Pay", async () => {
+    let release = (_: unknown) => {};
+    cardAnswer = () => new Promise((done) => (release = done));
+    const payCard = await open();
+    await act(async () => {
+      fireEvent.click(payCard);
+      fireEvent.click(payCard);
+      await new Promise((done) => setTimeout(done, 50));
+    });
+    expect(confirmed).toHaveBeenCalledTimes(1);
+    // the hours cannot change while it pays
+    expect(screen.getByRole("button", { name: "One hour more" })).toBeDisabled();
+    await act(async () => release({ paymentIntent: { status: "succeeded" } }));
+  });
+
+  it("says a bank payment clears in 1 to 2 business days", async () => {
+    answer = { paid: false, pending: true };
+    walletConfirm.mockResolvedValueOnce({ paymentIntent: { status: "processing" } });
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "More ways to pay" }));
+    await act(async () => {
+      fieldsOn.change({ value: { type: "us_bank_account" } });
+    });
+    const payFields = screen.getAllByRole("button", { name: /^Pay \$/ }).at(-1)!;
+    await act(async () => fireEvent.click(payFields));
+    expect((await screen.findByRole("status")).textContent).toBe(BANK);
+  });
+
+  it("keeps the went-through line for a card that comes back processing", async () => {
+    answer = { paid: false, pending: true };
+    cardAnswer = async () => ({ paymentIntent: { status: "processing" } });
+    const payCard = await open();
+    await act(async () => fireEvent.click(payCard));
+    expect((await screen.findByRole("status")).textContent).toBe(SETTLING);
+  });
+
+  it("checks with the server when Pay is pressed again on a payment that went through", async () => {
+    answer = { paid: false, pending: true };
+    cardAnswer = async () => ({
+      error: { code: "payment_intent_unexpected_state", message: "Stripe's own words" },
+    });
+    const payCard = await open();
+    await act(async () => fireEvent.click(payCard));
+    expect((await screen.findByRole("status")).textContent).toBe(SETTLING);
+    expect(document.body.textContent).not.toContain("Stripe's own words");
+  });
+
+  it("says the outcome is not known yet when the connection drops, and keeps Pay", async () => {
+    cardAnswer = async () => {
+      throw new TypeError("Load failed");
+    };
+    const payCard = await open();
+    await act(async () => fireEvent.click(payCard));
+    expect(await screen.findByText(UNKNOWN)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Pay \$/ })).toBeEnabled();
   });
 });
