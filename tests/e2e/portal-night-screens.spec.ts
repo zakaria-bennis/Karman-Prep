@@ -27,10 +27,10 @@ test("student home at rest, night and day, phone and desktop", async ({ page }) 
   for (const look of ["dark", "light"] as const)
     for (const [name, w, h] of SIZES) {
       await page.setViewportSize({ width: w, height: h });
-      await page.goto("/dashboard/student");
+      // the portal's own look for pictures (Shell.tsx: ?night=0 light, ?night=1 dark; not kept)
+      await page.goto(`/dashboard/student?night=${look === "dark" ? 1 : 0}`);
       await expect(page.locator("[data-backdrop]").first()).toBeAttached({ timeout: 60_000 });
-      // the look, as the portal's own Display switch sets it
-      await page.evaluate((m) => document.documentElement.setAttribute("data-kp-mode", m), look);
+      await expect(page.locator("html")).toHaveAttribute("data-kp-mode", look);
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(1500);
       const poster = await page

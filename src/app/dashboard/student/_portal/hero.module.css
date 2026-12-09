@@ -23,6 +23,13 @@
   --l0: rgb(246 241 231 / 0.24);
 }
 
+/* no WebGL on a wide screen: no sky is drawn, so the portal's own night picture is behind the heading
+   (PR 469), and dark ink would vanish on it */
+:global([data-kp-mode="dark"]) .hero[data-plain] .heading {
+  color: #f6f1e7;
+  text-shadow: none;
+}
+
 .canvas {
   position: absolute;
   inset: 0;
