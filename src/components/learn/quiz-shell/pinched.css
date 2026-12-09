@@ -1,0 +1,26 @@
+/*
+ * A quiz or an exam pinched bigger (data-pinched, use-pinched.ts). Safari paints the zoomed page again
+ * at the larger size, and every layer that is drawn under glass or kept on its own grows with it: on
+ * the founder's iPhone a pinched quiz reloaded the tab every time (2026-12-09). In the iOS Simulator a
+ * pinched quiz grew Safari's layer memory by 550 to 750 MB; with the landscape and the frosted glass
+ * gone it grew by about 165 MB (PR 484's runs, one each, noisy by up to 200 MB).
+ *
+ * So while pinched: no landscape (the shell's own solid color shows instead; the landscape holds its
+ * last frame meanwhile, lib/flight/hold.ts, and is back as it was on zooming out), and solid panels
+ * with no blur behind them. Words, sizes and places do not change, so nothing moves on zooming in or
+ * out. Plainer while zoomed, on purpose (decided for the founder, 2026-12-09: readable and alive beats
+ * pretty and dead). Zooming itself is never blocked or limited.
+ *
+ * Plain CSS, not the shell's module: its rules must win over every look the shell sets (day, night,
+ * the see-through challenge), hence the long selector.
+ */
+html:root [data-quiz-shell][data-pinched][data-pinched] {
+  --quiz-frost: none;
+  --quiz-panel: var(--quiz-solid);
+  --quiz-sheet: var(--quiz-solid);
+  --quiz-bar: var(--quiz-solid);
+  background: var(--quiz-bg);
+}
+html:root [data-quiz-shell][data-pinched] > [data-quiz-world] {
+  display: none;
+}
