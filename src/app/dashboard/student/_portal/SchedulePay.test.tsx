@@ -5,7 +5,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 // The Private hours sheet once a payment has gone through but adds no hours here (paid after the
 // SAT day began, or still settling): it says so, and offers nothing to pick or pay (review of PR
 // 477, 2026-12-08).
-const LATE = "Synthetic late line for the test.";
+// the words the student reads, exactly: the route's late answer (asserted in
+// api/schedule/hours/route.test.ts) and the sheet's own line for a payment still settling
+const LATE = "Your payment went through.";
+const SETTLING = "Your payment went through. Your hours will show here in a few minutes.";
+let answer: Record<string, unknown> = { paid: false, late: true, said: LATE };
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: "user_1" }) }));
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn() } }));
 vi.mock("./homeworkMotion", () => ({ calm: () => true }));
@@ -31,6 +35,7 @@ import Pay from "./SchedulePay";
 
 const calls: { method: string; url: string }[] = [];
 beforeEach(() => {
+  answer = { paid: false, late: true, said: LATE };
   document.body.innerHTML = '<div class="kp-shell"></div>';
   calls.length = 0;
   vi.stubGlobal(
@@ -48,7 +53,7 @@ beforeEach(() => {
             }
           : method === "PATCH"
             ? { error: "Synthetic" }
-            : { paid: false, late: true, said: LATE };
+            : answer;
       return new Response(JSON.stringify(body), { status: method === "PATCH" ? 500 : 200 });
     })
   );
@@ -59,13 +64,23 @@ afterEach(() => {
 });
 
 describe("the hours sheet once a late payment has gone through", () => {
-  it("says so, and shows no hour picker, no way to pay and no error", async () => {
+  async function payThenTold() {
     render(<Pay onPaid={() => {}} onClose={() => {}} />);
     const payCard = await screen.findByRole("button", { name: /^Pay \$/ });
     await waitFor(() => expect(payCard).toBeEnabled());
     await act(async () => fireEvent.click(payCard));
+    return screen.findByRole("status");
+  }
 
-    expect(await screen.findByRole("status")).toHaveTextContent(LATE);
+  it("a payment still settling: says it went through and the hours follow, in those words", async () => {
+    answer = { paid: false, pending: true };
+    expect((await payThenTold()).textContent).toBe(SETTLING);
+    expect(screen.queryByRole("button", { name: /^Pay/ })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says so, and shows no hour picker, no way to pay and no error", async () => {
+    expect((await payThenTold()).textContent).toBe(LATE);
     expect(screen.queryByRole("group", { name: "How many hours" })).toBeNull();
     expect(screen.queryByRole("button", { name: /hour (fewer|more)/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Pay/ })).toBeNull();
