@@ -66,7 +66,12 @@ export default function HomePage() {
   }));
   const how = section(6);
   const doubts = section(13);
-  /* the next cohort's answer: the one true at build time, and the ones after it, picked when asked */
+  /* the next cohort's answer: the one true when this page is drawn, and the ones after it, picked in the
+     browser when asked. Today every page is drawn per visit, because the root layout reads cookies
+     (src/app/layout.tsx, the admin View-as check and the consent state). If that read ever leaves the root
+     layout, this page turns static and its server-drawn answer (what no-script visitors and crawlers see)
+     freezes at build time: give it `force-dynamic`, or a `revalidate` that ends before each close
+     (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants). */
   const asks = pairs(doubts.asks);
   const cohortAnswers = nextCohortAnswers(new Date());
   const cohortQuestion = nextCohortQuestion(asks);
