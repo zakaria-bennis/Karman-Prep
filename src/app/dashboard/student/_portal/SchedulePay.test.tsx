@@ -457,13 +457,17 @@ describe("the hours sheet, PR 565 review (2026-12-09)", () => {
     methods = { applePay: true };
     await open();
     const wait = () => act(async () => new Promise((done) => setTimeout(done, 300)));
-    fireEvent.click(screen.getByRole("button", { name: /^3/ }));
+    const step = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    step("One hour more");
+    step("One hour more");
     await wait();
     // the server may have applied 5 before its answer was lost; then 3 fails too
     patchStatus = 500;
-    fireEvent.click(screen.getByRole("button", { name: /^5/ }));
+    step("One hour more");
+    step("One hour more");
     await wait();
-    fireEvent.click(screen.getByRole("button", { name: /^3/ }));
+    step("One hour fewer");
+    step("One hour fewer");
     await wait();
     patchStatus = 200;
     const before = calls.length;
