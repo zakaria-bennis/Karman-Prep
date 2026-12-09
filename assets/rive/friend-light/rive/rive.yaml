@@ -1,0 +1,6 @@
+name: friend-light
+output:
+  dir: ../../../../public/rive
+logs:
+  file: ../../build/friend-light.log
+  problems: ../../build/friend-light.problems.log

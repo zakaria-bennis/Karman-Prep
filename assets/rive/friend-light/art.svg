@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<!-- A new friend lights up: the owl starts gray with its eyes shut, as locked friends are shown,
+     then its color rises through it from the feet up (a clip that slides up), and it wakes. -->
+<defs>
+<linearGradient id="plum" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#A9775A"/><stop offset="1" stop-color="#6A4232"/></linearGradient>
+<linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94634A"/><stop offset="1" stop-color="#5E3A2B"/></linearGradient>
+<linearGradient id="wingD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7E523D"/><stop offset="1" stop-color="#4C2E22"/></linearGradient>
+<linearGradient id="belly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6E7CF"/><stop offset="1" stop-color="#E4CBA6"/></linearGradient>
+<linearGradient id="disc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF1E1"/><stop offset="1" stop-color="#EAD6B8"/></linearGradient>
+<linearGradient id="plumG" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#8E8E92"/><stop offset="1" stop-color="#68686C"/></linearGradient>
+<linearGradient id="wingG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#848488"/><stop offset="1" stop-color="#5E5E62"/></linearGradient>
+<linearGradient id="wingDG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#77777B"/><stop offset="1" stop-color="#545458"/></linearGradient>
+<linearGradient id="bellyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9B9BD"/><stop offset="1" stop-color="#A4A4A8"/></linearGradient>
+<linearGradient id="discG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C4C4C8"/><stop offset="1" stop-color="#AEAEB2"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFD98A" stop-opacity="0.55"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
+<clipPath id="flood"><rect id="floodRect" x="-130" y="-236" width="260" height="250"/></clipPath>
+</defs>
+<g id="halo" transform="translate(200 250)"><circle cx="0" cy="0" r="150" fill="url(#glow)"/></g>
+<ellipse id="shadow" cx="200" cy="332" rx="70" ry="8" fill="#3A2414" fill-opacity="0.2"/>
+<g id="stage" transform="translate(200 330)">
+ <g id="gray">
+  <g id="wingLG" transform="translate(-50 -86)">
+   <path d="M4 -6 C-14 -2 -26 22 -22 52 C-20 68 -10 78 2 82 C6 62 10 30 12 4 Z" fill="url(#wingG)"/>
+   <path d="M-12 30 C-8 34 -2 34 2 30 M-14 46 C-10 50 -4 50 0 46 M-12 62 C-8 66 -4 66 0 62" stroke="#646467" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="wingRG" transform="translate(50 -86)">
+   <path d="M-4 -6 C14 -2 26 22 22 52 C20 68 10 78 -2 82 C-6 62 -10 30 -12 4 Z" fill="url(#wingDG)"/>
+   <path d="M12 30 C8 34 2 34 -2 30 M14 46 C10 50 4 50 0 46 M12 62 C8 66 4 66 0 62" stroke="#5F5F61" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="feetG">
+   <path d="M-26 -4 C-28 2 -24 4 -22 0 C-21 4 -15 4 -16 -1 C-13 3 -8 1 -11 -5 Z" fill="#959599"/>
+   <path d="M26 -4 C28 2 24 4 22 0 C21 4 15 4 16 -1 C13 3 8 1 11 -5 Z" fill="#8C8C90"/>
+  </g>
+  <g id="owlBodyG">
+   <path d="M-56 -6 C-70 -44 -64 -118 -40 -138 C-24 -150 24 -150 40 -138 C64 -118 70 -44 56 -6 C38 4 -38 4 -56 -6 Z" fill="url(#plumG)"/>
+   <path d="M-38 -84 C-46 -50 -40 -16 0 -8 C40 -16 46 -50 38 -84 C24 -94 -24 -94 -38 -84 Z" fill="url(#bellyG)"/>
+   <path d="M-20 -66 l6 5 l6 -5 M2 -66 l6 5 l6 -5 M-28 -50 l6 5 l6 -5 M-8 -50 l6 5 l6 -5 M12 -50 l6 5 l6 -5 M-20 -34 l6 5 l6 -5 M2 -34 l6 5 l6 -5" stroke="#8A8A8E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <g id="owlHeadG" transform="translate(0 -122)">
+   <g id="tuftLG" transform="translate(-34 -18)">
+    <path d="M-6 6 C-12 -4 -14 -16 -10 -26 C-2 -18 6 -8 10 2 Z" fill="url(#plumG)"/>
+   </g>
+   <g id="tuftRG" transform="translate(34 -18)">
+    <path d="M6 6 C12 -4 14 -16 10 -26 C2 -18 -6 -8 -10 2 Z" fill="url(#wingDG)"/>
+   </g>
+   <path d="M-48 2 C-50 -20 -34 -32 -16 -30 C-8 -29 -3 -24 0 -18 C3 -24 8 -29 16 -30 C34 -32 50 -20 48 2 C44 22 22 30 0 22 C-22 30 -44 22 -48 2 Z" fill="url(#discG)"/>
+   <g id="owlEyesG" transform="translate(0 -2)" opacity="0">
+    <circle cx="-21" cy="0" r="15" fill="#9B9B9F"/>
+    <circle cx="21" cy="0" r="15" fill="#9B9B9F"/>
+    <circle cx="-20" cy="1" r="9" fill="#575759"/>
+    <circle cx="20" cy="1" r="9" fill="#575759"/>
+    <circle cx="-16.5" cy="-3" r="3.4" fill="#B8B8BD"/>
+    <circle cx="23.5" cy="-3" r="3.4" fill="#B8B8BD"/>
+    <circle cx="-23" cy="5" r="1.4" fill="#B8B8BD" fill-opacity="0.7"/>
+    <circle cx="17" cy="5" r="1.4" fill="#B8B8BD" fill-opacity="0.7"/>
+   </g>
+   <g id="owlLidsG" transform="translate(0 -2)">
+    <path d="M-34 0 C-30 -4 -12 -4 -8 0" stroke="#5F5F61" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M8 0 C12 -4 30 -4 34 0" stroke="#5F5F61" stroke-width="3" stroke-linecap="round" fill="none"/>
+   </g>
+   <path d="M-6 10 C-5 6 5 6 6 10 L0 22 Z" fill="#959599"/>
+   <g id="beakOpenG" opacity="0"><path d="M-5 16 L5 16 L0 24 Z" fill="#838386"/></g>
+  </g>
+
+ </g>
+ <g id="lit" clip-path="url(#flood)">
+  <g id="owl">
+  <g id="wingL" transform="translate(-50 -86)">
+   <path d="M4 -6 C-14 -2 -26 22 -22 52 C-20 68 -10 78 2 82 C6 62 10 30 12 4 Z" fill="url(#wing)"/>
+   <path d="M-12 30 C-8 34 -2 34 2 30 M-14 46 C-10 50 -4 50 0 46 M-12 62 C-8 66 -4 66 0 62" stroke="#4E3022" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="wingR" transform="translate(50 -86)">
+   <path d="M-4 -6 C14 -2 26 22 22 52 C20 68 10 78 -2 82 C-6 62 -10 30 -12 4 Z" fill="url(#wingD)"/>
+   <path d="M12 30 C8 34 2 34 -2 30 M14 46 C10 50 4 50 0 46 M12 62 C8 66 4 66 0 62" stroke="#3E2519" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="feet">
+   <path d="M-26 -4 C-28 2 -24 4 -22 0 C-21 4 -15 4 -16 -1 C-13 3 -8 1 -11 -5 Z" fill="#E9A23B"/>
+   <path d="M26 -4 C28 2 24 4 22 0 C21 4 15 4 16 -1 C13 3 8 1 11 -5 Z" fill="#D18E2E"/>
+  </g>
+  <g id="owlBody">
+   <path d="M-56 -6 C-70 -44 -64 -118 -40 -138 C-24 -150 24 -150 40 -138 C64 -118 70 -44 56 -6 C38 4 -38 4 -56 -6 Z" fill="url(#plum)"/>
+   <path d="M-38 -84 C-46 -50 -40 -16 0 -8 C40 -16 46 -50 38 -84 C24 -94 -24 -94 -38 -84 Z" fill="url(#belly)"/>
+   <path d="M-20 -66 l6 5 l6 -5 M2 -66 l6 5 l6 -5 M-28 -50 l6 5 l6 -5 M-8 -50 l6 5 l6 -5 M12 -50 l6 5 l6 -5 M-20 -34 l6 5 l6 -5 M2 -34 l6 5 l6 -5" stroke="#B38A62" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <g id="owlHead" transform="translate(0 -122)">
+   <g id="tuftL" transform="translate(-34 -18)">
+    <path d="M-6 6 C-12 -4 -14 -16 -10 -26 C-2 -18 6 -8 10 2 Z" fill="url(#plum)"/>
+   </g>
+   <g id="tuftR" transform="translate(34 -18)">
+    <path d="M6 6 C12 -4 14 -16 10 -26 C2 -18 -6 -8 -10 2 Z" fill="url(#wingD)"/>
+   </g>
+   <path d="M-48 2 C-50 -20 -34 -32 -16 -30 C-8 -29 -3 -24 0 -18 C3 -24 8 -29 16 -30 C34 -32 50 -20 48 2 C44 22 22 30 0 22 C-22 30 -44 22 -48 2 Z" fill="url(#disc)"/>
+   <g id="owlEyes" transform="translate(0 -2)" opacity="0">
+    <circle cx="-21" cy="0" r="15" fill="#F2B640"/>
+    <circle cx="21" cy="0" r="15" fill="#F2B640"/>
+    <circle cx="-20" cy="1" r="9" fill="#22160F"/>
+    <circle cx="20" cy="1" r="9" fill="#22160F"/>
+    <circle cx="-16.5" cy="-3" r="3.4" fill="#FFFFFF"/>
+    <circle cx="23.5" cy="-3" r="3.4" fill="#FFFFFF"/>
+    <circle cx="-23" cy="5" r="1.4" fill="#FFFFFF" fill-opacity="0.7"/>
+    <circle cx="17" cy="5" r="1.4" fill="#FFFFFF" fill-opacity="0.7"/>
+   </g>
+   <g id="owlLids" transform="translate(0 -2)">
+    <path d="M-34 0 C-30 -4 -12 -4 -8 0" stroke="#3E2519" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M8 0 C12 -4 30 -4 34 0" stroke="#3E2519" stroke-width="3" stroke-linecap="round" fill="none"/>
+   </g>
+   <path d="M-6 10 C-5 6 5 6 6 10 L0 22 Z" fill="#E9A23B"/>
+   <g id="beakOpen" opacity="0"><path d="M-5 16 L5 16 L0 24 Z" fill="#B9752A"/></g>
+  </g>
+
+  </g>
+ </g>
+</g>
+<g id="sparks">
+ <g id="spark1" transform="translate(110 150)"><path d="M0 -12 C1 -3 3 -1 12 0 C3 1 1 3 0 12 C-1 3 -3 1 -12 0 C-3 -1 -1 -3 0 -12 Z" fill="#FFE3A0"/></g>
+ <g id="spark2" transform="translate(296 128)"><path d="M0 -9 C1 -2 2 -1 9 0 C2 1 1 2 0 9 C-1 2 -2 1 -9 0 C-2 -1 -1 -2 0 -9 Z" fill="#FFE3A0"/></g>
+ <g id="spark3" transform="translate(304 236)"><path d="M0 -12 C1 -3 3 -1 12 0 C3 1 1 3 0 12 C-1 3 -3 1 -12 0 C-3 -1 -1 -3 0 -12 Z" fill="#FFE3A0"/></g>
+ <g id="spark4" transform="translate(96 252)"><path d="M0 -8 C1 -2 2 -1 8 0 C2 1 1 2 0 8 C-1 2 -2 1 -8 0 C-2 -1 -1 -2 0 -8 Z" fill="#FFE3A0"/></g>
+</g>
+</svg>

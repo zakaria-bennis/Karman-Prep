@@ -49,6 +49,7 @@
     "@clerk/themes": "^2.4.57",
     "@opennextjs/cloudflare": "^1.19.4",
     "@react-email/components": "^1.0.12",
+    "@rive-app/canvas-lite": "2.58.0",
     "@sentry/nextjs": "^10.53.1",
     "@slack/web-api": "^7.15.1",
     "@stripe/stripe-js": "^9.2.0",

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<!-- Karman in ink: the soft drawing's shapes, each with a gold line drawn over it. The lines draw on
+     first (trimmed, rivekit adds the trims), then the color washes in under them. -->
+<defs>
+<linearGradient id="fur" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#F4AE55"/><stop offset="0.55" stop-color="#E38A3A"/><stop offset="1" stop-color="#B95E25"/></linearGradient>
+<linearGradient id="furD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E08C3C"/><stop offset="1" stop-color="#A24F1D"/></linearGradient>
+<linearGradient id="tailG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B85C24"/><stop offset="0.6" stop-color="#E48C3B"/><stop offset="1" stop-color="#F2A750"/></linearGradient>
+<linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBF3"/><stop offset="1" stop-color="#F1DFC6"/></linearGradient>
+<linearGradient id="sock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A3328" stop-opacity="0"/><stop offset="0.35" stop-color="#4A3328"/><stop offset="1" stop-color="#2E2019"/></linearGradient>
+</defs>
+<ellipse id="shadow" cx="208" cy="342" rx="96" ry="10" fill="#3A2414" fill-opacity="0.2"/>
+<g id="all" transform="translate(200 340)">
+ <g id="tail" transform="translate(36 -16)">
+  <g id="tailFill" opacity="0">
+   <path d="M-6 2 C30 10 86 4 112 -36 C132 -68 126 -116 100 -146 C96 -138 92 -134 86 -132 C96 -112 98 -86 84 -66 C66 -42 30 -30 -10 -26 Z" fill="url(#tailG)"/>
+   <path d="M100 -146 C126 -116 132 -68 116 -44 C108 -54 98 -66 90 -80 C96 -98 94 -118 86 -132 C92 -136 97 -140 100 -146 Z" fill="url(#cream)"/>
+  </g>
+  <path id="inkTail" d="M-10 -26 C30 -30 66 -42 84 -66 C98 -86 96 -112 86 -132 C92 -136 97 -140 100 -146 C126 -116 132 -68 112 -36 C86 4 30 10 -6 2" stroke="#F3C978" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ </g>
+ <g id="body">
+  <g id="bodyFill" opacity="0">
+   <path d="M-50 0 C-62 -22 -54 -62 -36 -96 C-26 -116 26 -116 36 -96 C54 -62 62 -22 50 0 Z" fill="url(#fur)"/>
+   <path d="M-50 0 C-60 -16 -58 -38 -46 -50 C-36 -40 -30 -22 -30 0 Z" fill="#E99A48"/>
+   <path d="M50 0 C60 -16 58 -38 46 -50 C36 -40 30 -22 30 0 Z" fill="url(#furD)"/>
+   <path d="M-24 -110 C-20 -90 -18 -70 -12 -52 L-6 -60 L0 -46 L6 -60 L12 -52 C18 -70 20 -90 24 -110 C10 -118 -10 -118 -24 -110 Z" fill="url(#cream)"/>
+   <path d="M-23 -52 C-25 -34 -24 -14 -22 -2 C-20 1 -8 1 -6 -2 C-5 -14 -5 -34 -7 -50 Z" fill="#E08A3C"/>
+   <path d="M7 -50 C5 -34 5 -14 6 -2 C8 1 20 1 22 -2 C24 -14 25 -34 23 -52 Z" fill="#C86E2C"/>
+   <path d="M-23.6 -22 C-24 -12 -23.5 -5 -22 -2 C-20 1 -8 1 -6 -2 C-5.2 -6 -5 -14 -5.4 -22 Z" fill="url(#sock)"/>
+   <path d="M5.4 -22 C5 -14 5.2 -6 6 -2 C8 1 20 1 22 -2 C23.5 -5 24 -12 23.6 -22 Z" fill="url(#sock)"/>
+  </g>
+  <path id="inkBody" d="M-36 -96 C-54 -62 -62 -22 -50 0 L50 0 C62 -22 54 -62 36 -96" stroke="#F3C978" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path id="inkChest" d="M-24 -110 C-20 -90 -18 -70 -12 -52 L-6 -60 L0 -46 L6 -60 L12 -52 C18 -70 20 -90 24 -110" stroke="#F3C978" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path id="inkLegs" d="M-7 -50 C-5 -34 -5 -14 -6 -2 M-23 -52 C-25 -34 -24 -14 -22 -2 M7 -50 C5 -34 5 -14 6 -2 M23 -52 C25 -34 24 -14 22 -2" stroke="#F3C978" stroke-width="2" stroke-linecap="round" fill="none"/>
+ </g>
+ <g id="head" transform="translate(0 -108)">
+  <g id="earL" transform="translate(-24 -42)">
+   <g id="earLFill" opacity="0">
+    <path d="M-17 10 C-21 -14 -16 -42 -4 -56 C10 -44 18 -18 15 6 Z" fill="url(#fur)"/>
+    <path d="M-9 4 C-11 -14 -9 -32 -3 -43 C5 -32 9 -14 8 2 Z" fill="#FBE2C8"/>
+    <path d="M-12 -38 C-9 -47 -7 -52 -4 -56 C1 -52 5 -47 8 -40 C2 -42 -6 -41 -12 -38 Z" fill="#3B2A22"/>
+   </g>
+   <path id="inkEarL" d="M-17 10 C-21 -14 -16 -42 -4 -56 C10 -44 18 -18 15 6" stroke="#F3C978" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="earR" transform="translate(24 -42)">
+   <g id="earRFill" opacity="0">
+    <path d="M17 10 C21 -14 16 -42 4 -56 C-10 -44 -18 -18 -15 6 Z" fill="url(#furD)"/>
+    <path d="M9 4 C11 -14 9 -32 3 -43 C-5 -32 -9 -14 -8 2 Z" fill="#F2D3B8"/>
+    <path d="M12 -38 C9 -47 7 -52 4 -56 C-1 -52 -5 -47 -8 -40 C-2 -42 6 -41 12 -38 Z" fill="#33241D"/>
+   </g>
+   <path id="inkEarR" d="M-15 6 C-18 -18 -10 -44 4 -56 C16 -42 21 -14 17 10" stroke="#F3C978" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="headFill" opacity="0">
+   <path d="M-46 -16 C-48 -44 -24 -60 0 -60 C24 -60 48 -44 46 -16 C45 4 24 18 0 24 C-24 18 -45 4 -46 -16 Z" fill="url(#fur)"/>
+   <path d="M-50 -4 L-42 -8 C-34 8 -18 20 0 23 C18 20 34 8 42 -8 L50 -4 L44 0 L48 6 C36 18 18 26 0 27 C-18 26 -36 18 -48 6 L-44 0 Z" fill="url(#cream)"/>
+   <path d="M-42 -8 C-30 -2 -20 -6 -12 -14 C-8 -4 -4 0 0 0 C4 0 8 -4 12 -14 C20 -6 30 -2 42 -8 C34 8 18 20 0 23 C-18 20 -34 8 -42 -8 Z" fill="url(#cream)"/>
+   <ellipse cx="-29" cy="-2" rx="6.5" ry="3.4" fill="#EE8774" fill-opacity="0.45"/>
+   <ellipse cx="29" cy="-2" rx="6.5" ry="3.4" fill="#EE8774" fill-opacity="0.45"/>
+  </g>
+  <path id="inkHead" d="M-44 -2 C-50 -20 -44 -48 -20 -57 C-8 -61 8 -61 20 -57 C44 -48 50 -20 44 -2 L50 -4 L44 0 L48 6 C36 18 18 26 0 27 C-18 26 -36 18 -48 6 L-44 0 L-50 -4 Z" stroke="#F3C978" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g id="face" opacity="0">
+   <g id="eyeL" transform="translate(-18 -20)">
+    <ellipse cx="0" cy="0" rx="6.4" ry="7.8" fill="#24170F"/>
+    <circle cx="2.4" cy="-3.2" r="2.6" fill="#FFFFFF"/>
+    <circle cx="-2" cy="3.4" r="1.1" fill="#FFFFFF" fill-opacity="0.7"/>
+   </g>
+   <g id="eyeR" transform="translate(18 -20)">
+    <ellipse cx="0" cy="0" rx="6.4" ry="7.8" fill="#24170F"/>
+    <circle cx="2.4" cy="-3.2" r="2.6" fill="#FFFFFF"/>
+    <circle cx="-2" cy="3.4" r="1.1" fill="#FFFFFF" fill-opacity="0.7"/>
+   </g>
+   <g id="winkR" transform="translate(18 -20)" opacity="0">
+    <path d="M-7 1 C-4 -5 4 -5 7 1" stroke="#24170F" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+   </g>
+   <path d="M-6.5 3 C-6.5 0 6.5 0 6.5 3 C6.5 6.5 2 9.5 0 9.5 C-2 9.5 -6.5 6.5 -6.5 3 Z" fill="#24170F"/>
+   <ellipse cx="-2" cy="2.2" rx="2" ry="1" fill="#FFFFFF" fill-opacity="0.45"/>
+   <path d="M-6 12.5 C-3 15.5 0 14.5 0 11.5 C0 14.5 3 15.5 6 12.5" stroke="#24170F" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  </g>
+ </g>
+</g>
+</svg>

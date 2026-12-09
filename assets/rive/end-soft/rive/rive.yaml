@@ -1,0 +1,6 @@
+name: end-soft
+output:
+  dir: ../../../../public/rive
+logs:
+  file: ../../build/end-soft.log
+  problems: ../../build/end-soft.problems.log

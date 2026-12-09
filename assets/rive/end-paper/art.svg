@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<!-- Karman folded from paper, standing side-on and facing left, in the approved mark's colors and
+     manner: flat facets, lit from the upper left, the light faces paler. Every facet is its own path
+     (b1, h1, t1...) so each can fold open in turn. -->
+<ellipse id="shadow" cx="212" cy="342" rx="104" ry="9" fill="#3A2414" fill-opacity="0.2"/>
+<g id="all" transform="translate(200 340)">
+ <g id="tail" transform="translate(66 -88)">
+  <path id="t1" d="M0 0 L34 -14 L58 -58 L22 -40 Z" fill="#E89A2C"/>
+  <path id="t2" d="M0 0 L22 -40 L-4 -16 Z" fill="#F6B652"/>
+  <path id="t3" d="M34 -14 L74 -44 L58 -58 Z" fill="#CC8020"/>
+  <path id="t4" d="M22 -40 L58 -58 L50 -96 Z" fill="#F6B652"/>
+  <path id="t5" d="M58 -58 L74 -44 L84 -88 L50 -96 Z" fill="#E89A2C"/>
+  <path id="t6" d="M50 -96 L84 -88 L80 -130 Z" fill="#FFF8EE"/>
+  <path id="t7" d="M84 -88 L96 -104 L80 -130 Z" fill="#EADBC6"/>
+ </g>
+ <g id="body">
+  <path id="b9" d="M-24 -70 L-14 -68 L-16 0 L-26 0 Z" fill="#B87018"/>
+  <path id="b10" d="M-26 -14 L-16 -14 L-16 0 L-26 0 Z" fill="#33302E"/>
+  <path id="b11" d="M52 -72 L74 -64 L64 -34 L66 0 L58 0 L54 -34 L44 -56 Z" fill="#B87018"/>
+  <path id="b12" d="M56 -14 L66 -14 L66 0 L56 0 Z" fill="#33302E"/>
+  <path id="b1" d="M-38 -112 L58 -104 L32 -80 L-42 -84 Z" fill="#F6B652"/>
+  <path id="b2" d="M-42 -84 L32 -80 L64 -58 L-22 -56 Z" fill="#E89A2C"/>
+  <path id="b3" d="M58 -104 L82 -82 L64 -58 L32 -80 Z" fill="#CC8020"/>
+  <path id="b4" d="M-22 -56 L64 -58 L40 -46 Z" fill="#B87018"/>
+  <path id="b5" d="M-52 -106 L-38 -112 L-42 -84 L-58 -72 Z" fill="#FFF8EE"/>
+  <path id="b6" d="M-58 -72 L-42 -84 L-22 -56 L-44 -62 Z" fill="#EADBC6"/>
+  <path id="b7" d="M-48 -76 L-36 -78 L-36 0 L-48 0 Z" fill="#E89A2C"/>
+  <path id="b8" d="M-48 -14 L-36 -14 L-36 0 L-48 0 Z" fill="#2A2A2A"/>
+  <path id="b13" d="M36 -84 L72 -72 L60 -36 L62 0 L52 0 L48 -36 L28 -62 Z" fill="#DD8F24"/>
+  <path id="b14" d="M50 -14 L62 -14 L62 0 L50 0 Z" fill="#2A2A2A"/>
+  <path id="b15" d="M-38 -112 L58 -104" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2" fill="none"/>
+ </g>
+ <g id="head" transform="translate(-40 -108) scale(1.36)">
+  <g id="earB" transform="translate(-14 -40)">
+   <path id="e1" d="M-4 2 L-6 -30 L8 0 Z" fill="#CC8020"/>
+  </g>
+  <g id="earF" transform="translate(2 -36)">
+   <path id="e2" d="M-6 6 L2 -34 L14 4 Z" fill="#E89A2C"/>
+   <path id="e3" d="M-1 -10 L2 -34 L7 -12 Z" fill="#2A2A2A"/>
+   <path id="e4" d="M-1 2 L2 -18 L8 2 Z" fill="#FFF0DA"/>
+  </g>
+  <path id="h1" d="M-18 -40 L18 -30 L0 -18 Z" fill="#F6B652"/>
+  <path id="h2" d="M-60 -18 L-18 -40 L0 -18 Z" fill="#E89A2C"/>
+  <path id="h3" d="M18 -30 L10 0 L0 -18 Z" fill="#CC8020"/>
+  <path id="h4" d="M-60 -18 L0 -18 L10 0 L-26 -4 Z" fill="#FFF8EE"/>
+  <path id="h5" d="M-26 -4 L10 0 L-6 6 Z" fill="#EADBC6"/>
+  <path id="h6" d="M-63 -20 L-54 -21 L-57 -14 Z" fill="#24180F"/>
+  <g id="eye" transform="translate(-14 -24)">
+   <path id="h7" d="M-5 0 C-3 -4 3 -4 5 0 C3 3 -3 3 -5 0 Z" fill="#24180F"/>
+   <circle id="h8" cx="1.4" cy="-1.2" r="1.2" fill="#FFFFFF"/>
+  </g>
+  <path id="h9" d="M-60 -18 L-18 -40 L18 -30" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2" fill="none"/>
+ </g>
+</g>
+</svg>

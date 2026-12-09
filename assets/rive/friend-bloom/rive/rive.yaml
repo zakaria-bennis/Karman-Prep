@@ -1,0 +1,6 @@
+name: friend-bloom
+output:
+  dir: ../../../../public/rive
+logs:
+  file: ../../build/friend-bloom.log
+  problems: ../../build/friend-bloom.problems.log

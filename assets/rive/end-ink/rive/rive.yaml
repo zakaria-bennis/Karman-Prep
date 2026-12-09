@@ -1,0 +1,6 @@
+name: end-ink
+output:
+  dir: ../../../../public/rive
+logs:
+  file: ../../build/end-ink.log
+  problems: ../../build/end-ink.problems.log
