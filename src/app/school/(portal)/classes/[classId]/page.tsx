@@ -122,7 +122,7 @@ export default async function ClassPage({
             title="Homework"
             action={
               every.length > homework.length ? (
-                <Link href="/school/homework" className={QUIET}>
+                <Link href={`/school/homework?class=${cls.id}`} className={QUIET}>
                   All
                 </Link>
               ) : undefined
