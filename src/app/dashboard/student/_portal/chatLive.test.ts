@@ -36,14 +36,14 @@ describe("the live chat after it is stopped", () => {
 
     chat.account("user_a");
     const stop = await connectLive();
-    expect(stop).not.toBeNull();
+    expect(typeof stop).toBe("function");
     expect(store.get().live).toBe(true);
     expect(store.get().threads.map((t) => t.id)).toEqual(["tutor"]);
 
     // the next poll starts its read, then the page lets go and another account signs in
     await vi.advanceTimersByTimeAsync(5000);
     expect(threadsCalls).toBe(2);
-    stop!();
+    if (typeof stop === "function") stop();
     chat.account("user_b");
     expect(store.get()).toMatchObject({ threads: [], live: false });
 
