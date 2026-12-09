@@ -93,11 +93,13 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
   const cls = id.success ? await classForMember(ctx, id.data) : null;
   if (!cls) return fail("That class was not found.");
   const supabase = untypedAdmin();
-  const { data: seats } = await supabase
+  const { data: seats, error: seatError } = await supabase
     .from("school_seats")
     .select("id")
     .eq("class_id", cls.id)
     .is("removed_at", null);
+  // a failed read is not an empty class: never close a class whose students we could not count
+  if (seatError) return fail("We couldn't close the class. Try again.");
   if ((seats ?? []).length > 0) return fail("Remove its students first, or hand it to a teacher.");
   const { error } = await supabase
     .from("school_classes")

@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const db = createAdminClient() as unknown as SupabaseClient;
   const { data: user } = await db
     .from("users")
-    .select("id, role")
+    .select("id, role, email")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   let schoolMember = false;
@@ -44,6 +44,18 @@ export async function GET(request: NextRequest) {
       .from("school_members")
       .select("school_id", { count: "exact", head: true })
       .eq("user_id", user.id);
+    schoolMember = (count ?? 0) > 0;
+  }
+  // a teacher invited to a school becomes a member the first time they open /school, which checks
+  // the invite against their verified email (src/lib/school/access.ts); until then their open invite
+  // is what sends them there, so a new teacher's first sign-in lands on their classes
+  if (!schoolMember && user?.email && !["parent", "tutor", "affiliate_tutor"].includes(user.role)) {
+    const { count } = await db
+      .from("school_invites")
+      .select("id", { count: "exact", head: true })
+      .ilike("email", String(user.email).replace(/[\\%_]/g, "\\$&"))
+      .is("accepted_at", null)
+      .is("revoked_at", null);
     schoolMember = (count ?? 0) > 0;
   }
   return to(portalFor({ role: user?.role ?? null, schoolMember }));
