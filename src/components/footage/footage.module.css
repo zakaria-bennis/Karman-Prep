@@ -104,7 +104,7 @@
 }
 
 /* the portals in dark mode: the night picture is already dark, so a lighter veil than the dusk one (measured
-   on the composed still, 2026-12-09: ivory reads 8.2 or better behind a glass card, 11.1 on the bare picture) */
+   on the composed still, 2026-12-09: ivory reads 8.1 or better behind a glass card, 10.0 on the bare picture) */
 :global(:root:not([data-kp-mode="light"])) .stage[data-veil][data-mode="portal"]::after {
   content: "";
   position: absolute;

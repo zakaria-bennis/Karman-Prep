@@ -14,6 +14,9 @@ import sharp from "sharp";
 const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 const SUN_OUT = 0.45;
+// moonlight, per screen shape: the phone's crop is mostly sky and shadowed slope, so it is lit a little
+// more, to keep its ridge and sky gradient visible between the portal's cards (the reviewer, 2026-12-09)
+const MOON = { desktop: [0.42, 0.5, 0.72], phone: [0.56, 0.64, 0.9] };
 
 for (const shape of ["desktop", "phone"]) {
   const from = `public/footage/dark-${shape}/0150.webp`;
@@ -47,7 +50,7 @@ for (const shape of ["desktop", "phone"]) {
       const m = 0.3 * r + 0.59 * g + 0.11 * b;
       [r, g, b] = [r * 0.25 + m * 0.75, g * 0.25 + m * 0.75, b * 0.25 + m * 0.75];
       // moonlight: darker, and blue
-      [r, g, b] = [r * 0.42, g * 0.5, b * 0.72];
+      [r, g, b] = [r * MOON[shape][0], g * MOON[shape][1], b * MOON[shape][2]];
       // the sun's glow put out
       const d = Math.hypot(x - sun[0], y - sun[1]) / (Math.max(W, H) * 0.55);
       const a = SUN_OUT * Math.max(0, 1 - d) ** 1.5;
