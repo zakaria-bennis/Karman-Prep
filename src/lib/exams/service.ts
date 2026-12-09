@@ -8,6 +8,7 @@
 import { toCatalogStudentQuestion } from "@/lib/catalog-practice/delivery-contract";
 import { gradeAgainst } from "@/lib/assembler/run-view";
 import { predictedFromRange } from "@/lib/student/progress";
+import { scoredResult } from "./scored-result";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import {
   MODULE_INFO,
@@ -211,9 +212,12 @@ async function history(sitting: SittingRecord, userId: string | null) {
     sittingsOf(sitting.studentId),
     otherScoredExams(sitting.studentId, userId),
   ]);
-  const earlierSittings = sittings
-    .filter((s) => s.id !== sitting.id && s.result && s.completedAt)
-    .map((s) => ({ at: s.completedAt!, total: s.result!.total }));
+  // a result missing a section reads as not yet scored here too (scored-result.ts)
+  const earlierSittings = sittings.flatMap((s) => {
+    if (s.id === sitting.id || !s.completedAt) return [];
+    const r = scoredResult(s.result, { form: s.form, at: s.completedAt, where: "exam-history" });
+    return r ? [{ at: s.completedAt, total: r.total }] : [];
+  });
   const scored = [
     ...earlierSittings,
     ...other.runs
@@ -354,7 +358,17 @@ async function moduleView(
 
 export async function viewOf(sitting: SittingRecord, now: Date): Promise<SittingView> {
   const base = { sittingId: sitting.id, form: sitting.form, serverNow: now.toISOString() };
-  if (sitting.result) return { stage: "done", ...base, result: sitting.result };
+  if (sitting.result) {
+    // a result missing a section never reaches the ending (ExamEnding reads both sections): the
+    // same words as any exam that cannot be loaded, and the page sends the student to Tests
+    const result = scoredResult(sitting.result, {
+      form: sitting.form,
+      at: sitting.completedAt,
+      where: "exam-ending",
+    });
+    if (!result) throw new ExamError("This exam could not be loaded. Reload the page.", "state");
+    return { stage: "done", ...base, result };
+  }
   const stage = stageOf(sitting.plan, now);
   if (stage.stage === "break")
     return { stage: "break", ...base, endsAt: stage.endsAt.toISOString() };
@@ -428,7 +442,12 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
             : form === next
               ? "next"
               : "later",
-        total: s?.result?.total ?? null,
+        total:
+          scoredResult(s?.result, {
+            form,
+            at: s?.completedAt ?? null,
+            where: "exam-list",
+          })?.total ?? null,
         completedAt: s?.completedAt ?? null,
       };
     }),

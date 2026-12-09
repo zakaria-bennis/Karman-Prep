@@ -41,7 +41,13 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
       !official.unknown &&
       (official.start === null || official.start.source === "placement"),
   };
-  const state = await sittingState(userId, form, await userIdOf(userId), now);
+  // an exam that cannot be shown (a saved result missing a section) goes to Tests, as a missing one does
+  const state = await sittingState(userId, form, await userIdOf(userId), now).catch(
+    (error: unknown) => {
+      if (error instanceof ExamError) redirect("/learn/tests");
+      throw error;
+    }
+  );
   if (state) return <ExamFlow form={form} start={null} initial={state.view} student={student} />;
   const info = await startInfo(userId, form, access, now).catch((error: unknown) => {
     if (error instanceof ExamError) return null;
