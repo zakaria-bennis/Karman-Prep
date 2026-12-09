@@ -74,7 +74,7 @@ const MILESTONES: Record<number, string> = {
   60: "Two months to go. This is where it adds up.",
   30: "30 days out. Every night counts now.",
   14: "Two weeks. Time to sharpen, not cram.",
-  7: "One week. You've done the work.",
+  7: "One week to go.",
 };
 
 /** A greeting for this moment. Without a name the lines still read well ("Morning."). */
