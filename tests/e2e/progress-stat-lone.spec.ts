@@ -156,8 +156,16 @@ test("Progress numbers with nothing real behind them: the trend alone, night and
         await expect(page.getByRole("heading", { name: "Progress", level: 1 }), at).toBeVisible({
           timeout: 60_000,
         });
-        const activity = page.getByRole("button", { name: "Activity", exact: true });
-        if (await activity.isVisible()) await activity.click();
+        // the pager's buttons are drawn by the server before React takes them over, and a press in
+        // that gap is lost (run 48329079867 stayed on Score): press until Activity is the page shown
+        const activity = page
+          .getByRole("group", { name: "Page" })
+          .getByRole("button", { name: "Activity", exact: true });
+        if (size === "phone" || (await activity.isVisible()))
+          await expect(async () => {
+            await activity.click();
+            await expect(activity).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
+          }, at).toPass({ timeout: 30_000 });
         const open = page.getByRole("button", { name: new RegExp(`^${name}`) }).first();
         await expect(open, at).toBeVisible({ timeout: 60_000 });
         await open.click();
