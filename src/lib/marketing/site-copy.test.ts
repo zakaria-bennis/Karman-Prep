@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  GUARANTEE,
-  guaranteeMax,
-  MARCH_PROGRAM,
-  NEXT_PROGRAMS,
-  PRIVATE_PACKAGES,
-  formatPrice,
-} from "./offer";
-import { list, pairs, section, SITE, SITE_COPY } from "./site-copy";
+import { GUARANTEE, guaranteeMax, MARCH_PROGRAM, PRIVATE_PACKAGES, formatPrice } from "./offer";
+import { pairs, section, SITE, SITE_COPY } from "./site-copy";
 
 describe("site copy", () => {
   it("follows the house copy rules", () => {
@@ -20,15 +13,12 @@ describe("site copy", () => {
     expect(section(71).money).toContain(
       `${formatPrice(MARCH_PROGRAM.price)}, or a ${formatPrice(MARCH_PROGRAM.depositAmount)} deposit and three payments of ${formatPrice(MARCH_PROGRAM.installments.amount)}.`
     );
-    expect(section(21).text).toContain(MARCH_PROGRAM.startLabel.replace(/, \d{4}$/, ""));
+    // the Program page's start and "later" lines are filled per visit from the open cohorts (program/page.test.tsx)
+    expect(section(21).starts).toBe("Classes start {start}.");
     expect(section(51).headline).toBe(section(10).headline); // the home page and the guarantee page agree
     expect(section(51).headline).toContain(`Up to +${guaranteeMax("private")} points`);
     expect(section(8).promise).toBe(`Up to +${guaranteeMax("cohort")} points`);
     expect(section(33)["large package"]).toContain(formatPrice(PRIVATE_PACKAGES[1].price));
-    expect(list(section(25)["form date options"])).toEqual([
-      MARCH_PROGRAM.startShort,
-      ...NEXT_PROGRAMS.map((p) => p.startShort),
-    ]);
   });
 
   it("states the tiered guarantee the same way everywhere", () => {
