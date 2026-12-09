@@ -86,3 +86,35 @@ it("ignores a second tap while an activity is open, and starts again once it clo
   act(() => play(request));
   expect(start).toHaveBeenCalledTimes(2);
 });
+
+it("one layer on the page: a second player's Start waits until the first layer closes", () => {
+  // the portal's reopen after a reload and the page's own Start are two players: a tap while the
+  // reopened quiz is still loading must not open a second layer on the tab's one kept activity
+  start.mockReturnValue(new Promise(() => {}));
+  const other: { play?: Play } = {};
+  function Other() {
+    const { play, layer } = usePlay();
+    useEffect(() => {
+      other.play = play;
+    }, [play]);
+    return layer;
+  }
+  const shown = render(
+    <>
+      <Page />
+      <Other />
+    </>
+  );
+  act(() => play({ kind: "set", skillId: "k", skill: "K" }));
+  act(() => other.play!({ kind: "daily" }));
+  expect(start).toHaveBeenCalledOnce();
+  act(() => closeLayer());
+  act(() => other.play!({ kind: "daily" }));
+  expect(start).toHaveBeenCalledTimes(2);
+  // a page that leaves with its layer open lets the others play again
+  shown.unmount();
+  render(<Page />);
+  act(() => play({ kind: "daily" }));
+  expect(start).toHaveBeenCalledTimes(3);
+  act(() => closeLayer());
+});

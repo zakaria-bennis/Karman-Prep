@@ -419,6 +419,8 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   const buy = () => startCheckout("user_1", { plan: "cohort", cohortId: COHORT });
   const ENDED =
     "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
+  /** The student's Plan screen, saying why (it shows the sentence and a "Book a call" link). */
+  const PLAN = "/dashboard/student?page=account&folder=plan&said=cohort-ended";
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     db.me = { id: "u1", role: "student" };
@@ -450,7 +452,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   it("inside the last 30 minutes before the SAT day: not opened", async () => {
     db.seat = klass();
     vi.setSystemTime(new Date("2027-03-06T05:40:00Z")); // Mar 5, 23:40 Central
-    expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED });
+    expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
@@ -458,7 +460,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     db.seat = klass();
     for (const at of ["2027-03-06T06:30:00Z", "2027-04-01T12:00:00Z"]) {
       vi.setSystemTime(new Date(at));
-      expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED });
+      expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     }
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
@@ -472,7 +474,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     ];
     for (const over of overs) {
       db.seat = klass(over);
-      expect(await buy()).toMatchObject({ ok: false, error: ENDED });
+      expect(await buy()).toMatchObject({ ok: false, error: ENDED, redirect: PLAN });
     }
   });
 

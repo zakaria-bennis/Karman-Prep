@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   clearWorkspaces,
   emptyWorkspace,
+  keepIndex,
+  keptIndex,
   loadWorkspaces,
   saveWorkspaces,
   workspaceReducer,
@@ -65,5 +67,15 @@ describe("section start", () => {
     sessionStorage.setItem("karman-quiz-start:att-9", "123");
     clearWorkspaces("att-9");
     expect(sessionStorage.getItem("karman-quiz-start:att-9")).toBeNull();
+  });
+});
+
+describe("the question a time trial was on", () => {
+  it("comes back after a reload, in range, and goes when the section is cleared", () => {
+    keepIndex("att-7", 3);
+    expect(keptIndex("att-7", 10)).toBe(3);
+    expect(keptIndex("att-7", 3)).toBe(0);
+    clearWorkspaces("att-7");
+    expect(keptIndex("att-7", 10)).toBe(0);
   });
 });

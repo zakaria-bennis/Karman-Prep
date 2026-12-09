@@ -17,6 +17,7 @@ import {
   formatPrice,
 } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
+import { testDateOpen } from "@/lib/dates/test-day";
 import {
   bankFailedText,
   installmentFailedText,
@@ -63,9 +64,15 @@ const ALERTED = new Set(["practice", "pro", "cohort", "private-10", "private-20"
 /**
  * A signed-in purchase is paid (a plan, a package, a cohort seat bought on the site): one alert, sent
  * by whichever of the payment page and the webhook sees it first. `bank`: the money arrived from a
- * bank (Stripe's async_payment_succeeded), which is the moment the founder hears of it.
+ * bank (Stripe's async_payment_succeeded), which is the moment the founder hears of it; `landedAt`:
+ * when it arrived (that event's time, in seconds), so a late alert is judged by the money, not by
+ * when the alert runs.
  */
-export async function alertCheckoutSale(session: Stripe.Checkout.Session, bank = false) {
+export async function alertCheckoutSale(
+  session: Stripe.Checkout.Session,
+  bank = false,
+  landedAt?: number
+) {
   const planId = session.metadata?.planId ?? "";
   const userId = session.metadata?.userId ?? null;
   if (!userId || !ALERTED.has(planId) || session.payment_status === "unpaid") return;
@@ -83,8 +90,33 @@ export async function alertCheckoutSale(session: Stripe.Checkout.Session, bank =
       buyer,
       bank,
       call: planId.startsWith("private-"),
+      late: await landedLate(session, bank, landedAt),
     })
   );
+}
+
+/** A Cohort seat paid from a bank whose money arrived once its SAT day had begun in Central: sent
+ *  before the cutoff, landed on or after the SAT date (review follow-up, 2026-12-08). Only a bank
+ *  payment can: a card page expires before the SAT day. Judged at `landedAt` (seconds), else now. A
+ *  failed read says nothing rather than hold the sale alert. */
+async function landedLate(
+  session: Stripe.Checkout.Session,
+  bank: boolean,
+  landedAt?: number
+): Promise<boolean> {
+  const cohortId = session.metadata?.cohort_id;
+  if (!bank || session.metadata?.planId !== "cohort" || !cohortId) return false;
+  const { data } = await createAdminClient()
+    .from("cohorts")
+    .select("sat_date")
+    .eq("id", cohortId)
+    .maybeSingle()
+    .then(
+      (r) => r,
+      () => ({ data: null })
+    );
+  const sat = (data as { sat_date?: string | null } | null)?.sat_date ?? null;
+  return !!sat && !testDateOpen(sat, landedAt ? landedAt * 1000 : Date.now());
 }
 
 // ---------- cohort installments ----------
