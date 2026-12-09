@@ -21,7 +21,8 @@
 -- The only ways to change a start are the admin's, logged in guarantee_start_events with a reason:
 --   void_guarantee_start voids every live start of the student, optionally putting one of the
 --   student's own finished placement exams or reports in its place; admin_set_guarantee_start saves
---   one when none is live. After a void with nothing in its place no event and no sweep saves a start
+--   one when none is live, from such an exam or report or from a score the admin typed after reading
+--   the report by eye. Every admin act names the exact score the admin was shown. After a void with nothing in its place no event and no sweep saves a start
 --   by itself: the family sees "In review" until an admin sets one (guarantee_needs_start lists them).
 
 create table if not exists public.guarantee_starts (
@@ -29,12 +30,14 @@ create table if not exists public.guarantee_starts (
   student_clerk_id text,
   reservation_id   uuid,
   score            int         not null check (score between 400 and 1600),
-  source           text        not null check (source in ('placement', 'report')),
-  source_id        uuid        not null,
+  -- admin: a score the admin typed (no exam or report holds it), logged with the admin's id
+  source           text        not null check (source in ('placement', 'report', 'admin')),
+  source_id        uuid,
   set_at           timestamptz not null,
   voided_at        timestamptz,
   created_at       timestamptz not null default now(),
-  check (student_clerk_id is not null or reservation_id is not null)
+  check (student_clerk_id is not null or reservation_id is not null),
+  check ((source = 'admin') = (source_id is null))
 );
 
 -- one live start per student account and per seat; across the two keys the functions below keep one
@@ -68,6 +71,17 @@ create table if not exists public.guarantee_start_events (
   reason    text,
   at        timestamptz not null default now()
 );
+
+-- the sweep's failed saves: a row whose save failed waits 24 hours before the sweep tries it again, so
+-- it never holds a place in the sweep's window run after run; the admin sees it under "Starts to set"
+create table if not exists public.guarantee_sweep_failures (
+  source    text        not null,
+  source_id uuid        not null,
+  at        timestamptz not null default now(),
+  error     text,
+  primary key (source, source_id)
+);
+alter table public.guarantee_sweep_failures enable row level security;
 
 alter table public.guarantee_starts enable row level security;
 alter table public.guarantee_start_events enable row level security;
@@ -130,6 +144,17 @@ begin
 end;
 $$;
 
+-- A placement exam's total as a whole score from 400 to 1600, or null: never a cast that can throw on a
+-- fraction, a word or a huge number.
+create or replace function public.placement_total(p_result jsonb) returns int
+language sql immutable as $$
+  select case
+    when jsonb_typeof(p_result -> 'total') = 'number' and (p_result ->> 'total') ~ '^[0-9]{3,4}$'
+         and (p_result ->> 'total')::int between 400 and 1600
+    then (p_result ->> 'total')::int
+  end
+$$;
+
 -- Whether a "before" report starts the guarantee by itself the moment it is read: a readable total,
 -- not ruled fake, from an SAT taken on or before the day it was sent (US Central) and no more than the
 -- written months before it.
@@ -151,10 +176,10 @@ create or replace function public.guarantee_source(
 )
 language sql stable set search_path = public as $$
   select x.score, x.at from (
-    select (result ->> 'total')::int as score, completed_at as at
+    select public.placement_total(result) as score, completed_at as at
       from public.exam_sittings
      where p_source = 'placement' and id = p_source_id and form = 99 and completed_at is not null
-       and jsonb_typeof(result -> 'total') = 'number' and student_id = p_owner
+       and student_id = p_owner
     union all
     select case when corrected_at is not null then student_total else read_total end, created_at
       from public.score_reports
@@ -246,9 +271,9 @@ begin
   if not found then
     return false;
   end if;
-  if s.form = 99 and jsonb_typeof(p_result -> 'total') = 'number' then
+  if s.form = 99 and public.placement_total(p_result) is not null then
     begin
-      perform public.set_guarantee_start(s.student_id, null, (p_result ->> 'total')::int, 'placement',
+      perform public.set_guarantee_start(s.student_id, null, public.placement_total(p_result), 'placement',
                                          s.id, s.completed_at, 'system');
     exception when others then
       raise warning 'guarantee start not saved for sitting %: %', s.id, sqlerrm;
@@ -326,8 +351,10 @@ $$;
 
 -- The admin saves a start when the student has none live (after a void, or a report with no total):
 -- one of the student's own finished placement exams or reports, on the exact score the admin was
--- shown (a report's numbers can change under the admin), with a reason. Works for a student who exists
--- only as a seat. Admin only (checked by the server action that calls it).
+-- shown (a report's numbers can change under the admin), or (p_source 'admin', no source id) the score
+-- the admin typed after reading the report by eye, a whole score from 400 to 1600 in steps of 10. With
+-- a reason, logged with the admin's id. Works for a student who exists only as a seat. Admin only
+-- (checked by the server action that calls it).
 create or replace function public.admin_set_guarantee_start(
   p_clerk text, p_seat uuid, p_source text, p_source_id uuid, p_shown_score int, p_reason text,
   p_admin text
@@ -344,6 +371,14 @@ begin
   if exists (select 1 from public.guarantee_starts_of(owner, p_seat) where voided_at is null) then
     raise exception 'a start is already live';
   end if;
+  if p_source = 'admin' then
+    if p_source_id is not null or p_shown_score is null or p_shown_score not between 400 and 1600
+       or p_shown_score % 10 <> 0 then
+      raise exception 'a typed score is a whole score from 400 to 1600 in steps of 10';
+    end if;
+    return public.set_guarantee_start(owner, p_seat, p_shown_score, 'admin', null, now(), p_admin,
+                                      p_reason, true);
+  end if;
   select * into src from public.guarantee_source(owner, p_seat, p_source, p_source_id);
   if src.score is null then
     raise exception 'the source is not this student''s finished placement exam or report';
@@ -357,9 +392,11 @@ end;
 $$;
 
 -- The admin's void: every live start of the student, with a reason, and optionally one of the student's
--- own finished placement exams or reports in its place. Admin only (checked by the server action).
+-- own finished placement exams or reports in its place, on the exact score the admin was shown (if the
+-- report's numbers changed since, nothing is saved, the void included). Admin only (checked by the
+-- server action).
 create or replace function public.void_guarantee_start(
-  p_start uuid, p_reason text, p_admin text, p_source text, p_source_id uuid
+  p_start uuid, p_reason text, p_admin text, p_source text, p_source_id uuid, p_shown_score int
 ) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
@@ -384,6 +421,9 @@ begin
     select * into src from public.guarantee_source(owner, old.reservation_id, p_source, p_source_id);
     if src.score is null then
       raise exception 'the replacement is not this student''s finished placement exam or report';
+    end if;
+    if src.score is distinct from p_shown_score then
+      raise exception 'the numbers changed: look again';
     end if;
   end if;
   for s in select * from public.guarantee_starts_of(owner, old.reservation_id) where voided_at is null
@@ -443,10 +483,10 @@ create or replace function public.guarantee_missing(p_older_than interval defaul
 returns table (clerk text, seat uuid, owner text, score int, source text, source_id uuid, at timestamptz)
 language sql stable set search_path = public as $$
   with ev as (
-    select s.student_id as clerk, null::uuid as seat, (s.result ->> 'total')::int as score,
+    select s.student_id as clerk, null::uuid as seat, public.placement_total(s.result) as score,
            'placement'::text as source, s.id as source_id, s.completed_at as at
       from public.exam_sittings s
-     where s.form = 99 and s.completed_at is not null and jsonb_typeof(s.result -> 'total') = 'number'
+     where s.form = 99 and s.completed_at is not null and public.placement_total(s.result) is not null
     union all
     select r.student_clerk_id, r.reservation_id, r.read_total, 'report', r.id, r.created_at
       from public.score_reports r
@@ -480,8 +520,11 @@ declare
   saved int := 0;
 begin
   for e in
-    select * from public.guarantee_missing()
-     order by at, (source <> 'placement'), source_id
+    select m.* from public.guarantee_missing() m
+     where not exists (
+       select 1 from public.guarantee_sweep_failures f
+        where f.source = m.source and f.source_id = m.source_id and f.at > now() - interval '24 hours')
+     order by m.at, (m.source <> 'placement'), m.source_id
      limit p_limit
   loop
     begin
@@ -492,6 +535,9 @@ begin
       end if;
     exception when others then
       raise warning 'guarantee sweep skipped % %: %', e.source, e.source_id, sqlerrm;
+      insert into public.guarantee_sweep_failures (source, source_id, at, error)
+      values (e.source, e.source_id, now(), sqlerrm)
+      on conflict (source, source_id) do update set at = excluded.at, error = excluded.error;
     end;
   end loop;
   return saved;
@@ -503,6 +549,8 @@ $$;
 --   real     an admin marked a "before" report real and no start could be saved (no total)
 --   missing  a finished placement exam or counted report has had no start for 15 minutes (a failed
 --            save the sweep could not recover)
+--   bad_total a finished placement exam whose total is not a whole score from 400 to 1600: never
+--            retried, an admin looks
 -- A student counts when they hold a Cohort or Private plan, or a paid or placed seat. The admin's
 -- waiting count reads this, so nobody is left waiting.
 create or replace function public.guarantee_needs_start()
@@ -527,8 +575,14 @@ language sql stable security definer set search_path = public as $$
   ), missing as (
     select m.owner, m.seat, 'missing'::text as why, m.at as since
       from public.guarantee_missing(interval '15 minutes') m
+  ), bad as (
+    select s.student_id as owner, null::uuid as seat, 'bad_total'::text as why, s.completed_at as since
+      from public.exam_sittings s
+     where s.form = 99 and s.completed_at is not null and public.placement_total(s.result) is null
+       and not exists (select 1 from public.guarantee_starts_of(s.student_id, null))
   ), all_rows as (
     select * from voided union all select * from real_none union all select * from missing
+    union all select * from bad
   )
   select distinct on (a.owner, case when a.owner is null then a.seat end)
          a.owner, case when a.owner is null then a.seat end, a.why, a.since
@@ -557,9 +611,11 @@ revoke all on function public.save_report_check(uuid, int, int, int, date, text,
 revoke all on function public.complete_exam_sitting(uuid, jsonb, int, timestamptz) from public, anon, authenticated;
 revoke all on function public.review_report(uuid, text, text, int) from public, anon, authenticated;
 revoke all on function public.admin_set_guarantee_start(text, uuid, text, uuid, int, text, text) from public, anon, authenticated;
-revoke all on function public.void_guarantee_start(uuid, text, text, text, uuid) from public, anon, authenticated;
+revoke all on function public.void_guarantee_start(uuid, text, text, text, uuid, int) from public, anon, authenticated;
 revoke all on function public.guarantee_on_seat_linked() from public, anon, authenticated;
 revoke all on function public.guarantee_missing(interval) from public, anon, authenticated;
+revoke all on table public.guarantee_sweep_failures from public, anon, authenticated;
+revoke all on function public.placement_total(jsonb) from public, anon, authenticated;
 revoke all on function public.guarantee_sweep(int) from public, anon, authenticated;
 revoke all on function public.guarantee_needs_start() from public, anon, authenticated;
 grant execute on function public.guarantee_baseline_months() to service_role;
@@ -568,7 +624,7 @@ grant execute on function public.save_report_check(uuid, int, int, int, date, te
 grant execute on function public.complete_exam_sitting(uuid, jsonb, int, timestamptz) to service_role;
 grant execute on function public.review_report(uuid, text, text, int) to service_role;
 grant execute on function public.admin_set_guarantee_start(text, uuid, text, uuid, int, text, text) to service_role;
-grant execute on function public.void_guarantee_start(uuid, text, text, text, uuid) to service_role;
+grant execute on function public.void_guarantee_start(uuid, text, text, text, uuid, int) to service_role;
 grant execute on function public.guarantee_sweep(int) to service_role;
 grant execute on function public.guarantee_needs_start() to service_role;
 

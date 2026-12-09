@@ -44,7 +44,10 @@ export function StartVoid({
                   startId,
                   reason,
                   ...(chosen
-                    ? { replaceWith: { source: chosen.source, sourceId: chosen.id } }
+                    ? {
+                        replaceWith: { source: chosen.source, sourceId: chosen.id },
+                        shownScore: chosen.score,
+                      }
                     : {}),
                 }),
               (r) => {

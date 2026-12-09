@@ -12,7 +12,9 @@ import "server-only";
  * admin clicks never change it; only the admin's void (with a reason) does. This file only reads.
  *
  * With no live start, the family sees "in review" when a "before" report is waiting (no numbers read
- * yet, or an SAT too old, undated or dated after it was sent, to count by itself), and when an admin
+ * yet, or an SAT too old, undated or dated after it was sent, to count by itself), when an exam or a
+ * report that counts is in but its start is not saved yet (the sweep or an admin saves it; never "has
+ * not taken the placement exam yet" after the student took it), and when an admin
  * voided the student's start with nothing in its place: no event saves the next one by itself, only an
  * admin does (founder ruling via the orchestrator, 2026-12-08: never "has not taken the placement exam
  * yet" to a student who cannot retake it). A read that fails is "unknown": it claims nothing.
@@ -21,12 +23,14 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { centralDay } from "@/lib/dates/test-day";
 import { GUARANTEE } from "@/lib/marketing/offer";
+import { PLACEMENT_FORM } from "@/lib/exams/placement";
 
 export interface OfficialStart {
   /** guarantee_starts.id: what the admin's void names. */
   id: string;
   score: number;
-  source: "placement" | "report";
+  /** admin: a score an admin typed after reading the report by eye. */
+  source: "placement" | "report" | "admin";
   /** When it became the start on our side, never the SAT's own test date. */
   at: string;
 }
@@ -74,12 +78,24 @@ export function reportWaiting(r: ReportFact): boolean {
   return r.read_test_date < first.toISOString().slice(0, 10);
 }
 
+/** A "before" report that counts by itself the moment it is read (report_starts_on_send). */
+function reportCounts(r: ReportFact): boolean {
+  return (
+    r.kind === "before" &&
+    r.review_verdict !== "fake" &&
+    r.read_total !== null &&
+    r.read_total >= 400 &&
+    r.read_total <= 1600 &&
+    !reportWaiting(r)
+  );
+}
+
 interface SavedStart {
   id: string;
   student_clerk_id: string | null;
   reservation_id: string | null;
   score: number;
-  source: "placement" | "report";
+  source: OfficialStart["source"];
   set_at: string;
   voided_at: string | null;
 }
@@ -142,8 +158,18 @@ export async function loadOfficialStarts(
       reservation_id: string | null;
     })[]) {
       const owner = ownerOf(r);
-      if (owner && reportWaiting(r)) waiting.add(owner);
+      // waiting for an admin, or counted with its start not saved yet: in review either way
+      if (owner && (reportWaiting(r) || reportCounts(r))) waiting.add(owner);
     }
+    // a finished placement exam with no start saved behind it: in review, never "not taken yet"
+    const sittings = await db
+      .from("exam_sittings")
+      .select("student_id")
+      .eq("form", PLACEMENT_FORM)
+      .not("completed_at", "is", null)
+      .in("student_id", without);
+    if (sittings.error) return unknown();
+    for (const s of (sittings.data ?? []) as { student_id: string }[]) waiting.add(s.student_id);
   }
   for (const id of ids) {
     const start = startOf.get(id) ?? null;

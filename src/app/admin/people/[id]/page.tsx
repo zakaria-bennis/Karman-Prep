@@ -175,7 +175,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                     p.startUnknown
                       ? "Could not be read"
                       : p.start
-                        ? `${p.start.source === "placement" ? "Placement exam" : "Score report"}, ${day(centralDay(new Date(p.start.at)))}`
+                        ? `${p.start.source === "placement" ? "Placement exam" : p.start.source === "report" ? "Score report" : "Set by an admin"}, ${day(centralDay(new Date(p.start.at)))}`
                         : p.startVoided
                           ? "Voided, none set"
                           : p.startInReview

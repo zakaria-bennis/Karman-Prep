@@ -49,6 +49,7 @@ const WHY = {
   voided: "Start voided with nothing in its place",
   real: "Report marked real, no start saved",
   missing: "Exam or report counted, start not saved",
+  bad_total: "Placement exam total unreadable",
 } as const;
 
 export default async function ClaimsPage({

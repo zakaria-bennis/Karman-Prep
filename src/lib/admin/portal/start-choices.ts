@@ -78,7 +78,7 @@ export interface StartToSet {
   clerkId: string | null;
   seatId: string | null;
   name: string;
-  why: "voided" | "real" | "missing";
+  why: "voided" | "real" | "missing" | "bad_total";
   since: string;
   choices: StartChoice[];
 }

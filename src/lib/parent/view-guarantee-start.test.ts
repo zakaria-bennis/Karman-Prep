@@ -194,6 +194,18 @@ describe("the parent's guarantee comes only from the official start", () => {
     expect(v.row).toMatchObject({ value: "In review", say: "" });
   });
 
+  it("a finished placement exam with its start not saved yet reads in review, never not taken", async () => {
+    reset({ exam_sittings: [sitting(99, "2026-11-03T15:00:00Z", 1150)] });
+    const v = await view();
+    expect(v).toMatchObject({ start: "review", baseline: null, target: null });
+    expect(v.row).toMatchObject({ value: "In review" });
+  });
+
+  it("a report that counts, with its start not saved yet, reads in review", async () => {
+    reset({ score_reports: [report({ read_test_date: "2026-10-04" })] });
+    expect(await view()).toMatchObject({ start: "review", baseline: null, target: null });
+  });
+
   it("claims nothing when the start cannot be read", async () => {
     reset({});
     outage.seats = true;
