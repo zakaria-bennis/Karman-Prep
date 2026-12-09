@@ -41,9 +41,6 @@
 .ks.lit[data-light="day"] {
   --glow: rgba(255, 252, 232, 0.55);
 }
-.ks.lit[data-light="sunset"] {
-  --glow: rgba(255, 138, 72, 0.62);
-}
 .ks.lit[data-light="night"] {
   --glow: rgba(176, 200, 255, 0.4);
 }

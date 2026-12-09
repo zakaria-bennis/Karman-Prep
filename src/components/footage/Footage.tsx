@@ -21,14 +21,16 @@
 //   - Reduced motion, or the page's own "hold still" setting: four still moments, chosen by where the page
 //     is, and no easing. The rest frame stops drifting.
 import { useEffect, useRef, type CSSProperties } from "react";
-import { onZoom, zoomed } from "@/lib/flight/hold";
+import { behind, onLayers, onZoom, show, zoomed, type Layer } from "@/lib/flight/hold";
 import {
   COUNTS,
   STILLS,
+  BRIGHT_FROM,
   frameUrl,
   loadOrder,
   nearestLoaded,
   sizeFor,
+  SIZE,
   type Mode,
   type Size,
 } from "@/lib/footage/frames";
@@ -46,17 +48,23 @@ export default function Footage({
   isStill,
   stillEvent,
   veil = false,
+  layer = "page",
 }: {
-  /** A fixed mode, or "site": follow the website's own switch (`data-mode` on #ks). */
-  mode: Mode | "site";
+  /** A fixed mode; "site": follow the website's own switch (`data-mode` on #ks); "portal": follow the
+   *  portal's (`data-kp-mode` on the root). */
+  mode: Mode | "site" | "portal";
   stay: "journey" | "rest";
   drive?: "scroll" | "steps";
   /** Whether motion is held still (reduced motion is always checked too). */
   isStill: () => boolean;
   /** The event, on document or window, that says the hold-still setting changed. */
   stillEvent: string;
-  /** A dusk veil over the rest frame, so words in a dense page stay readable on its bright sky. */
+  /** A veil over the rest frame, so words in a dense page stay readable on it: dusk in dark mode, a
+   *  pale haze in light mode. */
   veil?: boolean;
+  /** Where this stage sits among the moving pictures (lib/flight/hold.ts): the page's own, or a quiz's
+   *  stage in front of the portal's. A covered stage stops drifting. */
+  layer?: Layer;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const still = useRef(isStill);
@@ -64,21 +72,28 @@ export default function Footage({
     still.current = isStill;
   }, [isStill]);
 
-  // pinched bigger: the rest frame stops drifting (as the journey's canvas stops drawing), so Safari is
-  // not asked to re-tile a moving full-screen layer at five times its size (pinch crash, 2026-12-09)
+  // the rest frame stops drifting (as the journey's canvas stops drawing) while the page is pinched bigger,
+  // so Safari is not asked to re-tile a moving full-screen layer at five times its size (pinch crash,
+  // 2026-12-09), and while something lies in front of it, so only the stage in view moves
   const stageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const stop = new AbortController();
+    const gone = layer === "front" ? show(stage, "front") : () => {};
     const sync = () => {
-      if (zoomed()) stage.dataset.zoomed = "";
-      else delete stage.dataset.zoomed;
+      if (zoomed() || behind(layer)) stage.dataset.held = "";
+      else delete stage.dataset.held;
     };
     sync();
     onZoom(sync, stop.signal);
-    return () => stop.abort();
-  }, []);
+    const unlisten = onLayers(sync);
+    return () => {
+      stop.abort();
+      unlisten();
+      gone();
+    };
+  }, [layer]);
 
   useEffect(() => {
     if (stay === "rest") return;
@@ -87,7 +102,15 @@ export default function Footage({
     if (!canvas || !ctx) return;
     const ks = document.getElementById("ks");
     const modeNow = (): Mode =>
-      mode === "site" ? (ks?.dataset.mode === "light" ? "light" : "dark") : mode;
+      mode === "site"
+        ? ks?.dataset.mode === "light"
+          ? "light"
+          : "dark"
+        : mode === "portal"
+          ? document.documentElement.dataset.kpMode === "light"
+            ? "light"
+            : "dark"
+          : mode;
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const held = () => reduce.matches || still.current();
@@ -97,22 +120,37 @@ export default function Footage({
     let target = 0;
     let current = -1;
     let flown = Number(ks?.dataset.flown) || 0;
+    // how far the page scrolls, read when its size may have changed, not on every scroll (reading it makes
+    // the browser work out the layout)
+    let room = 0;
+    const measure = () => (room = document.documentElement.scrollHeight - innerHeight);
     let raf = 0;
     let disposed = false;
     let generation = 0;
 
     const progress = () => {
       if (drive === "steps") return Math.min(1, Math.max(0, flown));
-      const room = document.documentElement.scrollHeight - innerHeight;
       const p = room > 0 ? scrollY / (room * LANDS_AT) : 0;
       return Math.min(1, Math.max(0, p));
     };
 
+    // The canvas takes the stage's size, which is the tallest the screen gets (100lvh), so it does not
+    // change, clear and redraw as Safari's address bar slides away mid-scroll. Its pixels are capped at
+    // what the frames hold: a frame drawn bigger than it is gains nothing, and the browser scales the
+    // canvas up just as well.
     const fit = () => {
-      if (zoomed()) return;
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);
-      canvas.width = Math.round(innerWidth * dpr);
-      canvas.height = Math.round(innerHeight * dpr);
+      if (zoomed()) return false;
+      const w = canvas.clientWidth || innerWidth;
+      const h = canvas.clientHeight || innerHeight;
+      const frame = SIZE[size];
+      const most = Math.min(Math.max(frame.width / w, frame.height / h), 1.5);
+      const dpr = Math.min(devicePixelRatio || 1, most);
+      const width = Math.round(w * dpr);
+      const height = Math.round(h * dpr);
+      if (canvas.width === width && canvas.height === height) return false;
+      canvas.width = width;
+      canvas.height = height;
+      return true;
     };
 
     /** Draws one frame to cover the canvas, as object-fit: cover would. */
@@ -138,6 +176,11 @@ export default function Footage({
       if (frac > 0.01 && b && i === Math.floor(f)) cover(b, frac);
       ctx.globalAlpha = 1;
       canvas.dataset.on = "";
+      // the guided forms' words turn dark while the sky behind them is bright (intake.css)
+      if (drive === "steps" && ks) {
+        const light = film === "light" ? "day" : pos >= BRIGHT_FROM.dark ? "dawn" : "night";
+        if (ks.dataset.light !== light) ks.dataset.light = light;
+      }
     };
 
     const tick = () => {
@@ -162,7 +205,9 @@ export default function Footage({
     };
 
     const load = (gen: number) => {
-      const order = loadOrder(COUNTS[film]);
+      // the frame the camera is at first, then the film coarse to fine
+      const here = Math.round(Math.max(0, target) * (COUNTS[film] - 1));
+      const order = [here, ...loadOrder(COUNTS[film]).filter((i) => i !== here)];
       let next = 0;
       const one = () => {
         if (disposed || gen !== generation || next >= order.length) return;
@@ -184,20 +229,22 @@ export default function Footage({
       for (let k = 0; k < 6; k++) one();
     };
 
+    // A new film (the other mode, or another screen shape): the canvas keeps showing the last frame drawn
+    // until the new film's frame for this point arrives, rather than dropping back to the poster.
     const restart = () => {
       generation++;
       frames = new Array(COUNTS[film]);
-      delete canvas.dataset.on;
       load(generation);
     };
 
     const onResize = () => {
-      fit();
+      measure();
       const s = sizeFor(innerWidth, innerHeight);
       if (s !== size && !zoomed()) {
         size = s;
+        fit();
         restart();
-      }
+      } else if (fit()) current = -1; // a cleared canvas: draw the frame again
       wake();
     };
     // the site's light or dark switch: the other film
@@ -214,6 +261,7 @@ export default function Footage({
     };
 
     fit();
+    measure();
     target = progress();
     // wait for the page itself to finish loading, so the frames never compete with its own files
     const begin = () => restart();
@@ -224,6 +272,12 @@ export default function Footage({
     const signal = stop.signal;
     addEventListener("scroll", wake, { passive: true, signal });
     addEventListener("resize", onResize, { signal });
+    // the page grows as its sections arrive
+    const grow = new ResizeObserver(() => {
+      measure();
+      wake();
+    });
+    grow.observe(document.body);
     onZoom(onResize, signal);
     reduce.addEventListener("change", wake, { signal });
     document.addEventListener(stillEvent, wake, { signal });
@@ -232,11 +286,18 @@ export default function Footage({
     const watch = new MutationObserver(onMode);
     if (mode === "site" && ks)
       watch.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
+    if (mode === "portal")
+      watch.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-kp-mode"],
+      });
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      frames = []; // let the decoded frames go with the page
       stop.abort();
       watch.disconnect();
+      grow.disconnect();
       removeEventListener("load", begin);
     };
   }, [mode, stay, drive, stillEvent]);
@@ -258,6 +319,7 @@ export default function Footage({
       data-stay={stay}
       data-mode={mode}
       data-veil={veil || undefined}
+      data-backdrop=""
       aria-hidden="true"
     >
       <div className={styles.poster} />

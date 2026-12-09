@@ -17,12 +17,12 @@ import { defineConfig, devices } from "@playwright/test";
 // CI: .github/workflows/e2e.yml, against a fresh local Supabase stack.
 // ============================================================
 
-// Every portal and admin page draws the live WebGL landscape behind it (src/lib/flight), and it
-// redraws on every pointer move, key press and scroll. A CI machine has no graphics card, so Chromium
-// drew it in software, under frosted glass, after every click: the suite went from one minute
-// (2026-11-10) to past its 20-minute limit. With WebGL off the landscape keeps its plain sky, as it
-// does in any browser that cannot draw it, and reduced motion holds the rest of the page still.
-// No test here checks the landscape or the motion; scripts/dev/motion-sheet.mjs watches those.
+// A CI machine has no graphics card, so Chromium draws WebGL in software, under frosted glass: when every
+// portal page drew a WebGL landscape (until 2026-12-09) the suite went from one minute to past its 20-minute
+// limit. The background is now filmed frames on a canvas (components/footage), but the Library's sky and the
+// exam's last-question transitions are still WebGL, so it stays off; those keep their plain fallback, and
+// reduced motion holds the rest of the page still. No test here checks the motion;
+// scripts/dev/motion-sheet.mjs watches it.
 const STILL = { reducedMotion: "reduce" } as const;
 const NO_WEBGL = { launchOptions: { args: ["--disable-webgl", "--disable-webgl2"] } };
 

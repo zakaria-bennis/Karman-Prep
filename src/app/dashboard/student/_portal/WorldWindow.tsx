@@ -6,6 +6,7 @@
 // dark mode. It drifts slowly in, and holds still when less motion is asked for. Until it has arrived, the
 // window keeps its glass.
 import { useEffect, useState } from "react";
+import { show } from "@/lib/flight/hold";
 import { frameAt, frameUrl, type Mode } from "@/lib/footage/frames";
 import styles from "./dailyStart.module.css";
 
@@ -24,6 +25,8 @@ export function WorldWindow({ at }: { at: number }) {
     watch.observe(root, { attributes: true, attributeFilter: ["data-kp-mode"] });
     return () => watch.disconnect();
   }, []);
+  // a small picture is up: the stages behind it stop drifting, so one picture moves at a time
+  useEffect(() => show({}, "small"), []);
   if (!mode) return null;
   return (
     // a decoration of the window: the words beside it say what it is

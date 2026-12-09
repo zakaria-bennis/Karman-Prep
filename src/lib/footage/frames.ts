@@ -11,9 +11,19 @@ export const COUNTS: Record<Mode, number> = { dark: manifest.dark, light: manife
 
 const BASE = "/footage";
 
-/** A tall screen (a phone held upright; a tablet on its side is not) gets the upright 540x960 frames. */
+/** Each set's frame size, in pixels. */
+export const SIZE: Record<Size, { width: number; height: number }> = {
+  desktop: { width: manifest.width.desktop, height: manifest.height.desktop },
+  phone: { width: manifest.width.phone, height: manifest.height.phone },
+};
+
+/** Narrower than this, an upright screen is a phone. */
+export const PHONE_MAX = 700;
+
+/** A phone held upright gets the upright 540x960 frames. A tablet, upright or not, and a computer get the
+ *  wide 1280x720 ones, cropped to cover: stretching the phone frames to a tablet's width blurs them. */
 export function sizeFor(width: number, height: number): Size {
-  return height > width ? "phone" : "desktop";
+  return height > width && width < PHONE_MAX ? "phone" : "desktop";
 }
 
 export const frameUrl = (mode: Mode, size: Size, i: number) =>
@@ -46,6 +56,11 @@ export const STILLS: Record<Mode, number[]> = {
   dark: [0.03, 0.5, 0.7, 1],
   light: [0.08, 0.25, 0.5, 1],
 };
+
+/** Where each film's sky turns bright behind the words, as a fraction of the descent: the dark film is
+ *  black space until its camera tilts down to the sunlit cloud (measured on the frames' middle band,
+ *  2026-12-09: brightness 16 to 44 of 255 before, 72 to 150 after). The light film is bright throughout. */
+export const BRIGHT_FROM: Record<Mode, number> = { dark: 0.24, light: 0 };
 
 /** The nearest frame to `want` that has arrived, looking back first (the camera only ever came from there). */
 export function nearestLoaded(loaded: (unknown | undefined)[], want: number): number {

@@ -12,7 +12,7 @@ real" below), and the test page is gone.
   tilts up from the river to level as it settles.
 - **Light mode** opens in the upper air at dawn, above the clouds, then goes through white cloud into the
   same valley.
-- **The portal** (always dark) rests on the valley's last frame, with a slow drift and a dusk veil so the
+- **The portal** (on its own light or dark film since 2026-12-09) rests on the valley's last frame, with a slow drift and a dusk veil so the
   words stay readable. A stand-in portal screen with invented content is drawn on top.
 - **Reduced motion**, or the footer's "Hold the painting still": four still moments instead of motion.
 - Every cut hides inside cloud or haze. No sound.
@@ -23,7 +23,7 @@ Test addresses (dev server): `/dev/footage`, `/dev/footage?mode=light`, `/dev/fo
 ## Where the footage comes from
 
 All real film, all free for commercial use, nothing paid. Each Pexels page was checked for an AI label;
-none had one. Full list with links: `public/dev/footage/CREDITS.md`.
+none had one. Full list with links: `public/footage/CREDITS.md`.
 
 1. Space: NASA, ISS 4K camera, 2015 (public domain).
 2. Golden sea of cloud: Pexels, erfan haghighi.
@@ -35,12 +35,12 @@ Paid footage was not needed, so no prices were gathered.
 
 ## Weight and speed (measured)
 
-| Set | Frames | Download |
+| Set | Frames | Download (re-measured 2026-12-09, after the longer light film) |
 | --- | --- | --- |
 | Dark, desktop (1280x720) | 150 | 2.3 MB |
 | Dark, phone (540x960) | 150 | 1.1 MB |
-| Light, desktop | 114 | 1.4 MB |
-| Light, phone | 114 | 0.7 MB |
+| Light, desktop | 138 | 1.9 MB |
+| Light, phone | 138 | 0.9 MB |
 
 - A screen downloads only its own set. The frames start only after the page has finished loading.
 - **First frame on screen:** 0.8 to 1.0 s. Measured in Chrome on this Mac, cache off, connection held to
@@ -120,10 +120,10 @@ a band of evening mist now hides the far town; light mode lingers longer in the 
 
 - **Where it shows:** the home page flies the whole descent. Every other page, the portals, the quizzes and
   the start-page windows (Daily 10, Endless) rest in the valley with a slow drift. The portal is always
-  dark. The sign-up questions fly down one step per answer.
+  dark (since changed: the portal follows its own light or dark switch). The sign-up questions fly down one step per answer.
 - **What was deleted:** the drawn landscape (`src/lib/flight/`, except the pinch-zoom hold), its textures,
   scripts and tests, and the `/dev/world` and `/dev/footage` pages.
-- **Weight:** the film is 1.1 to 2.5 MB per mode and screen shape, fetched only after the page has
+- **Weight:** the film is 0.9 to 2.3 MB per mode and screen shape, fetched only after the page has
   loaded. A resting page downloads a single picture of 6 to 16 KB.
 - **Your iPhone, real pages, 8 s scrolls at 60 Hz, late frames (over 20 ms):** home dark 18, 11, 8 of
   about 477; home light 16, 12, 8; Pricing 3, 2, 1 of 480; About 2, 1, 2. The first run on each page

@@ -23,7 +23,8 @@ export function QuizWorld() {
   }, []);
   return (
     <div className={styles.world}>
-      <PortalFootage />
+      {/* in front of the portal's own stage, which stops drifting while the quiz is up */}
+      <PortalFootage layer="front" />
     </div>
   );
 }
