@@ -18,6 +18,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
+import { AccountReadError } from "@/lib/auth/account-read";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import {
   exchangeCodeForTokens,
@@ -42,7 +43,12 @@ export async function GET(req: NextRequest) {
   if (!userId) {
     return NextResponse.redirect(new URL("/auth/sign-in", req.nextUrl.origin));
   }
-  const role = await fetchUserRole(userId);
+  // an account that could not be read goes back to settings, never a bare 500 page
+  const role = await fetchUserRole(userId).catch((error: unknown) => {
+    if (error instanceof AccountReadError) return "unread" as const;
+    throw error;
+  });
+  if (role === "unread") return redirectToSettings(req, { cal_error: "account_unread" });
   if (role !== "tutor" && role !== "admin") {
     return redirectToSettings(req, { cal_error: "forbidden" });
   }

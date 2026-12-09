@@ -22,7 +22,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAccount } from "@/lib/auth/account-read";
+import { AccountReadError, readAccount } from "@/lib/auth/account-read";
 
 export type AppRole = "student" | "tutor" | "admin" | "parent" | "affiliate_tutor";
 
@@ -156,7 +156,14 @@ export function chooseEffectiveClerkId(input: {
 }
 
 export async function resolveEffectiveClerkId(realClerkId: string): Promise<EffectiveUser> {
-  const realRole = await fetchUserRole(realClerkId);
+  const realRole = await fetchUserRole(realClerkId).catch(async (error: unknown) => {
+    // Without a "view as" cookie nobody is viewing as anyone, whatever their role: a role that could
+    // not be read changes nothing, so the visitor is themselves and the page's own reads decide (as
+    // before 2026-12-09). With the cookie the role is needed, so the failure stands.
+    if (!(error instanceof AccountReadError)) throw error;
+    if ((await cookies()).get(IMPERSONATE_USER_COOKIE)?.value) throw error;
+    return null;
+  });
   // Fast-path: non-admin callers can't impersonate, skip cookie + DB hop.
   if (realRole !== "admin") {
     return chooseEffectiveClerkId({

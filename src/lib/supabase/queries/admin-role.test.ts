@@ -3,7 +3,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+/** The "view as" cookie: none by default. */
+const viewAs = vi.hoisted(() => ({ userId: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === "karman_impersonate_user_id" && viewAs.userId ? { value: viewAs.userId } : undefined,
+  }),
+}));
 vi.mock("@/lib/auth/account-read", async (real) => {
   const mod = await real<typeof import("@/lib/auth/account-read")>();
   return { ...mod, readAccount: (read: never) => mod.readAccount(read, 0) };
@@ -15,10 +22,13 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { fetchUserRole } = await import("./admin");
+const { fetchUserRole, resolveEffectiveClerkId } = await import("./admin");
 const { AccountReadError } = await import("@/lib/auth/account-read");
 
-beforeEach(() => users.answer.mockReset());
+beforeEach(() => {
+  users.answer.mockReset();
+  viewAs.userId = undefined;
+});
 
 it("reads the role", async () => {
   users.answer.mockResolvedValue({ data: { role: "parent" }, error: null });
@@ -34,4 +44,18 @@ it("a read that failed twice throws instead of saying no role", async () => {
   users.answer.mockResolvedValue({ data: null, error: { message: "fetch failed" } });
   await expect(fetchUserRole("user_d1")).rejects.toBeInstanceOf(AccountReadError);
   expect(users.answer).toHaveBeenCalledTimes(2);
+});
+
+it("whose account: with no view-as cookie, a role that cannot be read leaves the visitor themselves", async () => {
+  users.answer.mockResolvedValue({ data: null, error: { message: "fetch failed" } });
+  expect(await resolveEffectiveClerkId("user_e1")).toMatchObject({
+    clerkId: "user_e1",
+    isImpersonating: false,
+  });
+});
+
+it("whose account: with a view-as cookie the role is needed, so the failure stands", async () => {
+  viewAs.userId = "u-target";
+  users.answer.mockResolvedValue({ data: null, error: { message: "fetch failed" } });
+  await expect(resolveEffectiveClerkId("user_e2")).rejects.toBeInstanceOf(AccountReadError);
 });

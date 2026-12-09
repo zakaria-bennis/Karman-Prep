@@ -5,15 +5,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ userId: "user_1" as string | null }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => auth }));
-vi.mock("@/lib/supabase/queries/admin", () => ({
-  resolveEffectiveClerkId: async (id: string) => ({ clerkId: id }),
-}));
+/** Whose account: by default the visitor's own; a test can make it fail to read. */
+const effective = vi.hoisted(() => ({ fail: false }));
+vi.mock("@/lib/supabase/queries/admin", async () => {
+  const { AccountReadError } = await import("@/lib/auth/account-read");
+  return {
+    resolveEffectiveClerkId: async (id: string) => {
+      if (effective.fail) throw new AccountReadError({ message: "fetch failed" });
+      return { clerkId: id };
+    },
+  };
+});
+/** The users row as /portal reads it; a test can make the read fail. */
+const row = vi.hoisted(() => ({ answer: { data: { id: "u1", role: "student" } } as unknown }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     const q = {
       select: () => q,
       eq: () => q,
-      maybeSingle: async () => ({ data: { id: "u1", role: "student" } }),
+      maybeSingle: async () => row.answer,
       then: (ok: (v: unknown) => unknown) => Promise.resolve({ count: 0 }).then(ok),
     };
     return { from: () => q };
@@ -33,6 +43,23 @@ const params = (token: string) => ({ params: Promise.resolve({ token }) });
 
 beforeEach(() => {
   auth.userId = "user_1";
+  effective.fail = false;
+  row.answer = { data: { id: "u1", role: "student" } };
+});
+
+describe("an account that cannot be read for a moment", () => {
+  it("goes to the student portal, whose layout reads again: never a bare 500, never onboarding", async () => {
+    effective.fail = true;
+    const res = await portal(req("/portal"));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/dashboard/student");
+  });
+
+  it("the same when /portal's own read fails", async () => {
+    row.answer = { data: null, error: { message: "fetch failed" } };
+    const res = await portal(req("/portal"));
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/dashboard/student");
+  });
 });
 
 describe("a signed-out student opens the invite", () => {
