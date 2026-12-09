@@ -8,9 +8,9 @@ import { expect, test, type Page } from "@playwright/test";
 // question text. Every picture is saved before anything is checked, and the checks are soft, so one
 // failure never costs the other pictures.
 //
-// The seed student has answered nothing, and Progress then shows only where to start. So before the
-// pictures, a few answers to the seed's own invented fixture questions are written for them over the
-// past week, and taken away after. Only on CI, whose database is a throwaway local stack (e2e.yml): a
+// The seed student has answered nothing (no seed account has), and Progress then shows only where to
+// start. So before the pictures, 40 answers to the seed's own invented fixture questions are written
+// for them over the past ten days, and taken away after. Only on CI, whose database is a throwaway local stack (e2e.yml): a
 // laptop's dev server reads the live database, so there the test is skipped.
 
 test.describe.configure({ retries: 0 });
@@ -43,8 +43,9 @@ const clear = () =>
 test.beforeAll(async () => {
   test.skip(!process.env.CI || !DB || !KEY, "writes answers: CI's throwaway database only");
   await clear();
-  // three practice sets on three days of the past week, four answers each, three of four right
-  for (const [i, ago] of [6, 3, 1].entries()) {
+  // a practice set on each of the last ten days, four answers each (the seed has four fixture
+  // questions, and a run answers each once): 40 answers, mixed right and wrong, invented timings
+  for (const [i, ago] of [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].entries()) {
     const at = new Date(Date.now() - ago * 86_400_000);
     at.setUTCHours(16, 0, 0, 0);
     const [run] = (await (
@@ -74,8 +75,8 @@ test.beforeAll(async () => {
           skill_id: SKILL,
           difficulty: 1,
           student_answer: "C",
-          is_correct: ordinal !== 3,
-          response_time_seconds: 70 + ordinal * 15,
+          is_correct: (i + ordinal) % 3 !== 0,
+          response_time_seconds: 50 + ((i * 7 + ordinal * 13) % 60),
           answered_at: new Date(at.getTime() + (ordinal + 1) * 2 * 60_000).toISOString(),
         }))
       ),
