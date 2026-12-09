@@ -23,8 +23,8 @@
   --l0: rgb(246 241 231 / 0.24);
 }
 
-/* no WebGL on a wide screen: no sky is drawn, so the portal's own night picture is behind the heading
-   (PR 469), and dark ink would vanish on it */
+/* no WebGL: no sky is drawn, so the portal's own picture is behind the heading (PR 469): pale on the
+   night, the heading's own dark ink on the day */
 :global([data-kp-mode="dark"]) .hero[data-plain] .heading {
   color: #f6f1e7;
   text-shadow: none;
@@ -328,10 +328,11 @@
     outline-offset: 2px;
   }
 
-  /* no WebGL: the stage is the plain night above, so the heading is pale */
-  .hero[data-plain] .heading {
-    color: #f6f1e7;
-    text-shadow: none;
+  /* no WebGL: no sky is drawn, so the night's own ground gives way and the portal's own picture shows,
+     day in light mode and night in dark (PR 469; "Dark mode actually looks like night, and light mode is
+     day"); the heading is pale in dark mode only (the rule at the top), dark ink on the day */
+  .hero[data-plain] {
+    background: transparent;
   }
 }
 

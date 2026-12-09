@@ -112,7 +112,7 @@ async function titleContrast(
     return { text, cover, color, x: r.left, y: r.top, w: r.width, h: r.height };
   });
   if (!t) return { error: "no visible h1" };
-  if (t.cover) return { error: `"${t.text}" is covered by ${t.cover}` };
+  if (t.cover) return { error: `"${t.text}" is covered by ${t.cover}`, text: t.text };
   const hide = await page.addStyleTag({
     content:
       "body *{transition:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}",
