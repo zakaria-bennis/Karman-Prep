@@ -122,6 +122,68 @@ describe("promiseStatus", () => {
   });
 });
 
+describe("the first days (founder, 2026-12-08: a new student is never off track)", () => {
+  it("just bought: nothing held, due or taken is starting, every requirement Not yet", () => {
+    const s = promiseStatus({ ...base, baseline: false });
+    expect(s.state).toBe("starting");
+    expect(s.missing).toEqual([]);
+    expect(s.requirements.every((r) => r.state === "later")).toBe(true);
+  });
+
+  it("first homework assigned and not yet due counts nothing: Practice is Not yet, not 0%", () => {
+    // only homework due by now reaches the tracker
+    const s = promiseStatus({
+      ...base,
+      firstAt: ago(2),
+      held: [{ startsAt: ago(2), status: "completed" }],
+    });
+    expect(req(s, "practice")).toMatchObject({ value: "None due", state: "later" });
+    expect(s.state).toBe("on-track");
+  });
+
+  it("first homework missed counts as 0%: it needs attention, never off track", () => {
+    const s = promiseStatus({
+      ...base,
+      firstAt: ago(2),
+      held: [{ startsAt: ago(2), status: "completed" }],
+      due: [{ done: false }],
+    });
+    expect(req(s, "practice")).toMatchObject({ value: "0%", state: "warn" });
+    expect(s.state).toBe("attention");
+  });
+
+  it("first week with no test due yet is Not yet, and so is a later week's test still ahead", () => {
+    const firstWeek = promiseStatus({
+      ...base,
+      firstAt: ago(3),
+      held: [{ startsAt: ago(3), status: "completed" }],
+    });
+    expect(req(firstWeek, "tests")).toMatchObject({ value: "None yet", state: "later" });
+    expect(firstWeek.state).toBe("on-track");
+    // week two, last week's test taken, this week's not yet: not behind
+    const weekTwo = promiseStatus({
+      ...base,
+      firstAt: ago(9),
+      held: [{ startsAt: ago(9), status: "completed" }],
+      exams: [{ at: ago(8) }],
+    });
+    expect(req(weekTwo, "tests")).toMatchObject({
+      value: "1 of 1",
+      state: "later",
+      say: "This week's test due Saturday",
+    });
+    expect(weekTwo.state).toBe("on-track");
+    expect(weekTwo.missing).toEqual([]);
+    // a week that went by with no test still warns
+    const missedOne = promiseStatus({
+      ...base,
+      firstAt: ago(9),
+      held: [{ startsAt: ago(9), status: "completed" }],
+    });
+    expect(req(missedOne, "tests").state).toBe("warn");
+  });
+});
+
 describe("weeklyTests", () => {
   it("counts whole weeks and the one running", () => {
     expect(weeklyTests({ firstAt: ago(15), exams: [{ at: ago(1) }], now: NOW })).toEqual({
