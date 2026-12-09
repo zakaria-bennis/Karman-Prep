@@ -23,7 +23,7 @@ import {
   type PlanState,
 } from "@/lib/portal/settings-rules";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
-import { noticeOf } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import type { Plan } from "./plans";
 import { usePortalData } from "./portalData";
 import { hours, hoursText } from "./scheduleData";
@@ -240,6 +240,10 @@ export function PlanPane({ plan, onGo }: PaneProps) {
         </Group>
       )}
 
+      {/* the SAT date has passed: no hours are offered, and checkout's own words say why */}
+      {!said && real && state?.hoursNotice && (
+        <Say tone="note">{CHECKOUT_NOTICES[state.hoursNotice]}</Say>
+      )}
       {said && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}

@@ -33,11 +33,11 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
   // the real one is tested in package-rules.test.ts: it records the grant, then judges the moment
   recordPackage: async (p: { userId: string; planId: string; checkoutSessionId: string }) => {
-    await grants.recordPurchaseGrant({
+    await (grants.recordPurchaseGrant as (g: unknown) => Promise<unknown>)({
       userId: p.userId,
       planId: p.planId,
       checkoutSessionId: p.checkoutSessionId,
-    } as never);
+    });
     return rules.late.has(p.userId) ? "late" : "counted";
   },
   firstNameOf: async () => "Kim",

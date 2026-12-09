@@ -31,8 +31,10 @@ export interface ChildLite {
   id: string;
   firstName: string;
   name: string;
-  /** On the Cohort, so not offered Private hours (founder, 2026-12-02). */
-  cohort: boolean;
+  /** Whether Private hours are offered for this student now: "open"; "sat-date" when their SAT date
+   *  has passed (founder, 2026-12-08); "closed" on the Cohort (founder, 2026-12-02) or when unsure.
+   *  The checks checkout refuses with. */
+  hours: "open" | "sat-date" | "closed";
 }
 
 export interface SessionView {

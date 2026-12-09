@@ -23,6 +23,8 @@ import { packageReceipts } from "@/lib/checkout/package-receipts";
 import type { UntypedAdmin } from "@/lib/school/db";
 import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { holdsCohort } from "@/lib/checkout/cohort-now";
+import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { pageExpiry } from "@/lib/checkout/sale-window";
 
 /** Renewing plans that still hold the student (start-checkout.ts refuses a second one). */
 const LIVE = new Set(["active", "trialing", "past_due", "incomplete"]);
@@ -71,6 +73,11 @@ export async function actionPlanState(
       // Stripe can be read here (a paused seat's checkout): no longer than the receipts may take
       cohortWithin(who.student.clerkId, 5000),
     ]);
+    // a package is sold only while the SAT date is ahead, as checkout opens it; unsure means no
+    // offer and no notice (founder, 2026-12-08)
+    const dateOpen = await packageSaleEndsFor(who.student.clerkId)
+      .then((ends) => pageExpiry(ends, new Date()).open)
+      .catch(() => null);
     const rows = (subs.data ?? []) as { status: string; stripe_customer_id: string | null }[];
     const source = resolved.sources.find((s) => s.planId === resolved.planId) ?? null;
     return {
@@ -81,7 +88,8 @@ export async function actionPlanState(
       status: source?.kind === "subscription" ? (pickSubscription(rows)?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),
-      hoursOffered: !onCohort,
+      hoursOffered: !onCohort && dateOpen === true,
+      hoursNotice: !onCohort && dateOpen === false ? "sat-date" : null,
       receipts: receipts.map(({ id, at, cents, label, receiptUrl }) => ({
         id,
         at,

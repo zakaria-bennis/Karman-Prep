@@ -542,7 +542,7 @@ describe("D4: a package paid after its sale ended is kept, withdrawn, and the fo
     expect(m.subs.length).toBe(1);
     expect(await recordPackage(paid("2027-03-07T15:00:00Z"))).toBe("late"); // the day after
     expect(m.alert).toHaveBeenCalledTimes(1);
-    expect(m.alert.mock.calls[0][0]).toBe("late-sale:pi_late");
+    expect(m.alert).toHaveBeenCalledWith("late-sale:pi_late", "late-sale", expect.anything());
     expect(m.updates).toEqual([]);
     expect(m.piUpdate).not.toHaveBeenCalled();
   });

@@ -414,11 +414,12 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
 
   it("is refused once an admin has ended, archived or completed the class", async () => {
     vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
-    for (const over of [
+    const overs: Record<string, string>[] = [
       { ended_at: "2027-01-09T00:00:00Z" },
       { archived_at: "2027-01-09T00:00:00Z" },
       { status: "completed" },
-    ]) {
+    ];
+    for (const over of overs) {
       db.seat = klass(over);
       expect(await buy()).toMatchObject({ ok: false, error: ENDED });
     }
