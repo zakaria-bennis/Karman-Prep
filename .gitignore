@@ -92,3 +92,4 @@ assets/generation-state.json
 # Raw generator output for the fresh mocks; the WebP crops in img/ are what the pages use
 
 # Motion lab (Remotion) dependencies and cache
+portal-screens/

@@ -1,7 +1,7 @@
 "use client";
 
 // The parent portal (/dashboard/parent): the student portal's own world, frame and motion, with the
-// parent's pages. The live landscape is behind; the menu is the same frosted glass (a rail on a
+// parent's pages. The filmed valley is behind; the menu is the same frosted glass (a rail on a
 // desktop that opens on hover, a bar of five on a phone) with the lit lens that springs to the page.
 //   ?child=<id>   which student is open (a parent may have several)
 //   ?page=        home | progress | guarantee | chat | schedule | account
@@ -20,7 +20,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -203,7 +203,7 @@ export default function Portal({
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
         <KeptModeScript />
-        <PortalFlight world={WORLD} />
+        <PortalFootage />
 
         <motion.nav
           className={shell.nav}
@@ -354,6 +354,3 @@ export default function Portal({
     </Ctx.Provider>
   );
 }
-
-/* the landscape's flight is kept across every page and child of the visit */
-const WORLD = {};

@@ -3,7 +3,7 @@
 // The Daily 10's start page (founder, 2026-11-20: the most special start after the full-length exam).
 // Opened from the Daily 10 card on Homework. Two panes on the landscape, the same height, the whole
 // page in view on a computer with nothing to scroll (his round two, same day):
-//   Today   today's land, live (DailyWorld.tsx), with the student's own character in its middle, dressed
+//   Today   today's moment of the filmed descent (DailyWorld.tsx), with the student's own character in its middle, dressed
 //           as they have it, greeting them; the greeting and the date; and the streak, in a card of
 //           its own under them.
 //   Mix     today's ten: the skills they come from, each with Karman showing where the student

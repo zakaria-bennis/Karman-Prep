@@ -1,13 +1,11 @@
 "use client";
 
 // The opening of the SAT Program page and of the Private tutoring page (founder's pick, 2026-11-13).
-// The live landscape behind the page performs it (lib/flight): the sun climbs over the ridge and the mist in
-// the valley drains away; at night the northern lights surge. The headline starts hidden in fog, which
+// The filmed valley rests behind it (SiteFootage.tsx). The headline starts hidden in fog, which
 // clears off it to either side in about two seconds, and each word warms as the light reaches it. The fog
 // takes the colour of the hour: warm white by day, blue-grey by night.
-// This component asks for the opening with data-intro on the page (SiteFlight.tsx starts it) and waits a
-// moment for the landscape to say it has begun, so both move together. If the landscape cannot draw, or
-// motion is reduced, the headline simply arrives.
+// This component asks for the opening with data-intro on the page, and SiteFootage answers at once
+// (karman:opened); if nothing answers, the headline arrives anyway after a moment.
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 
@@ -55,7 +53,7 @@ export default function HeroLab({
       setGo(true);
     };
     document.addEventListener("karman:opened", begin);
-    // the landscape may be slow, missing or held still: the headline does not wait long for it
+    // nothing may answer (a page without the film): the headline does not wait long for it
     const fallback = setTimeout(() => !begun && begin(), 1400);
     document.dispatchEvent(new Event("karman:intro"));
     return () => {

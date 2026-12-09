@@ -21,7 +21,7 @@ export default function PrivatePage() {
   // tomorrow from 6 pm Central
   const today = centralDay();
   return (
-    <SitePage kind="lit" route={[0.5, 0.86]} className={litFonts}>
+    <SitePage kind="lit" className={litFonts}>
       <PrivateSections today={today} />
     </SitePage>
   );
