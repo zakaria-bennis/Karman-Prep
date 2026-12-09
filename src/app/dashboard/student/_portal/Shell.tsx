@@ -44,7 +44,8 @@ import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
 import { EndlessStart, useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
-import { Where } from "./Where";
+import { Heading, accountEarly } from "./Heading";
+import { hasCohort } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
@@ -150,6 +151,11 @@ function Shell() {
   const [stat, setStat] = useState<StatKey | null>(null);
   /* what is open inside the Mistake Log on a phone: it names the page and the way back */
   const [trail, setTrail] = useState<Trail | null>(null);
+  // until Settings names its open folder, the heading names it from the address (Heading.tsx)
+  const early = page === "account" && railNow !== false && !trail;
+  const named = early ? accountEarly(q.get("folder"), plan, hasCohort(real, plan)) : null;
+  const shownTrail = trail ?? named?.trail ?? null;
+  const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
   const endless = useEndlessTrail(setTrail);
   /* an open endless run or time trial belongs to the page it was opened on: leaving that page, or
      picking the other section, closes it (founder, 2026-11-23: Math opened the Reading and Writing
@@ -481,35 +487,29 @@ function Shell() {
               {inSkill ? skill.domain : domain ? section : "Library"}
             </button>
           )}
-          {inStat || trail || tucked ? (
-            <Where
-              from={trail?.back ?? "Progress"}
-              onBack={() => {
-                dir.current = -1;
-                if (trail) trail.go();
-                else if (tucked) go("progress");
-                else setStat(null);
+          {inStat || shownTrail || tucked ? (
+            <Heading
+              back={{
+                from: shownTrail?.back ?? "Progress",
+                onBack: () => {
+                  dir.current = -1;
+                  if (shownTrail) shownTrail.go();
+                  else if (tucked) go("progress");
+                  else setStat(null);
+                },
               }}
-            >
-              <h1 className={styles.title} key={trail?.name ?? (inStat ? stat : page)} data-long>
-                {trail?.name ?? (inStat ? STATS[stat].name : LABEL[page])}
-              </h1>
-            </Where>
+              name={shownTrail?.name ?? (inStat ? STATS[stat].name : LABEL[page])}
+              nameKey={shownTrail?.name ?? (inStat ? stat : page)}
+            />
           ) : (
             !(page === "library" && !section) && (
-              <h1
-                className={styles.title}
-                key={
-                  inSkill ? skill.name : page === "library" && section ? (domain ?? section) : page
-                }
-                data-long={(page === "library" && (inSkill || section !== null)) || undefined}
-              >
-                {inSkill
-                  ? skill.name
-                  : page === "library" && section
-                    ? (domain ?? section)
-                    : LABEL[page]}
-              </h1>
+              <Heading
+                back={null}
+                name={inLib ?? LABEL[page]}
+                nameKey={inLib ?? page}
+                long={page === "library" && (inSkill || section !== null)}
+                desk={named?.desk}
+              />
             )
           )}
           {/* where the phone's five are taken, the Mistake Log is a press away from Progress */}

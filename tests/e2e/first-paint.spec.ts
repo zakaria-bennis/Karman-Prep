@@ -15,7 +15,11 @@
 //   - the menu shows the same items in both, and the page shows the same panels and the same pager;
 //   - at 1440 the menu is a rail at the left and no pager shows; at 390 it is a bar at the bottom;
 //   - one "Portal" navigation is exposed, every button it exposes is one that shows, and on a laptop
-//     the profile is its last.
+//     the profile is its last;
+//   - the page's heading reads the same (Account on a laptop names its open folder from the first
+//     paint), and on Account exactly one heading and at most one way back are exposed to a screen
+//     reader and the Tab key, at either width, before and after scripts (Heading.tsx draws both
+//     while the screen is not known).
 // A menu item drawn again (new nodes) never counts as a shift, so the item lists are what catch a
 // swapped menu. The Library's first screen brings its words in once its sky is built (the page's
 // scripts), so only its menu is compared. Progress is not covered yet: it waits for its own fix.
@@ -47,6 +51,18 @@ interface Look {
   pager: boolean;
   panels: string[];
   box: { x: number; y: number; width: number; height: number } | null;
+  /** the page's heading as shown: "Account" or, inside a page, "Account / Profile" */
+  heading: string[];
+}
+
+/** The headings and ways back a screen reader and the Tab key meet in the page (hidden ones are not
+ *  in the accessibility tree). */
+async function exposedHeads(page: Page) {
+  const main = page.getByRole("main");
+  return {
+    h1: await main.getByRole("heading", { level: 1 }).allTextContents(),
+    back: await main.getByRole("button", { name: /^Back to / }).count(),
+  };
 }
 
 async function read(page: Page): Promise<Look> {
@@ -80,6 +96,12 @@ async function read(page: Page): Promise<Look> {
             : (el.getAttribute("aria-label") ?? "")
         ),
       box: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
+      heading: [...main.querySelectorAll("h1")]
+        .filter((h) => shows(h) && !h.closest('[role="dialog"]'))
+        .map((h) => {
+          const from = h.parentElement?.querySelector(":scope > small")?.textContent?.trim();
+          return `${from ? `${from} / ` : ""}${h.textContent?.trim()}`;
+        }),
     };
   });
 }
@@ -121,6 +143,7 @@ for (const size of SIZES) {
         });
         await first.evaluate(() => document.fonts.ready.then(() => true));
         const before = await read(first);
+        const headsFirst = await exposedHeads(first);
         // what the server's page carries for the other width: the panels a phone does not show, raw
         // and compressed (gzip, measured on its own, so an upper bound), beside the whole page
         const html = await first.evaluate(async () => {
@@ -197,6 +220,7 @@ for (const size of SIZES) {
           .getByRole("button")
           .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") ?? ""));
         const navs = await page.getByRole("navigation", { name: "Portal" }).count();
+        const headsSettled = await exposedHeads(page);
         await quiet(page);
         await page.screenshot({ path: `${DIR}/${name}-2-settled.png` });
         await page.close();
@@ -210,6 +234,8 @@ for (const size of SIZES) {
             `  panels first   ${JSON.stringify(before.panels)}\n` +
             `  panels settled ${JSON.stringify(after.panels)}\n` +
             `  menu box first ${JSON.stringify(before.box)}, settled ${JSON.stringify(after.box)}\n` +
+            `  heading first ${JSON.stringify(before.heading)}, settled ${JSON.stringify(after.heading)}\n` +
+            `  exposed headings first ${JSON.stringify(headsFirst)}, settled ${JSON.stringify(headsSettled)}\n` +
             `  exposed ${JSON.stringify(exposed)} (${navs} Portal navigation)\n` +
             `  html ${JSON.stringify(html)} (bytes; extra = panels drawn for the other width)`
         );
@@ -222,6 +248,19 @@ for (const size of SIZES) {
         expect.soft(before.pager, `${name}: pager at first paint`).toBe(after.pager);
         expect.soft(before.panels, `${name}: panels at first paint`).toEqual(after.panels);
         expect.soft(navs, `${name}: Portal navigations`).toBe(1);
+        expect.soft(before.heading, `${name}: heading at first paint`).toEqual(after.heading);
+        if (tab === "account") {
+          // one heading for a screen reader and the Tab key, whichever width drew it
+          for (const [when, heads] of [
+            ["first paint", headsFirst],
+            ["settled", headsSettled],
+          ] as const) {
+            expect.soft(heads.h1, `${name}: headings exposed at ${when}`).toHaveLength(1);
+            expect
+              .soft(heads.back, `${name}: ways back exposed at ${when}`)
+              .toBe(size.touch ? 0 : 1);
+          }
+        }
         expect.soft(exposed, `${name}: buttons exposed in the menu`).toEqual(after.nav);
         if (size.touch) {
           // of these, only Rewards has pages behind a pager on a phone

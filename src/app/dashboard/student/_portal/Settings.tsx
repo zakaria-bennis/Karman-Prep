@@ -6,11 +6,11 @@
 // is beside them. What is inside each folder: SettingsPanes.tsx and the files it lists. Scholarship
 // shows for Cohort students, and after the Cohort for a student who bought it (visibility only); Calendar sync for the taught plans, whose sessions the feed carries.
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
-import { PLANS, type Plan } from "./plans";
+import { PLANS } from "./plans";
 import { usePortalData } from "./portalData";
 import { PANES, type FolderKey, type PaneProps } from "./SettingsPanes";
 import { Icon, Say } from "./settingsControls";
@@ -18,35 +18,9 @@ import { useSettings, useSettingsFailed } from "./settingsStore";
 import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
 import { panel } from "./panels";
+import { NAMES, askedFolder, hasCohort, setsFor } from "./settingsFolders";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
-
-const NAMES: Record<FolderKey, string> = {
-  profile: "Profile",
-  people: "Parent, tutor and class",
-  sat: "My SAT",
-  scholarship: "Scholarship",
-  look: "Display",
-  quiz: "Quizzes and calculator",
-  notify: "Notifications",
-  plan: "Plan and billing",
-  calendars: "Calendar sync",
-};
-/* The folders in three sets, so a student looks in the right place first: who they are, how the
-   portal looks, and the account itself. */
-function setsFor(plan: Plan, cohort: boolean): { name: string; keys: FolderKey[] }[] {
-  return [
-    {
-      name: "You",
-      keys: ["profile", "people", "sat", ...(cohort ? ["scholarship" as const] : [])],
-    },
-    { name: "Preferences", keys: ["look", "quiz", "notify"] },
-    {
-      name: "Account",
-      keys: ["plan", ...(plan === "practice" ? [] : ["calendars" as const])],
-    },
-  ];
-}
 
 const IN = { type: "spring", stiffness: 460, damping: 36, mass: 1 } as const;
 
@@ -67,25 +41,21 @@ export default function Settings({
   const real = usePortalData();
   const { signOut, leaving } = useSignOut();
   const still = useStill();
-  // the Scholarship folder stays after the Cohort plan ends for a student who bought it: the claim
-  // comes after the SAT (visibility only, no closing day yet; plans/claim-window.ts)
-  const sets = setsFor(
-    props.plan,
-    real ? real.planId === "cohort" || real.heldCohort === true : props.plan === "cohort"
-  );
-  const shownKeys: string[] = sets.flatMap((set) => set.keys);
-  const [open, setOpen] = useState<FolderKey | null>(() =>
-    folder && shownKeys.includes(folder) ? (folder as FolderKey) : null
-  );
+  const cohort = hasCohort(real, props.plan);
+  const sets = setsFor(props.plan, cohort);
+  const [open, setOpen] = useState<FolderKey | null>(() => askedFolder(folder, props.plan, cohort));
   /* with room, a folder is always open beside the list (drawn too before the screen is known) */
   const shown = rail === false ? open : (open ?? "profile");
 
-  // on a phone an open folder is a page of its own: the title names it, the back pill leaves it
-  useEffect(() => {
-    const page = rail === null ? null : shown;
+  // on a phone an open folder is a page of its own: the title names it, the back pill leaves it.
+  // Before the screen is known only a folder the address opened is named; the shell names Profile
+  // for a desktop (Heading.tsx). This runs before the screen is painted, so the heading's glass is
+  // kept, never drawn again.
+  useLayoutEffect(() => {
+    const page = rail === null ? open : shown;
     onTrail(page ? { name: NAMES[page], back: "Account", go: () => setOpen(null) } : null);
     return () => onTrail(null);
-  }, [shown, rail, onTrail]);
+  }, [open, shown, rail, onTrail]);
   useEffect(() => {
     if (!open || rail !== false) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
