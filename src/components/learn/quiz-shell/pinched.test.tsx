@@ -9,7 +9,10 @@ import { longSet } from "../../../../tests/quiz-shell/fixture/questions";
 
 const zoom = vi.hoisted(() => ({ pinched: false }));
 vi.mock("./use-pinched", () => ({ usePinched: () => zoom.pinched }));
+vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 const { QuizShell } = await import("./QuizShell");
+const { FlowStage } = await import("@/components/quiz-flows/FlowStage");
+const { StageFrame } = await import("@/components/quiz-flows/StageFrame");
 
 const questions = longSet(2).map((i) => i.q);
 const shell = () =>
@@ -42,5 +45,25 @@ it("takes the frost away and hides the landscape while pinched", () => {
   expect(rule("\\[data-fade\\]")).toMatch(/backdrop-filter: none/);
   expect(rule("\\[data-fade\\]")).not.toMatch(/background:/);
   const shellCss = readFileSync(join(__dirname, "quiz-shell.module.css"), "utf8");
-  expect(shellCss).toMatch(/\.shell\[data-pinched\] > \.world \{\s*display: none;/);
+  expect(shellCss).toMatch(/\.shell\[data-pinched\] > \.world,/);
+  // the start, break and end screens: no landscape and no blur at all
+  expect(shellCss).toMatch(
+    /:global\(\[data-flow-stage\]\[data-pinched\]\) > \.world \{\s*display: none;/
+  );
+  expect(rule("\\[data-flow-stage\\]\\[data-pinched\\] \\*")).toMatch(/backdrop-filter: none/);
+});
+
+it("the start, break and end screens carry data-pinched only while pinched", () => {
+  const back = { href: "/dashboard/student?page=library", label: "Library" };
+  for (const pinched of [false, true]) {
+    zoom.pinched = pinched;
+    for (const screen of [
+      render(<FlowStage back={back}>Start</FlowStage>),
+      render(<StageFrame back={back}>Break</StageFrame>),
+    ]) {
+      const stage = screen.container.querySelector("[data-flow-stage]");
+      expect(stage?.hasAttribute("data-pinched")).toBe(pinched);
+      screen.unmount();
+    }
+  }
 });

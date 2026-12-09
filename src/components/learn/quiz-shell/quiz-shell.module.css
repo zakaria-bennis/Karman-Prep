@@ -194,7 +194,8 @@
   z-index: -1;
 }
 /* pinched bigger: no landscape, so Safari's memory stays small (pinched.css says why) */
-.shell[data-pinched] > .world {
+.shell[data-pinched] > .world,
+:global([data-flow-stage][data-pinched]) > .world {
   display: none;
 }
 
