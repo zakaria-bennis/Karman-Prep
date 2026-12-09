@@ -34,6 +34,7 @@ import { Options, Progress, ScoreWheel } from "./_steps/Parts";
 import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
 const KEEP = "karman:finder";
@@ -144,9 +145,11 @@ export default function OnboardingClient({
       // "I'm a parent" was tapped in this tab before the account existed: the account that was just
       // made becomes the parent account now
       if (signedIn && who !== "parent" && k?.role === "parent")
-        void startParentAccountAction().then((r) => {
-          if ("error" in r) setBad(r.error);
-        });
+        void startParentAccountAction()
+          .catch(() => ({ error: RESERVE.errors.server }))
+          .then((r) => {
+            if ("error" in r) setBad(r.error);
+          });
       if (before) {
         setRole(before);
         setSure(true);
@@ -255,7 +258,10 @@ export default function OnboardingClient({
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
       if (!signedIn) return move(step + 1);
-      const result = await startParentAccountAction();
+      // a request that never reached the server fails like a refused one, not with the error screen
+      const result = await startParentAccountAction().catch(() => ({
+        error: RESERVE.errors.server,
+      }));
       if ("error" in result) {
         setBad(result.error);
         setPicking(false);
