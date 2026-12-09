@@ -68,7 +68,19 @@ describe("a Private student's tutor chat after one failed read (sweep, 2026-12-0
             classes: [],
             tutor: { clerkId: "user_tutor_c", name: "Tutor C", here: true },
           });
-        if (url === "/api/chat/dm/threads") return reply({ threads: [] });
+        // the tutor has written before, so the chat has messages to read when it opens
+        if (url === "/api/chat/dm/threads")
+          return reply({
+            threads: [
+              {
+                otherClerkId: "user_tutor_c",
+                displayName: "Tutor C",
+                lastMessageAt: "2026-12-09T12:00:00Z",
+                lastMessagePreview: "See you Thursday",
+                unreadCount: 0,
+              },
+            ],
+          });
         if (url.startsWith("/api/chat/dm?")) {
           dmCalls += 1;
           // the first read fails, the next one answers
