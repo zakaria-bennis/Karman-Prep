@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   links: [] as { student: { id: string; clerk_id: string } }[],
   /** The student's place in the cohort being paid for, with that class (cohort_members joined). */
   seat: null as null | { cohort_id: string; cohort: Record<string, string | null> },
+  seatError: null as null | { message: string },
 }));
 const client = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
@@ -45,7 +46,7 @@ vi.mock("@/lib/supabase/server", () => ({
         order: () => query,
         maybeSingle: async () => ({
           data: table === "users" ? db.me : table === "cohort_members" ? db.seat : null,
-          error: null,
+          error: table === "cohort_members" ? db.seatError : null,
         }),
         then: (done: (value: unknown) => unknown) =>
           done({
@@ -89,6 +90,7 @@ beforeEach(() => {
   rules.cohort = new Set();
   rules.saleEnds = new Map();
   db.seat = null;
+  db.seatError = null;
   vi.useRealTimers();
 });
 
@@ -438,6 +440,13 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
       expiresAt: Date.parse("2027-03-06T06:00:00Z") / 1000,
     });
+  });
+
+  it('a seat that could not be read is an error, never "apply first" to a placed family', async () => {
+    db.seat = null;
+    db.seatError = { message: "connection reset" };
+    await expect(buy()).rejects.toThrow("Cohort seat could not be read");
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
   it("inside the last 30 minutes before the SAT day: not opened", async () => {
