@@ -175,39 +175,48 @@ async function scrollReport(page: Page) {
   });
 }
 
-async function checkPage(page: Page, name: string) {
+/** One page's problems, each prefixed with the page's name, so one run lists every page's. A
+ *  control that cannot be scrolled onto the screen fails at once, as its own fault. */
+async function checkPage(page: Page, name: string, problems: string[]) {
   await settle(page);
-  expect(await sideways(page), `${name}: sideways scroll`).toBeLessThanOrEqual(1);
-  expect(await smallFields(page), `${name}: fields under 16px`).toEqual([]);
-  expect(await shortPresses(page), `${name}: controls pressing under 44px`).toEqual([]);
+  const wide = await sideways(page);
+  if (wide > 1) problems.push(`${name}: scrolls sideways by ${wide}px`);
+  for (const f of await smallFields(page)) problems.push(`${name}: field under 16px: ${f}`);
+  const presses = await shortPresses(page);
+  const unreachable = presses.filter((p) => p.includes("could not be scrolled into view"));
+  expect(unreachable, `${name}: controls that cannot be scrolled onto the screen`).toEqual([]);
+  for (const p of presses) problems.push(`${name}: presses under 44px: ${p}`);
 }
 
 test.describe("tutor portal on a phone", () => {
   test.setTimeout(180_000);
 
   test("every page fits, every field is 16px, every control presses 44 tall", async ({ page }) => {
+    const problems: string[] = [];
     await signInAsTutor(page);
     for (const view of ["today", "students", "schedule", "pay"]) {
       await page.goto(`/tutor?page=${view}`);
       if (view === "today") {
         await settle(page);
-        const scroll = await scrollReport(page);
-        console.log(`today scroll report: ${JSON.stringify(scroll)}`);
-        test.info().annotations.push({ type: "scroll", description: JSON.stringify(scroll) });
         // content taller than the screen must be reachable: the page (or an element) scrolls to it
+        const scroll = await scrollReport(page);
+        const said = JSON.stringify(scroll);
         if (scroll.scrollHeight > scroll.innerHeight && scroll.innerScrollers === "none")
-          expect(scroll.scrollYAfterScrollToBottom, "today: the page scrolls").toBeGreaterThan(0);
+          expect(
+            scroll.scrollYAfterScrollToBottom,
+            `today: the page scrolls (${said})`
+          ).toBeGreaterThan(0);
         if (scroll.lastControlBottomAfter !== null)
           expect(
             scroll.lastControlBottomAfter,
-            "today: the last control can be scrolled onto the screen"
+            `today: the last control can be scrolled onto the screen (${said})`
           ).toBeLessThanOrEqual(scroll.innerHeight);
       }
-      await checkPage(page, view);
+      await checkPage(page, view, problems);
     }
     // Zoom, email and notes: the Zoom link field
     await page.goto("/tutor?page=account&linked=x");
-    await checkPage(page, "account links");
+    await checkPage(page, "account links", problems);
 
     // a student's page: the plan's "Add a skill" menu, the plan tools, the homework
     await page.goto("/tutor?page=students");
@@ -217,11 +226,14 @@ test.describe("tutor portal on a phone", () => {
       .first()
       .click();
     await expect(page).toHaveURL(/student=/);
-    await checkPage(page, "student");
+    await checkPage(page, "student", problems);
 
     // the Assign sheet: its search field
     await page.getByRole("button", { name: "Assign", exact: true }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    expect(await smallFields(page), "assign sheet: fields under 16px").toEqual([]);
+    for (const f of await smallFields(page)) problems.push(`assign sheet: field under 16px: ${f}`);
+
+    // every page's problems at once, so one run finds everything
+    expect(problems, "tutor portal on a phone").toEqual([]);
   });
 });
