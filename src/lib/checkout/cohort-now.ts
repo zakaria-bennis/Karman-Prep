@@ -29,6 +29,7 @@ import "server-only";
  * closes those), or a membership in a retired seminar ("group") class.
  */
 import { getPlan, supabasePlanDataSource } from "@/lib/plans";
+import { cohortSatFor, NO_COHORT_SATS } from "@/lib/plans/cohort-sat";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
@@ -110,7 +111,7 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
       .in("status", SEAT_HELD),
     db
       .from("plan_grants")
-      .select("source_ref")
+      .select("source_ref, starts_at")
       .eq("user_id", studentClerkId)
       .eq("plan_id", "cohort")
       .eq("source", "purchase")
@@ -123,8 +124,8 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
     user as Read<{ id: string; sat_test_date: string | null; email: string | null }>,
     "the account"
   );
-  const revokedRows = (must(revoked as Read<{ source_ref: string | null }[]>, "Cohort grants") ??
-    []) as { source_ref: string | null }[];
+  type Paused = { source_ref: string | null; starts_at: string | null };
+  const revokedRows = (must(revoked as Read<Paused[]>, "Cohort grants") ?? []) as Paused[];
   // with no account row yet, the seats made by this student still count
   if (await unclaimedSeat(studentClerkId, me?.email ?? null, now)) return true;
   if (!me?.id) {
@@ -133,15 +134,18 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
     return false;
   }
   if (revokedRows.length) {
-    // the paused Cohort ends with its own SAT, like the plan (cohort-sat.ts); the saved date only
-    // when that SAT is not known
+    // each paused Cohort ends with its own SAT, like the plan (cohort-sat.ts, cohortSatFor); the saved
+    // date only when no cohort SAT of its own is known
     const refs = revokedRows.map((g) => g.source_ref).filter((r): r is string => !!r);
-    const own = refs.length
-      ? await supabasePlanDataSource().cohortSatDate(studentClerkId, refs)
-      : null;
-    const sat = own ?? (me.sat_test_date ? me.sat_test_date.slice(0, 10) : null);
-    if (isPurchaseAccessOpen(sat, now))
-      for (const g of revokedRows) if (g.source_ref && !(await refunded(g.source_ref))) return true; // paused, still on it
+    const sats = refs.length
+      ? await supabasePlanDataSource().cohortSats(studentClerkId, refs)
+      : NO_COHORT_SATS;
+    const saved = me.sat_test_date ? me.sat_test_date.slice(0, 10) : null;
+    for (const g of revokedRows) {
+      const sat = cohortSatFor(sats, { startsAt: g.starts_at, sourceRef: g.source_ref }) ?? saved;
+      if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await refunded(g.source_ref)))
+        return true; // paused, still on it
+    }
   }
   const members = must(
     (await db

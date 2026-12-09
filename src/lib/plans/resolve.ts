@@ -16,6 +16,7 @@ import {
   mergeEntitlements,
   type SubscriptionPlanId,
 } from "./catalog";
+import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
   testerPlanInputSchema,
@@ -76,9 +77,9 @@ const earlier = (a: string | null, b: string | null) =>
 /**
  * Turn loaded rows into a user's access. `subscriptions` holds the user's own
  * rows plus their affiliate sponsors' rows; the rest are ignored. A purchase
- * grant also counts only until its SAT day is over (purchase-access.ts): a
- * Cohort's own SAT when it is known (cohort-sat.ts), otherwise the user's
- * saved SAT date.
+ * grant also counts only until its SAT day is over (purchase-access.ts): for a
+ * Cohort, its own cohort's SAT when one is known that had not come when it was
+ * bought (cohort-sat.ts, cohortSatFor), otherwise the user's saved SAT date.
  */
 export function resolvePlan(input: {
   userId: string;
@@ -86,12 +87,13 @@ export function resolvePlan(input: {
   grants: readonly PlanGrant[];
   /** The user's `sat_test_date` (YYYY-MM-DD); null when none is set. */
   satTestDate: string | null;
-  /** The SAT the user's Cohort ends with (cohort-sat.ts); null or absent when it is not known. */
-  cohortSatDate?: string | null;
+  /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats); absent when none is
+   *  known. Each Cohort purchase takes its own (cohortSatFor). */
+  cohortSats?: CohortSats;
   now?: Date;
 }): ResolvedPlan {
   const { userId, subscriptions, grants, satTestDate } = input;
-  const cohortSat = input.cohortSatDate ?? null;
+  const cohortSats = input.cohortSats ?? NO_COHORT_SATS;
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
   for (const sub of subscriptions) {
@@ -119,8 +121,10 @@ export function resolvePlan(input: {
     )
       continue;
     const purchase = grant.source === "purchase";
-    // the Cohort ends with its own SAT, whatever date the student saves (founder, 2026-12-09)
-    const satDay = grant.planId === "cohort" && cohortSat ? cohortSat : satTestDate;
+    // the Cohort ends with its own SAT, whatever date the student saves (founder, 2026-12-09): its own
+    // seat's, and a class's still on sale when it was bought (an earlier cohort never dates it)
+    const satDay =
+      (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant) : null) ?? satTestDate;
     if (purchase && !isPurchaseAccessOpen(satDay, now)) continue;
     sources.push({
       kind: grant.source,
@@ -252,17 +256,17 @@ export async function getPlan(
     .filter((grant) => grant.source === "purchase" && grant.planId === "cohort")
     .map((grant) => grant.sourceRef)
     .filter((ref): ref is string => !!ref);
-  const [sponsors, satTestDate, cohortSatDate] = await Promise.all([
+  const [sponsors, satTestDate, cohortSats] = await Promise.all([
     sponsorIds.size ? source.subscriptions([...sponsorIds]) : [],
     current.some((grant) => grant.source === "purchase") ? source.satTestDate(id) : null,
-    cohortRefs.length ? source.cohortSatDate(id, cohortRefs) : null,
+    cohortRefs.length ? source.cohortSats(id, cohortRefs) : NO_COHORT_SATS,
   ]);
   return resolvePlan({
     userId: id,
     subscriptions: [...own, ...sponsors],
     grants,
     satTestDate,
-    cohortSatDate,
+    cohortSats,
     now,
   });
 }
