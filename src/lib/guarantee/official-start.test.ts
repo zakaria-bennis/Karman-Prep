@@ -46,25 +46,28 @@ describe("pickOfficialStart", () => {
     });
   });
 
-  it("holds a flagged report as in review: not a start, and not missing", () => {
-    expect(pickOfficialStart([], [report({ verdict: "needs-look" })])).toEqual({
-      start: null,
-      inReview: true,
-    });
-    // a check that has not finished is waiting too
-    expect(pickOfficialStart([], [report({ verdict: null })]).inReview).toBe(true);
+  it("takes a report while our check of it is still running (founder, 2026-12-08: right away)", () => {
+    for (const verdict of ["needs-look", null])
+      expect(pickOfficialStart([], [report({ verdict })]).start).toEqual({
+        score: 1180,
+        source: "report",
+        at: "2026-11-05T10:00:00Z",
+      });
   });
 
-  it("takes a flagged report once an admin clears it, from when they cleared it", () => {
+  it("keeps the moment it was sent when an admin clears it later", () => {
     const cleared = report({
       verdict: "needs-look",
       review_verdict: "real",
       reviewed_at: "2026-11-09T09:00:00Z",
     });
-    expect(pickOfficialStart([], [cleared]).start).toEqual({
-      score: 1180,
-      source: "report",
-      at: "2026-11-09T09:00:00Z",
+    expect(pickOfficialStart([], [cleared]).start?.at).toBe("2026-11-05T10:00:00Z");
+  });
+
+  it("holds a report with no numbers read yet as in review: not a start, and not missing", () => {
+    expect(pickOfficialStart([], [report({ verdict: null, read_total: null })])).toEqual({
+      start: null,
+      inReview: true,
     });
   });
 
@@ -111,7 +114,7 @@ describe("pickOfficialStart", () => {
   it("is not in review once a start is in", () => {
     const state = pickOfficialStart(
       [placement("2026-11-01T15:00:00Z")],
-      [report({ verdict: "needs-look", created_at: "2026-11-20T10:00:00Z" })]
+      [report({ read_total: null, verdict: null, created_at: "2026-11-20T10:00:00Z" })]
     );
     expect(state).toMatchObject({ start: { source: "placement" }, inReview: false });
   });
@@ -146,7 +149,7 @@ describe("loadOfficialStarts", () => {
         },
         { ...report(), student_clerk_id: null, reservation_id: "seat_invented_c" },
         {
-          ...report({ verdict: "needs-look" }),
+          ...report({ verdict: null, read_total: null }),
           student_clerk_id: "user_invented_d",
           reservation_id: null,
         },

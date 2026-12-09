@@ -7,9 +7,9 @@ import "server-only";
  *
  * So a start is either:
  * - a finished placement exam (exam_sittings, form 99), from the moment it was finished, or
- * - a "before" score report that counts: one whose check found nothing (from when it was sent), or
- *   one an admin cleared after a flag (from when they cleared it). A report flagged and waiting for
- *   an admin is "in review"; one an admin ruled fake never counts.
+ * - a "before" score report, from the moment it was sent, while our check of it is still running
+ *   (founder, 2026-12-08: "yes right away"). A report an admin rules fake stops counting. A report
+ *   whose numbers could not be read yet has no score to count: it is "in review".
  * The earliest of these wins and never changes, so a number a parent has seen never moves. A
  * practice test, the diagnostic or the score typed when a seat was reserved is never a start.
  */
@@ -25,7 +25,7 @@ export interface OfficialStart {
 
 export interface StartState {
   start: OfficialStart | null;
-  /** No start yet, and a report the family sent is waiting for an admin's look. */
+  /** No start yet, and a report the family sent has no numbers read from it yet. */
   inReview: boolean;
 }
 
@@ -47,19 +47,13 @@ export interface ReportFact {
   reviewed_at: string | null;
 }
 
-/** How one report stands: counted from a moment, waiting for an admin, or never. */
+/** How one report stands: counted from when it was sent, waiting for its numbers, or never. */
 export function reportStanding(
   r: ReportFact
 ): { kind: "counts"; at: string; score: number } | { kind: "review" } | { kind: "never" } {
   if (r.kind !== "before" || r.review_verdict === "fake") return { kind: "never" };
   const score = r.corrected_at !== null ? r.student_total : r.read_total;
-  if (r.review_verdict === "real")
-    return score !== null && r.reviewed_at
-      ? { kind: "counts", at: r.reviewed_at, score }
-      : { kind: "review" };
-  if (r.verdict === "looks-real" && score !== null)
-    return { kind: "counts", at: r.created_at, score };
-  return { kind: "review" };
+  return score !== null ? { kind: "counts", at: r.created_at, score } : { kind: "review" };
 }
 
 /** The start from what is on file. Pure, so every state can be tested. */

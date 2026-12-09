@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * The parent's guarantee in each state of its official start, through the real portal loader and the
  * real parent view with only the database faked (in memory): no start (practice tests only), a sent
- * score report in review, a report ruled fake, and a placement exam in. The start, target and the
+ * score report with no numbers read yet, a flagged report (it counts at once), a report ruled fake, and a placement exam in. The start, target and the
  * Requirements row come only from the official start (founder, 2026-12-08). Invented people and ids.
  */
 const tables = vi.hoisted(() => ({}) as Record<string, Record<string, unknown>[]>);
@@ -139,8 +139,13 @@ describe("the parent's guarantee comes only from the official start", () => {
     expect(await view()).toMatchObject({ start: "none", baseline: null, target: null });
   });
 
-  it("reads a flagged report as in review: no numbers, and the row says so", async () => {
+  it("counts a flagged report right away, from when it was sent", async () => {
     reset({ score_reports: [report({ verdict: "needs-look" })] });
+    expect(await view()).toMatchObject({ start: "in", baseline: 1180, target: 1340 });
+  });
+
+  it("reads a report with no numbers yet as in review: no numbers, and the row says so", async () => {
+    reset({ score_reports: [report({ verdict: null, read_total: null })] });
     const v = await view();
     expect(v).toMatchObject({ start: "review", baseline: null, target: null });
     expect(v.row).toMatchObject({ value: "In review", say: "" });
