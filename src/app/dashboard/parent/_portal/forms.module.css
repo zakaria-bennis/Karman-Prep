@@ -208,6 +208,11 @@
   background: color-mix(in srgb, var(--ink) 12%, var(--lens));
 }
 
+/* in dark mode the glass is dark, so a press lifts it toward white instead */
+[data-mode="dark"] .chips > button:active:not([aria-checked="true"]) {
+  background: color-mix(in srgb, #fff 18%, var(--lens));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chips > button:active {
     transform: none;
@@ -218,7 +223,9 @@
   transform: none;
 }
 
-/* on a touch screen each chip (36 tall) presses as 44, by an invisible area; nothing moves */
+/* on a touch screen each chip (36 tall) presses as 44, by an invisible area; nothing moves. Wrapped
+   rows sit 6px apart, so above and below the area reaches only half that gap (3px): two rows' areas
+   never overlap, and the area is 42 tall (the chip's full width) */
 @media (pointer: coarse) {
   .chips > button {
     position: relative;
@@ -227,7 +234,7 @@
   .chips > button::after {
     content: "";
     position: absolute;
-    inset: min(0px, calc(50% - 22px));
+    inset: -3px min(0px, calc(50% - 22px));
   }
 }
 

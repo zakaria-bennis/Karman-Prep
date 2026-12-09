@@ -279,10 +279,10 @@
   transform: scale(0.96);
 }
 
-/* pressed, it also darkens a little, as the kit's buttons do: the sign of a press that stays under
-   reduced motion */
+/* pressed, its own fill darkens a step (dark green in light mode, mint in dark mode, the label keeping
+   its contrast in both): the sign of a press that stays under reduced motion */
 .portal .go:active:not(:disabled) {
-  background: color-mix(in srgb, var(--go) 86%, var(--ink));
+  background: color-mix(in srgb, var(--go) 80%, #000);
 }
 
 .portal .go:disabled {
@@ -337,6 +337,11 @@
 
 .portal .glassBtn:active:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+}
+
+/* in dark mode the glass is dark, so a press lifts it toward white instead, a step big enough to see */
+.portal[data-mode="dark"] .glassBtn:active:not(:disabled) {
+  background: color-mix(in srgb, #fff 18%, var(--lens));
 }
 
 .portal .glassBtn[data-tone="ruby"] {
