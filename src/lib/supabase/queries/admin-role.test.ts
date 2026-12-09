@@ -46,7 +46,7 @@ it("a read that failed twice throws instead of saying no role", async () => {
   expect(users.answer).toHaveBeenCalledTimes(2);
 });
 
-it("whose account: with no view-as cookie, a role that cannot be read leaves the visitor themselves", async () => {
+it("whose account: a role that cannot be read leaves the visitor themselves", async () => {
   users.answer.mockResolvedValue({ data: null, error: { message: "fetch failed" } });
   expect(await resolveEffectiveClerkId("user_e1")).toMatchObject({
     clerkId: "user_e1",
@@ -54,8 +54,13 @@ it("whose account: with no view-as cookie, a role that cannot be read leaves the
   });
 });
 
-it("whose account: with a view-as cookie the role is needed, so the failure stands", async () => {
+it("whose account: even with a view-as cookie, an unread role views as no one (widens nothing)", async () => {
   viewAs.userId = "u-target";
   users.answer.mockResolvedValue({ data: null, error: { message: "fetch failed" } });
-  await expect(resolveEffectiveClerkId("user_e2")).rejects.toBeInstanceOf(AccountReadError);
+  expect(await resolveEffectiveClerkId("user_e2")).toMatchObject({
+    clerkId: "user_e2",
+    isImpersonating: false,
+  });
+  // the viewed account is never read
+  expect(users.answer).toHaveBeenCalledTimes(2);
 });

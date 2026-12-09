@@ -156,13 +156,12 @@ export function chooseEffectiveClerkId(input: {
 }
 
 export async function resolveEffectiveClerkId(realClerkId: string): Promise<EffectiveUser> {
-  const realRole = await fetchUserRole(realClerkId).catch(async (error: unknown) => {
-    // Without a "view as" cookie nobody is viewing as anyone, whatever their role: a role that could
-    // not be read changes nothing, so the visitor is themselves and the page's own reads decide (as
-    // before 2026-12-09). With the cookie the role is needed, so the failure stands.
-    if (!(error instanceof AccountReadError)) throw error;
-    if ((await cookies()).get(IMPERSONATE_USER_COOKIE)?.value) throw error;
-    return null;
+  // A role that could not be read is "not viewing as anyone": the visitor is themselves and the page's
+  // own reads decide, as before 2026-12-09. This widens nothing (only a real admin may view as someone)
+  // and keeps the 29 callers of this function from throwing where they never did (PR 514 review).
+  const realRole = await fetchUserRole(realClerkId).catch((error: unknown) => {
+    if (error instanceof AccountReadError) return null;
+    throw error;
   });
   // Fast-path: non-admin callers can't impersonate, skip cookie + DB hop.
   if (realRole !== "admin") {
