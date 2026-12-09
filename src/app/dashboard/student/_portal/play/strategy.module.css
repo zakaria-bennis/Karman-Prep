@@ -41,6 +41,29 @@
   background: rgb(22 30 48 / 0.6);
 }
 
+/* pressed, the glass takes a step of the label color (a press that shows without movement, so under reduced
+   motion too): it darkens in light mode, and lightens in dark mode, where the label is cream */
+.back:active {
+  background: color-mix(in srgb, currentColor 14%, rgb(255 255 255 / 0.5));
+}
+
+:global([data-kp-mode="dark"]) .back:focus-visible {
+  outline-color: var(--focus-ink, var(--ink, #f6f1e8));
+}
+
+:global(html[data-kp-mode="dark"]) .back:active {
+  background: color-mix(in srgb, currentColor 14%, rgb(22 30 48 / 0.6));
+}
+
+/* the keyboard ring: the same color chain as Start beside it (kit.module.css, where --kit-ink is
+   var(--ink, ...)), and not the site's gold one */
+.back:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink, #1d1a17));
+  outline-offset: var(--ring-gap);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
 .card {
   position: relative;
   z-index: 1;
