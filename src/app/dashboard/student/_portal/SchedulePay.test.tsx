@@ -166,13 +166,15 @@ describe("the hours sheet after review (2026-12-09)", () => {
   it("opens the wallet only once the hours on screen are set on the payment", async () => {
     methods = { applePay: true };
     await open();
+    // the sheet sets its own hours once when it opens
+    const opened = patches();
     fireEvent.click(screen.getByRole("button", { name: "One hour more" }));
     const resolve = vi.fn();
     await act(async () => {
-      await wallet.click({ resolve });
+      await wallet.click({ resolve, reject: vi.fn() });
     });
     // the change still waiting was sent at the tap, and the wallet opened after it was set
-    expect(patches()).toBe(1);
+    expect(patches()).toBe(opened + 1);
     expect(resolve).toHaveBeenCalledTimes(1);
   });
 
