@@ -170,13 +170,18 @@ export function Next({
   sky?: Sky;
   onMove: (session: Session) => void;
 }) {
-  const door = doorOf(session, now);
+  // A real session's joining is not kept on this device, so a reload or a second device would
+  // read "not joined" and close it. For a real student Join stays open until the session ends;
+  // whether it was missed is the server's call (the tutor's status), never this page's.
+  const real = isReal();
+  const raw = doorOf(session, now);
+  const door = real && raw === "closed" ? "open" : raw;
   const join = useRef<HTMLButtonElement>(null);
   useEffect(() => (door === "open" ? breathe(join.current) : undefined), [door]);
-  // not joined ten minutes in: the session is closed and its hours are used
+  // the design page: not joined ten minutes in, the session is closed and its hours are used
   useEffect(() => {
-    if (door === "closed") schedule.miss(session.id);
-  }, [door, session.id]);
+    if (!real && door === "closed") schedule.miss(session.id);
+  }, [real, door, session.id]);
   return (
     <>
       <Backdrop sky={sky ?? skyOf(session.start)} seed={session.start} />
@@ -226,7 +231,8 @@ export function Next({
           {door === "early" && (
             <Changes account={account} session={session} now={now} onMove={onMove} />
           )}
-          {door === "open" && (
+          {/* a real session never closes on this page, so it never says when it closes */}
+          {door === "open" && (now < session.start || !real) && (
             <small>
               {now < session.start
                 ? `Starts in ${Math.max(1, Math.ceil((session.start - now) / MIN))} min`
