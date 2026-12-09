@@ -16,7 +16,8 @@ import {
 // As the seeded Pro student, in a Math Endless run (the seeded questions are invented:
 // scripts/dev/seed-practice-math.ts). Pictures, night and day, at 1440 x 900, 1180 x 820, 820 x 1180
 // and 390 x 844, go to quiz-screens/bar/; one video of the pointer resting on each tool and on an
-// answer, then crossing it out, to quiz-screens/bar-video/. The E2E workflow uploads quiz-screens/.
+// answer, then crossing it out, and one of a finger crossing an answer out on a phone, to
+// quiz-screens/bar-video/. The E2E workflow uploads quiz-screens/.
 
 const CURRENT = "[data-quiz-frame]:not([data-exiting])";
 const pane = (page: Page) => page.locator(`${CURRENT} [data-quiz-pane="question"]`);
@@ -138,9 +139,14 @@ for (const look of ["light", "dark"] as const) {
       try {
         for (const size of SIZES.filter((s) => s.touch === touch)) {
           await page.setViewportSize({ width: size.width, height: size.height });
+          // a window narrowed under a resting pointer leaves it outside, and the quiz then blurs
+          // its question (use-guard.ts): the pointer is brought back in before any picture
+          if (touch) await page.mouse.move(size.width / 2, size.height - 4);
           await page.waitForTimeout(500);
-          const shot = (what: string) =>
-            page.screenshot({ path: `quiz-screens/bar/${what}-${look}-${size.name}.png` });
+          const shot = async (what: string) => {
+            await expect(page.locator("[data-quiz-shell][data-masked]")).toHaveCount(0);
+            await page.screenshot({ path: `quiz-screens/bar/${what}-${look}-${size.name}.png` });
+          };
 
           // the toggle is gone; every answer has its own button
           await expect(page.getByRole("button", { name: "Answer eliminator" })).toHaveCount(0);
@@ -245,5 +251,38 @@ test("a film of the pointer resting on each tool and on an answer, then crossing
     const video = page.video();
     await context.close();
     await video?.saveAs("quiz-screens/bar-video/tools-and-cross-out-1440x900.webm");
+  }
+});
+
+test("a film of a finger crossing an answer out and bringing it back, on a phone", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const size = { width: 390, height: 844 };
+  const { context, page } = await open(browser, "light", true, {
+    viewport: size,
+    recordVideo: { dir: "quiz-screens/bar-video/", size },
+  });
+  try {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(400);
+    await showPointer(page);
+    const second = radios(page).nth(1);
+    const cross = crossButtons(page).nth(1);
+    const b = (await cross.boundingBox())!;
+    // the dot shows where the finger lands
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+    await page.waitForTimeout(700);
+    await cross.tap();
+    await page.waitForTimeout(1000);
+    await expect(second).toBeDisabled();
+    await expect(second).toHaveAttribute("aria-checked", "false");
+    await crossButtons(page).nth(1).tap();
+    await page.waitForTimeout(1000);
+    await expect(second).toBeEnabled();
+  } finally {
+    const video = page.video();
+    await context.close();
+    await video?.saveAs("quiz-screens/bar-video/cross-out-phone-390x844.webm");
   }
 });
