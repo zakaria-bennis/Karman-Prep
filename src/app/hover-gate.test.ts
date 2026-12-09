@@ -25,6 +25,10 @@ const ALLOWED: Record<string, { selectors: string[]; why: string }> = {
     ],
     why: "draft PR 470 gates these; drop this entry when it merges",
   },
+  "app/dev/world/world.module.css": {
+    selectors: [".btn:hover"],
+    why: "PR 469 deletes this dev page; drop this entry when it merges",
+  },
 };
 
 function moduleSheets(dir: string, out: string[] = []): string[] {
