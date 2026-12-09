@@ -89,7 +89,7 @@ export function EditedChip({ questionId, fieldKey, fieldLabel }: Props) {
           "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
           open
             ? "bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] text-[color:var(--accent-text)]"
-            : "bg-[color:var(--raised)] text-[color:var(--mute)] hover:bg-[color:var(--raised)] hover:text-[color:var(--ink)]"
+            : "bg-[color:var(--raised)] text-[color:var(--mute)] hover:bg-[color:var(--raised)] hover:text-[color:var(--ink)] active:bg-[color:var(--raised)] active:text-[color:var(--ink)]"
         )}
         title={`See edit history for ${fieldLabel ?? fieldKey}`}
         aria-expanded={open}
@@ -108,7 +108,7 @@ export function EditedChip({ questionId, fieldKey, fieldLabel }: Props) {
             </span>
             <Link
               href={`/admin/questions/inspect/${questionId}`}
-              className="ml-auto inline-flex items-center gap-1 rounded border border-[color:var(--line)] px-1.5 py-0.5 text-[10px] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)]"
+              className="ml-auto inline-flex items-center gap-1 rounded border border-[color:var(--line)] px-1.5 py-0.5 text-[10px] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
               title="Open the full inspector with restore"
             >
               <ExternalLink className="h-2.5 w-2.5" />
@@ -116,7 +116,7 @@ export function EditedChip({ questionId, fieldKey, fieldLabel }: Props) {
             </Link>
             <button
               onClick={() => setOpen(false)}
-              className="text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+              className="text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               aria-label="Close edit history"
             >
               <X className="h-3.5 w-3.5" />

@@ -110,7 +110,7 @@ export default function VideoPlayer({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <button
               onClick={() => setIsPlaying((p) => !p)}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-surface/10 transition-colors hover:bg-surface/20"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-surface/10 transition-colors hover:bg-surface/20 active:bg-surface/20"
               aria-label={isPlaying ? "Pause" : "Play"}
             >
               {isPlaying ? (
@@ -138,7 +138,7 @@ export default function VideoPlayer({
             <button
               key={c.label}
               onClick={() => jumpToChapter(c.fraction)}
-              className="absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-taupe/50 bg-ivory transition-transform hover:scale-125 dark:border-bronze dark:bg-ivory"
+              className="absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-taupe/50 bg-ivory transition-transform hover:scale-125 active:scale-125 dark:border-bronze dark:bg-ivory"
               style={{ left: `calc(${c.fraction * 100}% - 5px)` }}
               aria-label={`Jump to ${c.label}`}
               title={c.label}
@@ -157,7 +157,7 @@ export default function VideoPlayer({
                 key={c.label}
                 onClick={() => jumpToChapter(c.fraction)}
                 className={cn(
-                  "flex items-center gap-1 transition-colors hover:text-night dark:hover:text-ivory",
+                  "flex items-center gap-1 transition-colors hover:text-night active:text-night dark:hover:text-ivory dark:active:text-ivory",
                   pct >= c.fraction * 100 && "text-info"
                 )}
               >

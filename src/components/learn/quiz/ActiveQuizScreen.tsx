@@ -135,7 +135,7 @@ export function ActiveQuizScreen({
           {!readOnly && (
             <button
               onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-taupe hover:bg-surface-raised hover:text-ivory"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-taupe hover:bg-surface-raised hover:text-ivory active:bg-surface-raised active:text-ivory"
               aria-label="Close quiz"
             >
               <X className="h-4 w-4" />
@@ -159,7 +159,7 @@ export function ActiveQuizScreen({
             >
               <button
                 onClick={onSubmit}
-                className="rounded-xl bg-ivory px-8 py-3 text-sm font-bold text-night transition-colors hover:bg-ivory/90"
+                className="rounded-xl bg-ivory px-8 py-3 text-sm font-bold text-night transition-colors hover:bg-ivory/90 active:bg-ivory/90"
               >
                 Submit Answer
               </button>
@@ -173,13 +173,13 @@ export function ActiveQuizScreen({
           >
             <button
               onClick={() => onToggleExplanations(true)}
-              className="rounded-xl border border-bronze bg-surface-raised px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-surface-raised"
+              className="rounded-xl border border-bronze bg-surface-raised px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-surface-raised active:bg-surface-raised"
             >
               Show explanations
             </button>
             <button
               onClick={onNext}
-              className="rounded-xl bg-ivory px-8 py-3 text-sm font-bold text-night transition-colors hover:bg-ivory/90"
+              className="rounded-xl bg-ivory px-8 py-3 text-sm font-bold text-night transition-colors hover:bg-ivory/90 active:bg-ivory/90"
             >
               {state.currentIndex + 1 >= state.targetLength ? "See results →" : "Next question →"}
             </button>
@@ -249,7 +249,8 @@ export function ActiveQuizScreen({
                         `w-full rounded-xl border py-3.5 pl-5 ${hasCalculator ? "pr-24" : "pr-14"} text-left transition-all`,
                         crossed[`${q.id}:${letter}`] && "line-through opacity-50",
                         "flex items-start gap-4",
-                        !isSubmitted && "cursor-pointer hover:border-info/40 hover:bg-info/5",
+                        !isSubmitted &&
+                          "cursor-pointer hover:border-info/40 hover:bg-info/5 active:border-info/25 active:bg-info/5",
                         isSelected && !isSubmitted && "border-info/40 bg-info/10",
                         !isSelected && !isSubmitted && "border-bronze bg-surface",
                         showCorrect && "border-success/40 bg-success/15",

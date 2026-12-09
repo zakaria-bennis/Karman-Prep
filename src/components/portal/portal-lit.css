@@ -226,9 +226,13 @@
 :root:not([data-kp-look="painted"]) .kp-shell .kp-menu-row {
   border-radius: 14px;
 }
-:root:not([data-kp-look="painted"]) .kp-shell .kp-menu-row:hover,
 :root:not([data-kp-look="painted"]) .kp-shell .kp-menu-row:focus-visible {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-kp-look="painted"]) .kp-shell .kp-menu-row:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
 }
 
 /* ---------- The heading: Young Serif, ink on a soft glow of mist, as on the home page ---------- */

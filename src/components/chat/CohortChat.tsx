@@ -334,7 +334,7 @@ export function CohortChat({
             {hasMore && !loadingMore && (
               <button
                 onClick={loadOlder}
-                className="mx-auto mb-2 block text-xs text-info-bright hover:text-info-bright"
+                className="mx-auto mb-2 block text-xs text-info-bright hover:text-info-bright active:text-info-bright"
               >
                 Load older
               </button>
@@ -406,7 +406,7 @@ export function CohortChat({
             onClick={() => fileInputRef.current?.click()}
             disabled={sending}
             aria-label="Attach image"
-            className="rounded-xl p-2 text-taupe hover:bg-surface/[0.06] hover:text-ivory disabled:opacity-50"
+            className="rounded-xl p-2 text-taupe hover:bg-surface/[0.06] hover:text-ivory active:bg-surface/[0.06] active:text-ivory disabled:opacity-50"
           >
             <ImageIcon className="w-4.5 h-4.5" />
           </button>
@@ -414,7 +414,7 @@ export function CohortChat({
             type="button"
             onClick={handleSend}
             disabled={sending || (!draft.trim() && pendingImages.length === 0)}
-            className="rounded-xl bg-gradient-to-br from-info to-gold px-3.5 py-2 text-sm font-semibold text-ivory shadow-[0_4px_14px_rgba(59,130,246,0.35)] hover:from-info hover:to-gold disabled:opacity-50 disabled:shadow-none"
+            className="rounded-xl bg-gradient-to-br from-info to-gold px-3.5 py-2 text-sm font-semibold text-ivory shadow-[0_4px_14px_rgba(59,130,246,0.35)] hover:from-info hover:to-gold active:from-info active:to-gold disabled:opacity-50 disabled:shadow-none"
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </button>

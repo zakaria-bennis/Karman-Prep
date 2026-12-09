@@ -1099,8 +1099,12 @@ a.row:active {
   opacity: 0.3;
 }
 
+/* a select is as wide as its longest option (the longest of the 72 skill names), which would widen
+   the tile's column and push the plan rows and the "2 of 5" count past the tile's edge on a phone */
 .addSkill {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 4px;
   padding: 0 4px;
 }
@@ -1112,6 +1116,8 @@ a.row:active {
 }
 
 .addSkill select {
+  width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 0 10px;
   border-radius: var(--r-row);

@@ -165,7 +165,7 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
               "inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold",
               saved
                 ? "cursor-default bg-[color-mix(in_srgb,var(--good)_20%,transparent)] text-[color:var(--good)]"
-                : "bg-[color:var(--accent)] text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)]",
+                : "bg-[color:var(--accent)] text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]",
               pending && "cursor-wait opacity-60"
             )}
           >
@@ -243,7 +243,7 @@ and drops a markdown image at your cursor."
                     type="button"
                     onClick={() => insertAtCursor(`\n\n![Pasted image](${url})\n\n`)}
                     title="Click to re-insert markdown reference at cursor"
-                    className="overflow-hidden rounded border border-[color:var(--line)] bg-[color:var(--card)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_40%,transparent)]"
+                    className="overflow-hidden rounded border border-[color:var(--line)] bg-[color:var(--card)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] active:border-[color-mix(in_srgb,var(--accent)_40%,transparent)]"
                   >
                     <Image
                       src={url}
