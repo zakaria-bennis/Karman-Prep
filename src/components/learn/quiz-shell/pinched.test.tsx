@@ -35,6 +35,12 @@ it("carries data-pinched only while pinched", () => {
 it("takes the frost away and hides the landscape while pinched", () => {
   const css = readFileSync(join(__dirname, "pinched.css"), "utf8");
   expect(css).toMatch(/\[data-pinched\][^{]*\{[^}]*--quiz-frost:\s*none/);
+  // a table's pinned cells go solid; its fade edges lose only the blur, never turning into a solid strip
+  const rule = (selector: string) =>
+    css.match(new RegExp(`${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+  expect(rule(":is\\(td\\.sticky, th\\.sticky\\)")).toMatch(/background: var\(--quiz-solid\)/);
+  expect(rule("\\[data-fade\\]")).toMatch(/backdrop-filter: none/);
+  expect(rule("\\[data-fade\\]")).not.toMatch(/background:/);
   const shellCss = readFileSync(join(__dirname, "quiz-shell.module.css"), "utf8");
   expect(shellCss).toMatch(/\.shell\[data-pinched\] > \.world \{\s*display: none;/);
 });

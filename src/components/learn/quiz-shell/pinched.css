@@ -23,14 +23,17 @@ html:root [data-quiz-shell][data-pinched][data-pinched] {
   background: var(--quiz-bg);
 }
 
-/* a wide table's pinned first column and its fade edges (figure-glass.css): solid, not frosted */
-html:root
-  [data-quiz-shell][data-pinched]
-  .themed-question-table
-  :is(td.sticky, th.sticky, [data-fade]) {
+/* a wide table's pinned first column (figure-glass.css): real cells, so solid, not frosted */
+html:root [data-quiz-shell][data-pinched] .themed-question-table :is(td.sticky, th.sticky) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: var(--quiz-solid);
+}
+/* its fade edges lie over the cells to hint the table scrolls: they lose only the blur and keep
+   their own gradient (TableView.tsx EdgeFade), so no column is hidden while a student zooms to read */
+html:root [data-quiz-shell][data-pinched] .themed-question-table [data-fade] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 /* the calculator's transfer chip (its own styles stay the calculator's): no blur; it sits on a
    panel that is solid while pinched */
