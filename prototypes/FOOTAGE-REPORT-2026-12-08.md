@@ -157,6 +157,17 @@ macOS `footprint` (`scripts/dev/pinch-footprint.mjs` on branch claude/pinch-memo
 - Honest limits: one run each, and runs of the same setting differ by up to 200 MB. 2.5x was not measured.
   The simulator is not a phone: your real iPhone was not used.
 
+## Home page: load speed and memory (2026-12-09)
+
+- **Load speed on a slow phone connection** (phone-sized Chrome, slowed the way Lighthouse's mobile test
+  slows it, three runs each, main against PR 469, both on the local test server): the main picture
+  appears at the same moment (36.5 and 36.6 seconds on the test server's large, unoptimized code; the
+  live site is much faster). The page downloads the same before anything appears (572 KB). The film's
+  frames, about 1 MB, come in afterwards.
+- **iPhone memory on home** (simulator, same method as the quiz): 122 MB of graphics memory at the top
+  and 194 MB at the footer, against 294 MB at the footer before PR 469. One run each.
+- The live site could not be measured: it is behind the site password.
+
 ## Questions (answer by number)
 
 1. Does the space opening feel right, or should it stay in space longer before the clouds?
