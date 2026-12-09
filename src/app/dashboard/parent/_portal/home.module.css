@@ -189,14 +189,18 @@
     transition: none;
   }
 
-  .promiseLine:hover svg {
-    transform: none;
+  @media (hover: hover) and (pointer: fine) {
+    .promiseLine:hover svg {
+      transform: none;
+    }
   }
 }
 
 /* the same for Settings, Reduce motion (data-kp-still) */
-:global(:root[data-kp-still]) .promiseLine:hover svg {
-  transform: none;
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-kp-still]) .promiseLine:hover svg {
+    transform: none;
+  }
 }
 
 /* the footnote under a card: on a phone a grey sentence is 15 px; times and chips keep 13 px
