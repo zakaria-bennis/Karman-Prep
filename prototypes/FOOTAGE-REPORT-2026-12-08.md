@@ -74,11 +74,32 @@ plus the portal. Script: `scripts/dev/footage-contrast.mjs`.
 - Other short readings ("What if the score doesn't go up?", the "+290" receipts pills, "Read") show the
   same numbers on today's live page, so they are not caused by the footage.
 
+## On your real iPhone (measured later the same day)
+
+Your iPhone (iOS 27.2, Safari) on the cable, the test page driven by Safari's own automation. Each page
+was scrolled top to bottom in 8 seconds, three times, after all frames were in. The phone drew at 60
+frames a second during the test. Counted: screen frames slower than 20 ms.
+
+| | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| Footage, dark | 25 of 439 | 8 of 478 | 9 of 477 |
+| Footage, light | 21 of 449 | 12 of 478 | 15 of 475 |
+| Footage alone, no page on top | 3 of 481 | 1 of 480 | 1 of 480 |
+| Live home page today | 46 of 437 | 137 of 446 | 148 of 180 |
+
+- On the iPhone the footage is much smoother than today's live page. It drops about 2 to 3 frames in a
+  hundred once warmed up; today's page drops 10 to 80 in a hundred and gets worse each run.
+- The first run of each page has one stall of about a quarter second at the start of the scroll. It
+  does not come back on later runs.
+- The film itself costs almost nothing (1 frame in 480). What drops frames is the page on top of it.
+- First frame on screen: about 0.6 s on the cable. The cable is faster than a phone network, so the
+  0.8 to 1.0 s measured earlier on a slowed connection is the fairer number.
+- Screenshots: the footage shows cleanly behind every section, dark and light, and behind the portal.
+
 ## Not verified
 
-- **iPhone simulator:** not run. The simulator asked for your permission and nobody was there to answer.
-  Smoothness numbers above come from Chrome on this Mac, not from an iPhone. A real older phone is the
-  real test.
+- **An older iPhone:** your phone is new. A phone a few years old is still the real test.
+- **Windows, Android and Safari on the Mac:** not tried yet.
 - **The live server:** all numbers come from the local test server, which sends larger, unoptimized code
   than the live site does.
 - **Faint man-made things:** in the valley shot a small distant town and a gravel pit remain faintly
