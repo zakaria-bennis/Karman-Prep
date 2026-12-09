@@ -17,6 +17,8 @@
 import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import * as Sentry from "@sentry/nextjs";
+import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed } from "@/lib/billing/rules";
@@ -250,7 +252,7 @@ export async function settleReservation(
   },
   bank = false,
   landedAt?: number
-): Promise<"paid" | "already" | "missing"> {
+): Promise<"paid" | "already" | "duplicate" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
   const db = createAdminClient();
@@ -268,8 +270,25 @@ export async function settleReservation(
     .maybeSingle();
   if (error) throw error;
   if (!data) {
-    const { data: seen } = await db.from(TABLE).select("id").eq("id", id).maybeSingle();
-    return seen ? "already" : "missing";
+    const { data: seen, error: seenError } = await db
+      .from(TABLE)
+      .select("id, student_first_name, stripe_checkout_session_id")
+      .eq("id", id)
+      .maybeSingle();
+    // a failed read is not "missing": thrown, so Stripe sends it again (both steps safe to repeat)
+    if (seenError) throw seenError;
+    if (!seen) return "missing";
+    const settledBy = (seen as { stripe_checkout_session_id: string | null })
+      .stripe_checkout_session_id;
+    if (!settledBy || settledBy === session.id) return "already";
+    // a second checkout for a seat another already paid (two payment tabs): refund it (duplicate.ts)
+    await tellDuplicatePayment({
+      reservationId: id,
+      studentFirstName: (seen as { student_first_name: string | null }).student_first_name,
+      paidBy: settledBy,
+      refund: session,
+    });
+    return "duplicate";
   }
   const r = data as Reservation;
   // the account that reserved gets its seat now, before anything else can fail
@@ -632,8 +651,25 @@ export async function claimReservation(
     .eq("clerk_id", clerkUserId)
     .maybeSingle();
   if (who?.role === "parent") return "parent";
-  if (r.clerk_user_id) return r.clerk_user_id === clerkUserId ? "yours" : "taken";
-  if (r.status !== "paid" && r.status !== "placed") return "unpaid";
+  const paid = r.status === "paid" || r.status === "placed";
+  const grant = () =>
+    recordPurchaseGrant({
+      userId: clerkUserId,
+      planId: "cohort",
+      checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
+    });
+  if (r.clerk_user_id) {
+    if (r.clerk_user_id !== clerkUserId) return "taken";
+    // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
+    // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
+    // a grant that fails again still goes on to the portal; Sentry records it
+    if (paid)
+      await grant().catch((e) =>
+        Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } })
+      );
+    return "yours";
+  }
+  if (!paid) return "unpaid";
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })
@@ -642,11 +678,7 @@ export async function claimReservation(
     .select("id")
     .maybeSingle();
   if (!data) return "taken";
-  await recordPurchaseGrant({
-    userId: clerkUserId,
-    planId: "cohort",
-    checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
-  });
+  await grant();
   // the Cohort on top of Private hours: the founder is told (never blocks the claim)
   await alertCohortOverPrivate(
     clerkUserId,
