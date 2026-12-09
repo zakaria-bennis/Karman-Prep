@@ -29,6 +29,18 @@ import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buye
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
 import { holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
 import { pageExpiry } from "@/lib/checkout/sale-window";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { centralDay, testDateOpen } from "@/lib/dates/test-day";
+
+type CohortRow = {
+  status: string | null;
+  sat_date: string | null;
+  ended_at: string | null;
+  archived_at: string | null;
+};
+/** Proposed 2026-12-08, awaiting the founder's yes (W2). */
+const COHORT_ENDED =
+  "This cohort has ended, so its seat can't be paid now. Book a call and we'll find the next one.";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
 
@@ -122,7 +134,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       me && parsed.data.cohortId
         ? await supabase
             .from("cohort_members")
-            .select("cohort_id")
+            .select(
+              "cohort_id, cohort:cohorts!cohort_members_cohort_id_fkey (status, sat_date, ended_at, archived_at)"
+            )
             .eq("cohort_id", parsed.data.cohortId)
             .eq("user_id", me.id)
             .is("left_at", null)
@@ -136,6 +150,12 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
           "Cohort seats are held after a call with Karman. Apply on the program page, and we'll send the payment link.",
       };
     }
+    // a class that has finished, or whose SAT day has started in Central, is not paid for
+    // (founder, 2026-12-08)
+    const cohort = (seat as { cohort?: CohortRow | CohortRow[] | null }).cohort;
+    const c = Array.isArray(cohort) ? cohort[0] : cohort;
+    if (!c || cohortEnded(c, centralDay()) || (c.sat_date && !testDateOpen(c.sat_date)))
+      return { ok: false, status: 409, error: COHORT_ENDED };
   }
 
   if (subsError) throw subsError;

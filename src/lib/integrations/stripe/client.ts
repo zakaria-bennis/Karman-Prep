@@ -187,9 +187,13 @@ export async function createReservationCheckoutSession({
   returnUrl,
   receiptEmail,
   tap = false,
+  expiresAt,
 }: {
   customerId: string;
   reservationId: string;
+  /** When the page stops taking payment (Unix seconds): registration closing within the day
+   *  (src/lib/reserve/programs.ts). Stripe's own 24 hours otherwise. */
+  expiresAt?: number;
   /** The email shown on the payment page: Stripe sends the receipt there. */
   receiptEmail: string;
   programId: string;
@@ -212,6 +216,7 @@ export async function createReservationCheckoutSession({
     ui_mode: "elements" as const,
     return_url: returnUrl,
     metadata,
+    ...(expiresAt ? { expires_at: expiresAt } : {}),
     ...(await offered(tap, full ? await payWays() : [])),
   };
   if (!full) {

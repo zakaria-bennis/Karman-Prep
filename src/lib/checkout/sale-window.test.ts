@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { packageOnSale, packageSaleEnds, pageExpiry, seatSaleEnds } from "./sale-window";
+import { packageOnSale, packageSaleEnds, pageExpiry } from "./sale-window";
 
 // The March 6, 2027 SAT: its sale ends at midnight Central as the day starts, 06:00 UTC (CST).
 const SAT = "2027-03-06";
@@ -22,10 +22,6 @@ describe("when a Private sale ends", () => {
 
   it("still sells with no SAT date (the founder's call, not changed here)", () => {
     expect(packageOnSale(null, new Date("2027-03-06T06:30:00Z"))).toBe(true);
-  });
-
-  it("ends a cohort seat's sale at midnight Central after its close day", () => {
-    expect(seatSaleEnds("2026-12-28").toISOString()).toBe("2026-12-29T06:00:00.000Z");
   });
 });
 

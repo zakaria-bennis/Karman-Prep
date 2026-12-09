@@ -5,7 +5,7 @@
 // day, until midnight Central. With no SAT date a package is sold as before (founder's call, asked).
 //
 // How long access lasts is not this file: src/lib/plans/purchase-access.ts (noon UTC the day after the
-// SAT, founder, 2026-11-08).
+// SAT, founder, 2026-11-08). When a cohort seat stops being sold: seatSale in src/lib/reserve/programs.ts.
 //
 // A Stripe payment page opened before the cutoff could be paid long after it, so each one is made to
 // expire at the cutoff. Stripe's limit, read in its API reference on 2026-12-08
@@ -39,9 +39,6 @@ export function packageSaleEnds(satDate: string | null | undefined): Date | null
 /** Whether a package or hours may be sold at `at` to a student with this saved SAT date. */
 export const packageOnSale = (satDate: string | null | undefined, at: Date | number): boolean =>
   satDate ? testDateOpen(satDate, at) : true;
-
-/** The moment a cohort seat stops being sold: midnight Central after the close day. */
-export const seatSaleEnds = (closeDay: string): Date => endOfCentralDay(closeDay);
 
 /** Whether a payment page may be opened now for a sale that ends at `ends`, and the expiry to give it
  *  (Unix seconds; none when the sale runs a day or more past now). */

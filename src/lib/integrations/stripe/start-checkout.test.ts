@@ -5,6 +5,8 @@ const db = vi.hoisted(() => ({
   subs: [] as { stripe_customer_id: string | null; status: string }[],
   /** The parent's connected students (parent_student_links joined to users). */
   links: [] as { student: { id: string; clerk_id: string } }[],
+  /** The student's place in the cohort being paid for, with that class (cohort_members joined). */
+  seat: null as null | { cohort_id: string; cohort: Record<string, string | null> },
 }));
 const client = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
@@ -41,7 +43,10 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: () => query,
         is: () => query,
         order: () => query,
-        maybeSingle: async () => ({ data: table === "users" ? db.me : null, error: null }),
+        maybeSingle: async () => ({
+          data: table === "users" ? db.me : table === "cohort_members" ? db.seat : null,
+          error: null,
+        }),
         then: (done: (value: unknown) => unknown) =>
           done({
             data:
@@ -83,6 +88,7 @@ beforeEach(() => {
   getPlan.mockResolvedValue({ sources: [] });
   rules.cohort = new Set();
   rules.saleEnds = new Map();
+  db.seat = null;
   vi.useRealTimers();
 });
 
@@ -368,5 +374,57 @@ describe("a student's plan", () => {
     expect(cancelPath("pro", null)).toBe("/pricing");
     expect(cancelPath("private-20", "student")).toBe("/private-tutoring/start?plan=private-20");
     expect(cancelPath("private-20", "parent")).toBe("/dashboard/parent?page=account");
+  });
+});
+
+describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
+  const COHORT = "44444444-4444-4444-8444-444444444444";
+  const klass = (over: Record<string, string | null> = {}) => ({
+    cohort_id: COHORT,
+    cohort: {
+      status: "active",
+      sat_date: "2027-03-06",
+      ended_at: null,
+      archived_at: null,
+      ...over,
+    },
+  });
+  const buy = () => startCheckout("user_1", { plan: "cohort", cohortId: COHORT });
+  const ENDED =
+    "This cohort has ended, so its seat can't be paid now. Book a call and we'll find the next one.";
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    db.me = { id: "u1", role: "student" };
+  });
+
+  it("is paid while the class runs and its SAT is ahead", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-06T05:30:00Z")); // Mar 5, 23:30 Central
+    expect((await buy()).ok).toBe(true);
+  });
+
+  it("is refused from midnight Central on its SAT day, and after", async () => {
+    db.seat = klass();
+    for (const at of ["2027-03-06T06:30:00Z", "2027-04-01T12:00:00Z"]) {
+      vi.setSystemTime(new Date(at));
+      expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED });
+    }
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("is refused once an admin has ended, archived or completed the class", async () => {
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    for (const over of [
+      { ended_at: "2027-01-09T00:00:00Z" },
+      { archived_at: "2027-01-09T00:00:00Z" },
+      { status: "completed" },
+    ]) {
+      db.seat = klass(over);
+      expect(await buy()).toMatchObject({ ok: false, error: ENDED });
+    }
+  });
+
+  it("still needs a place held after a call", async () => {
+    expect(await buy()).toMatchObject({ ok: false, status: 403 });
   });
 });
