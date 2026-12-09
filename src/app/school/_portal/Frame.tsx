@@ -7,7 +7,7 @@
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, animate, motion, useMotionValue } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -127,23 +127,35 @@ export default function Frame({
 
   /* the lens: lit glass under the current item, carried by a spring */
   const list = useRef<HTMLUListElement>(null);
-  const [lens, setLens] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  // driven by motion values, as the parent portal's lens is: animating from no target to a first one
+  // left the lens 0 wide on a phone (measured 2026-12-09), so the current tab was never lit
+  const lx = useMotionValue(0);
+  const ly = useMotionValue(0);
+  const lw = useMotionValue(0);
+  const lh = useMotionValue(0);
+  const [lensOn, setLensOn] = useState(false);
   const placed = useRef(false);
   useLayoutEffect(() => {
     const place = () => {
       const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[at];
-      if (!li) return setLens(null);
-      setLens({ x: li.offsetLeft, y: li.offsetTop, w: li.offsetWidth, h: li.offsetHeight });
+      if (!li) {
+        setLensOn(false);
+        placed.current = false;
+        return;
+      }
+      const how = still || !placed.current ? STILL : SLIDE;
+      animate(lx, rail ? 0 : li.offsetLeft, how);
+      animate(ly, rail ? li.offsetTop : 0, how);
+      animate(lw, rail ? (list.current?.clientWidth ?? li.offsetWidth) : li.offsetWidth, how);
+      animate(lh, li.offsetHeight, how);
+      placed.current = true;
+      setLensOn(true);
     };
     place();
     const watch = new ResizeObserver(place);
     if (list.current) watch.observe(list.current);
     return () => watch.disconnect();
-  }, [at, rail, items.length]);
-  const lensMove = still || !placed.current ? STILL : SLIDE;
-  useEffect(() => {
-    if (lens) placed.current = true;
-  }, [lens]);
+  }, [at, rail, still, items.length, lx, ly, lw, lh]);
 
   const first = name.split(" ")[0] || "You";
 
@@ -168,16 +180,8 @@ export default function Frame({
               <motion.li
                 className={shell.lens}
                 aria-hidden="true"
-                data-off={!lens || undefined}
-                initial={false}
-                animate={
-                  lens
-                    ? rail
-                      ? { x: 0, y: lens.y, width: "100%", height: lens.h }
-                      : { x: lens.x, y: 0, width: lens.w, height: lens.h }
-                    : undefined
-                }
-                transition={lensMove}
+                data-off={!lensOn || undefined}
+                style={{ x: lx, y: ly, width: lw, height: lh }}
               />
               {items.map((item, i) => {
                 const here = i === at;
