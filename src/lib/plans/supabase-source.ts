@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { readAccount } from "@/lib/auth/account-read";
 import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
@@ -248,51 +249,55 @@ export function supabasePlanDataSource(
       return data ? satDateRow.parse(data).sat_test_date : null;
     },
     async cohortSatDate(userId, sourceRefs) {
-      const { data: me, error } = await db
-        .from("users")
-        .select("id")
-        .eq("clerk_id", userId)
-        .maybeSingle();
-      if (error) throw new Error("The account could not be loaded");
+      // each read is tried once more after a short wait (readAccount): a moment's failure would otherwise
+      // fail the whole plan read, and the page would show Free for that load
+      const me = await readAccount(() =>
+        db.from("users").select("id").eq("clerk_id", userId).maybeSingle()
+      );
       // a grant's source_ref is its checkout session, or "reservation:<id>" for a seat paid another way
       const sessions = sourceRefs.filter((r) => !r.startsWith("reservation:"));
       const reservations = sourceRefs
         .filter((r) => r.startsWith("reservation:"))
         .map((r) => r.slice("reservation:".length));
+      const none = Promise.resolve([]);
       const [classes, bySession, byReservation] = await Promise.all([
         me
-          ? db
-              .from("cohort_members")
-              .select("cohort:cohorts!cohort_members_cohort_id_fkey (tier, sat_date)")
-              .eq("user_id", idRow.parse(me).id)
-              .is("left_at", null)
-          : { data: [], error: null },
+          ? readAccount(() =>
+              db
+                .from("cohort_members")
+                .select("cohort:cohorts!cohort_members_cohort_id_fkey (tier, sat_date)")
+                .eq("user_id", idRow.parse(me).id)
+                .is("left_at", null)
+            )
+          : none,
         sessions.length
-          ? db
-              .from("seat_reservations")
-              .select("program_id")
-              .in("stripe_checkout_session_id", sessions)
-              .in("status", SEAT_PAID)
-          : { data: [], error: null },
+          ? readAccount(() =>
+              db
+                .from("seat_reservations")
+                .select("program_id")
+                .in("stripe_checkout_session_id", sessions)
+                .in("status", SEAT_PAID)
+            )
+          : none,
         reservations.length
-          ? db
-              .from("seat_reservations")
-              .select("program_id")
-              .in("id", reservations)
-              .in("status", SEAT_PAID)
-          : { data: [], error: null },
+          ? readAccount(() =>
+              db
+                .from("seat_reservations")
+                .select("program_id")
+                .in("id", reservations)
+                .in("status", SEAT_PAID)
+            )
+          : none,
       ]);
-      for (const r of [classes, bySession, byReservation])
-        if (r.error) throw new Error("The Cohort's SAT could not be loaded");
       return cohortSatDate({
         classSatDates: z
           .array(classRow)
-          .parse(classes.data ?? [])
+          .parse(classes ?? [])
           .filter((m) => m.cohort?.tier === COHORT_TIER)
           .map((m) => m.cohort?.sat_date),
         programIds: z
           .array(seatRow)
-          .parse([...(bySession.data ?? []), ...(byReservation.data ?? [])])
+          .parse([...(bySession ?? []), ...(byReservation ?? [])])
           .map((s) => s.program_id),
       });
     },
