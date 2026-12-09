@@ -107,7 +107,17 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: npm run test:e2e
+        # EVIDENCE DRAFT (never merged): only the film motion evidence spec runs here
+        run: npx playwright test --project=e2e tests/e2e/film-motion-evidence.spec.ts
+
+      - name: Upload the film motion evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-evidence
+          path: film-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload the portal background pictures
         # tests/e2e/portal-night-screens.spec.ts: the student home's resting background, night and day
