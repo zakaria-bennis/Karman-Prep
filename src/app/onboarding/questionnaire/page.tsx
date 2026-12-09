@@ -17,7 +17,7 @@ import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import AuthBackdrop from "@/components/shared/AuthBackdrop";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getActiveSubscription } from "@/lib/supabase/queries/bookings";
-import { centralDay, testDateOpen } from "@/lib/dates/test-day";
+import { testDateChoices } from "@/lib/onboarding/sat-date-check";
 import QuestionnaireClient, { type SatDateOption } from "./QuestionnaireClient";
 
 export const metadata: Metadata = { title: "Tell us about your prep" };
@@ -43,22 +43,13 @@ export default async function OnboardingQuestionnairePage() {
     redirect("/dashboard/student");
   }
 
-  // Upcoming SAT dates from the sat_dates table. When it is empty, the student can still answer
-  // "Not registered yet" (or pick PSAT); a stale hard-coded list would offer past dates.
-  const today = centralDay();
-  const { data: satRows } = await supa
-    .from("sat_dates")
-    .select("test_date")
-    .gte("test_date", today)
-    .order("test_date", { ascending: true })
-    .limit(10);
-
-  const satDates: SatDateOption[] = (satRows ?? [])
-    .filter((r) => testDateOpen(r.test_date as string))
-    .map((r) => ({
-      iso: r.test_date as string,
-      label: formatSatDate(r.test_date as string),
-    }));
+  // What the page offers comes from the same reading the server's check uses
+  // (src/lib/onboarding/sat-date-check.ts), so it never offers a date the submit would refuse: the
+  // SAT dates after today in Central, and the PSAT field's first and last day.
+  const choices = await testDateChoices();
+  const satDates: SatDateOption[] = choices.satDates
+    .slice(0, 10)
+    .map((iso) => ({ iso, label: formatSatDate(iso) }));
 
   const clerkUser = await currentUser();
   const firstName = clerkUser?.firstName ?? existing?.first_name ?? "there";
@@ -74,7 +65,8 @@ export default async function OnboardingQuestionnairePage() {
         firstName={firstName}
         tier={sub.tier as "small_group" | "private" | "elite"}
         satDates={satDates}
-        today={today}
+        firstDay={choices.firstDay}
+        lastDay={choices.lastDay}
       />
     </div>
   );

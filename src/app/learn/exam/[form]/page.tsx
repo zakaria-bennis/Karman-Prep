@@ -8,6 +8,7 @@ import { examAccess, userIdOf } from "@/lib/exams/access";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
+import { daysUntil } from "@/lib/dates/test-day";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +28,8 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
       .eq("clerk_id", userId)
       .maybeSingle(),
   ]);
-  const days = me?.sat_test_date
-    ? Math.ceil((Date.parse(`${me.sat_test_date}T12:00:00Z`) - now.getTime()) / 86_400_000)
-    : null;
+  // whole Central days to the SAT (src/lib/dates/test-day.ts): none on the day itself
+  const days = daysUntil(me?.sat_test_date, now);
   const student = {
     goal: (me?.goal_sat_score as number | null) ?? null,
     weeks: days !== null && days > 0 ? Math.ceil(days / 7) : null,

@@ -11,14 +11,7 @@ import { actionSaveName, actionSaveTest, actionSyncPhoto } from "@/lib/portal/se
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say, Seg } from "./settingsControls";
 import { ScoreReports } from "./SettingsScores";
-import {
-  PASSED_DATE_LINE,
-  dayName,
-  designSatDates,
-  satChoices,
-  setSetting,
-  useSettings,
-} from "./settingsStore";
+import { dayName, designSatDates, satChoices, setSetting, useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
@@ -210,7 +203,7 @@ export function Sat() {
   const s = useSettings();
   const real = usePortalData();
   const [said, setSaid] = useState<Said>(null);
-  const { dates, picked, passed } = satChoices(real ? real.satDates : designSatDates(), s.testDate);
+  const { dates, picked } = satChoices(real ? real.satDates : designSatDates(), s.testDate);
   return (
     <>
       <Group title="Test date">
@@ -234,7 +227,6 @@ export function Sat() {
           }}
         />
         {said && <Say tone={said.tone}>{said.text}</Say>}
-        {!said && passed && PASSED_DATE_LINE && <Say tone="note">{PASSED_DATE_LINE}</Say>}
       </Group>
       <ScoreReports />
       <Group title="Extra time on the SAT">

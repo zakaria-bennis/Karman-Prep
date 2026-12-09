@@ -42,11 +42,18 @@ interface Props {
   firstName: string;
   tier: "small_group" | "private" | "elite";
   satDates: SatDateOption[];
-  /** Today (YYYY-MM-DD), the earliest PSAT date. */
-  today: string;
+  /** The first and last day a PSAT date may be (YYYY-MM-DD), as the server's check counts them. */
+  firstDay: string;
+  lastDay: string;
 }
 
-export default function QuestionnaireClient({ firstName, tier, satDates, today }: Props) {
+export default function QuestionnaireClient({
+  firstName,
+  tier,
+  satDates,
+  firstDay,
+  lastDay,
+}: Props) {
   const router = useRouter();
   const isOneToOne = tier === "private" || tier === "elite";
 
@@ -258,7 +265,8 @@ export default function QuestionnaireClient({ firstName, tier, satDates, today }
         {currentStep.key === "sat" && (
           <SatScheduleStep
             satDates={satDates}
-            today={today}
+            firstDay={firstDay}
+            lastDay={lastDay}
             testType={testType}
             setTestType={setTestType}
             satTestDate={satTestDate}

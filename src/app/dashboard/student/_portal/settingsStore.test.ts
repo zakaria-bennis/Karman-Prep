@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  PASSED_DATE_LINE,
-  clock,
-  dayName,
-  designSatDates,
-  frostOf,
-  satChoices,
-} from "./settingsStore";
+import { clock, dayName, designSatDates, frostOf, satChoices } from "./settingsStore";
 
 describe("settings", () => {
   it("keeps the portal's own frost at the default see-through setting", () => {
@@ -34,27 +27,32 @@ describe("settings", () => {
         const c = satChoices(listed, "2026-12-05", new Date(iso));
         expect(c.picked).toBe("2026-12-05");
         expect(c.dates).toEqual(listed);
-        expect(c.passed).toBe(false);
       }
     });
 
-    it("leaves out a saved date from the test day on, with nothing picked", () => {
-      // Dec 5, 00:30 CST (the test day), then Dec 8
-      for (const iso of ["2026-12-05T06:30:00Z", "2026-12-08T18:00:00Z"]) {
+    it("keeps it picked on the test day itself, as the saved value, not a new choice", () => {
+      // Dec 5, 00:30 CST and 23:30 CST
+      for (const iso of ["2026-12-05T06:30:00Z", "2026-12-06T05:30:00Z"]) {
+        const c = satChoices(listed, "2026-12-05", new Date(iso));
+        expect(c.picked).toBe("2026-12-05");
+        expect(c.dates).toEqual(listed);
+        // with nothing saved, the test day is not offered
+        expect(satChoices(listed, null, new Date(iso)).dates).toEqual(["2027-03-06", "2027-05-01"]);
+      }
+    });
+
+    it("leaves it out from the next Central day, with nothing picked", () => {
+      // Dec 6, 00:30 CST, then Dec 8
+      for (const iso of ["2026-12-06T06:30:00Z", "2026-12-08T18:00:00Z"]) {
         const c = satChoices(listed, "2026-12-05", new Date(iso));
         expect(c.picked).toBeNull();
         expect(c.dates).toEqual(["2027-03-06", "2027-05-01"]);
-        expect(c.passed).toBe(true);
       }
     });
 
     it("keeps a saved date still ahead in view when the list lacks it", () => {
       const c = satChoices(["2027-05-01"], "2027-03-06", new Date("2026-12-08T18:00:00Z"));
       expect(c.dates).toEqual(["2027-03-06", "2027-05-01"]);
-    });
-
-    it("shows no line for a passed date until the founder's words are in", () => {
-      expect(PASSED_DATE_LINE).toBeNull();
     });
 
     it("lists College Board's dates still ahead on the design page, never a guessed one", () => {
