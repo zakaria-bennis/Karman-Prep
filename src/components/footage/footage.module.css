@@ -66,9 +66,11 @@
   }
 }
 
-/* a dense page on the rest frame: its sunset sky is bright, so a dusk veil keeps the words readable
-   (measured on the real pixels, scripts/dev/footage-contrast.mjs) */
-.stage[data-veil]::after {
+/* the rest frame's sunset sky is bright, so a dusk veil keeps cream words readable on it: always in the
+   portals (veil), and on the site's pages in dark mode (measured on the real pixels,
+   scripts/dev/footage-contrast.mjs) */
+.stage[data-veil]::after,
+:global(.ks[data-mode="dark"]) .stage[data-stay="rest"]::after {
   content: "";
   position: absolute;
   inset: 0;
