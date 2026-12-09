@@ -10,8 +10,9 @@ import { expect, test, type Page } from "@playwright/test";
 //
 // The seed student has answered nothing (no seed account has), and Progress then shows only where to
 // start. So before the pictures, 40 answers to the seed's own invented fixture questions are written
-// for them over the past ten days, and taken away after. Only on CI, whose database is a throwaway local stack (e2e.yml): a
-// laptop's dev server reads the live database, so there the test is skipped.
+// for them over the past ten days, and those rows (by their own ids) are taken away after.
+// It writes only to CI's throwaway database: it runs only when CI is set AND the database's host is
+// localhost or 127.0.0.1 (e2e.yml's local stack), so the live database, which a laptop reads, is never touched.
 
 test.describe.configure({ retries: 0 });
 
@@ -37,12 +38,27 @@ async function rest(path: string, init: RequestInit) {
   return res;
 }
 
-const clear = () =>
-  rest(`quiz_runs?student_id=eq.${STUDENT}&run_key=like.${RUN}-*`, { method: "DELETE" });
+/** Only CI's own local stack: CI set, both keys there, and the database on this machine. */
+const LOCAL_CI = (() => {
+  if (!process.env.CI || !DB || !KEY) return false;
+  try {
+    return ["localhost", "127.0.0.1"].includes(new URL(DB).hostname);
+  } catch {
+    return false;
+  }
+})();
+/** The runs this test wrote, by id: the only rows it ever deletes. */
+const made: string[] = [];
+
+const clear = async () => {
+  if (made.length === 0) return;
+  await rest(`quiz_runs?id=in.(${made.join(",")})`, { method: "DELETE" });
+  made.length = 0;
+};
 
 test.beforeAll(async () => {
-  test.skip(!process.env.CI || !DB || !KEY, "writes answers: CI's throwaway database only");
-  await clear();
+  test.skip(!LOCAL_CI, "writes answers: CI's throwaway local database only");
+  const stamp = Date.now();
   // a practice set on each of the last ten days, four answers each (the seed has four fixture
   // questions, and a run answers each once): 40 answers, mixed right and wrong, invented timings
   for (const [i, ago] of [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].entries()) {
@@ -55,7 +71,7 @@ test.beforeAll(async () => {
         body: JSON.stringify({
           student_id: STUDENT,
           kind: "practice-set",
-          run_key: `${RUN}-${i}`,
+          run_key: `${RUN}-${stamp}-${i}`,
           form: {},
           snapshots: [{}],
           started_at: at.toISOString(),
@@ -63,6 +79,7 @@ test.beforeAll(async () => {
         }),
       })
     ).json()) as { id: string }[];
+    made.push(run.id);
     await rest("quiz_run_responses", {
       method: "POST",
       headers: { Prefer: "return=minimal" },
@@ -85,7 +102,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  if (process.env.CI && DB && KEY) await clear();
+  if (LOCAL_CI) await clear();
 });
 
 const SIZES: [string, number, number][] = [
