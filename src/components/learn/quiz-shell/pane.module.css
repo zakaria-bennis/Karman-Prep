@@ -293,6 +293,42 @@
 .choiceRow:has(> .tools[data-tools="2"]) > .choice {
   padding-right: 110px;
 }
+/* Only the tools take a press: a press between or beside them is a press on the answer. */
+.choiceRow > .tools {
+  pointer-events: none;
+}
+.choiceRow > .tools button {
+  pointer-events: auto;
+}
+/* Under a finger the cross-out is 44 px at the right edge (cross-out.module.css), and the
+   calculator pill, at the coarse size, is to its left. Each answer keeps room for both, so the
+   words wrap before them and never move when the pill shows on the picked answer. On a phone the
+   pill is its icon alone, a 44 px square like the cross-out; its name still says what it does. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .choiceRow:has(> .tools) > .choice {
+    padding-right: 60px;
+  }
+  .choiceRow:has(> .tools[data-tools="2"]) > .choice {
+    padding-right: 194px;
+  }
+}
+@media (any-pointer: coarse) and (max-width: 599px) {
+  .choiceRow :global([data-transfer-control][data-placement="cluster"]) > button {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .choiceRow :global([data-transfer-control][data-placement="cluster"] [data-transfer-label]) {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  @media not all and (hover: hover) and (pointer: fine) {
+    .choiceRow:has(> .tools[data-tools="2"]) > .choice {
+      padding-right: 108px;
+    }
+  }
+}
 /* The "send to the calculator" control the quiz hosts: here it is a small piece of the quiz's
    own frosted glass, and beside an answer it shows while the pointer is anywhere on that answer.
    (The calculator's own sheet keeps its own colours; these rules are the quiz's.) */

@@ -126,7 +126,13 @@ export function Choices({
             className={cross.button}
             aria-label={crossed ? `Restore choice ${letter}` : `Cross out choice ${letter}`}
             aria-pressed={crossed}
-            onClick={() => onCross(letter)}
+            onClick={(e) => {
+              onCross(letter);
+              // A press by finger or mouse lets go of the focus: it sits in the calculator's
+              // cluster, whose focus would show the calculator pill on a crossed-out answer.
+              // A press from the keyboard (detail 0) keeps it there.
+              if (e.detail > 0) e.currentTarget.blur();
+            }}
           >
             <CrossOutIcon state={crossed ? "on" : "off"} />
           </button>

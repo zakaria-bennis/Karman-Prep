@@ -433,7 +433,10 @@ choice's letter badge, a chip reading "Pick C?" springs out beside the choice.
     answer.
   - Under a mouse it slides out while the pointer is on the choice or the keyboard is
     in it, and stays out once the choice is crossed out. Under a finger it is always
-    there, 44 px to press and quiet. The choice keeps its room, so nothing moves.
+    there: the same small rounded square, 44 px to press, at the choice's right edge
+    (the same place on every answer), with the calculator pill to its left on the picked
+    answer. On a phone the pill is its icon alone. The choice keeps room for both, so the
+    words wrap before them and nothing moves.
   - A crossed-out choice is grayed, and a second press restores it. X does the same
     for the choice the keyboard is on.
   - Crossing out the selected choice clears the selection, as in Bluebook.

@@ -1,8 +1,8 @@
 /* Crossing out an answer (founder, 2026-12-09): a small button inside each choice, at its right
    edge beside the calculator chip. Under a mouse it slides out while the pointer is on the choice
    (as the calculator chip does) and stays out once the choice is crossed out, so it can be brought
-   back. Under a finger it is always there: 44 px to press, and quiet. Its room is kept in the
-   choice's padding whether it shows or not, so nothing moves when it appears. */
+   back. Under a finger it is always there, at the choice's right edge, 44 px to press. Its room is
+   kept in the choice's padding whether it shows or not, so nothing moves when it appears. */
 
 .button {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -59,16 +59,18 @@
   }
 }
 
-/* every screen without a fine mouse: always there, a bare symbol in the page's quiet ink */
+/* Every screen without a fine mouse: always there, the same small rounded square as under a mouse
+   and 44 px to press. It is the last tool, so it sits at the choice's right edge, at the same place
+   on every answer; the calculator pill, seen only on the picked answer, is to its left. */
 @media not all and (hover: hover) and (pointer: fine) {
   .button {
+    order: 1;
     width: 44px;
     height: 44px;
-    border-color: transparent;
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    color: var(--quiz-text-muted);
+    transition: transform 100ms var(--ease-out);
+  }
+  .button:active {
+    transform: scale(0.94);
   }
 }
 
