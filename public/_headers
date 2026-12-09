@@ -8,3 +8,13 @@
 /site/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
+
+# The service worker and the offline page it keeps: always asked for again, so a fix reaches every
+# device at its next visit.
+/sw.js
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+
+/offline.html
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff

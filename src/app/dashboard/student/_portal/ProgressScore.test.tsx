@@ -115,6 +115,18 @@ describe("the days to the SAT", () => {
     expect(badge()?.textContent).toContain("Your SAT is today");
   });
 
+  it("takes the server's count for a real student, never recounting on the browser's clock", () => {
+    // the server counted 0 (its Central day is the SAT day), whatever this browser's day is
+    m.portal = { testDate: "2027-03-06" };
+    show({ ...two, testIn: 0 });
+    expect(badge()?.textContent).toContain("Your SAT is today");
+    expect(badge()?.textContent).toContain("March 6");
+    cleanup();
+    show({ ...two, testIn: 88 });
+    expect(badge()?.textContent).toContain("88 days to your SAT");
+    m.portal = null;
+  });
+
   it("shows nothing once the SAT is behind them, never a negative count", () => {
     show({ ...two, testIn: -1 });
     expect(badge()).toBeNull();

@@ -22,13 +22,16 @@ import type { QuizQuestionWithChoices } from "@/types/quiz";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureFrame from "@/components/learn/FigureFrame";
+import { mathSetupFoldedIn } from "@/lib/student-quiz-payload";
 
 interface Props {
   question: QuizQuestionWithChoices;
   onClose: () => void;
 }
 
-export default function StudentQuestionPreview({ question, onClose }: Props) {
+export default function StudentQuestionPreview({ question: raw, onClose }: Props) {
+  // Show exactly what a student sees: a Math setup never sits in a passage panel.
+  const question = mathSetupFoldedIn(raw);
   // Esc to close.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {

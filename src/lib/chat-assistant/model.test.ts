@@ -43,6 +43,28 @@ describe("the facts", () => {
     // after the last one, none
     expect(karmanFacts(new Date("2027-07-01T18:00:00Z"))).toMatch(/Upcoming SAT dates:\n\[\]/);
   });
+  it("hand over no cohort whose SAT has passed, and mark a closed registration closed", () => {
+    const parse = (text: string) =>
+      JSON.parse(text.split("Cohorts:\n")[1].split("\n\n")[0].split("\nUpcoming")[0]) as {
+        endsOnSat: string;
+        registration: string;
+      }[];
+    // Dec 28, 23:30 Central: March still open through its close day
+    const dec = parse(karmanFacts(new Date("2026-12-29T05:30:00Z")));
+    expect(dec[0]).toMatchObject({ endsOnSat: "Sat, Mar 6, 2027" });
+    expect(dec[0].registration).toMatch(/^open through December 28, 2026/);
+    // Dec 29, 00:30 Central: March registration closed, still named (its SAT is ahead)
+    const after = parse(karmanFacts(new Date("2026-12-29T06:30:00Z")));
+    expect(after[0]).toEqual(expect.objectContaining({ registration: "closed" }));
+    expect(after[1].registration).toMatch(/^open through February 22, 2027/);
+    // the March SAT day: March is gone from the cohorts
+    const satDay = karmanFacts(new Date("2027-03-06T06:30:00Z"));
+    expect(parse(satDay).map((c) => c.endsOnSat)).toEqual(["Sat, May 1, 2027", "Sat, Jun 5, 2027"]);
+    expect(satDay).not.toContain("2027-03-06");
+    // the shared terms carry no one cohort's dates
+    expect(karmanFacts()).not.toContain("enrollmentClosesLabel");
+  });
+
   it("never call a practice test official", () => {
     expect(facts).toMatch(/not official College Board tests/);
   });

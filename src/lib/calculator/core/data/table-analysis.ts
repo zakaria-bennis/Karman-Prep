@@ -57,7 +57,7 @@ export const TABLE_MESSAGES = {
   regression: "A table cell can't be a regression.",
   functionDefinition: "A table cell can't define a function.",
   // anything that cannot be read (2+, \sqrt{}, x_{1^{2}}, a=), live 2026-10-20
-  unreadable: "A table cell must be a simple expression.",
+  unreadable: "Can't read this cell. Check for a typo.",
   undefinedName: (name: string) => tooManyVariables([name]),
 } as const;
 /** TABLES-13: the same rules for a later column's header, in the reference's header wording. */
@@ -68,7 +68,7 @@ export const HEADER_MESSAGES = {
   list: "A column header can't be a list.",
   regression: "A column header can't be a regression.",
   functionDefinition: "A column header can't define a function.",
-  unreadable: "A column header must be a simple expression.",
+  unreadable: "Can't read this header. Use a name like x₁.",
 } as const;
 type ShapeMessages = Record<
   "point" | "equation" | "inequality" | "list" | "regression" | "functionDefinition" | "unreadable",

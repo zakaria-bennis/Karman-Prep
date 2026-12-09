@@ -18,7 +18,8 @@ import { Buddy } from "./HomeworkBuddy";
 import { calm } from "./homeworkMotion";
 import { usePortalData } from "./portalData";
 import { confetti } from "./scheduleMotion";
-import { satChoices, setSetting } from "./settingsStore";
+import { setSetting } from "./settingsStore";
+import { savedTestDate } from "@/lib/dates/test-day";
 import styles from "./welcome.module.css";
 import { Orb } from "@/components/shared/Orb";
 
@@ -41,8 +42,9 @@ export function oneEachMonth(days: readonly string[]): string[] {
 export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () => void }) {
   const real = usePortalData();
   const root = useRef<HTMLDivElement>(null);
-  // a saved date that has passed counts as none, so the question is asked again (founder, 2026-12-08)
-  const [onFile] = useState(() => satChoices([], real?.testDate ?? null).picked);
+  // a saved date is theirs through its test day; from the next Central day it counts as none, so
+  // the question is asked again (founder, 2026-12-08)
+  const [onFile] = useState(() => savedTestDate(real?.testDate ?? null));
   const [day, setDay] = useState<string | null>(onFile);
   const [unsure, setUnsure] = useState(false);
   const [saving, setSaving] = useState(false);

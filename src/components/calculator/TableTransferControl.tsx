@@ -19,6 +19,7 @@ import { useCalculator } from "./bridge-context"; // not CalculatorScope (AR-33)
 import type { CalculatorBridge } from "./CalculatorScope";
 import { isCoreRejection, reportTransferRejection } from "./transfer-report";
 import { isHoverPointer, transferSelection, triggerFor } from "./transfer-selection";
+import { useChoiceReveal } from "./choice-reveal";
 import "./transfer-control.css";
 
 export const TABLE_TOOLTIP = "Copy table to calculator"; // TR-92
@@ -66,6 +67,8 @@ function Body({
   bridge: CalculatorBridge;
 }) {
   const button = useRef<HTMLButtonElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
+  useChoiceReveal(anchor, placement, true);
   const current = useRef({ bridge, item });
   current.current = { bridge, item };
   const lastDown = useRef<{ pointerType: string } | null>(null);
@@ -137,6 +140,7 @@ function Body({
 
   return (
     <span
+      ref={anchor}
       data-transfer-control=""
       data-kind="table"
       data-source-id={item.sourceId}
@@ -178,6 +182,7 @@ function Body({
         onClick={activate}
       >
         <TableGlyph />
+        {placement === "cluster" && <span data-transfer-label="">Calculator</span>}
       </button>
       <span data-transfer-tooltip="" aria-hidden="true" hidden={!tooltip}>
         {TABLE_TOOLTIP}

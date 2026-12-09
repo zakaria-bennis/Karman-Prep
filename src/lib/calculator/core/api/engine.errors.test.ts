@@ -20,7 +20,7 @@ async function outcomes(rows: string[]): Promise<string[]> {
 
 const both = (s: string) => `'${s}' needs something on both sides.`;
 const after = (s: string) => `'${s}' needs something after it.`;
-const PARSE = "Can't read this expression.";
+const PARSE = "Can't read this. Check for a typo.";
 const expected = (open: string, close: string) => `Missing '${open}' or '${close}'.`;
 const subscript = (s: string) => `'${s}' can't go in a subscript.`;
 
@@ -79,10 +79,10 @@ const ROWS: [string, string][] = [
   ["\\frac{}{}", "The fraction is empty."],
   ["\\frac{1}{}", "The fraction has no bottom."],
   ["\\frac{}{2}", "The fraction has no top."],
-  ["|", "Unknown symbol '|'."],
-  ["|-5|", "Unknown symbol '|'."],
-  ["|x", "Unknown symbol '|'."],
-  ["x|", "Unknown symbol '|'."],
+  ["|", "The calculator doesn't know '|'. Remove it."],
+  ["|-5|", "The calculator doesn't know '|'. Remove it."],
+  ["|x", "The calculator doesn't know '|'. Remove it."],
+  ["x|", "The calculator doesn't know '|'. Remove it."],
   ["x_{1^{2}}", subscript("^{2}")],
   ["x_{a+b}", subscript("+")],
   ["x_{1.5}", subscript(".")],
@@ -100,7 +100,7 @@ const ROWS: [string, string][] = [
   ["\\{1", expected("{", "}")],
   ["1\\}", expected("{", "}")],
   ["1.2.3", "Put * or parentheses between 1.2 and .3."],
-  ["1..5", "Unexpected '.' after a number."],
+  ["1..5", "Remove the extra '.' after the number."],
   [".", both(".")],
   ["a.b", "'.' can't be used here."],
   ["1...5", "'...' can't be used here."],
@@ -117,8 +117,8 @@ const ROWS: [string, string][] = [
   ["\\operatorname{hsv}\\left(1\\right)", "hsv needs 3 inputs, like hsv(180, 0.5, 0.5)."],
   ["\\operatorname{shuffle}\\left(\\right)", "shuffle needs an input, like shuffle([1,2,3])."],
   ["\\operatorname{real}(3)", "real works only in complex mode."],
-  ["x\\approx3", "Unknown symbol '≈'."],
-  ["\\operatorname{common_log}(100)", "Unknown symbol 'common_log'."],
+  ["x\\approx3", "The calculator doesn't know '≈'. Remove it."],
+  ["\\operatorname{common_log}(100)", "The calculator doesn't know 'common_log'. Remove it."],
   ["\\operatorname{segment}\\left((0,0),(4,0),(0,3)\\right)", "segment needs 2 inputs."],
   ["\\operatorname{translate}(1,2)", "translate isn't available in this calculator."],
   ["\\operatorname{inv}", "inv isn't available in this calculator."],
@@ -136,7 +136,7 @@ describe("row error texts", () => {
 });
 
 const dup = (n: string) => `${n} is defined more than once.`;
-const IMPLICIT = "Implicit equations can use only x and y.";
+const IMPLICIT = "This kind of equation can use only x and y.";
 const Y_EQUALS = "Add y= at the start.";
 const recursive = (f: string) => `${f} depends on itself. Add a base case.`;
 
