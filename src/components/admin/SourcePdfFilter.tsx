@@ -91,7 +91,7 @@ export default function SourcePdfFilter({
           "inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold",
           current
             ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--accent)_40%,transparent)] text-[color:var(--accent-text)]"
-            : "border-[color:var(--line)] bg-[color:var(--card)] text-[color:var(--ink)] hover:border-[color:var(--line)]"
+            : "border-[color:var(--line)] bg-[color:var(--card)] text-[color:var(--ink)] hover:border-[color:var(--line)] active:border-[color:var(--line)]"
         )}
       >
         <FileText className="h-3.5 w-3.5" />
@@ -112,7 +112,7 @@ export default function SourcePdfFilter({
                 applySelection(null);
               }
             }}
-            className="cursor-pointer rounded p-0.5 hover:bg-[color-mix(in_srgb,var(--accent)_15%,transparent)]"
+            className="cursor-pointer rounded p-0.5 hover:bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] active:bg-[color-mix(in_srgb,var(--accent)_15%,transparent)]"
           >
             <X className="h-3 w-3" />
           </span>
@@ -141,7 +141,7 @@ export default function SourcePdfFilter({
               type="button"
               onClick={() => applySelection(null)}
               className={cn(
-                "flex w-full items-center justify-between px-3 py-2 text-xs hover:bg-[color:var(--card)]",
+                "flex w-full items-center justify-between px-3 py-2 text-xs hover:bg-[color:var(--card)] active:bg-[color:var(--card)]",
                 !current && "bg-[color:var(--card)] text-[color:var(--accent-text)]"
               )}
             >
@@ -161,7 +161,7 @@ export default function SourcePdfFilter({
                 type="button"
                 onClick={() => applySelection(s.source_pdf)}
                 className={cn(
-                  "flex w-full items-center justify-between px-3 py-2 text-xs hover:bg-[color:var(--card)]",
+                  "flex w-full items-center justify-between px-3 py-2 text-xs hover:bg-[color:var(--card)] active:bg-[color:var(--card)]",
                   current === s.source_pdf &&
                     "bg-[color:var(--card)] text-[color:var(--accent-text)]"
                 )}

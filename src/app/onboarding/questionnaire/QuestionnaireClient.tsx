@@ -207,7 +207,7 @@ export default function QuestionnaireClient({
         <DoneSummary tier={done.tier} placement={done.placement} />
         <button
           onClick={() => router.push("/dashboard/student")}
-          className="mt-6 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-6 py-3 font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold"
+          className="mt-6 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-6 py-3 font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold active:from-info active:via-gold active:to-gold"
         >
           Go to your dashboard
         </button>
@@ -329,7 +329,7 @@ export default function QuestionnaireClient({
             type="button"
             onClick={prev}
             disabled={stepIdx === 0 || submitting}
-            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-ivory hover:text-ivory disabled:cursor-not-allowed disabled:opacity-30"
+            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-ivory hover:text-ivory active:text-ivory disabled:cursor-not-allowed disabled:opacity-30"
           >
             <ArrowLeft className="h-4 w-4" />
             Previous
@@ -338,7 +338,7 @@ export default function QuestionnaireClient({
             type="button"
             onClick={next}
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-5 py-2.5 text-sm font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-5 py-2.5 text-sm font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold active:from-info active:via-gold active:to-gold disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {stepIdx === steps.length - 1 ? "Finish & place me" : "Next"}

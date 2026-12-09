@@ -110,7 +110,7 @@ function SourceAssetRow({ asset }: { asset: SourceLineageAsset }) {
             href={asset.public_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+            className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
           >
             <ExternalLink className="h-2.5 w-2.5" /> view
           </a>

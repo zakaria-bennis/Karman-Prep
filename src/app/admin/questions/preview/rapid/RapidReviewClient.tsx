@@ -109,7 +109,7 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
       <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--line)] bg-[color:var(--card)] px-5 py-4">
         <Link
           href="/admin/questions/preview"
-          className="mr-auto text-sm font-semibold text-[color:var(--ink)] hover:text-[color:var(--accent-text)]"
+          className="mr-auto text-sm font-semibold text-[color:var(--ink)] hover:text-[color:var(--accent-text)] active:text-[color:var(--accent-text)]"
         >
           ← Full question preview
         </Link>

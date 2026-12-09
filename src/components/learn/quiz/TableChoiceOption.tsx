@@ -45,7 +45,7 @@ export function TableChoiceOption({
       className={cn(
         crossed && "line-through opacity-50",
         "w-full min-w-0 rounded-xl border px-4 py-3 text-left transition-colors focus-within:ring-2 focus-within:ring-info",
-        !submitted && "border-bronze bg-surface hover:border-info/40",
+        !submitted && "border-bronze bg-surface hover:border-info/40 active:border-info/25",
         selected && !submitted && "border-info/40 bg-info/10",
         showCorrect && "border-success/40 bg-success/15",
         showWrong && "border-error/40 bg-error/15",

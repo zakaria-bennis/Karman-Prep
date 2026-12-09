@@ -87,21 +87,21 @@ export default function FlagReviewList({ flagged }: Props) {
               <div className="flex shrink-0 gap-1">
                 <Link
                   href={`/admin/curriculum/${flag.node_id}`}
-                  className="rounded p-2 text-[color:var(--mute)] hover:bg-[color:var(--card)] dark:hover:bg-[color:var(--raised)]"
+                  className="rounded p-2 text-[color:var(--mute)] hover:bg-[color:var(--card)] active:bg-[color:var(--card)] dark:hover:bg-[color:var(--raised)] dark:active:bg-[color:var(--raised)]"
                   title="Open node"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                 </Link>
                 <button
                   onClick={() => setEditingId(editingId === flag.id ? null : flag.id)}
-                  className="rounded p-2 text-[color:var(--mute)] hover:bg-[color:var(--card)] dark:hover:bg-[color:var(--raised)]"
+                  className="rounded p-2 text-[color:var(--mute)] hover:bg-[color:var(--card)] active:bg-[color:var(--card)] dark:hover:bg-[color:var(--raised)] dark:active:bg-[color:var(--raised)]"
                   title="Edit question"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() => resolve(flag.id)}
-                  className="rounded bg-[color-mix(in_srgb,var(--good)_28%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
+                  className="rounded bg-[color-mix(in_srgb,var(--good)_28%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
                 >
                   Mark resolved
                 </button>
@@ -188,13 +188,13 @@ function InlineEditor({
       <div className="flex justify-end gap-2">
         <button
           onClick={onCancel}
-          className="px-3 py-1.5 text-xs font-semibold text-[color:var(--mute)] hover:text-[color:var(--ink)] dark:hover:text-[color:var(--ink)]"
+          className="px-3 py-1.5 text-xs font-semibold text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)] dark:hover:text-[color:var(--ink)] dark:active:text-[color:var(--ink)]"
         >
           Cancel
         </button>
         <button
           onClick={() => onSave({ question_text: qText, explanation_text: exp })}
-          className="rounded bg-[color:var(--accent)] px-4 py-1.5 text-xs font-bold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)]"
+          className="rounded bg-[color:var(--accent)] px-4 py-1.5 text-xs font-bold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
         >
           Save edits
         </button>

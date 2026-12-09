@@ -392,7 +392,7 @@ export default function InspectorDetailClient({
             <button
               onClick={saveEdits}
               disabled={topAction !== "idle"}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {topAction === "saving" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -404,7 +404,7 @@ export default function InspectorDetailClient({
             <button
               onClick={cancelEdit}
               disabled={topAction !== "idle"}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <X className="h-3.5 w-3.5" /> Cancel
             </button>
@@ -414,7 +414,7 @@ export default function InspectorDetailClient({
             <button
               onClick={enterEditMode}
               disabled={topAction !== "idle"}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent-text)] hover:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Pencil className="h-3.5 w-3.5" /> Edit fields
             </button>
@@ -422,7 +422,7 @@ export default function InspectorDetailClient({
               onClick={reaudit}
               disabled={topAction !== "idle"}
               title="Re-run deterministic audit checks on this row (same as the CLI auditor)"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--raised)_40%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--raised)_40%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {topAction === "reauditing" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -435,7 +435,7 @@ export default function InspectorDetailClient({
               onClick={acceptLive}
               disabled={blocking.length > 0 || topAction !== "idle"}
               title={blocking.length > 0 ? "Resolve blocking findings first" : "Set live"}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {topAction === "accepting" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -447,7 +447,7 @@ export default function InspectorDetailClient({
             <button
               onClick={flagForReview}
               disabled={topAction !== "idle"}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--warn)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--warn)] hover:bg-[color-mix(in_srgb,var(--warn)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--warn)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--warn)] hover:bg-[color-mix(in_srgb,var(--warn)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--warn)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {topAction === "flagging" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -477,7 +477,7 @@ export default function InspectorDetailClient({
           <span className="flex-1">{feedback.message}</span>
           <button
             onClick={() => setFeedback(null)}
-            className="text-xs underline opacity-70 hover:opacity-100"
+            className="text-xs underline opacity-70 hover:opacity-100 active:opacity-100"
           >
             dismiss
           </button>
@@ -581,7 +581,7 @@ export default function InspectorDetailClient({
                         {hasDetail && (
                           <button
                             onClick={() => toggleDetail(f.id)}
-                            className="mt-1.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                            className="mt-1.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
                           >
                             {isExpanded ? (
                               <ChevronUp className="h-3 w-3" />
@@ -602,7 +602,7 @@ export default function InspectorDetailClient({
                               onClick={() => applySuggested(f)}
                               disabled={applyingFindingId !== null}
                               title={`Set correct_answer to ${proAnswer} (Pro's suggestion) and resolve this finding`}
-                              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-2 py-1 text-[10px] font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+                              className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-2 py-1 text-[10px] font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               {applyingFindingId === f.id ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -620,7 +620,7 @@ export default function InspectorDetailClient({
                         onClick={() => resolve(f)}
                         disabled={busyId === f.id}
                         title="Resolve this finding"
-                        className="shrink-0 rounded-md border border-[color:var(--line)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] disabled:opacity-40"
+                        className="shrink-0 rounded-md border border-[color:var(--line)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:opacity-40"
                       >
                         {busyId === f.id ? "…" : "Resolve"}
                       </button>
