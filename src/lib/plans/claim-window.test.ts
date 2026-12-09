@@ -2,7 +2,13 @@
 // within GUARANTEE.claimDays days of the SAT, so it must not end with the plan.
 import { describe, expect, it, vi } from "vitest";
 import { GUARANTEE } from "@/lib/marketing/offer";
-import { claimPlanOf, getClaimPlan, isClaimOpen } from "./claim-window";
+import {
+  claimPlanOf,
+  getClaimPlan,
+  getClaimState,
+  heldCohortPurchase,
+  isClaimOpen,
+} from "./claim-window";
 import { getPlan } from "./resolve";
 import type { PlanDataSource, PlanGrant } from "./plan-data";
 
@@ -85,6 +91,26 @@ describe("the claim window after the SAT", () => {
   });
 });
 
+// The Settings Scholarship folder: visibility only, with no closing day until the founder gives the
+// score-release number (orchestrator ruling, 2026-12-09). It errs toward the payer.
+describe("the Scholarship folder after the Cohort", () => {
+  const held = (grants: PlanGrant[], now: Date) => heldCohortPurchase(STUDENT, grants, now);
+
+  it("stays for a Cohort buyer the day after the SAT, on day 61, and a year on", () => {
+    expect(held([grant("cohort")], on(addDays(SAT, 1)))).toBe(true);
+    expect(held([grant("cohort")], on(addDays(LAST, 1)))).toBe(true);
+    expect(held([grant("cohort")], on(addDays(SAT, 365)))).toBe(true);
+  });
+
+  it("is not there for a Private student, a refunded Cohort, an admin grant, or no purchase", () => {
+    const now = on(addDays(SAT, 1));
+    expect(held([grant("private-10"), grant("private-20")], now)).toBe(false);
+    expect(held([grant("cohort", { revokedAt: "2027-01-01T00:00:00Z" })], now)).toBe(false);
+    expect(held([{ ...grant("cohort"), source: "admin" }], now)).toBe(false);
+    expect(held([], now)).toBe(false);
+  });
+});
+
 describe("getClaimPlan", () => {
   const source = (grants: PlanGrant[], sat: string | null, cohortSat: string | null) => {
     const asked: string[][] = [];
@@ -117,6 +143,22 @@ describe("getClaimPlan", () => {
     expect((await getPlan(STUDENT, s, now)).planId).toBe("free");
     expect(await getClaimPlan(STUDENT, s, now)).toBe("cohort");
     expect(asked.at(-1)).toEqual(["cs_cohort"]);
+  });
+
+  it("reads the claim and the Scholarship folder together", async () => {
+    const day61 = on(addDays(LAST, 1));
+    const cohort = source([grant("cohort")], "2027-06-05", SAT).s;
+    expect(await getClaimState(STUDENT, cohort, on(addDays(SAT, 1)))).toEqual({
+      plan: "cohort",
+      heldCohort: true,
+    });
+    expect(await getClaimState(STUDENT, cohort, day61)).toEqual({ plan: null, heldCohort: true });
+    const priv = source([grant("private-10")], SAT, null).s;
+    expect(await getClaimState(STUDENT, priv, day61)).toEqual({ plan: null, heldCohort: false });
+    expect(await getClaimState(STUDENT, source([], SAT, null).s, day61)).toEqual({
+      plan: null,
+      heldCohort: false,
+    });
   });
 
   it("makes no SAT reads for a student with no taught purchase", async () => {

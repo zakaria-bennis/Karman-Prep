@@ -26,7 +26,7 @@ import {
 import { subSkillQuestionCount } from "@/lib/subskills/map";
 import { createAdminClient } from "@/lib/supabase/server";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
-import { CHALLENGE_SUBJECTS, getClaimPlan, getUsage } from "@/lib/plans";
+import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData } from "./data";
 import { portalPlanOf } from "./plan";
@@ -352,16 +352,18 @@ export async function loadPortalData(
       taught,
       utcDayKey(new Date(nowMs))
     );
+  // never fails a Practice-menu page: without the read, the upload and the folder are simply not shown
+  const claimRead =
+    plan === "practice"
+      ? quiet(getClaimState(ctx.clerkId, undefined, new Date(nowMs)).catch(() => null))
+      : null;
   const entryRead =
     plan === "practice"
-      ? quiet(
-          getClaimPlan(ctx.clerkId, undefined, new Date(nowMs))
-            .catch(() => null)
-            // never fails a Practice-menu page: without the read, the upload is simply not shown
-            .then((claim) =>
-              claim ? entryOf(claim === "cohort" ? "cohort" : "private").catch(() => null) : null
-            )
-        )
+      ? (claimRead?.then((claim) =>
+          claim?.plan
+            ? entryOf(claim.plan === "cohort" ? "cohort" : "private").catch(() => null)
+            : null
+        ) ?? null)
       : quiet(entryOf(plan));
 
   const [
@@ -546,6 +548,9 @@ export async function loadPortalData(
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,
+    // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
+    // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
+    heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
   };
 }
 

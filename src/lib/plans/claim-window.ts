@@ -62,6 +62,45 @@ export function claimPlanOf(input: {
   return CLAIM_PLANS.find((p) => open.some((g) => g.planId === p)) ?? null;
 }
 
+/**
+ * True when the student holds (or held) a Cohort purchase: a Cohort purchase grant that was never
+ * refunded, whatever its SAT. This is what keeps the Settings Scholarship folder in view after the
+ * Cohort plan has ended (VISIBILITY ONLY: which cohorts qualify, who qualifies, and every check made
+ * when a claim is sent are unchanged; scholarship/service.ts). It has no closing day yet, so it errs
+ * toward the payer: the scholarship is claimed COHORT_SCHOLARSHIP.claimDays after scores come out, and
+ * how long after a test that is waits for one number from the founder (FOR-FOUNDER.md).
+ */
+export function heldCohortPurchase(
+  userId: string,
+  grants: readonly PlanGrant[],
+  now: Date
+): boolean {
+  return grants.some(
+    (g) =>
+      g.userId === userId &&
+      g.source === "purchase" &&
+      g.planId === "cohort" &&
+      g.revokedAt === null &&
+      Date.parse(g.startsAt) <= now.getTime()
+  );
+}
+
+/** claimPlanOf and heldCohortPurchase, read from the database in one go. */
+export async function getClaimState(
+  userId: string,
+  source: PlanDataSource = supabasePlanDataSource(),
+  now: Date = new Date()
+): Promise<{ plan: ClaimPlan | null; heldCohort: boolean }> {
+  const grants = (await source.grants(userId)).filter(
+    (g) => g.source === "purchase" && isClaimPlan(g.planId)
+  );
+  if (!grants.length) return { plan: null, heldCohort: false };
+  return {
+    plan: await claimPlanFrom(userId, grants, source, now),
+    heldCohort: heldCohortPurchase(userId, grants, now),
+  };
+}
+
 /** claimPlanOf, read from the database. */
 export async function getClaimPlan(
   userId: string,
@@ -72,6 +111,15 @@ export async function getClaimPlan(
     (g) => g.source === "purchase" && isClaimPlan(g.planId)
   );
   if (!grants.length) return null;
+  return claimPlanFrom(userId, grants, source, now);
+}
+
+async function claimPlanFrom(
+  userId: string,
+  grants: readonly PlanGrant[],
+  source: PlanDataSource,
+  now: Date
+): Promise<ClaimPlan | null> {
   const cohortRefs = grants
     .filter((g) => g.planId === "cohort")
     .map((g) => g.sourceRef)

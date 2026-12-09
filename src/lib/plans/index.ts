@@ -94,7 +94,9 @@ export {
 } from "./resolve";
 export {
   getClaimPlan,
+  getClaimState,
   claimPlanOf,
+  heldCohortPurchase,
   isClaimOpen,
   CLAIM_PLANS,
   type ClaimPlan,
