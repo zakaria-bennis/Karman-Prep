@@ -133,8 +133,29 @@ a band of evening mist now hides the far town; light mode lingers longer in the 
   stays under the bar is mostly labels on their own buttons and cards, text caught mid fade-in, or text
   inside a closed panel, not words on the film.
 - **Reduced motion:** the drift stops and the home page shows four still moments.
-- **Not yet done:** the pinch test on the quiz in the iPhone simulator (2.5x and 5x with the film
-  behind), which the pinch-crash work asked for before merge. Windows and Android are not tried.
+- **Not yet done:** Windows and Android are not tried.
+
+## Pinch-zoom in a quiz (2026-12-09)
+
+iPhone 17 simulator, Safari, a fresh start each run, dark mode, a Reading and Writing quiz on question 1,
+pinched to about 5x. Measured: Safari's graphics layer memory (the number that grows under a pinch), with
+macOS `footprint` (`scripts/dev/pinch-footprint.mjs` on branch claude/pinch-memory).
+
+| | At rest | Pinched to 5x |
+| --- | --- | --- |
+| Before PR 469 (old landscape, earlier runs) | 184 to 203 MB | 735 to 937 MB |
+| PR 469, first try | 200 MB | 1,090 MB |
+| PR 469 with the fix | 199 MB | 732 MB |
+| PR 469 with the fix, zoomed back out | | 149 MB |
+
+- The first try was worse: the resting picture kept its slow drift while pinched, so Safari redrew a
+  moving full-screen layer at five times its size. The fix holds the picture still while the page is
+  pinched bigger (the same hold the old landscape used, `lib/flight/hold.ts`), and lets it drift again at
+  normal size.
+- With the fix it is no worse than before: 732 MB against 735 to 937 MB.
+- No white screen in any run. The text stays sharp at 5x, and memory comes back down when zoomed out.
+- Honest limits: one run each, and runs of the same setting differ by up to 200 MB. 2.5x was not measured.
+  The simulator is not a phone: your real iPhone was not used.
 
 ## Questions (answer by number)
 

@@ -54,10 +54,11 @@
     transform: scale(1.05) translate3d(-0.6%, 0.4%, 0);
   }
 }
-/* held still: reduced motion, the site footer's "Hold the painting still" (.still-motion), or the
-   portal's Settings, Reduce motion (data-kp-still) */
+/* held still: reduced motion, the site footer's "Hold the painting still" (.still-motion), the
+   portal's Settings, Reduce motion (data-kp-still), or the page pinched bigger (data-zoomed) */
 :global(.ks.still-motion) .stage .poster,
-:global(:root[data-kp-still]) .stage .poster {
+:global(:root[data-kp-still]) .stage .poster,
+.stage[data-zoomed] .poster {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {

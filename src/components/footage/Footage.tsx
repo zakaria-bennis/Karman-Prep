@@ -64,6 +64,22 @@ export default function Footage({
     still.current = isStill;
   }, [isStill]);
 
+  // pinched bigger: the rest frame stops drifting (as the journey's canvas stops drawing), so Safari is
+  // not asked to re-tile a moving full-screen layer at five times its size (pinch crash, 2026-12-09)
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const stop = new AbortController();
+    const sync = () => {
+      if (zoomed()) stage.dataset.zoomed = "";
+      else delete stage.dataset.zoomed;
+    };
+    sync();
+    onZoom(sync, stop.signal);
+    return () => stop.abort();
+  }, []);
+
   useEffect(() => {
     if (stay === "rest") return;
     const canvas = canvasRef.current;
@@ -236,6 +252,7 @@ export default function Footage({
 
   return (
     <div
+      ref={stageRef}
       className={styles.stage}
       style={pictures}
       data-stay={stay}
