@@ -151,6 +151,13 @@ test("Progress numbers with nothing real behind them: the trend alone, night and
         await page.setViewportSize({ width: w, height: h });
         await page.goto(`/dashboard/student?page=progress&night=${look === "dark" ? 1 : 0}`);
         await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
+        // a phone shows Progress one page at a time (Score, Activity, Calendar): the numbers are
+        // on Activity, as a student would open them
+        await expect(page.getByRole("heading", { name: "Progress", level: 1 }), at).toBeVisible({
+          timeout: 60_000,
+        });
+        const activity = page.getByRole("button", { name: "Activity", exact: true });
+        if (await activity.isVisible()) await activity.click();
         const open = page.getByRole("button", { name: new RegExp(`^${name}`) }).first();
         await expect(open, at).toBeVisible({ timeout: 60_000 });
         await open.click();
