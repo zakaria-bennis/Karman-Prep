@@ -240,7 +240,6 @@
   padding: 10px 12px;
   border-radius: calc(var(--crm-r) * 0.7);
   background: var(--raised);
-  border-left: 3px solid var(--accent-text, var(--accent));
   animation: crm-rise 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 .crm-notes p {
