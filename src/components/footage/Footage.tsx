@@ -31,6 +31,7 @@ import {
   frameAt,
   frameUrl,
   loadOrder,
+  nightUrl,
   nearestLoaded,
   sizeFor,
   SIZE,
@@ -425,6 +426,11 @@ export default function Footage({
     "--ft-dark-tall": url("dark", "phone", first("dark")),
     "--ft-light-wide": url("light", "desktop", first("light")),
     "--ft-light-tall": url("light", "phone", first("light")),
+    // the dark portals rest at night (footage.module.css)
+    ...(mode === "portal" && {
+      "--ft-night-wide": `url("${nightUrl("desktop")}")`,
+      "--ft-night-tall": `url("${nightUrl("phone")}")`,
+    }),
   } as CSSProperties;
 
   return (

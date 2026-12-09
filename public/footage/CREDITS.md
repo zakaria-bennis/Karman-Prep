@@ -15,3 +15,7 @@ from them by `scripts/dev/footage-build.sh`.
 The Pexels licence allows changing and using the clips on a commercial site. It does not allow selling
 the unaltered clips on their own, or suggesting the creators endorse Karman. Credit is not required, but
 it is kept here.
+
+`night-desktop.webp` and `night-phone.webp` are the valley's last frame of the dark film (the Rui Veiga
+valley clip above), graded "day for night" by `scripts/dev/footage-night.mjs`: less colour, a moonlight blue,
+the sun's glow darkened. Nothing is drawn or generated; they rest behind the portals in dark mode.
