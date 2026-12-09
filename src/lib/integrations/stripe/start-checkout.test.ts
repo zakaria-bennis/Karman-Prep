@@ -17,8 +17,8 @@ const getPlan = vi.hoisted(() => vi.fn());
 /** Who is on the Cohort, and which renewing plans a package would end. */
 const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
-  /** students whose SAT date on the profile has passed */
-  pastSat: new Set<string>(),
+  /** when each student's package sale ends (midnight Central as their SAT day starts) */
+  saleEnds: new Map<string, Date>(),
 }));
 
 vi.mock("./client", () => client);
@@ -31,7 +31,7 @@ vi.mock("@/lib/plans", () => ({ getPlan }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
-  packageWouldCount: async (clerkId: string) => !rules.pastSat.has(clerkId),
+  packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -82,7 +82,8 @@ beforeEach(() => {
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
   getPlan.mockResolvedValue({ sources: [] });
   rules.cohort = new Set();
-  rules.pastSat = new Set();
+  rules.saleEnds = new Map();
+  vi.useRealTimers();
 });
 
 describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
@@ -124,21 +125,63 @@ describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
     expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({ userId: "user_ben" });
   });
 
-  it("HIGH 2: refuses a package that would not count, asking for the SAT date first", async () => {
+  it("HIGH 2: refuses a package once its SAT date has passed, asking for the next date", async () => {
     db.me = { id: "u1", role: "student" };
-    rules.pastSat = new Set(["user_1"]);
+    rules.saleEnds = new Map([["user_1", new Date("2026-12-05T06:00:00Z")]]);
     expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
       ok: false,
       redirect: "/dashboard/student?page=account&folder=plan&said=sat-date",
     });
     db.me = { id: "parent-uuid", role: "parent" };
     db.links = [{ student: BEN }];
-    rules.pastSat = new Set(["user_ben"]);
+    rules.saleEnds = new Map([["user_ben", new Date("2026-12-05T06:00:00Z")]]);
     expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
       ok: false,
       redirect: "/dashboard/parent?page=account&said=sat-date-parent",
     });
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  describe("the payment page ends with the sale (founder, 2026-12-08)", () => {
+    // the March 6, 2027 SAT: its sale ends at midnight Central as the day starts, 06:00 UTC
+    const CUTOFF = Date.parse("2027-03-06T06:00:00Z");
+    const before = (ms: number) => vi.setSystemTime(new Date(CUTOFF - ms));
+    const H = 3_600_000;
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      db.me = { id: "u1", role: "student" };
+      rules.saleEnds = new Map([["user_1", new Date(CUTOFF)]]);
+    });
+
+    it("25 hours before: opened with Stripe's own 24 hours (no expiry of ours)", async () => {
+      before(25 * H);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+    });
+
+    it("10 hours before: opened, and it stops taking payment at the cutoff", async () => {
+      before(10 * H);
+      expect((await startCheckout("user_1", { plan: "private-20" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        expiresAt: CUTOFF / 1000,
+      });
+    });
+
+    it("20 minutes before: not opened (Stripe's shortest expiry is 30 minutes)", async () => {
+      before(20 * 60_000);
+      expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
+        ok: false,
+        redirect: "/dashboard/student?page=account&folder=plan&said=sat-date",
+      });
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    });
+
+    it("no SAT date: opened as before, with no expiry of ours", async () => {
+      rules.saleEnds = new Map();
+      before(10 * H);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+    });
   });
 
   it("refuses an admin, whose package would land on their own account", async () => {

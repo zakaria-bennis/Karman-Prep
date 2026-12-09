@@ -12,7 +12,6 @@ import {
   subscriptionMetadataSchema,
 } from "@/lib/integrations/stripe/schemas";
 import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
-import { recordPurchaseGrant } from "@/lib/plans";
 import { bankFailed } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { alertUntilSent } from "@/lib/billing/alerts";
@@ -21,9 +20,11 @@ import {
   endedLine,
   firstNameOf,
   holdsCohort,
-  packageWouldCount,
+  packageSaleEndsFor,
+  recordPackage,
 } from "@/lib/checkout/package-rules";
-import type { CheckoutNotice } from "@/lib/checkout/notices";
+import { pageExpiry } from "@/lib/checkout/sale-window";
+import type { CheckoutNotice, RefusedNotice } from "@/lib/checkout/notices";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const SESSION_ID = /^cs_[A-Za-z0-9_]{10,200}$/;
@@ -64,8 +65,9 @@ export type PlanPayment =
   | { state: "gone" | "failed"; spec: StripePriceSpec }
   /** A package this student may not have: not opened. The buyer goes back to `back`, told why. */
   | { state: "closed"; spec: StripePriceSpec; said: CheckoutNotice; back: string }
-  /** Paid, then refused (a Cohort seat, only a race can do it): no hours, a refund is coming. */
-  | { state: "refused"; spec: StripePriceSpec };
+  /** Paid, then refused (a Cohort seat, or paid after the sale ended; only a race can do either): no
+   *  hours, a refund is coming. */
+  | { state: "refused"; spec: StripePriceSpec; notice: RefusedNotice };
 
 /** This account's own checkout for a student plan or a package, or null: a made-up id, somebody
  *  else's, or something else (the tutor plan, a cohort seat). A package a parent pays for a student
@@ -99,13 +101,20 @@ const customerOf = (session: Stripe.Checkout.Session) =>
     ? session.customer
     : null;
 
+/** What the founder refunds in Stripe for a package: its payment, else the checkout. */
+export const paymentRefOf = (session: Pick<Stripe.Checkout.Session, "id" | "payment_intent">) =>
+  typeof session.payment_intent === "string"
+    ? session.payment_intent
+    : (session.payment_intent?.id ?? session.id);
+
 /** A finished checkout as the page says it: a bank payment is accepted but not yet arrived. */
 const stateOf = (session: Stripe.Checkout.Session) =>
   session.payment_status === "unpaid" ? ("clearing" as const) : ("paid" as const);
 
 /** What recording a finished checkout came to: written (with the line naming any plan a package
- *  ended), refused (a Cohort seat: no hours, a refund is coming), or not written. */
-type Recorded = { ok: true; ended: string | null } | { ok: false; refused?: true };
+ *  ended), refused (a Cohort seat, or paid after the sale ended: no hours, a refund is coming), or not
+ *  written. */
+type Recorded = { ok: true; ended: string | null } | { ok: false; refused?: RefusedNotice };
 
 /** Writes the plan to the account from a finished checkout. The webhook writes the same row. The
  *  mobile number given on the page is kept on the Stripe customer, where the founder reads it (he
@@ -126,9 +135,17 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
       // never hours on a Cohort seat: the founder is told, to refund it
       if (await holdsCohort(userId)) {
         await alertCohortPackage(session).catch((e) => console.error("[plan-pay] alert", e));
-        return { ok: false, refused: true };
+        return { ok: false, refused: "cohort-refund" };
       }
-      await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
+      // paid after the sale ended (D4): kept, no access, the founder refunds it
+      const counted = await recordPackage({
+        userId,
+        planId,
+        checkoutSessionId: session.id,
+        paidAt: new Date(),
+        paymentRef: paymentRefOf(session),
+      });
+      if (counted === "late") return { ok: false, refused: "late-refund" };
     } catch (e) {
       console.error("[plan-pay] could not record the package", e);
       return { ok: false };
@@ -178,14 +195,16 @@ export async function confirmPlanPaid(
   userId: string,
   sessionId: string
 ): Promise<
-  { state: "paid" | "clearing"; phone: string; ended: string | null } | { state: "refused" } | false
+  | { state: "paid" | "clearing"; phone: string; ended: string | null }
+  | { state: "refused"; notice: RefusedNotice }
+  | false
 > {
   try {
     const found = await mine(userId, sessionId);
     if (!found || found.session.status !== "complete") return false;
     const { session, spec } = found;
     const done = await record(session, spec);
-    if (!done.ok) return done.refused ? { state: "refused" } : false;
+    if (!done.ok) return done.refused ? { state: "refused", notice: done.refused } : false;
     // the founder hears of a card sale now; a bank one when the money arrives (the webhook). Sent
     // once, whichever of this page and the webhook gets there first (billing/alerts.ts).
     await alertCheckoutSale(session);
@@ -209,7 +228,7 @@ export async function planPayment(
     if (bankFailed(session)) return { state: "failed", spec };
     if (session.status === "complete") {
       const done = await record(session, spec);
-      if (!done.ok && done.refused) return { state: "refused", spec };
+      if (!done.ok && done.refused) return { state: "refused", spec, notice: done.refused };
       return {
         state: stateOf(session),
         spec,
@@ -218,7 +237,8 @@ export async function planPayment(
       };
     }
     // a package the student may not have is not opened: a Cohort seat (founder, 2026-12-02), or a
-    // package that would not count (the SAT date on the profile has passed)
+    // package whose sale has ended (the SAT day has started in Central)
+    let expiresAt: number | undefined;
     if (session.mode === "payment") {
       const student = session.metadata?.userId ?? "";
       const buyer = session.metadata?.buyerId;
@@ -227,8 +247,12 @@ export async function planPayment(
         ? "/dashboard/parent?page=account"
         : "/dashboard/student?page=account&folder=plan";
       if (await holdsCohort(student)) return { state: "closed", spec, said: "cohort-hours", back };
-      if (!(await packageWouldCount(student)))
+      // the sale ends at midnight Central as the SAT day starts, and a page is not opened inside
+      // Stripe's shortest expiry before that (sale-window.ts)
+      const sale = pageExpiry(await packageSaleEndsFor(student), new Date());
+      if (!sale.open)
         return { state: "closed", spec, said: byParent ? "sat-date-parent" : "sat-date", back };
+      expiresAt = sale.expiresAt;
     }
     // a renewing plan paid with the page's other checkout (the one-tap buttons have their own):
     // nothing is left to pay. A second package is a real purchase (more hours), so it is not asked.
@@ -254,6 +278,8 @@ export async function planPayment(
           ...(customer.email ? { receiptEmail: customer.email } : {}),
           returnUrl: planPayReturnUrl(appUrl),
           tap: true,
+          // ends with the card checkout's sale (sale-window.ts)
+          ...(expiresAt ? { expiresAt } : {}),
         }).catch(() => null)
       : null;
     return {

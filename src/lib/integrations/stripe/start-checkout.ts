@@ -27,7 +27,8 @@ import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
-import { holdsCohort, packageWouldCount } from "@/lib/checkout/package-rules";
+import { holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { pageExpiry } from "@/lib/checkout/sale-window";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
 
@@ -185,8 +186,12 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   } else if (isPackage(spec.planId) && (await holdsCohort(userId))) {
     return refuse("cohort-hours", studentBack);
   }
-  // a package counts until the SAT date on the profile: one that would not count is not sold
-  if (isPackage(spec.planId) && !(await packageWouldCount(student)))
+  // a package is sold until midnight Central as the SAT day starts, and its payment page expires
+  // then; inside Stripe's shortest expiry (30 minutes) it is not opened at all (sale-window.ts)
+  const sale = isPackage(spec.planId)
+    ? pageExpiry(await packageSaleEndsFor(student), new Date())
+    : { open: true as const, expiresAt: undefined };
+  if (!sale.open)
     return student === userId
       ? refuse("sat-date", studentBack)
       : refuse("sat-date-parent", parentBack);
@@ -218,6 +223,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       ...(student !== userId ? { buyerId: userId } : {}),
       receiptEmail: email,
       returnUrl: planPayReturnUrl(appUrl),
+      ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));
     return { ok: true, url: planPayPath(own.id) };

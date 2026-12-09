@@ -271,9 +271,13 @@ export async function createPlanPaySession({
   receiptEmail,
   returnUrl,
   tap = false,
+  expiresAt,
 }: {
   customerId: string;
   spec: StripePriceSpec;
+  /** When the page stops taking payment (Unix seconds): a package's sale ending within the day
+   *  (src/lib/checkout/sale-window.ts). Stripe's own 24 hours otherwise. */
+  expiresAt?: number;
   /** Who gets Stripe's receipt for a package (the buyer). Stripe sends it in live mode whatever the
    *  Dashboard's receipt setting, as the cohort seat's does. */
   receiptEmail?: string;
@@ -301,6 +305,7 @@ export async function createPlanPaySession({
     allow_promotion_codes: true,
     line_items: [{ price: price.id, quantity: 1 }],
     metadata: { ...metadata, ...(tap ? { way: "tap" } : {}) },
+    ...(expiresAt ? { expires_at: expiresAt } : {}),
     ...(await offered(tap, ways)),
   };
   if (renews)

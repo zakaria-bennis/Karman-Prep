@@ -17,7 +17,15 @@ export const CHECKOUT_NOTICES = {
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */
   "cohort-refund":
     "Private hours aren't offered with the Cohort, so none were added. We'll refund this payment.",
+  /** Paid just after the sale ended at midnight Central as the SAT day began (only a race at the
+   *  cutoff can do it; the payment page expires then): the hours give no access, the money goes back.
+   *  Proposed 2026-12-08, awaiting the founder's yes (W5). */
+  "late-refund":
+    "Your SAT date passed before this payment went through, so these hours don't count. We'll refund this payment.",
 } as const;
+
+/** The two ways a paid package is refused afterwards. */
+export type RefusedNotice = "cohort-refund" | "late-refund";
 
 export type CheckoutNotice = keyof typeof CHECKOUT_NOTICES;
 

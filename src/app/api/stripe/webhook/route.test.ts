@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
-  event: {} as { type: string; data: { object: unknown } },
+  event: {} as { type: string; created?: number; data: { object: unknown } },
   error: null as null | Error,
   rows: true,
   clientError: false,
@@ -19,6 +19,9 @@ const m = vi.hoisted(() => ({
   endPlans: vi.fn(),
   overPrivate: vi.fn(async () => {}),
   cohortAlert: vi.fn(async () => {}),
+  /** students whose package payment came after its sale ended (D4) */
+  late: new Set<string>(),
+  recordPackage: vi.fn(),
   billing: {
     alertCheckoutSale: vi.fn(),
     onBankPaymentFailed: vi.fn(),
@@ -50,9 +53,13 @@ vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
   endReplacedPlans: m.endPlans,
+  recordPackage: m.recordPackage,
   alertCohortOverPrivate: m.overPrivate,
 }));
-vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.cohortAlert }));
+vi.mock("@/lib/checkout/plan-pay", () => ({
+  alertCohortPackage: m.cohortAlert,
+  paymentRefOf: (s: { id: string; payment_intent?: string }) => s.payment_intent ?? s.id,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     if (m.clientError) throw new Error("Synthetic client failure");
@@ -139,6 +146,7 @@ const events = [
 function setEvent(type: string, object?: unknown) {
   m.event = {
     type,
+    created: 1772776800, // 2027-03-06T06:00:00Z: when Stripe made the event
     data: {
       object:
         object ??
@@ -156,6 +164,14 @@ beforeEach(() => {
   m.email = null;
   m.store = null;
   m.grant.mockResolvedValue(undefined);
+  m.late = new Set();
+  // the real one is tested in package-rules.test.ts: it records the grant, then judges the moment
+  m.recordPackage.mockImplementation(
+    async (p: { userId: string; planId: string; checkoutSessionId: string }) => {
+      await m.grant({ userId: p.userId, planId: p.planId, checkoutSessionId: p.checkoutSessionId });
+      return m.late.has(p.userId) ? "late" : "counted";
+    }
+  );
   setEvent(events[0]);
   vi.stubGlobal("fetch", () => {
     throw new Error("Network disabled in regression test");
@@ -449,6 +465,40 @@ describe("Private hours (founder, 2026-12-02)", () => {
     setEvent("checkout.session.completed", packFor("synthetic_cohort"));
     expect((await POST(request())).status).toBe(500);
     expect(m.grant).not.toHaveBeenCalled();
+  });
+
+  it("D4: a package paid after its sale ended is kept, ends no plan, and is no sale", async () => {
+    m.late = new Set(["synthetic_late"]);
+    setEvent("checkout.session.async_payment_succeeded", {
+      ...packFor("synthetic_late"),
+      payment_intent: "pi_late",
+    });
+    expect((await POST(request())).status).toBe(200);
+    // judged by when the money came (the event), and refunded by its payment
+    expect(m.recordPackage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "synthetic_late",
+        checkoutSessionId: "cs_fixture",
+        paidAt: new Date(1772776800 * 1000),
+        paymentRef: "pi_late",
+      })
+    );
+    expect(m.grant).toHaveBeenCalledTimes(1);
+    expect(m.endPlans).not.toHaveBeenCalled();
+    expect(m.billing.alertCheckoutSale).not.toHaveBeenCalled();
+  });
+
+  it("D4: a package paid in time still ends the Pro plan and counts as a sale", async () => {
+    setEvent("checkout.session.completed", packFor("synthetic"));
+    expect((await POST(request())).status).toBe(200);
+    expect(m.endPlans).toHaveBeenCalledTimes(1);
+    expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
+  });
+
+  it("D4: answers 500 so Stripe resends when the late-sale alert could not be sent", async () => {
+    m.recordPackage.mockRejectedValueOnce(new Error("Synthetic email failure"));
+    setEvent("checkout.session.completed", packFor("synthetic_late"));
+    expect((await POST(request())).status).toBe(500);
   });
 
   it("grants no hours to a Cohort student, and flags the payment to refund", async () => {
