@@ -5,7 +5,7 @@
 // waits on Clerk's script.
 import { useEffect } from "react";
 import { usePortalData } from "../portalData";
-import { firstLook, recall } from "./resume";
+import { firstLook, take } from "./resume";
 import { usePlay } from "./usePlay";
 
 export function ResumePlay() {
@@ -13,7 +13,9 @@ export function ResumePlay() {
   const viewer = usePortalData()?.viewer;
   useEffect(() => {
     if (!viewer || !firstLook()) return;
-    const kept = recall(viewer);
+    // taken, not just read: cleared until the activity is on screen again, so a reopen that
+    // crashes the page cannot crash it again on the next load
+    const kept = take(viewer);
     if (kept) reopen(kept);
   }, [viewer, reopen]);
   return layer;

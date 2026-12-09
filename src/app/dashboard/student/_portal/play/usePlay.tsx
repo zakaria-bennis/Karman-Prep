@@ -5,7 +5,7 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope } from "@/lib/play/types";
@@ -24,6 +24,11 @@ export function preloadPlay() {
     // fetched again on the first Start
   });
 }
+
+/** The one layer open on the page, whichever player opened it: the portal's reopen after a reload
+ *  (ResumePlay) and a page's own Start are two players, and a tap on the page while a reopened quiz
+ *  is still loading would otherwise open a second one sharing the tab's one kept activity. */
+let holder: object | null = null;
 
 export type PlayRequest =
   | { kind: "set"; skillId: string; skill: string }
@@ -53,16 +58,26 @@ export function usePlay(
   // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
   // that is (or the wait is over); otherwise the layer opens it when it does
   const clerk = useClerkWho();
-  // a second tap while an activity is already open is ignored: it would start a run nobody plays
-  const open = useRef(false);
+  // a second tap while an activity is already open, here or from another player, is ignored: it
+  // would start a run nobody plays
+  const [me] = useState(() => ({}));
+  const take = useCallback(() => {
+    if (holder) return false;
+    holder = me;
+    return true;
+  }, [me]);
+  const release = useCallback(() => {
+    if (holder === me) holder = null;
+  }, [me]);
+  // a page that leaves with its layer open lets the others play again
+  useEffect(() => release, [release]);
   const play = useCallback(
     (
       request: PlayRequest,
       from?: Element | null,
       intro?: (start: (from?: Element | null) => void) => ReactNode
     ) => {
-      if (open.current) return;
-      open.current = true;
+      if (!take()) return;
       // with a start page shown first (intro), nothing starts until its own Start is pressed
       let starting: Opening | undefined;
       if (!intro && (clerk.ready || !waitsForClerk(request.kind))) {
@@ -74,14 +89,16 @@ export function usePlay(
       }
       setNow({ request, from: from?.getBoundingClientRect() ?? null, intro, starting });
     },
-    [clerk.ready, clerk.who]
+    [clerk.ready, clerk.who, take]
   );
   /** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question. */
-  const reopen = useCallback((kept: Kept) => {
-    if (open.current) return;
-    open.current = true;
-    setNow({ request: kept.request, from: null, resume: kept });
-  }, []);
+  const reopen = useCallback(
+    (kept: Kept) => {
+      if (!take()) return;
+      setNow({ request: kept.request, from: null, resume: kept });
+    },
+    [take]
+  );
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
   const layer = now
     ? createPortal(
@@ -94,7 +111,7 @@ export function usePlay(
           resume={now.resume}
           actions={actions}
           onClose={(finished) => {
-            open.current = false;
+            release();
             setNow(null);
             onClosed?.(finished);
           }}
@@ -108,7 +125,7 @@ export function usePlay(
     reopen,
     playing: now?.request ?? null,
     close: () => {
-      open.current = false;
+      release();
       setNow(null);
     },
   };

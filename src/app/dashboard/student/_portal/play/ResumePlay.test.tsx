@@ -30,6 +30,13 @@ it("reopens the kept activity for the student it belongs to", () => {
   expect(reopen.mock.calls[0][0]).toMatchObject({ request: daily, reopen: run });
 });
 
+it("takes the mark as it reopens: written again only once the quiz is on screen", () => {
+  remember("user_a", daily, run);
+  render(<ResumePlay />);
+  // were the reopened quiz to crash the page now, the next load would land on the portal
+  expect(sessionStorage.getItem("karman-play-open")).toBeNull();
+});
+
 it("never reopens another student's", () => {
   remember("user_a", daily, run);
   portal.viewer = "user_b";

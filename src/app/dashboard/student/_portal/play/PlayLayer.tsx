@@ -40,7 +40,7 @@ import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
 import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, type Opened, type Opening } from "./openActivity";
-import { forget, remember, type Kept, type Reopen } from "./resume";
+import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
 import { RunPlay } from "./RunPlay";
 import type { PlayRequest } from "./usePlay";
 import shellStyles from "../shell.module.css";
@@ -180,8 +180,10 @@ export function PlayLayer({
   const [looking, setLooking] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const look = usePortalLook();
-  // reopening after a reload, until the activity is on screen again (a failed reach tries again)
+  // reopening after a reload, until the activity is on screen again
   const reopening = useRef(resume ?? null);
+  // put back for the next load (it could not be reached): leaving must not let it go
+  const keepOnLeave = useRef(false);
   // the first question of a reopened activity is simply there: nothing settles in
   const still = useRef(!!resume);
 
@@ -204,8 +206,10 @@ export function PlayLayer({
   // is over; every other activity opens at once
   // a read handed in by the start page (usePlay) was already made under the right id: no second wait
   const handedIn = attempt === 0 && request === asked && !!starting;
-  // a reopened run is asked for by its id: nothing waits on Clerk
-  const loaded = clerk.ready || !waitsForClerk(request.kind) || handedIn || !!resume;
+  // a reopened run is asked for by its id: nothing waits on Clerk (that one only: a Daily 10 the
+  // ending's buttons open later waits as usual)
+  const reopened = request === asked && !!resume;
+  const loaded = clerk.ready || !waitsForClerk(request.kind) || handedIn || reopened;
   useEffect(() => {
     if (!begun || !loaded) return;
     let live = true;
@@ -216,15 +220,23 @@ export function PlayLayer({
       speedStart("quiz_fetch");
     }
     const kept = reopening.current;
+    // reopened after a reload but out of reach even asked twice: back to the portal, kept for the
+    // next load (never a blank screen, never an error over a quiz the student did not ask for)
+    const later = () => {
+      if (kept) putBack(kept);
+      keepOnLeave.current = true;
+      onClose(false);
+    };
     (kept ? reopenActivity(kept) : (early ?? openActivity(request, who.current)))
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
-        // reopened after a reload but finished, or no longer theirs: the student is not in it
+        // reopened after a reload but no longer theirs: the student is not in it
         if ("error" in r && r.gone) {
           forget();
           return onClose(false);
         }
+        if ("error" in r && r.keep) return later();
         reopening.current = null;
         if ("error" in r)
           return setPhase({ at: "error", text: r.error, limit: r.limit, done: r.done });
@@ -254,7 +266,11 @@ export function PlayLayer({
             })
             .catch(() => undefined);
       })
-      .catch(() => live && setPhase(unreached()));
+      .catch(() => {
+        if (!live) return;
+        if (kept) return later();
+        setPhase(unreached());
+      });
     return () => {
       live = false;
     };
@@ -314,7 +330,12 @@ export function PlayLayer({
   useEffect(() => {
     if (over) forget();
   }, [over]);
-  useEffect(() => () => forget(), []);
+  useEffect(
+    () => () => {
+      if (!keepOnLeave.current) forget();
+    },
+    []
+  );
 
   const finish = useCallback((opened: Opened, end: EndView) => {
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
@@ -363,6 +384,7 @@ export function PlayLayer({
       <RunPlay
         view={opened.view}
         seed={opened.seed}
+        clockOffset={opened.offset}
         secondChances={opened.chances}
         onWorked={(id, ms) => (worked.current[id] = ms)}
         onFinished={ended}

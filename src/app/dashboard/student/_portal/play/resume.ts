@@ -10,11 +10,15 @@
 // out choices, the review mark) and its clock under the run's own key (src/lib/quiz/workspace.ts).
 //
 // Remembered when the activity is on screen; forgotten when it reaches its ending, is closed (Exit,
-// Done, Back) or leaves the page. A reload runs none of those, so the memory survives it.
+// Done, Back) or leaves the page. A reload runs none of those, so the memory survives it. It is
+// cleared the moment it is read back to reopen (take), and written again only once the activity is on
+// screen, so a reopen that crashes can never repeat on every reload.
+import { z } from "zod";
+import { scopeSchema } from "@/lib/play/scope-schema";
 import type { PlayRequest } from "./usePlay";
 
 const KEY = "karman-play-open";
-const VERSION = 1;
+const VERSION = 2;
 /** Older than this, a kept activity is let go: a tab can stay open for weeks. */
 export const KEEP_MS = 12 * 60 * 60 * 1000;
 
@@ -36,7 +40,60 @@ export type Kept = {
   reopen: Reopen;
   /** When it was last remembered (ms). */
   at: number;
+  /** The device's date then (YYYY-MM-DD): today's challenge and Daily 10 reopen on that day only. */
+  day: string;
 };
+
+/** The device's own date, as YYYY-MM-DD. */
+export const dayOf = (ms: number) => {
+  const d = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+};
+
+// The whole shape is checked before anything reopens: a request kept by an older version of the
+// portal could crash the quiz screen, and a crash there would come back on every reload.
+const id = z.string().min(1).max(200);
+const localQuestion = z.object({
+  text: z.string(),
+  passage: z.string().optional(),
+  choices: z.array(z.string()).length(4),
+  right: z.number().int().min(0).max(3),
+  why: z.string(),
+  subject: z.enum(["math", "reading", "reading_writing"]).optional(),
+});
+const requestSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("set"), skillId: id, skill: z.string() }),
+  z.object({ kind: z.literal("daily") }),
+  z.object({ kind: z.literal("endless"), scope: scopeSchema }),
+  z.object({
+    kind: z.literal("review"),
+    skillId: id.optional(),
+    questionIds: z.array(id).max(200).optional(),
+    setId: id.optional(),
+  }),
+  z.object({ kind: z.literal("trial"), scope: scopeSchema }),
+  z.object({ kind: z.literal("challenge"), noWorld: z.boolean().optional() }),
+  z.object({
+    kind: z.literal("strategy"),
+    skillId: id,
+    skill: z.string(),
+    questions: z.array(localQuestion).min(1).max(20),
+  }),
+]);
+const reopenSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("run"), runId: z.string().uuid(), seed: z.string().max(200) }),
+  z.object({ kind: z.literal("challenge") }),
+  z.object({ kind: z.literal("local"), key: z.string().regex(/^[0-9a-f]{8}$/) }),
+]);
+const keptSchema = z.object({
+  v: z.literal(VERSION),
+  who: id,
+  request: requestSchema,
+  reopen: reopenSchema,
+  at: z.number().finite(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
 
 function store(): Storage | null {
   try {
@@ -49,7 +106,7 @@ function store(): Storage | null {
 /** Keeps the activity on screen. A made-up play (no student) is never kept. */
 export function remember(who: string, request: PlayRequest, reopen: Reopen, now = Date.now()) {
   if (!who || request.kind === "demo") return;
-  const kept: Kept = { v: VERSION, who, request, reopen, at: now };
+  const kept: Kept = { v: VERSION, who, request, reopen, at: now, day: dayOf(now) };
   try {
     store()?.setItem(KEY, JSON.stringify(kept));
   } catch {
@@ -75,44 +132,64 @@ export function forget() {
   }
 }
 
-const isReopen = (r: unknown): r is Reopen => {
-  if (!r || typeof r !== "object") return false;
-  const o = r as Record<string, unknown>;
-  if (o.kind === "run") return typeof o.runId === "string" && typeof o.seed === "string";
-  if (o.kind === "local") return typeof o.key === "string";
-  return o.kind === "challenge";
-};
-
 /** The activity this tab had open, if it belongs to `who` and is still worth reopening. Anything
- *  else (another student's, too old, unreadable) is let go. */
+ *  else (another student's, too old, from another day, in a shape this version does not know,
+ *  unreadable) is let go. */
 export function recall(who: string | null | undefined, now = Date.now()): Kept | null {
   const s = store();
   // nobody known: nothing is decided, nothing let go
   if (!s || !who) return null;
-  let kept: Kept | null = null;
+  let raw: unknown = null;
   try {
-    const raw = s.getItem(KEY);
-    if (!raw) return null;
-    kept = JSON.parse(raw) as Kept;
+    const text = s.getItem(KEY);
+    if (!text) return null;
+    raw = JSON.parse(text);
   } catch {
-    kept = null;
+    raw = null;
   }
+  const parsed = keptSchema.safeParse(raw);
+  const kept = parsed.success ? (parsed.data as Kept) : null;
+  const today = kept?.request.kind === "challenge" || kept?.request.kind === "daily";
   const good =
     !!kept &&
-    kept.v === VERSION &&
     kept.who === who &&
-    typeof kept.at === "number" &&
     now - kept.at >= 0 &&
     now - kept.at < KEEP_MS &&
-    !!kept.request &&
-    typeof kept.request.kind === "string" &&
-    kept.request.kind !== "demo" &&
-    isReopen(kept.reopen);
+    // yesterday's challenge or Daily 10 is not today's: the Library opens today's
+    (!today || kept.day === dayOf(now));
   if (!good || !kept) {
     forget();
     return null;
   }
   return { ...kept, request: overTheWorld(kept.request) };
+}
+
+/** Reads the kept activity back to reopen it, and clears the mark at once (its local answers stay):
+ *  it is written again only once the activity is on screen (PlayLayer), so a reopen that crashes
+ *  the page lands on the portal on the next load instead of crashing again. */
+export function take(who: string | null | undefined, now = Date.now()): Kept | null {
+  const kept = recall(who, now);
+  if (kept) release();
+  return kept;
+}
+
+/** Puts back an activity taken to reopen, as it was: the server could not be reached, so the next
+ *  load tries again. */
+export function putBack(kept: Kept) {
+  try {
+    store()?.setItem(KEY, JSON.stringify(kept));
+  } catch {
+    /* full storage: not kept */
+  }
+}
+
+/** Clears the mark only, keeping a local play's answers (it is being reopened). */
+function release() {
+  try {
+    store()?.removeItem(KEY);
+  } catch {
+    /* nothing kept */
+  }
 }
 
 /** A reopened activity always has the moving landscape behind it. The Homework card's challenge
