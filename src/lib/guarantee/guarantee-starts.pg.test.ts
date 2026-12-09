@@ -5,189 +5,36 @@
 //   PG_DOCKER_CONTAINER=supabase_db_karman-local npx vitest run guarantee-starts.pg   (no psql needed)
 //   CATALOG_POOL_PG="-h 127.0.0.1 -p 54322 -U postgres" npx vitest run guarantee-starts.pg
 // Invented people and ids.
-import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { noteSkippedPg } from "@/test/pg/skipped-note";
+import { pgHarness, pgTarget } from "./guarantee-starts.pg-harness";
 
-const container = process.env.PG_DOCKER_CONTAINER;
-const target = process.env.CATALOG_POOL_PG ?? (container ? "-U postgres" : undefined);
-if (!container) noteSkippedPg("guarantee-starts.pg.test.ts");
-const ROOT = path.resolve(__dirname, "../../..");
-const MIGRATION = "20261208230000_guarantee_starts.sql";
-const DATABASE = `guarantee_starts_test_${process.pid}`;
-const work = target ? mkdtempSync(path.join(tmpdir(), "guarantee-starts-")) : "";
-let files = 0;
+if (!process.env.PG_DOCKER_CONTAINER) noteSkippedPg("guarantee-starts.pg.test.ts");
+const {
+  setup,
+  run,
+  runAsync,
+  wait,
+  migration,
+  KID,
+  SEAT,
+  live,
+  events,
+  startId,
+  review,
+  adminSet,
+  onPlan,
+  needs,
+  sendReport,
+  finishPlacement,
+  breakStartSaves,
+  monthsBefore,
+  dayBefore,
+} = pgHarness("starts");
 
-/** psql on the host, or inside the local Supabase container; the SQL goes in on stdin. */
-function command(database: string): [string, string[]] {
-  const args = [
-    ...target!.split(/\s+/).filter(Boolean),
-    ...["-d", database, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"],
-  ];
-  return container ? ["docker", ["exec", "-i", container, "psql", ...args]] : ["psql", args];
-}
-
-function psql(database: string, sql: string) {
-  const [cmd, args] = command(database);
-  const run = spawnSync(cmd, args, { input: sql, encoding: "utf8" });
-  if (run.status !== 0) throw new Error(run.stderr || `psql failed (${run.status})`);
-  return run.stdout.trim();
-}
-const run = (sql: string) => psql(DATABASE, sql);
-
-/** A second connection, running at the same time as others. */
-function runAsync(sql: string): Promise<string> {
-  const file = path.join(work, `async-${files++}.sql`);
-  writeFileSync(file, sql);
-  const [cmd, args] = command(DATABASE);
-  return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"] });
-    let out = "";
-    let err = "";
-    p.stdout.on("data", (d) => (out += d));
-    p.stderr.on("data", (d) => (err += d));
-    p.on("close", (code) => (code === 0 ? resolve(out.trim()) : reject(new Error(err))));
-    p.stdin.end(readFileSync(file, "utf8"));
-  });
-}
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-// only the columns the migration reads or writes, as the real tables have them
-const SCHEMA = `
-create schema if not exists auth;
-create or replace function auth.role() returns text language sql as $$ select 'service_role' $$;
-do $$ begin
-  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
-  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
-  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
-end $$;
-create table public.seat_reservations (id uuid primary key, clerk_user_id text, status text);
-create table public.exam_sittings (
-  id uuid primary key default gen_random_uuid(), student_id text not null, form smallint not null,
-  completed_at timestamptz, result jsonb, coins int);
-create table public.score_reports (
-  id uuid primary key default gen_random_uuid(), student_clerk_id text, reservation_id uuid,
-  kind text not null, created_at timestamptz not null default now(),
-  read_total int, read_reading_writing int, read_math int, read_test_date date, read_name text,
-  verdict text, flags jsonb, model_note text, model text, checked_at timestamptz,
-  student_total int, corrected_at timestamptz, review_verdict text, reviewed_by text,
-  reviewed_at timestamptz);
-create table public.users (id uuid primary key default gen_random_uuid(), clerk_id text);
-create table public.plan_grants (user_id text, plan_id text, revoked_at timestamptz);
-`;
-const migration = () => readFileSync(path.join(ROOT, "supabase/migrations", MIGRATION), "utf8");
-
-const KID = "user_invented_kid";
-const SEAT = "00000000-0000-4000-8000-0000000000c1";
-/** The student's live starts, as score, source and the day set, earliest first. */
-const live = (kid = KID) =>
-  run(
-    `select string_agg(score || ' ' || source || ' ' || to_char(set_at at time zone 'UTC', 'YYYY-MM-DD'),
-                       ' | ' order by set_at)
-       from guarantee_starts_of('${kid}', null) where voided_at is null`
-  );
-const events = () => Number(run(`select count(*) from guarantee_start_events`));
-const startId = (kid = KID) =>
-  run(`select id from guarantee_starts_of('${kid}', null) where voided_at is null limit 1`);
-/** The admin's verdict, on the total the admin's screen showed: the report's own, unless given. */
-const review = (id: string, verdict: "real" | "fake", shown?: number | null) =>
-  JSON.parse(
-    run(
-      `select review_report('${id}', '${verdict}', 'admin_invented', ${
-        shown === undefined
-          ? `(select case when corrected_at is not null then student_total else read_total end
-                from score_reports where id = '${id}')`
-          : (shown ?? "null")
-      })`
-    )
-  ) as Record<string, unknown>;
-/** The admin's Set start, on the score the admin's screen showed. */
-const adminSet = (
-  who: { kid?: string; seat?: string },
-  source: string,
-  id: string,
-  shown: number,
-  reason: string
-) =>
-  run(
-    `select admin_set_guarantee_start(${who.kid ? `'${who.kid}'` : "null"}, ${
-      who.seat ? `'${who.seat}'` : "null"
-    }, '${source}', '${id}', ${shown}, '${reason.replace(/'/g, "''")}', 'admin_invented')`
-  );
-const onPlan = (kid = KID) => run(`insert into plan_grants values ('${kid}', 'cohort', null)`);
-const needs = () =>
-  run(
-    `select string_agg(coalesce(student_clerk_id, reservation_id::text) || ':' || why, ',' order by why)
-       from guarantee_needs_start()`
-  );
-
-/** A report sent at `at` (a day means 15:00 UTC), then its check saved: event 2. */
-function sendReport(
-  at: string,
-  total: number | null,
-  testDate: string | null,
-  who: { kid?: string; seat?: string } = { kid: KID }
-) {
-  const when = at.length === 10 ? `${at}T15:00:00Z` : at;
-  const id = run(
-    `insert into score_reports (student_clerk_id, reservation_id, kind, created_at)
-     values (${who.kid ? `'${who.kid}'` : "null"}, ${who.seat ? `'${who.seat}'` : "null"}, 'before',
-             '${when}') returning id`
-  );
-  run(
-    `select 1 from save_report_check('${id}', ${total ?? "null"}, null, null,
-       ${testDate ? `'${testDate}'` : "null"}, null, 'looks-real', '[]', null, null)`
-  );
-  return id;
-}
-
-/** A placement exam finished on `day`: event 1. */
-function finishPlacement(day: string, result: object, kid = KID) {
-  const id = run(`insert into exam_sittings (student_id, form) values ('${kid}', 99) returning id`);
-  run(`select complete_exam_sitting('${id}', '${JSON.stringify(result)}', 10, '${day}T15:00:00Z')`);
-  return id;
-}
-
-/** Makes every start save fail until the migration is run again. */
-const breakStartSaves = () =>
-  run(`create or replace function set_guarantee_start(
-         p_clerk text, p_seat uuid, p_score int, p_source text, p_source_id uuid, p_at timestamptz,
-         p_actor text, p_reason text default null, p_admin boolean default false)
-       returns uuid language plpgsql as $$ begin raise exception 'broken on purpose'; end $$`);
-
-/** The day `months` before `day` on the calendar, the last day of a shorter month standing in (as
- *  Postgres counts; JavaScript alone would roll Apr 31 over to May 1). */
-function monthsBefore(day: string, months: number) {
-  const [y, m, d] = day.split("-").map(Number);
-  const first = new Date(Date.UTC(y!, m! - 1 - months, 1));
-  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  first.setUTCDate(Math.min(d!, last));
-  return first.toISOString().slice(0, 10);
-}
-const dayBefore = (day: string) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-};
-
-describe.skipIf(!target)("the guarantee start is saved once, one per student", () => {
-  beforeAll(() => {
-    psql("postgres", `create database ${DATABASE}`);
-    run(SCHEMA);
-    run(migration());
-  });
-  afterAll(() => {
-    psql("postgres", `drop database if exists ${DATABASE} with (force)`);
-  });
-  beforeEach(() => {
-    run(
-      `truncate guarantee_start_events, guarantee_starts, score_reports, exam_sittings, seat_reservations, users, plan_grants, guarantee_sweep_failures cascade`
-    );
-  });
+describe.skipIf(!pgTarget)("the guarantee start is saved once, one per student", () => {
+  setup();
 
   it("keeps the SQL months equal to the written term", () => {
     expect(Number(run(`select guarantee_baseline_months()`))).toBe(GUARANTEE.baselineMonths);
@@ -552,189 +399,5 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
         `select score from guarantee_starts where reservation_id = '${SEAT}' and voided_at is null`
       )
     ).toBe("1240");
-  });
-
-  it("one bad row never stops the sweep, and runs stay bounded", () => {
-    run(
-      `insert into exam_sittings (student_id, form, completed_at, result) values
-         ('user_invented_bad', 99, '2026-11-01T15:00:00Z', '{"total":1330}'),
-         ('user_invented_two', 99, '2026-11-02T15:00:00Z', '{"total":1200}'),
-         ('user_invented_three', 99, '2026-11-03T15:00:00Z', '{"total":1210}');
-       create function refuse_1330() returns trigger language plpgsql as $$
-         begin if new.score = 1330 then raise exception 'a bad row'; end if; return new; end $$;
-       create trigger refuse_1330 before insert on guarantee_starts
-         for each row execute function refuse_1330();`
-    );
-    try {
-      expect(Number(run(`select guarantee_sweep(2)`))).toBe(1);
-      expect(live("user_invented_two")).toMatch(/^1200 /);
-      expect(live("user_invented_three")).toBe("");
-      expect(Number(run(`select guarantee_sweep(2)`))).toBe(1);
-      expect(live("user_invented_three")).toMatch(/^1210 /);
-    } finally {
-      run(`drop trigger refuse_1330 on guarantee_starts; drop function refuse_1330()`);
-    }
-  });
-
-  it("a start still missing after 15 minutes is listed for the admin, only on a guaranteed plan", () => {
-    breakStartSaves();
-    try {
-      finishPlacement("2026-11-01", { total: 1150 });
-      finishPlacement("2026-11-01", { total: 1150 }, "user_invented_free");
-    } finally {
-      // restore the functions without the migration's own sweep run
-      run(migration().replace(/do \$sweep\$[\s\S]*?\$sweep\$;/, ""));
-    }
-    expect(needs()).toBe("");
-    onPlan();
-    expect(needs()).toBe(`${KID}:missing`);
-    run(`select guarantee_sweep()`);
-    expect(needs()).toBe("");
-  });
-
-  it("void and replace saves nothing when the report's numbers changed under the admin", () => {
-    onPlan();
-    finishPlacement("2026-11-01", { total: 1100 });
-    const report = run(
-      `insert into score_reports (student_clerk_id, kind, created_at, read_total)
-       values ('${KID}', 'before', '2026-11-02T15:00:00Z', 1200) returning id`
-    );
-    // the panel offered "Score report 1200"; the student corrects it to 1450
-    run(
-      `update score_reports set student_total = 1450, corrected_at = now() where id = '${report}'`
-    );
-    const start = startId();
-    expect(() =>
-      run(
-        `select void_guarantee_start('${start}', 'The placement exam was a mistake.', 'a',
-           'report', '${report}', 1200)`
-      )
-    ).toThrow(/numbers changed/);
-    // nothing changed, the void included
-    expect(live()).toMatch(/^1100 placement /);
-    run(
-      `select void_guarantee_start('${start}', 'The placement exam was a mistake.', 'a',
-         'report', '${report}', 1450)`
-    );
-    expect(live()).toMatch(/^1450 report /);
-  });
-
-  it("real on an empty shown total is refused once the student typed a number", () => {
-    const report = sendReport("2026-11-01", null, null);
-    run(
-      `update score_reports set student_total = 1450, corrected_at = now() where id = '${report}'`
-    );
-    expect(review(report, "real", null)).toEqual({ ok: false, why: "changed" });
-    expect(live()).toBe("");
-  });
-
-  it("a placement total that is not a whole score from 400 to 1600 is shown to the admin, never retried", () => {
-    onPlan();
-    run(
-      `insert into exam_sittings (student_id, form, completed_at, result)
-       values ('${KID}', 99, '2026-11-01T15:00:00Z', '{"total":1205.5}'),
-              ('user_invented_big', 99, '2026-11-01T15:00:00Z', '{"total":99999999999}')`
-    );
-    expect(Number(run(`select guarantee_sweep()`))).toBe(0);
-    expect(run(`select count(*) from guarantee_missing()`)).toBe("0");
-    expect(needs()).toBe(`${KID}:bad_total`);
-  });
-
-  it("a row whose save fails waits 24 hours, so it never holds the sweep's window", () => {
-    run(
-      `insert into exam_sittings (student_id, form, completed_at, result) values
-         ('user_invented_bad', 99, '2026-11-01T15:00:00Z', '{"total":1330}'),
-         ('user_invented_two', 99, '2026-11-02T15:00:00Z', '{"total":1200}');
-       create function refuse_1330() returns trigger language plpgsql as $$
-         begin if new.score = 1330 then raise exception 'a bad row'; end if; return new; end $$;
-       create trigger refuse_1330 before insert on guarantee_starts
-         for each row execute function refuse_1330();`
-    );
-    try {
-      // a window of one: the bad row comes first, fails, and is recorded
-      expect(Number(run(`select guarantee_sweep(1)`))).toBe(0);
-      expect(run(`select source || ':' || error from guarantee_sweep_failures`)).toBe(
-        "placement:a bad row"
-      );
-      // the next run leaves it out and saves the next one
-      expect(Number(run(`select guarantee_sweep(1)`))).toBe(1);
-      expect(live("user_invented_two")).toMatch(/^1200 /);
-      // a day later it is tried again
-      run(`update guarantee_sweep_failures set at = now() - interval '25 hours'`);
-      run(`drop trigger refuse_1330 on guarantee_starts`);
-      expect(Number(run(`select guarantee_sweep(1)`))).toBe(1);
-      expect(live("user_invented_bad")).toMatch(/^1330 /);
-    } finally {
-      run(`drop trigger if exists refuse_1330 on guarantee_starts; drop function refuse_1330()`);
-    }
-  });
-
-  it("an admin who read the report by eye types the score, in steps of 10, with a reason", () => {
-    onPlan();
-    const report = sendReport("2026-11-01", null, null);
-    expect(review(report, "real", null)).toEqual({ ok: true, start: "none", why: "no_total" });
-    expect(needs()).toBe(`${KID}:real`);
-    const typed = (score: number, reason = "Read the score on the PDF by eye.") =>
-      run(
-        `select admin_set_guarantee_start('${KID}', null, 'admin', null, ${score},
-           '${reason}', 'admin_invented')`
-      );
-    expect(() => typed(1205)).toThrow(/steps of 10/);
-    expect(() => typed(1700)).toThrow(/steps of 10/);
-    expect(() => typed(1210, "short")).toThrow(/reason/);
-    typed(1210);
-    expect(
-      run(
-        `select score || ' ' || source || ' ' || coalesce(source_id::text, 'none')
-           from guarantee_starts where voided_at is null`
-      )
-    ).toBe("1210 admin none");
-    expect(run(`select actor || ' ' || action from guarantee_start_events`)).toBe(
-      "admin_invented set"
-    );
-    expect(needs()).toBe("");
-  });
-
-  it("an admin types the score for a student who exists only as a seat", () => {
-    run(`insert into seat_reservations values ('${SEAT}', null, 'paid')`);
-    run(
-      `select admin_set_guarantee_start(null, '${SEAT}', 'admin', null, 1240,
-         'Read the score on the PDF by eye.', 'admin_invented')`
-    );
-    expect(
-      run(
-        `select score || ' ' || source from guarantee_starts
-          where reservation_id = '${SEAT}' and voided_at is null`
-      )
-    ).toBe("1240 admin");
-    // only the admin's function saves a typed score: the saver refuses one on any other path
-    expect(() =>
-      run(`select set_guarantee_start('${KID}', null, 1250, 'admin', null, now(), 'sweep')`)
-    ).toThrow(/steps of 10/);
-  });
-
-  it("a failure that cannot be recorded still never stops the sweep", () => {
-    run(
-      `insert into exam_sittings (student_id, form, completed_at, result) values
-         ('user_invented_bad', 99, '2026-11-01T15:00:00Z', '{"total":1330}'),
-         ('user_invented_two', 99, '2026-11-02T15:00:00Z', '{"total":1200}');
-       create function refuse_1330() returns trigger language plpgsql as $$
-         begin if new.score = 1330 then raise exception 'a bad row'; end if; return new; end $$;
-       create trigger refuse_1330 before insert on guarantee_starts
-         for each row execute function refuse_1330();
-       create function refuse_record() returns trigger language plpgsql as $$
-         begin raise exception 'cannot record'; end $$;
-       create trigger refuse_record before insert on guarantee_sweep_failures
-         for each row execute function refuse_record();`
-    );
-    try {
-      expect(Number(run(`select guarantee_sweep()`))).toBe(1);
-      expect(live("user_invented_two")).toMatch(/^1200 /);
-    } finally {
-      run(
-        `drop trigger if exists refuse_1330 on guarantee_starts; drop function refuse_1330();
-         drop trigger if exists refuse_record on guarantee_sweep_failures; drop function refuse_record();`
-      );
-    }
   });
 });
