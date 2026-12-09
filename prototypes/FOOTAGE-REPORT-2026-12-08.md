@@ -1,7 +1,8 @@
 # Filmed descent: first look (2026-12-08)
 
-You picked option 1: real filmed footage that plays as the visitor scrolls. This is the first version. It
-lives only on a test page, `/dev/footage`, which does not exist on the live site.
+You picked option 1: real filmed footage that plays as the visitor scrolls. The first version lived on a
+test page. On 2026-12-09 you said "Yes, keep going": it is now the real background on PR 469 (see "Made
+real" below), and the test page is gone.
 
 ## What it is
 
@@ -110,6 +111,30 @@ frames a second during the test. Counted: screen frames slower than 20 ms.
 
 Four 15-second scroll-throughs (desktop and phone, dark and light), in the shared notes folder under
 `footage-recordings/`, and in `~/Documents/Karman-Footage/recordings/`.
+
+## Made real (2026-12-09)
+
+Your four questions were answered this way: the space opening stays as it was; the sun is softened to a
+warm glow; the valley shot stays (no other free shot without a road, fields or a town was good enough) and
+a band of evening mist now hides the far town; light mode lingers longer in the valley.
+
+- **Where it shows:** the home page flies the whole descent. Every other page, the portals, the quizzes and
+  the start-page windows (Daily 10, Endless) rest in the valley with a slow drift. The portal is always
+  dark. The sign-up questions fly down one step per answer.
+- **What was deleted:** the drawn landscape (`src/lib/flight/`, except the pinch-zoom hold), its textures,
+  scripts and tests, and the `/dev/world` and `/dev/footage` pages.
+- **Weight:** the film is 1.1 to 2.5 MB per mode and screen shape, fetched only after the page has
+  loaded. A resting page downloads a single picture of 6 to 16 KB.
+- **Your iPhone, real pages, 8 s scrolls at 60 Hz, late frames (over 20 ms):** home dark 18, 11, 8 of
+  about 477; home light 16, 12, 8; Pricing 3, 2, 1 of 480; About 2, 1, 2. The first run on each page
+  includes the frames still arriving.
+- **Contrast on the real pixels:** subpages in dark mode now get the same dusk veil as the portal (dark
+  Pricing went from 40 weak lines to 9), and the footer's night mist starts earlier in light mode. What
+  stays under the bar is mostly labels on their own buttons and cards, text caught mid fade-in, or text
+  inside a closed panel, not words on the film.
+- **Reduced motion:** the drift stops and the home page shows four still moments.
+- **Not yet done:** the pinch test on the quiz in the iPhone simulator (2.5x and 5x with the film
+  behind), which the pinch-crash work asked for before merge. Windows and Android are not tried.
 
 ## Questions (answer by number)
 
