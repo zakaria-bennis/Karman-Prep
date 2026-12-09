@@ -8,7 +8,8 @@
  */
 import type { DayLog, Exam, Student } from "@/app/dashboard/student/_portal/progressData";
 import { activeSeconds } from "@/lib/student/progress";
-import { dayKey } from "@/lib/student/streak";
+import { centralDay } from "@/lib/dates/test-day";
+import { addDayKey } from "@/lib/dates/calendar-days";
 
 export interface ProgressAnswer {
   at: string | number;
@@ -54,17 +55,17 @@ export const between = (from: string, to: string) =>
 const time = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
 
 export function buildStudent(input: ProgressInput): Student {
-  const today = dayKey(input.nowMs);
+  const today = centralDay(input.nowMs);
   const answers = [...input.answers].sort((a, b) => time(a.at) - time(b.at));
   const exams = [...input.exams].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const starts = [
-    ...answers.map((a) => dayKey(time(a.at))),
-    ...exams.map((e) => dayKey(e.at)),
+    ...answers.map((a) => centralDay(time(a.at))),
+    ...exams.map((e) => centralDay(time(e.at))),
     ...input.dailyDays,
   ].filter((k) => k <= today);
   const first = starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : today;
   const days = Math.max(0, between(first, today));
-  const indexOf = (at: string | number) => between(first, dayKey(time(at)));
+  const indexOf = (at: string | number) => between(first, centralDay(time(at)));
 
   const log: DayLog[] = Array.from({ length: days + 1 }, (_, day) => ({
     day,
@@ -119,7 +120,7 @@ export function buildStudent(input: ProgressInput): Student {
   let upTo = 0;
   let count = 0;
   for (const l of log) {
-    const end = Date.parse(`${dayKey(input.nowMs - (days - l.day) * MS_DAY)}T23:59:59Z`);
+    const end = Date.parse(`${addDayKey(today, l.day - days)}T23:59:59Z`);
     const before = upTo;
     while (upTo < answers.length && indexOf(answers[upTo].at) <= l.day) upTo++;
     if (upTo > before) count = input.proficientAt(answers.slice(0, upTo), end);

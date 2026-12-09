@@ -3,15 +3,11 @@
 // (src/lib/portal/progress.ts) and carries its own day log (`log`); the made-up students below are
 // for the design page and work theirs out here.
 import { centralDay } from "@/lib/dates/test-day";
+import { addDays, dayStart } from "@/lib/dates/calendar-days";
 import type { RealSitting } from "./mistakeLogData";
 
 export const DAY = 86_400_000;
 
-/** Midnight, on this device's clock, of a calendar day given as YYYY-MM-DD. */
-export const dayStart = (key: string) => {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
 /** The day a student's log ends on, from midnight: a real student's own (read by the server for this
  *  request, Student.today), else today in Central (the design page's made-up students). Never a constant fixed when the module loaded: that
  *  went stale on a long-running server and differed between the server and the browser. */
@@ -189,8 +185,10 @@ function predictReal(exams: readonly Exam[], days: number): Point[] {
   return points;
 }
 
+/** The calendar date of a day of the student's log, stepped by calendar days (never by 24 hours,
+ *  which names the day before across a daylight-saving change). */
 export const dateOf = (student: Student, day: number) =>
-  new Date(todayOf(student).getTime() - (student.days - day) * DAY);
+  addDays(todayOf(student), day - student.days);
 export const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 export const long = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
