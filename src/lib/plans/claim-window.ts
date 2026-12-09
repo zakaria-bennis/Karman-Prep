@@ -9,6 +9,7 @@
 // ============================================================
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PlanDataSource, PlanGrant } from "./plan-data";
+import { cohortSatFor } from "./cohort-sat";
 import { purchaseAccessEndsAt, SAT_DATE_PATTERN } from "./purchase-access";
 import { isGrantCurrent } from "./resolve";
 import { supabasePlanDataSource } from "./supabase-source";
@@ -46,7 +47,9 @@ export function claimPlanOf(input: {
   userId: string;
   grants: readonly PlanGrant[];
   satTestDate: string | null;
-  cohortSatDate?: string | null;
+  /** The SATs the student's Cohort could end with (cohort-sat.ts, cohortSatDays); each Cohort
+   *  purchase takes its own (cohortSatFor), as the plan does. */
+  cohortSatDays?: readonly string[];
   now: Date;
 }): ClaimPlan | null {
   const open = input.grants.filter(
@@ -56,7 +59,8 @@ export function claimPlanOf(input: {
       isClaimPlan(g.planId) &&
       isGrantCurrent(g, input.now) &&
       isClaimOpen(
-        g.planId === "cohort" && input.cohortSatDate ? input.cohortSatDate : input.satTestDate,
+        (g.planId === "cohort" ? cohortSatFor(input.cohortSatDays ?? [], g.startsAt) : null) ??
+          input.satTestDate,
         input.now
       )
   );
@@ -126,9 +130,9 @@ async function claimPlanFrom(
     .filter((g) => g.planId === "cohort" && isGrantCurrent(g, now))
     .map((g) => g.sourceRef)
     .filter((ref): ref is string => !!ref);
-  const [satTestDate, cohortSatDate] = await Promise.all([
+  const [satTestDate, cohortSatDays] = await Promise.all([
     source.satTestDate(userId),
-    cohortRefs.length ? source.cohortSatDate(userId, cohortRefs) : null,
+    cohortRefs.length ? source.cohortSatDays(userId, cohortRefs) : [],
   ]);
-  return claimPlanOf({ userId, grants, satTestDate, cohortSatDate, now });
+  return claimPlanOf({ userId, grants, satTestDate, cohortSatDays, now });
 }

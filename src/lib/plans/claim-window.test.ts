@@ -43,7 +43,13 @@ function grant(planId: PlanGrant["planId"], extra: Partial<PlanGrant> = {}): Pla
 }
 
 const planOn = (grants: PlanGrant[], satTestDate: string | null, now: Date, cohortSat?: string) =>
-  claimPlanOf({ userId: STUDENT, grants, satTestDate, cohortSatDate: cohortSat ?? null, now });
+  claimPlanOf({
+    userId: STUDENT,
+    grants,
+    satTestDate,
+    cohortSatDays: cohortSat ? [cohortSat] : [],
+    now,
+  });
 
 describe("the claim window after the SAT", () => {
   it("is open the day after the SAT, when the plan itself has ended", () => {
@@ -127,9 +133,9 @@ describe("getClaimPlan", () => {
       revokeGrants: async () => 0,
       answeredQuestionCount: async () => 0,
       satTestDate: async () => sat,
-      cohortSatDate: async (_id, refs) => {
+      cohortSatDays: async (_id, refs) => {
         asked.push([...refs]);
-        return cohortSat;
+        return cohortSat ? [cohortSat] : [];
       },
       testerPlan: async () => null,
       saveTesterPlan: async () => {},
@@ -182,5 +188,43 @@ describe("getClaimPlan", () => {
     const { s, asked } = source([], SAT, SAT);
     expect(await getClaimPlan(STUDENT, s, on(SAT))).toBeNull();
     expect(asked).toEqual([]);
+  });
+});
+
+describe("the claim window keeps its own cohort's SAT (review of PR 544)", () => {
+  it("a purchase just past its SAT, access closed but still current, is dated by that SAT through day 60", async () => {
+    // bought in December for the March cohort; the class's SAT is the only cohort SAT known
+    const g = grant("cohort");
+    const after = on(addDays(SAT, 1));
+    expect(planOn([g], null, after, SAT)).toBe("cohort");
+    expect(planOn([g], null, on(LAST), SAT)).toBe("cohort");
+    expect(planOn([g], null, on(addDays(LAST, 1)), SAT)).toBeNull();
+    // the plan itself has closed: the purchase is still "current", only its access is over
+    const s: PlanDataSource = {
+      subscriptions: async () => [],
+      grants: async () => [g],
+      sponsoredGrants: async () => [],
+      insertGrant: async () => {
+        throw new Error("not used");
+      },
+      restoreGrant: async () => {
+        throw new Error("not used");
+      },
+      revokeGrants: async () => 0,
+      answeredQuestionCount: async () => 0,
+      satTestDate: async () => null,
+      cohortSatDays: async () => [SAT],
+      testerPlan: async () => null,
+      saveTesterPlan: async () => {},
+    };
+    expect((await getPlan(STUDENT, s, after)).planId).toBe("free");
+    expect(await getClaimPlan(STUDENT, s, after)).toBe("cohort");
+  });
+
+  it("an old class whose SAT had passed before the purchase never dates its claim", () => {
+    // last fall's class; the Cohort bought again in December follows the saved March date
+    const again = grant("cohort", { startsAt: "2026-12-09T15:00:00Z" });
+    expect(planOn([again], SAT, on(addDays(SAT, 1)), "2026-11-07")).toBe("cohort");
+    expect(planOn([again], SAT, on(addDays(LAST, 1)), "2026-11-07")).toBeNull();
   });
 });

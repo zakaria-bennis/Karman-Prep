@@ -62,7 +62,7 @@ vi.mock("@/lib/plans", async (actual) => {
     revokeGrants: async () => 0,
     answeredQuestionCount: async () => 0,
     satTestDate: async (id) => SATS[id] ?? null,
-    cohortSatDate: async (id) => SATS[id] ?? null,
+    cohortSatDays: async (id) => (SATS[id] ? [SATS[id]] : []),
     testerPlan: async () => null,
     saveTesterPlan: async () => {},
   };
