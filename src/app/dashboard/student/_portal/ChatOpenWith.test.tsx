@@ -29,15 +29,43 @@ afterEach(() => {
 describe("Chat opened on one person's chat", () => {
   it("begins a chat with a student the tutor has not written to yet, and opens it", async () => {
     const open = vi.spyOn(chat, "open");
-    render(<Chat rail alone={false} onTrail={() => {}} openWith="student_clerk" />);
+    render(
+      <Chat
+        rail
+        alone={false}
+        onTrail={() => {}}
+        openWith={{ id: "student_clerk", name: "Maya Chen" }}
+      />
+    );
     await waitFor(() => expect(open).toHaveBeenCalledWith("student_clerk"));
-    expect(await screen.findByText(/^Open:/)).toBeInTheDocument();
+    // a chat begun for someone Chat has not met is titled with the roster's name, never the id
+    expect(await screen.findByText("Open: Maya Chen")).toBeInTheDocument();
+  });
+
+  it("opens another student's chat when Message is pressed again while Chat stays open", async () => {
+    const open = vi.spyOn(chat, "open");
+    const { rerender } = render(
+      <Chat rail alone={false} onTrail={() => {}} openWith={{ id: "a_clerk", name: "Ana Diaz" }} />
+    );
+    await waitFor(() => expect(open).toHaveBeenCalledWith("a_clerk"));
+    rerender(
+      <Chat rail alone={false} onTrail={() => {}} openWith={{ id: "b_clerk", name: "Ben Ito" }} />
+    );
+    await waitFor(() => expect(open).toHaveBeenCalledWith("b_clerk"));
+    expect(await screen.findByText("Open: Ben Ito")).toBeInTheDocument();
   });
 
   it("opens the chat that already exists instead of beginning a second", async () => {
     const id = chat.open("student_clerk");
     const open = vi.spyOn(chat, "open");
-    render(<Chat rail alone={false} onTrail={() => {}} openWith="student_clerk" />);
+    render(
+      <Chat
+        rail
+        alone={false}
+        onTrail={() => {}}
+        openWith={{ id: "student_clerk", name: "Maya Chen" }}
+      />
+    );
     await waitFor(() => expect(open).toHaveReturnedWith(id));
   });
 

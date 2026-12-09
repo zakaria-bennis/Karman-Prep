@@ -33,6 +33,10 @@ export default function TutorChat({
   // a chat's times are the tutor's own ("4:00 PM", "Yesterday"), which the server cannot know, so the
   // chat is drawn once the browser has the page, as in the student portal (useMounted.ts)
   const mounted = useMounted();
+  // only a student on this tutor's own roster is opened, under the roster's name; any other ?with=
+  // is ignored (the server refuses a tutor's first message to anyone else in any case)
+  const found = chatWith ? students.find((s) => s.clerkId === chatWith) : undefined;
+  const target = found ? { id: found.clerkId, name: found.name } : null;
   if (students.length === 0 && classes.length === 0)
     return (
       <div className={t.page}>
@@ -53,7 +57,7 @@ export default function TutorChat({
       />
       {mounted && (
         <PortalDataProvider data={SIGNED_IN}>
-          <Chat rail={rail} alone={false} onTrail={setTrail} openWith={chatWith} />
+          <Chat rail={rail} alone={false} onTrail={setTrail} openWith={target} />
         </PortalDataProvider>
       )}
     </div>
