@@ -1686,4 +1686,10 @@ a.row:active {
   .planTools {
     gap: 12px;
   }
+
+  /* iPhone Safari zooms the page into any field under 16px when it is tapped, and does not zoom
+     back: "Add a skill" was 14px */
+  .addSkill select {
+    font-size: 16px;
+  }
 }

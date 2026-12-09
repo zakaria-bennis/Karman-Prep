@@ -8,7 +8,7 @@
  */
 import type { DayLog, Exam, Student } from "@/app/dashboard/student/_portal/progressData";
 import { activeSeconds } from "@/lib/student/progress";
-import { centralDay } from "@/lib/dates/test-day";
+import { centralDay, endOfCentralDay } from "@/lib/dates/test-day";
 import { addDayKey } from "@/lib/dates/calendar-days";
 
 export interface ProgressAnswer {
@@ -120,7 +120,8 @@ export function buildStudent(input: ProgressInput): Student {
   let upTo = 0;
   let count = 0;
   for (const l of log) {
-    const end = Date.parse(`${addDayKey(today, l.day - days)}T23:59:59Z`);
+    // the last moment of that Central day (not 23:59 UTC, which is still the afternoon in Central)
+    const end = endOfCentralDay(addDayKey(today, l.day - days)).getTime() - 1;
     const before = upTo;
     while (upTo < answers.length && indexOf(answers[upTo].at) <= l.day) upTo++;
     if (upTo > before) count = input.proficientAt(answers.slice(0, upTo), end);

@@ -224,11 +224,11 @@ export function choices(
   const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const days: DayChoice[] = [];
   // the student's own day, from its midnight to the next
-  const startsOn = (day: number) => tutorStarts(day, dayStart(day + DAY + HOUR), minutes);
+  const startsOn = (day: number) => tutorStarts(day, addDays(new Date(day), 1).getTime(), minutes);
   const shut = (day: number) => startsOn(day).map((t) => ({ t, open: false }));
-  for (let day = dayStart(first); day <= dayStart(last); day += DAY) {
-    // a day of 23 or 25 hours (the clocks changing) still begins at midnight
-    day = dayStart(day + HOUR);
+  // stepped by calendar days, so each day begins at its midnight even across a clock change
+  for (let d = new Date(dayStart(first)); d.getTime() <= dayStart(last); d = addDays(d, 1)) {
+    const day = d.getTime();
     if (left < minutes / 60) {
       days.push({ day, times: [], slots: shut(day), why: "hours" });
       continue;

@@ -4,7 +4,7 @@
 // students book from (Cal.com), where pay goes (Stripe), and their own Zoom, email and notetaker
 // (AccountLinks.tsx). On a phone this is the profile picture
 // at the end of the bar, so Pay is reached from here too.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { Pill } from "@/components/portal-kit/kit";
 import { Chev, Head, Seg } from "./Bits";
@@ -36,13 +36,30 @@ export default function Account({
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("linked")) setTab("links");
   }, []);
-  useEffect(() => {
-    if (!staff) return;
+  // a failed read says so, with a way to try again, instead of leaving the cards loading for good
+  const [acctFailed, setAcctFailed] = useState(false);
+  const loadAcct = useCallback(() => {
+    setAcctFailed(false);
     actionAccount().then(
-      (r) => r.ok && setAcct(r.value),
-      () => undefined
+      (r) => (r.ok ? setAcct(r.value) : setAcctFailed(true)),
+      () => setAcctFailed(true)
     );
-  }, [staff]);
+  }, []);
+  useEffect(() => {
+    if (staff) loadAcct();
+  }, [staff, loadAcct]);
+  const waiting = acctFailed ? (
+    <div className={t.row}>
+      <span className={t.rowText}>
+        <span>This didn&apos;t load. Check the connection and try again.</span>
+      </span>
+      <button type="button" className={t.soft} onClick={loadAcct}>
+        Try again
+      </button>
+    </div>
+  ) : (
+    <div className={t.skeleton} style={{ height: 48 }} />
+  );
 
   const open = async (key: string, job: () => Promise<{ url: string }>) => {
     setBusy(key);
@@ -104,7 +121,7 @@ export default function Account({
             <section className={t.glass} aria-labelledby="booking">
               <h2 id="booking">Booking calendar</h2>
               {!acct ? (
-                <div className={t.skeleton} style={{ height: 48 }} />
+                waiting
               ) : !acct.cal.connected ? (
                 <>
                   <p className={t.mute} style={{ padding: "0 4px" }}>
@@ -156,7 +173,7 @@ export default function Account({
             <section className={t.glass} aria-labelledby="payouts">
               <h2 id="payouts">Payouts</h2>
               {!acct ? (
-                <div className={t.skeleton} style={{ height: 48 }} />
+                waiting
               ) : acct.payouts.enabled ? (
                 <button
                   type="button"
