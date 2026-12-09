@@ -84,7 +84,12 @@ export async function POST(req: NextRequest) {
     .eq("id", studentUuid)
     .maybeSingle();
   if (meErr) return NextResponse.json({ error: "Failed to save answers" }, { status: 500 });
-  if (me?.onboarding_completed_at) return NextResponse.json({ ok: false }, { status: 409 });
+  // a questionnaire left open in another tab (founder's words, 2026-12-08)
+  if (me?.onboarding_completed_at)
+    return NextResponse.json(
+      { ok: false, error: "You've already finished setting up. Open your portal." },
+      { status: 409 }
+    );
 
   // Persist all answers first, through the one writer of the SAT date (src/lib/student/
   // save-sat-date.ts): the account page's check (a date after today in Central, and for the SAT one

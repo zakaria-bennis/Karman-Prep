@@ -414,7 +414,12 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
         if (stripeMissing(e)) return null;
         throw e;
       });
-      if (!session) continue;
+      if (!session) {
+        // a checkout Stripe does not know (a test row, say) has no plan to end: settled for good, so
+        // it is not asked again on every portal load
+        await markRan(g.source_ref, []);
+        continue;
+      }
       ended.push(
         ...(await endReplacedPlans(
           studentClerkId,

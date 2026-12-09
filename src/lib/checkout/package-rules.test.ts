@@ -655,6 +655,19 @@ describe("a later SAT date ends the Pro a late package kept (review of PR 477, 2
     expect(m.sessionRetrieve).not.toHaveBeenCalled();
   });
 
+  it("a checkout Stripe does not know is settled for good, not asked again on every load", async () => {
+    await keptThenNewDate();
+    m.sessionRetrieve.mockRejectedValueOnce(
+      Object.assign(new Error("No such checkout.session: 'cs_paid'"), { code: "resource_missing" })
+    );
+    expect(await endKeptPlans(STUDENT)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect(m.alert).not.toHaveBeenCalled();
+    m.sessionRetrieve.mockClear();
+    expect(await endKeptPlans(STUDENT)).toEqual([]);
+    expect(m.sessionRetrieve).not.toHaveBeenCalled();
+  });
+
   it("paid in the last half hour before the SAT day: in time, so Pro ends at once and nothing is kept", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-03-06T05:45:00Z")); // 23:45 Central the evening before

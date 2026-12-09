@@ -88,6 +88,10 @@ describe("a finished questionnaire", () => {
     m.row = { sat_test_date: "2027-03-06", onboarding_completed_at: "2027-02-01T00:00:00Z" };
     const res = await submit("2027-05-01");
     expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "You've already finished setting up. Open your portal.",
+    });
     expect(m.updates).toEqual([]);
     expect(m.row.sat_test_date).toBe("2027-03-06");
     expect(m.endKept).not.toHaveBeenCalled();
