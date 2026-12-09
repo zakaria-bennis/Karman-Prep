@@ -29,7 +29,7 @@ import "server-only";
  * closes those), or a membership in a retired seminar ("group") class.
  */
 import { getPlan, supabasePlanDataSource } from "@/lib/plans";
-import { cohortSatFor } from "@/lib/plans/cohort-sat";
+import { cohortSatFor, NO_COHORT_SATS } from "@/lib/plans/cohort-sat";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
@@ -135,14 +135,14 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
   }
   if (revokedRows.length) {
     // each paused Cohort ends with its own SAT, like the plan (cohort-sat.ts, cohortSatFor); the saved
-    // date only when no cohort SAT that had not come when it was bought is known
+    // date only when no cohort SAT of its own is known
     const refs = revokedRows.map((g) => g.source_ref).filter((r): r is string => !!r);
-    const days = refs.length
-      ? await supabasePlanDataSource().cohortSatDays(studentClerkId, refs)
-      : [];
+    const sats = refs.length
+      ? await supabasePlanDataSource().cohortSats(studentClerkId, refs)
+      : NO_COHORT_SATS;
     const saved = me.sat_test_date ? me.sat_test_date.slice(0, 10) : null;
     for (const g of revokedRows) {
-      const sat = (g.starts_at ? cohortSatFor(days, g.starts_at) : days.at(-1)) ?? saved;
+      const sat = cohortSatFor(sats, { startsAt: g.starts_at, sourceRef: g.source_ref }) ?? saved;
       if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await refunded(g.source_ref)))
         return true; // paused, still on it
     }

@@ -9,7 +9,7 @@
 // ============================================================
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PlanDataSource, PlanGrant } from "./plan-data";
-import { cohortSatFor } from "./cohort-sat";
+import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { purchaseAccessEndsAt, SAT_DATE_PATTERN } from "./purchase-access";
 import { isGrantCurrent } from "./resolve";
 import { supabasePlanDataSource } from "./supabase-source";
@@ -47,9 +47,9 @@ export function claimPlanOf(input: {
   userId: string;
   grants: readonly PlanGrant[];
   satTestDate: string | null;
-  /** The SATs the student's Cohort could end with (cohort-sat.ts, cohortSatDays); each Cohort
-   *  purchase takes its own (cohortSatFor), as the plan does. */
-  cohortSatDays?: readonly string[];
+  /** The SATs the student's Cohort could end with (cohort-sat.ts, CohortSats); each Cohort purchase
+   *  takes its own (cohortSatFor), as the plan does. */
+  cohortSats?: CohortSats;
   now: Date;
 }): ClaimPlan | null {
   const open = input.grants.filter(
@@ -59,7 +59,7 @@ export function claimPlanOf(input: {
       isClaimPlan(g.planId) &&
       isGrantCurrent(g, input.now) &&
       isClaimOpen(
-        (g.planId === "cohort" ? cohortSatFor(input.cohortSatDays ?? [], g.startsAt) : null) ??
+        (g.planId === "cohort" ? cohortSatFor(input.cohortSats ?? NO_COHORT_SATS, g) : null) ??
           input.satTestDate,
         input.now
       )
@@ -130,9 +130,9 @@ async function claimPlanFrom(
     .filter((g) => g.planId === "cohort" && isGrantCurrent(g, now))
     .map((g) => g.sourceRef)
     .filter((ref): ref is string => !!ref);
-  const [satTestDate, cohortSatDays] = await Promise.all([
+  const [satTestDate, cohortSats] = await Promise.all([
     source.satTestDate(userId),
-    cohortRefs.length ? source.cohortSatDays(userId, cohortRefs) : [],
+    cohortRefs.length ? source.cohortSats(userId, cohortRefs) : NO_COHORT_SATS,
   ]);
-  return claimPlanOf({ userId, grants, satTestDate, cohortSatDays, now });
+  return claimPlanOf({ userId, grants, satTestDate, cohortSats, now });
 }

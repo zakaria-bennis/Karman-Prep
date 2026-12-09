@@ -145,6 +145,59 @@ describe("To place", () => {
     ]);
   });
 
+  it("review of PR 571: a purchase at 11 pm Central the Friday before counts until noon UTC the day after", async () => {
+    // a signed-in Cohort bought Friday 2027-03-05 at 11 pm Central (already Saturday in UTC) for the
+    // class whose SAT is that Saturday; the saved date is last fall's
+    const bought = "2027-03-06T05:00:00Z";
+    const march = { ...running, tier: "small_group", sat_date: "2027-03-06" };
+    m.tables.plan_grants = [grant(1, { starts_at: bought, created_at: bought })];
+    m.tables.users = [user(1, "2026-11-07")];
+    // joined before the purchase, so the class does not count as placing this grant
+    m.tables.cohort_members = [
+      {
+        user_id: "uuid-1",
+        joined_at: "2027-01-10T00:00:00Z",
+        left_at: null,
+        cohort: { ...march, status: "completed", ended_at: "2027-03-01T00:00:00Z" },
+      },
+    ];
+    expect((await seatsToPlace(new Date("2027-03-07T11:59:00Z")))?.map((s) => s.id)).toEqual([
+      "grant:g1",
+    ]);
+    expect(await seatsToPlace(new Date("2027-03-07T12:00:00Z"))).toEqual([]);
+  });
+
+  it("review of PR 571: a seat with no paid_at still ends with its own program's SAT", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { clerk_user_id: "user_1", program_id: "cohort-march-2027", paid_at: null }),
+    ];
+    m.tables.users = [user(1, null)];
+    expect((await seatsToPlace(new Date("2027-03-07T11:59:00Z")))?.map((s) => s.id)).toEqual([
+      "s1",
+    ]);
+    expect(await seatsToPlace(new Date("2027-03-07T12:00:00Z"))).toEqual([]);
+  });
+
+  it("review of PR 571: a seat claimed after its SAT is not listed, whenever its plan was written", async () => {
+    // paid in November for March; the student first claimed it after the March SAT, no saved date
+    m.tables.seat_reservations = [
+      seat("s1", {
+        clerk_user_id: "user_1",
+        program_id: "cohort-march-2027",
+        paid_at: "2026-11-20T00:00:00Z",
+      }),
+    ];
+    m.tables.plan_grants = [
+      grant(1, {
+        source_ref: "reservation:s1",
+        starts_at: "2027-03-10T15:00:00Z",
+        created_at: "2027-03-10T15:00:00Z",
+      }),
+    ];
+    m.tables.users = [user(1, null)];
+    expect(await seatsToPlace(new Date("2027-03-10T16:00:00Z"))).toEqual([]);
+  });
+
   it("a membership whose class could not be read lists the student, never hides them", async () => {
     m.tables.seat_reservations = [seat("s1", { clerk_user_id: "user_1" })];
     m.tables.plan_grants = [grant(2)];

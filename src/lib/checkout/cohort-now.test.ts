@@ -43,7 +43,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 vi.mock("@/lib/plans", () => ({
   getPlan: async () => ({ planIds: m.planIds }),
   supabasePlanDataSource: () => ({
-    cohortSatDays: async () => (m.cohortSat ? [m.cohortSat] : []),
+    cohortSats: async () => ({ classDays: m.cohortSat ? [m.cohortSat] : [], seatDays: {} }),
   }),
 }));
 const alert = vi.hoisted(() => vi.fn(async () => {}));

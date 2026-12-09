@@ -47,7 +47,7 @@ const planOn = (grants: PlanGrant[], satTestDate: string | null, now: Date, coho
     userId: STUDENT,
     grants,
     satTestDate,
-    cohortSatDays: cohortSat ? [cohortSat] : [],
+    cohortSats: { classDays: cohortSat ? [cohortSat] : [], seatDays: {} },
     now,
   });
 
@@ -133,9 +133,9 @@ describe("getClaimPlan", () => {
       revokeGrants: async () => 0,
       answeredQuestionCount: async () => 0,
       satTestDate: async () => sat,
-      cohortSatDays: async (_id, refs) => {
+      cohortSats: async (_id, refs) => {
         asked.push([...refs]);
-        return cohortSat ? [cohortSat] : [];
+        return { classDays: cohortSat ? [cohortSat] : [], seatDays: {} };
       },
       testerPlan: async () => null,
       saveTesterPlan: async () => {},
@@ -213,7 +213,7 @@ describe("the claim window keeps its own cohort's SAT (review of PR 544)", () =>
       revokeGrants: async () => 0,
       answeredQuestionCount: async () => 0,
       satTestDate: async () => null,
-      cohortSatDays: async () => [SAT],
+      cohortSats: async () => ({ classDays: [SAT], seatDays: {} }),
       testerPlan: async () => null,
       saveTesterPlan: async () => {},
     };
@@ -226,5 +226,36 @@ describe("the claim window keeps its own cohort's SAT (review of PR 544)", () =>
     const again = grant("cohort", { startsAt: "2026-12-09T15:00:00Z" });
     expect(planOn([again], SAT, on(addDays(SAT, 1)), "2026-11-07")).toBe("cohort");
     expect(planOn([again], SAT, on(addDays(LAST, 1)), "2026-11-07")).toBeNull();
+  });
+});
+
+describe("the claim window follows the plan's SAT (review of PR 571)", () => {
+  const sats = (classDays: string[], seatDays: Record<string, string> = {}) => ({
+    classDays,
+    seatDays,
+  });
+  const claimAt = (
+    g: PlanGrant,
+    cohortSats: ReturnType<typeof sats>,
+    satTestDate: string | null,
+    now: Date
+  ) => claimPlanOf({ userId: STUDENT, grants: [g], satTestDate, cohortSats, now });
+
+  it("a purchase at 11 pm Central the Friday before is dated by that Saturday's SAT", () => {
+    const g = grant("cohort", { startsAt: "2027-03-06T05:00:00Z" });
+    // an old saved date would have closed it on day 61 after last fall
+    expect(claimAt(g, sats([SAT]), "2026-11-07", on(LAST))).toBe("cohort");
+    expect(claimAt(g, sats([SAT]), "2026-11-07", on(addDays(LAST, 1)))).toBeNull();
+  });
+
+  it("a seat paid in November, claimed after the March SAT, no saved date: 60 days from that SAT", () => {
+    const g = grant("cohort", {
+      sourceRef: "reservation:seat-nov",
+      startsAt: "2027-03-10T15:00:00Z",
+    });
+    const own = sats([], { "reservation:seat-nov": SAT });
+    expect(claimAt(g, own, null, on(addDays(SAT, 4)))).toBe("cohort");
+    expect(claimAt(g, own, null, on(LAST))).toBe("cohort");
+    expect(claimAt(g, own, null, on(addDays(LAST, 1)))).toBeNull();
   });
 });

@@ -5,6 +5,7 @@
 // Pure, safe anywhere.
 // ============================================================
 import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { centralDay } from "@/lib/dates/test-day";
 import { SAT_DATE_PATTERN } from "./purchase-access";
 
 /** Each program's SAT (offer.ts), by the program id a seat reservation records. */
@@ -25,35 +26,67 @@ const validDays = (days: readonly (string | null | undefined)[]): string[] =>
     ),
   ].sort();
 
-/**
- * Every SAT the student's Cohort could end with: the SAT dates of the Cohort classes they are in and of
- * the programs their paid seats are for, oldest first. Which one dates a given purchase is cohortSatFor.
- */
-export function cohortSatDays(input: {
+/** Every SAT a student's Cohort purchases could end with, read once for all of them. */
+export interface CohortSats {
   /** `cohorts.sat_date` of the student's current Cohort classes (left_at empty). */
+  classDays: readonly string[];
+  /** The program SAT of each Cohort grant's own paid seat, by the grant's `source_ref`. */
+  seatDays: Readonly<Record<string, string>>;
+}
+
+export const NO_COHORT_SATS: CohortSats = { classDays: [], seatDays: {} };
+
+export function cohortSatsOf(input: {
   classSatDates: readonly (string | null | undefined)[];
-  /** `seat_reservations.program_id` of the paid seats behind the student's Cohort grants. */
-  programIds: readonly (string | null | undefined)[];
-}): string[] {
-  return validDays([...input.classSatDates, ...input.programIds.map(programSatDate)]);
+  /** The paid seats behind the Cohort grants: the grant's `source_ref` and the seat's program. */
+  seats: readonly { ref: string; programId: string | null | undefined }[];
+}): CohortSats {
+  const seatDays: Record<string, string> = {};
+  for (const seat of input.seats) {
+    const day = programSatDate(seat.programId);
+    // two seats on one reference keep the later SAT (errs toward the payer)
+    if (day && !(seatDays[seat.ref] && seatDays[seat.ref] >= day)) seatDays[seat.ref] = day;
+  }
+  return { classDays: validDays(input.classSatDates), seatDays };
 }
 
 /**
- * The SAT one Cohort purchase ends with: the latest of the student's cohort SATs that had not yet come
- * when the purchase started (its SAT day after the purchase's own day, UTC). A class whose SAT had
- * already passed, or was that very day, is an earlier cohort, not this purchase's: a finished class
- * (nothing sets its left_at) never dates a Cohort bought again for a later SAT (review of the admin's
- * To place change, 2026-12-09). Moving a student to a later class extends it; moving to an earlier one
- * does not cut it short, which errs toward the payer. Null when none is left: the purchase then follows
- * the saved date, as before.
+ * The SAT one Cohort purchase ends with: the latest of
+ * - its own paid seat's program SAT, always: a seat paid in November for March is that March cohort
+ *   whenever the student first claims it (the plan the seat link writes starts at the claim), and
+ * - the student's other cohort SATs (classes, other seats) still on sale when the purchase was made:
+ *   after the purchase's Central day, since a sale for a SAT stops at midnight Central as its day
+ *   starts (checkout/sale-window.ts). So a purchase at 11 pm Central the Friday before (already
+ *   Saturday in UTC) keeps that Saturday's SAT, and a class whose SAT had come by then is an earlier
+ *   cohort: a finished class (nothing sets its left_at) never dates a Cohort bought again.
+ * Moving a student to a later class extends it; to an earlier one does not cut it short, which errs
+ * toward the payer. With no start, or an unreadable one, every SAT counts. Null when none is left: the
+ * purchase then follows the saved date, as before.
  */
-export function cohortSatFor(days: readonly string[], startsAt: string): string | null {
-  const started = new Date(startsAt);
-  if (Number.isNaN(started.getTime())) return validDays(days).at(-1) ?? null;
-  const day = started.toISOString().slice(0, 10);
-  return (
-    validDays(days)
-      .filter((d) => d > day)
-      .at(-1) ?? null
-  );
+export function latestCohortSat(input: {
+  own: readonly (string | null | undefined)[];
+  others: readonly (string | null | undefined)[];
+  startsAt: string | null;
+}): string | null {
+  const started = input.startsAt ? new Date(input.startsAt) : null;
+  const day = started && !Number.isNaN(started.getTime()) ? centralDay(started) : null;
+  const others = validDays(input.others).filter((d) => day === null || d > day);
+  return validDays([...input.own, ...others]).at(-1) ?? null;
+}
+
+/** latestCohortSat for a Cohort grant, from the SATs read for the student (CohortSats). */
+export function cohortSatFor(
+  sats: CohortSats,
+  purchase: { startsAt: string | null; sourceRef: string | null }
+): string | null {
+  const ref = purchase.sourceRef;
+  const own = ref ? sats.seatDays[ref] : undefined;
+  const otherSeats = Object.entries(sats.seatDays)
+    .filter(([r]) => r !== ref)
+    .map(([, d]) => d);
+  return latestCohortSat({
+    own: [own],
+    others: [...sats.classDays, ...otherSeats],
+    startsAt: purchase.startsAt,
+  });
 }

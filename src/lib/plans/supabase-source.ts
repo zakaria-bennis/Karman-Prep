@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
-import { cohortSatDays } from "./cohort-sat";
+import { cohortSatsOf } from "./cohort-sat";
 import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
 const PAGE = 1000;
@@ -56,7 +56,11 @@ const classRow = z.object({
     .nullable()
     .transform((c) => (Array.isArray(c) ? (c[0] ?? null) : c)),
 });
-const seatRow = z.object({ program_id: z.string().nullable() });
+const seatRow = z.object({
+  id: z.string(),
+  stripe_checkout_session_id: z.string().nullable(),
+  program_id: z.string().nullable(),
+});
 /** A seat's statuses once paid (seat_reservations' check: started, paid, placed, cancelled). */
 const SEAT_PAID = ["paid", "placed"];
 /** The Cohort's classes in `cohorts.tier` (src/lib/scheduling/tiers.ts); "group" is the retired seminar. */
@@ -248,7 +252,7 @@ export function supabasePlanDataSource(
       if (error) throw new Error("SAT date could not be loaded");
       return data ? satDateRow.parse(data).sat_test_date : null;
     },
-    async cohortSatDays(userId, sourceRefs) {
+    async cohortSats(userId, sourceRefs) {
       // each read is tried once more after a short wait (readAccount): a moment's failure would otherwise
       // fail the whole plan read, and the page would show Free for that load
       const me = await readAccount(() =>
@@ -274,7 +278,7 @@ export function supabasePlanDataSource(
           ? readAccount(() =>
               db
                 .from("seat_reservations")
-                .select("program_id")
+                .select("id, stripe_checkout_session_id, program_id")
                 .in("stripe_checkout_session_id", sessions)
                 .in("status", SEAT_PAID)
             )
@@ -283,22 +287,34 @@ export function supabasePlanDataSource(
           ? readAccount(() =>
               db
                 .from("seat_reservations")
-                .select("program_id")
+                .select("id, stripe_checkout_session_id, program_id")
                 .in("id", reservations)
                 .in("status", SEAT_PAID)
             )
           : none,
       ]);
-      return cohortSatDays({
+      // each seat under the reference its grant carries: the checkout session, else "reservation:<id>"
+      const seat =
+        (ref: (s: z.infer<typeof seatRow>) => string | null) => (s: z.infer<typeof seatRow>) => ({
+          ref: ref(s) ?? `reservation:${s.id}`,
+          programId: s.program_id,
+        });
+      return cohortSatsOf({
         classSatDates: z
           .array(classRow)
           .parse(classes ?? [])
           .filter((m) => m.cohort?.tier === COHORT_TIER)
           .map((m) => m.cohort?.sat_date),
-        programIds: z
-          .array(seatRow)
-          .parse([...(bySession ?? []), ...(byReservation ?? [])])
-          .map((s) => s.program_id),
+        seats: [
+          ...z
+            .array(seatRow)
+            .parse(bySession ?? [])
+            .map(seat((s) => s.stripe_checkout_session_id)),
+          ...z
+            .array(seatRow)
+            .parse(byReservation ?? [])
+            .map(seat(() => null)),
+        ],
       });
     },
     async testerPlan(userId) {

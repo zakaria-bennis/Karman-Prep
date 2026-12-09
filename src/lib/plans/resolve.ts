@@ -16,7 +16,7 @@ import {
   mergeEntitlements,
   type SubscriptionPlanId,
 } from "./catalog";
-import { cohortSatFor } from "./cohort-sat";
+import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
   testerPlanInputSchema,
@@ -87,13 +87,13 @@ export function resolvePlan(input: {
   grants: readonly PlanGrant[];
   /** The user's `sat_test_date` (YYYY-MM-DD); null when none is set. */
   satTestDate: string | null;
-  /** The SATs the user's Cohort could end with (cohort-sat.ts, cohortSatDays); empty or absent when
-   *  none is known. Each Cohort purchase takes its own (cohortSatFor). */
-  cohortSatDays?: readonly string[];
+  /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats); absent when none is
+   *  known. Each Cohort purchase takes its own (cohortSatFor). */
+  cohortSats?: CohortSats;
   now?: Date;
 }): ResolvedPlan {
   const { userId, subscriptions, grants, satTestDate } = input;
-  const cohortSats = input.cohortSatDays ?? [];
+  const cohortSats = input.cohortSats ?? NO_COHORT_SATS;
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
   for (const sub of subscriptions) {
@@ -121,10 +121,10 @@ export function resolvePlan(input: {
     )
       continue;
     const purchase = grant.source === "purchase";
-    // the Cohort ends with its own SAT, whatever date the student saves (founder, 2026-12-09); a class
-    // whose SAT had passed when this purchase was made is an earlier cohort and never dates it
+    // the Cohort ends with its own SAT, whatever date the student saves (founder, 2026-12-09): its own
+    // seat's, and a class's still on sale when it was bought (an earlier cohort never dates it)
     const satDay =
-      (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant.startsAt) : null) ?? satTestDate;
+      (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant) : null) ?? satTestDate;
     if (purchase && !isPurchaseAccessOpen(satDay, now)) continue;
     sources.push({
       kind: grant.source,
@@ -256,17 +256,17 @@ export async function getPlan(
     .filter((grant) => grant.source === "purchase" && grant.planId === "cohort")
     .map((grant) => grant.sourceRef)
     .filter((ref): ref is string => !!ref);
-  const [sponsors, satTestDate, cohortSatDays] = await Promise.all([
+  const [sponsors, satTestDate, cohortSats] = await Promise.all([
     sponsorIds.size ? source.subscriptions([...sponsorIds]) : [],
     current.some((grant) => grant.source === "purchase") ? source.satTestDate(id) : null,
-    cohortRefs.length ? source.cohortSatDays(id, cohortRefs) : [],
+    cohortRefs.length ? source.cohortSats(id, cohortRefs) : NO_COHORT_SATS,
   ]);
   return resolvePlan({
     userId: id,
     subscriptions: [...own, ...sponsors],
     grants,
     satTestDate,
-    cohortSatDays,
+    cohortSats,
     now,
   });
 }
