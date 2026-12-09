@@ -452,4 +452,27 @@ describe("the hours sheet, PR 565 review (2026-12-09)", () => {
     await act(async () => fireEvent.click(payCard));
     expect((await screen.findByRole("status")).textContent).toBe(SETTLING);
   });
+
+  it("sets the amount again before the wallet opens after failed changes (3, then 5 lost, then 3 lost)", async () => {
+    methods = { applePay: true };
+    await open();
+    const wait = () => act(async () => new Promise((done) => setTimeout(done, 300)));
+    fireEvent.click(screen.getByRole("button", { name: /^3/ }));
+    await wait();
+    // the server may have applied 5 before its answer was lost; then 3 fails too
+    patchStatus = 500;
+    fireEvent.click(screen.getByRole("button", { name: /^5/ }));
+    await wait();
+    fireEvent.click(screen.getByRole("button", { name: /^3/ }));
+    await wait();
+    patchStatus = 200;
+    const before = calls.length;
+    const resolve = vi.fn();
+    await act(async () => {
+      await wallet.click({ resolve, reject: vi.fn() });
+    });
+    const sent = calls.slice(before).filter((c) => c.method === "PATCH");
+    expect(sent.map((c) => JSON.parse(c.body ?? "{}").hours)).toEqual([3]);
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
 });

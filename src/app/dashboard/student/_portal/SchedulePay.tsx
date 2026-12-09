@@ -451,6 +451,9 @@ export default function Pay({
         .catch(() => null)
         .finally(() => window.clearTimeout(late));
       if (!res?.ok) {
+        // the server may have applied it before the answer was lost: the amount is not known now,
+        // so the wallet or Pay must set it again first
+        kept.current = 0;
         setBad("That amount could not be set. Try again.");
         return false;
       }
