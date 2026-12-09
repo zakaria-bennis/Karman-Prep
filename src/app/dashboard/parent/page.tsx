@@ -18,7 +18,12 @@ export default async function ParentPortalPage({
 }) {
   const ctx = await requireParentContext();
   const { child: asked, page, day } = await searchParams;
-  const child = asked ? await requireChild(ctx, asked) : (ctx.children[0] ?? null);
+  // a child no longer linked (just disconnected, or an old email link) opens the first one, not a
+  // 404; only an admin may open a child who is not theirs
+  const linked = asked ? ctx.children.find((c) => c.id === asked) : undefined;
+  const child =
+    linked ??
+    (asked && ctx.isAdmin ? await requireChild(ctx, asked) : (ctx.children[0] ?? null));
   const data = await loadParentView(ctx, child, { page, day });
   return <Portal data={data} asked={page ?? null} />;
 }

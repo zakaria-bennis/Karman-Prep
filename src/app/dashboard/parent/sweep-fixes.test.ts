@@ -1,0 +1,111 @@
+// The parent sweep's fixes (2026-12-09): a child no longer linked opens the first child, not a 404;
+// an admin viewing as someone never claims or accepts an invite for them; a new adult's account
+// record is made before the parent invite page reads it.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const h = vi.hoisted(() => ({
+  ctx: { isAdmin: false, children: [] as { id: string }[] },
+  requireChild: vi.fn(),
+  loadParentView: vi.fn(async (_ctx: unknown, child: unknown) => ({ child })),
+  redirect: vi.fn((to: string) => {
+    throw new Error(`redirect:${to}`);
+  }),
+  effective: { clerkId: "user_a", isImpersonating: false },
+  ensureUserRow: vi.fn(async () => "u1"),
+  becomeParent: vi.fn(async () => ({ ok: true, userId: "u1" })),
+  claimInvite: vi.fn(),
+  viewInvite: vi.fn(async () => ({ outcome: "missing", studentFirstName: null })),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ redirect: h.redirect, notFound: () => undefined }));
+vi.mock("@/lib/parent/server", () => ({
+  requireParentContext: async () => h.ctx,
+  requireChild: h.requireChild,
+}));
+vi.mock("@/lib/parent/view-server", () => ({ loadParentView: h.loadParentView }));
+vi.mock("./_portal/Portal", () => ({ default: () => null }));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_real" }) }));
+vi.mock("@/lib/supabase/queries/admin", () => ({
+  resolveEffectiveClerkId: async () => h.effective,
+}));
+vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: h.ensureUserRow }));
+vi.mock("@/lib/parent/account", () => ({ becomeParent: h.becomeParent }));
+vi.mock("@/lib/parent/invites", () => ({ claimInvite: h.claimInvite, viewInvite: h.viewInvite }));
+vi.mock("@/lib/school/db", () => ({
+  untypedAdmin: () => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }),
+  }),
+}));
+
+const TOKEN = "a".repeat(32);
+const form = (token: string) => {
+  const f = new FormData();
+  f.set("token", token);
+  return f;
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.ctx = { isAdmin: false, children: [] };
+  h.effective = { clerkId: "user_a", isImpersonating: false };
+});
+
+describe("the parent portal's open child", () => {
+  const open = async (child?: string) => {
+    const { default: Page } = await import("./page");
+    await Page({ searchParams: Promise.resolve({ child }) });
+    return h.loadParentView.mock.calls[0][1];
+  };
+  const A = { id: "11111111-1111-4111-8111-111111111111" };
+  const B = { id: "22222222-2222-4222-8222-222222222222" };
+
+  it("opens the first child when the asked one is no longer linked (just disconnected)", async () => {
+    h.ctx.children = [A];
+    expect(await open(B.id)).toBe(A);
+    expect(h.requireChild).not.toHaveBeenCalled();
+  });
+
+  it("opens nobody, not a 404, when the last child was disconnected", async () => {
+    expect(await open(B.id)).toBeNull();
+  });
+
+  it("opens the asked child when it is linked", async () => {
+    h.ctx.children = [A, B];
+    expect(await open(B.id)).toBe(B);
+  });
+
+  it("still checks an admin's support view through requireChild", async () => {
+    h.ctx = { isAdmin: true, children: [] };
+    h.requireChild.mockResolvedValue(B);
+    expect(await open(B.id)).toBe(B);
+    expect(h.requireChild).toHaveBeenCalledWith(h.ctx, B.id);
+  });
+});
+
+describe("invites while an admin views as someone", () => {
+  it("never claims a parent invite or makes the account a parent", async () => {
+    h.effective = { clerkId: "user_a", isImpersonating: true };
+    const { claimParentInviteAction } = await import("@/app/join/parent/[token]/actions");
+    await expect(claimParentInviteAction(form(TOKEN))).rejects.toThrow(
+      `redirect:/join/parent/${TOKEN}`
+    );
+    expect(h.becomeParent).not.toHaveBeenCalled();
+    expect(h.claimInvite).not.toHaveBeenCalled();
+  });
+});
+
+describe("the parent invite page for a new adult", () => {
+  it("makes the account's record before reading it", async () => {
+    const { default: Page } = await import("@/app/join/parent/[token]/page");
+    await Page({ params: Promise.resolve({ token: TOKEN }), searchParams: Promise.resolve({}) });
+    expect(h.ensureUserRow).toHaveBeenCalledWith("user_a");
+  });
+
+  it("makes no record for someone an admin is viewing as", async () => {
+    h.effective = { clerkId: "user_a", isImpersonating: true };
+    const { default: Page } = await import("@/app/join/parent/[token]/page");
+    await Page({ params: Promise.resolve({ token: TOKEN }), searchParams: Promise.resolve({}) });
+    expect(h.ensureUserRow).not.toHaveBeenCalled();
+  });
+});

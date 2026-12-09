@@ -23,7 +23,9 @@ export async function claimParentInviteAction(formData: FormData) {
   const page = `/join/parent/${token}`;
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(page)}`);
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  // an admin viewing as someone never claims an invite, or changes the account, for them
+  if (isImpersonating) redirect(page);
   // the student opening their own link stays a student account
   const { data: me } = await untypedAdmin()
     .from("users")
