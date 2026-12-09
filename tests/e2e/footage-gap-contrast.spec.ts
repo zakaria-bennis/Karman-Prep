@@ -95,7 +95,7 @@ async function read(page: Page, width: number) {
   const { data, info } = await sharp(await page.screenshot())
     .raw()
     .toBuffer({ resolveWithObject: true });
-  await hide.evaluate((n) => n.remove());
+  await hide.evaluate((n) => (n as HTMLElement).remove());
   const scale = info.width / width;
   const worst: Record<string, number> = {};
   for (const l of lines) {
@@ -122,13 +122,12 @@ async function read(page: Page, width: number) {
 
 for (const motion of ["reduce", "no-preference"] as const) {
   test.describe(`reserve gap line on the film, motion ${motion}`, () => {
-    test.use({ reducedMotion: motion });
     for (const film of ["dark", "light"] as const)
       for (const [w, h] of WIDTHS) {
         test(`${film} film, ${w} wide: headline 3 to 1, link 4.5 to 1`, async ({ page }) => {
           test.setTimeout(120_000);
           await page.setViewportSize({ width: w, height: h });
-          await page.emulateMedia({ colorScheme: film });
+          await page.emulateMedia({ colorScheme: film, reducedMotion: motion });
           await toGapLine(page, film);
           const worst = await read(page, w);
           test.info().annotations.push({ type: "contrast", description: JSON.stringify(worst) });
