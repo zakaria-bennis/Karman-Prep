@@ -1,0 +1,62 @@
+# Calculator keypad: browser tests and pictures.
+#
+# Runs when a pull request touches the calculator. It starts the calculator's own test page (a
+# small Vite server, tests/calculator/fixture; no database, no Next), runs the keypad's size tests
+# and the picture test on Chromium, and uploads the pictures and their measurements as the
+# artifact "calculator-screens". The test page's questions are invented.
+name: Calculator screens
+
+on:
+  pull_request:
+    paths:
+      - "src/components/calculator/**"
+      - "src/lib/calculator/**"
+      - "tests/calculator/**"
+      - "playwright.calculator.config.ts"
+      - ".github/workflows/calculator-screens.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: calculator-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  keypad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browsers (Chromium only)
+        run: npx playwright install --with-deps chromium
+
+      - name: Keypad size tests (K-1, K-6, K-4, AN-1, L-14)
+        run: >
+          npx playwright test --config=playwright.calculator.config.ts
+          --project=calculator-chrome editor.spec.ts shell.spec.ts
+          -g "K-1 the fine-pointer tray|K-6 every width|K-4 the Functions popover|AN-1 the keypad slides|L-14 no horizontal scroll"
+
+      - name: Keypad pictures and measurements
+        if: always()
+        run: >
+          npx playwright test --config=playwright.calculator.config.ts
+          --project=calculator-chrome phone-keypad-screens.spec.ts
+
+      - name: Upload the keypad pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculator-screens
+          path: calculator-screens/
+          if-no-files-found: error
+          retention-days: 14

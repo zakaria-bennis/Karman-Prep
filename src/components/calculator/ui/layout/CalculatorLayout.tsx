@@ -9,14 +9,21 @@
 // (phone-keypad.ts). A touch that is about to focus a row's field turns that field's system
 // keyboard off first (calmTouchKeyboard), since the touch opens the keypad (K-2).
 
-import { useEffect, useRef, type JSX, type PointerEvent, type Ref } from "react";
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type JSX,
+  type PointerEvent,
+  type Ref,
+} from "react";
 import { GraphPanel } from "../graph/GraphPanel";
 import { useEngine } from "../hooks/use-engine";
 import { Keypad } from "../keypad/Keypad";
 import { ExpressionPanel } from "../list/ExpressionPanel";
 import { SettingsPopover } from "../settings/SettingsPopover";
 import { ListResizer, useListWidth } from "./ListResizer";
-import { phoneKeypadState, usePhoneKeypad } from "./phone-keypad";
+import { phoneKeyHeight, phoneKeypadState, usePhoneKeypad } from "./phone-keypad";
 import { revealRow } from "./reveal-row";
 
 export interface CalculatorLayoutProps {
@@ -85,6 +92,9 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
   const phone =
     props.pointer === "coarse" &&
     (props.containerWidth < 450 || (props.containerHeight ?? Infinity) < 495);
+  // Founder, 2026-12-09: taller keys on an upright phone, where they fit (phone-keypad.ts).
+  const keyHeight =
+    phone && props.layout === "stacked" ? phoneKeyHeight(props.containerHeight) : null;
   const engine = useEngine();
   const graphRegion = useRef<HTMLDivElement>(null);
   const keypadRegion = useRef<HTMLDivElement>(null);
@@ -109,13 +119,20 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
       data-collapsed={String(props.collapsed)}
       data-keypad={String(props.keypadOpen)}
       data-compact-touch={phone ? "true" : undefined}
+      data-phone-keys={keyHeight ?? undefined}
       data-phone-keypad={phoneKeypadState({
         phone,
         layout: props.layout,
         keypadOpen: props.keypadOpen,
         minimized: phoneKeypad.minimized,
       })}
-      style={props.layout === "desktop" ? listWidth.style : undefined}
+      style={
+        props.layout === "desktop"
+          ? listWidth.style
+          : keyHeight === null
+            ? undefined
+            : ({ "--kc-key-h": `${keyHeight}px` } as CSSProperties)
+      }
     >
       <div
         ref={listRegion}
