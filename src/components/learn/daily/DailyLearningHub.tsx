@@ -22,19 +22,19 @@ export default function DailyLearningHub({
         </p>
         <nav aria-label="Daily practice sections" className="mt-6 flex flex-wrap gap-3 text-sm">
           <Link
-            className="min-h-11 rounded-lg border border-bronze px-4 py-3 hover:border-gold"
+            className="min-h-11 rounded-lg border border-bronze px-4 py-3 hover:border-gold active:border-gold"
             href="#daily-questions"
           >
             SAT questions
           </Link>
           <Link
-            className="min-h-11 rounded-lg border border-bronze px-4 py-3 hover:border-gold"
+            className="min-h-11 rounded-lg border border-bronze px-4 py-3 hover:border-gold active:border-gold"
             href="#daily-vocabulary"
           >
             Vocabulary
           </Link>
           <Link
-            className="min-h-11 rounded-lg border border-bronze px-4 py-3 hover:border-gold"
+            className="min-h-11 rounded-lg border border-bronze px-4 py-3 hover:border-gold active:border-gold"
             href="#daily-live"
           >
             Live learning

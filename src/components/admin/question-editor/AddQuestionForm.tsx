@@ -221,7 +221,7 @@ export function AddQuestionForm({
                 "px-4 py-1.5 text-xs font-semibold",
                 answerFormat === "multiple_choice"
                   ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               )}
             >
               Multiple choice
@@ -233,7 +233,7 @@ export function AddQuestionForm({
                 "border-l border-[color:var(--line)] px-4 py-1.5 text-xs font-semibold",
                 answerFormat === "numeric_entry"
                   ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               )}
             >
               Numeric entry
@@ -273,7 +273,7 @@ export function AddQuestionForm({
           <button
             type="button"
             onClick={() => imageInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line)] bg-[color:var(--raised)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line)] bg-[color:var(--raised)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
           >
             <ImageIcon className="h-3.5 w-3.5" /> {imageFile ? "Change image" : "Choose image"}
           </button>
@@ -288,7 +288,7 @@ export function AddQuestionForm({
                   setImageFromFile(null);
                   if (imageInputRef.current) imageInputRef.current.value = "";
                 }}
-                className="text-xs text-[color:var(--late)] hover:text-[color:var(--late)]"
+                className="text-xs text-[color:var(--late)] hover:text-[color:var(--late)] active:text-[color:var(--late)]"
               >
                 remove
               </button>
@@ -490,7 +490,7 @@ export function AddQuestionForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)]"
+          className="rounded-lg px-4 py-2 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
         >
           Cancel
         </button>
@@ -501,7 +501,7 @@ export function AddQuestionForm({
             "rounded-lg bg-[color:var(--accent)] px-5 py-2 text-sm font-bold text-[color:var(--accent-ink)]",
             !valid || submitting
               ? "cursor-not-allowed opacity-50"
-              : "hover:bg-[color:var(--accent)]"
+              : "hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
           )}
         >
           {submitting ? "Adding…" : "Add question"}
@@ -571,7 +571,7 @@ function DifficultyLevelField({
                 "flex-1 rounded-lg border py-2 text-sm font-bold transition-colors",
                 active
                   ? "text-[color:var(--ink)]"
-                  : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)]"
+                  : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
               )}
               style={
                 active

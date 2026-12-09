@@ -115,7 +115,7 @@ export default function VideoUploader({
                   href={currentUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-[color:var(--accent-text)]"
+                  className="inline-flex items-center gap-1 hover:text-[color:var(--accent-text)] active:text-[color:var(--accent-text)]"
                 >
                   <ExternalLink className="h-3 w-3" /> Open full URL
                 </a>
@@ -127,7 +127,7 @@ export default function VideoUploader({
               </div>
               <button
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--late)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_25%,transparent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--late)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_25%,transparent)]"
               >
                 <Trash2 className="h-3 w-3" /> Remove
               </button>
@@ -163,7 +163,7 @@ export default function VideoUploader({
           disabled={uploading}
           className={cn(
             "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold",
-            "border border-[color:var(--line)] bg-[color:var(--raised)] text-[color:var(--ink)] hover:bg-[color:var(--raised)]",
+            "border border-[color:var(--line)] bg-[color:var(--raised)] text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]",
             uploading && "cursor-wait opacity-60"
           )}
         >
@@ -210,7 +210,7 @@ export default function VideoUploader({
           <button
             onClick={handleSaveUrl}
             disabled={pending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)] disabled:opacity-60"
           >
             {pending ? "Saving…" : "Save URL"}
           </button>
