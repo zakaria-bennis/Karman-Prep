@@ -9,7 +9,7 @@ const portal = vi.hoisted(() => ({ viewer: "user_a" as string | undefined }));
 const net = vi.hoisted(() => ({ online: true }));
 vi.mock("./usePlay", () => ({ usePlay: () => ({ layer: null, reopen }) }));
 vi.mock("../portalData", () => ({ usePortalData: () => portal }));
-vi.mock("@/lib/connection/online", () => ({ useOnline: () => net.online }));
+vi.mock("@/lib/connection/online", () => ({ useBrowserOnline: () => net.online }));
 
 const { ResumePlay } = await import("./ResumePlay");
 const { putBack, recall, remember, resetFirstLook, take } = await import("./resume");

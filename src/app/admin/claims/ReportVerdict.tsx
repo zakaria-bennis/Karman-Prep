@@ -2,17 +2,23 @@
 
 // Real or fake, for an uploaded score report (the store's own action checks the admin role).
 import { actionReviewReport } from "@/lib/score-reports/actions";
+import { failedFor, saidFor } from "@/lib/score-reports/review-words";
 import { Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 
-export default function ReportVerdict({ id }: { id: string }) {
+export default function ReportVerdict({
+  id,
+  shownTotal,
+}: {
+  id: string;
+  shownTotal: number | null;
+}) {
   const { run, pending, said } = useAction();
   const decide = (verdict: "real" | "fake") =>
     run(async () => {
-      const r = await actionReviewReport({ id, verdict });
-      return r.ok
-        ? { ok: true, message: verdict === "real" ? "Marked real." : "Marked fake." }
-        : { ok: false, error: "It could not be saved." };
+      const r = await actionReviewReport({ id, verdict, shownTotal });
+      if (!r.ok) return { ok: false, error: failedFor(r) };
+      return { ok: true, message: saidFor(verdict, r) };
     });
   return (
     <span className={ui.actions}>
