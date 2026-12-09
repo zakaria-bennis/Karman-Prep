@@ -69,7 +69,12 @@ textarea {
    lies across the bottom over both, so the graph never resizes for it. Stacked (RS-3) the graph
    keeps the top 42% and the keypad takes its height from the list. */
 .kc-app {
-  --kc-keypad-tray: 169px; /* VIS-KEYPAD-1: the open keypad's height */
+  /* One number sets the keypad's size: a key's height. A row is the key plus its 2 px margins, and
+     the tray (VIS-KEYPAD-1) is four rows, 4 px of padding above and below and a 1 px edge: 169 px
+     at 36. A phone's own height goes on .kc-app[data-compact-touch="true"] (CalculatorLayout). */
+  --kc-key-h: 36px;
+  --kc-keypad-row: calc(var(--kc-key-h) + 4px);
+  --kc-keypad-tray: calc(4 * var(--kc-keypad-row) + 9px);
   position: relative;
   display: grid;
   width: 100%;

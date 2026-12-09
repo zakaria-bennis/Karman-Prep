@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { KEY_HEIGHT, trayHeight } from "./keypad-size";
 
 const open = (page: Page, rows: string[], query = "") =>
   page.goto(`/harness/editor.html?rows=${encodeURIComponent(JSON.stringify(rows))}${query}`);
@@ -176,7 +177,7 @@ const MAIN_PAGE = [
   ["Minus", "Backspace"],
   ["ABC", "Audio trace", "Square root", "Pi", "0", "Decimal point", "Equals", "Plus", "Enter"],
 ].flat();
-/** VIS-KEYPAD-3, 4: each key is its cell less a 2 px margin: n units wide, 40 px tall. */
+/** VIS-KEYPAD-3, 4: each key is its cell less a 2 px margin: n units wide, KEY_HEIGHT tall. */
 async function expectMainPage(keypad: Locator, width: number) {
   const keys = keypad.locator("button.kc-key");
   expect(await keys.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))).toEqual(
@@ -187,7 +188,7 @@ async function expectMainPage(keypad: Locator, width: number) {
   for (const key of await keys.all()) {
     const name = (await key.getAttribute("aria-label"))!;
     const box = (await key.boundingBox())!;
-    expect(box.height, name).toBe(36);
+    expect(box.height, name).toBe(KEY_HEIGHT);
     expect(Math.abs(box.width - ((units[name] ?? 1) * u - 4)), name).toBeLessThanOrEqual(1);
   }
 }
@@ -209,10 +210,14 @@ test("K-1 the fine-pointer tray is 169 px tall with the 123 page's keys (U - 4) 
   expect([hide.width, hide.height]).toEqual([90, 42]);
 });
 
-test("K-6 every width from 320 px keeps the 123 and letters pages, keys 36 px tall at the unit width, with no Show or Hide keypad control on coarse pointers", async ({
+// This page mounts the list and the keypad without the calculator's own layout, so it has no
+// phone layout: keys here are KEY_HEIGHT at every width. A phone's own key height
+// (PHONE_KEY_HEIGHT) is measured on the real layout in phone-keypad-screens.spec.ts.
+test("K-6 every width from 320 px keeps the 123 and letters pages at the unit width, keys KEY_HEIGHT tall and 4 px apart, with no Show or Hide keypad control on coarse pointers", async ({
   page,
 }) => {
   const cases = [
+    [320, 320, 568],
     [320, 320, 700],
     [390, 390, 844],
     [599, 640, 844],
@@ -220,11 +225,17 @@ test("K-6 every width from 320 px keeps the 123 and letters pages, keys 36 px ta
     [844, 844, 390], // phone landscape
   ] as const;
   for (const [width, vw, vh] of cases) {
+    const at = `${width} in ${vw}x${vh}`;
     await page.setViewportSize({ width: vw, height: vh });
     await open(page, [""], `&keypad=open&pointer=coarse&width=${width}`);
     const keypad = page.getByRole("region", { name: "Keypad" });
     await expect(keypad).toHaveAttribute("data-pointer", "coarse");
+    expect((await keypad.boundingBox())!.height, at).toBe(trayHeight(KEY_HEIGHT));
     await expectMainPage(keypad, width);
+    // rows are 4 px apart: 7 sits over 4
+    const seven = (await keypad.getByRole("button", { name: "7", exact: true }).boundingBox())!;
+    const four = (await keypad.getByRole("button", { name: "4", exact: true }).boundingBox())!;
+    expect(four.y - (seven.y + seven.height), at).toBe(4);
     await expect(page.getByRole("button", { name: /^(Show|Hide) keypad$/ })).toHaveCount(0);
     // VIS-KEYPAD-21: the letters page fills the block in 10 columns; ~ sits on its last row,
     // named by its symbol as in Desmos.
@@ -233,7 +244,7 @@ test("K-6 every width from 320 px keeps the 123 and letters pages, keys 36 px ta
     const block = Math.min(width, 835) - 6;
     for (const name of ["q", "~"]) {
       const box = (await keypad.getByRole("button", { name, exact: true }).boundingBox())!;
-      expect(box.height, name).toBe(36);
+      expect(box.height, `${name} at ${at}`).toBe(KEY_HEIGHT);
       expect(Math.abs(box.width - (block / 10 - 4)), name).toBeLessThanOrEqual(1);
     }
   }
