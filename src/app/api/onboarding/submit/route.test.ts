@@ -34,13 +34,22 @@ vi.mock("@/lib/supabase/server", () => ({
             select: () => ({
               eq: () => ({ maybeSingle: async () => ({ data: { ...m.row }, error: null }) }),
             }),
-            update: (patch: Record<string, unknown>) => ({
-              eq: async () => {
+            update: (patch: Record<string, unknown>) => {
+              const write = () => {
                 m.updates.push(patch);
                 Object.assign(m.row, patch);
-                return { error: null };
-              },
-            }),
+              };
+              return {
+                // the one writer of the date asks for the account's id back (save-sat-date.ts)
+                eq: () => ({
+                  select: async () => (write(), { data: [], error: null }),
+                  then: (ok: (v: unknown) => unknown) => (
+                    write(),
+                    Promise.resolve({ error: null }).then(ok)
+                  ),
+                }),
+              };
+            },
           },
   }),
 }));

@@ -620,12 +620,12 @@ async function rememberOnAccount(r: Reservation, clerkUserId: string) {
       ...(r.parent_phone ? { parent_phone_collected: r.parent_phone } : {}),
       ...(me?.onboarding_completed_at ? {} : { onboarding_completed_at: new Date().toISOString() }),
     };
-    // the cohort's SAT, only while it is still ahead (after today in Central). A date already saved
-    // stays while it is still the student's (through its own test day); one that has passed is
-    // replaced by the cohort's (founder, 2026-12-08; src/lib/dates/test-day.ts), through the one
-    // writer of the date (save-sat-date.ts), so a plan a late package kept ends with it
+    // the cohort's SAT, only while it is still ahead in Central. A saved date stays through its own
+    // test day; a passed one is replaced by the cohort's (founder, 2026-12-08; dates/test-day.ts),
+    // through the one writer of the date (save-sat-date.ts), so a plan a late package kept ends with it
     if (satDate && testDateOpen(satDate) && !savedTestDate(me?.sat_test_date)) {
-      const saved = await saveSatDate(clerkUserId, { testType: "sat", testDate: satDate }, rest);
+      const change = { testType: "sat", testDate: satDate, source: "reserve" } as const;
+      const saved = await saveSatDate(clerkUserId, change, rest);
       if (saved.ok) return;
       console.error("[reserve] the cohort's SAT date was not saved:", saved.why);
     }

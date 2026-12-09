@@ -41,7 +41,7 @@ export async function saveAnswersAction(input: unknown): Promise<{ ok: boolean }
   if (parsed.data.satDate && !me.sat_test_date) {
     const saved = await saveSatDate(
       clerkId,
-      { testType: "sat", testDate: parsed.data.satDate },
+      { testType: "sat", testDate: parsed.data.satDate, source: "onboarding" },
       patch
     );
     if (saved.ok) return { ok: true };
