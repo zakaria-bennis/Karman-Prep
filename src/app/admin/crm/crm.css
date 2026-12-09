@@ -70,63 +70,6 @@
   gap: 6px;
   flex-wrap: wrap;
 }
-.crm-stage {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 96px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px 16px;
-  border-radius: var(--crm-r);
-  background: var(--card);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-  overflow: hidden;
-  transition:
-    transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1),
-    border-color 0.2s;
-}
-@media (hover: hover) and (pointer: fine) {
-  .crm-stage:hover {
-    transform: translateY(-2px);
-  }
-}
-.crm-stage[aria-current="true"] {
-  border-color: var(--crm-c);
-  box-shadow: inset 0 0 0 1px var(--crm-c);
-}
-.crm-stage-n {
-  font-size: 1.6rem;
-  line-height: 1.1;
-}
-.crm-stage-l {
-  color: var(--mute);
-  font-size: 0.85rem;
-}
-.crm-stage-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  background: var(--crm-c);
-  transform-origin: left;
-  animation: crm-grow 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
-}
-.crm-stage:nth-child(2) .crm-stage-bar {
-  animation-delay: 0.08s;
-}
-.crm-stage:nth-child(3) .crm-stage-bar {
-  animation-delay: 0.16s;
-}
-.crm-stage:nth-child(4) .crm-stage-bar {
-  animation-delay: 0.24s;
-}
-.crm-stage:nth-child(5) .crm-stage-bar {
-  animation-delay: 0.32s;
-}
 @keyframes crm-grow {
   from {
     transform: scaleX(0);
@@ -270,80 +213,6 @@
     transform: translateY(8px);
   }
 }
-.crm-item {
-  display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(
-      0,
-      0.9fr
-    );
-  align-items: center;
-  gap: 6px 14px;
-  padding: 10px 14px;
-  border-radius: var(--crm-r);
-  background: var(--card);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .crm-item:hover {
-    transform: translateX(3px);
-    box-shadow: -3px 0 0 var(--accent-text, var(--accent));
-  }
-}
-.crm-item:focus-visible {
-  outline: 2px solid var(--accent-text, var(--accent));
-  outline-offset: 2px;
-}
-.crm-item-who {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.crm-item-who b,
-.crm-item-who small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.crm-item-who small,
-.crm-item-plan,
-.crm-item-when {
-  color: var(--mute);
-  font-size: 0.85rem;
-}
-.crm-item-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.88rem;
-}
-.crm-item-paid {
-  font-variant-numeric: lining-nums tabular-nums;
-  text-align: right;
-}
-.crm-item .crm-chips {
-  grid-column: 1 / -1;
-}
-@media (max-width: 720px) {
-  .crm-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .crm-item-plan,
-  .crm-item-when {
-    display: none;
-  }
-  .crm-item-paid {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .crm-item-stage {
-    grid-column: 1 / -1;
-  }
-}
 
 .crm-chips {
   display: flex;
@@ -451,55 +320,6 @@
   display: block;
   margin-top: 8px;
   font-size: 0.85rem;
-}
-.crm-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px;
-  border-radius: calc(var(--crm-r) * 0.75);
-  background: var(--card);
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-  cursor: grab;
-  transition:
-    box-shadow 0.2s,
-    opacity 0.2s,
-    rotate 0.2s;
-}
-@media (hover: hover) and (pointer: fine) {
-  .crm-card:hover {
-    box-shadow: 0 6px 16px rgb(0 0 0 / 0.14);
-  }
-}
-.crm-card[data-dragging] {
-  opacity: 0.55;
-  rotate: -1.5deg;
-}
-.crm-card-name {
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-@media (hover: hover) and (pointer: fine) {
-  .crm-card-name:hover {
-    text-decoration: underline;
-  }
-}
-.crm-card-meta {
-  color: var(--mute);
-  font-size: 0.8rem;
-}
-.crm-card-move select {
-  width: 100%;
-  font: inherit;
-  font-size: 0.8rem;
-  color: var(--ink);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 3px 8px;
 }
 
 /* ---------- contact page ---------- */
