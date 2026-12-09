@@ -7,8 +7,85 @@ import { expect, test, type Page } from "@playwright/test";
 // account is the invented seed student (scripts/seed-dev.mjs); these pages show numbers and dates, no
 // question text. Every picture is saved before anything is checked, and the checks are soft, so one
 // failure never costs the other pictures.
+//
+// The seed student has answered nothing, and Progress then shows only where to start. So before the
+// pictures, a few answers to the seed's own invented fixture questions are written for them over the
+// past week, and taken away after. Only on CI, whose database is a throwaway local stack (e2e.yml): a
+// laptop's dev server reads the live database, so there the test is skipped.
 
 test.describe.configure({ retries: 0 });
+
+const DB = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const STUDENT = "dev_seed_student_mid";
+const RUN = "e2e-progress-lone";
+/** The seed's four invented fixture questions (scripts/seed-dev.mjs), and the skill they belong to. */
+const FIXTURES = [1, 2, 3, 4].map((n) => `0de00000-0000-4000-8000-${String(n).padStart(12, "0")}`);
+const SKILL = "m-solving-linear-equations";
+
+async function rest(path: string, init: RequestInit) {
+  const res = await fetch(`${DB}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: KEY!,
+      Authorization: `Bearer ${KEY}`,
+      "Content-Type": "application/json",
+      ...init.headers,
+    },
+  });
+  if (!res.ok) throw new Error(`${init.method} ${path}: ${res.status} ${await res.text()}`);
+  return res;
+}
+
+const clear = () =>
+  rest(`quiz_runs?student_id=eq.${STUDENT}&run_key=like.${RUN}-*`, { method: "DELETE" });
+
+test.beforeAll(async () => {
+  test.skip(!process.env.CI || !DB || !KEY, "writes answers: CI's throwaway database only");
+  await clear();
+  // three practice sets on three days of the past week, four answers each, three of four right
+  for (const [i, ago] of [6, 3, 1].entries()) {
+    const at = new Date(Date.now() - ago * 86_400_000);
+    at.setUTCHours(16, 0, 0, 0);
+    const [run] = (await (
+      await rest("quiz_runs", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          student_id: STUDENT,
+          kind: "practice-set",
+          run_key: `${RUN}-${i}`,
+          form: {},
+          snapshots: [{}],
+          started_at: at.toISOString(),
+          completed_at: new Date(at.getTime() + 10 * 60_000).toISOString(),
+        }),
+      })
+    ).json()) as { id: string }[];
+    await rest("quiz_run_responses", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify(
+        FIXTURES.map((question_id, ordinal) => ({
+          run_id: run.id,
+          ordinal,
+          section_key: "math",
+          question_id,
+          skill_id: SKILL,
+          difficulty: 1,
+          student_answer: "C",
+          is_correct: ordinal !== 3,
+          response_time_seconds: 70 + ordinal * 15,
+          answered_at: new Date(at.getTime() + (ordinal + 1) * 2 * 60_000).toISOString(),
+        }))
+      ),
+    });
+  }
+});
+
+test.afterAll(async () => {
+  if (process.env.CI && DB && KEY) await clear();
+});
 
 const SIZES: [string, number, number][] = [
   ["phone", 390, 844],
