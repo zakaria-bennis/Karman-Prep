@@ -16,6 +16,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // `next dev` they load in an order that hides the fault, so without that the test passed on the broken
 // code.
 
+// A fault here must show in seconds, never by running out the clock: one try, short waits, and
+// the frame's own check first at each size.
+test.describe.configure({ retries: 0 });
+const QUICK = { timeout: 2000 };
+
 const SIZES = [
   { width: 1440, height: 900, name: "laptop-1440x900" },
   { width: 1366, height: 768, name: "laptop-1366x768" },
@@ -63,21 +68,24 @@ async function reach(page: Page, target: Locator): Promise<boolean> {
   const size = page.viewportSize()!;
   await page.mouse.move(size.width / 2, size.height / 2);
   for (let i = 0; i < 40; i++) {
-    const box = await target.boundingBox();
+    const box = await target.boundingBox(QUICK).catch(() => null);
     if (!box) return false;
     if (box.y >= 0 && box.y + box.height <= size.height) {
-      return target.evaluate(
-        (el, at) => {
-          const hit = document.elementFromPoint(at.x, at.y);
-          return !!hit && (el === hit || el.contains(hit));
-        },
-        { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-      );
+      return target
+        .evaluate(
+          (el, at) => {
+            const hit = document.elementFromPoint(at.x, at.y);
+            return !!hit && (el === hit || el.contains(hit));
+          },
+          { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+          QUICK
+        )
+        .catch(() => false);
     }
     const before = box.y;
     await page.mouse.wheel(0, box.y < 0 ? -240 : 240);
     await page.waitForTimeout(120);
-    const after = (await target.boundingBox())?.y;
+    const after = (await target.boundingBox(QUICK).catch(() => null))?.y;
     // the wheel moved nothing: what is off screen stays off screen
     if (after === before && i > 2) return false;
   }
@@ -92,7 +100,8 @@ async function unreachable(page: Page, scope: Locator) {
   for (let i = 0; i < n; i++) {
     const c = controls.nth(i);
     if (!(await reach(page, c))) {
-      const name = ((await c.getAttribute("aria-label")) ?? (await c.innerText())).trim();
+      const label = await c.getAttribute("aria-label", QUICK).catch(() => null);
+      const name = (label ?? (await c.innerText(QUICK).catch(() => ""))).trim();
       missed.push(name.replace(/\s+/g, " ").slice(0, 40) || `control ${i + 1}`);
     }
   }
@@ -149,7 +158,7 @@ async function playToTheEnd(page: Page) {
 test("an ending's every control can be reached, on four laptops, an iPad and a phone", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(180_000);
   const start = await toStartPage(page);
   // the start page first, at every size
   const startMissed: string[] = [];
@@ -187,13 +196,18 @@ test("an ending's every control can be reached, on four laptops, an iPad and a p
     await page.mouse.wheel(0, -5000);
     await page.waitForTimeout(200);
     await page.screenshot({ path: `end-screens/ending-top-${size.name}.png` });
+    // the ending is its own scrolling page over the quiz, whatever order the sheets came in: checked
+    // first, so the fault fails the test at once, at the first size
+    const position = await frame.evaluate(
+      (el) => {
+        const shell = el.closest(".kp-shell");
+        return shell ? getComputedStyle(shell).position : "no shell";
+      },
+      undefined,
+      QUICK
+    );
+    expect(position, `${size.name}: the ending's frame stays fixed`).toBe("fixed");
     const { count, missed } = await unreachable(page, page.locator("[data-activity]").first());
-    // the ending is its own scrolling page over the quiz, whatever order the sheets came in
-    const position = await frame.evaluate((el) => {
-      const shell = el.closest(".kp-shell");
-      return shell ? getComputedStyle(shell).position : "no shell";
-    });
-    if (position !== "fixed") missed.push(`the ending's frame is position ${position}, not fixed`);
     expect(count, `${size.name}: the ending has its buttons`).toBeGreaterThan(1);
     // and the foot of the ending: nothing below it is cut off
     await page.mouse.wheel(0, 5000);
