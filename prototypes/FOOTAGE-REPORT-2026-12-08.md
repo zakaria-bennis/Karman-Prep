@@ -207,8 +207,42 @@ local test server, one run each, the home page scrolled top to bottom and back:
 ## Light-mode portals and the sign-up questions (2026-12-09)
 
 A first reading (light-mode Today and parent Home, weakest 8.2 to 1) did not count: the script set only the
-website's light switch, not the portal's, so those pages most likely showed dark mode. The script now sets
-both and says which mode each page showed. To be measured again.
+website's light switch, not the portal's, so those pages most likely showed dark mode. Measured again in
+the second round (above), with the portal's own switch.
+
+**Sign-up (/onboarding), third round.** The fox's two moments have no card behind their words: the hello
+("Welcome. I'm Karman…") and the gap line ("From 1200 to 1600. That's 400 points to gain."). The gap line
+rested at 0.5, on grey frames where neither ink reads (2.2 to 1 with dawn ink, 2.9 with night ink; the bar
+for large text is 3). The hello rested at 0, where the light film's sky is grey too (2.7 to 1).
+
+Sweeping the dark film under the gap line at every 0.05 (desktop, worst line):
+
+| Position | 0 to 0.15 | 0.2 | 0.25 | 0.3 | 0.35 | 0.4 | 0.5 | 0.6 | 0.65 to 0.75 | 0.85 to 0.95 |
+| -------- | --------- | --- | ---- | --- | ---- | --- | --- | --- | ------------ | ------------ |
+| Night    | 14.5      | 2.8 | 1.8  | 1.7 | 2.6  | 4.5 | 2.9 | 3.1 | 3.0          | 10 to 12     |
+| Dawn     | 1.2       | 1.2 | 6.3  | 6.0 | 4.2  | 1.8 | 2.2 | 3.3 | 4.6 to 5.1   | 1.0 to 1.2   |
+
+Now the hello rests at 0.15 and the gap line at 0.35 (`HELLO_AT`, `GAP_AT` in
+`src/app/onboarding/_steps/shared.ts`); the questions share the legs between. The ink switch stays at 0.24,
+inside the measured crossover (between 0.20 and 0.25). Every step was measured again at its new resting point,
+dark and light, desktop and phone: the weakest headline is 3.8 to 1 (hello, light film), the gap line 4.2 dark
+and 16 light, and no line is under its bar. `tests/unit/footage/onboarding-rest.test.ts` holds these readings
+and fails if a moment is moved to a point with no reading.
+
+**Reserve welcome (/dev/registration, the same flow with a placeholder reservation).** In light mode its
+first screen's headline ("The seat is reserved. I'm Karman…") reads 2.6 to 1 at rest (desktop) and 2.6 to 2.9
+(phone), under the bar. It passes from 0.13. Dark mode passes at rest (14.5). Not changed in this PR: it needs
+the same treatment, measured per step.
+
+**Safari's bar (iPhone 17 simulator, /privacy).** The film stays still when the bar hides: a strip of the
+picture at the left edge matches at the same screen position before and after (difference 0.3 to 2.9 of 255
+in the middle and lower bands, and no shift matches better). The top band changes only because the header
+turns solid once the page scrolls.
+
+**Not checked:** the exam's real module-to-break screen. Full-length exams start only on Saturdays, and a
+sitting writes rows to the live database. The quiz stage letting go is covered by
+`tests/unit/footage/footage-hold.test.tsx` and `exam-backdrop.test.ts`. Safari's frame timing was not
+measurable in the simulator.
 
 ## Questions (answer by number)
 

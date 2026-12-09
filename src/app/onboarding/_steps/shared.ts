@@ -164,8 +164,21 @@ export function gapLine(baseline: number | null, goal: number): string {
   return `From ${baseline} to ${goal}. That's ${gap} points to gain.`;
 }
 
-/** How far through its steps the plan-finder is, from 0 to 1: each answer flies the landscape one short
- *  leg on (Flight's `progress`). */
+/** Where the fox's two moments rest on the filmed descent. Their words sit on the film with no card
+ *  behind them, so each rests where the words were measured to read in both films (dark and light), with
+ *  the ink the page gives there (BRIGHT_FROM, lib/footage/frames.ts). The film still flies through the
+ *  grey frames between steps. Measured 2026-12-09, PR 469; the table is in tests/unit/footage. */
+export const HELLO_AT = 0.15;
+export const GAP_AT = 0.35;
+/** The step that shows the gap line ("From 1200 to 1600…"): hello, role, month, score, goal, gap. */
+export const GAP_STEP = 5;
+
+/** How far down the filmed descent the plan-finder rests at a step, from HELLO_AT to 1: the questions
+ *  before the gap line share the short leg down to it, the ones after share the rest. */
 export function flownAt(step: number, total: number): number {
-  return step / (total - 1);
+  const last = total - 1;
+  if (step <= 0) return HELLO_AT;
+  if (step >= last) return 1;
+  if (step <= GAP_STEP) return HELLO_AT + ((GAP_AT - HELLO_AT) * step) / GAP_STEP;
+  return GAP_AT + ((1 - GAP_AT) * (step - GAP_STEP)) / (last - GAP_STEP);
 }
