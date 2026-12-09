@@ -48,7 +48,7 @@ import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read
 import { reachableCounts } from "@/lib/bank/skills72";
 import { servedMaxDifficulty, usesPracticeSet } from "@/lib/plans/access";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
-import { upcomingSatDates } from "@/lib/sat-dates-static";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
 

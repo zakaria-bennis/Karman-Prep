@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { upcomingSatDates } from "./sat-dates-static";
+import { upcomingSatDates } from "./upcoming-sat-dates";
 
 describe("upcomingSatDates", () => {
   const dates = upcomingSatDates(

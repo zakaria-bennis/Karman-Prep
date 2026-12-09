@@ -215,6 +215,8 @@ export function Sat() {
             { value: null, label: "Not sure yet" },
           ]}
           onChange={(day) => {
+            // the date already picked: nothing to save (on its own test day the server would refuse it)
+            if (day === picked) return;
             const was = s.testDate;
             setSaid(null);
             setSetting("testDate", day);

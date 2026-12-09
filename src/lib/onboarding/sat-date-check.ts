@@ -5,7 +5,7 @@
 // Server only: it reads the table.
 // ============================================================
 import { centralDay } from "@/lib/dates/test-day";
-import { upcomingSatDates } from "@/lib/sat-dates-static";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   MAX_DAYS_AHEAD,
