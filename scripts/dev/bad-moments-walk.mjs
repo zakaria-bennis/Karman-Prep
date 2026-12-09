@@ -94,7 +94,7 @@ for (const [device, { who, context }] of Object.entries(DEVICES)) {
     const kept = await page
       .evaluate(() =>
         Promise.race([
-          navigator.serviceWorker.ready.then(() => caches.match("/offline.html")).then(Boolean),
+          navigator.serviceWorker.ready.then(() => caches.match("/offline")).then(Boolean),
           new Promise((done) => setTimeout(() => done(false), 8000)),
         ])
       )

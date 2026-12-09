@@ -5,9 +5,9 @@
 // buttons, the one reveal, and the alive layer. It renders nothing.
 import { useEffect } from "react";
 import { SITE } from "@/lib/marketing/site-copy";
-import { ROUTES } from "./routes";
 import { startAlive } from "./live/alive";
-import { busy, line, orb } from "./live/kit";
+import { line, orb } from "./live/kit";
+import { watchPresses } from "./live/press";
 import { motionPaused, setMotionPaused } from "./live/motion";
 
 export default function ShellBehaviour() {
@@ -36,17 +36,6 @@ export default function ShellBehaviour() {
       },
       { signal }
     );
-
-    /* ---------- signed in: every "Get started" on the page leads to the portal instead ---------- */
-    if (ks.dataset.in)
-      for (const a of ks.querySelectorAll<HTMLAnchorElement>(
-        `a[href="${ROUTES.signUp}"]:not(.when-out)`
-      )) {
-        a.href = ROUTES.portal;
-        // a button says where it now goes; a link inside a sentence keeps its words
-        const label = a.querySelector(".lb");
-        if (label) label.textContent = SITE["portal link"];
-      }
 
     /* ---------- light and dark: the device's setting until the visitor picks one, then remembered ---------- */
     const themes = [...ks.querySelectorAll<HTMLButtonElement>(".theme")];
@@ -209,6 +198,7 @@ export default function ShellBehaviour() {
 
     /* ---------- presses: a button's orb only if the next page takes over 400 ms; any other link to a page
        starts the line, which itself stays hidden for the first 400 ms ---------- */
+    const press = watchPresses(ks, signal);
     const onClick = (e: MouseEvent) => {
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
       if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -219,14 +209,11 @@ export default function ShellBehaviour() {
         (url.pathname === location.pathname && url.hash)
       )
         return;
-      if (a.classList.contains("btn")) busy(a, true);
+      if (a.classList.contains("btn")) press(a);
       else line.start(700);
     };
     document.addEventListener("click", onClick, { signal });
-    on("pageshow", () => {
-      ks.querySelectorAll<HTMLElement>('a.btn[aria-busy="true"]').forEach((a) => busy(a, false));
-      line.done();
-    });
+    on("pageshow", () => line.done());
 
     /* ---------- one reveal everywhere: rise a little and fade in, once ---------- */
     const rio = new IntersectionObserver(

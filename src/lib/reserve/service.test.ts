@@ -44,6 +44,7 @@ vi.mock("./notify", () => ({
 import { fakeDb } from "@/lib/parent/fake-db.testkit";
 import { claimsToAnswer, claimsWaiting, confirmInvite, declineInvite } from "@/lib/parent/invites";
 import { claimReservation, joinAsParent, settleReservation } from "./service";
+import { allPrograms } from "./programs";
 
 const SEAT = "11111111-1111-4111-8111-111111111111";
 const CLAIM = "22222222-2222-4222-8222-222222222222";
@@ -197,5 +198,31 @@ describe("a student pays for their own seat", () => {
   it("the parents' link does nothing before the seat is paid", async () => {
     expect(await joinAsParent(PARENT_LINK, "c-mom")).toBe("unpaid");
     expect(hold.tables.parent_invites).toEqual([]);
+  });
+});
+
+describe("a seat paid from a bank once its SAT day has begun (review of PR 477, 2026-12-08)", () => {
+  const LATE = "Late: landed on or after the SAT date.";
+  const program = allPrograms()[0];
+  /** The founder's sale lines for a bank payment that landed at `at` (seconds). */
+  async function linesFor(at: number) {
+    start("parent", "c-dad");
+    seat().program_id = program.id;
+    await settleReservation(
+      { id: "cs_test_1", metadata: { reservationId: SEAT }, customer: "cus_1" },
+      true,
+      at
+    );
+    return (tellFounder.mock.calls.at(-1) as unknown as [string, string[]])[1];
+  }
+
+  it("says it is late when the money landed on the SAT day, in Central", async () => {
+    // noon UTC on the SAT day is that morning in Central
+    expect(await linesFor(Date.parse(`${program.satDate}T12:00:00Z`) / 1000)).toContain(LATE);
+  });
+
+  it("says nothing of lateness when it landed the evening before", async () => {
+    // midnight UTC is the evening before in Central
+    expect(await linesFor(Date.parse(`${program.satDate}T00:00:00Z`) / 1000)).not.toContain(LATE);
   });
 });

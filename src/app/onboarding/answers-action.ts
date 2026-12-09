@@ -10,7 +10,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
-import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
+import { saveSatDate } from "@/lib/student/save-sat-date";
 
 const answers = z.object({
   /** YYYY-MM-DD, or "" when they are not sure yet. */
@@ -34,16 +34,19 @@ export async function saveAnswersAction(input: unknown): Promise<{ ok: boolean }
     .maybeSingle();
   if (me?.role !== "student") return { ok: true };
   const goal = Number(parsed.data.goal);
-  // the same rule as the account page: an SAT date still ahead (Central), one of College Board's
-  const keep =
-    !!parsed.data.satDate &&
-    !me.sat_test_date &&
-    !(await savedTestDateProblem("sat", parsed.data.satDate));
-  const patch = {
-    // an SAT date the student already set in the portal is theirs to change there, not here
-    ...(keep ? { sat_test_date: parsed.data.satDate, test_type: "sat" } : {}),
-    ...(goal >= 400 && goal <= 1600 && goal % 10 === 0 ? { goal_sat_score: goal } : {}),
-  };
+  const patch = goal >= 400 && goal <= 1600 && goal % 10 === 0 ? { goal_sat_score: goal } : {};
+  // an SAT date the student already set in the portal is theirs to change there, not here. A first one
+  // goes through the one writer of the date (save-sat-date.ts), with the account page's rule: still
+  // ahead in Central, one of College Board's
+  if (parsed.data.satDate && !me.sat_test_date) {
+    const saved = await saveSatDate(
+      clerkId,
+      { testType: "sat", testDate: parsed.data.satDate },
+      patch
+    );
+    if (saved.ok) return { ok: true };
+    if (saved.why !== "invalid") return { ok: false };
+  }
   if (!Object.keys(patch).length) return { ok: true };
   const { error } = await db.from("users").update(patch).eq("clerk_id", clerkId);
   if (error) console.error("[onboarding] could not keep the answers", error);
