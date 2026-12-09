@@ -825,6 +825,20 @@
   display: none;
 }
 
+/* Account's heading while the screen is not known (Heading.tsx): the phone's and the desktop's are
+   both drawn, and the screen's own width shows one. */
+@media (min-width: 960px) and (hover: hover) {
+  .title[data-only="phone"] {
+    display: none;
+  }
+}
+
+@media not ((min-width: 960px) and (hover: hover)) {
+  .where[data-only="desk"] {
+    display: none;
+  }
+}
+
 .back svg {
   fill: none;
   stroke: currentColor;
