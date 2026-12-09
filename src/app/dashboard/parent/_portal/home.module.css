@@ -211,9 +211,16 @@
    never jump): the figure on top, the road or its one step under it */
 .startFrame {
   display: grid;
-  grid-template-rows: auto minmax(56px, auto);
-  align-content: start;
+  grid-template-rows: auto minmax(56px, 1fr);
   gap: 14px;
+  /* the tallest state, no start on a phone (a two-line sentence, the step, the button), so the card is
+     one size in all three states */
+  min-height: 172px;
+}
+
+/* the road, the step or the button keeps the frame's foot in every state */
+.startFrame > :last-child:not(:first-child) {
+  align-self: end;
 }
 
 .startFrame > .foot {
@@ -221,16 +228,36 @@
   line-height: 1.5;
 }
 
-/* two statements under the start, each on its own line with space between, in the same type */
-.startFrame > .footLines {
+/* no start yet, or in review: a sentence in ink at reading size (never a giant word), what starts it
+   in grey under it, and the button at the frame's foot where the road would be */
+.startLead {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.startPrompt {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  align-content: start;
+}
+
+.startPrompt > .foot {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.startFrame > .go {
   align-self: end;
 }
 
-.footLines > .foot {
-  margin: 0;
-  line-height: 1.5;
+@media (max-width: 699px) {
+  .startLead {
+    font-size: 18px;
+  }
 }
 
 /* Home: the one line that comes first while the guarantee has no official start, over the modules */

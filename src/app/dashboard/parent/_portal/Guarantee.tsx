@@ -15,7 +15,12 @@ import { Empty, Link, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { Pill, Stat, glass } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
-import { START_IN_REVIEW, START_STEP, START_UNREAD } from "@/lib/guarantee/start-words";
+import {
+  START_STEP,
+  START_UNREAD,
+  startMissingLine,
+  startReviewLine,
+} from "@/lib/guarantee/start-words";
 import { scoreOf } from "@/lib/parent/view";
 import { roadOf } from "@/lib/parent/guarantee";
 import styles from "./styles";
@@ -108,19 +113,19 @@ export function Guarantee() {
                 </p>
               )}
             </>
+          ) : child.start === "review" ? (
+            // in review: no big word, the founder's sentence (2026-12-08), nothing to press
+            <p className={styles.startLead}>{startReviewLine(child.firstName)}</p>
           ) : (
+            // no start yet: what starts it, and the one thing a parent can do from here
             <>
-              <Stat
-                hero
-                value={child.start === "review" ? START_IN_REVIEW : "None yet"}
-                label="Start score"
-              />
-              {/* two statements, each its own line with space between, until the founder picks one line
-                  per state */}
-              <div className={styles.footLines}>
-                <p className={styles.foot}>The target comes from the starting score</p>
-                {child.start === "review" ? null : <p className={styles.foot}>{START_STEP}</p>}
+              <div className={styles.startPrompt}>
+                <p className={styles.startLead}>{startMissingLine(child.firstName)}</p>
+                <p className={styles.foot}>{START_STEP}</p>
               </div>
+              <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
+                {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
+              </button>
             </>
           )}
         </div>

@@ -10,6 +10,11 @@ export const START_STEP = "Starts with the placement exam or an SAT score report
 export const startMissingLine = (firstName: string) =>
   `${firstName} has not taken the placement exam yet`;
 
+/** The Guarantee page's Status card while a sent score report waits for review: the founder's words
+ *  (2026-12-08), with the student's name for a parent; no mention of a tutor. */
+export const startReviewLine = (firstName: string) =>
+  `${firstName}'s score report is in review. This will update once it has been reviewed.`;
+
 /** The Requirements row's value while a sent score report waits for our check. */
 export const START_IN_REVIEW = "In review";
 
