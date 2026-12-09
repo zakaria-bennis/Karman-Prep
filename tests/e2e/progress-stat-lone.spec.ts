@@ -151,22 +151,28 @@ test("Progress numbers with nothing real behind them: the trend alone, night and
         await page.setViewportSize({ width: w, height: h });
         await page.goto(`/dashboard/student?page=progress&night=${look === "dark" ? 1 : 0}`);
         await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
-        // a phone shows Progress one page at a time (Score, Activity, Calendar): the numbers are
-        // on Activity, as a student would open them
+        // a phone shows Progress one page at a time (Score, Activity, Calendar): the numbers are on
+        // Activity, as a student would open them. Wider screens show every page at once, but only
+        // once React has measured the screen (useRail): until then the server's phone layout, pager
+        // and all, is what is drawn (run 48336216983 pressed a desktop pager on its way out). So wait
+        // for the page to be React's (the shell's mode on <html>, set by the same first effects),
+        // then look again on every try: the number already on screen is success; otherwise press
+        // Activity if it is there, briefly, so a button on its way out never holds the test.
         await expect(page.getByRole("heading", { name: "Progress", level: 1 }), at).toBeVisible({
           timeout: 60_000,
         });
-        // the pager's buttons are drawn by the server before React takes them over, and a press in
-        // that gap is lost (run 48329079867 stayed on Score): press until Activity is the page shown
+        await expect(page.locator("html"), at).toHaveAttribute("data-kp-mode", look, {
+          timeout: 30_000,
+        });
         const activity = page
           .getByRole("group", { name: "Page" })
           .getByRole("button", { name: "Activity", exact: true });
-        if (size === "phone" || (await activity.isVisible()))
-          await expect(async () => {
-            await activity.click();
-            await expect(activity).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
-          }, at).toPass({ timeout: 30_000 });
         const open = page.getByRole("button", { name: new RegExp(`^${name}`) }).first();
+        await expect(async () => {
+          if (await open.isVisible()) return;
+          if (await activity.isVisible()) await activity.click({ timeout: 1000 });
+          await expect(open).toBeVisible({ timeout: 1000 });
+        }, at).toPass({ timeout: 30_000 });
         await expect(open, at).toBeVisible({ timeout: 60_000 });
         await open.click();
         const trend = page.getByRole("region", { name, exact: true }).first();
