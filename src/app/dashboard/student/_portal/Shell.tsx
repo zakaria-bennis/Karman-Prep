@@ -574,7 +574,7 @@ function Shell() {
                 />
               ) : (
                 <Library
-                  rail={railNow}
+                  rail={rail}
                   section={section}
                   taught={plan !== "practice"}
                   pro={real ? real.planId === "pro" : plan === "practice" && !free}

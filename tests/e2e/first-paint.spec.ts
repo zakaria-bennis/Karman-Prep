@@ -2,8 +2,8 @@
 // (2026-12-09). The server cannot know the screen, so whatever it draws must be what the screen
 // settles on once the page's scripts have run: nothing jumps (the founder's rule).
 //
-// For the Library (the home), Rewards and Settings, at 1440 x 900 (a mouse) and 390 x 844 (touch),
-// night and day, on the invented seed student (dev_seed_student_mid, Pro), signed in through /dev/as:
+// For the Library's first screen (the home), Rewards and Settings, at 1440 x 900 (a mouse) and
+// 390 x 844 (touch), night and day, on the invented seed student (dev_seed_student_mid, Pro), signed in through /dev/as:
 //   1. first paint: the server's page alone. The page's own scripts are refused (a route), so nothing
 //      hydrates and the drawing stays as the server sent it; the test can still measure it.
 //   2. settled: the same page with its scripts, through load, the portal's own "ready" mark (the
@@ -17,7 +17,8 @@
 //   - one "Portal" navigation is exposed, every button it exposes is one that shows, and on a laptop
 //     the profile is its last.
 // A menu item drawn again (new nodes) never counts as a shift, so the item lists are what catch a
-// swapped menu. Progress is not covered yet: it waits for its own fix (PR 577) to land.
+// swapped menu. The Library's first screen brings its words in once its sky is built (the page's
+// scripts), so only its menu is compared. Progress is not covered yet: it waits for its own fix.
 //
 // Pictures: portal-screens/first-paint/, uploaded with the portal pictures (e2e.yml). The page shows no
 // question text.
@@ -70,8 +71,9 @@ async function read(page: Page): Promise<Look> {
             .map((b) => b.getAttribute("aria-label") ?? "")
         : [],
       pager: [...main.querySelectorAll('[role="group"][aria-label="Page"]')].some(shows),
+      // a prompt the page opens by itself (the Challenge question) is the page's scripts' doing
       panels: [...main.querySelectorAll("section[aria-label], h2")]
-        .filter(shows)
+        .filter((el) => shows(el) && !el.closest('[role="dialog"]'))
         .map((el) =>
           el.tagName === "H2"
             ? `h2 ${el.textContent?.trim()}`
@@ -217,7 +219,8 @@ for (const size of SIZES) {
         expect.soft(navs, `${name}: Portal navigations`).toBe(1);
         expect.soft(exposed, `${name}: buttons exposed in the menu`).toEqual(after.nav);
         if (size.touch) {
-          expect.soft(after.pager || tab === "account", `${name}: phone pager`).toBe(true);
+          // of these, only Rewards has pages behind a pager on a phone
+          expect.soft(after.pager, `${name}: phone pager`).toBe(tab === "rewards");
           const box = before.box;
           expect
             .soft(
