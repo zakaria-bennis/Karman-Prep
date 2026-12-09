@@ -296,7 +296,7 @@ for (const look of ["light", "dark"] as const) {
               });
               await page.waitForTimeout(300);
               await shot("picked-with-word");
-              await word.evaluate((el) => el.remove());
+              await word.evaluate((el) => (el as Element).remove());
               await page.waitForTimeout(300);
             }
           }
