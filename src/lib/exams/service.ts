@@ -11,7 +11,6 @@ import { predictedFromRange } from "@/lib/student/progress";
 import { scoredResult } from "./scored-result";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import {
-  GRACE_SECONDS,
   MODULE_INFO,
   MODULE_ORDER,
   SECTION_TITLE,
@@ -28,6 +27,7 @@ import {
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
+import { rowsFor, saveOpen } from "./answers";
 import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions";
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
 import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "./result";
@@ -41,7 +41,6 @@ import {
   loadForm,
   otherScoredExams,
   readResponses,
-  saveOpenAnswers,
   savePlan,
   sittingById,
   paceNorms,
@@ -153,13 +152,19 @@ function graded(
   return { rows, answers };
 }
 
-async function gradeModule(sitting: SittingRecord, part: PlannedModule): Promise<GradedAnswer[]> {
+/** Grades a module from its saved answers; `latest` (the submit's own answers) is laid over them, so
+ *  a submit sent again after one that failed halfway grades what the student has now. */
+async function gradeModule(
+  sitting: SittingRecord,
+  part: PlannedModule,
+  latest: readonly ResponseRow[] = []
+): Promise<GradedAnswer[]> {
   const [questions, responses] = await Promise.all([
     loadExamQuestions(part.questionIds),
     readResponses(sitting.id),
   ]);
   const saved = new Map(
-    responses.filter((r) => r.module === part.key).map((r) => [r.question_id, r])
+    [...responses.filter((r) => r.module === part.key), ...latest].map((r) => [r.question_id, r])
   );
   const { rows, answers } = graded(part, questions, saved);
   await writeResponses(sitting.id, rows);
@@ -264,14 +269,14 @@ export async function advance(
   sitting: SittingRecord,
   now: Date,
   userId: string | null,
-  submitted?: { key: ModuleKey; at: Date }
+  submitted?: { key: ModuleKey; at: Date; latest?: readonly ResponseRow[] }
 ): Promise<{ sitting: SittingRecord; finishedNow: boolean }> {
   let plan = sitting.plan;
   let changed = false;
   for (let step = 0; step < 12; step++) {
     const stage = stageOf(plan, now);
     if (stage.stage === "module" && submitted && stage.module.key === submitted.key) {
-      await gradeModule(sitting, stage.module);
+      await gradeModule(sitting, stage.module, submitted.latest);
       plan = closeModule(plan, stage.module.key, endTime(stage.module, submitted.at));
       submitted = undefined;
       changed = true;
@@ -614,23 +619,6 @@ export async function sittingState(
   return { view: await viewOf(moved.sitting, now), finishedNow: moved.finishedNow };
 }
 
-function rowsFor(part: PlannedModule, answers: readonly ExamAnswerInput[]): ResponseRow[] {
-  const position = new Map(part.questionIds.map((id, i) => [id, i]));
-  return answers
-    .filter((a) => position.has(a.questionId))
-    .map((a) => ({
-      module: part.key,
-      position: position.get(a.questionId)!,
-      question_id: a.questionId,
-      answer: a.answer && a.answer.trim() ? a.answer.trim().slice(0, 40) : null,
-      is_correct: null,
-      trial: part.trialIds.includes(a.questionId),
-      seconds: Math.max(0, Math.min(86400, Math.round(a.seconds))),
-      changes: Math.max(0, Math.min(999, Math.round(a.changes))),
-      flagged: a.flagged,
-    }));
-}
-
 /** Saves answers for the module that is running; refused once its time (and grace) is over. */
 export async function saveAnswers(input: {
   studentId: string;
@@ -643,22 +631,15 @@ export async function saveAnswers(input: {
   const part = moduleOf(sitting.plan, input.module);
   if (!acceptsAnswers(part, input.now)) throw new ExamError("Time is up for this part.", "late");
   // checked again in the write's own statement: a stalled save landing after grading changes nothing
-  const out = await saveOpen(sitting, part, input.answers, input.now);
+  const rows = rowsFor(part, input.answers);
+  const out = await saveOpen(sitting, part, rows, input.now);
   if (out.state === "missing") throw new ExamError("This exam is not available", "missing");
   if (out.state === "late") throw new ExamError("Time is up for this part.", "late");
+  // graded rows in a module still open (a submit failed halfway): not saved, so the screen keeps
+  // these answers and sends them again, and with its submit, which grades them (gradeModule)
+  if (out.saved < rows.length) throw new Error("Exam answers not saved: the module is graded");
   return { saved: out.saved };
 }
-
-type Answers = readonly ExamAnswerInput[];
-const saveOpen = (sitting: SittingRecord, part: PlannedModule, answers: Answers, now: Date) =>
-  saveOpenAnswers({
-    studentId: sitting.studentId,
-    sittingId: sitting.id,
-    module: part.key,
-    rows: rowsFor(part, answers),
-    now,
-    graceSeconds: GRACE_SECONDS,
-  });
 
 /** Saves the last answers, ends the module now, grades it and moves on. */
 export async function submitModule(input: {
@@ -671,11 +652,15 @@ export async function submitModule(input: {
 }) {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
-  // the same guarded save as above: a second submit (two tabs, a retry) never rewrites graded answers
-  if (acceptsAnswers(part, input.now)) await saveOpen(sitting, part, input.answers, input.now);
-  const moved = await advance(sitting, input.now, input.userId, {
+  const latest = acceptsAnswers(part, input.now) ? rowsFor(part, input.answers) : [];
+  if (latest.length) await saveOpen(sitting, part, latest, input.now);
+  // read again: if another tab closed this module meanwhile, advance does not grade it again, so
+  // that grading stands and nothing is laid over it
+  const fresh = (await sittingById(sitting.id)) ?? sitting;
+  const moved = await advance(fresh, input.now, input.userId, {
     key: input.module,
     at: input.now,
+    latest,
   });
   return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
 }

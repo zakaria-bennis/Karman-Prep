@@ -1,6 +1,7 @@
 // Migration 20261209140000_exam_answers_late_save.sql on a real Postgres: an exam save checks the
 // module is open in the same statement as its write, and never changes a graded answer (reliability
-// sweep A5). In a throwaway database, dropped afterwards. Either:
+// sweep A5). The exam tables and the function come from the real migration files. In a throwaway
+// database, dropped afterwards. Either:
 //   PG_DOCKER_CONTAINER=supabase_db_karman-local npx vitest run late-save.pg   (no psql needed)
 //   CATALOG_POOL_PG="-h 127.0.0.1 -p 54322 -U postgres" npx vitest run late-save.pg
 // Invented students, sittings and question ids.
@@ -47,28 +48,27 @@ function runAsync(sql: string): Promise<string> {
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// the columns the function reads and writes, as the real tables have them (20261122030000_exams.sql)
-const SCHEMA = `
+const MIGRATIONS = path.join(ROOT, "supabase/migrations");
+/** The real exam tables, as the exams migration creates them (20261122030000_exams.sql). */
+function examTables() {
+  const sql = readFileSync(path.join(MIGRATIONS, "20261122030000_exams.sql"), "utf8");
+  return ["exam_forms", "exam_sittings", "exam_responses"].map((table) => {
+    const found = sql.match(
+      new RegExp(`create table if not exists public\\.${table} \\([\\s\\S]*?\\n\\);`)
+    );
+    if (!found) throw new Error(`${table} not found in the exams migration`);
+    return found[0];
+  });
+}
+const SCHEMA = () => `
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
 end $$;
-create table public.exam_sittings (
-  id uuid primary key, student_id text not null, plan jsonb not null, completed_at timestamptz);
-create table public.exam_responses (
-  sitting_id uuid not null references public.exam_sittings (id) on delete cascade,
-  module text not null check (module in ('rw1', 'rw2', 'm1', 'm2')),
-  position smallint not null check (position between 0 and 39),
-  question_id uuid not null,
-  answer text check (answer is null or char_length(answer) <= 40),
-  is_correct boolean,
-  trial boolean not null default false,
-  seconds integer not null default 0 check (seconds between 0 and 86400),
-  changes smallint not null default 0 check (changes between 0 and 999),
-  flagged boolean not null default false,
-  updated_at timestamptz not null default now(),
-  primary key (sitting_id, question_id));
+-- the question bank is not under test: only the key the answers refer to
+create table public.quiz_questions (id uuid primary key);
+${examTables().join("\n")}
 `;
 
 const KID = "user_invented_kid";
@@ -131,20 +131,18 @@ const rows = () =>
 describe.skipIf(!target)("an exam save never changes a graded answer", () => {
   beforeAll(() => {
     psql("postgres", `create database ${DATABASE};`);
-    run(SCHEMA);
-    run(
-      readFileSync(
-        path.join(ROOT, "supabase/migrations/20261209140000_exam_answers_late_save.sql"),
-        "utf8"
-      )
-    );
+    run(SCHEMA());
+    run(`insert into exam_forms (form, level, seed) values (3, 'standard', 'invented');
+         insert into quiz_questions (id) values ('${Q1}'), ('${Q2}'), ('${STRAY}');`);
+    run(readFileSync(path.join(MIGRATIONS, "20261209140000_exam_answers_late_save.sql"), "utf8"));
   });
   afterAll(() => {
     psql("postgres", `drop database if exists ${DATABASE} with (force);`);
   });
   beforeEach(() => {
     run(`truncate exam_responses, exam_sittings;
-         insert into exam_sittings (id, student_id, plan) values ('${SITTING}', '${KID}', '${plan(null)}');`);
+         insert into exam_sittings (id, student_id, form, time_zone, opened_by, plan)
+           values ('${SITTING}', '${KID}', 3, 'America/Chicago', 'window', '${plan(null)}');`);
   });
 
   it("inserts a question's first save", () => {
