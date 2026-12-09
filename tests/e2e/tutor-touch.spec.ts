@@ -6,7 +6,10 @@
 //     invisible ::after on touch screens (tutor.module.css), so this checks by pressing, not by
 //     measuring the drawn box: a point 21px above and below its middle must land on it. A control
 //     that fails is reported with what answered at each point, its ::after and any clipping
-//     ancestor, so the cause can be read from the CI log.
+//     ancestor, so the cause can be read from the CI log. Each control is scrolled to the middle
+//     at once first, through whatever really scrolls; one that cannot be is its own failure.
+//   - on Today, how the page scrolls (the page or an element in it) is recorded, and content
+//     taller than the screen must be reachable
 // The tutor is signed in through /dev/as (the dev sign-in the suite's server allows), as
 // themselves, not as an admin viewing, so the editing controls are on the page.
 import { expect, test, type Page } from "@playwright/test";
@@ -51,7 +54,7 @@ async function shortPresses(page: Page) {
   const count = await page.locator("main :is(button, a[href], select, summary)").count();
   const short: string[] = [];
   for (let i = 0; i < count; i++) {
-    const found = await page.evaluate((i) => {
+    const found = await page.evaluate(async (i) => {
       const el = document.querySelectorAll<HTMLElement>(
         "main :is(button, a[href], select, summary)"
       )[i];
@@ -59,8 +62,33 @@ async function shortPresses(page: Page) {
       const r0 = el.getBoundingClientRect();
       if (r0.width === 0 || r0.height === 0 || r0.height >= 44) return null;
       if (el.closest("[aria-hidden='true']")) return null;
-      el.scrollIntoView({ block: "center", inline: "nearest" });
+      // bring the control to the middle of the screen at once, through whatever really scrolls:
+      // an ancestor that scrolls its own content, or the page (the first CI runs measured before
+      // a scrollIntoView had moved anything, so the press points fell below the screen)
+      let scroller: HTMLElement | null = null;
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        const oy = getComputedStyle(n).overflowY;
+        if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight) {
+          scroller = n;
+          break;
+        }
+      }
+      if (scroller) {
+        const box = scroller.getBoundingClientRect();
+        scroller.scrollTo({
+          top: scroller.scrollTop + r0.top - box.top - scroller.clientHeight / 2 + r0.height / 2,
+          behavior: "instant",
+        });
+      }
+      const mid = el.getBoundingClientRect();
+      window.scrollTo({
+        top: window.scrollY + mid.top - window.innerHeight / 2 + mid.height / 2,
+        behavior: "instant",
+      });
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight)
+        return `${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}" could not be scrolled into view: rect top ${Math.round(r.top)}, bottom ${Math.round(r.bottom)}, viewport ${window.innerHeight}, scrollY ${Math.round(window.scrollY)}, scroller ${scroller ? scroller.tagName : "the page"}`;
       const x = Math.min(Math.max(r.left + r.width / 2, 1), window.innerWidth - 1);
       const y = r.top + r.height / 2;
       const lands = (py: number) => {
@@ -101,6 +129,52 @@ async function shortPresses(page: Page) {
   return short;
 }
 
+/** How a page scrolls on this phone: the page itself, or an element inside it. Recorded on Today
+ *  (its last control sat below the screen in the first CI runs), and a hard failure if content
+ *  taller than the screen cannot be scrolled to. */
+async function scrollReport(page: Page) {
+  return page.evaluate(async () => {
+    const root = document.scrollingElement as HTMLElement;
+    const shell = document.querySelector<HTMLElement>(".kp-shell");
+    const style = (n: Element | null) => {
+      if (!n) return "missing";
+      const st = getComputedStyle(n);
+      return `overflow-y ${st.overflowY}, position ${st.position}`;
+    };
+    const last = [...document.querySelectorAll<HTMLElement>("main :is(button, a[href])")].at(-1);
+    const inner: HTMLElement[] = [];
+    for (let n = last?.parentElement ?? null; n; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight) inner.push(n);
+    }
+    const scrollers = inner.map(
+      (n) => `${n.tagName.toLowerCase()}.${n.className} ${n.scrollHeight}/${n.clientHeight}`
+    );
+    const before = window.scrollY;
+    window.scrollTo({ top: root.scrollHeight, behavior: "instant" });
+    // when an element inside the page is the real scroller, it is scrolled to its end as well
+    for (const n of inner) n.scrollTo({ top: n.scrollHeight, behavior: "instant" });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const after = window.scrollY;
+    const report = {
+      scrollingElement: root.tagName,
+      scrollHeight: root.scrollHeight,
+      clientHeight: root.clientHeight,
+      innerHeight: window.innerHeight,
+      scrollYBefore: Math.round(before),
+      scrollYAfterScrollToBottom: Math.round(after),
+      html: style(document.documentElement),
+      body: style(document.body),
+      shell: style(shell),
+      innerScrollers: scrollers.join(" | ") || "none",
+      lastControlBottomAfter: last ? Math.round(last.getBoundingClientRect().bottom) : null,
+    };
+    window.scrollTo({ top: 0, behavior: "instant" });
+    for (const n of inner) n.scrollTo({ top: 0, behavior: "instant" });
+    return report;
+  });
+}
+
 async function checkPage(page: Page, name: string) {
   await settle(page);
   expect(await sideways(page), `${name}: sideways scroll`).toBeLessThanOrEqual(1);
@@ -115,6 +189,20 @@ test.describe("tutor portal on a phone", () => {
     await signInAsTutor(page);
     for (const view of ["today", "students", "schedule", "pay"]) {
       await page.goto(`/tutor?page=${view}`);
+      if (view === "today") {
+        await settle(page);
+        const scroll = await scrollReport(page);
+        console.log(`today scroll report: ${JSON.stringify(scroll)}`);
+        test.info().annotations.push({ type: "scroll", description: JSON.stringify(scroll) });
+        // content taller than the screen must be reachable: the page (or an element) scrolls to it
+        if (scroll.scrollHeight > scroll.innerHeight && scroll.innerScrollers === "none")
+          expect(scroll.scrollYAfterScrollToBottom, "today: the page scrolls").toBeGreaterThan(0);
+        if (scroll.lastControlBottomAfter !== null)
+          expect(
+            scroll.lastControlBottomAfter,
+            "today: the last control can be scrolled onto the screen"
+          ).toBeLessThanOrEqual(scroll.innerHeight);
+      }
       await checkPage(page, view);
     }
     // Zoom, email and notes: the Zoom link field
