@@ -60,7 +60,7 @@
   background: var(--quiz-text);
   color: var(--quiz-bg);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .square:not(:disabled):hover {
     translate: 0 -2px;
   }
@@ -190,7 +190,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color 80ms ease;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .close:hover {
     background: color-mix(in srgb, var(--quiz-text) 16%, transparent);
   }
@@ -254,7 +254,7 @@
     padding: 0 8px 0 7px;
   }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .clock:hover {
     background: color-mix(in srgb, var(--quiz-text) 14%, transparent);
   }
