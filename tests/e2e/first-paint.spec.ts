@@ -116,7 +116,7 @@ for (const size of SIZES) {
         const before = await read(first);
         // what the server's page carries for the other width: the panels a phone does not show, raw
         // and compressed (gzip, measured on its own, so an upper bound), beside the whole page
-        const size = await first.evaluate(async () => {
+        const html = await first.evaluate(async () => {
           const gz = async (t: string) =>
             (
               await new Response(
@@ -204,7 +204,7 @@ for (const size of SIZES) {
             `  panels settled ${JSON.stringify(after.panels)}\n` +
             `  menu box first ${JSON.stringify(before.box)}, settled ${JSON.stringify(after.box)}\n` +
             `  exposed ${JSON.stringify(exposed)} (${navs} Portal navigation)\n` +
-            `  html ${JSON.stringify(size)} (bytes; extra = panels drawn for the other width)`
+            `  html ${JSON.stringify(html)} (bytes; extra = panels drawn for the other width)`
         );
 
         expect.soft(shift.total, `${name}: layout shift`).toBeLessThanOrEqual(MAX_SHIFT);
