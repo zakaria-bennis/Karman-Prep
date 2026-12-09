@@ -236,7 +236,8 @@ export default function Footage({
       for (const i of decodeOrder(at, count, heading)) decode(i, generation);
       for (let i = 0; i < count; i++) {
         if (keep(i, at, count, heading)) decode(i, generation);
-        else if (frames[i]) {
+        // the frame on screen stays until another is drawn: a stand-in is never a far key frame
+        else if (frames[i] && i !== shown) {
           frames[i]!.close();
           frames[i] = undefined;
         }

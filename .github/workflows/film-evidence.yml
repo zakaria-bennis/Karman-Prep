@@ -127,11 +127,12 @@ jobs:
           retention-days: 14
 
   trial:
-    # the dark phone film as frames (today) against the same film as one H.264 video scrubbed by scroll, in
-    # WebKit on macOS (which plays H.264 as Safari does), on the same LTE-like line
+    # the dark phone film as frames (today) against the same film as one video scrubbed by scroll, in WebKit,
+    # on the same LTE-like line. On Linux, WebKit may not play H.264 (Safari does), so the page offers H.264
+    # and VP9 and reports which one played. (macOS runners are not used: they cost money.)
     name: Film trial (frames against video, WebKit)
     if: inputs.trial == 'also' || inputs.trial == 'only'
-    runs-on: macos-14
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -140,18 +141,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install webkit
-      - name: Make the video (H.264, a key frame every 6 frames, no audio)
+      - run: npx playwright install --with-deps webkit
+      - name: Make the video (H.264 and VP9, a key frame every 6 frames, no audio)
         run: |
-          command -v ffmpeg || brew install ffmpeg
           mkdir -p film-evidence/trial
+          ffmpeg -v error -y -framerate 24 -start_number 1 -i public/footage/film-2/dark-phone/%04d.webp \
+            -c:v libvpx-vp9 -g 6 -b:v 650k -deadline good -cpu-used 2 -row-mt 1 -pix_fmt yuv420p -an \
+            film-evidence/trial/dark-phone.webm
           ffmpeg -v error -y -framerate 24 -start_number 1 -i public/footage/film-2/dark-phone/%04d.webp \
             -c:v libx264 -preset slow -profile:v high -g 6 -keyint_min 6 -sc_threshold 0 \
             -b:v 650k -maxrate 900k -bufsize 1300k -pix_fmt yuv420p -movflags +faststart -an \
             film-evidence/trial/dark-phone.mp4
           ls -l film-evidence/trial
       - name: Scroll both, down and back up
-        run: node scripts/dev/film-video-trial.mjs public/footage/film-2/dark-phone film-evidence/trial/dark-phone.mp4 film-evidence/trial/trial.json
+        run: node scripts/dev/film-video-trial.mjs public/footage/film-2/dark-phone film-evidence/trial/dark-phone.mp4 film-evidence/trial/trial.json film-evidence/trial/dark-phone.webm
       - uses: actions/upload-artifact@v4
         if: always()
         with:

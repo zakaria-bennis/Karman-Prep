@@ -7,14 +7,15 @@
 // video page sets currentTime each animation frame and reads the frame actually shown with
 // requestVideoFrameCallback.
 //
-//   node scripts/dev/film-video-trial.mjs <frames folder> <video.mp4> <out.json>
+//   node scripts/dev/film-video-trial.mjs <frames folder> <video.mp4> <out.json> [video.webm]
 //
-// Run by the film-evidence workflow (trial input) on macOS, where WebKit plays H.264 as Safari does.
+// Run by the film-evidence workflow (trial input). Linux WebKit may lack H.264, which Safari has: the page
+// offers both and the result says which one played.
 import { readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { webkit } from "@playwright/test";
 
-const [framesDir, videoFile, outFile] = process.argv.slice(2);
+const [framesDir, videoFile, outFile, webmFile] = process.argv.slice(2);
 const ORIGIN = "http://trial.local";
 const RATE = 4_000_000 / 8; // bytes per second
 const LATENCY = 100;
@@ -70,7 +71,11 @@ requestAnimationFrame(tick);
 const videoPage = `<!doctype html><meta name=viewport content="width=device-width"><body><script>
 ${shared}
 const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto";
-v.style.cssText = "width:100%;height:100%;object-fit:cover"; stage.append(v); v.src = "/film.mp4";
+v.style.cssText = "width:100%;height:100%;object-fit:cover"; stage.append(v);
+// H.264 first, as Safari would take it; VP9 for an engine without H.264
+for (const [src, type] of [["/film.mp4", "video/mp4"], ["/film.webm", "video/webm"]]) {
+  const el = document.createElement("source"); el.src = src; el.type = type; v.append(el); }
+v.load();
 let shown = -1, aim = -1;
 const seen = (now, meta) => { shown = Math.round(meta.mediaTime * FPS); v.requestVideoFrameCallback(seen); };
 if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(seen);
@@ -141,9 +146,9 @@ for (const way of ["frames", "video"]) {
     else if (path.startsWith("/f/")) {
       body = readFileSync(join(framesDir, names[Number(path.slice(3))]));
       type = "image/webp";
-    } else if (path === "/film.mp4") {
-      const all = readFileSync(videoFile);
-      type = "video/mp4";
+    } else if ((path === "/film.mp4" && videoFile) || (path === "/film.webm" && webmFile)) {
+      const all = readFileSync(path === "/film.mp4" ? videoFile : webmFile);
+      type = path === "/film.mp4" ? "video/mp4" : "video/webm";
       // the video element asks for byte ranges
       const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()["range"] ?? "");
       const from = range ? Number(range[1]) : 0;
@@ -187,12 +192,16 @@ for (const way of ["frames", "video"]) {
     await page.waitForTimeout(1000);
   }
   const log = await page.evaluate(() => window.__log);
+  const played = await page.evaluate(() => document.querySelector("video")?.currentSrc ?? null);
   const bytes =
     way === "frames"
       ? names.reduce((s, n) => s + statSync(join(framesDir, n)).size, 0)
-      : statSync(videoFile).size;
+      : statSync(played?.endsWith(".webm") ? webmFile : videoFile).size;
   out[way] = summarise(log, bytes, way);
-  out[way].playsH264 = way === "video" ? log.shown.some(([, s]) => s >= 0) : undefined;
+  if (way === "video") {
+    out[way].played = played;
+    out[way].anyFrameShown = log.shown.some(([, s]) => s >= 0);
+  }
   await context.close();
 }
 await browser.close();
