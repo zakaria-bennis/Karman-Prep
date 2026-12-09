@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { loadPerson, openClasses, roleWord } from "@/lib/admin/portal/people";
+import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { centralDay } from "@/lib/dates/test-day";
 import { StartSet } from "./StartSet";
@@ -35,6 +35,7 @@ import {
   NoteForm,
   PlanControls,
   SeeAs,
+  TutorControls,
   UnlinkButton,
 } from "./PersonControls";
 
@@ -73,11 +74,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   if (!p) notFound();
   const now = Date.now();
   const student = p.role === "student";
-  const [classes, homework] = await Promise.all([
+  const privatePlan = p.plan.planId === "private-10" || p.plan.planId === "private-20";
+  const [classes, homework, tutors] = await Promise.all([
     student ? openClasses() : Promise.resolve([]),
     student
       ? fetchHomeworkForStudent({ id: p.id, clerkId: p.clerkId }).catch(() => null)
       : Promise.resolve(null),
+    student && (privatePlan || p.tutor) ? tutorChoices() : Promise.resolve([]),
   ]);
   const paid = p.charges.reduce((t, c) => t + c.amount, 0);
   const refunded = p.refunds.reduce((t, r) => t + r.amount, 0);
@@ -379,6 +382,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   ) : null}
                   {!p.cohort && <p className={ui.note}>Not in a class.</p>}
                   <ClassControls userId={p.id} current={p.cohort?.id ?? null} classes={classes} />
+                  {(privatePlan || p.tutor) && (
+                    <TutorControls userId={p.id} current={p.tutor?.id ?? null} tutors={tutors} />
+                  )}
                 </div>
               )}
               <div className={ui.stack}>
