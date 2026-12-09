@@ -286,6 +286,19 @@ for (const look of ["light", "dark"] as const) {
             // the picked answer shows the calculator pill beside its cross-out, clear of its words
             await checkTouchTools(page, `${size.name} picked`);
             await shot("picked");
+            if (size.width < 600) {
+              // For the founder to compare: the same phone with the pill showing its word, as it
+              // does at 600 px and wider, with each answer keeping room for the wider pill.
+              const word = await page.addStyleTag({
+                content: `[data-ink-choice] [data-transfer-control][data-placement="cluster"] > button { width: auto !important; padding: 0 16px 0 13px !important; }
+[data-ink-choice] [data-transfer-control][data-placement="cluster"] [data-transfer-label] { display: inline !important; }
+[data-ink-choice]:has([data-tools="2"]) > [role="radio"] { padding-right: 194px !important; }`,
+              });
+              await page.waitForTimeout(300);
+              await shot("picked-with-word");
+              await word.evaluate((el) => el.remove());
+              await page.waitForTimeout(300);
+            }
           }
         }
         if (!touch) await checkToolMotion(page);
