@@ -6,7 +6,10 @@
 // comes back here with the same plan.
 // If checkout can't open (already on a plan, a cohort seat not held
 // yet), the visitor lands on Billing with the plan picked, or on the
-// page startCheckout names for that refusal.
+// page startCheckout names for that refusal. When it failed rather than
+// refused (Stripe or our side broke: a throw, or a 5xx), Billing is told
+// so (?checkout=failed) and says its own "could not open" line. Stripe's
+// own Back link never comes here (cancelPath), so a plain return says nothing.
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
@@ -49,6 +52,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(signUp, 303);
   }
 
+  let failed = false;
   try {
     const result = await startCheckout(userId, input);
     // Stripe's page, or our own payment page (a path on this site)
@@ -61,11 +65,14 @@ export async function GET(req: NextRequest) {
     }
     console.warn(`[checkout/start] ${result.status}: ${result.error}`);
     if (result.redirect) return NextResponse.redirect(new URL(result.redirect, origin), 303);
+    failed = result.status >= 500;
   } catch (error) {
     console.error("[checkout/start] Error:", error);
+    failed = true;
   }
   const billing = new URL("/billing", origin);
   if (input.plan) billing.searchParams.set("plan", input.plan);
   if (input.term) billing.searchParams.set("term", input.term);
+  if (failed) billing.searchParams.set("checkout", "failed");
   return NextResponse.redirect(billing, 303);
 }

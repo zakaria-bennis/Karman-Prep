@@ -2,7 +2,8 @@
 // plan lives in the portal's Settings). It is the Pricing page's own cards (PricingPage.tsx), in the
 // same world, so the prices here can never differ from the ones a visitor was shown (founder,
 // 2026-11-25). A plan carried in the address (?plan=pro&term=month, from checkout when it could not
-// start) opens on its side with its term picked. An account that already has a plan sees it named
+// start) opens on its side with its term picked; when checkout failed (?checkout=failed) the page says
+// its own "Billing could not open" line above it. An account that already has a plan sees it named
 // above the cards, with the way into Stripe's portal (PlanNow.tsx).
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -105,6 +106,12 @@ export default async function BillingPage({
               manage={s["plan manage"]}
               trouble={s["plan trouble"].replace("{email}", CONTACT.support)}
             />
+          ) : params.checkout === "failed" ? (
+            // checkout broke on the way to payment (checkout/start): the page's own line, the plan
+            // still picked below, never the error itself
+            <p className="pz-now pz-need" role="alert">
+              {s["plan trouble"].replace("{email}", CONTACT.support)}
+            </p>
           ) : params.required === "1" ? (
             <p className="pz-now pz-need">{s["plan required"]}</p>
           ) : null
