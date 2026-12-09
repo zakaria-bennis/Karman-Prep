@@ -186,9 +186,12 @@
     transform 0.2s var(--out);
 }
 
-button.row:hover,
-a.row:hover {
-  background: var(--hover);
+/* hover only with a mouse: on a touch screen it would stay lit after the tap */
+@media (hover: hover) and (pointer: fine) {
+  button.row:hover,
+  a.row:hover {
+    background: var(--hover);
+  }
 }
 
 button.row:active,
@@ -260,8 +263,10 @@ a.row:active {
   font-size: 16px;
 }
 
-.tutor .go:hover {
-  filter: brightness(1.06);
+@media (hover: hover) and (pointer: fine) {
+  .tutor .go:hover {
+    filter: brightness(1.06);
+  }
 }
 
 .tutor .soft {
@@ -271,8 +276,10 @@ a.row:active {
     inset 0 0 0 1px var(--lens-edge);
 }
 
-.tutor .soft:hover {
-  background: color-mix(in srgb, var(--lens) 70%, rgb(255 255 255 / 0.2));
+@media (hover: hover) and (pointer: fine) {
+  .tutor .soft:hover {
+    background: color-mix(in srgb, var(--lens) 70%, rgb(255 255 255 / 0.2));
+  }
 }
 
 .tutor .plain {
@@ -281,8 +288,10 @@ a.row:active {
   font-size: 14px;
 }
 
-.tutor .plain:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .tutor .plain:hover {
+    background: var(--hover);
+  }
 }
 
 .go:active,
@@ -551,8 +560,10 @@ a.row:active {
   border-radius: 50%;
 }
 
-.x:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .x:hover {
+    background: var(--hover);
+  }
 }
 
 /* a choice that is a whole row: a skill to assign */
@@ -622,11 +633,8 @@ a.row:active {
   min-height: 150px;
 }
 
-.field input:focus-visible,
-.field textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
+/* form fields take the shell's keyboard ring (portal-lit.css, --focus-ink) like every other control.
+   Their own 2px accent ring was outranked by it already ((0,4,0) against (0,2,1)), so it is gone. */
 
 .error {
   color: var(--down);
@@ -1065,8 +1073,10 @@ a.row:active {
   font: 600 15px/1 var(--font-sans);
 }
 
-.planTools button:hover:not(:disabled) {
-  background: var(--lens);
+@media (hover: hover) and (pointer: fine) {
+  .planTools button:hover:not(:disabled) {
+    background: var(--lens);
+  }
 }
 
 .planTools button:disabled {
@@ -1506,5 +1516,112 @@ a.row:active {
 @media (max-width: 699px) {
   p.mute {
     font-size: 15px;
+  }
+}
+
+/* ---- pressed: a color step on every button, so a press shows with reduced motion too ----
+   Each step starts from that button's own fill in that mode. Light: the glass and clear buttons take
+   12% of the ink, and a filled button goes 20% toward black under its light label. Dark: the glass is
+   dark and the label cream, so the glass lifts toward white instead; a filled button (gold, green)
+   still goes 20% toward black, under its dark label. Buttons with a look of their own (the session's
+   green door, the glass on the next-session photo, a chosen or current item) keep it, a step stronger. */
+.tutor :is(button.row, a.row, .plain, .x, .planTools button):active:not(:disabled),
+.tutor :is(.soft, .seg button):active:not(:disabled),
+.tutor .pick:active:not([aria-pressed="true"]),
+.tutor .queue button:active:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
+.tutor .attend button:active:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+}
+
+.tutor[data-mode="dark"]
+  :is(button.row, a.row, .plain, .x, .planTools button):active:not(:disabled),
+.tutor[data-mode="dark"] :is(.soft, .seg button):active:not(:disabled),
+.tutor[data-mode="dark"] .pick:active:not([aria-pressed="true"]),
+.tutor[data-mode="dark"]
+  .queue
+  button:active:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
+.tutor[data-mode="dark"] .attend button:active:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, #fff 18%, var(--lens));
+}
+
+.tutor .go:active:not(:disabled),
+.tutor .queue button[aria-current="true"]:active {
+  background: color-mix(in srgb, var(--accent) 80%, #000);
+}
+
+/* the session's green door: its own green, darker */
+.tutor .go.join:active:not(:disabled) {
+  background: color-mix(in srgb, var(--go) 80%, #000);
+}
+
+/* the glass on the next-session photo: white on the picture in both modes, a stronger white */
+.tutor .over .soft:active:not(:disabled) {
+  background: rgb(255 255 255 / 0.3);
+}
+
+.tutor .pick[aria-pressed="true"]:active {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.tutor .queue .planChip[aria-pressed="true"]:active {
+  background: color-mix(in srgb, var(--go) 36%, transparent);
+}
+
+.tutor .queue button[data-covered]:active {
+  background: color-mix(in srgb, var(--go) 38%, transparent);
+}
+
+.tutor .attend button[aria-pressed="true"][data-v="in"]:active {
+  background: color-mix(in srgb, var(--go) 42%, transparent);
+}
+
+.tutor .attend button[aria-pressed="true"][data-v="out"]:active {
+  background: color-mix(in srgb, var(--down) 36%, transparent);
+}
+
+.tutor .add:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+/* the shrink on press goes with reduced motion and with Settings' Reduce motion; the color stays */
+@media (prefers-reduced-motion: reduce) {
+  button.row:active,
+  a.row:active,
+  .go:active,
+  .soft:active,
+  .plain:active,
+  .pick:active {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) :is(button.row, a.row, .go, .soft, .plain, .pick):active {
+  transform: none;
+}
+
+/* on touch screens the small buttons press as 44 by 44, by an invisible area; nothing at rest moves
+   except the plan tools, which sit 12px apart instead of 2px so their areas do not overlap. Each
+   area stays inside its own row (rows pad 8px or are 56 tall) and inside the queue's scroll box */
+@media (pointer: coarse) {
+  .x,
+  .planTools button,
+  .add,
+  .queue button,
+  .attend button {
+    position: relative;
+  }
+
+  .x::after,
+  .planTools button::after,
+  .add::after,
+  .queue button::after,
+  .attend button::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+
+  .planTools {
+    gap: 12px;
   }
 }
