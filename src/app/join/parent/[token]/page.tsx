@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { Card, Cta, Panel, PortalShell, SectionHeader } from "@/components/portal";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { viewInvite } from "@/lib/parent/invites";
 import { PARENT_LINK_TOKEN_PATTERN } from "@/lib/parent/parent-invite-model";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
@@ -39,7 +40,11 @@ export default async function JoinParentPage({
     redirect(
       `/auth/sign-in?redirect_url=${encodeURIComponent(valid ? page : "/dashboard/parent")}`
     );
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  // a new adult comes here straight from sign-up, before any page has made their account's record:
+  // without it the invite read "This link doesn't work" and could never be claimed
+  // (only for a well-formed link: a made-up address makes no record)
+  if (valid && !isImpersonating) await ensureUserRow(clerkId);
   const { data: me } = await untypedAdmin()
     .from("users")
     .select("id, first_name, email")

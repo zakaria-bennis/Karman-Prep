@@ -46,7 +46,16 @@ import { LinkFirst } from "./LinkFirst";
 import { Sheet } from "./Sheet";
 import { ChildSwitch } from "./ChildSwitch";
 
-export default function Portal({ data, asked }: { data: ParentView; asked: string | null }) {
+export default function Portal({
+  data,
+  asked,
+  gone = false,
+}: {
+  data: ParentView;
+  asked: string | null;
+  /** The child in the address is no longer connected to this parent. */
+  gone?: boolean;
+}) {
   const router = useRouter();
   const still = useStill();
   /* every page shows days and times in the parent's own clock, so the pages wait for the browser
@@ -117,6 +126,15 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
     return () => window.clearTimeout(t);
   }, [note]);
   const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
+  // an old link to a child no longer connected: said once, and the address names the child shown
+  useEffect(() => {
+    if (!gone) return;
+    say("That student isn't connected to you.", false);
+    const url = new URL(window.location.href);
+    if (child) url.searchParams.set("child", child.id);
+    else url.searchParams.delete("child");
+    window.history.replaceState(null, "", url);
+  }, [gone, say, child]);
   const pickChild = (id: string) =>
     startTransition(() => {
       const url = new URL(window.location.href);
