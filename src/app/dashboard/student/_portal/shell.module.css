@@ -1197,9 +1197,14 @@
     transition: none;
   }
 
-  .item:hover [data-move],
   .item[aria-current="page"] [data-move] {
     animation: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .item:hover [data-move] {
+      animation: none;
+    }
   }
 
   .item [data-move="done"],

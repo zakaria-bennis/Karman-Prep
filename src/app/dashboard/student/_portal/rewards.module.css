@@ -550,8 +550,10 @@
     transition: none;
   }
 
-  .pass:hover [data-part] {
-    animation: none;
+  @media (hover: hover) and (pointer: fine) {
+    .pass:hover [data-part] {
+      animation: none;
+    }
   }
 
   .rewards .price:active:not(:disabled) {
