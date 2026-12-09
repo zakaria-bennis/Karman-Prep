@@ -45,7 +45,18 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       <div className={t.page}>
         <Head title="Class" back={back} />
         <section className={t.glass}>
-          <Empty title="This class didn't open" line={error} />
+          <Empty title="This class didn't open" line={error}>
+            <button
+              type="button"
+              className={t.soft}
+              onClick={() => {
+                setError(null);
+                load();
+              }}
+            >
+              Try again
+            </button>
+          </Empty>
         </section>
       </div>
     );

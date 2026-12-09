@@ -115,6 +115,9 @@ function PlanView({
   const data = useTutor();
   const [plan, save, error] = usePlan(v.plan, { studentClerkId: v.clerkId });
   const planned = ids(plan.map((p) => p.skill));
+  // session mode is for a Private booking; a class student's next session is the class's, which
+  // has no booking (Start on Zoom and the status would refuse it)
+  const privateNext = v.track === "private" ? v.next : null;
   return (
     <div className={t.split}>
       <ExamTile exam={v.exam} predicted={v.student.now} />
@@ -134,16 +137,16 @@ function PlanView({
         }
         onReview={
           v.brief.queue.length > 0
-            ? () => onGo({ student: v.clerkId, session: v.next?.id ?? "review" })
+            ? () => onGo({ student: v.clerkId, session: privateNext?.id ?? "review" })
             : null
         }
       />
       <PlanTile plan={plan} promised={v.promised} readOnly={data.readOnly} save={save}>
-        {v.track !== "code" && v.next && (
+        {privateNext && (
           <button
             type="button"
             className={t.go}
-            onClick={() => onGo({ student: v.clerkId, session: v.next!.id })}
+            onClick={() => onGo({ student: v.clerkId, session: privateNext.id })}
           >
             Start session
           </button>
