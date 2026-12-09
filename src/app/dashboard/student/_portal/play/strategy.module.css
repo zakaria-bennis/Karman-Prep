@@ -47,7 +47,7 @@
   background: color-mix(in srgb, currentColor 14%, rgb(255 255 255 / 0.5));
 }
 
-:global(html[data-kp-mode="dark"]) .back:focus-visible {
+:global([data-kp-mode="dark"]) .back:focus-visible {
   outline-color: var(--focus-ink, var(--ink, #f6f1e8));
 }
 
