@@ -200,9 +200,9 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
       if (!isPurchaseAccessOpen(satDayOf(u, [s.program_id]), now)) return false;
       const refs = refOf(s);
-      const written = grants.filter(
-        (g) => g.user_id === s.clerk_user_id && !!g.source_ref && refs.includes(g.source_ref)
-      );
+      // matched by the seat's own reference alone, whoever holds the plan: an unclaimed seat has no
+      // student yet, but a refund still revokes the plan its checkout wrote
+      const written = grants.filter((g) => !!g.source_ref && refs.includes(g.source_ref));
       // a plan not written yet (the claim link writes it again) keeps a paid seat listed
       return written.length === 0 || written.some(isCurrent);
     };

@@ -218,6 +218,36 @@ describe("To place", () => {
     expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g-new"]);
   });
 
+  it("a refunded unclaimed seat stops counting and does not hide a later signed-in purchase", async () => {
+    m.tables.seat_reservations = [
+      // paid by checkout, never claimed, then refunded: the plan its checkout wrote is revoked
+      seat("s1", {
+        parent_email: "ava@example.test",
+        student_first_name: "Student1",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_old",
+      }),
+    ];
+    m.tables.plan_grants = [
+      grant(7, { id: "g-old", source_ref: "cs_test_old", revoked_at: "2026-11-20T00:00:00Z" }),
+      // the student signs in and buys again: no seat
+      grant(1, { id: "g-new", source_ref: "cs_test_new" }),
+    ];
+    m.tables.users = [user(1, "2027-05-01", "ava@example.test")];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g-new"]);
+  });
+
+  it("an unclaimed seat that is paid and not refunded still shows: the child has not signed up yet", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { program_id: "cohort-may-2027", stripe_checkout_session_id: "cs_test_1" }),
+      seat("s2", { program_id: "cohort-may-2027" }), // no plan written yet
+    ];
+    // the checkout's plan, current, held by an account that is not a student here
+    m.tables.plan_grants = [grant(8, { source_ref: "cs_test_1" })];
+    m.tables.users = [];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "s2"]);
+  });
+
   it("LOW 5: an unclaimed seat under the student's email and their signed-in plan show once", async () => {
     m.tables.seat_reservations = [
       seat("s1", { parent_email: "Ava@Example.test", student_first_name: "STUDENT1" }),
