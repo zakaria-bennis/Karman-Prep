@@ -136,8 +136,17 @@
   transition: background 0.2s var(--out);
 }
 
-.moreItem:hover,
 .moreItem[aria-current="page"] {
+  background: var(--hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .moreItem:hover {
+    background: var(--hover);
+  }
+}
+
+.moreItem:active {
   background: var(--hover);
 }
 
