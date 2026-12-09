@@ -188,14 +188,34 @@ test("the keyboard: Shift and the arrows select, and letting go of Shift highlig
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(400);
   await page.getByRole("button", { name: "Highlight", exact: true }).click();
-  const w = await twoWords(page);
-  // a click puts the caret before the first word
-  await page.mouse.click(w.x0 + 1, w.y);
+  await twoWords(page);
   await page.keyboard.down("Shift");
+  // Chrome grows a selection from the keyboard only once there is one (or with caret browsing on,
+  // F7): a click on plain text leaves a caret it will not extend. So the first letter of the
+  // question's text is selected here, with Shift already held, as a caret-browsing student's would be.
+  await stem(page).evaluate((el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode() as Text | null; t; t = walker.nextNode() as Text | null) {
+      if (t.parentElement?.closest(".katex, [data-transfer-control], button")) continue;
+      const at = t.data.search(/[A-Za-z]/);
+      if (at < 0) continue;
+      const r = document.createRange();
+      r.setStart(t, at);
+      r.setEnd(t, at + 1);
+      const sel = window.getSelection()!;
+      sel.removeAllRanges();
+      sel.addRange(r);
+      return;
+    }
+  });
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press("ArrowRight");
     await page.waitForTimeout(120);
   }
+  // the arrows grew it (the quiz's own Back and Next keys leave Shift and an arrow alone)
+  expect((await selected(page)).length, "Shift and the arrows grew the selection").toBeGreaterThan(
+    4
+  );
   // still held: nothing is highlighted yet, so the selection can keep growing
   await expect(highlights(page)).resolves.toBe("0");
   await page.keyboard.up("Shift");
