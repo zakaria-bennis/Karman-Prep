@@ -31,7 +31,11 @@ export async function actionCorrectReport(
   const who = await ownerFor(parsed.data.seat);
   if (!who.ok) return { ok: false, error: "Sign in again to make changes." };
   const saved = await correctReport(who.owner, parsed.data);
-  return saved.ok ? saved : { ok: false, error: "That didn't save. Try again in a moment." };
+  if (saved.ok) return saved;
+  // after the plan, in the claim window: the starting report stays as it is (the route's own sentence)
+  if ("refused" in saved && saved.refused)
+    return { ok: false, error: "Score reports are for Cohort and Private students." };
+  return { ok: false, error: "That didn't save. Try again in a moment." };
 }
 
 const reviewSchema = z

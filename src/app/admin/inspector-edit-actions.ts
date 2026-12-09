@@ -24,7 +24,7 @@ import type { Json } from "@/types/supabase";
 import type { QuestionTableData } from "@/types/question-table";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
 import { parseExplanationFigure } from "@/lib/figures/explanation-figure";
-import { inspectedQuestionEditSchema } from "./schemas";
+import { inspectedQuestionEditSchema, restoreVersionInputSchema } from "./schemas";
 
 async function guardAdmin(): Promise<string> {
   const { userId } = await safeAuth();
@@ -230,6 +230,7 @@ export async function actionRestoreQuestionVersion(input: {
   questionId: string;
   historyId: string;
 }): Promise<void> {
+  restoreVersionInputSchema.parse(input);
   const userId = await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
   const { buildSnapshot, insertHistoryRow } = await import("@/lib/supabase/queries/quiz/history");

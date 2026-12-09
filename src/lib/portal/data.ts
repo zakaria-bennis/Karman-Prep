@@ -74,6 +74,9 @@ export interface PortalData {
   reinforce: { skillId: string; name: string; points: number }[];
   /** Cohort and Private: the way in (a score report or the placement exam). Null on other plans. */
   entry: EntryState | null;
+  /** On the Cohort, or held a Cohort purchase that was never refunded: shows the Settings
+   *  Scholarship folder after the plan ends (visibility only; plans/claim-window.ts). */
+  heldCohort?: boolean;
   /** The parts whose read failed (absent when everything was read). */
   unread?: Unread[];
 }

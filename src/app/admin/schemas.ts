@@ -392,3 +392,24 @@ export const reauditRowInputSchema = z.object({
 export const applySuggestedFixInputSchema = z.object({
   findingId: nonEmptyString,
 });
+
+// ── inspector-actions.ts (resolve, accept, flag, images) and the restore in inspector-edit-actions.ts
+// Every server action validates its input before it reads or writes (repo rule).
+const rowId = z.string().min(1).max(100);
+// "select all visible" can pick a large backlog: allow up to 2,000 ids in one bulk action. An empty
+// list stays allowed: each bulk action already answers it quietly with nothing done.
+const rowIds = z.array(rowId).max(2000);
+const noteText = z.string().max(2000).nullish();
+
+export const resolveFindingInputSchema = z.object({ findingId: rowId, note: noteText });
+export const questionIdInputSchema = z.object({ questionId: rowId });
+export const flagQuestionInputSchema = z.object({ questionId: rowId, reason: noteText });
+export const bulkResolveInputSchema = z.object({ questionIds: rowIds, note: noteText });
+export const bulkQuestionsInputSchema = z.object({ questionIds: rowIds });
+export const bulkFlagInputSchema = z.object({ questionIds: rowIds, reason: noteText });
+export const replaceImageInputSchema = z.object({
+  questionId: rowId,
+  // the same as image_alt on the edit form, which has no length limit
+  alt: z.string().nullish(),
+});
+export const restoreVersionInputSchema = z.object({ questionId: rowId, historyId: rowId });
