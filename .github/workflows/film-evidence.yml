@@ -31,7 +31,10 @@ on:
         description: "Only the recordings whose title matches (Playwright --grep); empty for all"
         default: ""
       trial:
-        description: "The frames against one video file, WebKit on macOS (scripts/dev/film-video-trial.mjs): no, also, only"
+        description: "The frames against one video file, WebKit (scripts/dev/film-video-trial.mjs): no, also, only"
+        default: "no"
+      prod:
+        description: "The home page from a production build, WebKit phone dark, fast and LTE: no, also, only"
         default: "no"
 
 concurrency:
@@ -44,7 +47,7 @@ jobs:
     # the E2E suite runs: a production build needs real Clerk keys (with CI's placeholders every page is
     # Clerk's "Invalid host" error), so motion is judged on the dev server and the bytes from the files.
     name: Film evidence (${{ matrix.cut }})
-    if: inputs.trial != 'only'
+    if: inputs.trial != 'only' && inputs.prod != 'only'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -161,5 +164,69 @@ jobs:
         with:
           name: film-trial
           path: film-evidence/trial/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  prod:
+    # The home page from a production build (next build, then next start on this runner's localhost only),
+    # recorded in WebKit on a phone in dark mode, fast and on the LTE-like line: the dev server's own weight
+    # out of the way. Nothing is deployed or uploaded anywhere but this run's artifact.
+    # Two differences from karmanprep.com, so these numbers are a floor for how heavy the real page is, not a
+    # match: clerk-js does not run (its host does not exist), and the server is Node, not the Cloudflare
+    # Worker (the HTML and the JavaScript bundles are the same production ones).
+    name: Film evidence (production build, WebKit)
+    if: inputs.prod == 'also' || inputs.prod == 'only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # DUMMY, not a real key: "pk_live_" + base64("clerk.film-proof.invalid$"), a host that cannot exist
+      # (.invalid), tied to no Clerk account. A live-style key keeps Clerk from sending a signed-out visitor
+      # to a development handshake host (what a pk_test placeholder does), so the page renders as it does in
+      # production. It lives only in this job's env.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsuZmlsbS1wcm9vZi5pbnZhbGlkJA
+      CLERK_SECRET_KEY: sk_live_dummy_not_a_real_key
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      FILM_EVIDENCE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - run: npm install --no-audit --no-fund
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+      - name: Production build
+        run: npx next build
+      - run: npx playwright install --with-deps webkit
+      - name: Serve it on localhost and check the home page renders signed out
+        run: |
+          mkdir -p film-evidence
+          npx next start -p 3000 > film-evidence/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null --max-time 30 http://localhost:3000/ && break; sleep 2; done
+          curl -s --max-time 30 http://localhost:3000/ > film-evidence/home.html
+          grep -q 'id="ks"' film-evidence/home.html || { echo "the home page did not render signed out"; head -c 2000 film-evidence/home.html; tail -40 film-evidence/server.log; exit 1; }
+      - name: Record the film (WebKit, phone, dark)
+        env:
+          CI: ""
+        run: npx playwright test tests/e2e/film-motion-evidence.spec.ts --project=e2e-webkit --workers=1 --reporter=line --grep "phone-dark"
+      - name: Upload the production-build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-evidence-prod
+          path: film-evidence/
           if-no-files-found: ignore
           retention-days: 14

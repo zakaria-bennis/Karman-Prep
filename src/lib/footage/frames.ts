@@ -122,6 +122,21 @@ export function stepToward(from: number, to: number): number {
   return Math.abs(to - from) <= STEP_MAX ? to : from + Math.sign(to - from) * STEP_MAX;
 }
 
+/** The frame to draw this paint: on toward `want` by at most STEP_MAX frames while decoded frames lie that
+ *  way; when none within reach is decoded, the best stand-in on the way to `want` (so the film never sticks
+ *  on a frame with nothing decoded beside it). `jump` (a still, a first draw) goes straight to `want`. */
+export function nextShown(
+  decoded: (unknown | undefined)[],
+  want: number,
+  shown: number,
+  jump = false
+): number {
+  if (jump || shown < 0 || !decoded[shown]) return standIn(decoded, want, shown);
+  const aim = stepToward(shown, want);
+  const i = standIn(decoded, aim, shown);
+  return i === shown && aim !== want ? standIn(decoded, want, shown) : i;
+}
+
 /** How many frames stay decoded ahead of the camera, the way it is moving (a second of a quick scroll),
  *  and behind it. WINDOW is the larger of the two. */
 export const AHEAD_KEEP = 20;

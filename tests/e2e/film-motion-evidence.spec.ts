@@ -125,6 +125,8 @@ async function open(
   ]);
   // reads only, against whatever database the suite uses; the cookie note's answer only sets a cookie
   await context.route("**/*", async (r) => {
+    // a host that cannot exist (the production-build job's dummy Clerk host): fail at once, never hang
+    if (new URL(r.request().url()).hostname.endsWith(".invalid")) return r.abort();
     const reads =
       ["GET", "HEAD"].includes(r.request().method()) ||
       new URL(r.request().url()).pathname === "/api/consent";
@@ -333,10 +335,24 @@ for (const net of ["fast", "lte"] as Net[])
       }
       await page.waitForTimeout(2500);
       const film = await page.evaluate(() => (window as unknown as { __film: Film }).__film);
+      // when the poster picture (the film's first frame, a CSS background) had arrived, from navigation start
+      const posterSec = await page.evaluate(() => {
+        const bg = getComputedStyle(
+          document.querySelector("[data-backdrop] [class*=poster]") ?? document.body
+        ).backgroundImage;
+        const src = /url\("?([^")]+)"?\)/.exec(bg)?.[1];
+        if (!src) return null;
+        const hit = performance
+          .getEntriesByType("resource")
+          .find((e) => e.name === new URL(src, location.href).href) as
+          | PerformanceResourceTiming
+          | undefined;
+        return hit ? +(hit.responseEnd / 1000).toFixed(2) : null;
+      });
       const size = run.w <= 700 ? "phone" : "desktop";
       const summary = summarise(film, run.look, size, load, scrollStart);
       const engine = webkit() ? "webkit" : "chromium";
-      numbers[`${engine}-${run.name}-${net}`] = summary;
+      numbers[`${engine}-${run.name}-${net}`] = { ...summary, posterSec };
       console.log(`FILM ${engine} ${run.name} ${net} ${JSON.stringify(summary)}`);
       writeFileSync(`${OUT}/draws-${engine}-${run.name}-${net}.json`, JSON.stringify(film));
       const video = page.video();

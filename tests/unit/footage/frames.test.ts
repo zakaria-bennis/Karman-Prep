@@ -19,6 +19,7 @@ import {
   sizeFor,
   standIn,
   stepToward,
+  nextShown,
   STEP_MAX,
 } from "@/lib/footage/frames";
 
@@ -205,5 +206,24 @@ describe("a late frame", () => {
     expect(stepToward(10, 12)).toBe(12);
     expect(stepToward(10, 58)).toBe(10 + STEP_MAX);
     expect(stepToward(58, 10)).toBe(58 - STEP_MAX);
+  });
+});
+
+describe("the frame drawn next", () => {
+  const decoded = (...at: number[]) => {
+    const d: (number | undefined)[] = [];
+    for (const i of at) d[i] = 1;
+    return d;
+  };
+  it("steps on through decoded frames, STEP_MAX at a time", () => {
+    const all = decoded(...Array.from({ length: 200 }, (_, i) => i));
+    expect(nextShown(all, 150, 0)).toBe(STEP_MAX);
+  });
+  it("never sticks when nothing within reach is decoded", () => {
+    expect(nextShown(decoded(0, 140, 150), 150, 0)).toBe(150);
+    expect(nextShown(decoded(0, 140), 150, 0)).toBe(140);
+  });
+  it("goes straight there for a still", () => {
+    expect(nextShown(decoded(0, 1, 2, 150), 150, 0, true)).toBe(150);
   });
 });

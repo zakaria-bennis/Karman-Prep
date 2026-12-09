@@ -46,8 +46,7 @@ import {
   nextFrame,
   nightUrl,
   sizeFor,
-  standIn,
-  stepToward,
+  nextShown,
   SIZE,
   type Mode,
   type Size,
@@ -260,9 +259,7 @@ export default function Footage({
     const draw = (pos: number, jump = false) => {
       settle();
       const want = Math.round(pos * (COUNTS[film] - 1));
-      const aim = jump || shown < 0 ? want : stepToward(shown, want);
-      // the frame aimed at, or else the nearest decoded one on the way to it, or else the one on screen
-      const i = standIn(frames, aim, shown);
+      const i = nextShown(frames, want, shown, jump);
       const a = frames[i];
       if (!a) return false;
       if (i !== shown) {
