@@ -22,7 +22,6 @@ import "./styles/hero.css";
 import "./styles/private.css";
 import "./styles/inner.css";
 import "./styles/photos.css";
-import "./styles/calendar.css";
 import "./styles/alive.css";
 import "./styles/site.css";
 import "./styles/relit.css";

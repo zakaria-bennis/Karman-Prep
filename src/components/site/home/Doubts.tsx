@@ -8,6 +8,7 @@
 // reads without scripts. Under reduced motion, or when the painting is held still, the clouds sit in a
 // plain list, nothing flies or types, and a picked question is answered at once.
 import { useEffect, useRef, useState } from "react";
+import { answerAt, type TimedAnswer } from "@/lib/marketing/timed-answer";
 
 interface Words {
   label: string;
@@ -55,7 +56,18 @@ function Typed({ text, on }: { text: string; on: boolean }) {
   );
 }
 
-export default function Doubts({ items, words }: { items: [string, string][]; words: Words }) {
+export default function Doubts({
+  items,
+  words,
+  timed,
+}: {
+  items: [string, string][];
+  words: Words;
+  /** A question whose answer changes on known dates (the next cohort), on a page built once: its answers,
+   *  each with the moment it stops being true. The true one is picked when the question is asked, so the
+   *  page carries no date-bound words in its first paint beyond the one it was built with. */
+  timed?: { question: string; answers: TimedAnswer[] };
+}) {
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     const [q, a] = items[0];
     const [lead, rest] = split(a);
@@ -143,7 +155,10 @@ export default function Doubts({ items, words }: { items: [string, string][]; wo
   };
 
   const ask = async (q: string, cloud: HTMLElement) => {
-    const a = items.find(([question]) => question === q)?.[1];
+    const a =
+      q === timed?.question
+        ? answerAt(timed.answers, Date.now())
+        : items.find(([question]) => question === q)?.[1];
     if (busy || !a) return;
     const [lead, rest] = split(a);
     const id = next.current;
