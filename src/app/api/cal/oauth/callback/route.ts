@@ -9,9 +9,9 @@
 //      If exactly one matches → save it as the Karman event-type.
 //      Otherwise → leave it unset; the settings page will show a
 //      picker dropdown.
-//   5. Redirect back to /tutor/settings/booking with a status query.
+//   5. Redirect back to the tutor portal's account page with a status query.
 //
-// Errors redirect to /tutor/settings/booking?cal_error=... so the
+// Errors redirect to /tutor?page=account&cal_error=... so the
 // UI can render the failure inline instead of dumping JSON.
 // ============================================================
 
@@ -30,7 +30,8 @@ import { storeCalConnection } from "@/lib/supabase/queries/cal-oauth";
 export const runtime = "nodejs";
 
 function redirectToSettings(req: NextRequest, params: Record<string, string>): NextResponse {
-  const url = new URL("/tutor/settings/booking", req.nextUrl.origin);
+  // the tutor portal's account page, where Connect Cal.com is (there is no /tutor/settings/booking)
+  const url = new URL("/tutor?page=account", req.nextUrl.origin);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   const res = NextResponse.redirect(url);
   // Clear the state cookie regardless of success / failure.

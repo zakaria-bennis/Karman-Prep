@@ -179,9 +179,11 @@ async function handle(req: NextRequest) {
       senderUuid,
       channelId: channel.id,
       messageType: body.messageType,
-      staff: Promise.all([roleLookup, tutorLookup]).then(
-        ([role, teaches]) => role === "admin" || teaches
-      ),
+      // awaited only when the message is flagged, so a failed read must not go unhandled: not staff,
+      // the stricter answer (the send itself fails on the same read and answers 503)
+      staff: Promise.all([roleLookup, tutorLookup])
+        .then(([role, teaches]) => role === "admin" || teaches)
+        .catch(() => false),
     }),
   ]);
   const isAdmin = role === "admin";

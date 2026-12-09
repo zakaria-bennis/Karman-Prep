@@ -39,7 +39,8 @@ beforeEach(() => {
 });
 
 describe("an account that cannot be read for a moment", () => {
-  it("/portal's own read failing goes to the student portal (see route-unread.test.ts)", async () => {
+  // a guard, not a fix: main already did this; route-unread.test.ts is the one that fails without PR 514
+  it("keeps main's behavior: /portal's own failed read goes to the student portal", async () => {
     row.answer = { data: null, error: { message: "fetch failed" } };
     const res = await portal(req("/portal"));
     expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/dashboard/student");

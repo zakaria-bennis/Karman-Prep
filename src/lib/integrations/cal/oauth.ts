@@ -10,7 +10,7 @@
 //      exchangeCodeForTokens(code) to get access + refresh tokens.
 //   3. We listEventTypes(accessToken), try pickEventTypeByKeyword()
 //      to auto-match, fall back to the tutor picking from a dropdown
-//      on /tutor/settings/booking.
+//      on the tutor portal's account page.
 //   4. The student-booking flow (createBooking / cancel / reschedule)
 //      keeps using the global CAL_API_KEY because event-type-id alone
 //      routes the booking to the right tutor's calendar. We only
@@ -44,7 +44,7 @@ const DEFAULT_TOKEN_URL = "https://api.cal.com/v2/auth/oauth2/token";
  *     up front avoids a re-consent prompt later).
  *   · SCHEDULE_READ — future use for displaying availability.
  *   · PROFILE_READ — fetch tutor name/email for the connection status
- *     UI on /tutor/settings/booking. */
+ *     UI on the tutor portal's account page. */
 const SCOPES = [
   "EVENT_TYPE_READ",
   "BOOKING_READ",
@@ -200,7 +200,7 @@ interface ListEventTypesResponse {
 }
 
 /** List the tutor's event-types using their OAuth access token.
- *  Used by /tutor/settings/booking and by the OAuth callback to
+ *  Used by the tutor portal's account page and by the OAuth callback to
  *  auto-match a Karman event-type.
  *
  *  Note the cal-api-version header: the event-types endpoint pins
