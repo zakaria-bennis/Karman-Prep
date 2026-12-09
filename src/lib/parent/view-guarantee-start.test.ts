@@ -2,18 +2,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The parent's guarantee in each state of its official start, through the real portal loader and the
- * real parent view with only the database faked (in memory): no start (practice tests only), a sent
- * score report with no numbers read yet, a flagged report (it counts at once), a report ruled fake, and a placement exam in. The start, target and the
+ * real parent view with only the database faked (in memory): the saved start (guarantee_starts) and
+ * nothing else, a waiting report, a void, and a failed read. The start, target and the
  * Requirements row come only from the official start (founder, 2026-12-08). Invented people and ids.
  */
 const tables = vi.hoisted(() => ({}) as Record<string, Record<string, unknown>[]>);
+/** When set, the saved-start read fails, as a database outage would. */
+const outage = vi.hoisted(() => ({ seats: false }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("@/lib/supabase/server", async () => {
   const { memorySupabase } = await import("@/test/memory-supabase");
   const db = memorySupabase(tables).client;
-  return { createAdminClient: () => db, createClient: async () => db };
+  const client = {
+    ...db,
+    from: (t: string) =>
+      t === "guarantee_starts" && outage.seats
+        ? {
+            select: () => ({
+              is: () => ({ or: async () => ({ data: null, error: { message: "down" } }) }),
+            }),
+          }
+        : db.from(t),
+  };
+  return { createAdminClient: () => client, createClient: async () => client };
 });
 vi.mock("@/lib/school/db", async () => {
   const { createAdminClient } = await import("@/lib/supabase/server");
@@ -72,6 +85,17 @@ const report = (over: Record<string, unknown>) => ({
   review_verdict: null,
   reviewed_at: null,
   ...over,
+});
+
+const saved = (score: number, source: "placement" | "report") => ({
+  id: "00000000-0000-4000-8000-0000000000e1",
+  student_clerk_id: KID,
+  reservation_id: null,
+  score,
+  source,
+  source_id: "00000000-0000-4000-8000-0000000000e2",
+  set_at: "2026-11-01T15:00:00Z",
+  voided_at: null,
 });
 
 function reset(extra: Record<string, Record<string, unknown>[]>) {
@@ -139,34 +163,43 @@ describe("the parent's guarantee comes only from the official start", () => {
     expect(await view()).toMatchObject({ start: "none", baseline: null, target: null });
   });
 
-  it("counts a flagged report right away, from when it was sent", async () => {
-    reset({ score_reports: [report({ verdict: "needs-look" })] });
+  it("reads the saved start, and a later, higher practice exam does not move it", async () => {
+    reset({ guarantee_starts: [saved(1150, "placement")] });
+    const v = await view();
+    expect(v).toMatchObject({ start: "in", baseline: 1150, target: 1310 });
+    expect(v.row).toMatchObject({ value: "In", state: "met" });
+  });
+
+  it("reads only the saved start, never a report on file beside it", async () => {
+    // a second, lower report sent later is on file; the saved start stays
+    reset({
+      guarantee_starts: [saved(1180, "report")],
+      score_reports: [report({ read_total: 1010, created_at: "2026-11-15T10:00:00Z" })],
+    });
     expect(await view()).toMatchObject({ start: "in", baseline: 1180, target: 1340 });
   });
 
-  it("reads a report with no numbers yet as in review: no numbers, and the row says so", async () => {
+  it("reads a waiting report as in review: no numbers, and the row says so", async () => {
     reset({ score_reports: [report({ verdict: null, read_total: null })] });
     const v = await view();
     expect(v).toMatchObject({ start: "review", baseline: null, target: null });
     expect(v.row).toMatchObject({ value: "In review", say: "" });
   });
 
-  it("never counts a report ruled fake", async () => {
+  it("after a void with no replacement: the no-start state, nothing waiting", async () => {
     reset({
-      score_reports: [report({ review_verdict: "fake", reviewed_at: "2026-11-06T09:00:00Z" })],
+      guarantee_starts: [{ ...saved(1180, "report"), voided_at: "2026-11-10T00:00:00Z" }],
+      score_reports: [report({ review_verdict: "fake", reviewed_at: "2026-11-09T09:00:00Z" })],
     });
     expect(await view()).toMatchObject({ start: "none", baseline: null, target: null });
   });
 
-  it("starts from the placement exam, and a later, higher practice exam does not move it", async () => {
-    reset({ exam_sittings: [sitting(99, "2026-11-01T15:00:00Z", 1150)] });
+  it("claims nothing when the start cannot be read", async () => {
+    reset({});
+    outage.seats = true;
     const v = await view();
-    expect(v).toMatchObject({ start: "in", baseline: 1150, target: 1310 });
-    expect(v.row).toMatchObject({ value: "In", state: "met" });
-  });
-
-  it("starts from a report whose check found nothing", async () => {
-    reset({ score_reports: [report({})] });
-    expect(await view()).toMatchObject({ start: "in", baseline: 1180, target: 1340 });
+    outage.seats = false;
+    expect(v).toMatchObject({ start: "unknown", baseline: null, target: null });
+    expect(v.row).toMatchObject({ value: "Not yet", state: "later", say: "" });
   });
 });

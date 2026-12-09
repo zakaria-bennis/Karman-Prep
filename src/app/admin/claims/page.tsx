@@ -12,13 +12,11 @@ import {
   Empty,
   Figure,
   Figures,
-  Meter,
   Pane,
   Row,
   Rows,
   day,
   money,
-  outOf,
   show,
   signed,
   ui,
@@ -205,33 +203,17 @@ export default async function ClaimsPage({
                           : ", no starting score"}
                         {g.status?.target ? `, target ${g.status.target}` : ""}
                       </span>
-                      {g.status?.needed ? (
-                        <Meter
-                          value={g.status.gained / g.status.needed}
-                          label={`${outOf(g.status.gained, g.status.needed)} points`}
-                        />
-                      ) : null}
+                      {/* a prediction, named as one: never a gain or a met target */}
+                      {g.status?.predicted ? <span>Predicted {g.status.predicted}</span> : null}
                     </span>
                   }
                   end={
-                    <Chip
-                      tone={
-                        g.status?.met
-                          ? "good"
-                          : g.status?.none
-                            ? undefined
-                            : g.status?.baseline
-                              ? "warn"
-                              : undefined
-                      }
-                    >
-                      {g.status?.met
-                        ? "Done"
-                        : g.status?.none
-                          ? "No target"
-                          : g.status?.baseline
-                            ? `${signed(g.status.gained)} of ${signed(g.status.needed ?? 0)}`
-                            : "Not yet"}
+                    <Chip>
+                      {g.status?.none
+                        ? "No target"
+                        : g.status?.needed
+                          ? `${signed(g.status.needed)} promised`
+                          : "No start yet"}
                     </Chip>
                   }
                 />

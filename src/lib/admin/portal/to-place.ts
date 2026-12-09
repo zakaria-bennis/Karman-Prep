@@ -178,6 +178,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
           id: s.id,
           who: u ? fullName(u) : (s.student_first_name ?? "A student"),
           parent: s.parent_name ?? s.parent_email,
+          // the score the family typed at registration: for grouping only, never the guarantee's start
           startScore: s.start_score,
           band: bandOf(s.start_score),
           paidAt: s.paid_at,

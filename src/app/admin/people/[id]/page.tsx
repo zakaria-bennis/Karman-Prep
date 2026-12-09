@@ -8,6 +8,8 @@ import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadPerson, openClasses, roleWord } from "@/lib/admin/portal/people";
 import { PLAN_LABEL } from "@/lib/admin/plans";
+import { centralDay } from "@/lib/dates/test-day";
+import { StartVoid } from "./StartVoid";
 import {
   Avatar,
   Chip,
@@ -16,13 +18,11 @@ import {
   Figure,
   Figures,
   Fold,
-  Meter,
   Pane,
   Row,
   Rows,
   day,
   money,
-  outOf,
   show,
   ui,
   when,
@@ -152,30 +152,35 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             title="Progress"
             action={
               g ? (
-                <Chip tone={g.met ? "good" : undefined}>
-                  {g.met ? "Done" : g.none ? "No target" : "Not yet"}
+                <Chip>
+                  {g.none ? "No target" : g.target ? `Target ${g.target}` : "No start yet"}
                 </Chip>
               ) : undefined
             }
           >
-            <Figures n={3}>
+            <Figures n={g ? 3 : 2}>
               <Figure
                 label="Predicted"
                 value={show(p.score.current)}
                 note={p.score.first ? `First exam ${p.score.first}` : "No test yet"}
               />
               <Figure label="Questions" value={show(p.answered)} note="Answered" />
-              <Figure
-                label="Start score"
-                value={p.start ? p.start.score : "–"}
-                note={
-                  p.start
-                    ? `${p.start.source === "placement" ? "Placement exam" : "Score report"}, ${day(p.start.at.slice(0, 10))}`
-                    : p.startInReview
-                      ? "Score report in review"
-                      : "None on file"
-                }
-              />
+              {g ? (
+                // the guarantee's saved start, only on a plan that carries the guarantee
+                <Figure
+                  label="Start score"
+                  value={p.start ? p.start.score : "–"}
+                  note={
+                    p.startUnknown
+                      ? "Could not be read"
+                      : p.start
+                        ? `${p.start.source === "placement" ? "Placement exam" : "Score report"}, ${day(centralDay(new Date(p.start.at)))}`
+                        : p.startInReview
+                          ? "Score report in review"
+                          : "None on file"
+                  }
+                />
+              ) : null}
             </Figures>
             {g &&
               (g.baseline === null ? (
@@ -187,17 +192,12 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   Started at {g.baseline}: no points target. The promise is a higher score.
                 </p>
               ) : (
-                <>
-                  <Meter
-                    value={g.gained / g.needed}
-                    label={`${outOf(g.gained, g.needed)} points gained`}
-                  />
-                  <p className={ui.note}>
-                    Guarantee: {outOf(g.gained, g.needed)} points. Started at {g.baseline}, target{" "}
-                    {show(g.target)}.
-                  </p>
-                </>
+                <p className={ui.note}>
+                  Started at {g.baseline}, target {show(g.target)}. Predicted {show(g.predicted)}: a
+                  prediction, not a result.
+                </p>
               ))}
+            {g && p.start ? <StartVoid startId={p.start.id} choices={p.startChoices} /> : null}
           </Pane>
         )}
 

@@ -15,7 +15,7 @@ import { Empty, Link, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { Pill, Stat, glass } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
-import { START_IN_REVIEW, START_STEP } from "@/lib/guarantee/start-words";
+import { START_IN_REVIEW, START_STEP, START_UNREAD } from "@/lib/guarantee/start-words";
 import { scoreOf } from "@/lib/parent/view";
 import styles from "./styles";
 
@@ -88,7 +88,10 @@ export function Guarantee() {
         className={styles.module}
       >
         <div className={styles.startFrame}>
-          {g.baseline !== null ? (
+          {child.start === "unknown" ? (
+            // a read failed: the frame keeps its size and claims nothing (an existing portal sentence)
+            <p className={styles.foot}>{START_UNREAD}</p>
+          ) : g.baseline !== null ? (
             <>
               <Stat
                 hero

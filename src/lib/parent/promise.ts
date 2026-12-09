@@ -41,7 +41,8 @@ export interface PromiseInput {
   due: readonly { done: boolean }[];
   /** The starting score is in (a score report, or the placement exam finished); null when unknown. */
   /** Null when there is no way in to read (a plan without one). */
-  baseline: "in" | "review" | "none" | null;
+  /** "unknown" when the start could not be read: the row claims nothing ("Not yet", no reason). */
+  baseline: "in" | "review" | "none" | "unknown" | null;
 }
 
 export type ReqState = "met" | "ok" | "warn" | "missed" | "later";
@@ -79,7 +80,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       : input.baseline === "review"
         ? // the family sent a score report and it waits for our check: nothing is missing
           { key: "baseline", name: "Start score", value: START_IN_REVIEW, state: "later", say: "" }
-        : input.baseline === null || !started
+        : input.baseline === null || input.baseline === "unknown" || !started
           ? { key: "baseline", name: "Start score", value: "Not yet", state: "later", say: "" }
           : {
               key: "baseline",

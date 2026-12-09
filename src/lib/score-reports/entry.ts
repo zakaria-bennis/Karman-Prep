@@ -62,7 +62,8 @@ export async function loadEntry(
   return {
     // the guarantee's own start (official-start.ts), or a report the family sent that waits for our
     // check; a report ruled fake leaves the way in open
-    done: official.start !== null || official.inReview,
+    // a read that failed claims nothing, so it never asks for the exam either
+    done: official.start !== null || official.inReview || official.unknown,
     hasScore: seats.some((s) => s.start_score !== null),
     placementDue:
       plan === "cohort" && seat

@@ -12,3 +12,7 @@ export const startMissingLine = (firstName: string) =>
 
 /** The Requirements row's value while a sent score report waits for our check. */
 export const START_IN_REVIEW = "In review";
+
+/** The start could not be read. Not new words: the student portal's own sentence for a failed read
+ *  (SettingsPeople.tsx, SettingsScholarship.tsx). */
+export const START_UNREAD = "This didn't load. Try again in a moment.";

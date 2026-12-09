@@ -103,9 +103,9 @@ export interface ChildView {
   chat: ChatLine[];
   thread: FamilyMessage[];
   guarantee: GuaranteeStatus | null;
-  /** The guarantee's official start (official-start.ts): in, a sent report in review, or none yet.
-   *  Null on a plan without the guarantee. */
-  start: "in" | "review" | "none" | null;
+  /** The guarantee's official start (official-start.ts): in, a sent report in review, none yet, or
+   *  unknown (a read failed, so nothing is claimed). Null on a plan without the guarantee. */
+  start: "in" | "review" | "none" | "unknown" | null;
   promise: PromiseStatus | null;
   billing: { status: string | null; canManage: boolean; payments: Payment[] };
   parents: { id: string; name: string; me: boolean }[];

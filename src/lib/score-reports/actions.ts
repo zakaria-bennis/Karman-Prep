@@ -38,7 +38,9 @@ const reviewSchema = z
   .object({ id: z.string().uuid(), verdict: z.enum(["real", "fake"]) })
   .strict();
 
-export async function actionReviewReport(input: unknown): Promise<{ ok: boolean }> {
+export async function actionReviewReport(
+  input: unknown
+): Promise<{ ok: boolean; isStart?: boolean }> {
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const admin = await adminOrNull();

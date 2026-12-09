@@ -36,7 +36,7 @@ import {
   type Payment,
   type SessionView,
 } from "./view";
-import { loadOfficialStart, NO_START } from "@/lib/guarantee/official-start";
+import { loadOfficialStart, NO_START, UNKNOWN_START } from "@/lib/guarantee/official-start";
 
 type Db = UntypedAdmin;
 type One<T> = T | T[] | null;
@@ -133,14 +133,16 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     quiet(attendanceOf(db, child.id), [], "class attendance"),
   ]);
   const official = isPromisePlan(data.planId as PlanId)
-    ? await quiet(loadOfficialStart(db, child.clerkId), NO_START, "official start")
+    ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
     : NO_START;
   const start = isPromisePlan(data.planId as PlanId)
-    ? official.start
-      ? ("in" as const)
-      : official.inReview
-        ? ("review" as const)
-        : ("none" as const)
+    ? official.unknown
+      ? ("unknown" as const)
+      : official.start
+        ? ("in" as const)
+        : official.inReview
+          ? ("review" as const)
+          : ("none" as const)
     : null;
   const planId = data.planId as PlanId;
   const guaranteed = isPromisePlan(planId);

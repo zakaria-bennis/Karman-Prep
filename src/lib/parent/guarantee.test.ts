@@ -15,12 +15,11 @@ describe("guaranteeFor", () => {
       baseline: 1190,
       needed: 200,
       target: 1390,
-      gained: 210,
       none: false,
-      met: true,
+      predicted: 1400,
     });
     const cohort = guaranteeFor("cohort", 1400, 1430);
-    expect(cohort).toMatchObject({ needed: 80, target: 1480, gained: 30, met: false });
+    expect(cohort).toMatchObject({ needed: 80, target: 1480, predicted: 1430 });
   });
 
   it("gives Private 10 the cohort's numbers", () => {
@@ -29,8 +28,11 @@ describe("guaranteeFor", () => {
     expect(guaranteeFor("private", 1250, null)).toMatchObject({ needed: 160 });
   });
 
-  it("never gives back a negative gain", () => {
-    expect(guaranteeFor("cohort", 1200, 1150)).toMatchObject({ gained: 0, target: 1360 });
+  it("never calls a prediction a gain or a met target", () => {
+    const status = guaranteeFor("private-20", 1190, 1500)!;
+    expect(status).toMatchObject({ predicted: 1500, target: 1390 });
+    expect(Object.keys(status)).not.toContain("met");
+    expect(Object.keys(status)).not.toContain("gained");
   });
 
   it("carries no guarantee from a 1460 start", () => {
@@ -39,7 +41,6 @@ describe("guaranteeFor", () => {
       needed: null,
       target: null,
       none: true,
-      met: false,
     });
     expect(guaranteeFor("cohort", 1450, null)).toMatchObject({ needed: 40, none: false });
   });
@@ -49,7 +50,7 @@ describe("guaranteeFor", () => {
       baseline: null,
       needed: null,
       none: false,
-      met: false,
+      predicted: 1300,
     });
   });
 });

@@ -210,12 +210,15 @@ export async function savePlan(id: string, from: SittingPlan, to: SittingPlan): 
   return (data ?? []).length === 1;
 }
 
+/** Saves the result once. A placement exam with a total also saves the guarantee's start, in the same
+ *  transaction, unless a start is already saved (migration 20261208230000_guarantee_starts.sql). */
 export async function completeSitting(id: string, result: ExamResult, coins: number) {
-  const { error } = await db()
-    .from("exam_sittings")
-    .update({ completed_at: result.completedAt, result, coins })
-    .eq("id", id)
-    .is("completed_at", null);
+  const { error } = await db().rpc("complete_exam_sitting", {
+    p_id: id,
+    p_result: result,
+    p_coins: coins,
+    p_completed_at: result.completedAt,
+  });
   if (error) throw new Error("Exam result could not be saved");
 }
 

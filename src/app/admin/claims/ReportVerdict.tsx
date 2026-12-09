@@ -10,9 +10,14 @@ export default function ReportVerdict({ id }: { id: string }) {
   const decide = (verdict: "real" | "fake") =>
     run(async () => {
       const r = await actionReviewReport({ id, verdict });
-      return r.ok
-        ? { ok: true, message: verdict === "real" ? "Marked real." : "Marked fake." }
-        : { ok: false, error: "It could not be saved." };
+      if (!r.ok) return { ok: false, error: "It could not be saved." };
+      if (r.isStart)
+        return {
+          ok: true,
+          message:
+            "Marked fake. This report is the student's guarantee start. Void it to remove it.",
+        };
+      return { ok: true, message: verdict === "real" ? "Marked real." : "Marked fake." };
     });
   return (
     <span className={ui.actions}>

@@ -2,154 +2,87 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { GUARANTEE } from "@/lib/marketing/offer";
 import { memorySupabase } from "@/test/memory-supabase";
-import { loadOfficialStarts, pickOfficialStart, type ReportFact } from "./official-start";
+import { loadOfficialStarts, reportWaiting, type ReportFact } from "./official-start";
 
-/** The guarantee's one starting score. Invented people and ids. */
+/** Reading the saved start (guarantee_starts); the saving itself is proved on Postgres in
+ *  guarantee-starts.pg.test.ts. Invented people and ids. */
 const report = (over: Partial<ReportFact> = {}): ReportFact => ({
   kind: "before",
-  created_at: "2026-11-05T10:00:00Z",
   read_total: 1180,
-  student_total: null,
-  corrected_at: null,
-  verdict: "looks-real",
+  read_test_date: "2026-10-04",
+  created_at: "2026-11-05T16:00:00Z",
   review_verdict: null,
-  reviewed_at: null,
   ...over,
 });
-const placement = (completed_at: string | null, total = 1120) => ({
-  completed_at,
-  result: { total },
-});
 
-describe("pickOfficialStart", () => {
-  it("has no start from nothing", () => {
-    expect(pickOfficialStart([], [])).toEqual({ start: null, inReview: false });
+describe("reportWaiting", () => {
+  it("waits with no numbers read, or no test date", () => {
+    expect(reportWaiting(report({ read_total: null }))).toBe(true);
+    expect(reportWaiting(report({ read_test_date: null }))).toBe(true);
   });
 
-  it("takes a finished placement exam, from when it was finished", () => {
-    expect(pickOfficialStart([placement("2026-11-01T15:00:00Z")], [])).toEqual({
-      start: { score: 1120, source: "placement", at: "2026-11-01T15:00:00Z" },
-      inReview: false,
-    });
+  it("does not wait when it would have started the guarantee itself", () => {
+    expect(reportWaiting(report())).toBe(false);
   });
 
-  it("does not take a placement exam still open", () => {
-    expect(pickOfficialStart([placement(null)], []).start).toBeNull();
+  it("waits for an SAT older than the written months, not for one just inside", () => {
+    const sent = "2026-11-05";
+    const [y, m, d] = sent.split("-").map(Number);
+    const inside = new Date(Date.UTC(y!, m! - 1 - GUARANTEE.baselineMonths, d!));
+    const outside = new Date(inside);
+    outside.setUTCDate(outside.getUTCDate() - 1);
+    const day = (x: Date) => x.toISOString().slice(0, 10);
+    expect(reportWaiting(report({ read_test_date: day(inside) }))).toBe(false);
+    expect(reportWaiting(report({ read_test_date: day(outside) }))).toBe(true);
   });
 
-  it("takes a report whose check found nothing, from when it was sent", () => {
-    expect(pickOfficialStart([], [report()]).start).toEqual({
-      score: 1180,
-      source: "report",
-      at: "2026-11-05T10:00:00Z",
-    });
-  });
-
-  it("takes a report while our check of it is still running (founder, 2026-12-08: right away)", () => {
-    for (const verdict of ["needs-look", null])
-      expect(pickOfficialStart([], [report({ verdict })]).start).toEqual({
-        score: 1180,
-        source: "report",
-        at: "2026-11-05T10:00:00Z",
-      });
-  });
-
-  it("keeps the moment it was sent when an admin clears it later", () => {
-    const cleared = report({
-      verdict: "needs-look",
-      review_verdict: "real",
-      reviewed_at: "2026-11-09T09:00:00Z",
-    });
-    expect(pickOfficialStart([], [cleared]).start?.at).toBe("2026-11-05T10:00:00Z");
-  });
-
-  it("holds a report with no numbers read yet as in review: not a start, and not missing", () => {
-    expect(pickOfficialStart([], [report({ verdict: null, read_total: null })])).toEqual({
-      start: null,
-      inReview: true,
-    });
-  });
-
-  it("never takes a report ruled fake, even one whose check found nothing", () => {
-    expect(
-      pickOfficialStart(
-        [],
-        [report({ review_verdict: "fake", reviewed_at: "2026-11-09T09:00:00Z" })]
-      )
-    ).toEqual({ start: null, inReview: false });
-  });
-
-  it("reads the student's own corrected numbers", () => {
-    const own = report({
-      verdict: "needs-look",
-      corrected_at: "2026-11-05T10:05:00Z",
-      student_total: 1210,
-      review_verdict: "real",
-      reviewed_at: "2026-11-06T09:00:00Z",
-    });
-    expect(pickOfficialStart([], [own]).start?.score).toBe(1210);
-  });
-
-  it("never takes an after report as the start", () => {
-    expect(pickOfficialStart([], [report({ kind: "after" })]).start).toBeNull();
-  });
-
-  it("keeps the earliest: a report for an older SAT sent after the placement exam does not move the start", () => {
-    const state = pickOfficialStart(
-      [placement("2026-11-01T15:00:00Z", 1120)],
-      [report({ created_at: "2026-11-20T10:00:00Z", read_total: 1250 })]
+  it("counts the months back as Postgres does, from the last day of a longer month", () => {
+    // Aug 31 less six months is Feb 28 (2026 is not a leap year)
+    const late = report({ created_at: "2026-08-31T16:00:00Z" });
+    expect(reportWaiting({ ...late, read_test_date: "2026-02-28" })).toBe(
+      GUARANTEE.baselineMonths === 6
+        ? false
+        : reportWaiting({ ...late, read_test_date: "2026-02-28" })
     );
-    expect(state.start).toMatchObject({ score: 1120, source: "placement" });
+    if (GUARANTEE.baselineMonths === 6)
+      expect(reportWaiting({ ...late, read_test_date: "2026-02-27" })).toBe(true);
   });
 
-  it("keeps a report sent before the placement exam", () => {
-    const state = pickOfficialStart(
-      [placement("2026-11-10T15:00:00Z", 1120)],
-      [report({ created_at: "2026-11-02T10:00:00Z" })]
-    );
-    expect(state.start).toMatchObject({ score: 1180, source: "report" });
-  });
-
-  it("is not in review once a start is in", () => {
-    const state = pickOfficialStart(
-      [placement("2026-11-01T15:00:00Z")],
-      [report({ read_total: null, verdict: null, created_at: "2026-11-20T10:00:00Z" })]
-    );
-    expect(state).toMatchObject({ start: { source: "placement" }, inReview: false });
+  it("never waits on a fake or an after report", () => {
+    expect(reportWaiting(report({ read_total: null, review_verdict: "fake" }))).toBe(false);
+    expect(reportWaiting(report({ read_total: null, kind: "after" }))).toBe(false);
   });
 });
 
 describe("loadOfficialStarts", () => {
-  it("reads each student's own sittings and reports, from their account and their paid seats", async () => {
+  const saved = (over: Record<string, unknown>) => ({
+    id: "00000000-0000-4000-8000-0000000000e1",
+    student_clerk_id: null,
+    reservation_id: null,
+    score: 1100,
+    source: "placement",
+    set_at: "2026-11-01T15:00:00Z",
+    voided_at: null,
+    ...over,
+  });
+
+  it("reads each student's saved start, by account or paid seat, and never a voided one", async () => {
     const db = memorySupabase({
-      exam_sittings: [
-        {
-          student_id: "user_invented_a",
-          form: 99,
-          completed_at: "2026-11-01T15:00:00Z",
-          result: { total: 1100 },
-        },
-        {
-          student_id: "user_invented_a",
-          form: 3,
-          completed_at: "2026-11-03T15:00:00Z",
-          result: { total: 1300 },
-        },
-      ],
       seat_reservations: [
         { id: "seat_invented_b", clerk_user_id: "user_invented_b", status: "paid" },
         { id: "seat_invented_c", clerk_user_id: "user_invented_c", status: "pending" },
       ],
+      guarantee_starts: [
+        saved({ student_clerk_id: "user_invented_a" }),
+        saved({ id: "e2", reservation_id: "seat_invented_b", score: 1240, source: "report" }),
+        saved({ id: "e3", reservation_id: "seat_invented_c", score: 1300 }),
+        saved({ id: "e4", student_clerk_id: "user_invented_e", voided_at: "2026-11-09T00:00:00Z" }),
+      ],
       score_reports: [
         {
-          ...report({ read_total: 1240 }),
-          student_clerk_id: null,
-          reservation_id: "seat_invented_b",
-        },
-        { ...report(), student_clerk_id: null, reservation_id: "seat_invented_c" },
-        {
-          ...report({ verdict: null, read_total: null }),
+          ...report({ read_total: null }),
           student_clerk_id: "user_invented_d",
           reservation_id: null,
         },
@@ -160,15 +93,34 @@ describe("loadOfficialStarts", () => {
       "user_invented_b",
       "user_invented_c",
       "user_invented_d",
+      "user_invented_e",
     ]);
-    // a practice exam (form 3) is never the start
     expect(starts.get("user_invented_a")?.start).toMatchObject({
       score: 1100,
       source: "placement",
     });
     expect(starts.get("user_invented_b")?.start).toMatchObject({ score: 1240, source: "report" });
     // a seat that was never paid carries nothing
-    expect(starts.get("user_invented_c")).toEqual({ start: null, inReview: false });
-    expect(starts.get("user_invented_d")).toEqual({ start: null, inReview: true });
+    expect(starts.get("user_invented_c")).toEqual({ start: null, inReview: false, unknown: false });
+    expect(starts.get("user_invented_d")).toEqual({ start: null, inReview: true, unknown: false });
+    // after a void with no replacement: no start, and nothing waiting
+    expect(starts.get("user_invented_e")).toEqual({ start: null, inReview: false, unknown: false });
+  });
+
+  it("is unknown, never none, when a read fails", async () => {
+    // no guarantee_starts table: the memory database answers that read with an error
+    const db = memorySupabase({ seat_reservations: [] }).client;
+    const fail = {
+      from: (t: string) =>
+        t === "guarantee_starts"
+          ? {
+              select: () => ({
+                is: () => ({ or: async () => ({ data: null, error: { message: "down" } }) }),
+              }),
+            }
+          : db.from(t),
+    };
+    const starts = await loadOfficialStarts(fail as never, ["user_invented_a"]);
+    expect(starts.get("user_invented_a")).toEqual({ start: null, inReview: false, unknown: true });
   });
 });

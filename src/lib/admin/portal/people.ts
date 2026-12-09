@@ -21,8 +21,13 @@ import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows, type Row } from "./db";
-import { loadOfficialStart, NO_START, type OfficialStart } from "@/lib/guarantee/official-start";
+import {
+  loadOfficialStart,
+  UNKNOWN_START,
+  type OfficialStart,
+} from "@/lib/guarantee/official-start";
 import { centralDay } from "@/lib/dates/test-day";
+import { PLACEMENT_FORM } from "@/lib/exams/placement";
 
 export const ROLES = ["student", "parent", "tutor", "admin"] as const;
 export type RoleFilter = (typeof ROLES)[number] | "all";
@@ -184,6 +189,11 @@ export interface Person {
   /** The guarantee's official start (official-start.ts); null with none, never practice. */
   start: OfficialStart | null;
   startInReview: boolean;
+  /** What the admin may put in place of a voided start: this student's finished placement exams and
+   *  "before" reports with a score, never ruled fake. */
+  startChoices: Array<{ source: "placement" | "report"; id: string; score: number; at: string }>;
+  /** The start could not be read: show nothing about it. */
+  startUnknown: boolean;
   guarantee: GuaranteeStatus | null;
   answered: number;
   lastActive: string | null;
@@ -200,6 +210,48 @@ export interface Person {
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 /** One person, everything the founder needs on one page; null when there is no such person. */
+/** The student's own finished placement exams and score reports, for the admin's void-and-replace. */
+async function startChoicesFor(clerkId: string): Promise<Person["startChoices"]> {
+  const db = adb();
+  const [sittings, reports] = await Promise.all([
+    rows<{ id: string; completed_at: string | null; result: { total?: number } | null }>(
+      db
+        .from("exam_sittings")
+        .select("id, completed_at, result")
+        .eq("student_id", clerkId)
+        .eq("form", PLACEMENT_FORM)
+        .not("completed_at", "is", null)
+    ),
+    rows<{
+      id: string;
+      created_at: string;
+      read_total: number | null;
+      student_total: number | null;
+      corrected_at: string | null;
+      review_verdict: string | null;
+    }>(
+      db
+        .from("score_reports")
+        .select("id, created_at, read_total, student_total, corrected_at, review_verdict")
+        .eq("student_clerk_id", clerkId)
+        .eq("kind", "before")
+    ),
+  ]);
+  return [
+    ...sittings.flatMap((s) =>
+      typeof s.result?.total === "number" && s.completed_at
+        ? [{ source: "placement" as const, id: s.id, score: s.result.total, at: s.completed_at }]
+        : []
+    ),
+    ...reports.flatMap((r) => {
+      const score = r.corrected_at ? r.student_total : r.read_total;
+      return score !== null && r.review_verdict !== "fake"
+        ? [{ source: "report" as const, id: r.id, score, at: r.created_at }]
+        : [];
+    }),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+}
+
 export async function loadPerson(id: string): Promise<Person | null> {
   if (!isUuid(id)) return null;
   const db = adb();
@@ -235,7 +287,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     loadScoreHistory([id], db).catch(
       () => new Map<string, { takenAt: string; low: number; high: number }[]>()
     ),
-    loadOfficialStart(db, clerkId).catch(() => NO_START),
+    loadOfficialStart(db, clerkId).catch(() => UNKNOWN_START),
     rows<{ parent_user_id: string; student_user_id: string }>(
       db
         .from("parent_student_links")
@@ -336,6 +388,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     score: predictedScore(s.low, s.high),
   }));
   const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
+  const startChoices = guaranteed && clerkId ? await startChoicesFor(clerkId) : [];
 
   const otherIds = [
     ...links.map((l) => (l.parent_user_id === id ? l.student_user_id : l.parent_user_id)),
@@ -385,6 +438,8 @@ export async function loadPerson(id: string): Promise<Person | null> {
     },
     start: official.start,
     startInReview: official.inReview,
+    startUnknown: official.unknown,
+    startChoices,
     guarantee: guaranteed
       ? guaranteeFor(plan.planId, official.start?.score ?? null, history.at(-1)?.score ?? null)
       : null,

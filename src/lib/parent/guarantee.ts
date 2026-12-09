@@ -11,13 +11,13 @@ export interface GuaranteeStatus {
   plan: "Cohort" | "Private";
   baseline: number | null;
   target: number | null;
-  /** Points gained so far, never below zero. */
-  gained: number;
-  /** Points the guarantee asks for; null before a first score, and when the start is too high. */
+  /** Points the guarantee asks for; null before the official start, and when the start is too high. */
   needed: number | null;
   /** True when the starting score is at or above the point where no guarantee is sold. */
   none: boolean;
-  met: boolean;
+  /** The latest predicted score, always shown as a prediction: nothing here says the guarantee is met
+   *  (only a real SAT score report can say that, in the claim flow). */
+  predicted: number | null;
 }
 
 /** Private 10 carries the cohort's numbers; every other private plan carries the full ones. */
@@ -42,18 +42,15 @@ export function guaranteeFor(
   if (!plan) return null;
   const baseline = start;
   if (baseline === null)
-    return { plan, baseline: null, target: null, gained: 0, needed: null, none: false, met: false };
-  const gained = Math.max(0, (predicted ?? baseline) - baseline);
+    return { plan, baseline: null, target: null, needed: null, none: false, predicted };
   const needed = guaranteedGain(baseline, trackOf(tier, plan));
-  if (needed === null)
-    return { plan, baseline, target: null, gained, needed: null, none: true, met: false };
+  if (needed === null) return { plan, baseline, target: null, needed: null, none: true, predicted };
   return {
     plan,
     baseline,
     target: Math.min(GUARANTEE.topScore, baseline + needed),
-    gained,
     needed,
     none: false,
-    met: gained >= needed,
+    predicted,
   };
 }

@@ -200,22 +200,21 @@ export async function saveReport(input: {
     n !== null && n >= lo && n <= hi ? n : null;
   const date =
     read?.test_date && /^\d{4}-\d{2}-\d{2}$/.test(read.test_date) ? read.test_date : null;
+  // the check and, for a "before" report that counts, the guarantee's start, in one transaction
+  // (founder, 2026-12-08: a sent report counts right away; migration 20261208230000)
   const checked = await db()
-    .from(TABLE)
-    .update({
-      read_total: ok(read?.total ?? null, 400, 1600),
-      read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
-      read_math: ok(read?.math ?? null, 200, 800),
-      read_test_date: date,
-      read_name: read?.student_name?.slice(0, 200) ?? null,
-      verdict: verdictOf(flags),
-      flags,
-      model_note: read?.note.slice(0, 1000) ?? null,
-      model: read ? SCORE_REPORT_MODEL : null,
-      checked_at: new Date().toISOString(),
+    .rpc("save_report_check", {
+      p_id: row.id,
+      p_read_total: ok(read?.total ?? null, 400, 1600),
+      p_read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
+      p_read_math: ok(read?.math ?? null, 200, 800),
+      p_read_test_date: date,
+      p_read_name: read?.student_name?.slice(0, 200) ?? null,
+      p_verdict: verdictOf(flags),
+      p_flags: flags,
+      p_model_note: read?.note.slice(0, 1000) ?? null,
+      p_model: read ? SCORE_REPORT_MODEL : null,
     })
-    .eq("id", row.id)
-    .select(STUDENT_COLUMNS)
     .single();
   if (checked.error) console.error("[score-report] check not saved:", checked.error.message);
   return { ok: true, report: forStudent((checked.data as Row | null) ?? row) };
@@ -396,7 +395,11 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
 }
 
 /** An admin's own look settles it. */
-export async function reviewReport(id: string, verdict: "real" | "fake", adminClerkId: string) {
+export async function reviewReport(
+  id: string,
+  verdict: "real" | "fake",
+  adminClerkId: string
+): Promise<{ ok: boolean; isStart?: boolean }> {
   const { error } = await db()
     .from(TABLE)
     .update({
@@ -406,5 +409,22 @@ export async function reviewReport(id: string, verdict: "real" | "fake", adminCl
     })
     .eq("id", id);
   if (error) console.error("[score-report] review not saved:", error.message);
+  // "real" saves the guarantee's start from this report when none is saved yet; a start already saved
+  // never changes here (a repeat click is a no-op). "Fake" never touches a saved start: the admin
+  // voids it on the person page, with a reason.
+  if (!error && verdict === "real") {
+    const start = await db().rpc("clear_report_start", { p_report: id, p_admin: adminClerkId });
+    if (start.error) console.error("[score-report] start not saved:", start.error.message);
+  }
+  if (!error && verdict === "fake") {
+    // a fake report that is a student's saved start stays the start until an admin voids it
+    const { data } = await db()
+      .from("guarantee_starts")
+      .select("id")
+      .eq("source_id", id)
+      .is("voided_at", null)
+      .limit(1);
+    if ((data ?? []).length) return { ok: true, isStart: true };
+  }
   return { ok: !error };
 }
