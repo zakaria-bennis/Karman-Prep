@@ -84,7 +84,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
       <div className="px-5 pb-3 pt-5">
         <Link
           href="/admin/curriculum"
-          className="mb-2 inline-flex items-center gap-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+          className="mb-2 inline-flex items-center gap-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
         >
           <ChevronRight className="h-3 w-3 rotate-180" /> Back to admin
         </Link>
@@ -125,7 +125,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/admin/questions/preview/rapid"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color:var(--card)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:border-[color:var(--line)]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color:var(--card)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:border-[color:var(--line)] active:border-[color:var(--line)]"
             >
               Rapid student view
             </Link>
@@ -136,7 +136,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
                   ? `/admin/questions/preview${sourcePdfParam ? `?source_pdf=${encodeURIComponent(sourcePdfParam)}` : ""}`
                   : `/admin/questions/preview?include_archived=true${sourcePdfParam ? `&source_pdf=${encodeURIComponent(sourcePdfParam)}` : ""}`
               }
-              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color:var(--card)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:border-[color:var(--line)]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color:var(--card)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:border-[color:var(--line)] active:border-[color:var(--line)]"
             >
               <Archive className="h-3.5 w-3.5" />
               {includeArchived ? "Hide archived" : "Show archived"}

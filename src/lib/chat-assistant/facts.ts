@@ -23,7 +23,8 @@ import {
 } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
-import { allPrograms, satLabel } from "@/lib/reserve/programs";
+import { allPrograms, openPrograms, satLabel } from "@/lib/reserve/programs";
+import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
 import { formatTestDate } from "@/components/student-portal/settings/test-dates";
 
 /** How the student portal works (founder's answers, November 2026). */
@@ -91,8 +92,9 @@ export function cohortsFor(now: Date) {
 /** Everything the assistant may answer from, as one text. */
 export function karmanFacts(now = new Date()): string {
   const faq = section(71);
+  const nextCohort = nextCohortAnswer(openPrograms(now), { closes: true });
   const answered = ["money", "promise", "classes", "start"]
-    .flatMap((group) => pairs(faq[group]))
+    .flatMap((group) => withNextCohort(pairs(faq[group]), nextCohort))
     .map(([q, a]) => `Q: ${q}\nA: ${a}`)
     .join("\n\n");
   return [

@@ -3,7 +3,9 @@
 // colleges whose admitted students average the score they have now, and the ones that come into range
 // as it rises, set beside what Karman's guarantee promises from that starting score. The college
 // figures are public and named with their source (college-sat.ts); the promise is the guarantee's own
-// (GUARANTEE.bands in offer.ts). A score in range is never called an admission.
+// (GUARANTEE.bands in offer.ts). A score in range is never called an admission. The promised gains
+// show only when this exam's total is the guarantee's starting score (the placement exam that set it;
+// founder, 2026-12-08): a practice exam is never presented as the start.
 import { useEffect, useRef, useState } from "react";
 import { collegesBetween, statesNear, type CollegeSat } from "@/lib/marketing/college-sat";
 import { GUARANTEE, MARCH_PROGRAM, PRIVATE_PACKAGES, TRACK_RECORD } from "@/lib/marketing/offer";
@@ -24,8 +26,8 @@ interface Step {
 
 const cap = (n: number) => Math.min(GUARANTEE.topScore, n);
 
-export function stepsFor(total: number, near: readonly string[]): Step[] {
-  const band = GUARANTEE.bands.find((b) => total <= b.upTo) ?? null;
+export function stepsFor(total: number, near: readonly string[], promise = false): Step[] {
+  const band = promise ? (GUARANTEE.bands.find((b) => total <= b.upTo) ?? null) : null;
   const p20 = PRIVATE_PACKAGES.find((p) => p.id === "private-20");
   const marks: Omit<Step, "colleges">[] = [{ key: "now", score: total, title: "Today" }];
   if (band) {
@@ -63,7 +65,7 @@ export function stepsFor(total: number, near: readonly string[]): Step[] {
   return steps.filter((x) => x.key === "now" || x.colleges.length > 0);
 }
 
-export function ExamReach({ total }: { total: number }) {
+export function ExamReach({ total, promise = false }: { total: number; promise?: boolean }) {
   // the nearby colleges come first: the browser's time zone is the only thing that says where
   // the student is, and it is read after the page is drawn so server and browser agree
   const [near, setNear] = useState<string[]>([]);
@@ -88,7 +90,7 @@ export function ExamReach({ total }: { total: number }) {
     rows.forEach((row) => seen.observe(row));
     return () => seen.disconnect();
   }, [near]);
-  const steps = stepsFor(total, near);
+  const steps = stepsFor(total, near, promise);
   if (steps.every((x) => x.colleges.length === 0)) return null;
   const promised = steps.some((x) => x.promise);
   return (

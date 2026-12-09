@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAccount } from "@/lib/auth/account-read";
 import { readAll } from "@/lib/db/read-all";
 import { countOpenHomework } from "./homework";
 import { getPlan } from "@/lib/plans";
@@ -215,8 +216,9 @@ export async function studentContextFor(
   // a row the layout made a moment ago (a brand-new account) is not in the shared read yet
   const row =
     shared ??
-    (((await db.from("users").select("*").eq("clerk_id", clerkId).maybeSingle()).data ??
-      null) as Record<string, unknown> | null);
+    (await readAccount<Record<string, unknown>>(() =>
+      db.from("users").select("*").eq("clerk_id", clerkId).maybeSingle()
+    ));
   if (!row || typeof row.id !== "string") return null;
 
   const userId = row.id as string;

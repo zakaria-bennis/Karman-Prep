@@ -8,12 +8,14 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => auth }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
   resolveEffectiveClerkId: async (id: string) => ({ clerkId: id }),
 }));
+/** The users row as /portal reads it; a test can make the read fail. */
+const row = vi.hoisted(() => ({ answer: { data: { id: "u1", role: "student" } } as unknown }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     const q = {
       select: () => q,
       eq: () => q,
-      maybeSingle: async () => ({ data: { id: "u1", role: "student" } }),
+      maybeSingle: async () => row.answer,
       then: (ok: (v: unknown) => unknown) => Promise.resolve({ count: 0 }).then(ok),
     };
     return { from: () => q };
@@ -33,6 +35,16 @@ const params = (token: string) => ({ params: Promise.resolve({ token }) });
 
 beforeEach(() => {
   auth.userId = "user_1";
+  row.answer = { data: { id: "u1", role: "student" } };
+});
+
+describe("an account that cannot be read for a moment", () => {
+  // a guard, not a fix: main already did this; route-unread.test.ts is the one that fails without PR 514
+  it("keeps main's behavior: /portal's own failed read goes to the student portal", async () => {
+    row.answer = { data: null, error: { message: "fetch failed" } };
+    const res = await portal(req("/portal"));
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/dashboard/student");
+  });
 });
 
 describe("a signed-out student opens the invite", () => {

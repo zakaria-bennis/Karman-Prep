@@ -45,7 +45,7 @@ export default async function InspectorDetailPage({ params }: PageProps) {
       <div className="mb-6">
         <Link
           href="/admin/questions/inspect"
-          className="mb-3 inline-flex items-center gap-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+          className="mb-3 inline-flex items-center gap-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
         >
           <ChevronRight className="h-3 w-3 rotate-180" /> Back to inspector
         </Link>

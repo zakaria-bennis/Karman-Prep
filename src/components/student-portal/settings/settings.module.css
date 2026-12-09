@@ -120,7 +120,7 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .button:not(:disabled):hover {
     background: color-mix(in srgb, var(--ink) 12%, transparent);
   }

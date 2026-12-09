@@ -29,7 +29,7 @@ export interface BookingTutor {
   uuid: string;
   clerkId: string;
   name: string;
-  /** The Cal event type the tutor bound on /tutor/settings/booking, or null. */
+  /** The Cal event type the tutor bound on their portal's account page, or null. */
   eventTypeId: number | null;
   calConnected: boolean;
 }

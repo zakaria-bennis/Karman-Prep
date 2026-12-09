@@ -17,6 +17,10 @@ export const CHECKOUT_NOTICES = {
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */
   "cohort-refund":
     "Private hours aren't offered with the Cohort, so none were added. We'll refund this payment.",
+  /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
+   *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
+  "cohort-ended":
+    "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.",
 } as const;
 
 /** Said by the Schedule's extra hours to a student without Private 10 or 20 (only a stale tab can

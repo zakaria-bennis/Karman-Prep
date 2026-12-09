@@ -302,7 +302,7 @@
   font-size: 0.92rem;
   font-weight: 700;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .barButton.exit:not(:disabled):hover {
     background: color-mix(in srgb, var(--quiz-wrong) 30%, var(--quiz-exit));
   }
@@ -489,7 +489,7 @@
   opacity: 0.4;
   cursor: default;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .barButton:not(:disabled):hover {
     background: color-mix(in srgb, var(--quiz-text) 7%, transparent);
   }
@@ -551,7 +551,7 @@
   transform: scale(0.93);
   transition-duration: 90ms;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tools :global([data-calculator-trigger]:hover) {
     background: color-mix(in srgb, var(--quiz-text) 7%, transparent);
   }
@@ -587,7 +587,7 @@
   opacity: 0.45;
   cursor: default;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tool:not(:disabled):hover {
     border-color: var(--quiz-text-muted);
   }
@@ -602,7 +602,8 @@
 
 /* The one button to press: the portal's main button (DESIGN.md 7, the kit's .go; founder 2026-12-05:
    "in line with all the normal buttons"): flat green, 44 tall, a soft brightening under a mouse, a
-   small press, and a state for waiting and for off. */
+   small press, and a state for waiting and for off. Its corners are the quiz's own: the rounded
+   rectangle of Exit and the clock, not a pill (founder, 2026-12-08). */
 .primary {
   position: relative;
   display: inline-flex;
@@ -614,7 +615,7 @@
   padding: 0 16px 0 20px;
   overflow: hidden;
   border: 0;
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--quiz-go);
   color: var(--quiz-on-go);
   font: 600 16px/1 var(--font-sans, var(--font-hanken, system-ui));
@@ -1355,7 +1356,7 @@
 .tool svg {
   transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .barButton:not(:disabled):hover svg,
   .tool:not(:disabled):hover svg {
     transform: translateY(-2px) rotate(-7deg) scale(1.1);
