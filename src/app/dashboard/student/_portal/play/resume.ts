@@ -112,7 +112,16 @@ export function recall(who: string | null | undefined, now = Date.now()): Kept |
     forget();
     return null;
   }
-  return kept;
+  return { ...kept, request: overTheWorld(kept.request) };
+}
+
+/** A reopened activity always has the moving landscape behind it. The Homework card's challenge
+ *  plays see-through (`noWorld`) over the card's own city, which a reload does not bring back: kept
+ *  see-through, whatever page lies under the layer would show behind the question (founder,
+ *  2026-12-08: never a page behind a quiz). */
+function overTheWorld(request: PlayRequest): PlayRequest {
+  if (request.kind === "challenge" && request.noWorld) return { kind: "challenge" };
+  return request;
 }
 
 const LOCAL = "karman-play-local:";

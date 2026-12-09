@@ -25,6 +25,11 @@ describe("remembering the activity on screen", () => {
     remember("user_a", daily, run, 1000);
     expect(recall("user_a", 2000)).toMatchObject({ who: "user_a", request: daily, reopen: run });
   });
+  it("reopens over the moving landscape, never see-through onto whatever page is underneath", () => {
+    // the Homework card's challenge plays over the card's city; a reload does not bring the card back
+    remember("user_a", { kind: "challenge", noWorld: true }, { kind: "challenge" }, 1000);
+    expect(recall("user_a", 2000)?.request).toEqual({ kind: "challenge" });
+  });
   it("never keeps a made-up play", () => {
     remember("user_a", { kind: "demo", title: "D", questions: [] }, run, 1000);
     expect(recall("user_a", 2000)).toBeNull();
