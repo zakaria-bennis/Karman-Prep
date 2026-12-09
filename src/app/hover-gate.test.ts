@@ -13,17 +13,9 @@ const SKIPPED_DIRS = ["components/calculator"];
 
 /** Known ungated hovers, by file and selector, each with the reason it may stay for now. */
 const ALLOWED: Record<string, { selectors: string[]; why: string }> = {
-  "app/tutor/_portal/tutor.module.css": {
-    selectors: [
-      "button.row:hover",
-      "a.row:hover",
-      ".tutor .go:hover",
-      ".tutor .soft:hover",
-      ".tutor .plain:hover",
-      ".x:hover",
-      ".planTools button:hover:not(:disabled)",
-    ],
-    why: "draft PR 470 gates these; drop this entry when it merges",
+  "app/auth/cabin-fields.css": {
+    selectors: [".ks .cb .cl-formButtonPrimary:hover"],
+    why: "sets the button's resting fill on hover, so Clerk's own hover color never sticks after a tap",
   },
   "app/dev/world/world.module.css": {
     selectors: [".btn:hover"],
@@ -31,11 +23,11 @@ const ALLOWED: Record<string, { selectors: string[]; why: string }> = {
   },
 };
 
-function moduleSheets(dir: string, out: string[] = []): string[] {
+function styleSheets(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) moduleSheets(path, out);
-    else if (entry.name.endsWith(".module.css")) out.push(path);
+    if (entry.isDirectory()) styleSheets(path, out);
+    else if (entry.name.endsWith(".css")) out.push(path);
   }
   return out;
 }
@@ -69,13 +61,13 @@ function ungatedHovers(sheets: string[]): string[] {
 }
 
 describe("hover styles", () => {
-  const sheets = moduleSheets(SRC);
+  const sheets = styleSheets(SRC);
 
   it("finds the style sheets", () => {
     expect(sheets.length).toBeGreaterThan(50);
   });
 
-  it("puts every :hover in a *.module.css inside @media (hover: hover) and (pointer: fine)", () => {
+  it("puts every :hover in a style sheet inside @media (hover: hover) and (pointer: fine)", () => {
     expect(ungatedHovers(sheets)).toEqual([]);
   });
 

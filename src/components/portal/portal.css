@@ -366,9 +366,13 @@
     transform: translateY(-4px);
   }
 }
-.kp-menu-row:hover,
 .kp-menu-row:focus-visible {
   background: hsl(var(--hue) var(--hs) 50% / 0.14);
+}
+@media (hover: hover) and (pointer: fine) {
+  .kp-menu-row:hover {
+    background: hsl(var(--hue) var(--hs) 50% / 0.14);
+  }
 }
 .kp-menu-row:focus-visible {
   outline-offset: -2px;
