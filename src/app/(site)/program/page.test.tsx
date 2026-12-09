@@ -26,6 +26,11 @@ vi.mock("@/components/site/program/PortalDeck", () => ({ default: () => null }))
 vi.mock("@/components/site/program/ProgramPromise", () => ({ default: () => null }));
 import ProgramPage from "./page";
 import ReservePage from "../reserve/page";
+import { faqItems } from "@/components/site/company/FaqSections";
+import { pricingData } from "@/components/site/deal/pricing-data";
+import { karmanFacts } from "@/lib/chat-assistant/facts";
+import { nextCohortAnswers } from "@/lib/marketing/next-cohort";
+import { answerAt } from "@/lib/marketing/timed-answer";
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
@@ -89,7 +94,7 @@ describe("the Program page names the cohort still open", () => {
   });
 });
 
-it("names the same cohort as Reserve for the same moment", async () => {
+it("names the same cohort as Reserve, Pricing, the home page, the FAQ and the assistant, for the same moment", async () => {
   mocks.auth.mockResolvedValue({ userId: "user_1" });
   mocks.profile.mockResolvedValue({
     clerkId: "user_1",
@@ -111,6 +116,15 @@ it("names the same cohort as Reserve for the same moment", async () => {
     mocks.reserveForm.mockClear();
     renderToStaticMarkup(await ReservePage());
     const sold = mocks.reserveForm.mock.calls[0][0].programs[0];
-    expect(html).toContain(`Classes start ${sold.starts.replace(/, \d{4}$/, "")}.`);
+    const week = sold.starts.replace(/, \d{4}$/, ""); // "the week of January 4"
+    expect(html).toContain(`Classes start ${week}.`);
+    const first = `The ${week.replace(/^the /, "")}.`; // "The week of January 4."
+    // the home page is built once (here, on December 9) and picks in the browser at this instant
+    const home = answerAt(nextCohortAnswers(new Date("2026-12-09T12:00:00Z")), Date.now());
+    expect(home.startsWith(first)).toBe(true);
+    const faq = faqItems(new Date()).find(([q]) => q === "When does the next cohort start?")?.[1];
+    expect(faq?.startsWith(first)).toBe(true);
+    expect(karmanFacts(new Date())).toContain(`A: ${first}`);
+    expect(`the week of ${pricingData(new Date()).tutor[0].cohorts?.[0].starts}`).toBe(week);
   }
 });

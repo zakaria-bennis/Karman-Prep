@@ -7,13 +7,11 @@ import {
   COHORT_SCHOLARSHIP as AWARD,
   formatPrice as $,
   MARCH_PROGRAM as MP,
-  NEXT_PROGRAMS,
   PRACTICE_PLAN as PP,
   PRIVATE_PACKAGES,
   PRO_PLAN as PRO,
 } from "@/lib/marketing/offer";
-import { endOfCentralDay } from "@/lib/dates/test-day";
-import { closeDayOf, satLabel } from "@/lib/reserve/programs";
+import { openPrograms, satLabel } from "@/lib/reserve/programs";
 import { list, section } from "@/lib/marketing/site-copy";
 
 export interface PriceAward {
@@ -90,7 +88,8 @@ export function planBullets(id: keyof typeof BULLETS): string[] {
   return list(section(58)[BULLETS[id]]);
 }
 
-/** A cohort whose enrollment has closed by `now` (through its close day, Central) is left out. */
+/** A cohort whose enrollment has closed by `now` (through its close day, Central) is left out, as on
+ *  Reserve and the Program page (openPrograms). */
 export function pricingData(now: Date): PriceProps {
   const s = section(58);
   const [P10, P20] = PRIVATE_PACKAGES;
@@ -115,26 +114,14 @@ export function pricingData(now: Date): PriceProps {
     },
   ];
   const call = `${ROUTES.private}#call`;
-  // every cohort, with the SAT it ends on and the day its enrollment closes
-  const cohorts = [
-    {
-      starts: MP.startShort,
-      satDate: MP.satDate,
-      closesOn: closeDayOf(MP.startDate),
-      closes: MP.enrollmentClosesLabel.replace(/, \d{4}$/, ""),
-    },
-    ...NEXT_PROGRAMS.map((p) => ({
-      starts: p.startShort,
-      satDate: p.satDate,
-      closesOn: closeDayOf(p.startDate),
-      closes: p.enrollmentClosesLabel,
-    })),
-  ]
-    .map((c, i) => ({ ...c, sat: satLabel(c.satDate), award: i === 0 }))
-    .filter((c) => now.getTime() < endOfCentralDay(c.closesOn).getTime())
-    .map(({ sat, starts, closes, award }) => ({ sat, starts, closes, award }))
-    // the card's pill holds four dates at most
-    .slice(0, 4);
+  // the cohorts still open, from the same list Reserve sells from and the Program page names
+  // (lib/reserve/programs.ts): the SAT each ends on, its start, and the day its enrollment closes
+  const cohorts = openPrograms(now).map((p) => ({
+    sat: p.sat,
+    starts: satLabel(p.startDate),
+    closes: satLabel(p.closeDay),
+    award: p.id === MP.id,
+  }));
 
   return {
     headline: s.headline,

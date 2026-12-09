@@ -10,14 +10,19 @@ export const metadata = pageMeta(
   "Straight answers about Karman's SAT prep: price, deposit, plans, classes, missed sessions, the guarantee and how to claim it."
 );
 
+/* Drawn on every visit, so "When does the next cohort start?" names a cohort still open (the same list
+   Reserve sells from), in the page and in its JSON-LD. */
+export const dynamic = "force-dynamic";
+
 /* In the home page's world (founder, 2026-11-11). The FAQ flies the last stretch of the route, out over the
    sea at sunset, where the home page's own questions float. The JSON-LD lists exactly the questions the page
    shows. */
 export default function FaqPage() {
+  const now = new Date();
   const schema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: faqItems().map(([q, a]) => ({
+    mainEntity: faqItems(now).map(([q, a]) => ({
       "@type": "Question",
       name: q,
       acceptedAnswer: { "@type": "Answer", text: a },
@@ -26,7 +31,7 @@ export default function FaqPage() {
   return (
     <SitePage kind="lit" className={litFonts}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(schema)} />
-      <FaqSections />
+      <FaqSections now={now} />
     </SitePage>
   );
 }

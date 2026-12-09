@@ -95,9 +95,6 @@ export const MARCH_PROGRAM = {
   enrollmentClosesLabel: "December 28, 2026",
   /** At most six students in a cohort, every seat paid. */
   paidSeats: 6,
-  /** Paid seats already held with a deposit. The site shows the seats still open.
-   *  Update as each family holds a seat. */
-  paidSeatsTaken: 0,
   /** Founder, 2026-11-08: one price for every cohort. */
   price: 995,
   /** The deposit is part of the price, not extra: $95 + 3 x $300 = $995.
