@@ -186,6 +186,9 @@ jobs:
       # production. It lives only in this job's env.
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsuZmlsbS1wcm9vZi5pbnZhbGlkJA
       CLERK_SECRET_KEY: sk_live_dummy_not_a_real_key
+      # the pre-launch gate (src/middleware.ts) shows signed-out visitors /coming-soon until this is "true";
+      # set here only so this throwaway localhost build serves the home page. Nothing from it is deployed.
+      NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
       STRIPE_SECRET_KEY: sk_test_placeholder
       RESEND_API_KEY: re_placeholder
       RESEND_FROM_EMAIL: hello@karmanprep.com
