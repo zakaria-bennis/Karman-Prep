@@ -156,6 +156,11 @@
   gap: 8px;
 }
 
+.roadSpace {
+  display: block;
+  height: 12px; /* the bar's own height (portal-kit .meter) */
+}
+
 .roadEnds {
   display: flex;
   justify-content: space-between;
@@ -200,4 +205,107 @@
   .foot {
     font-size: 15px;
   }
+}
+
+/* the guarantee's start and road, the same size whether the start is in or not (founder, cards
+   never jump): the figure on top, the road or its one step under it */
+.startFrame {
+  display: grid;
+  grid-template-rows: auto minmax(56px, auto);
+  align-content: start;
+  gap: 14px;
+}
+
+/* no start yet, or in review: the card takes the height of its words (these states change between
+   visits, never while the page is open, so nothing jumps; 2026-12-09) */
+.startFrame[data-state="prompt"] {
+  grid-template-rows: none;
+}
+
+.startFrame > .foot {
+  align-self: end;
+  line-height: 1.5;
+}
+
+/* no start yet, or in review: a sentence in ink at reading size (never a giant word), what starts it
+   in grey under it, and the button at the frame's foot where the road would be */
+.startLead {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.startPrompt {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.startPrompt > .foot {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.startFrame > .go {
+  margin-top: 4px;
+}
+
+@media (max-width: 699px) {
+  .startLead {
+    font-size: 18px;
+  }
+}
+
+/* Home: the one line that comes first while the guarantee has no official start, over the modules */
+.homeStack {
+  display: grid;
+  gap: 14px;
+}
+
+.startLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--ink);
+  font: 600 15px/1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.startLine > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.startLine svg:last-child {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.startLine:active {
+  transform: scale(0.985);
+  background: color-mix(in srgb, var(--ink) 8%, var(--lens));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startLine:active {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) .startLine:active {
+  transform: none;
 }

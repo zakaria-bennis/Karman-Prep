@@ -12,7 +12,6 @@ import {
   Empty,
   Figure,
   Figures,
-  Meter,
   Pane,
   Row,
   Rows,
@@ -20,7 +19,6 @@ import {
   day,
   outOf,
   show,
-  signed,
   ui,
   when,
   type Tone,
@@ -107,19 +105,15 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                         {[
                           m.predicted ? `Predicted ${m.predicted}` : "No test yet",
                           m.attended === null ? null : `${m.attended} attended, ${m.missed} missed`,
-                          g?.baseline && g.needed
-                            ? `${signed(g.gained)} of ${signed(g.needed)}`
-                            : null,
+                          m.start === "unknown"
+                            ? "start could not be read"
+                            : g?.target
+                              ? `target ${g.target}`
+                              : null,
                         ]
                           .filter(Boolean)
                           .join(", ")}
                       </span>
-                      {g?.needed ? (
-                        <Meter
-                          value={g.gained / g.needed}
-                          label={`${outOf(g.gained, g.needed)} points`}
-                        />
-                      ) : null}
                     </span>
                   }
                   end={<Chip tone={tone}>{word}</Chip>}

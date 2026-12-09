@@ -8,6 +8,8 @@ import { examAccess, userIdOf } from "@/lib/exams/access";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
+import { loadOfficialStart } from "@/lib/guarantee/official-start";
+import { isPlacement } from "@/lib/exams/placement";
 import { daysUntil } from "@/lib/dates/test-day";
 
 export const dynamic = "force-dynamic";
@@ -20,13 +22,12 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
   const now = new Date();
   // what the ending says beside the exam's own numbers: the goal, the weeks left, and whether the
   // student is on the Free plan (then their practice is the free questions, and a plan is offered)
-  const [access, { data: me }] = await Promise.all([
+  const db = createAdminClient();
+  const [access, { data: me }, official] = await Promise.all([
     examAccess(userId),
-    createAdminClient()
-      .from("users")
-      .select("goal_sat_score, sat_test_date")
-      .eq("clerk_id", userId)
-      .maybeSingle(),
+    db.from("users").select("goal_sat_score, sat_test_date").eq("clerk_id", userId).maybeSingle(),
+    // the placement exam sets the guarantee's start unless one already counts (official-start.ts)
+    isPlacement(form) ? loadOfficialStart(db, userId) : null,
   ]);
   // whole Central days to the SAT (src/lib/dates/test-day.ts): none on the day itself
   const days = daysUntil(me?.sat_test_date, now);
@@ -34,6 +35,11 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
     goal: (me?.goal_sat_score as number | null) ?? null,
     weeks: days !== null && days > 0 ? Math.ceil(days / 7) : null,
     free: access.planId === "free",
+    setsStart:
+      isPlacement(form) &&
+      !!official &&
+      !official.unknown &&
+      (official.start === null || official.start.source === "placement"),
   };
   const state = await sittingState(userId, form, await userIdOf(userId), now);
   if (state) return <ExamFlow form={form} start={null} initial={state.view} student={student} />;
