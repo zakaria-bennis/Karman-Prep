@@ -9,6 +9,8 @@ const db = vi.hoisted(() => ({
   updates: [] as { table: string; row: unknown }[],
   sent: false,
   session: "sess-1" as string | null,
+  claim: true,
+  deletes: [] as string[],
   status: "completed",
   parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
 }));
@@ -17,7 +19,8 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "eq", "neq", "order", "limit"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "eq", "neq", "order", "limit", "is"]) chain[k] = vi.fn(self);
+      chain.delete = () => (db.deletes.push(table), chain);
       chain.maybeSingle = async () => ({
         data:
           table === "bookings"
@@ -29,7 +32,12 @@ vi.mock("@/lib/supabase/server", () => ({
       });
       chain.then = (ok: (v: unknown) => unknown) =>
         Promise.resolve({
-          data: table === "parent_student_links" ? db.parents : [],
+          data:
+            table === "parent_student_links"
+              ? db.parents
+              : table === "bookings" && db.claim
+                ? [{ id: "b1" }]
+                : [],
           error: null,
         }).then(ok);
       chain.insert = (row: unknown) => {
@@ -84,6 +92,8 @@ beforeEach(() => {
   db.updates = [];
   db.sent = false;
   db.session = "sess-1";
+  db.claim = true;
+  db.deletes = [];
   db.status = "completed";
   mail.send.mockReset().mockResolvedValue({ data: { id: "msg-1" }, error: null });
 });
@@ -153,6 +163,17 @@ describe("sendStatus", () => {
     expect(db.updates.find((u) => u.table === "bookings")!.row).toEqual({ session_id: made.id });
     const pay = db.updates.find((u) => u.table === "sessions")!.row as Record<string, unknown>;
     expect(pay).toMatchObject({ payout_status: "pending", recap_email_sent: true });
+  });
+
+  it("leaves one pay record when two sends race: the second removes its own and stops", async () => {
+    db.session = null;
+    db.claim = false; // another send attached its pay record first
+    expect(await sendStatus(caller, "b1", booking, status, ["portal", "chat"])).toEqual({
+      ok: false,
+      error: "This session's status is already going out.",
+    });
+    expect(db.deletes).toEqual(["sessions"]);
+    expect(db.inserts.map((i) => i.table)).toEqual(["sessions"]);
   });
 
   it("marks the session's pay record pending once the status goes out", async () => {

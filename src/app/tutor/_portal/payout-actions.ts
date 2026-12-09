@@ -383,3 +383,16 @@ function errMessage(err: unknown): string {
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/** What a payout refusal is, without its details: a production build hides a thrown server error's
+ *  message from the browser, so Pay could never say "Set up payouts in Account first". The Pay
+ *  button calls this, which answers with the reason's code instead of throwing. */
+export async function actionPayOut(
+  input: PayoutMethod
+): Promise<{ ok: true; value: PayoutResult } | { ok: false; code: string }> {
+  try {
+    return { ok: true, value: await actionRequestPayout(input) };
+  } catch (err) {
+    return { ok: false, code: errMessage(err).split(":")[0] };
+  }
+}
