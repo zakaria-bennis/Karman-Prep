@@ -496,6 +496,7 @@ export async function loadPortalData(
     .map((e) => workshopOf(e, working, calendar?.timeZone ?? "America/Chicago"));
 
   return {
+    viewer: ctx.clerkId,
     plan,
     planId: ctx.plan.id,
     access,

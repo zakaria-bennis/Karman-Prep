@@ -150,7 +150,9 @@ export async function actionStartTrial(input: { scope: PlayScope }) {
     timedStart("trial", async (): Promise<Started> => {
       const id = await startingStudentId();
       const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-      return { view: await startTrial(id, scope), seed: seedOf(id) };
+      // the server's clock beside the round: its countdown runs from the server's start
+      const view = await startTrial(id, scope);
+      return { view: { ...view, serverNow: new Date().toISOString() }, seed: seedOf(id) };
     })
   );
 }

@@ -2,8 +2,10 @@
 
 // What lies over the portal now and then: the Upgrade sheet a locked thing opens (Upgrade.tsx), a new
 // student's first welcome (Welcome.tsx) and, after it, a Cohort or Private student's way in
-// (Entry.tsx: the score report or the placement exam).
+// (Entry.tsx: the score report or the placement exam). And, after a reload, the activity the student
+// was in (play/ResumePlay.tsx).
 import Entry from "./Entry";
+import { ResumePlay } from "./play/ResumePlay";
 import { usePortalData } from "./portalData";
 import Upgrade from "./Upgrade";
 import Welcome from "./Welcome";
@@ -23,11 +25,13 @@ export function ShellOverlays({
   entering: boolean;
   onEntered: () => void;
 }) {
-  const entry = usePortalData()?.entry ?? null;
+  const real = usePortalData();
+  const entry = real?.entry ?? null;
   const asking = entering && !welcome;
   return (
     <>
       <Upgrade />
+      {real && <ResumePlay />}
       {welcome && <Welcome paid={paid} onDone={onWelcomed} />}
       {asking && entry && <Entry entry={entry} onDone={onEntered} />}
     </>
