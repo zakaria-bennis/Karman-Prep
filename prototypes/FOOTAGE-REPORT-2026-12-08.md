@@ -189,6 +189,21 @@ local test server, one run each, the home page scrolled top to bottom and back:
 - Scrolling back up after the whole film: no late frames in Chrome (worst 18 ms).
 - Not measured: a real phone, Windows, Android.
 
+## Second round of readings (2026-12-09, one dev-server run each)
+
+- **Pinch to about 5x in a quiz** (iPhone 17 simulator, invented questions): Safari's graphics memory
+  702 MB, no white screen (the first fix measured 732 MB; the old landscape 735 to 937 MB).
+- **Chrome on this Mac, graphics process** (top, whole page, back at the top 30 s later): main's old
+  landscape 437, 667, 506 MB; the film 411, 881, 769 MB; the film with the canvas kept in main memory
+  (`willReadFrequently`) 413, 617, 489 MB, now on par. Scrolling back up: 1 frame over 20 ms, worst 27 ms
+  (without it 0 frames, worst 18 ms; main 1 frame, worst 25 ms).
+- **Safari with that setting** (simulator, home page): the page 250, 217, 214 MB and graphics layers
+  147 to 220 MB, the same as without it (244 to 225 MB; 106 to 211 MB). Kept for every browser. Late frames
+  in Safari were not counted.
+- **Light-mode portal** (switched with the portal's own Display switch on the test student, then back to
+  dark and checked on a reload): the Library, the student's home page, passes on the film (weakest 5.5 to
+  1). Under the bar: only "Challenge" and "Start a streak today" on the challenge card's own picture.
+
 ## Light-mode portals and the sign-up questions (2026-12-09)
 
 A first reading (light-mode Today and parent Home, weakest 8.2 to 1) did not count: the script set only the

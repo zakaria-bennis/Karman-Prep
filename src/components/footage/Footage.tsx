@@ -103,7 +103,10 @@ export default function Footage({
   useEffect(() => {
     if (stay === "rest") return;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d", { alpha: false });
+    // willReadFrequently keeps the canvas in main memory: Chrome otherwise caches every frame drawn on the
+    // graphics card (+210 MB at peak over the whole film against the old landscape; with it, on par),
+    // and Safari reads the same either way (2026-12-09, one dev-server run each, PR 469 report)
+    const ctx = canvas?.getContext("2d", { alpha: false, willReadFrequently: true });
     if (!canvas || !ctx) return;
     const ks = document.getElementById("ks");
     const modeNow = (): Mode =>
