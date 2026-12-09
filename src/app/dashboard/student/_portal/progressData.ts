@@ -2,7 +2,7 @@
 // score, a log of every day, and the dates. A signed-in student's record is built on the server
 // (src/lib/portal/progress.ts) and carries its own day log (`log`); the made-up students below are
 // for the design page and work theirs out here.
-import { dayKey } from "@/lib/student/streak";
+import { centralDay } from "@/lib/dates/test-day";
 import type { RealSitting } from "./mistakeLogData";
 
 export const DAY = 86_400_000;
@@ -12,13 +12,10 @@ export const dayStart = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
-/** Today in Central, YYYY-MM-DD, at the moment asked: for the design page's made-up students, which
- *  have no day of their own. */
-export const centralToday = (nowMs = Date.now()) => dayKey(nowMs);
 /** The day a student's log ends on, from midnight: a real student's own (read by the server for this
- *  request, Student.today), else today in Central. Never a constant fixed when the module loaded: that
+ *  request, Student.today), else today in Central (the design page's made-up students). Never a constant fixed when the module loaded: that
  *  went stale on a long-running server and differed between the server and the browser. */
-export const todayOf = (student: Student) => dayStart(student.today ?? centralToday());
+export const todayOf = (student: Student) => dayStart(student.today ?? centralDay());
 export const round10 = (n: number) => Math.round(n / 10) * 10;
 
 /** A full-length exam: its day and total, and its two sections when they were stored. */
