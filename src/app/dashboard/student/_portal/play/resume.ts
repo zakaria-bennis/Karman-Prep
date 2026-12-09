@@ -168,20 +168,26 @@ export function recall(who: string | null | undefined, now = Date.now()): Kept |
  *  it is written again only once the activity is on screen (PlayLayer), so a reopen that crashes
  *  the page lands on the portal on the next load instead of crashing again. */
 export function take(who: string | null | undefined, now = Date.now()): Kept | null {
+  waiting = false;
   const kept = recall(who, now);
   if (kept) release();
   return kept;
 }
 
-/** Puts back an activity taken to reopen, as it was: the server could not be reached, so the next
- *  load tries again. */
+/** Puts back an activity taken to reopen, as it was: the server could not be reached, so it is
+ *  tried again when the connection comes back (ResumePlay) or on the next load. */
 export function putBack(kept: Kept) {
+  waiting = true;
   try {
     store()?.setItem(KEY, JSON.stringify(kept));
   } catch {
     /* full storage: not kept */
   }
 }
+
+/** An activity was put back on this page and waits for the connection (reset by take). */
+let waiting = false;
+export const waitingToReopen = () => waiting;
 
 /** Clears the mark only, keeping a local play's answers (it is being reopened). */
 function release() {
@@ -240,4 +246,5 @@ export function firstLook(): boolean {
 /** Forget the first look (tests). */
 export function resetFirstLook() {
   lookedOnPage = false;
+  waiting = false;
 }

@@ -92,10 +92,12 @@ export function usePlay(
     [clerk.ready, clerk.who, take]
   );
   /** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question. */
+  /** Whether it opened: another layer already on the page holds the screen. */
   const reopen = useCallback(
     (kept: Kept) => {
-      if (!take()) return;
+      if (!take()) return false;
       setNow({ request: kept.request, from: null, resume: kept });
+      return true;
     },
     [take]
   );
