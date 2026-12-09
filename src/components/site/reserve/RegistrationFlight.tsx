@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Guide } from "@/app/onboarding/_steps/Guide";
 import { Progress, ScoreWheel } from "@/app/onboarding/_steps/Parts";
+import { RESERVE_DRIFT, reserveBaseAt } from "@/app/onboarding/_steps/shared";
 import { saveStart } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { okScore } from "@/lib/marketing/lead-rules";
@@ -29,10 +30,6 @@ type Step = (typeof STEPS)[number];
 const QUESTIONS: Step[] = ["score", "goal", "hardest", "times", "note"];
 type Hardest = (typeof HARDEST)[number];
 type Time = (typeof CLASS_TIMES)[number];
-/** Where each step is along the landscape's route: from above the clouds (0) down into the valley. */
-const LEG = 0.065;
-/** How far the view may drift on by itself while a question is on screen. */
-const DRIFT = 0.04;
 
 export default function RegistrationFlight({
   token,
@@ -97,7 +94,7 @@ export default function RegistrationFlight({
   // The flight: each answer is a leg, and between answers the view keeps drifting forward, so the
   // landscape is never still. Each step is measured (never what was answered).
   useEffect(() => {
-    const base = step * LEG;
+    const base = reserveBaseAt(step);
     let drift = 0;
     const fly = (p: number) => {
       const ks = document.getElementById("ks");
@@ -109,7 +106,7 @@ export default function RegistrationFlight({
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       !!document.getElementById("ks")?.classList.contains("still-motion");
     const t = setInterval(() => {
-      if (document.hidden || still() || drift >= DRIFT) return;
+      if (document.hidden || still() || drift >= RESERVE_DRIFT) return;
       drift += 0.0009;
       fly(base + drift);
     }, 160);
