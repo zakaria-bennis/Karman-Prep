@@ -57,6 +57,9 @@ export interface PlanDataSource {
   answeredQuestionCount(userId: string): Promise<number>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
+  /** The SAT the user's Cohort ends with (cohort-sat.ts): their Cohort class's, else the program's of
+   *  the paid seats behind these Cohort grants' `source_ref`s. Null when neither is known. */
+  cohortSatDate(userId: string, sourceRefs: readonly string[]): Promise<string | null>;
   /** The plan the user picked with the testing switch (`tester_plans`), or null. */
   testerPlan(userId: string): Promise<TesterPlanId | null>;
   /** Save the user's testing-switch plan. */

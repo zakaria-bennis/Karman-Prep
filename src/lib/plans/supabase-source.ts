@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
+import { cohortSatDate } from "./cohort-sat";
 import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
 const PAGE = 1000;
@@ -46,6 +47,19 @@ const idRow = z.object({ id: z.string() });
 const answerRow = z.object({ question_id: z.string() });
 const testerPlanRow = z.object({ plan_id: z.enum(TESTER_PLAN_IDS) });
 const satDateRow = z.object({ sat_test_date: z.string().regex(SAT_DATE_PATTERN).nullable() });
+const classOf = z.object({ tier: z.string().nullable(), sat_date: z.string().nullable() });
+/** A membership's class: PostgREST returns the joined row as an object, or as a one-row array. */
+const classRow = z.object({
+  cohort: z
+    .union([classOf, z.array(classOf)])
+    .nullable()
+    .transform((c) => (Array.isArray(c) ? (c[0] ?? null) : c)),
+});
+const seatRow = z.object({ program_id: z.string().nullable() });
+/** A seat's statuses once paid (seat_reservations' check: started, paid, placed, cancelled). */
+const SEAT_PAID = ["paid", "placed"];
+/** The Cohort's classes in `cohorts.tier` (src/lib/scheduling/tiers.ts); "group" is the retired seminar. */
+const COHORT_TIER = "small_group";
 
 /**
  * Where answers are recorded: skill practice (catalog_practice_*), the earlier
@@ -232,6 +246,55 @@ export function supabasePlanDataSource(
         .maybeSingle();
       if (error) throw new Error("SAT date could not be loaded");
       return data ? satDateRow.parse(data).sat_test_date : null;
+    },
+    async cohortSatDate(userId, sourceRefs) {
+      const { data: me, error } = await db
+        .from("users")
+        .select("id")
+        .eq("clerk_id", userId)
+        .maybeSingle();
+      if (error) throw new Error("The account could not be loaded");
+      // a grant's source_ref is its checkout session, or "reservation:<id>" for a seat paid another way
+      const sessions = sourceRefs.filter((r) => !r.startsWith("reservation:"));
+      const reservations = sourceRefs
+        .filter((r) => r.startsWith("reservation:"))
+        .map((r) => r.slice("reservation:".length));
+      const [classes, bySession, byReservation] = await Promise.all([
+        me
+          ? db
+              .from("cohort_members")
+              .select("cohort:cohorts!cohort_members_cohort_id_fkey (tier, sat_date)")
+              .eq("user_id", idRow.parse(me).id)
+              .is("left_at", null)
+          : { data: [], error: null },
+        sessions.length
+          ? db
+              .from("seat_reservations")
+              .select("program_id")
+              .in("stripe_checkout_session_id", sessions)
+              .in("status", SEAT_PAID)
+          : { data: [], error: null },
+        reservations.length
+          ? db
+              .from("seat_reservations")
+              .select("program_id")
+              .in("id", reservations)
+              .in("status", SEAT_PAID)
+          : { data: [], error: null },
+      ]);
+      for (const r of [classes, bySession, byReservation])
+        if (r.error) throw new Error("The Cohort's SAT could not be loaded");
+      return cohortSatDate({
+        classSatDates: z
+          .array(classRow)
+          .parse(classes.data ?? [])
+          .filter((m) => m.cohort?.tier === COHORT_TIER)
+          .map((m) => m.cohort?.sat_date),
+        programIds: z
+          .array(seatRow)
+          .parse([...(bySession.data ?? []), ...(byReservation.data ?? [])])
+          .map((s) => s.program_id),
+      });
     },
     async testerPlan(userId) {
       const [{ data, error }, who] = await Promise.all([

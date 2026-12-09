@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /** HIGH A: "on the Cohort now" is the rule; anyone who was ever on it is not barred for life. */
 const m = vi.hoisted(() => ({
   planIds: [] as string[],
+  /** The Cohort's own SAT as the plan source finds it (cohort-sat.ts); null when not known. */
+  cohortSat: null as string | null,
   users: [] as Record<string, unknown>[],
   seats: [] as Record<string, unknown>[],
   grants: [] as Record<string, unknown>[],
@@ -38,7 +40,10 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     },
   },
 }));
-vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: m.planIds }) }));
+vi.mock("@/lib/plans", () => ({
+  getPlan: async () => ({ planIds: m.planIds }),
+  supabasePlanDataSource: () => ({ cohortSatDate: async () => m.cohortSat }),
+}));
 const alert = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: alert }));
 
@@ -89,6 +94,7 @@ const cohort = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   m.planIds = [];
+  m.cohortSat = null;
   m.users = [
     { id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-03-13", email: "ava@example.test" },
   ];
@@ -420,5 +426,38 @@ describe("may buy: not on the Cohort now", () => {
       },
     ];
     expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+  });
+
+  it("a paused grant follows the Cohort's own SAT, not a later saved date (founder, 2026-12-09)", async () => {
+    // saved June, but the cohort ended with the November SAT
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-06-05" }];
+    m.cohortSat = "2026-11-07";
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-10-20T00:00:00Z",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+  });
+});
+
+describe("a paused Cohort with its own SAT ahead", () => {
+  it("still counts when the saved date has passed", async () => {
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2026-11-07" }];
+    m.cohortSat = "2027-03-06";
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-10-20T00:00:00Z",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 });
