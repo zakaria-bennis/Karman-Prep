@@ -3,7 +3,13 @@
 // Small pieces every tutor page uses: the page's name on the sky, an empty state, one sliding
 // choice, and a sheet that rises over the page.
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Empty as KitEmpty } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { Where } from "@/app/dashboard/student/_portal/Where";
@@ -85,14 +91,34 @@ export function Seg<T extends string>({
 }) {
   const still = useStill();
   const group = useId();
+  // a radio group: one Tab stop (the chosen one), and the arrow keys move the choice and the focus
+  const move = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (!step) return;
+    e.preventDefault();
+    const at = options.findIndex((o) => o.id === value);
+    const next = options[(at + step + options.length) % options.length];
+    onChange(next.id);
+    e.currentTarget
+      .querySelectorAll<HTMLButtonElement>("[role=radio]")
+      [options.indexOf(next)]?.focus();
+  };
   return (
-    <div className={t.seg} role="radiogroup" aria-label={label}>
+    <div className={t.seg} role="radiogroup" aria-label={label} onKeyDown={move}>
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
           role="radio"
           aria-checked={o.id === value}
+          tabIndex={
+            o.id === (options.some((x) => x.id === value) ? value : options[0]?.id) ? 0 : -1
+          }
           onClick={() => onChange(o.id)}
         >
           {o.id === value && (
@@ -132,7 +158,27 @@ export function Sheet({
   useEffect(() => {
     if (!open) return;
     const back = document.activeElement as HTMLElement | null;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close.current();
+      // Tab stays inside the sheet: from the last control back to the first, and the other way
+      if (e.key !== "Tab" || !box.current) return;
+      const all = [
+        ...box.current.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']"
+        ),
+      ];
+      if (all.length === 0) return;
+      const first = all[0];
+      const last = all[all.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || !box.current.contains(at))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (at === last || !box.current.contains(at))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", key);
     // on a touch screen a focused field raises the keyboard over the sheet, so focus goes to the
     // first button there; with a mouse and keyboard, typing can start at once

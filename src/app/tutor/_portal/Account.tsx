@@ -141,7 +141,7 @@ export default function Account({
                       key={e.id}
                       type="button"
                       className={t.pick}
-                      disabled={busy !== null}
+                      disabled={busy !== null || data.readOnly}
                       onClick={async () => {
                         setBusy("cal");
                         await pickCalEventTypeAction({ eventTypeId: e.id }).catch(() =>
