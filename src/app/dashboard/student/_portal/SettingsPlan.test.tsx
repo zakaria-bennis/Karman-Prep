@@ -7,14 +7,18 @@ import { PlanPane } from "./SettingsPlan";
 vi.mock("server-only", () => ({}));
 // the Stripe client needs its secret key the moment it is imported (through the server actions)
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {}, CARD_METHODS: [], PAY_WAYS: [] }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+const q = vi.hoisted(() => ({ search: "" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(q.search) }));
 vi.mock("./portalData", () => ({ usePortalData: () => null }));
 vi.mock("@/lib/portal/settings-plan-actions", () => ({ actionPlanState: vi.fn() }));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
 vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  q.search = "";
+});
 
 const pane = (plan: "practice" | "cohort" | "private") =>
   render(<PlanPane plan={plan} dark onDark={() => {}} onGo={() => {}} />);
@@ -41,4 +45,26 @@ describe("Settings without a Help and support folder (founder, 2026-12-05)", () 
       expect(screen.getByRole("button", { name: "Delete my account" })).toBeInTheDocument();
     }
   );
+});
+
+describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)", () => {
+  const SENTENCE =
+    "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
+
+  it("says his sentence, with the call one tap away", () => {
+    q.search = "said=cohort-ended";
+    pane("cohort");
+    expect(screen.getByRole("alert")).toHaveTextContent(SENTENCE);
+    expect(screen.getByRole("link", { name: "Book a call" })).toHaveAttribute("href", "/call");
+  });
+
+  it("shows the link only with the sentence", () => {
+    pane("cohort");
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Book a call" })).toBeNull();
+    cleanup();
+    q.search = "said=sat-date"; // another refusal: its own words, no call link
+    pane("cohort");
+    expect(screen.queryByRole("link", { name: "Book a call" })).toBeNull();
+  });
 });

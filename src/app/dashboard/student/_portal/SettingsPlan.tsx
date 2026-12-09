@@ -150,6 +150,15 @@ export function PlanPane({ plan, onGo }: PaneProps) {
       )}
       <Group title="Plan">
         <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
+        {/* the founder's Cohort sentence (below) asks for a call: the call is one tap away, on the
+            card's glass so it reads on any sky, and only with that sentence */}
+        {said === CHECKOUT_NOTICES["cohort-ended"] && (
+          <Row name="Talk to us first">
+            <Link className={kit.quiet} href="/call">
+              Book a call
+            </Link>
+          </Row>
+        )}
         {left !== null && (
           <Row name={`${hoursText(left)} hours left`}>
             <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
