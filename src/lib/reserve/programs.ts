@@ -1,5 +1,6 @@
 // The cohorts a family can reserve a seat in today: each is named by the SAT it ends on, and one whose
 // registration has closed is no longer offered. Dates and ids: offer.ts. The clock: src/lib/dates.
+import { pageExpiry } from "@/lib/checkout/sale-window";
 import { endOfCentralDay } from "@/lib/dates/test-day";
 import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 
@@ -56,4 +57,13 @@ export function openPrograms(now: Date): OpenProgram[] {
   return allPrograms()
     .filter((p) => now.getTime() < endOfCentralDay(p.closeDay).getTime())
     .slice(0, 3);
+}
+
+/** Whether a payment page may be opened now for a seat in this cohort, and when it stops taking
+ *  payment: midnight Central after the close day; for a family not sure of the date yet, when the
+ *  last cohort still open closes. Closed once none is open for it (founder, 2026-12-08). */
+export function seatSale(programId: string, now: Date): ReturnType<typeof pageExpiry> {
+  const open = openPrograms(now);
+  const p = programId === UNDECIDED ? open.at(-1) : open.find((x) => x.id === programId);
+  return p ? pageExpiry(endOfCentralDay(p.closeDay), now) : { open: false };
 }
