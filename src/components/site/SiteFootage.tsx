@@ -5,9 +5,28 @@
 // through the cloud into the valley; every other page rests in the valley (founder, 2026-12-09). The
 // guided forms fly it themselves, one answer at a time (`drive="steps"`). It follows the page's light or
 // dark switch. Reduced motion, or the footer's "Hold the painting still", holds it on still moments.
-import { useEffect } from "react";
+//
+// Lab (2026-12-09): ?bg=descent swaps the film for the endless descent (components/descent), for the founder
+// to judge on the real pages. The choice lasts the visit (sessionStorage); ?bg=film goes back.
+import { useEffect, useState } from "react";
+import Descent from "@/components/descent/Descent";
 import Footage from "@/components/footage/Footage";
 import { motionPaused } from "./live/motion";
+
+const BG_KEY = "karman:lab-bg";
+
+/** The lab's choice of background for this visit: the film unless ?bg=descent asked for the descent. */
+function useLabBackground(): "film" | "descent" {
+  const [bg, setBg] = useState<"film" | "descent">("film");
+  useEffect(() => {
+    try {
+      const asked = new URLSearchParams(location.search).get("bg");
+      if (asked === "descent" || asked === "film") sessionStorage.setItem(BG_KEY, asked);
+      if (sessionStorage.getItem(BG_KEY) === "descent") setBg("descent");
+    } catch {}
+  }, []);
+  return bg;
+}
 
 export default function SiteFootage({
   stay,
@@ -42,6 +61,9 @@ export default function SiteFootage({
       reduce.removeEventListener("change", mark);
     };
   }, []);
+
+  const bg = useLabBackground();
+  if (bg === "descent") return <Descent isStill={motionPaused} />;
 
   return (
     <Footage

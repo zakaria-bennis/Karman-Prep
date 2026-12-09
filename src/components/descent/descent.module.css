@@ -1,0 +1,40 @@
+/* The endless descent's stage (Descent.tsx): fixed behind the page, as tall as the screen gets, so the
+   picture never rescales when Safari's address bar slides away. */
+.stage {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #05070f;
+}
+:global(.ks[data-mode="light"]) .stage {
+  background: #f3e9dc;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.canvas[data-on] {
+  opacity: 1;
+}
+/* a soft veil so the page's words sit on the scenes as they did on the film */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 45%, rgb(3 5 12 / 0.18), rgb(3 5 12 / 0.5));
+}
+:global(.ks[data-mode="light"]) .veil {
+  background: radial-gradient(
+    120% 90% at 50% 45%,
+    rgb(255 250 242 / 0.12),
+    rgb(255 250 242 / 0.35)
+  );
+}
