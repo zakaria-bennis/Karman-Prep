@@ -76,10 +76,9 @@ const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits
 
 const [P10, P20] = PRIVATE_PACKAGES;
 const CLASS = MP.paidSeats;
-/** The FAQ's price question, as the site says it today ("What does the January cohort cost, all in?").
- *  It reaches /faq, its JSON-LD and the chat assistant, and goes stale after December 28, when the
- *  January cohort closes. A month-free wording awaits the founder (claude/faq-cost-question). */
-const COHORT_COST_ASK = `What does the ${MP.shortName} cost, all in?`;
+/** The FAQ's price question names no month, so it stays true as each cohort closes (it reaches /faq,
+ *  its JSON-LD and the chat assistant). Founder's wording: awaiting his yes (asked 2026-12-09). */
+const COHORT_COST_ASK = "What does the cohort cost, all in?";
 /** The most each track promises. The target itself depends on the starting score (offer.ts, GUARANTEE). */
 const UP_TO = {
   cohort: `Up to +${guaranteeMax("cohort")} points`,
