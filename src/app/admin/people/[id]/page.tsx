@@ -212,7 +212,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           </Pane>
         )}
 
-        <Pane title="Money" wide={!student}>
+        <Pane
+          title="Money"
+          wide={!student}
+          action={
+            p.stripeUrl ? (
+              <a className={ui.link} href={p.stripeUrl} target="_blank" rel="noreferrer">
+                Open in Stripe
+              </a>
+            ) : undefined
+          }
+        >
           {student && (
             <>
               <Rows>
