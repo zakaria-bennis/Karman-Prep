@@ -166,6 +166,88 @@ describe("To place", () => {
     expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "s2"]);
   });
 
+  it("D1: a paid seat leaves once its purchase stops counting, as the plan check counts it", async () => {
+    m.tables.seat_reservations = [
+      // March cohort: its SAT (March 6) is over, though the program's nine weeks run to March 8
+      seat("s1", { clerk_user_id: "user_1", program_id: "cohort-march-2027" }),
+      seat("s2", { program_id: "cohort-march-2027" }), // the same, unclaimed
+      // refunded: the plan it wrote was revoked, the seat itself still says paid
+      seat("s3", { clerk_user_id: "user_3", program_id: "cohort-may-2027" }),
+      // "Not sure" which cohort: follows the student's saved SAT date, which is over
+      seat("s4", { clerk_user_id: "user_4", program_id: "undecided" }),
+      // still counts: May cohort, plan written and current
+      seat("s5", { clerk_user_id: "user_5", program_id: "cohort-may-2027" }),
+      // still counts: paid, plan not written yet (the claim link writes it again)
+      seat("s6", { clerk_user_id: "user_6", program_id: "cohort-may-2027" }),
+    ];
+    m.tables.plan_grants = [
+      grant(3, { source_ref: "reservation:s3", revoked_at: "2027-02-01T00:00:00Z" }),
+      grant(5, { source_ref: "reservation:s5" }),
+    ];
+    m.tables.users = [user(1), user(3), user(4, "2027-03-06"), user(5), user(6)];
+    const list = await seatsToPlace(new Date("2027-03-07T18:00:00Z"));
+    expect(list?.map((s) => s.id)).toEqual(["s5", "s6"]);
+  });
+
+  it("D1: a seat paid by checkout is matched to its plan by the checkout session", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", {
+        clerk_user_id: "user_1",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_1",
+      }),
+    ];
+    m.tables.plan_grants = [
+      grant(1, { source_ref: "cs_test_1", revoked_at: "2027-01-02T00:00:00Z" }),
+    ];
+    m.tables.users = [user(1)];
+    expect(await seatsToPlace(new Date("2027-01-05T12:00:00Z"))).toEqual([]);
+  });
+
+  it("an old refunded seat does not hide the same student's later signed-in purchase", async () => {
+    m.tables.seat_reservations = [
+      // refunded: the plan it wrote was revoked
+      seat("s1", { clerk_user_id: "user_1", program_id: "cohort-may-2027" }),
+    ];
+    m.tables.plan_grants = [
+      grant(1, { id: "g-old", source_ref: "reservation:s1", revoked_at: "2026-11-20T00:00:00Z" }),
+      // bought again through a signed-in checkout: no seat
+      grant(1, { id: "g-new", source_ref: "cs_test_new" }),
+    ];
+    m.tables.users = [user(1, "2027-05-01", "ava@example.test")];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g-new"]);
+  });
+
+  it("a refunded unclaimed seat stops counting and does not hide a later signed-in purchase", async () => {
+    m.tables.seat_reservations = [
+      // paid by checkout, never claimed, then refunded: the plan its checkout wrote is revoked
+      seat("s1", {
+        parent_email: "ava@example.test",
+        student_first_name: "Student1",
+        program_id: "cohort-may-2027",
+        stripe_checkout_session_id: "cs_test_old",
+      }),
+    ];
+    m.tables.plan_grants = [
+      grant(7, { id: "g-old", source_ref: "cs_test_old", revoked_at: "2026-11-20T00:00:00Z" }),
+      // the student signs in and buys again: no seat
+      grant(1, { id: "g-new", source_ref: "cs_test_new" }),
+    ];
+    m.tables.users = [user(1, "2027-05-01", "ava@example.test")];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g-new"]);
+  });
+
+  it("an unclaimed seat that is paid and not refunded still shows: the child has not signed up yet", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { program_id: "cohort-may-2027", stripe_checkout_session_id: "cs_test_1" }),
+      seat("s2", { program_id: "cohort-may-2027" }), // no plan written yet
+    ];
+    // the checkout's plan, current, held by an account that is not a student here
+    m.tables.plan_grants = [grant(8, { source_ref: "cs_test_1" })];
+    m.tables.users = [];
+    expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["s1", "s2"]);
+  });
+
   it("LOW 5: an unclaimed seat under the student's email and their signed-in plan show once", async () => {
     m.tables.seat_reservations = [
       seat("s1", { parent_email: "Ava@Example.test", student_first_name: "STUDENT1" }),
