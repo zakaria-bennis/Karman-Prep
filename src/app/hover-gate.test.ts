@@ -3,7 +3,7 @@
 // tap (admin Today's Money figure, seen in iOS Safari on 2026-12-09). A finger's feedback is :active.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import postcss, { type Node } from "postcss";
+import postcss, { type AtRule, type Node } from "postcss";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..");
@@ -40,9 +40,8 @@ const gated = (node: Node) => {
   for (let p = node.parent; p; p = p.parent)
     if (
       p.type === "atrule" &&
-      "name" in p &&
-      p.name === "media" &&
-      /hover\s*:\s*hover/.test(p.params)
+      (p as AtRule).name === "media" &&
+      /hover\s*:\s*hover/.test((p as AtRule).params)
     )
       return true;
   return false;
