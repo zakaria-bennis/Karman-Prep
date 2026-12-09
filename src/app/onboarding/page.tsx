@@ -5,7 +5,7 @@
 // ============================================================
 
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
-import { upcomingSatDates } from "@/lib/sat-dates-static";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";

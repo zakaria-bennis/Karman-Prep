@@ -10,7 +10,7 @@ import type { PortalData } from "@/lib/portal/data";
 import { isPrefKey, readPhoto, readPrefs, type PrefKey, type Prefs } from "@/lib/portal/prefs";
 import { usePortalData } from "./portalData";
 import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
-import { upcomingSatDates } from "@/lib/sat-dates-static";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 export type Settings = Prefs & {
   /** The SAT sitting as a day ("2026-12-05"), or null for not chosen yet. */
