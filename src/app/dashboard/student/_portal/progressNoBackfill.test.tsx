@@ -34,6 +34,9 @@ const empty = (day: number): DayLog => ({
   daily10: false,
   exam: 0,
   pace: 0,
+  sets: 0,
+  fives: 0,
+  challenge: false,
 });
 /** Ten days on the account; answers only from day `first` on. */
 const logsFrom = (first: number, days = 10, correct = 3): DayLog[] =>
