@@ -72,7 +72,9 @@ export function StartVoid({
           <label className={ui.field}>
             <span>Put in its place</span>
             <select className={ui.select} value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">Nothing: no start until the next exam or report</option>
+              <option value="">
+                Nothing: the family sees In review until an admin sets a start
+              </option>
               {choices.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.source === "placement" ? "Placement exam" : "Score report"} {c.score},{" "}

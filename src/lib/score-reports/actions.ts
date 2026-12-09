@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { correctionSchema, type ReportForStudent } from "./rules";
-import { correctReport, ownerFor, reportsFor, reviewReport } from "./store";
+import { correctReport, ownerFor, reportsFor, reviewReport, type ReviewOutcome } from "./store";
 
 const listSchema = z.object({ seat: z.string().uuid().optional() }).strict();
 
@@ -38,9 +38,7 @@ const reviewSchema = z
   .object({ id: z.string().uuid(), verdict: z.enum(["real", "fake"]) })
   .strict();
 
-export async function actionReviewReport(
-  input: unknown
-): Promise<{ ok: boolean; isStart?: boolean }> {
+export async function actionReviewReport(input: unknown): Promise<ReviewOutcome> {
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const admin = await adminOrNull();

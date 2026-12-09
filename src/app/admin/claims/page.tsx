@@ -198,9 +198,13 @@ export default async function ClaimsPage({
                     <span style={{ display: "grid", gap: 6 }}>
                       <span>
                         {g.plan}
-                        {g.status?.baseline
-                          ? `, started ${g.status.baseline}`
-                          : ", no starting score"}
+                        {g.start === "unknown"
+                          ? ", the start could not be read"
+                          : g.status?.baseline
+                            ? `, started ${g.status.baseline}`
+                            : g.start === "review"
+                              ? ", start in review"
+                              : ", no starting score"}
                         {g.status?.target ? `, target ${g.status.target}` : ""}
                       </span>
                       {/* a prediction, named as one: never a gain or a met target */}
@@ -209,11 +213,15 @@ export default async function ClaimsPage({
                   }
                   end={
                     <Chip>
-                      {g.status?.none
-                        ? "No target"
-                        : g.status?.needed
-                          ? `${signed(g.status.needed)} promised`
-                          : "No start yet"}
+                      {g.start === "unknown"
+                        ? "Not known"
+                        : g.status?.none
+                          ? "No target"
+                          : g.status?.needed
+                            ? `${signed(g.status.needed)} promised`
+                            : g.start === "review"
+                              ? "In review"
+                              : "No start yet"}
                     </Chip>
                   }
                 />

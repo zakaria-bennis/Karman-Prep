@@ -1,4 +1,5 @@
 import "server-only";
+import type { ReviewOutcome } from "./review-words";
 /*
  * Score reports: who may upload one, keeping the PDF in the private bucket, the check, and what the
  * student and the admin each see. Server only. The rules are rules.ts; the Claude call is check.ts.
@@ -395,36 +396,29 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
 }
 
 /** An admin's own look settles it. */
+/** The admin's verdict and the start it may save, in one transaction: either both save or neither. */
+export type { ReviewOutcome };
+
 export async function reviewReport(
   id: string,
   verdict: "real" | "fake",
   adminClerkId: string
-): Promise<{ ok: boolean; isStart?: boolean }> {
-  const { error } = await db()
-    .from(TABLE)
-    .update({
-      review_verdict: verdict,
-      reviewed_by: adminClerkId,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-  if (error) console.error("[score-report] review not saved:", error.message);
-  // "real" saves the guarantee's start from this report when none is saved yet; a start already saved
-  // never changes here (a repeat click is a no-op). "Fake" never touches a saved start: the admin
-  // voids it on the person page, with a reason.
-  if (!error && verdict === "real") {
-    const start = await db().rpc("clear_report_start", { p_report: id, p_admin: adminClerkId });
-    if (start.error) console.error("[score-report] start not saved:", start.error.message);
+): Promise<ReviewOutcome> {
+  const { data, error } = await db().rpc("review_report", {
+    p_id: id,
+    p_verdict: verdict,
+    p_admin: adminClerkId,
+  });
+  if (error || !data) {
+    console.error("[score-report] review not saved:", error?.message);
+    return { ok: false };
   }
-  if (!error && verdict === "fake") {
-    // a fake report that is a student's saved start stays the start until an admin voids it
-    const { data } = await db()
-      .from("guarantee_starts")
-      .select("id")
-      .eq("source_id", id)
-      .is("voided_at", null)
-      .limit(1);
-    if ((data ?? []).length) return { ok: true, isStart: true };
-  }
-  return { ok: !error };
+  const r = data as {
+    ok: boolean;
+    start?: ReviewOutcome["start"];
+    why?: ReviewOutcome["why"];
+    score?: number;
+    is_start?: boolean;
+  };
+  return { ok: r.ok, start: r.start, why: r.why, score: r.score, isStart: r.is_start };
 }

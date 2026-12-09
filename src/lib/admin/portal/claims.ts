@@ -5,11 +5,18 @@ import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { adb, fullName, rows } from "./db";
-import { loadOfficialStarts, type StartState } from "@/lib/guarantee/official-start";
+import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
-export async function loadGuaranteed(): Promise<
-  Array<{ id: string; name: string; plan: string; status: GuaranteeStatus | null }>
-> {
+export interface Guaranteed {
+  id: string;
+  name: string;
+  plan: string;
+  status: GuaranteeStatus | null;
+  /** The start's standing: "unknown" when it could not be read, never shown as no start. */
+  start: ReturnType<typeof startStanding>;
+}
+
+export async function loadGuaranteed(): Promise<Guaranteed[]> {
   const db = adb();
   const grants = await rows<{ user_id: string; plan_id: string }>(
     db
@@ -42,10 +49,10 @@ export async function loadGuaranteed(): Promise<
     loadOfficialStarts(
       db,
       users.map((u) => u.clerk_id)
-    ).catch(() => new Map<string, StartState>()),
+    ).catch(() => null as Map<string, StartState> | null),
   ]);
   const seen = new Set<string>();
-  const out: Array<{ id: string; name: string; plan: string; status: GuaranteeStatus | null }> = [];
+  const out: Guaranteed[] = [];
   for (const g of grants) {
     const u = users.find((x) => x.clerk_id === g.user_id || x.id === g.user_id);
     if (!u || seen.has(u.id)) continue;
@@ -62,10 +69,12 @@ export async function loadGuaranteed(): Promise<
             : "Private 10",
       status: guaranteeFor(
         g.plan_id,
-        starts.get(u.clerk_id)?.start?.score ?? null,
+        starts?.get(u.clerk_id)?.start?.score ?? null,
         pred.at(-1) ?? null
       ),
+      start: startStanding(starts?.get(u.clerk_id)),
     });
   }
-  return out;
+  // the ones waiting on an admin first: a voided start or a report in review
+  return out.sort((a, b) => Number(b.start === "review") - Number(a.start === "review"));
 }

@@ -9,6 +9,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { loadPerson, openClasses, roleWord } from "@/lib/admin/portal/people";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { centralDay } from "@/lib/dates/test-day";
+import { StartSet } from "./StartSet";
 import { StartVoid } from "./StartVoid";
 import {
   Avatar,
@@ -175,9 +176,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                       ? "Could not be read"
                       : p.start
                         ? `${p.start.source === "placement" ? "Placement exam" : "Score report"}, ${day(centralDay(new Date(p.start.at)))}`
-                        : p.startInReview
-                          ? "Score report in review"
-                          : "None on file"
+                        : p.startVoided
+                          ? "Voided, none set"
+                          : p.startInReview
+                            ? "Score report in review"
+                            : "None on file"
                   }
                 />
               ) : null}
@@ -197,7 +200,15 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   prediction, not a result.
                 </p>
               ))}
+            {g && p.startVoided ? (
+              <p className={ui.note}>
+                The start was voided. The family sees In review until you set one.
+              </p>
+            ) : null}
             {g && p.start ? <StartVoid startId={p.start.id} choices={p.startChoices} /> : null}
+            {g && !p.start && !p.startUnknown && p.clerkId ? (
+              <StartSet studentClerkId={p.clerkId} choices={p.startChoices} />
+            ) : null}
           </Pane>
         )}
 

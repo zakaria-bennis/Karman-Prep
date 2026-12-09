@@ -20,9 +20,7 @@ vi.mock("@/lib/supabase/server", async () => {
     from: (t: string) =>
       t === "guarantee_starts" && outage.seats
         ? {
-            select: () => ({
-              is: () => ({ or: async () => ({ data: null, error: { message: "down" } }) }),
-            }),
+            select: () => ({ or: async () => ({ data: null, error: { message: "down" } }) }),
           }
         : db.from(t),
   };
@@ -186,12 +184,14 @@ describe("the parent's guarantee comes only from the official start", () => {
     expect(v.row).toMatchObject({ value: "In review", say: "" });
   });
 
-  it("after a void with no replacement: the no-start state, nothing waiting", async () => {
+  it("after a void with nothing in its place: in review, never the no-start state", async () => {
     reset({
       guarantee_starts: [{ ...saved(1180, "report"), voided_at: "2026-11-10T00:00:00Z" }],
       score_reports: [report({ review_verdict: "fake", reviewed_at: "2026-11-09T09:00:00Z" })],
     });
-    expect(await view()).toMatchObject({ start: "none", baseline: null, target: null });
+    const v = await view();
+    expect(v).toMatchObject({ start: "review", baseline: null, target: null });
+    expect(v.row).toMatchObject({ value: "In review", say: "" });
   });
 
   it("claims nothing when the start cannot be read", async () => {

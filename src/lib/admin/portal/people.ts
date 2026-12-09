@@ -194,6 +194,8 @@ export interface Person {
   startChoices: Array<{ source: "placement" | "report"; id: string; score: number; at: string }>;
   /** The start could not be read: show nothing about it. */
   startUnknown: boolean;
+  /** No live start because an admin voided it: the family sees "In review" until an admin sets one. */
+  startVoided: boolean;
   guarantee: GuaranteeStatus | null;
   answered: number;
   lastActive: string | null;
@@ -210,9 +212,17 @@ export interface Person {
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 /** One person, everything the founder needs on one page; null when there is no such person. */
-/** The student's own finished placement exams and score reports, for the admin's void-and-replace. */
+/** The student's own finished placement exams and score reports, those filed under any of their
+ *  seats included: what the admin may set as the start or put in place of a voided one. */
 async function startChoicesFor(clerkId: string): Promise<Person["startChoices"]> {
   const db = adb();
+  const seats = await rows<{ id: string }>(
+    db.from("seat_reservations").select("id").eq("clerk_user_id", clerkId)
+  );
+  const owned = [
+    `student_clerk_id.eq.${clerkId}`,
+    ...seats.map((x) => `reservation_id.eq.${x.id}`),
+  ];
   const [sittings, reports] = await Promise.all([
     rows<{ id: string; completed_at: string | null; result: { total?: number } | null }>(
       db
@@ -233,7 +243,7 @@ async function startChoicesFor(clerkId: string): Promise<Person["startChoices"]>
       db
         .from("score_reports")
         .select("id, created_at, read_total, student_total, corrected_at, review_verdict")
-        .eq("student_clerk_id", clerkId)
+        .or(owned.join(","))
         .eq("kind", "before")
     ),
   ]);
@@ -439,6 +449,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     start: official.start,
     startInReview: official.inReview,
     startUnknown: official.unknown,
+    startVoided: official.voided,
     startChoices,
     guarantee: guaranteed
       ? guaranteeFor(plan.planId, official.start?.score ?? null, history.at(-1)?.score ?? null)

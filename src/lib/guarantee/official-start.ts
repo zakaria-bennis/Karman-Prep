@@ -11,8 +11,12 @@ import "server-only";
  * 2026-12-08), or an admin marking a report real. Later events, a student's correction and routine
  * admin clicks never change it; only the admin's void (with a reason) does. This file only reads.
  *
- * With no start saved, a "before" report that is waiting (no numbers read yet, or an SAT too old or
- * undated to count by itself) is "in review". A read that fails is "unknown": it claims nothing.
+ * With no live start, the family sees "in review" when a "before" report is waiting (no numbers read
+ * yet, or an SAT too old, undated or dated after it was sent, to count by itself), and when an admin
+ * voided the student's start with nothing in its place: no event saves the next one by itself, only an
+ * admin does (founder ruling via the orchestrator, 2026-12-08: never "has not taken the placement exam
+ * yet" to a student who cannot retake it). A read that fails is "unknown": it claims nothing.
+ * A seat counts as the student's once it is linked to their account, whatever its paid status.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { centralDay } from "@/lib/dates/test-day";
@@ -29,14 +33,22 @@ export interface OfficialStart {
 
 export interface StartState {
   start: OfficialStart | null;
-  /** No start yet, and a report the family sent is waiting for an admin. */
+  /** No live start, and an admin must act: a report the family sent is waiting, or the start was
+   *  voided with nothing in its place. */
   inReview: boolean;
+  /** No live start because an admin voided it: an admin sets the next one. */
+  voided: boolean;
   /** A read failed: nothing is known, and nothing may be claimed. */
   unknown: boolean;
 }
 
-export const NO_START: StartState = { start: null, inReview: false, unknown: false };
-export const UNKNOWN_START: StartState = { start: null, inReview: false, unknown: true };
+export const NO_START: StartState = { start: null, inReview: false, voided: false, unknown: false };
+export const UNKNOWN_START: StartState = {
+  start: null,
+  inReview: false,
+  voided: false,
+  unknown: true,
+};
 
 export interface ReportFact {
   kind: string;
@@ -53,6 +65,7 @@ export function reportWaiting(r: ReportFact): boolean {
   if (r.kind !== "before" || r.review_verdict === "fake") return false;
   if (r.read_total === null || r.read_test_date === null) return true;
   const sent = centralDay(new Date(r.created_at));
+  if (r.read_test_date > sent) return true;
   const [y, m, d] = sent.split("-").map(Number);
   // months back on the calendar, the last day of a shorter month standing in, as Postgres counts
   const first = new Date(Date.UTC(y!, m! - 1 - GUARANTEE.baselineMonths, 1));
@@ -68,12 +81,13 @@ interface SavedStart {
   score: number;
   source: "placement" | "report";
   set_at: string;
+  voided_at: string | null;
 }
 
 /**
  * The saved start for each student, in three reads however many students there are: the student's
- * paid seats, the saved starts by account or seat, and, for students with none, their waiting
- * reports. A failed read makes every student "unknown", never "none".
+ * seats, every start by account or seat (live or voided), and, for students with none live, their
+ * waiting reports. A failed read makes every student "unknown", never "none".
  */
 export async function loadOfficialStarts(
   db: SupabaseClient,
@@ -86,8 +100,7 @@ export async function loadOfficialStarts(
   const seats = await db
     .from("seat_reservations")
     .select("id, clerk_user_id")
-    .in("clerk_user_id", ids)
-    .in("status", ["paid", "placed"]);
+    .in("clerk_user_id", ids);
   if (seats.error) return unknown();
   const seatRows = (seats.data ?? []) as { id: string; clerk_user_id: string }[];
   const seatOwner = new Map(seatRows.map((s) => [s.id, s.clerk_user_id]));
@@ -96,18 +109,20 @@ export async function loadOfficialStarts(
   const keys = [...by("student_clerk_id", ids), ...by("reservation_id", [...seatOwner.keys()])];
   const saved = await db
     .from("guarantee_starts")
-    .select("id, student_clerk_id, reservation_id, score, source, set_at")
-    .is("voided_at", null)
+    .select("id, student_clerk_id, reservation_id, score, source, set_at, voided_at")
     .or(keys.join(","));
   if (saved.error) return unknown();
   const ownerOf = (r: { student_clerk_id: string | null; reservation_id: string | null }) =>
     r.student_clerk_id ?? (r.reservation_id ? seatOwner.get(r.reservation_id) : undefined);
   const startOf = new Map<string, OfficialStart>();
+  const hadOne = new Set<string>();
   for (const r of ((saved.data ?? []) as SavedStart[]).sort((a, b) =>
     a.set_at.localeCompare(b.set_at)
   )) {
     const owner = ownerOf(r);
-    if (owner && !startOf.has(owner))
+    if (!owner) continue;
+    if (r.voided_at) hadOne.add(owner);
+    else if (!startOf.has(owner))
       startOf.set(owner, { id: r.id, score: r.score, source: r.source, at: r.set_at });
   }
   const without = ids.filter((id) => !startOf.has(id));
@@ -130,9 +145,19 @@ export async function loadOfficialStarts(
       if (owner && reportWaiting(r)) waiting.add(owner);
     }
   }
-  for (const id of ids)
-    out.set(id, { start: startOf.get(id) ?? null, inReview: waiting.has(id), unknown: false });
+  for (const id of ids) {
+    const start = startOf.get(id) ?? null;
+    const voided = !start && hadOne.has(id);
+    out.set(id, { start, inReview: voided || waiting.has(id), voided, unknown: false });
+  }
   return out;
+}
+
+/** A student's start in one word for admin lists: a failed read (or no answer at all) is "unknown",
+ *  never "none". */
+export function startStanding(state: StartState | undefined): "unknown" | "in" | "review" | "none" {
+  if (!state || state.unknown) return "unknown";
+  return state.start ? "in" : state.inReview ? "review" : "none";
 }
 
 export async function loadOfficialStart(db: SupabaseClient, clerkId: string): Promise<StartState> {

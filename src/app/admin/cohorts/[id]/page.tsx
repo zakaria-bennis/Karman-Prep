@@ -105,7 +105,11 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                         {[
                           m.predicted ? `Predicted ${m.predicted}` : "No test yet",
                           m.attended === null ? null : `${m.attended} attended, ${m.missed} missed`,
-                          g?.target ? `target ${g.target}` : null,
+                          m.start === "unknown"
+                            ? "start could not be read"
+                            : g?.target
+                              ? `target ${g.target}`
+                              : null,
                         ]
                           .filter(Boolean)
                           .join(", ")}

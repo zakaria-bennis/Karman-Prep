@@ -50,6 +50,13 @@ describe("reportWaiting", () => {
       expect(reportWaiting({ ...late, read_test_date: "2026-02-27" })).toBe(true);
   });
 
+  it("waits for an SAT dated after the Central day the report was sent", () => {
+    // 03:00 UTC on Nov 1 is still Oct 31 in Chicago
+    const evening = report({ created_at: "2026-11-01T03:00:00Z" });
+    expect(reportWaiting({ ...evening, read_test_date: "2026-10-31" })).toBe(false);
+    expect(reportWaiting({ ...evening, read_test_date: "2026-11-01" })).toBe(true);
+  });
+
   it("never waits on a fake or an after report", () => {
     expect(reportWaiting(report({ read_total: null, review_verdict: "fake" }))).toBe(false);
     expect(reportWaiting(report({ read_total: null, kind: "after" }))).toBe(false);
@@ -68,7 +75,7 @@ describe("loadOfficialStarts", () => {
     ...over,
   });
 
-  it("reads each student's saved start, by account or paid seat, and never a voided one", async () => {
+  it("reads each student's live start by account or any linked seat; a voided one is in review", async () => {
     const db = memorySupabase({
       seat_reservations: [
         { id: "seat_invented_b", clerk_user_id: "user_invented_b", status: "paid" },
@@ -100,11 +107,21 @@ describe("loadOfficialStarts", () => {
       source: "placement",
     });
     expect(starts.get("user_invented_b")?.start).toMatchObject({ score: 1240, source: "report" });
-    // a seat that was never paid carries nothing
-    expect(starts.get("user_invented_c")).toEqual({ start: null, inReview: false, unknown: false });
-    expect(starts.get("user_invented_d")).toEqual({ start: null, inReview: true, unknown: false });
-    // after a void with no replacement: no start, and nothing waiting
-    expect(starts.get("user_invented_e")).toEqual({ start: null, inReview: false, unknown: false });
+    // a seat counts once linked, whatever its paid status (one start per student, always)
+    expect(starts.get("user_invented_c")?.start).toMatchObject({ score: 1300 });
+    expect(starts.get("user_invented_d")).toEqual({
+      start: null,
+      inReview: true,
+      voided: false,
+      unknown: false,
+    });
+    // after a void with nothing in its place: in review until an admin sets one
+    expect(starts.get("user_invented_e")).toEqual({
+      start: null,
+      inReview: true,
+      voided: true,
+      unknown: false,
+    });
   });
 
   it("is unknown, never none, when a read fails", async () => {
@@ -114,13 +131,16 @@ describe("loadOfficialStarts", () => {
       from: (t: string) =>
         t === "guarantee_starts"
           ? {
-              select: () => ({
-                is: () => ({ or: async () => ({ data: null, error: { message: "down" } }) }),
-              }),
+              select: () => ({ or: async () => ({ data: null, error: { message: "down" } }) }),
             }
           : db.from(t),
     };
     const starts = await loadOfficialStarts(fail as never, ["user_invented_a"]);
-    expect(starts.get("user_invented_a")).toEqual({ start: null, inReview: false, unknown: true });
+    expect(starts.get("user_invented_a")).toEqual({
+      start: null,
+      inReview: false,
+      voided: false,
+      unknown: true,
+    });
   });
 });

@@ -10,7 +10,7 @@ import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
-import { loadOfficialStarts, type StartState } from "@/lib/guarantee/official-start";
+import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
 
@@ -125,6 +125,8 @@ export interface ClassMember {
   missed: number | null;
   risk: Risk;
   guarantee: GuaranteeStatus | null;
+  /** The start's standing: "unknown" when it could not be read, never shown as no start. */
+  start: ReturnType<typeof startStanding>;
 }
 
 export interface ClassDetail {
@@ -188,7 +190,7 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
   const starts = await loadOfficialStarts(
     db,
     users.map((u) => u.clerk_id)
-  ).catch(() => new Map<string, StartState>());
+  ).catch(() => null as Map<string, StartState> | null);
   const held = sessions.filter(
     (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
   );
@@ -242,9 +244,10 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
         risk: attendanceRisk(missed),
         guarantee: guaranteeFor(
           "cohort",
-          (u && starts.get(u.clerk_id)?.start?.score) ?? null,
+          (u && starts?.get(u.clerk_id)?.start?.score) ?? null,
           history.at(-1)?.score ?? null
         ),
+        start: startStanding(u ? starts?.get(u.clerk_id) : undefined),
       };
     }),
     sessions: sessions.map((s) => ({

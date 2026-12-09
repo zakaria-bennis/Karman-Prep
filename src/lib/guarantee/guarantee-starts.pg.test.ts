@@ -1,10 +1,11 @@
 // Migration 20261208230000_guarantee_starts.sql on a real Postgres: the guarantee's start is saved once,
-// at the first official event, and nothing but the admin's void changes it (founder, 2026-12-08: a
-// number a parent has seen never moves; a sent report counts right away). The reviewer's scenarios on
-// PR 472, one by one. Same harness as daily-candidates.pg.test.ts, in a throwaway database:
+// one per student, at the first official event, and only the admin's void or set changes it (founder,
+// 2026-12-08: a number a parent has seen never moves; a sent report counts right away). The reviewer's
+// scenarios on PR 472, one by one, in a throwaway database that is dropped afterwards. Either:
+//   PG_DOCKER_CONTAINER=supabase_db_karman-local npx vitest run guarantee-starts.pg   (no psql needed)
 //   CATALOG_POOL_PG="-h 127.0.0.1 -p 54322 -U postgres" npx vitest run guarantee-starts.pg
 // Invented people and ids.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -12,33 +13,58 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { noteSkippedPg } from "@/test/pg/skipped-note";
 
-const target = process.env.CATALOG_POOL_PG;
-noteSkippedPg("guarantee-starts.pg.test.ts");
+const container = process.env.PG_DOCKER_CONTAINER;
+const target = process.env.CATALOG_POOL_PG ?? (container ? "-U postgres" : undefined);
+if (!container) noteSkippedPg("guarantee-starts.pg.test.ts");
 const ROOT = path.resolve(__dirname, "../../..");
 const MIGRATION = "20261208230000_guarantee_starts.sql";
 const DATABASE = `guarantee_starts_test_${process.pid}`;
 const work = target ? mkdtempSync(path.join(tmpdir(), "guarantee-starts-")) : "";
+let files = 0;
+
+/** psql on the host, or inside the local Supabase container; the SQL goes in on stdin. */
+function command(database: string): [string, string[]] {
+  const args = [
+    ...target!.split(/\s+/).filter(Boolean),
+    ...["-d", database, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"],
+  ];
+  return container ? ["docker", ["exec", "-i", container, "psql", ...args]] : ["psql", args];
+}
 
 function psql(database: string, sql: string) {
-  const file = path.join(work, "run.sql");
-  writeFileSync(file, sql);
-  const run = spawnSync(
-    "psql",
-    [
-      ...target!.split(/\s+/).filter(Boolean),
-      ...["-d", database, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-f", file],
-    ],
-    { encoding: "utf8" }
-  );
+  const [cmd, args] = command(database);
+  const run = spawnSync(cmd, args, { input: sql, encoding: "utf8" });
   if (run.status !== 0) throw new Error(run.stderr || `psql failed (${run.status})`);
   return run.stdout.trim();
 }
 const run = (sql: string) => psql(DATABASE, sql);
 
+/** A second connection, running at the same time as others. */
+function runAsync(sql: string): Promise<string> {
+  const file = path.join(work, `async-${files++}.sql`);
+  writeFileSync(file, sql);
+  const [cmd, args] = command(DATABASE);
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (err += d));
+    p.on("close", (code) => (code === 0 ? resolve(out.trim()) : reject(new Error(err))));
+    p.stdin.end(readFileSync(file, "utf8"));
+  });
+}
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 // only the columns the migration reads or writes, as the real tables have them
 const SCHEMA = `
 create schema if not exists auth;
 create or replace function auth.role() returns text language sql as $$ select 'service_role' $$;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+end $$;
 create table public.seat_reservations (id uuid primary key, clerk_user_id text, status text);
 create table public.exam_sittings (
   id uuid primary key default gen_random_uuid(), student_id text not null, form smallint not null,
@@ -48,24 +74,41 @@ create table public.score_reports (
   kind text not null, created_at timestamptz not null default now(),
   read_total int, read_reading_writing int, read_math int, read_test_date date, read_name text,
   verdict text, flags jsonb, model_note text, model text, checked_at timestamptz,
-  student_total int, corrected_at timestamptz, review_verdict text, reviewed_at timestamptz);
+  student_total int, corrected_at timestamptz, review_verdict text, reviewed_by text,
+  reviewed_at timestamptz);
 `;
 const migration = () => readFileSync(path.join(ROOT, "supabase/migrations", MIGRATION), "utf8");
 
 const KID = "user_invented_kid";
-/** The live start, as score, source and the day it was set. */
-const live = () =>
+const SEAT = "00000000-0000-4000-8000-0000000000c1";
+/** The student's live starts, as score, source and the day set, earliest first. */
+const live = (kid = KID) =>
   run(
-    `select score || ' ' || source || ' ' || to_char(set_at at time zone 'UTC', 'YYYY-MM-DD')
-       from guarantee_starts where voided_at is null and student_clerk_id = '${KID}'`
+    `select string_agg(score || ' ' || source || ' ' || to_char(set_at at time zone 'UTC', 'YYYY-MM-DD'),
+                       ' | ' order by set_at)
+       from guarantee_starts_of('${kid}', null) where voided_at is null`
   );
 const events = () => Number(run(`select count(*) from guarantee_start_events`));
+const startId = (kid = KID) =>
+  run(`select id from guarantee_starts_of('${kid}', null) where voided_at is null limit 1`);
+const review = (id: string, verdict: "real" | "fake") =>
+  JSON.parse(run(`select review_report('${id}', '${verdict}', 'admin_invented')`)) as Record<
+    string,
+    unknown
+  >;
 
-/** A report sent on `day`, then its check saved: event 2. */
-function sendReport(day: string, total: number | null, testDate: string | null, kid = KID) {
+/** A report sent at `at` (a day means 15:00 UTC), then its check saved: event 2. */
+function sendReport(
+  at: string,
+  total: number | null,
+  testDate: string | null,
+  who: { kid?: string; seat?: string } = { kid: KID }
+) {
+  const when = at.length === 10 ? `${at}T15:00:00Z` : at;
   const id = run(
-    `insert into score_reports (student_clerk_id, kind, created_at)
-     values ('${kid}', 'before', '${day}T15:00:00Z') returning id`
+    `insert into score_reports (student_clerk_id, reservation_id, kind, created_at)
+     values (${who.kid ? `'${who.kid}'` : "null"}, ${who.seat ? `'${who.seat}'` : "null"}, 'before',
+             '${when}') returning id`
   );
   run(
     `select 1 from save_report_check('${id}', ${total ?? "null"}, null, null,
@@ -81,7 +124,29 @@ function finishPlacement(day: string, result: object, kid = KID) {
   return id;
 }
 
-describe.skipIf(!target)("the guarantee start is saved once", () => {
+/** Makes every start save fail until the migration is run again. */
+const breakStartSaves = () =>
+  run(`create or replace function set_guarantee_start(
+         p_clerk text, p_seat uuid, p_score int, p_source text, p_source_id uuid, p_at timestamptz,
+         p_actor text, p_reason text default null, p_admin boolean default false)
+       returns uuid language plpgsql as $$ begin raise exception 'broken on purpose'; end $$`);
+
+/** The day `months` before `day` on the calendar, the last day of a shorter month standing in (as
+ *  Postgres counts; JavaScript alone would roll Apr 31 over to May 1). */
+function monthsBefore(day: string, months: number) {
+  const [y, m, d] = day.split("-").map(Number);
+  const first = new Date(Date.UTC(y!, m! - 1 - months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d!, last));
+  return first.toISOString().slice(0, 10);
+}
+const dayBefore = (day: string) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+describe.skipIf(!target)("the guarantee start is saved once, one per student", () => {
   beforeAll(() => {
     psql("postgres", `create database ${DATABASE}`);
     run(SCHEMA);
@@ -105,14 +170,14 @@ describe.skipIf(!target)("the guarantee start is saved once", () => {
     expect(live()).toBe("1200 report 2026-11-01");
     finishPlacement("2026-11-03", { total: 1150 });
     expect(live()).toBe("1200 report 2026-11-01");
-    run(`select clear_report_start('${report}', 'admin_invented')`);
+    expect(review(report, "real")).toMatchObject({ ok: true, start: "already", is_start: true });
     expect(live()).toBe("1200 report 2026-11-01");
   });
 
   it("repeated real clicks change nothing and log nothing", () => {
     const report = sendReport("2026-11-01", 1200, "2026-10-04");
     const before = events();
-    for (let i = 0; i < 3; i++) run(`select clear_report_start('${report}', 'admin_invented')`);
+    for (let i = 0; i < 3; i++) review(report, "real");
     expect(live()).toBe("1200 report 2026-11-01");
     expect(events()).toBe(before);
   });
@@ -123,7 +188,7 @@ describe.skipIf(!target)("the guarantee start is saved once", () => {
       `update score_reports set student_total = 1000, corrected_at = now(),
          flags = '[{"code":"corrected"}]', verdict = 'needs-look' where id = '${report}'`
     );
-    run(`select clear_report_start('${report}', 'admin_invented')`);
+    review(report, "real");
     expect(live()).toBe("1200 report 2026-11-01");
   });
 
@@ -133,13 +198,11 @@ describe.skipIf(!target)("the guarantee start is saved once", () => {
     expect(live()).toBe("1200 report 2026-11-01");
   });
 
-  it("a fake verdict after counting leaves the start; only the void removes it", () => {
+  it("fake keeps the start; the void removes it; after it only an admin sets the next one", () => {
     const report = sendReport("2026-11-01", 1200, "2026-10-04");
-    run(
-      `update score_reports set review_verdict = 'fake', reviewed_at = now() where id = '${report}'`
-    );
+    expect(review(report, "fake")).toEqual({ ok: true, is_start: true });
     expect(live()).toBe("1200 report 2026-11-01");
-    const start = run(`select id from guarantee_starts where voided_at is null`);
+    const start = startId();
     expect(() => run(`select void_guarantee_start('${start}', 'short', 'a', null, null)`)).toThrow(
       /reason/
     );
@@ -150,18 +213,53 @@ describe.skipIf(!target)("the guarantee start is saved once", () => {
     expect(
       run(`select action || ' ' || reason from guarantee_start_events where action = 'void'`)
     ).toBe("void The report was edited, ruled fake.");
-    // a real start that arrives later is saved
-    finishPlacement("2026-11-10", { total: 1130 });
-    expect(live()).toBe("1130 placement 2026-11-10");
+    // no event and no sweep saves one by itself; the admin's list shows the student
+    const placement = finishPlacement("2026-11-10", { total: 1130 });
+    sendReport("2026-11-11", 1150, "2026-10-04");
+    expect(Number(run(`select guarantee_sweep()`))).toBe(0);
+    expect(live()).toBe("");
+    expect(run(`select student_clerk_id from guarantee_needs_start()`)).toBe(KID);
+    // the admin sets it, with a reason
+    expect(() =>
+      run(`select admin_set_guarantee_start('${KID}', null, 'placement', '${placement}', 'x', 'a')`)
+    ).toThrow(/reason/);
+    run(
+      `select admin_set_guarantee_start('${KID}', null, 'placement', '${placement}',
+         'Placement exam taken after the void.', 'admin_invented')`
+    );
+    expect(live()).toMatch(/^1130 placement /);
+    expect(run(`select count(*) from guarantee_needs_start()`)).toBe("0");
+    expect(() =>
+      run(
+        `select admin_set_guarantee_start('${KID}', null, 'placement', '${placement}',
+           'A second one while one is live.', 'a')`
+      )
+    ).toThrow(/already live/);
+  });
+
+  it("the admin's set refuses another student's exam, and takes a report under the student's seat", () => {
+    run(`insert into seat_reservations values ('${SEAT}', '${KID}', 'placed')`);
+    const theirs = finishPlacement("2026-11-03", { total: 1400 }, "user_invented_other");
+    const seatReport = run(
+      `insert into score_reports (reservation_id, kind, created_at, read_total)
+       values ('${SEAT}', 'before', '2026-11-01T15:00:00Z', 1240) returning id`
+    );
+    expect(() =>
+      run(
+        `select admin_set_guarantee_start('${KID}', null, 'placement', '${theirs}', 'Not this student at all.', 'a')`
+      )
+    ).toThrow(/not this student/);
+    run(
+      `select admin_set_guarantee_start('${KID}', null, 'report', '${seatReport}', 'The seat report was checked.', 'a')`
+    );
+    expect(live()).toMatch(/^1240 report /);
   });
 
   it("void and replace takes the same student's finished placement exam, and only theirs", () => {
     sendReport("2026-11-01", 1200, "2026-10-04");
     const mine = finishPlacement("2026-11-03", { total: 1150 });
     const theirs = finishPlacement("2026-11-03", { total: 1400 }, "user_invented_other");
-    const start = run(
-      `select id from guarantee_starts where voided_at is null and student_clerk_id = '${KID}'`
-    );
+    const start = startId();
     expect(() =>
       run(
         `select void_guarantee_start('${start}', 'Wrong student on report.', 'a', 'placement', '${theirs}')`
@@ -173,6 +271,23 @@ describe.skipIf(!target)("the guarantee start is saved once", () => {
       `select void_guarantee_start('${start}', 'Wrong student on report.', 'a', 'placement', '${mine}')`
     );
     expect(live()).toBe("1150 placement 2026-11-03");
+  });
+
+  it("void and replace takes another of the student's reports, one filed under their seat included", () => {
+    run(`insert into seat_reservations values ('${SEAT}', '${KID}', 'paid')`);
+    sendReport("2026-11-01", 1200, "2026-10-04");
+    const seatReport = run(
+      `insert into score_reports (reservation_id, kind, created_at, read_total)
+       values ('${SEAT}', 'before', '2026-11-02T15:00:00Z', 1180) returning id`
+    );
+    run(
+      `select void_guarantee_start('${startId()}', 'The first report was the wrong student.', 'a',
+         'report', '${seatReport}')`
+    );
+    expect(live()).toBe("1180 report 2026-11-02");
+    expect(
+      run(`select string_agg(action, ',' order by at, action desc) from guarantee_start_events`)
+    ).toBe("set,void,replace");
   });
 
   it("ties: two events at the same moment save one start", () => {
@@ -187,56 +302,98 @@ describe.skipIf(!target)("the guarantee start is saved once", () => {
     expect(live()).toBe("");
   });
 
-  it("a report with no readable total saves nothing until an admin says real", () => {
+  it("real on a report with no total says so and saves nothing; once corrected, real saves it", () => {
     const report = sendReport("2026-11-01", null, null);
     expect(live()).toBe("");
+    expect(review(report, "real")).toEqual({ ok: true, start: "none", why: "no_total" });
     run(
       `update score_reports set student_total = 1180, corrected_at = now() where id = '${report}'`
     );
     expect(live()).toBe("");
-    run(`select clear_report_start('${report}', 'admin_invented')`);
+    expect(review(report, "real")).toEqual({ ok: true, start: "set", score: 1180 });
     expect(live()).toMatch(/^1180 report /);
   });
 
+  it("a failed real saves neither the verdict nor a start", () => {
+    const report = sendReport("2026-11-01", 1200, "2025-01-04"); // too old: waits for an admin
+    breakStartSaves();
+    try {
+      expect(() => review(report, "real")).toThrow(/broken on purpose/);
+      expect(run(`select coalesce(review_verdict, 'none') from score_reports`)).toBe("none");
+      expect(live()).toBe("");
+    } finally {
+      run(migration());
+    }
+  });
+
   it("an SAT older than the written months waits for an admin; one just inside counts", () => {
-    const months = GUARANTEE.baselineMonths;
-    const inside = new Date(Date.UTC(2026, 10, 1));
-    inside.setUTCMonth(inside.getUTCMonth() - months);
-    const day = (d: Date) => d.toISOString().slice(0, 10);
-    const outside = new Date(inside);
-    outside.setUTCDate(outside.getUTCDate() - 1);
-    sendReport("2026-11-01", 1200, day(outside));
+    const inside = monthsBefore("2026-11-01", GUARANTEE.baselineMonths);
+    sendReport("2026-11-01", 1200, dayBefore(inside));
     expect(live()).toBe("");
-    sendReport("2026-11-01", 1210, day(inside));
+    sendReport("2026-11-01", 1210, inside);
     expect(live()).toBe("1210 report 2026-11-01");
+  });
+
+  it("counts months back from the last day of a long month as the calendar does", () => {
+    // Aug 31 less six months is Feb 28, 2026
+    const sent = "2026-08-31";
+    const inside = GUARANTEE.baselineMonths === 6 ? "2026-02-28" : null;
+    if (!inside) return;
+    sendReport(sent, 1200, "2026-02-27");
+    expect(live()).toBe("");
+    sendReport(sent, 1210, inside);
+    expect(live()).toBe("1210 report 2026-08-31");
+  });
+
+  it("counts from the Central day of an evening US send, not the UTC day", () => {
+    // 03:00 UTC on Nov 1 is 10 pm on Oct 31 in Chicago: the window starts Apr 30, not May 1
+    const at = "2026-11-01T03:00:00Z";
+    const inside = monthsBefore("2026-10-31", GUARANTEE.baselineMonths);
+    sendReport(at, 1200, dayBefore(inside));
+    expect(live()).toBe("");
+    sendReport(at, 1210, inside);
+    expect(live()).toMatch(/^1210 report /);
+  });
+
+  it("an SAT dated after the day the report was sent waits for an admin", () => {
+    sendReport("2026-11-01", 1200, "2026-11-02");
+    expect(live()).toBe("");
+    sendReport("2026-11-01", 1210, "2026-11-01");
+    expect(live()).toMatch(/^1210 report /);
   });
 
   it("a report with no readable test date waits for an admin", () => {
     const report = sendReport("2026-11-01", 1200, null);
     expect(live()).toBe("");
-    run(`select clear_report_start('${report}', 'admin_invented')`);
-    expect(live()).toMatch(/^1200 report /);
+    expect(review(report, "real")).toMatchObject({ start: "set", score: 1200 });
   });
 
-  it("a report from a paid seat counts for the seat, and the account never gets a second start", () => {
+  it("Free placement, then a report through an unlinked seat, then the seat is linked: one start", () => {
+    finishPlacement("2026-11-01", { total: 1100 });
+    run(`insert into seat_reservations values ('${SEAT}', null, 'paid')`);
+    sendReport("2026-11-05", 1240, "2026-10-04", { seat: SEAT });
+    // two people as far as the database knows, until the seat is linked
+    expect(Number(run(`select count(*) from guarantee_starts where voided_at is null`))).toBe(2);
     run(
-      `insert into seat_reservations values ('00000000-0000-4000-8000-0000000000c1', null, 'paid')`
+      `update seat_reservations set clerk_user_id = '${KID}', status = 'placed' where id = '${SEAT}'`
     );
-    const id = run(
-      `insert into score_reports (reservation_id, kind, created_at)
-       values ('00000000-0000-4000-8000-0000000000c1', 'before', '2026-11-01T15:00:00Z') returning id`
-    );
+    expect(live()).toBe("1100 placement 2026-11-01");
+    expect(
+      run(`select actor || ': ' || reason from guarantee_start_events where action = 'void'`)
+    ).toBe("system: The seat was linked to the student's account. The earlier start stays.");
+    // a void of the one shown never makes another appear
     run(
-      `select 1 from save_report_check('${id}', 1240, null, null, '2026-10-04', null, 'looks-real', '[]', null, null)`
+      `select void_guarantee_start('${startId()}', 'Checking the placement exam.', 'a', null, null)`
     );
-    run(
-      `update seat_reservations set clerk_user_id = '${KID}', status = 'placed'
-        where id = '00000000-0000-4000-8000-0000000000c1'`
-    );
+    expect(live()).toBe("");
+  });
+
+  it("a seat that leaves paid still keeps the student to one start", () => {
+    run(`insert into seat_reservations values ('${SEAT}', '${KID}', 'paid')`);
+    sendReport("2026-11-01", 1240, "2026-10-04", { seat: SEAT });
+    run(`update seat_reservations set status = 'refunded' where id = '${SEAT}'`);
     finishPlacement("2026-11-03", { total: 1150 });
-    expect(run(`select score || ' ' || source from guarantee_starts where voided_at is null`)).toBe(
-      "1240 report"
-    );
+    expect(live()).toBe("1240 report 2026-11-01");
   });
 
   it("finishing the same sitting twice saves once", () => {
@@ -247,26 +404,88 @@ describe.skipIf(!target)("the guarantee start is saved once", () => {
     expect(live()).toBe("1150 placement 2026-11-01");
   });
 
-  it("the backfill saves today's starts, earliest first, and a second run changes nothing", () => {
+  it("a failed start save never loses the exam result or the report check; the sweep saves it", () => {
+    breakStartSaves();
+    let sitting = "";
+    let report = "";
+    try {
+      sitting = finishPlacement("2026-11-01", { total: 1150 });
+      report = sendReport("2026-11-02", 1200, "2026-10-04", { kid: "user_invented_two" });
+      expect(run(`select result ->> 'total' from exam_sittings where id = '${sitting}'`)).toBe(
+        "1150"
+      );
+      expect(run(`select read_total from score_reports where id = '${report}'`)).toBe("1200");
+      expect(live()).toBe("");
+    } finally {
+      run(migration()); // restores the function; the migration's own sweep runs here too
+    }
+    expect(live()).toBe("1150 placement 2026-11-01");
+    expect(live("user_invented_two")).toBe("1200 report 2026-11-02");
+  });
+
+  it("the sweep saves the starts events missed, earliest first, a placement exam first at a tie", () => {
     run(
       `insert into exam_sittings (student_id, form, completed_at, result)
-         values ('${KID}', 99, '2026-11-03T15:00:00Z', '{"total":1150}');
+         values ('${KID}', 99, '2026-11-01T15:00:00Z', '{"total":1150}');
        insert into score_reports (student_clerk_id, kind, created_at, read_total, read_test_date)
-         values ('${KID}', 'before', '2026-11-01T15:00:00Z', 1200, '2026-10-04')`
+         values ('${KID}', 'before', '2026-11-01T15:00:00Z', 1200, '2026-10-04'),
+                ('user_invented_two', 'before', '2026-11-02T15:00:00Z', 1300, '2026-10-04')`
     );
-    run(migration());
-    expect(live()).toBe("1200 report 2026-11-01");
+    expect(Number(run(`select guarantee_sweep()`))).toBe(2);
+    expect(live()).toBe("1150 placement 2026-11-01");
     const n = events();
-    run(migration());
+    expect(Number(run(`select guarantee_sweep()`))).toBe(0);
     expect(events()).toBe(n);
   });
 
-  it("no one but the service role may call the functions", () => {
+  it("two connections saving for one student at the same moment save one start", async () => {
+    run(`insert into seat_reservations values ('${SEAT}', '${KID}', 'paid')`);
+    const hold = (call: string) => `begin; select ${call}; select pg_sleep(0.6); commit;`;
+    await Promise.all([
+      runAsync(
+        hold(
+          `set_guarantee_start('${KID}', null, 1150, 'placement', gen_random_uuid(), now(), 'one')`
+        )
+      ),
+      runAsync(
+        hold(
+          `set_guarantee_start(null, '${SEAT}', 1240, 'report', gen_random_uuid(), now(), 'two')`
+        )
+      ),
+    ]);
+    expect(Number(run(`select count(*) from guarantee_starts where voided_at is null`))).toBe(1);
+    expect(events()).toBe(1);
+  });
+
+  it("a save racing a void waits for it, and then saves nothing", async () => {
+    sendReport("2026-11-01", 1200, "2026-10-04");
+    const start = startId();
+    const report = run(
+      `insert into score_reports (student_clerk_id, kind, created_at)
+       values ('${KID}', 'before', '2026-11-02T15:00:00Z') returning id`
+    );
+    const voiding = runAsync(
+      `begin; select void_guarantee_start('${start}', 'Voided while a report arrives.', 'a', null, null);
+       select pg_sleep(0.8); commit;`
+    );
+    await wait(250);
+    const saving = runAsync(
+      `select 1 from save_report_check('${report}', 1300, null, null, '2026-10-04', null,
+         'looks-real', '[]', null, null)`
+    );
+    await Promise.all([voiding, saving]);
+    expect(live()).toBe("");
+    expect(run(`select read_total from score_reports where id = '${report}'`)).toBe("1300");
+  });
+
+  it("no one but the service role may call any of the functions", () => {
     const grants = run(
-      `select string_agg(distinct grantee, ',' order by grantee) from information_schema.routine_privileges
-        where routine_name in ('set_guarantee_start','save_report_check','complete_exam_sitting',
-                               'clear_report_start','void_guarantee_start')
-          and grantee in ('anon','authenticated','PUBLIC')`
+      `select string_agg(distinct routine_name || ':' || grantee, ',')
+         from information_schema.routine_privileges
+        where routine_name like any (array['guarantee_%', 'set_guarantee_start', 'save_report_check',
+                'complete_exam_sitting', 'review_report', 'admin_set_guarantee_start',
+                'void_guarantee_start', 'report_starts_on_send'])
+          and grantee in ('anon', 'authenticated', 'PUBLIC')`
     );
     expect(grants).toBe("");
   });
