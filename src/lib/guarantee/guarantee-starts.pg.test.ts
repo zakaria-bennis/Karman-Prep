@@ -76,6 +76,8 @@ create table public.score_reports (
   verdict text, flags jsonb, model_note text, model text, checked_at timestamptz,
   student_total int, corrected_at timestamptz, review_verdict text, reviewed_by text,
   reviewed_at timestamptz);
+create table public.users (id uuid primary key default gen_random_uuid(), clerk_id text);
+create table public.plan_grants (user_id text, plan_id text, revoked_at timestamptz);
 `;
 const migration = () => readFileSync(path.join(ROOT, "supabase/migrations", MIGRATION), "utf8");
 
@@ -91,11 +93,37 @@ const live = (kid = KID) =>
 const events = () => Number(run(`select count(*) from guarantee_start_events`));
 const startId = (kid = KID) =>
   run(`select id from guarantee_starts_of('${kid}', null) where voided_at is null limit 1`);
-const review = (id: string, verdict: "real" | "fake") =>
-  JSON.parse(run(`select review_report('${id}', '${verdict}', 'admin_invented')`)) as Record<
-    string,
-    unknown
-  >;
+/** The admin's verdict, on the total the admin's screen showed: the report's own, unless given. */
+const review = (id: string, verdict: "real" | "fake", shown?: number | null) =>
+  JSON.parse(
+    run(
+      `select review_report('${id}', '${verdict}', 'admin_invented', ${
+        shown === undefined
+          ? `(select case when corrected_at is not null then student_total else read_total end
+                from score_reports where id = '${id}')`
+          : (shown ?? "null")
+      })`
+    )
+  ) as Record<string, unknown>;
+/** The admin's Set start, on the score the admin's screen showed. */
+const adminSet = (
+  who: { kid?: string; seat?: string },
+  source: string,
+  id: string,
+  shown: number,
+  reason: string
+) =>
+  run(
+    `select admin_set_guarantee_start(${who.kid ? `'${who.kid}'` : "null"}, ${
+      who.seat ? `'${who.seat}'` : "null"
+    }, '${source}', '${id}', ${shown}, '${reason.replace(/'/g, "''")}', 'admin_invented')`
+  );
+const onPlan = (kid = KID) => run(`insert into plan_grants values ('${kid}', 'cohort', null)`);
+const needs = () =>
+  run(
+    `select string_agg(coalesce(student_clerk_id, reservation_id::text) || ':' || why, ',' order by why)
+       from guarantee_needs_start()`
+  );
 
 /** A report sent at `at` (a day means 15:00 UTC), then its check saved: event 2. */
 function sendReport(
@@ -157,7 +185,7 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
   });
   beforeEach(() => {
     run(
-      `truncate guarantee_start_events, guarantee_starts, score_reports, exam_sittings, seat_reservations cascade`
+      `truncate guarantee_start_events, guarantee_starts, score_reports, exam_sittings, seat_reservations, users, plan_grants cascade`
     );
   });
 
@@ -199,6 +227,7 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
   });
 
   it("fake keeps the start; the void removes it; after it only an admin sets the next one", () => {
+    onPlan();
     const report = sendReport("2026-11-01", 1200, "2026-10-04");
     expect(review(report, "fake")).toEqual({ ok: true, is_start: true });
     expect(live()).toBe("1200 report 2026-11-01");
@@ -218,22 +247,14 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
     sendReport("2026-11-11", 1150, "2026-10-04");
     expect(Number(run(`select guarantee_sweep()`))).toBe(0);
     expect(live()).toBe("");
-    expect(run(`select student_clerk_id from guarantee_needs_start()`)).toBe(KID);
+    expect(needs()).toBe(`${KID}:voided`);
     // the admin sets it, with a reason
-    expect(() =>
-      run(`select admin_set_guarantee_start('${KID}', null, 'placement', '${placement}', 'x', 'a')`)
-    ).toThrow(/reason/);
-    run(
-      `select admin_set_guarantee_start('${KID}', null, 'placement', '${placement}',
-         'Placement exam taken after the void.', 'admin_invented')`
-    );
+    expect(() => adminSet({ kid: KID }, "placement", placement, 1130, "x")).toThrow(/reason/);
+    adminSet({ kid: KID }, "placement", placement, 1130, "Placement exam taken after the void.");
     expect(live()).toMatch(/^1130 placement /);
-    expect(run(`select count(*) from guarantee_needs_start()`)).toBe("0");
+    expect(needs()).toBe("");
     expect(() =>
-      run(
-        `select admin_set_guarantee_start('${KID}', null, 'placement', '${placement}',
-           'A second one while one is live.', 'a')`
-      )
+      adminSet({ kid: KID }, "placement", placement, 1130, "A second one while one is live.")
     ).toThrow(/already live/);
   });
 
@@ -245,13 +266,9 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
        values ('${SEAT}', 'before', '2026-11-01T15:00:00Z', 1240) returning id`
     );
     expect(() =>
-      run(
-        `select admin_set_guarantee_start('${KID}', null, 'placement', '${theirs}', 'Not this student at all.', 'a')`
-      )
+      adminSet({ kid: KID }, "placement", theirs, 1400, "Not this student at all.")
     ).toThrow(/not this student/);
-    run(
-      `select admin_set_guarantee_start('${KID}', null, 'report', '${seatReport}', 'The seat report was checked.', 'a')`
-    );
+    adminSet({ kid: KID }, "report", seatReport, 1240, "The seat report was checked.");
     expect(live()).toMatch(/^1240 report /);
   });
 
@@ -305,7 +322,7 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
   it("real on a report with no total says so and saves nothing; once corrected, real saves it", () => {
     const report = sendReport("2026-11-01", null, null);
     expect(live()).toBe("");
-    expect(review(report, "real")).toEqual({ ok: true, start: "none", why: "no_total" });
+    expect(review(report, "real", null)).toEqual({ ok: true, start: "none", why: "no_total" });
     run(
       `update score_reports set student_total = 1180, corrected_at = now() where id = '${report}'`
     );
@@ -488,5 +505,90 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
           and grantee in ('anon', 'authenticated', 'PUBLIC')`
     );
     expect(grants).toBe("");
+  });
+
+  it("High 1: a number the student types after an admin's real is never saved by the sweep", () => {
+    onPlan();
+    const report = sendReport("2026-11-01", null, null);
+    expect(review(report, "real", null)).toEqual({ ok: true, start: "none", why: "no_total" });
+    run(
+      `update score_reports set student_total = 1450, corrected_at = now() where id = '${report}'`
+    );
+    expect(Number(run(`select guarantee_sweep()`))).toBe(0);
+    expect(live()).toBe("");
+    // the admin is told, lastingly, that a start is needed
+    expect(needs()).toBe(`${KID}:real`);
+    // the admin acts on that exact number, or is told it changed
+    expect(() =>
+      adminSet({ kid: KID }, "report", report, 1400, "Checked against the College Board.")
+    ).toThrow(/numbers changed/);
+    adminSet({ kid: KID }, "report", report, 1450, "Checked against the College Board.");
+    expect(live()).toMatch(/^1450 report /);
+    expect(needs()).toBe("");
+  });
+
+  it("real on numbers that changed under the admin saves nothing and says so", () => {
+    const report = sendReport("2026-11-01", 1200, "2025-01-04"); // too old: waits for an admin
+    run(
+      `update score_reports set student_total = 1000, corrected_at = now() where id = '${report}'`
+    );
+    expect(review(report, "real", 1200)).toEqual({ ok: false, why: "changed" });
+    expect(run(`select coalesce(review_verdict, 'none') from score_reports`)).toBe("none");
+    expect(live()).toBe("");
+    expect(review(report, "real", 1000)).toEqual({ ok: true, start: "set", score: 1000 });
+  });
+
+  it("Set start works for a student who exists only as a seat", () => {
+    run(`insert into seat_reservations values ('${SEAT}', null, 'paid')`);
+    const seatReport = sendReport("2026-11-01", 1240, "2026-10-04", { seat: SEAT });
+    const start = run(`select id from guarantee_starts where reservation_id = '${SEAT}'`);
+    run(
+      `select void_guarantee_start('${start}', 'The report was the wrong student.', 'a', null, null)`
+    );
+    expect(needs()).toBe(`${SEAT}:voided`);
+    adminSet({ seat: SEAT }, "report", seatReport, 1240, "Checked again with the parent.");
+    expect(
+      run(
+        `select score from guarantee_starts where reservation_id = '${SEAT}' and voided_at is null`
+      )
+    ).toBe("1240");
+  });
+
+  it("one bad row never stops the sweep, and runs stay bounded", () => {
+    run(
+      `insert into exam_sittings (student_id, form, completed_at, result) values
+         ('user_invented_bad', 99, '2026-11-01T15:00:00Z', '{"total":1330}'),
+         ('user_invented_two', 99, '2026-11-02T15:00:00Z', '{"total":1200}'),
+         ('user_invented_three', 99, '2026-11-03T15:00:00Z', '{"total":1210}');
+       create function refuse_1330() returns trigger language plpgsql as $$
+         begin if new.score = 1330 then raise exception 'a bad row'; end if; return new; end $$;
+       create trigger refuse_1330 before insert on guarantee_starts
+         for each row execute function refuse_1330();`
+    );
+    try {
+      expect(Number(run(`select guarantee_sweep(2)`))).toBe(1);
+      expect(live("user_invented_two")).toMatch(/^1200 /);
+      expect(live("user_invented_three")).toBe("");
+      expect(Number(run(`select guarantee_sweep(2)`))).toBe(1);
+      expect(live("user_invented_three")).toMatch(/^1210 /);
+    } finally {
+      run(`drop trigger refuse_1330 on guarantee_starts; drop function refuse_1330()`);
+    }
+  });
+
+  it("a start still missing after 15 minutes is listed for the admin, only on a guaranteed plan", () => {
+    breakStartSaves();
+    try {
+      finishPlacement("2026-11-01", { total: 1150 });
+      finishPlacement("2026-11-01", { total: 1150 }, "user_invented_free");
+    } finally {
+      // restore the functions without the migration's own sweep run
+      run(migration().replace(/do \$sweep\$[\s\S]*?\$sweep\$;/, ""));
+    }
+    expect(needs()).toBe("");
+    onPlan();
+    expect(needs()).toBe(`${KID}:missing`);
+    run(`select guarantee_sweep()`);
+    expect(needs()).toBe("");
   });
 });

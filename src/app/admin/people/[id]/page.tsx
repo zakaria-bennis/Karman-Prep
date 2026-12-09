@@ -207,7 +207,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             ) : null}
             {g && p.start ? <StartVoid startId={p.start.id} choices={p.startChoices} /> : null}
             {g && !p.start && !p.startUnknown && p.clerkId ? (
-              <StartSet studentClerkId={p.clerkId} choices={p.startChoices} />
+              <StartSet who={{ clerkId: p.clerkId }} choices={p.startChoices} />
             ) : null}
           </Pane>
         )}

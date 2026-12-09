@@ -35,7 +35,12 @@ export async function actionCorrectReport(
 }
 
 const reviewSchema = z
-  .object({ id: z.string().uuid(), verdict: z.enum(["real", "fake"]) })
+  .object({
+    id: z.string().uuid(),
+    verdict: z.enum(["real", "fake"]),
+    // the total the admin's screen showed: the start is saved only on that exact number
+    shownTotal: z.number().int().min(400).max(1600).nullable(),
+  })
   .strict();
 
 export async function actionReviewReport(input: unknown): Promise<ReviewOutcome> {
@@ -43,5 +48,5 @@ export async function actionReviewReport(input: unknown): Promise<ReviewOutcome>
   if (!parsed.success) return { ok: false };
   const admin = await adminOrNull();
   if (!admin) return { ok: false };
-  return reviewReport(parsed.data.id, parsed.data.verdict, admin.clerkId);
+  return reviewReport(parsed.data.id, parsed.data.verdict, admin.clerkId, parsed.data.shownTotal);
 }

@@ -62,7 +62,17 @@ export async function actionVoidStart(input: unknown): Promise<StartActionResult
 }
 
 const setStartSchema = z
-  .object({ studentClerkId: z.string().trim().min(1).max(200), reason, from: source })
+  .object({
+    // the student's account, or the seat for a student who exists only as a seat
+    who: z.union([
+      z.object({ clerkId: z.string().trim().min(1).max(200) }).strict(),
+      z.object({ seatId: z.guid() }).strict(),
+    ]),
+    reason,
+    from: source,
+    // the score the admin's screen showed: a report's numbers can change under the admin
+    shownScore: z.number().int().min(400).max(1600),
+  })
   .strict();
 
 export async function actionSetStart(input: unknown): Promise<StartActionResult> {
@@ -72,22 +82,29 @@ export async function actionSetStart(input: unknown): Promise<StartActionResult>
   try {
     const admin = await requireAdmin();
     const { error } = await adminDb().rpc("admin_set_guarantee_start", {
-      p_clerk: v.data.studentClerkId,
-      p_seat: null,
+      p_clerk: "clerkId" in v.data.who ? v.data.who.clerkId : null,
+      p_seat: "seatId" in v.data.who ? v.data.who.seatId : null,
       p_source: v.data.from.source,
       p_source_id: v.data.from.sourceId,
+      p_shown_score: v.data.shownScore,
       p_reason: v.data.reason,
       p_admin: admin.clerkId,
     });
     if (error) {
       if (/already live/.test(error.message))
         return { ok: false, error: "This student already has a start. Void it first." };
+      if (/numbers changed/.test(error.message))
+        return {
+          ok: false,
+          error: "Nothing was saved: the numbers on that report changed. Reload and look again.",
+        };
       if (/not this student/.test(error.message))
         return { ok: false, error: "That is not this student's finished exam or report." };
       console.error("[admin/start] set failed:", error.message);
       return { ok: false, error: "Something went wrong. Nothing was changed." };
     }
     revalidatePath("/admin/people", "layout");
+    revalidatePath("/admin/claims");
     return { ok: true, message: "Start set." };
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: err.message };

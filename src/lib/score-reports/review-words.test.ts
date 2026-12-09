@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { saidFor } from "./review-words";
+import { failedFor, saidFor } from "./review-words";
 
 /** The admin is told what the verdict did to the guarantee's start, never a bare "Marked real." when
  *  no start was set (PR 472 review, Medium 3). */
@@ -19,5 +19,10 @@ describe("saidFor", () => {
   it("tells the admin when a fake report is the start", () => {
     expect(saidFor("fake", { ok: true, isStart: true })).toMatch(/Void it to remove it/);
     expect(saidFor("fake", { ok: true, isStart: false })).toBe("Marked fake.");
+  });
+
+  it("says nothing was saved when the numbers changed under the admin", () => {
+    expect(failedFor({ ok: false, why: "changed" })).toMatch(/numbers on this report changed/);
+    expect(failedFor({ ok: false })).toBe("It could not be saved. Nothing was changed.");
   });
 });

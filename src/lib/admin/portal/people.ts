@@ -27,7 +27,7 @@ import {
   type OfficialStart,
 } from "@/lib/guarantee/official-start";
 import { centralDay } from "@/lib/dates/test-day";
-import { PLACEMENT_FORM } from "@/lib/exams/placement";
+import { startChoicesFor, type StartChoice } from "./start-choices";
 
 export const ROLES = ["student", "parent", "tutor", "admin"] as const;
 export type RoleFilter = (typeof ROLES)[number] | "all";
@@ -191,7 +191,7 @@ export interface Person {
   startInReview: boolean;
   /** What the admin may put in place of a voided start: this student's finished placement exams and
    *  "before" reports with a score, never ruled fake. */
-  startChoices: Array<{ source: "placement" | "report"; id: string; score: number; at: string }>;
+  startChoices: StartChoice[];
   /** The start could not be read: show nothing about it. */
   startUnknown: boolean;
   /** No live start because an admin voided it: the family sees "In review" until an admin sets one. */
@@ -212,56 +212,6 @@ export interface Person {
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 /** One person, everything the founder needs on one page; null when there is no such person. */
-/** The student's own finished placement exams and score reports, those filed under any of their
- *  seats included: what the admin may set as the start or put in place of a voided one. */
-async function startChoicesFor(clerkId: string): Promise<Person["startChoices"]> {
-  const db = adb();
-  const seats = await rows<{ id: string }>(
-    db.from("seat_reservations").select("id").eq("clerk_user_id", clerkId)
-  );
-  const owned = [
-    `student_clerk_id.eq.${clerkId}`,
-    ...seats.map((x) => `reservation_id.eq.${x.id}`),
-  ];
-  const [sittings, reports] = await Promise.all([
-    rows<{ id: string; completed_at: string | null; result: { total?: number } | null }>(
-      db
-        .from("exam_sittings")
-        .select("id, completed_at, result")
-        .eq("student_id", clerkId)
-        .eq("form", PLACEMENT_FORM)
-        .not("completed_at", "is", null)
-    ),
-    rows<{
-      id: string;
-      created_at: string;
-      read_total: number | null;
-      student_total: number | null;
-      corrected_at: string | null;
-      review_verdict: string | null;
-    }>(
-      db
-        .from("score_reports")
-        .select("id, created_at, read_total, student_total, corrected_at, review_verdict")
-        .or(owned.join(","))
-        .eq("kind", "before")
-    ),
-  ]);
-  return [
-    ...sittings.flatMap((s) =>
-      typeof s.result?.total === "number" && s.completed_at
-        ? [{ source: "placement" as const, id: s.id, score: s.result.total, at: s.completed_at }]
-        : []
-    ),
-    ...reports.flatMap((r) => {
-      const score = r.corrected_at ? r.student_total : r.read_total;
-      return score !== null && r.review_verdict !== "fake"
-        ? [{ source: "report" as const, id: r.id, score, at: r.created_at }]
-        : [];
-    }),
-  ].sort((a, b) => a.at.localeCompare(b.at));
-}
-
 export async function loadPerson(id: string): Promise<Person | null> {
   if (!isUuid(id)) return null;
   const db = adb();
@@ -398,7 +348,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     score: predictedScore(s.low, s.high),
   }));
   const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
-  const startChoices = guaranteed && clerkId ? await startChoicesFor(clerkId) : [];
+  const startChoices = guaranteed && clerkId ? await startChoicesFor({ clerk: clerkId }) : [];
 
   const otherIds = [
     ...links.map((l) => (l.parent_user_id === id ? l.student_user_id : l.parent_user_id)),

@@ -402,12 +402,14 @@ export type { ReviewOutcome };
 export async function reviewReport(
   id: string,
   verdict: "real" | "fake",
-  adminClerkId: string
+  adminClerkId: string,
+  shownTotal: number | null
 ): Promise<ReviewOutcome> {
   const { data, error } = await db().rpc("review_report", {
     p_id: id,
     p_verdict: verdict,
     p_admin: adminClerkId,
+    p_shown_total: shownTotal,
   });
   if (error || !data) {
     console.error("[score-report] review not saved:", error?.message);

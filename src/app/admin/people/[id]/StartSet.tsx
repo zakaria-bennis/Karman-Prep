@@ -9,10 +9,11 @@ import ui from "../../_portal/admin.module.css";
 import { actionSetStart } from "../start-actions";
 
 export function StartSet({
-  studentClerkId,
+  who,
   choices,
 }: {
-  studentClerkId: string;
+  /** The student's account, or the seat for a student who exists only as a seat. */
+  who: { clerkId: string } | { seatId: string };
   choices: Array<{ source: "placement" | "report"; id: string; score: number; at: string }>;
 }) {
   const { run, pending, said } = useAction();
@@ -43,9 +44,10 @@ export function StartSet({
             run(
               () =>
                 actionSetStart({
-                  studentClerkId,
+                  who,
                   reason,
                   from: { source: chosen.source, sourceId: chosen.id },
+                  shownScore: chosen.score,
                 }),
               (r) => {
                 if (r.ok) {

@@ -6,9 +6,16 @@
 export interface ReviewOutcome {
   ok: boolean;
   start?: "set" | "already" | "none";
-  why?: "no_total" | "voided" | "after";
+  why?: "no_total" | "voided" | "after" | "changed";
   score?: number;
   isStart?: boolean;
+}
+
+/** Why nothing was saved, in the admin's words. */
+export function failedFor(r: ReviewOutcome): string {
+  return r.why === "changed"
+    ? "Nothing was saved: the numbers on this report changed. Reload and look again."
+    : "It could not be saved. Nothing was changed.";
 }
 
 /** What the verdict did, in the admin's words: whether a guarantee start was set, and if not, why. */

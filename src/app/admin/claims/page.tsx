@@ -7,6 +7,8 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { adminReports } from "@/lib/score-reports/store";
 import { loadGuaranteed } from "@/lib/admin/portal/claims";
+import { loadStartsToSet } from "@/lib/admin/portal/start-choices";
+import { StartSet } from "../people/[id]/StartSet";
 import {
   Chip,
   Empty,
@@ -42,6 +44,13 @@ const STAGE: Record<string, [string, Tone]> = {
   rejected: ["Rejected", undefined],
 };
 
+/** Why a student waits for an admin to set their start (guarantee_needs_start). */
+const WHY = {
+  voided: "Start voided with nothing in its place",
+  real: "Report marked real, no start saved",
+  missing: "Exam or report counted, start not saved",
+} as const;
+
 export default async function ClaimsPage({
   searchParams,
 }: {
@@ -51,10 +60,11 @@ export default async function ClaimsPage({
   const sp = await searchParams;
   const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "claims";
   const now = Date.now();
-  const [claims, reports, guaranteed] = await Promise.all([
+  const [claims, reports, guaranteed, toSet] = await Promise.all([
     listClaimsForAdmin().catch(() => []),
     adminReports().catch(() => []),
     tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
+    tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
   ]);
   const waiting = claims.filter((c) => c.status === "submitted");
   const toCheck = reports.filter((r) => !r.reviewVerdict);
@@ -170,7 +180,7 @@ export default async function ClaimsPage({
                     ) : (
                       <>
                         {r.verdict === "needs-look" && <Chip tone="warn">Needs you</Chip>}
-                        <ReportVerdict id={r.id} />
+                        <ReportVerdict id={r.id} shownTotal={r.total ?? null} />
                       </>
                     )
                   }
@@ -178,6 +188,40 @@ export default async function ClaimsPage({
               ))}
             </Rows>
           )}
+        </Pane>
+      )}
+
+      {tab === "guarantee" && toSet === null && (
+        <Pane title="Starts to set">
+          <p className={ui.note}>This list did not load. Try again in a moment.</p>
+        </Pane>
+      )}
+      {tab === "guarantee" && toSet && toSet.length > 0 && (
+        <Pane title="Starts to set">
+          <Rows label="Students waiting for a guarantee start">
+            {toSet.map((t) => (
+              <Row
+                key={t.clerkId ?? t.seatId ?? t.name}
+                title={
+                  t.userId ? (
+                    <Link className={ui.link} href={`/admin/people/${t.userId}`}>
+                      {t.name}
+                    </Link>
+                  ) : (
+                    t.name
+                  )
+                }
+                detail={`${WHY[t.why]}, since ${day(t.since)}. The family sees In review.`}
+                end={
+                  t.clerkId ? (
+                    <StartSet who={{ clerkId: t.clerkId }} choices={t.choices} />
+                  ) : t.seatId ? (
+                    <StartSet who={{ seatId: t.seatId }} choices={t.choices} />
+                  ) : null
+                }
+              />
+            ))}
+          </Rows>
         </Pane>
       )}
 

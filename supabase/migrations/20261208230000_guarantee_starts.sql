@@ -7,13 +7,16 @@
 --   1. a placement exam (form 99) finishing with a total: complete_exam_sitting
 --   2. a "before" score report read with a total, from an SAT taken on or before the day it was sent
 --      and within the written six months (GUARANTEE.baselineMonths): save_report_check
---   3. an admin marking a report real while no start is live: review_report
+--   3. an admin marking a report real while no start is live, on the exact total the admin was shown:
+--      review_report (a student's typed number becomes a start only by an admin's act on it)
 -- First saved wins, in the order the saves happen (a report counts when its check finishes).
 --
 -- The exam result and the report check never depend on the start: if saving the start fails, they
 -- still save, and guarantee_sweep (every ten minutes, and once below) saves the start it missed. The
--- sweep is also how events that arrive between this migration and the deploy of the code that calls
--- these functions get their start.
+-- sweep recovers only events 1 and 2, never an admin's verdict (review_report saves its own start in
+-- one transaction). It is also how events that arrive between this migration and the deploy of the
+-- code that calls these functions get their start. A start still missing after 15 minutes is listed
+-- for the admin (guarantee_needs_start).
 --
 -- The only ways to change a start are the admin's, logged in guarantee_start_events with a reason:
 --   void_guarantee_start voids every live start of the student, optionally putting one of the
@@ -39,6 +42,19 @@ create unique index if not exists guarantee_starts_live_student
   on public.guarantee_starts (student_clerk_id) where voided_at is null and student_clerk_id is not null;
 create unique index if not exists guarantee_starts_live_seat
   on public.guarantee_starts (reservation_id) where voided_at is null and reservation_id is not null;
+
+-- every start of an account or a seat, voided ones included (the sweep's anti-join, the readers),
+-- and the start a report or exam is
+create index if not exists guarantee_starts_student on public.guarantee_starts (student_clerk_id);
+create index if not exists guarantee_starts_seat on public.guarantee_starts (reservation_id);
+create index if not exists guarantee_starts_source on public.guarantee_starts (source_id);
+-- the seats of an account, and the finished placement exams and "before" reports the sweep reads
+create index if not exists seat_reservations_clerk_user_idx
+  on public.seat_reservations (clerk_user_id) where clerk_user_id is not null;
+create index if not exists exam_sittings_placement_done_idx
+  on public.exam_sittings (completed_at) where form = 99 and completed_at is not null;
+create index if not exists score_reports_before_idx
+  on public.score_reports (created_at) where kind = 'before';
 
 -- append-only: what set, voided or replaced each start, by whom and why
 create table if not exists public.guarantee_start_events (
@@ -82,14 +98,18 @@ $$;
 create or replace function public.guarantee_starts_of(p_clerk text, p_seat uuid)
 returns setof public.guarantee_starts
 language sql stable set search_path = public as $$
-  select s.*
-    from public.guarantee_starts s
-   cross join (select public.guarantee_owner(p_clerk, p_seat) as clerk) o
-   where (o.clerk is not null and s.student_clerk_id = o.clerk)
-      or (o.clerk is not null and s.reservation_id in (
-            select id from public.seat_reservations where clerk_user_id = o.clerk))
-      or (p_seat is not null and s.reservation_id = p_seat)
-   order by s.set_at, (s.source <> 'placement'), s.id
+  -- three indexed lookups, never a scan of every start
+  with o as (select public.guarantee_owner(p_clerk, p_seat) as clerk)
+  select x.* from (
+    select s.* from public.guarantee_starts s, o where s.student_clerk_id = o.clerk
+    union
+    select s.* from public.guarantee_starts s
+      join public.seat_reservations r on r.id = s.reservation_id, o
+     where r.clerk_user_id = o.clerk
+    union
+    select s.* from public.guarantee_starts s where s.reservation_id = p_seat
+  ) x
+  order by x.set_at, (x.source <> 'placement'), x.id
 $$;
 
 -- One student at a time: the seat first, then the account (read after the seat's lock, so a seat
@@ -239,12 +259,17 @@ end;
 $$;
 
 -- Event 3, and the admin's verdict on a report: the verdict and the start in one transaction, so the
--- admin is told the truth. Returns { ok, start: set | already | none, why, score, is_start }:
+-- admin is told the truth. p_shown_total is the total the admin's screen showed (the student's, once
+-- corrected, else the one read). If the report's numbers changed since, nothing is saved and the
+-- answer is { ok: false, why: changed }: the admin looks again. Otherwise { ok, start, why, score,
+-- is_start }:
 --   real: "set" with the score; "already" when a start is live (is_start: it is this report); "none"
 --         with why = no_total (no readable or corrected total), voided (the student's start was voided:
 --         an admin sets the next one on the person page) or after (an "after" report never starts it).
 --   fake: is_start says whether this report is the student's live start (it stays until voided).
-create or replace function public.review_report(p_id uuid, p_verdict text, p_admin text) returns jsonb
+create or replace function public.review_report(
+  p_id uuid, p_verdict text, p_admin text, p_shown_total int
+) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   r public.score_reports;
@@ -254,6 +279,15 @@ declare
 begin
   if p_verdict not in ('real', 'fake') then
     raise exception 'verdict must be real or fake';
+  end if;
+  select * into r from public.score_reports where id = p_id for update;
+  if not found then
+    return jsonb_build_object('ok', false);
+  end if;
+  if p_verdict = 'real'
+     and (case when r.corrected_at is not null then r.student_total else r.read_total end)
+         is distinct from p_shown_total then
+    return jsonb_build_object('ok', false, 'why', 'changed');
   end if;
   update public.score_reports
      set review_verdict = p_verdict, reviewed_by = p_admin, reviewed_at = now()
@@ -291,10 +325,12 @@ end;
 $$;
 
 -- The admin saves a start when the student has none live (after a void, or a report with no total):
--- one of the student's own finished placement exams or reports, with a reason. Admin only (checked by
--- the server action that calls it).
+-- one of the student's own finished placement exams or reports, on the exact score the admin was
+-- shown (a report's numbers can change under the admin), with a reason. Works for a student who exists
+-- only as a seat. Admin only (checked by the server action that calls it).
 create or replace function public.admin_set_guarantee_start(
-  p_clerk text, p_seat uuid, p_source text, p_source_id uuid, p_reason text, p_admin text
+  p_clerk text, p_seat uuid, p_source text, p_source_id uuid, p_shown_score int, p_reason text,
+  p_admin text
 ) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
@@ -311,6 +347,9 @@ begin
   select * into src from public.guarantee_source(owner, p_seat, p_source, p_source_id);
   if src.score is null then
     raise exception 'the source is not this student''s finished placement exam or report';
+  end if;
+  if src.score is distinct from p_shown_score then
+    raise exception 'the numbers changed: look again';
   end if;
   return public.set_guarantee_start(owner, p_seat, src.score, p_source, p_source_id, now(), p_admin,
                                     p_reason, true);
@@ -397,65 +436,113 @@ create trigger guarantee_seat_linked
   when (new.clerk_user_id is not null and new.clerk_user_id is distinct from old.clerk_user_id)
   execute function public.guarantee_on_seat_linked();
 
--- Saves every start the events above would have saved and did not: rows from before this migration,
--- events the code missed (the gap before its deploy, or a failed start save), in the order they
--- happened, a placement exam first at the same moment, then by id. Never saves one for a student whose
--- start an admin voided. Running it again saves nothing new. Returns how many it saved.
-create or replace function public.guarantee_sweep() returns int
+-- Events 1 and 2 that have no start behind them: a finished placement exam with a total, or a "before"
+-- report read with a total that counts by itself, whose student (account, any linked seat, or the seat
+-- alone) has no start row at all, voided ones included. Older than p_older_than.
+create or replace function public.guarantee_missing(p_older_than interval default interval '0')
+returns table (clerk text, seat uuid, owner text, score int, source text, source_id uuid, at timestamptz)
+language sql stable set search_path = public as $$
+  with ev as (
+    select s.student_id as clerk, null::uuid as seat, (s.result ->> 'total')::int as score,
+           'placement'::text as source, s.id as source_id, s.completed_at as at
+      from public.exam_sittings s
+     where s.form = 99 and s.completed_at is not null and jsonb_typeof(s.result -> 'total') = 'number'
+    union all
+    select r.student_clerk_id, r.reservation_id, r.read_total, 'report', r.id, r.created_at
+      from public.score_reports r
+     where r.kind = 'before' and public.report_starts_on_send(r)
+  ), keyed as (
+    select ev.*, coalesce(ev.clerk, sr.clerk_user_id) as owner
+      from ev left join public.seat_reservations sr on sr.id = ev.seat
+     where ev.at <= now() - p_older_than
+  )
+  select k.clerk, k.seat, k.owner, k.score, k.source, k.source_id, k.at
+    from keyed k
+   where not exists (select 1 from public.guarantee_starts g where g.student_clerk_id = k.owner)
+     and not exists (select 1 from public.guarantee_starts g where g.reservation_id = k.seat)
+     and not exists (
+       select 1 from public.guarantee_starts g
+         join public.seat_reservations s2 on s2.id = g.reservation_id
+        where k.owner is not null and s2.clerk_user_id = k.owner)
+$$;
+
+-- Saves the starts events 1 and 2 should have saved and did not: rows from before this migration, the
+-- gap before the code's deploy, a failed start save. At most p_limit at a time, oldest first, a
+-- placement exam first at the same moment, then by id, so the locks one run holds stay bounded. One
+-- bad row is skipped (a warning) and the rest go on. Never touches a student who has any start row,
+-- so never one whose start an admin voided. Running it again saves nothing new. Returns how many it
+-- saved.
+create or replace function public.guarantee_sweep(p_limit int default 200) returns int
 language plpgsql security definer set search_path = public as $$
 declare
   e record;
-  before int;
+  got uuid;
   saved int := 0;
 begin
   for e in
-    select * from (
-      select student_id as clerk, null::uuid as seat, (result ->> 'total')::int as score,
-             'placement' as source, id as source_id, completed_at as at
-        from public.exam_sittings
-       where form = 99 and completed_at is not null and jsonb_typeof(result -> 'total') = 'number'
-      union all
-      select r.student_clerk_id, r.reservation_id, r.read_total, 'report', r.id, r.created_at
-        from public.score_reports r
-       where public.report_starts_on_send(r)
-      union all
-      -- a report an admin marked real that did not start the guarantee by itself
-      select r.student_clerk_id, r.reservation_id,
-             case when r.corrected_at is not null then r.student_total else r.read_total end,
-             'report', r.id, r.reviewed_at
-        from public.score_reports r
-       where r.kind = 'before' and r.review_verdict = 'real' and r.reviewed_at is not null
-         and not public.report_starts_on_send(r)
-    ) x
-    order by x.at, (x.source <> 'placement'), x.source_id
+    select * from public.guarantee_missing()
+     order by at, (source <> 'placement'), source_id
+     limit p_limit
   loop
-    select count(*) into before from public.guarantee_starts;
-    perform public.set_guarantee_start(e.clerk, e.seat, e.score, e.source, e.source_id, e.at, 'sweep');
-    if (select count(*) from public.guarantee_starts) > before then
-      saved := saved + 1;
-    end if;
+    begin
+      got := public.set_guarantee_start(e.clerk, e.seat, e.score, e.source, e.source_id, e.at, 'sweep');
+      if got is not null and exists (
+        select 1 from public.guarantee_starts where id = got and source_id = e.source_id) then
+        saved := saved + 1;
+      end if;
+    exception when others then
+      raise warning 'guarantee sweep skipped % %: %', e.source, e.source_id, sqlerrm;
+    end;
   end loop;
   return saved;
 end;
 $$;
 
--- Students whose start an admin voided with nothing in its place: the family sees "In review" until an
--- admin sets one. The admin's waiting count reads this, so nobody is left there.
+-- Students on a guarantee who need an admin to set their start, and why:
+--   voided   an admin voided the start with nothing in its place (the family sees "In review")
+--   real     an admin marked a "before" report real and no start could be saved (no total)
+--   missing  a finished placement exam or counted report has had no start for 15 minutes (a failed
+--            save the sweep could not recover)
+-- A student counts when they hold a Cohort or Private plan, or a paid or placed seat. The admin's
+-- waiting count reads this, so nobody is left waiting.
 create or replace function public.guarantee_needs_start()
-returns table (student_clerk_id text, reservation_id uuid, voided_at timestamptz)
+returns table (student_clerk_id text, reservation_id uuid, why text, since timestamptz)
 language sql stable security definer set search_path = public as $$
-  select distinct on (k.owner, k.seat) k.owner, k.seat, k.voided_at
-    from (
-      select public.guarantee_owner(s.student_clerk_id, s.reservation_id) as owner,
-             case when public.guarantee_owner(s.student_clerk_id, s.reservation_id) is null
-                  then s.reservation_id end as seat,
-             s.voided_at, s.reservation_id as any_seat
-        from public.guarantee_starts s
-       where s.voided_at is not null
-    ) k
-   where not exists (
-     select 1 from public.guarantee_starts_of(k.owner, k.any_seat) l where l.voided_at is null)
-   order by k.owner, k.seat, k.voided_at desc
+  with voided as (
+    select public.guarantee_owner(s.student_clerk_id, s.reservation_id) as owner,
+           s.reservation_id as seat, 'voided'::text as why, s.voided_at as since
+      from public.guarantee_starts s
+     where s.voided_at is not null
+       and not exists (
+         select 1 from public.guarantee_starts_of(s.student_clerk_id, s.reservation_id) l
+          where l.voided_at is null)
+  ), real_none as (
+    select coalesce(r.student_clerk_id, sr.clerk_user_id) as owner, r.reservation_id as seat,
+           'real'::text as why, r.reviewed_at as since
+      from public.score_reports r
+      left join public.seat_reservations sr on sr.id = r.reservation_id
+     where r.kind = 'before' and r.review_verdict = 'real'
+       and not exists (
+         select 1 from public.guarantee_starts_of(r.student_clerk_id, r.reservation_id))
+  ), missing as (
+    select m.owner, m.seat, 'missing'::text as why, m.at as since
+      from public.guarantee_missing(interval '15 minutes') m
+  ), all_rows as (
+    select * from voided union all select * from real_none union all select * from missing
+  )
+  select distinct on (a.owner, case when a.owner is null then a.seat end)
+         a.owner, case when a.owner is null then a.seat end, a.why, a.since
+    from all_rows a
+   where (a.owner is not null and exists (
+            select 1 from public.plan_grants g
+             where g.plan_id in ('cohort', 'private-10', 'private-20') and g.revoked_at is null
+               and (g.user_id = a.owner
+                    or g.user_id in (select u.id::text from public.users u where u.clerk_id = a.owner))))
+      or exists (
+            select 1 from public.seat_reservations sr
+             where sr.status in ('paid', 'placed')
+               and (sr.id = a.seat or (a.owner is not null and sr.clerk_user_id = a.owner)))
+   order by a.owner, case when a.owner is null then a.seat end, a.since
 $$;
 
 -- Only the server (service role) calls any of these; no signed-in client needs one.
@@ -468,24 +555,32 @@ revoke all on function public.guarantee_source(text, uuid, text, uuid) from publ
 revoke all on function public.set_guarantee_start(text, uuid, int, text, uuid, timestamptz, text, text, boolean) from public, anon, authenticated;
 revoke all on function public.save_report_check(uuid, int, int, int, date, text, text, jsonb, text, text) from public, anon, authenticated;
 revoke all on function public.complete_exam_sitting(uuid, jsonb, int, timestamptz) from public, anon, authenticated;
-revoke all on function public.review_report(uuid, text, text) from public, anon, authenticated;
-revoke all on function public.admin_set_guarantee_start(text, uuid, text, uuid, text, text) from public, anon, authenticated;
+revoke all on function public.review_report(uuid, text, text, int) from public, anon, authenticated;
+revoke all on function public.admin_set_guarantee_start(text, uuid, text, uuid, int, text, text) from public, anon, authenticated;
 revoke all on function public.void_guarantee_start(uuid, text, text, text, uuid) from public, anon, authenticated;
 revoke all on function public.guarantee_on_seat_linked() from public, anon, authenticated;
-revoke all on function public.guarantee_sweep() from public, anon, authenticated;
+revoke all on function public.guarantee_missing(interval) from public, anon, authenticated;
+revoke all on function public.guarantee_sweep(int) from public, anon, authenticated;
 revoke all on function public.guarantee_needs_start() from public, anon, authenticated;
 grant execute on function public.guarantee_baseline_months() to service_role;
 grant execute on function public.set_guarantee_start(text, uuid, int, text, uuid, timestamptz, text, text, boolean) to service_role;
 grant execute on function public.save_report_check(uuid, int, int, int, date, text, text, jsonb, text, text) to service_role;
 grant execute on function public.complete_exam_sitting(uuid, jsonb, int, timestamptz) to service_role;
-grant execute on function public.review_report(uuid, text, text) to service_role;
-grant execute on function public.admin_set_guarantee_start(text, uuid, text, uuid, text, text) to service_role;
+grant execute on function public.review_report(uuid, text, text, int) to service_role;
+grant execute on function public.admin_set_guarantee_start(text, uuid, text, uuid, int, text, text) to service_role;
 grant execute on function public.void_guarantee_start(uuid, text, text, text, uuid) to service_role;
-grant execute on function public.guarantee_sweep() to service_role;
+grant execute on function public.guarantee_sweep(int) to service_role;
 grant execute on function public.guarantee_needs_start() to service_role;
 
--- The starts every existing row would have saved.
-select public.guarantee_sweep();
+-- The starts existing rows would have saved. It must never stop this migration: on any failure it is
+-- a notice, and the job below and the admin's list cover it afterwards.
+do $sweep$
+begin
+  perform public.guarantee_sweep();
+exception when others then
+  raise notice 'guarantee_sweep did not run now (%): the job and the admin list cover it', sqlerrm;
+end;
+$sweep$;
 
 -- The sweep every ten minutes, so an event the code missed gets its start without anyone touching the
 -- database. Guarded as daily_candidates' job is: only where pg_cron is offered, and any error becomes a
@@ -495,7 +590,11 @@ begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
     create extension if not exists pg_cron with schema pg_catalog;
     perform cron.unschedule(jobid) from cron.job where jobname = 'guarantee-sweep';
-    perform cron.schedule('guarantee-sweep', '*/10 * * * *', $job$select public.guarantee_sweep()$job$);
+    perform cron.schedule(
+      'guarantee-sweep',
+      '*/10 * * * *',
+      $job$set statement_timeout = '60s'; select public.guarantee_sweep()$job$
+    );
   else
     raise notice 'pg_cron is not available: guarantee_sweep runs only when called';
   end if;
