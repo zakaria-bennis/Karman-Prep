@@ -9,22 +9,30 @@ import t from "./tutor.module.css";
 
 export function StartZoom({ bookingId }: { bookingId: string }) {
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   return (
     <>
       <button
         type="button"
         className={`${t.go} ${t.join}`}
+        // one press, one tab: a second press while the link is fetched opens nothing more
+        disabled={busy}
         onClick={async () => {
+          setBusy(true);
+          setMsg(null);
           const win = window.open("", "_blank");
           // a dropped connection must not leave an empty tab open
           const r = await actionStartLink({ bookingId }).catch(() => ({
             ok: false as const,
             error: "That didn't open. Check your connection and try again.",
           }));
+          setBusy(false);
           if (r.ok && win) win.location.href = r.value;
+          // the browser blocked the new tab: open the meeting here instead of doing nothing
+          else if (r.ok) window.location.assign(r.value);
           else {
             win?.close();
-            setMsg(r.ok ? null : r.error);
+            setMsg(r.error);
           }
         }}
       >

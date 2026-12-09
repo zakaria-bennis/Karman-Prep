@@ -45,7 +45,18 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       <div className={t.page}>
         <Head title="Class" back={back} />
         <section className={t.glass}>
-          <Empty title="This class didn't open" line={error} />
+          <Empty title="This class didn't open" line={error}>
+            <button
+              type="button"
+              className={t.soft}
+              onClick={() => {
+                setError(null);
+                load();
+              }}
+            >
+              Try again
+            </button>
+          </Empty>
         </section>
       </div>
     );
@@ -97,7 +108,10 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       {tab === "attend" && (
         <section className={t.glass} aria-labelledby="attend">
           <h2 id="attend">Attendance</h2>
-          {chosen ? (
+          {chosen && view.members.length === 0 ? (
+            // a class held with nobody in it yet: the Students tab's own words
+            <Empty title="Nobody in this class yet" line="Students appear here as they join." />
+          ) : chosen ? (
             <>
               {held.length > 1 && (
                 <Seg

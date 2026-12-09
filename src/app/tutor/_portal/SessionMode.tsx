@@ -21,10 +21,16 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 import t from "./tutor.module.css";
 
 function PlanChips({ clerkId, view }: { clerkId: string; view: StudentView }) {
-  const [plan, save] = usePlan(view.plan, { studentClerkId: clerkId });
+  const [plan, save, error] = usePlan(view.plan, { studentClerkId: clerkId });
   if (plan.length === 0) return null;
   return (
     <nav className={`${t.glass} ${t.queue}`} aria-label="Teach today">
+      {/* a failed save puts the chip back; say so, as the brief does */}
+      {error && (
+        <span className={t.err} role="status">
+          {error}
+        </span>
+      )}
       {plan.map((p, i) => (
         <button
           key={p.skill}

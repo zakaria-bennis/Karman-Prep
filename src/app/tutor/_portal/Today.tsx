@@ -32,19 +32,12 @@ function useNow(every = 30_000) {
 export function SessionRow({ s, onGo, now }: { s: TutorSession; onGo: Go; now: number }) {
   const find = useStudentById();
   const clerk = find(s.studentId)?.clerkId;
+  // a session of a student no longer on the roster has nowhere to go: it reads, but does not press
+  const to =
+    s.kind === "class" && s.cohortId ? { class: s.cohortId } : clerk ? { student: clerk } : null;
   return (
     <li>
-      <button
-        type="button"
-        className={t.row}
-        onClick={() =>
-          s.kind === "class" && s.cohortId
-            ? onGo({ class: s.cohortId })
-            : clerk
-              ? onGo({ student: clerk })
-              : undefined
-        }
-      >
+      <button type="button" className={t.row} disabled={!to} onClick={() => to && onGo(to)}>
         <Face name={s.who} />
         <span className={t.rowText}>
           <b>{s.who}</b>
@@ -53,7 +46,7 @@ export function SessionRow({ s, onGo, now }: { s: TutorSession; onGo: Go; now: n
             {s.kind === "class" ? ", class" : ""}
           </span>
         </span>
-        <Chev />
+        {to && <Chev />}
       </button>
     </li>
   );
@@ -80,7 +73,7 @@ function WeekStrip({ now }: { now: number }) {
         <li key={d.key} data-today={i === 0 || undefined} data-busy={d.count > 0 || undefined}>
           <span>{d.name}</span>
           <b>{d.date}</b>
-          <i aria-label={`${d.count} sessions`}>{d.count || ""}</i>
+          <i aria-label={`${d.count} ${d.count === 1 ? "session" : "sessions"}`}>{d.count || ""}</i>
         </li>
       ))}
     </ol>
@@ -112,7 +105,9 @@ export default function Today({ onGo }: { onGo: Go }) {
     )
     .sort((a, b) => a.left - b.left);
   const slipping = data.students.filter((s) => s.slip);
-  const needs = owed.length + data.flags.length + slipping.length;
+  // only flags from students on the roster are listed, so only those are counted
+  const flags = data.flags.filter((f) => find(f.studentId));
+  const needs = owed.length + flags.length + slipping.length;
 
   if (!mounted)
     return (
@@ -244,7 +239,7 @@ export default function Today({ onGo }: { onGo: Go }) {
                   </button>
                 </li>
               ))}
-              {data.flags.map((f) => {
+              {flags.map((f) => {
                 const st = find(f.studentId);
                 return st ? (
                   <li key={`f${f.id}`}>
@@ -290,47 +285,58 @@ export default function Today({ onGo }: { onGo: Go }) {
             Students
             <small>{data.students.length}</small>
           </h2>
-          <Stats n={3}>
-            <Stat value={onTrack} label="on track" tone="good" />
-            <Stat
-              value={slipping.length}
-              label="slipping"
-              tone={slipping.length ? "warn" : undefined}
+          {data.students.length === 0 ? (
+            // a new tutor: the Students page's own empty state, not three zeros and an empty list
+            <Empty
+              art={<Mark name="students" size={40} />}
+              title="No students yet"
+              line="Your Private students and classes appear here once you are matched."
             />
-            <Stat value={late} label="homework late" tone={late ? "bad" : undefined} />
-          </Stats>
-          <ul className={t.rows}>
-            {[...data.students]
-              .sort((a, b) => b.week - a.week || (b.predicted ?? 0) - (a.predicted ?? 0))
-              .slice(0, 4)
-              .map((st) => (
-                <li key={st.id}>
-                  <button
-                    type="button"
-                    className={t.row}
-                    onClick={() => onGo({ student: st.clerkId })}
-                  >
-                    <Face name={st.name} />
-                    <span className={t.rowText}>
-                      <b>{st.name}</b>
-                      <span>
-                        {st.predicted ? `${st.predicted} predicted, ` : ""}
-                        {st.week} answered this week
-                      </span>
-                    </span>
-                    <span className={t.rowEnd}>
-                      <Pill tone={st.slip ? "warn" : "good"}>
-                        {st.slip ? SLIP_WORDS[st.slip] : "On track"}
-                      </Pill>
-                      <Chev />
-                    </span>
-                  </button>
-                </li>
-              ))}
-          </ul>
-          <button type="button" className={t.plain} onClick={() => onGo({ page: "students" })}>
-            All students
-          </button>
+          ) : (
+            <>
+              <Stats n={3}>
+                <Stat value={onTrack} label="on track" tone="good" />
+                <Stat
+                  value={slipping.length}
+                  label="slipping"
+                  tone={slipping.length ? "warn" : undefined}
+                />
+                <Stat value={late} label="homework late" tone={late ? "bad" : undefined} />
+              </Stats>
+              <ul className={t.rows}>
+                {[...data.students]
+                  .sort((a, b) => b.week - a.week || (b.predicted ?? 0) - (a.predicted ?? 0))
+                  .slice(0, 4)
+                  .map((st) => (
+                    <li key={st.id}>
+                      <button
+                        type="button"
+                        className={t.row}
+                        onClick={() => onGo({ student: st.clerkId })}
+                      >
+                        <Face name={st.name} />
+                        <span className={t.rowText}>
+                          <b>{st.name}</b>
+                          <span>
+                            {st.predicted ? `${st.predicted} predicted, ` : ""}
+                            {st.week} answered this week
+                          </span>
+                        </span>
+                        <span className={t.rowEnd}>
+                          <Pill tone={st.slip ? "warn" : "good"}>
+                            {st.slip ? SLIP_WORDS[st.slip] : "On track"}
+                          </Pill>
+                          <Chev />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+              <button type="button" className={t.plain} onClick={() => onGo({ page: "students" })}>
+                All students
+              </button>
+            </>
+          )}
         </section>
       </div>
     </div>

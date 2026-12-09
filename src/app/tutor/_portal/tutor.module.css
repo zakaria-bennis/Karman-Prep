@@ -1211,6 +1211,13 @@ a.row:active {
   font: 400 14px/1.55 var(--font-sans);
 }
 
+/* iPhone Safari zooms the page into any field under 16px when it is tapped, and does not zoom back */
+@media (pointer: coarse) {
+  .field .statusText {
+    font-size: 16px;
+  }
+}
+
 .channels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1282,6 +1289,13 @@ a.row:active {
   background: transparent;
   font-size: 14px;
   font-weight: 600;
+}
+
+/* "Always assign after each session" is one 14px line: on touch screens its row is 44 tall */
+@media (pointer: coarse) {
+  .toggle {
+    min-height: 44px;
+  }
 }
 
 .queue .planChip {
@@ -1387,6 +1401,15 @@ a.row:active {
   font-weight: 600;
 }
 
+/* on touch screens the summary presses as a full 44px line */
+@media (pointer: coarse) {
+  .transcript summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .transcript pre {
   max-height: 280px;
   margin: 8px 0 0;
@@ -1396,7 +1419,8 @@ a.row:active {
 }
 
 .field textarea[data-over] {
-  outline: 2px dashed var(--go);
+  /* ink, not green: no colored outline on a field (DESIGN.md) */
+  outline: 2px dashed var(--ink);
   outline-offset: 2px;
 }
 
@@ -1685,5 +1709,11 @@ a.row:active {
 
   .planTools {
     gap: 12px;
+  }
+
+  /* iPhone Safari zooms the page into any field under 16px when it is tapped, and does not zoom
+     back: "Add a skill" was 14px */
+  .addSkill select {
+    font-size: 16px;
   }
 }
