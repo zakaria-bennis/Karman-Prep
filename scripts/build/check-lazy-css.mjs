@@ -8,20 +8,32 @@
 // inside the dynamic() call. The build live on 2026-12-09 (main 5c661ca71) had none for the six tabs,
 // which were passed in as variables, so Rewards and Settings arrived unstyled until their scripts ran.
 //
+// A tab whose styles the page already loads gets no stylesheet of its own: Turbopack leaves out CSS
+// the page's own (eager) stylesheets carry. Settings is one: settings.module.css also comes with
+// Upgrade and the lesson, so it is checked for in the page's stylesheets instead.
+//
 // Run after `npm run cf:build` (CI's Cloudflare build). Prints each tab's manifest entry and fails
-// unless all six have one and Rewards and Settings each list a stylesheet.
+// unless all six have one and Rewards and Settings each have their styles in the server's page.
 //
 //   node scripts/build/check-lazy-css.mjs
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { eagerFiles } from "./turbopack-output.mjs";
 
 // the names lazyTabs.tsx exports, in the order it declares them
 const TABS = ["Chat", "Schedule", "MistakeLog", "Settings", "Progress", "Rewards"];
 const MUST_STYLE = ["Rewards", "Settings"];
+// a rule of each tab's own stylesheet, to find it among the page's eager stylesheets
+const OWN_RULE = {
+  Rewards: null,
+  Settings: /grid-template-columns:\s*minmax\(280px,\s*340px\)\s*minmax\(0,\s*560px\)/,
+};
 const DIST = ".next";
 const MANIFEST = join(DIST, "server/app/dashboard/student/page/react-loadable-manifest.json");
 const SSR = join(DIST, "server/chunks/ssr");
+const ROUTE = "/dashboard/student/page";
+const CLIENT_MANIFEST = join(DIST, `server/app${ROUTE}_client-reference-manifest.js`);
 
 function fail(message) {
   console.error(`check-lazy-css: ${message}`);
@@ -61,6 +73,14 @@ const byTab = new Map(calls.map((call, i) => [exported.get(call.local) ?? TABS[i
 if (!TABS.every((tab) => byTab.has(tab)))
   fail(`expected a dynamic() call with loadableGenerated modules for each of ${TABS.join(", ")}`);
 
+// the page's own stylesheets, which every first paint of the route loads
+const eagerCss = eagerFiles(readFileSync(CLIENT_MANIFEST, "utf8"), ROUTE).filter((f) =>
+  f.endsWith(".css")
+);
+const inEager = (rule) =>
+  eagerCss.find((file) => rule.test(readFileSync(join(DIST, file), "utf8"))) ?? null;
+console.log(`  the page's own stylesheets: ${eagerCss.length}`);
+
 const missing = [];
 TABS.forEach((tab) => {
   const id = byTab.get(tab);
@@ -69,7 +89,11 @@ TABS.forEach((tab) => {
   console.log(
     `  ./${tab}: module ${id}, ${entry ? `${entry.files.length} files` : "NOT IN MANIFEST"}; css: ${css.join(", ") || "(none)"}`
   );
-  if (!entry || (MUST_STYLE.includes(tab) && css.length === 0)) missing.push(tab);
+  if (!entry) return missing.push(tab);
+  if (!MUST_STYLE.includes(tab) || css.length) return;
+  const found = OWN_RULE[tab] ? inEager(OWN_RULE[tab]) : null;
+  if (found) console.log(`    no stylesheet of its own: its styles are in the page's ${found}`);
+  else missing.push(tab);
 });
-if (missing.length) fail(`no stylesheet in the manifest for ${missing.join(", ")}`);
-console.log(`check-lazy-css: ${MUST_STYLE.join(" and ")} each list their stylesheet`);
+if (missing.length) fail(`no stylesheet in the server's page for ${missing.join(", ")}`);
+console.log(`check-lazy-css: ${MUST_STYLE.join(" and ")} have their styles in the server's page`);
