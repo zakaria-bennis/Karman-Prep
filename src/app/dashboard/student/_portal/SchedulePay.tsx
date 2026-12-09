@@ -137,9 +137,15 @@ export default function Pay({
   const elements = useRef<StripeElements | null>(null);
   const want = useRef(1);
   /** The hours the payment is set to on the server: what a wallet or a card would charge. */
-  const kept = useRef(1);
+  // 0 until the server confirms the amount for this opening: a payment kept from an earlier
+  // opening may still be set to other hours (picked 5, closed, reopened on 1)
+  const kept = useRef(0);
   /** A press of Pay already on its way: a second press makes no second payment. */
   const busy = useRef(false);
+  /** The way chosen under "More ways to pay" (Stripe's type, e.g. us_bank_account). */
+  const method = useRef("");
+  /** A wallet's own sheet is open: the hours wait until it is paid or closed. */
+  const [walletOpen, setWalletOpen] = useState(false);
   const paid = useRef(onPaid);
   const close = useRef(onClose);
   useEffect(() => {
@@ -175,7 +181,7 @@ export default function Pay({
   }, []);
 
   // paid: it is checked with the server, the hours are added, and the sheet celebrates
-  const finish = async (status?: string) => {
+  const finish = async (status?: string, bank = false) => {
     const id = opened.current?.intentId ?? "";
     const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`).catch(
       () => null
@@ -208,7 +214,7 @@ export default function Pay({
       // a bank debit sits in processing for 1 to 2 business days (founder, ACH); a card or a
       // wallet settles in minutes
       return setTold(
-        status === "processing"
+        status === "processing" && bank
           ? BANK_CLEARING
           : "Your payment went through. Your hours will show here in a few minutes."
       );
@@ -246,9 +252,13 @@ export default function Pay({
   }, []);
 
   const settled = (
-    error: { message?: string; type?: string } | undefined,
-    status: string | undefined
+    error: { message?: string; type?: string; code?: string } | undefined,
+    status: string | undefined,
+    bank = false
   ) => {
+    // pressed again after "We couldn't confirm": the payment had gone through, so it is checked
+    // with the server instead of showing Stripe's own words
+    if (error?.code === "payment_intent_unexpected_state") return finish(status, bank);
     // the connection dropped after the payment was sent: it may have gone through. Pay stays open
     // (the same payment is used again, so it cannot be charged twice) and the sheet says so.
     if (error?.type === "api_connection_error") {
@@ -259,7 +269,7 @@ export default function Pay({
       setState("ready");
       return setBad(error?.message || "The payment did not go through.");
     }
-    return finish(status);
+    return finish(status, bank);
   };
   /** A confirm that threw (the network): the outcome is not known yet. */
   const lost = () => ({ error: { type: "api_connection_error" }, paymentIntent: undefined });
@@ -313,6 +323,7 @@ export default function Pay({
       // on screen are the hours set: a change still waiting is sent now, and waited for (Stripe
       // gives the click one second)
       one.on("click", (e) => {
+        setWalletOpen(true);
         void (async () => {
           if (timer.current) {
             window.clearTimeout(timer.current);
@@ -323,28 +334,36 @@ export default function Pay({
             changing.current,
             new Promise<boolean>((done) => window.setTimeout(() => done(false), 900)),
           ]);
-          if (set && kept.current === want.current) e.resolve();
+          if (set && kept.current === want.current) return e.resolve();
+          e.reject();
+          setWalletOpen(false);
+          setBad("That amount could not be set. Try again.");
         })();
       });
+      one.on("cancel", () => setWalletOpen(false));
       one.on("confirm", async (e) => {
+        setWalletOpen(false);
         // the hours changed while the wallet was open: nothing is charged
         if (kept.current !== want.current || busy.current) {
           e.paymentFailed({ reason: "fail" });
           return setBad("That amount could not be set. Try again.");
         }
         busy.current = true;
-        setState("paying");
-        setBad("");
-        const { error, paymentIntent } = await at.stripe
-          .confirmPayment({
-            elements: group,
-            clientSecret: at.clientSecret,
-            confirmParams: { return_url: window.location.href },
-            redirect: "if_required",
-          })
-          .catch(lost);
-        await settled(error, paymentIntent?.status);
-        busy.current = false;
+        try {
+          setState("paying");
+          setBad("");
+          const { error, paymentIntent } = await at.stripe
+            .confirmPayment({
+              elements: group,
+              clientSecret: at.clientSecret,
+              confirmParams: { return_url: window.location.href },
+              redirect: "if_required",
+            })
+            .catch(lost);
+          await settled(error, paymentIntent?.status);
+        } finally {
+          busy.current = false;
+        }
       });
       if (express.current) one.mount(express.current);
       // the ways most people pay come first in the list
@@ -363,10 +382,14 @@ export default function Pay({
           "us_bank_account",
         ],
       });
+      all.on("change", (e) => {
+        method.current = e.value.type;
+      });
       if (fields.current) all.mount(fields.current);
       window.setTimeout(() => settle(false), 3500);
-      // hours chosen while this was loading
-      if (want.current !== 1) void amount(want.current);
+      // the hours on screen, set on the payment every time the sheet opens (also 1: a payment
+      // kept from an earlier opening may be set to other hours)
+      void amount(want.current);
     };
     place().catch((e: unknown) => {
       ready = null;
@@ -456,7 +479,7 @@ export default function Pay({
         redirect: "if_required",
       })
       .catch(lost);
-    return settled(error, paymentIntent?.status);
+    return settled(error, paymentIntent?.status, method.current === "us_bank_account");
   };
 
   const shell = typeof document === "undefined" ? null : document.querySelector(".kp-shell");
@@ -502,7 +525,7 @@ export default function Pay({
                       type="button"
                       aria-pressed={count === n}
                       data-n={i}
-                      disabled={state === "paying"}
+                      disabled={state === "paying" || walletOpen}
                       onClick={(e) => {
                         press(e.currentTarget);
                         pick(n);
@@ -518,7 +541,7 @@ export default function Pay({
                     <button
                       type="button"
                       aria-label="One hour fewer"
-                      disabled={count <= 1 || state === "paying"}
+                      disabled={count <= 1 || state === "paying" || walletOpen}
                       onClick={() => pick(count - 1)}
                     >
                       <svg
@@ -538,7 +561,7 @@ export default function Pay({
                     <button
                       type="button"
                       aria-label="One hour more"
-                      disabled={count >= HOURS_MAX || state === "paying"}
+                      disabled={count >= HOURS_MAX || state === "paying" || walletOpen}
                       onClick={() => pick(count + 1)}
                     >
                       <svg

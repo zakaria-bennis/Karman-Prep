@@ -24,10 +24,13 @@ vi.mock("./scheduleMotion", () => ({
 }));
 /** The express (wallet) button's handlers, so a test can tap it. */
 const wallet: Record<string, (e: unknown) => unknown> = {};
+/** The "More ways to pay" fields' handlers (to choose a way, as Stripe's change event does). */
+const fieldsOn: Record<string, (e: unknown) => unknown> = {};
 let methods: Record<string, boolean> = {};
 const element = (kind: string) => ({
   on: (event: string, done: (e: unknown) => unknown) => {
     if (kind === "expressCheckout") wallet[event] = done;
+    if (kind === "payment") fieldsOn[event] = done;
     if (event === "ready")
       done({ availablePaymentMethods: kind === "expressCheckout" ? methods : {} });
   },
@@ -38,7 +41,7 @@ let cardAnswer: () => Promise<unknown> = async () => ({ paymentIntent: { status:
 const walletConfirm = vi.fn(async () => ({ paymentIntent: { status: "succeeded" } }));
 vi.mock("@stripe/stripe-js", () => ({
   loadStripe: async () => ({
-    elements: () => ({ create: element, fetchUpdates: vi.fn(), submit: vi.fn() }),
+    elements: () => ({ create: element, fetchUpdates: vi.fn(), submit: async () => ({}) }),
     confirmCardPayment: async () => (confirmed(), cardAnswer()),
     confirmPayment: walletConfirm,
   }),
@@ -46,7 +49,7 @@ vi.mock("@stripe/stripe-js", () => ({
 
 import Pay from "./SchedulePay";
 
-const calls: { method: string; url: string }[] = [];
+const calls: { method: string; url: string; body?: string }[] = [];
 const confirmed = vi.fn();
 beforeEach(() => {
   answer = { paid: false, late: true, said: LATE };
@@ -57,6 +60,7 @@ beforeEach(() => {
   methods = {};
   cardAnswer = async () => ({ paymentIntent: { status: "succeeded" } });
   for (const k of Object.keys(wallet)) delete wallet[k];
+  for (const k of Object.keys(fieldsOn)) delete fieldsOn[k];
   // jsdom has no matchMedia; the sheet asks it whether this is a phone (for Apple Pay)
   window.matchMedia = ((query: string) => ({ matches: true, media: query })) as never;
   document.body.innerHTML = '<div class="kp-shell"></div>';
@@ -65,7 +69,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
-      calls.push({ method, url });
+      calls.push({ method, url, body: init?.body as string | undefined });
       const body =
         method === "POST"
           ? {
@@ -178,11 +182,47 @@ describe("the hours sheet after review (2026-12-09)", () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "One hour more" }));
     const resolve = vi.fn();
+    const reject = vi.fn();
     await act(async () => {
-      await wallet.click({ resolve });
+      await wallet.click({ resolve, reject });
       await new Promise((done) => setTimeout(done, 950));
     });
     expect(resolve).not.toHaveBeenCalled();
+    // the wallet is told no, and the page says why
+    expect(reject).toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("That amount could not be set. Try again.");
+    expect(screen.getByRole("button", { name: "One hour more" })).toBeEnabled();
+  });
+
+  it("sets the hours on screen again when the sheet is reopened (picked 5, closed, reopened on 1)", async () => {
+    methods = { applePay: true };
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: /^5/ }));
+    await act(async () => new Promise((done) => setTimeout(done, 300)));
+    cleanup();
+    document.body.innerHTML = '<div class="kp-shell"></div>';
+    const before = calls.length;
+    await open();
+    const sent = calls.slice(before).filter((c) => c.method === "PATCH");
+    expect(sent.map((c) => JSON.parse(c.body ?? "{}").hours)).toEqual([1]);
+    const resolve = vi.fn();
+    await act(async () => {
+      await wallet.click({ resolve, reject: vi.fn() });
+    });
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the hours still while a wallet's own sheet is open, until it is closed", async () => {
+    methods = { applePay: true };
+    await open();
+    await act(async () => {
+      await wallet.click({ resolve: vi.fn(), reject: vi.fn() });
+    });
+    expect(screen.getByRole("button", { name: "One hour more" })).toBeDisabled();
+    await act(async () => {
+      wallet.cancel({});
+    });
+    expect(screen.getByRole("button", { name: "One hour more" })).toBeEnabled();
   });
 
   it("charges nothing in the wallet when the hours changed and were not set", async () => {
@@ -216,10 +256,34 @@ describe("the hours sheet after review (2026-12-09)", () => {
 
   it("says a bank payment clears in 1 to 2 business days", async () => {
     answer = { paid: false, pending: true };
+    walletConfirm.mockResolvedValueOnce({ paymentIntent: { status: "processing" } });
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "More ways to pay" }));
+    await act(async () => {
+      fieldsOn.change({ value: { type: "us_bank_account" } });
+    });
+    const payFields = screen.getAllByRole("button", { name: /^Pay \$/ }).at(-1)!;
+    await act(async () => fireEvent.click(payFields));
+    expect((await screen.findByRole("status")).textContent).toBe(BANK);
+  });
+
+  it("keeps the went-through line for a card that comes back processing", async () => {
+    answer = { paid: false, pending: true };
     cardAnswer = async () => ({ paymentIntent: { status: "processing" } });
     const payCard = await open();
     await act(async () => fireEvent.click(payCard));
-    expect((await screen.findByRole("status")).textContent).toBe(BANK);
+    expect((await screen.findByRole("status")).textContent).toBe(SETTLING);
+  });
+
+  it("checks with the server when Pay is pressed again on a payment that went through", async () => {
+    answer = { paid: false, pending: true };
+    cardAnswer = async () => ({
+      error: { code: "payment_intent_unexpected_state", message: "Stripe's own words" },
+    });
+    const payCard = await open();
+    await act(async () => fireEvent.click(payCard));
+    expect((await screen.findByRole("status")).textContent).toBe(SETTLING);
+    expect(document.body.textContent).not.toContain("Stripe's own words");
   });
 
   it("says the outcome is not known yet when the connection drops, and keeps Pay", async () => {
