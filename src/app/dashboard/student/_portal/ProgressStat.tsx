@@ -10,7 +10,8 @@
 // the top: getting faster rises and is green, and the line is above the goal when the goal is beaten. Questions answered carries accuracy
 // too: a second button swaps the number and the line to the share answered right.
 // The right-hand panes end level with the trend: the last one takes any height left over and stays
-// empty there. Exams taken has no trend at all, only its list.
+// empty there. Exams taken has no trend at all, only its list. A number with nothing real behind it
+// yet (a signed-in student's Questions answered and Pacing) is its trend alone, across the page.
 // On a phone nothing scrolls: the trend and each pane are pages of their own, with buttons.
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
@@ -71,7 +72,11 @@ export default function ProgressStat({
   const over = goal === null ? 0 : series[day] - goal;
   // a count of exams over time says nothing, so that page is its list alone, across the whole page
   const lone = key === "exams";
-  const pages = ["Trend", ...panesOf(key, student, signedIn)];
+  const panes = panesOf(key, student, signedIn);
+  // nothing real yet stands behind this number (its panes are stand-ins, hidden from a signed-in
+  // student): the trend takes the whole page, and there is no pager of one button
+  const bare = !lone && panes.length === 0;
+  const pages = ["Trend", ...panes];
   const swap = (go: () => void) => {
     go();
     setAt(null);
@@ -81,9 +86,9 @@ export default function ProgressStat({
     <div
       className={`${lib.library} ${styles.progress} ${page.statPage}`}
       data-single
-      data-lone={lone || undefined}
+      data-lone={lone || bare || undefined}
     >
-      {!rail && !lone && (
+      {!rail && !lone && !bare && (
         <div className={`${lib.pager} ${page.tabs}`} role="group" aria-label="Page">
           {pages.map((name) => (
             <button
@@ -109,7 +114,7 @@ export default function ProgressStat({
         </div>
       )}
 
-      {!lone && (rail || shown === "Trend") && (
+      {!lone && (rail || bare || shown === "Trend") && (
         <section
           className={`${lib.glass} ${styles.score} ${page.trend}`}
           aria-label={stat.name}
@@ -203,7 +208,7 @@ export default function ProgressStat({
         </section>
       )}
 
-      {(rail || lone || shown !== "Trend") && (
+      {!bare && (rail || lone || shown !== "Trend") && (
         <div className={page.side} data-loose={key === "days" || undefined}>
           {/* on a phone only the pane whose page is open is drawn */}
           <Only.Provider value={rail || lone ? null : shown}>
