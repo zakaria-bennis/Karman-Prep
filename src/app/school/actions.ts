@@ -92,18 +92,19 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
   if (!cls) return fail("That class was not found.");
-  const supabase = untypedAdmin();
-  const { data: seats } = await supabase
-    .from("school_seats")
-    .select("id")
-    .eq("class_id", cls.id)
-    .is("removed_at", null);
-  if ((seats ?? []).length > 0) return fail("Remove its students first, or hand it to a teacher.");
-  const { error } = await supabase
-    .from("school_classes")
-    .update({ archived_at: new Date().toISOString() })
-    .eq("id", cls.id);
-  if (error) return fail("We couldn't close the class. Try again.");
+  // counted and closed in one guarded statement (close_school_class_if_empty locks the class row),
+  // so a student joining in between, or a count that fails, never leaves a closed class with a student
+  const { data: outcome, error } = await untypedAdmin().rpc("close_school_class_if_empty", {
+    p_school_id: ctx.school.id,
+    p_class_id: cls.id,
+  });
+  if (error) {
+    console.error("[school] close class failed", error.message);
+    return fail("We couldn't close the class. Try again.");
+  }
+  if (outcome === "has_students")
+    return fail("Remove its students first, or hand it to a teacher.");
+  if (outcome !== "closed") return fail("That class was not found.");
   refresh();
   return { ok: true, message: `${cls.name} is closed.` };
 }

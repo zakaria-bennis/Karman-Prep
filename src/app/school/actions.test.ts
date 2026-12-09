@@ -60,22 +60,36 @@ function query(table: string) {
   q.then = (ok: (v: unknown) => unknown) => ok({ data: lists[table] ?? [], error: null });
   return q;
 }
-/** The claim_school_nudges function: which students it claims (all asked, unless a test says), or
- *  an error. Each call is recorded. */
+/** The two database functions, as the tests need them. claim_school_nudges claims each asked student
+ *  once across calls (the database's lock and record), unless a test limits it with `only` or fails
+ *  it; close_school_class_if_empty answers `close.outcome` or fails. Each call is recorded. */
 const claim = {
   only: null as string[] | null,
   error: null as { message: string } | null,
+  taken: new Set<string>(),
   calls: [] as { p_student_ids: string[] }[],
 };
-function rpc(name: string, args: { p_student_ids: string[] }) {
+const close = {
+  outcome: "closed" as string,
+  error: null as { message: string } | null,
+  calls: [] as { p_school_id: string; p_class_id: string }[],
+};
+async function rpc(name: string, args: Record<string, unknown>) {
+  // the database answers after a moment, so two requests at once interleave as they would
+  await new Promise((r) => setTimeout(r, 0));
+  if (name === "close_school_class_if_empty") {
+    close.calls.push(args as (typeof close.calls)[number]);
+    return close.error ? { data: null, error: close.error } : { data: close.outcome, error: null };
+  }
   if (name !== "claim_school_nudges") throw new Error(`unexpected rpc ${name}`);
-  claim.calls.push(args);
-  if (claim.error) return Promise.resolve({ data: null, error: claim.error });
-  const ids = args.p_student_ids.filter((id) => !claim.only || claim.only.includes(id));
-  return Promise.resolve({
-    data: ids.map((id) => ({ student_user_id: id, nudge_id: `nudge-${id}` })),
-    error: null,
-  });
+  const asked = args.p_student_ids as string[];
+  claim.calls.push({ p_student_ids: asked });
+  if (claim.error) return { data: null, error: claim.error };
+  const ids = asked.filter(
+    (id) => (!claim.only || claim.only.includes(id)) && !claim.taken.has(id)
+  );
+  for (const id of ids) claim.taken.add(id);
+  return { data: ids.map((id) => ({ student_user_id: id, nudge_id: `nudge-${id}` })), error: null };
 }
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
@@ -104,7 +118,11 @@ beforeEach(() => {
   for (const k of Object.keys(lists)) delete lists[k];
   claim.only = null;
   claim.error = null;
+  claim.taken.clear();
   claim.calls.length = 0;
+  close.outcome = "closed";
+  close.error = null;
+  close.calls.length = 0;
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
@@ -344,6 +362,40 @@ describe("a nudge is its email", () => {
   });
 });
 
+describe("closing a class, held by the database", () => {
+  it("closes an empty class of mine, through the guarded function only", async () => {
+    const r = await actions.archiveClass({ classId: MINE });
+    expect(r).toEqual({ ok: true, message: "Period 3 is closed." });
+    expect(close.calls).toEqual([{ p_school_id: "school-1", p_class_id: MINE }]);
+    expect(writes).toEqual([]);
+  });
+
+  it("refuses when a student joined between the page and the close", async () => {
+    close.outcome = "has_students";
+    expect(await actions.archiveClass({ classId: MINE })).toEqual({
+      ok: false,
+      message: "Remove its students first, or hand it to a teacher.",
+    });
+  });
+
+  it("refuses when the database cannot answer, or the class is already gone", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    close.error = { message: "function not found" };
+    expect(await actions.archiveClass({ classId: MINE })).toEqual({
+      ok: false,
+      message: "We couldn't close the class. Try again.",
+    });
+    close.error = null;
+    close.outcome = "not_found";
+    expect(await actions.archiveClass({ classId: MINE })).toEqual(NOT_FOUND);
+  });
+
+  it("never asks the database to close another teacher's class", async () => {
+    expect(await actions.archiveClass({ classId: THEIRS })).toEqual(NOT_FOUND);
+    expect(close.calls).toEqual([]);
+  });
+});
+
 describe("one nudge a day, held by the database", () => {
   const seat = (id: string, name: string) => ({
     id,
@@ -387,6 +439,22 @@ describe("one nudge a day, held by the database", () => {
     });
     expect(sendNudgeEmail).not.toHaveBeenCalled();
     expect(writes).toEqual([]);
+  });
+
+  it("two presses at once email the child once", async () => {
+    lists.school_seats = [seat(OTHER_USER, "Kai")];
+    const { sendNudgeEmail } = await import("@/lib/school/email");
+    vi.mocked(sendNudgeEmail).mockClear().mockResolvedValue(true);
+    const [one, two] = await Promise.all([
+      actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] }),
+      actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] }),
+    ]);
+    expect(sendNudgeEmail).toHaveBeenCalledTimes(1);
+    expect([one.message, two.message].sort()).toEqual([
+      "Already nudged today. One a day keeps it kind.",
+      "Nudged 1 student.",
+    ]);
+    vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);
   });
 
   it("asks the database for each student once, by their user id", async () => {
