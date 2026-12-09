@@ -17,6 +17,7 @@ import { Icon, Say } from "./settingsControls";
 import { useSettings, useSettingsFailed } from "./settingsStore";
 import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
+import { panel } from "./panels";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -55,7 +56,8 @@ export default function Settings({
   onTrail,
   ...props
 }: PaneProps & {
-  rail: boolean;
+  /** the desktop rail; null until the screen is known (panels.ts) */
+  rail: boolean | null;
   /** A folder to open first (?folder= on the page: the billing, tutor code and class links). */
   folder?: string | null;
   onTrail: (trail: Trail | null) => void;
@@ -75,16 +77,17 @@ export default function Settings({
   const [open, setOpen] = useState<FolderKey | null>(() =>
     folder && shownKeys.includes(folder) ? (folder as FolderKey) : null
   );
-  /* with room, a folder is always open beside the list */
-  const shown = rail ? (open ?? "profile") : open;
+  /* with room, a folder is always open beside the list (drawn too before the screen is known) */
+  const shown = rail === false ? open : (open ?? "profile");
 
   // on a phone an open folder is a page of its own: the title names it, the back pill leaves it
   useEffect(() => {
-    onTrail(shown ? { name: NAMES[shown], back: "Account", go: () => setOpen(null) } : null);
+    const page = rail === null ? null : shown;
+    onTrail(page ? { name: NAMES[page], back: "Account", go: () => setOpen(null) } : null);
     return () => onTrail(null);
-  }, [shown, onTrail]);
+  }, [shown, rail, onTrail]);
   useEffect(() => {
-    if (!open || rail) return;
+    if (!open || rail !== false) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -95,7 +98,7 @@ export default function Settings({
   // open folder, which has no list)
   const unsavedSay = unsaved && <Say tone="problem">That didn&rsquo;t work. Try again.</Say>;
   const list = (
-    <div className={styles.side}>
+    <div className={styles.side} {...panel(!open)}>
       <section className={`${lib.glass} ${styles.me}`} aria-label="You">
         <span aria-hidden="true">
           <Me />
@@ -113,9 +116,10 @@ export default function Settings({
                 key={key}
                 type="button"
                 aria-current={rail && shown === key ? "true" : undefined}
+                data-here={(rail === null && shown === key) || undefined}
                 onClick={() => {
                   setOpen(key);
-                  if (!rail) window.scrollTo({ top: 0 });
+                  if (rail !== true) window.scrollTo({ top: 0 });
                 }}
               >
                 <Icon name={key} />
@@ -137,17 +141,20 @@ export default function Settings({
   );
 
   return (
-    <div className={`${lib.library} ${styles.settings}`} data-rail={rail || undefined}>
-      {(rail || !open) && list}
+    <div className={`${lib.library} ${styles.settings}`}>
+      {(rail !== false || !open) && list}
       {Pane && shown && (
         <motion.div
           key={shown}
           className={styles.pane}
-          initial={still ? false : { x: rail ? 0 : 36, y: rail ? 8 : 0, opacity: 0 }}
+          {...panel(open !== null)}
+          initial={
+            still || rail === null ? false : { x: rail ? 0 : 36, y: rail ? 8 : 0, opacity: 0 }
+          }
           animate={{ x: 0, y: 0, opacity: 1 }}
           transition={still ? { duration: 0 } : IN}
         >
-          {!rail && unsavedSay}
+          {rail === false && unsavedSay}
           <Pane {...props} />
         </motion.div>
       )}

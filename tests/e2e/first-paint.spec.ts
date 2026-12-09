@@ -114,6 +114,28 @@ for (const size of SIZES) {
         await first.goto(url, { waitUntil: "load", timeout: 90_000 });
         await first.evaluate(() => document.fonts.ready.then(() => true));
         const before = await read(first);
+        // what the server's page carries for the other width: the panels a phone does not show, raw
+        // and compressed (gzip, measured on its own, so an upper bound), beside the whole page
+        const size = await first.evaluate(async () => {
+          const gz = async (t: string) =>
+            (
+              await new Response(
+                new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))
+              ).arrayBuffer()
+            ).byteLength;
+          const off = "[data-panel]:not([data-on])";
+          const extra = [...document.querySelectorAll(off)]
+            .filter((el) => !el.parentElement?.closest(off))
+            .map((el) => el.outerHTML)
+            .join("");
+          const page = document.documentElement.outerHTML;
+          return {
+            extra: new Blob([extra]).size,
+            extraGz: await gz(extra),
+            page: new Blob([page]).size,
+            pageGz: await gz(page),
+          };
+        });
         await first.screenshot({ path: `${DIR}/${name}-1-first.png` });
         await first.close();
 
@@ -181,7 +203,8 @@ for (const size of SIZES) {
             `  panels first   ${JSON.stringify(before.panels)}\n` +
             `  panels settled ${JSON.stringify(after.panels)}\n` +
             `  menu box first ${JSON.stringify(before.box)}, settled ${JSON.stringify(after.box)}\n` +
-            `  exposed ${JSON.stringify(exposed)} (${navs} Portal navigation)`
+            `  exposed ${JSON.stringify(exposed)} (${navs} Portal navigation)\n` +
+            `  html ${JSON.stringify(size)} (bytes; extra = panels drawn for the other width)`
         );
 
         expect.soft(shift.total, `${name}: layout shift`).toBeLessThanOrEqual(MAX_SHIFT);

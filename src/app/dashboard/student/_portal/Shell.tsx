@@ -66,7 +66,7 @@ import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Me, Unread, useChatPlan } from "./shellBits";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
-import { useAccountMenu, useEscapeStat, useMode, useRail } from "./useShellEffects";
+import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
@@ -106,7 +106,10 @@ function Shell() {
   const [welcome, setWelcome] = useState(
     () => real !== null && (!real.welcomed || q.get("welcome") === "1")
   );
-  const [rail, setRail] = useState(false);
+  // null until the screen is known: the rail is drawn meanwhile, its lens already on its row
+  const railNow = useRailNow();
+  const rail = railNow === true;
+  const drawRail = railNow !== false;
   /* the pages that show the student's own days and times wait for the browser (useMounted.ts) */
   const mounted = useMounted();
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
@@ -118,8 +121,8 @@ function Shell() {
      More's place and the bar never turns (founder, 2026-11-18) */
   const bar: readonly Page[] =
     away.length > 0 ? planMenu.bar : planMenu.bar.map((p) => (p === "more" ? "account" : p));
-  const items: readonly Page[] = rail ? planMenu.rail : away.length > 0 ? strip(bar, away) : bar;
-  const seen: readonly Page[] = rail ? items : away.length > 0 ? inView(bar, away, turned) : bar;
+  const items: readonly Page[] = drawRail ? planMenu.rail : away.length ? strip(bar, away) : bar;
+  const seen: readonly Page[] = drawRail ? items : away.length ? inView(bar, away, turned) : bar;
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   const [page, setPage] = useState<Page>(() => {
     // Settings is the Account page (older links say ?page=settings)
@@ -181,7 +184,7 @@ function Shell() {
     ? want
     : tucked && seen.includes("progress")
       ? "progress"
-      : rail
+      : drawRail
         ? want
         : "more";
   const at = Math.max(0, items.indexOf(lit));
@@ -202,7 +205,6 @@ function Shell() {
   useSkillLink(q.get("skill"), openSkill);
 
   useMode(dark, q.get("night") === null);
-  useRail(setRail);
 
   /* ---- the lens: the lit piece of glass under the current item. It is moved by a spring, so a new
      press, or a finger that grabs it, redirects it from wherever it is. ---- */
@@ -216,7 +218,7 @@ function Shell() {
   const [hoverY, setHoverY] = useState(0);
   const placed = useRef(false);
   /* the bar's width, and from it where every picture of the strip sits (moreBar.ts) */
-  const barW = useBarWidth(list, rail);
+  const barW = useBarWidth(list, drawRail);
   const first = planMenu.bar.length;
   const second = away.length > 0 ? away.length + 2 : 1;
   const places = useMemo(() => slots(first, second, barW, turned), [first, second, barW, turned]);
@@ -262,8 +264,8 @@ function Shell() {
     [spot, still, x, y, w, turned, barW]
   );
   useLayoutEffect(() => {
-    send(at);
-  }, [at, send, items]);
+    if (railNow !== null) send(at); // never slid from the rail's place to the bar's
+  }, [at, send, items, railNow]);
   useEffect(() => {
     const again = () => {
       placed.current = false;
@@ -308,7 +310,8 @@ function Shell() {
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
      to the item its speed was carrying it to (useBar.ts) */
   const lens = { items, at, nearest, send, turn, go };
-  const { down, move, up, cancel } = useBarLens(x, !rail, lens);
+  const { down, move, up, cancel } = useBarLens(x, railNow === false, lens);
+  const railY = railNow === null ? `calc(${at} * (var(--cell) + 4px))` : y;
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
@@ -351,7 +354,7 @@ function Shell() {
           ref={list}
           className={styles.items}
           data-places=""
-          data-placed={rail || barW > 0 || undefined}
+          data-placed={rail || (railNow === false && barW > 0) || undefined}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -369,22 +372,24 @@ function Shell() {
             className={styles.lens}
             // a page the menu has no picture for (Account, on the desktop) lights nothing
             data-off={!items.includes(lit) || undefined}
-            style={rail ? { x: 0, y, width: "100%" } : { x: left, y: 0, width: w }}
+            style={drawRail ? { x: 0, y: railY, width: "100%" } : { x: left, y: 0, width: w }}
             aria-hidden="true"
           />
           {items.map((item, i) => {
             const out = !seen.includes(item);
-            const pressed = item === "more" && !rail ? turned : undefined;
+            const pressed = item === "more" && !drawRail ? turned : undefined;
             return (
               <motion.li
-                key={rail ? item : `bar ${item}`}
+                key={drawRail ? item : `bar ${item}`}
                 data-item
-                data-mid={(!rail && !turned && i === 2) || undefined}
+                data-mid={(!drawRail && !turned && i === 2) || undefined}
                 data-out={out || undefined}
                 aria-hidden={out || undefined}
                 initial={false}
                 animate={
-                  rail ? undefined : { x: places[i].x, width: places[i].w, opacity: out ? 0 : 1 }
+                  drawRail
+                    ? undefined
+                    : { x: places[i].x, width: places[i].w, opacity: out ? 0 : 1 }
                 }
                 transition={turning ? { ...TURN, delay: delays[i] } : STILL}
               >
@@ -420,7 +425,7 @@ function Shell() {
                     )}
                   </motion.span>
                   <span className={styles.word} data-word>
-                    {rail ? LABEL[item] : (ON_BAR[item as StickerName] ?? LABEL[item])}
+                    {drawRail ? LABEL[item] : (ON_BAR[item as StickerName] ?? LABEL[item])}
                   </span>
                 </motion.button>
               </motion.li>
@@ -569,7 +574,7 @@ function Shell() {
                 />
               ) : (
                 <Library
-                  rail={rail}
+                  rail={railNow}
                   section={section}
                   taught={plan !== "practice"}
                   pro={real ? real.planId === "pro" : plan === "practice" && !free}
@@ -626,10 +631,10 @@ function Shell() {
             <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
           )}
           {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
-          {page === "rewards" && !unread && <Rewards rail={rail} onTrail={setTrail} />}
+          {page === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}
           {page === "account" && (
             <Settings
-              rail={rail}
+              rail={railNow}
               folder={q.get("folder")}
               plan={plan}
               dark={dark}

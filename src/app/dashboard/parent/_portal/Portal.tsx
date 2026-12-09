@@ -24,7 +24,7 @@ import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
@@ -65,8 +65,8 @@ export default function Portal({
   const [page, setPage] = useState<Page>(() => pageOf(asked, child));
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, setDark] = useKeptMode();
-  const [rail, setRail] = useState(false);
-  useRail(setRail);
+  // the rail is drawn once the screen is known (useRailNow)
+  const rail = useRailNow() === true;
   const [menu, setMenu] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, menu);

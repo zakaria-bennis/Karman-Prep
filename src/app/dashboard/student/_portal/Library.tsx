@@ -13,6 +13,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
+import { panel } from "./panels";
 import styles from "./library.module.css";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
@@ -111,7 +112,8 @@ export default function Library({
   pro,
   onDomain,
 }: {
-  rail: boolean;
+  /** the desktop rail; null until the screen is known (panels.ts) */
+  rail: boolean | null;
   section: Section;
   /** A Cohort or Private student: the workshop stands where the Daily 10 and challenge would. */
   taught: boolean;
@@ -125,7 +127,8 @@ export default function Library({
   const domains = useSkills()[section];
   const all = domains.flatMap((d) => d.skills);
   const bank = all.reduce((n, s) => n + s.questions, 0);
-  const show = (name: (typeof PAGES)[number]) => rail || page === name;
+  const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
+  const on = (name: (typeof PAGES)[number]) => panel(page === name);
   // the domain with the smallest share Proficient is the one to work on first
   // The weakest domain: every skill counts for how far it has climbed (none 0, Learning 1, Understanding
   // 2, Proficient 3), and a domain's score is its average climb out of 3. Averaging makes a domain of
@@ -167,8 +170,8 @@ export default function Library({
 
   return (
     <div ref={root} className={styles.library}>
-      {!rail && (
-        <div className={styles.pager} role="group" aria-label="Page">
+      {rail !== true && (
+        <div className={`${styles.pager} ${styles.onPhone}`} role="group" aria-label="Page">
           {PAGES.map((name) => (
             <button
               key={name}
@@ -196,6 +199,7 @@ export default function Library({
           <section
             className={`${styles.glass} ${styles.standing}`}
             aria-label="Where your skills stand"
+            {...on("Skills")}
           >
             <div
               className={styles.ring}
@@ -224,13 +228,25 @@ export default function Library({
         )}
         {/* a taught student has the Daily 10 and the challenge question on Homework; here, in
             their place, is this side's workshop */}
-        {show("Today") && (taught ? <WorkshopBanner section={section} /> : <Today />)}
+        {show("Today") && (
+          <div className={styles.panel} {...on("Today")}>
+            {taught ? <WorkshopBanner section={section} /> : <Today />}
+          </div>
+        )}
       </div>
 
-      {show("Practice") && <Modes workshops={pro} section={section} />}
+      {show("Practice") && (
+        <div className={styles.panel} {...on("Practice")}>
+          <Modes workshops={pro} section={section} />
+        </div>
+      )}
 
       {show("Skills") && (
-        <section className={`${styles.glass} ${styles.domains}`} aria-label="Domains">
+        <section
+          className={`${styles.glass} ${styles.domains}`}
+          aria-label="Domains"
+          {...on("Skills")}
+        >
           <h2>Domains</h2>
           <ul>
             {domains.map((domain) => {
