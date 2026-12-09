@@ -55,8 +55,10 @@
     border-color 0.16s ease;
 }
 
-.btn:hover {
-  border-color: rgb(244 241 234 / 0.7);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    border-color: rgb(244 241 234 / 0.7);
+  }
 }
 
 .btn:focus-visible {
