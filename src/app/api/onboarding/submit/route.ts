@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
   // this form's own.
   const saved = await saveSatDate(
     userId,
-    { testType, testDate: body.satTestDate ?? null },
+    { testType, testDate: body.satTestDate ?? null, source: "onboarding" },
     {
       goal_sat_score: body.goalSatScore ?? null,
       hs_year: body.hsYear,

@@ -7,6 +7,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAccount } from "@/lib/auth/account-read";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import type { TutorKind } from "./types";
@@ -39,12 +40,15 @@ export async function tutorCaller(): Promise<TutorCaller | null> {
   const { userId: real } = await safeAuth();
   if (!real) return null;
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(real);
-  const { data } = await createAdminClient()
-    .from("users")
-    .select("id, role, first_name, last_name, email, time_zone")
-    .eq("clerk_id", clerkId)
-    .maybeSingle();
-  const row = data as Row | null;
+  const db = createAdminClient();
+  // a read that fails twice throws (the error screen), never "not a tutor" (sent away to /portal)
+  const row = (await readAccount(() =>
+    db
+      .from("users")
+      .select("id, role, first_name, last_name, email, time_zone")
+      .eq("clerk_id", clerkId)
+      .maybeSingle()
+  )) as Row | null;
   if (!row) return null;
   const role = row.role;
   if (role !== "tutor" && role !== "affiliate_tutor" && role !== "admin") return null;

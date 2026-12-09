@@ -335,7 +335,7 @@
   background: var(--hover);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .domain:hover,
   .skill:hover {
     background: var(--hover);

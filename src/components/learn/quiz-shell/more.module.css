@@ -110,7 +110,7 @@
   cursor: pointer;
   transition: background-color 80ms ease;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .item:hover {
     background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
   }

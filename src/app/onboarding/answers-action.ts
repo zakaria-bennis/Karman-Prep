@@ -29,19 +29,24 @@ export async function saveAnswersAction(input: unknown): Promise<{ ok: boolean }
   const db = untypedAdmin();
   const { data: me } = await db
     .from("users")
-    .select("role, sat_test_date")
+    .select("role, sat_test_date, goal_sat_score")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (me?.role !== "student") return { ok: true };
   const goal = Number(parsed.data.goal);
-  const patch = goal >= 400 && goal <= 1600 && goal % 10 === 0 ? { goal_sat_score: goal } : {};
+  // a goal the account already has is kept: a student sent here by mistake (an account that could not
+  // be read for a moment, 2026-12-09) must not lose it by answering again
+  const patch =
+    !me.goal_sat_score && goal >= 400 && goal <= 1600 && goal % 10 === 0
+      ? { goal_sat_score: goal }
+      : {};
   // an SAT date the student already set in the portal is theirs to change there, not here. A first one
   // goes through the one writer of the date (save-sat-date.ts), with the account page's rule: still
   // ahead in Central, one of College Board's
   if (parsed.data.satDate && !me.sat_test_date) {
     const saved = await saveSatDate(
       clerkId,
-      { testType: "sat", testDate: parsed.data.satDate },
+      { testType: "sat", testDate: parsed.data.satDate, source: "onboarding" },
       patch
     );
     if (saved.ok) return { ok: true };

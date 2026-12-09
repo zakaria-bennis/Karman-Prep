@@ -7,6 +7,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { AccountReadError, readAccount } from "@/lib/auth/account-read";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
@@ -54,13 +55,21 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
   if (!realUserId) return null;
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
   const supabase = untypedAdmin();
-  const { data: user } = await supabase
-    .from("users")
-    .select("id, clerk_id, first_name, email")
-    .eq("clerk_id", clerkId)
-    .maybeSingle();
+  // a read that fails twice throws (the error screen): "not a school member" would send them away
+  const user = await readAccount<{
+    id: string;
+    clerk_id: string;
+    first_name: string | null;
+    email: string | null;
+  }>(() =>
+    supabase
+      .from("users")
+      .select("id, clerk_id, first_name, email")
+      .eq("clerk_id", clerkId)
+      .maybeSingle()
+  );
   if (!user) return null;
-  const { data: membership } = await supabase
+  const { data: membership, error: membershipError } = await supabase
     .from("school_members")
     .select(
       "role, school:schools!school_members_school_id_fkey (id, name, free_until, billing_status, stripe_customer_id, stripe_subscription_id)"
@@ -69,6 +78,7 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
+  if (membershipError) throw new AccountReadError(membershipError);
   if (!membership) {
     // an open invite to this person's verified email becomes a membership the first time they open
     // the portal; never while an admin is only viewing as them
