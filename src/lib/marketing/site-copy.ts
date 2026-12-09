@@ -83,9 +83,7 @@ const [MAY, JUNE] = NEXT_PROGRAMS;
 const [P10, P20] = PRIVATE_PACKAGES;
 const CLASS = MP.paidSeats;
 const SEATS_LEFT = Math.max(0, MP.paidSeats - MP.paidSeatsTaken);
-const START_DAY = noYear(MP.startLabel);
 const CLOSES = noYear(MP.enrollmentClosesLabel);
-const STARTS = [MP.startShort, MAY.startShort, JUNE.startShort];
 /** The most each track promises. The target itself depends on the starting score (offer.ts, GUARANTEE). */
 const UP_TO = {
   cohort: `Up to +${guaranteeMax("cohort")} points`,
@@ -177,12 +175,11 @@ headline: We keep the receipts.
 sample note: Sample rows for now. Real students, and the texts they really sent, go here once they say yes.
 
 ## 21 Program: opening
-text: Classes grouped by score band (${MP.scoreBands.join(", ")}), ${w(MP.fullLengthTests)} full-length tests, and the guarantee printed in full. Classes start ${START_DAY}.
+text: Classes grouped by score band (${MP.scoreBands.join(", ")}), ${w(MP.fullLengthTests)} full-length tests, and the guarantee printed in full.
 headline: A higher SAT score in ${w(MP.weeks)} weeks.
 button: Reserve a seat
 second button: How the promise works
-closes: Registration closes ${CLOSES}.
-starts: Classes start ${START_DAY}.
+starts: Classes start {start}.
 clock label: Registration closes in
 clock: days | hours | min | sec
 
@@ -241,14 +238,14 @@ form latest: Latest SAT or PSAT score
 form latest help: Leave it empty if they haven't taken one yet.
 form target: The score they want
 form date: When would they start?
-form date options: ${STARTS.join(" | ")}
 form button: Send the application
 form done title: Application received.
 form done text: We'll email you to set up the ${CALL_MINUTES}-minute call with ${FOUNDER.firstName}. Nothing is charged until you hold the seat.
 
 ## 27 Program: close
 bonus: Reserve now and your student gets ${PRO.name} and a personal prep plan to use before class begins.
-later: Can't start in ${monthOf(MP.startDate)}? The next cohorts start the weeks of ${MAY.startShort} and ${JUNE.startShort}.
+later: Can't start in {month}? The next cohorts start the weeks of {starts}.
+later one: Can't start in {month}? The next cohort starts the week of {start}.
 
 ## 31 Private: opening
 headline: Up to ${guaranteeMax("private")} points higher, with a tutor who works around your week.

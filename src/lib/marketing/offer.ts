@@ -164,7 +164,6 @@ export const NEXT_PROGRAMS = [
     enrollmentClosesLabel: "March 29",
   },
 ] as const;
-export const NEXT_PROGRAMS_ENROLLMENT_LABEL = "Enrollment opens in February.";
 
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
