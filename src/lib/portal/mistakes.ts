@@ -145,15 +145,21 @@ export async function loadSittings(
 /** Every read the Mistake Log needs, done first; the answer draws the sittings once the student's
  *  days are known (`dayOf`). Lets the portal start these reads before it knows them (speed pass,
  *  2026-12-03). */
-export async function readSittings(
-  db: SupabaseClient,
-  clerkId: string
-): Promise<(dayOf: (at: string) => number) => RealSitting[]> {
+/** Draws the sittings once the student's days are known; `failed` when a read failed. */
+export type DrawSittings = ((dayOf: (at: string) => number) => RealSitting[]) & {
+  failed: boolean;
+};
+
+export async function readSittings(db: SupabaseClient, clerkId: string): Promise<DrawSittings> {
+  // a read that fails is kept, so the Mistake Log says it didn't load, never "Nothing yet"
+  let failed = false;
   const safe = async <T>(q: PromiseLike<{ data: unknown; error: unknown }>) => {
     try {
       const { data, error } = await q;
+      if (error || !data) failed = failed || !!error;
       return error || !data ? [] : (data as T[]);
     } catch {
+      failed = true;
       return [];
     }
   };
@@ -259,7 +265,12 @@ export async function readSittings(
     loadSkill72OfQuestions(db, [...new Set(all.flatMap((s) => s.answers.map(sourceOfAnswer)))]),
   ]);
   for (const q of found.flat()) bank.set(q.id, fromBank(q));
-  return (dayOf) => drawSittings(all, bank, tagOf, marks, dayOf);
+  return Object.assign(
+    (dayOf: (at: string) => number) => drawSittings(all, bank, tagOf, marks, dayOf),
+    {
+      failed,
+    }
+  );
 }
 
 /** The sittings as the Mistake Log draws them, newest first, at most MAX_QUESTIONS questions. */
