@@ -94,15 +94,22 @@ export default function RegistrationFlight({
   // The flight: each answer is a leg, and between answers the view keeps drifting forward, so the
   // landscape is never still. Each step is measured (never what was answered).
   useEffect(() => {
-    const base = reserveBaseAt(step);
+    // the film shown (the site's light or dark look): the gap line rests at its own film's point
+    const ks = document.getElementById("ks");
+    const film = () => (ks?.dataset.mode === "light" ? "light" : "dark");
+    let base = reserveBaseAt(step, film());
     const most = reserveDriftAt(step);
     let drift = 0;
     const fly = (p: number) => {
-      const ks = document.getElementById("ks");
       if (ks) ks.dataset.flown = String(p);
       document.dispatchEvent(new CustomEvent("karman:fly", { detail: p }));
     };
     fly(base);
+    const watch = new MutationObserver(() => {
+      base = reserveBaseAt(step, film());
+      fly(base + drift);
+    });
+    if (ks) watch.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
     const still = () =>
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       !!document.getElementById("ks")?.classList.contains("still-motion");
@@ -113,7 +120,10 @@ export default function RegistrationFlight({
     }, 160);
     track("form_step", { form: "reserve", step: `start-${STEPS[step]}`, kind: "view" });
     if (step > 0) card.current?.querySelector<HTMLElement>("input[type='text']")?.focus();
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      watch.disconnect();
+    };
   }, [step]);
 
   const go = (to: number) => {
