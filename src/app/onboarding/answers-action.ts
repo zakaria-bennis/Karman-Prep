@@ -10,6 +10,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 
 const answers = z.object({
   /** YYYY-MM-DD, or "" when they are not sure yet. */
@@ -32,13 +33,15 @@ export async function saveAnswersAction(input: unknown): Promise<{ ok: boolean }
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (me?.role !== "student") return { ok: true };
-  const today = new Date().toISOString().slice(0, 10);
   const goal = Number(parsed.data.goal);
+  // the same rule as the account page: an SAT date still ahead (Central), one of College Board's
+  const keep =
+    !!parsed.data.satDate &&
+    !me.sat_test_date &&
+    !(await savedTestDateProblem("sat", parsed.data.satDate));
   const patch = {
     // an SAT date the student already set in the portal is theirs to change there, not here
-    ...(parsed.data.satDate >= today && !me.sat_test_date
-      ? { sat_test_date: parsed.data.satDate, test_type: "sat" }
-      : {}),
+    ...(keep ? { sat_test_date: parsed.data.satDate, test_type: "sat" } : {}),
     ...(goal >= 400 && goal <= 1600 && goal % 10 === 0 ? { goal_sat_score: goal } : {}),
   };
   if (!Object.keys(patch).length) return { ok: true };

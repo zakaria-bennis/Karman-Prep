@@ -73,8 +73,12 @@ export interface PlanState {
   renewing: boolean;
   /** The testing switch is on (the site lock is on): any plan can be picked for free. */
   testing: boolean;
-  /** Private hours may be bought: not on the Cohort now (cohort-now.ts, the check checkout uses). */
+  /** Private hours may be bought: not on the Cohort now (cohort-now.ts), and the SAT date on the
+   *  profile still ahead (sale-window.ts): the checks checkout refuses with. */
   hoursOffered?: boolean;
+  /** Not offered because the SAT date has passed: the notice checkout would refuse with, said in
+   *  place of the offer. */
+  hoursNotice?: "sat-date" | null;
   /** Receipts for the Private packages this student paid for themself (a parent's are the parent's). */
   receipts?: { id: string; at: string; cents: number; label: string; receiptUrl: string | null }[];
   /** On the local test copy only: the test account in use, for Settings' "Test accounts". */

@@ -5,7 +5,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { PortalData } from "@/lib/portal/data";
 import { SKILLS, buildSkills, type Domain, type Section } from "./skills72";
-import { STUDENTS, type Student, type StudentKey } from "./progressData";
+import { centralDay } from "@/lib/dates/test-day";
+import { STUDENTS, dayStart, type Student, type StudentKey } from "./progressData";
 import { STREAK } from "./rewardsData";
 
 const Ctx = createContext<PortalData | null>(null);
@@ -34,6 +35,13 @@ export function useSkills(): Record<Section, Domain[]> {
 export function useStudent(key: StudentKey): Student {
   const data = useContext(Ctx);
   return data?.student ?? STUDENTS[key];
+}
+
+/** Today, from midnight: the signed-in student's day as the server read it for this request (Central),
+ *  or today in Central on the design page. */
+export function useToday(): Date {
+  const day = useContext(Ctx)?.student.today ?? centralDay();
+  return useMemo(() => dayStart(day), [day]);
 }
 
 /** Days in a row with the challenge question answered. */

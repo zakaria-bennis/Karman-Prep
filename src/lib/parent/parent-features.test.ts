@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { changeLabel, noteTimeline, sendMessageInput, weekStats } from "./messages-model";
-import { daysLeftLabel, officialScoreInput, testDay } from "./test-day";
+import { daysLeftLabel, officialScoreInput } from "./test-day";
 import {
   isAlertTick,
   pickAlerts,
@@ -56,27 +56,10 @@ describe("messages model", () => {
 });
 
 describe("test day", () => {
-  it("counts the days and measures the gap from the best score", () => {
-    const day = testDay({
-      today: "2026-11-12",
-      testDate: "2026-12-05",
-      target: 1450,
-      predicted: 1380,
-      official: [{ testDate: "2026-10-04", readingWriting: 700, math: 710, total: 1410 }],
-    });
-    expect(day.daysLeft).toBe(23);
-    expect(day.from).toEqual({ score: 1410, kind: "official" });
-    expect(day.gap).toBe(40);
-    expect(
-      testDay({
-        today: "2026-11-12",
-        testDate: "2026-11-01",
-        target: null,
-        predicted: null,
-        official: [],
-      }).daysLeft
-    ).toBeNull();
+  it("labels the days left", () => {
+    expect(daysLeftLabel(0)).toBe("Today");
     expect(daysLeftLabel(1)).toBe("Tomorrow");
+    expect(daysLeftLabel(23)).toBe("In 23 days");
   });
 
   it("takes only real digital SAT scores", () => {

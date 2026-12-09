@@ -33,7 +33,7 @@ import {
   type Length,
   type Pack,
 } from "@/lib/bookings/rules";
-import { DAY, STUDENTS, TODAY, activity } from "./progressData";
+import { DAY, STUDENTS, activity } from "./progressData";
 import { ledger, minSec } from "./progressStats";
 import { guessPlace, skyAt, type Place, type Sky } from "@/lib/schedule/sun";
 import { SECTIONS, SKILLS, type Domain, type Section } from "./skills72";
@@ -97,7 +97,8 @@ export interface Account {
 }
 
 export const TUTOR = "Jordan Ellis";
-export const SAT_DAY = TODAY.getTime() + 20 * DAY;
+/** The design page's SAT: 20 days after `today` (midnight, as a time). */
+export const standInSat = (today: number) => today + 20 * DAY;
 
 export const endOf = (s: Session) => s.start + s.minutes * MIN;
 const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0);
@@ -421,7 +422,8 @@ export const lengthText = (minutes: number) =>
 
 // ---- stand-in accounts ----
 
-const at = (days: number, hour: number) => TODAY.getTime() + days * DAY + hour * HOUR;
+/** A stand-in session's time as an offset from midnight of the page's today (standIn adds that day). */
+const at = (days: number, hour: number) => days * DAY + hour * HOUR;
 let n = 0;
 export const newId = () => `s${n++}`;
 const past = (
@@ -508,20 +510,37 @@ const HISTORY: Session[] = [
   ),
 ];
 
-/** A fresh stand-in account. `soon` puts the next session minutes from now, to see Join. */
+/** A fresh stand-in account, its sessions counted from the day `now` falls on. `soon` puts the next
+ *  session minutes from now, to see Join. */
 export function standIn(
   pack: Pack,
   now: number,
   opts: { soon?: number; empty?: boolean } = {}
 ): Account {
+  const base = new Date(now).setHours(0, 0, 0, 0);
+  const on = (offset: number) => base + offset;
   const upcoming: Session[] =
     pack === "private-10"
-      ? [{ id: newId(), start: at(3, 16.5), minutes: 60, focus: [WEAKEST[0]], state: "booked" }]
-      : [
-          { id: newId(), start: at(2, 16.5), minutes: 60, focus: [WEAKEST[0]], state: "booked" },
+      ? [
           {
             id: newId(),
-            start: at(6, 10),
+            start: on(at(3, 16.5)),
+            minutes: 60,
+            focus: [WEAKEST[0]],
+            state: "booked",
+          },
+        ]
+      : [
+          {
+            id: newId(),
+            start: on(at(2, 16.5)),
+            minutes: 60,
+            focus: [WEAKEST[0]],
+            state: "booked",
+          },
+          {
+            id: newId(),
+            start: on(at(6, 10)),
             minutes: 90,
             focus: [WEAKEST[1], WEAKEST[2]],
             note: "Go over exam 3",
@@ -529,14 +548,14 @@ export function standIn(
           },
         ];
   if (opts.soon !== undefined) upcoming[0] = { ...upcoming[0], start: now + opts.soon * MIN };
-  const history = HISTORY.map((s) => ({ ...s }));
+  const history = HISTORY.map((s) => ({ ...s, start: on(s.start) }));
   const account: Account = {
     pack,
     bought: hoursIn(pack),
-    boughtAt: at(-27, 12),
+    boughtAt: on(at(-27, 12)),
     bonusMinutes: 0,
     latePass: true,
-    moves: [at(-6, 12)],
+    moves: [on(at(-6, 12))],
     sessions: [...history, ...upcoming],
   };
   if (opts.empty) {

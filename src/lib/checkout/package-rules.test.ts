@@ -120,7 +120,8 @@ import {
   endClaimedPlan,
   endReplacedPlans,
   endedLine,
-  packageWouldCount,
+  packageSaleEndsFor,
+  paidInTime,
 } from "./package-rules";
 
 const STUDENT = "user_1";
@@ -234,6 +235,38 @@ describe("a paid package ends the renewing plan", () => {
       "package-no-access",
       expect.objectContaining({ subject: expect.stringContaining("Pro kept") })
     );
+  });
+
+  it("keeps Pro for a bank payment that lands on the SAT day itself, though the package still counts that day", async () => {
+    // sent Mar 3, arrives Mar 6 08:00 UTC (02:00 Central) for the Mar 6 SAT: the package counts only
+    // until noon UTC Mar 7, so cancelling Pro would leave the student on Free a day later
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-06T08:00:00Z"));
+    try {
+      m.users[0].sat_test_date = "2027-03-06";
+      m.charge = { ...m.charge, created: Date.parse("2027-03-03T15:00:00Z") / 1000 };
+      expect(m.planIds).toContain("private-10"); // getPlan still counts it
+      expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
+      expect(m.cancel).not.toHaveBeenCalled();
+      expect(m.updates).toEqual([]);
+      expect(m.alert).toHaveBeenCalledTimes(1);
+      expect(m.alert).toHaveBeenCalledWith(
+        "package-no-access:cs_paid",
+        "package-no-access",
+        expect.objectContaining({
+          subject: expect.stringContaining("Pro kept"),
+          lines: expect.arrayContaining([
+            "Checkout cs_paid. Student user_1. Saved SAT date 2027-03-06.",
+          ]),
+        })
+      );
+      // the day before, the same payment ends Pro as usual
+      vi.setSystemTime(new Date("2027-03-05T18:00:00Z"));
+      m.alert.mockClear();
+      expect(await endReplacedPlans(STUDENT, PAID)).toEqual(["Pro"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("MEDIUM 5: a subscription Stripe does not know is marked ended, with no retry loop", async () => {
@@ -387,14 +420,20 @@ describe("LOW G: the receipt line names the student when a parent paid", () => {
   });
 });
 
-describe("HIGH 2: a package that would not count is not sold", () => {
-  it("counts with no SAT date, or one still ahead; not once it has passed", async () => {
-    const now = new Date("2026-12-02T12:00:00Z");
-    expect(await packageWouldCount(STUDENT, now)).toBe(true);
-    m.users[0].sat_test_date = "2027-03-13";
-    expect(await packageWouldCount(STUDENT, now)).toBe(true);
-    m.users[0].sat_test_date = "2026-11-07";
-    expect(await packageWouldCount(STUDENT, now)).toBe(false);
+describe("HIGH 2: a package is sold only until the SAT day starts, in Central", () => {
+  it("has no end with no SAT date, and ends at midnight Central as the SAT day starts", async () => {
+    expect(await packageSaleEndsFor(STUDENT)).toBeNull();
+    m.users[0].sat_test_date = "2027-03-06";
+    expect((await packageSaleEndsFor(STUDENT))?.toISOString()).toBe("2027-03-06T06:00:00.000Z");
+  });
+
+  it("counts a payment in time through 23:30 Central the day before, not from 00:30 on the day", async () => {
+    m.users[0].sat_test_date = "2027-03-06";
+    const ends = await packageSaleEndsFor(STUDENT);
+    expect(paidInTime(ends, new Date("2027-03-05T18:00:00Z"))).toBe(true); // the day before, noon
+    expect(paidInTime(ends, new Date("2027-03-06T05:30:00Z"))).toBe(true); // Mar 5, 23:30 CST
+    expect(paidInTime(ends, new Date("2027-03-06T06:30:00Z"))).toBe(false); // Mar 6, 00:30 CST
+    expect(paidInTime(null, new Date("2030-01-01T00:00:00Z"))).toBe(true); // no SAT date
   });
 });
 
