@@ -364,7 +364,8 @@ export default function Homework({
             type="button"
             className={styles.arrow}
             aria-label={whole ? "The week after" : "The day after"}
-            disabled={whole ? week >= 1 : at >= LAST}
+            // never past the course's last week ("Week 10 of 9")
+            disabled={whole ? week >= 1 || (weeks !== null && weekNow + week >= weeks) : at >= LAST}
             onClick={() => go(at + (whole ? 7 : 1))}
           >
             <Chevron />

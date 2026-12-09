@@ -1,9 +1,9 @@
 // ============================================================
 // How long a one-time purchase (cohort, private-10, private-20) opens
-// its plan (founder, 2026-11-08): until the student's SAT date, the one
-// given at onboarding (`public.users.sat_test_date`). The SAT date is the
-// last day of access. With no date, access stays open until one is set.
-// Pure, safe anywhere.
+// its plan (founder, 2026-11-08): until its SAT day is over. For Private
+// hours that is the student's SAT date (`public.users.sat_test_date`); with
+// no date, access stays open until one is set. The Cohort ends with its own
+// SAT instead (founder, 2026-12-09; cohort-sat.ts). Pure, safe anywhere.
 // ============================================================
 
 /** A `date` column as Postgres returns it. */

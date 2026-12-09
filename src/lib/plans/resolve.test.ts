@@ -123,6 +123,8 @@ function fakeSource(
     },
     answeredQuestionCount: async () => init.answered ?? 0,
     satTestDate: async () => user.satTestDate,
+    // the Cohort's own SAT: resolve-cohort-sat.test.ts
+    cohortSatDate: async () => null,
     testerPlan: async () => user.testerPlan,
     async saveTesterPlan(_userId, planId) {
       user.testerPlan = planId;
