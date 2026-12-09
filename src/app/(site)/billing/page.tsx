@@ -2,14 +2,16 @@
 // plan lives in the portal's Settings). It is the Pricing page's own cards (PricingPage.tsx), in the
 // same world, so the prices here can never differ from the ones a visitor was shown (founder,
 // 2026-11-25). A plan carried in the address (?plan=pro&term=month, from checkout when it could not
-// start) opens on its side with its term picked; when checkout failed (?checkout=failed) the page says
-// its own "Billing could not open" line above it. An account that already has a plan sees it named
+// start) opens on its side with its term picked; when checkout failed (?said=checkout-failed) the page
+// says its own "Billing could not open" line above it, and a student, sent on to Settings, Plan, is told
+// there. An account that already has a plan sees it named
 // above the cards, with the way into Stripe's portal (PlanNow.tsx).
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import PlanNow from "@/components/site/deal/PlanNow";
 import PricingPage from "@/components/site/deal/PricingPage";
+import CheckoutFailed from "@/components/site/deal/CheckoutFailed";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";
 import { litFonts } from "@/components/site/home/fonts";
@@ -63,7 +65,16 @@ export default async function BillingPage({
 
   // A student's plan and billing live in the portal's Settings (Plan and billing).
   const { clerkId } = await resolveEffectiveClerkId(userId);
-  if ((await resolveEffectiveRole(clerkId)) === "student") redirect(settingsHref("plan"));
+  // The plan picked and a failed checkout go along (SettingsPlan.tsx reads both).
+  const failed = params.said === "checkout-failed";
+  if ((await resolveEffectiveRole(clerkId)) === "student")
+    redirect(
+      settingsHref("plan", {
+        plan,
+        term: plan ? term : null,
+        said: failed ? "checkout-failed" : null,
+      })
+    );
 
   const { data: sub } = await createAdminClient()
     .from("subscriptions")
@@ -106,12 +117,10 @@ export default async function BillingPage({
               manage={s["plan manage"]}
               trouble={s["plan trouble"].replace("{email}", CONTACT.support)}
             />
-          ) : params.checkout === "failed" ? (
+          ) : failed ? (
             // checkout broke on the way to payment (checkout/start): the page's own line, the plan
-            // still picked below, never the error itself
-            <p className="pz-now pz-need" role="alert">
-              {s["plan trouble"].replace("{email}", CONTACT.support)}
-            </p>
+            // still picked below, never the error itself; gone from the address once shown
+            <CheckoutFailed line={s["plan trouble"].replace("{email}", CONTACT.support)} />
           ) : params.required === "1" ? (
             <p className="pz-now pz-need">{s["plan required"]}</p>
           ) : null

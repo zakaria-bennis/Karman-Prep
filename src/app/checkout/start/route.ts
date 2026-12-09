@@ -5,18 +5,20 @@
 // 2026-11-25), so a visitor without one goes through Get started and
 // comes back here with the same plan.
 // If checkout can't open (already on a plan, a cohort seat not held
-// yet), the visitor lands on Billing with the plan picked, or on the
-// page startCheckout names for that refusal. When it failed rather than
-// refused (Stripe or our side broke: a throw, or a 5xx), Billing is told
-// so (?checkout=failed) and says its own "could not open" line. Stripe's
-// own Back link never comes here (cancelPath), so a plain return says nothing.
+// yet), the visitor lands on Billing, with the plan picked when it is
+// Practice or Pro (Billing's own cards), or on the page startCheckout
+// names for that refusal. When it failed rather than refused (Stripe or
+// our side broke: a throw, a 5xx, or no email on the account), Billing is
+// told so (?said=checkout-failed): it says its own "could not open" line,
+// and a student, sent on to Settings, Plan, is told there. Stripe's own
+// Back link never comes here (cancelPath), so a plain return says nothing.
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { visitorOrigin } from "@/lib/checkout/origin";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { startCheckout } from "@/lib/integrations/stripe/start-checkout";
+import { NO_EMAIL, startCheckout } from "@/lib/integrations/stripe/start-checkout";
 
 /** Only these query values pass through; startCheckout validates them again. */
 const querySchema = z.object({
@@ -65,7 +67,7 @@ export async function GET(req: NextRequest) {
     }
     console.warn(`[checkout/start] ${result.status}: ${result.error}`);
     if (result.redirect) return NextResponse.redirect(new URL(result.redirect, origin), 303);
-    failed = result.status >= 500;
+    failed = result.status >= 500 || result.error === NO_EMAIL;
   } catch (error) {
     console.error("[checkout/start] Error:", error);
     failed = true;
@@ -73,6 +75,6 @@ export async function GET(req: NextRequest) {
   const billing = new URL("/billing", origin);
   if (input.plan) billing.searchParams.set("plan", input.plan);
   if (input.term) billing.searchParams.set("term", input.term);
-  if (failed) billing.searchParams.set("checkout", "failed");
+  if (failed) billing.searchParams.set("said", "checkout-failed");
   return NextResponse.redirect(billing, 303);
 }

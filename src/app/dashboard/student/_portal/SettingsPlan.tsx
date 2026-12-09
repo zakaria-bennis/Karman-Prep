@@ -89,6 +89,13 @@ export function PlanPane({ plan, onGo }: PaneProps) {
   const [busy, setBusy] = useState(false);
   // a refused purchase lands here saying why (?said=, src/lib/checkout/notices.ts)
   const [said, setSaid] = useState<string | null>(() => noticeOf(q.get("said")));
+  // once said, the notice leaves the address, so a reload or a shared link does not say it again
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("said")) return;
+    url.searchParams.delete("said");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
 
   useEffect(() => {
     if (!real) return;
@@ -118,7 +125,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
       // said below
     }
     setBusy(false);
-    setSaid(`Billing didn't open. Email ${CONTACT.billing} and we'll sort it out.`);
+    setSaid(CHECKOUT_NOTICES["checkout-failed"]);
   };
   /* a new plan is bought at Stripe Checkout; a live renewing plan is changed on the billing page */
   const upgrade = (planId: "practice" | "pro", t: BillingTerm) => {

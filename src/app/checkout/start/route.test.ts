@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_invented" }) }));
 vi.mock("@/lib/checkout/origin", () => ({ visitorOrigin: () => "https://karmanprep.test" }));
-vi.mock("@/lib/integrations/stripe/start-checkout", () => ({ startCheckout: m.start }));
+vi.mock("@/lib/integrations/stripe/start-checkout", () => ({
+  startCheckout: m.start,
+  NO_EMAIL: "No email address found",
+}));
 
 import { GET } from "./route";
 
@@ -28,7 +31,7 @@ describe("GET /checkout/start when checkout does not open", () => {
     expect(to.pathname).toBe("/billing");
     expect(to.searchParams.get("plan")).toBe("pro");
     expect(to.searchParams.get("term")).toBe("quarter");
-    expect(to.searchParams.get("checkout")).toBe("failed");
+    expect(to.searchParams.get("said")).toBe("checkout-failed");
     // never the error itself
     expect(to.search).not.toMatch(/Stripe|down/);
   });
@@ -39,7 +42,22 @@ describe("GET /checkout/start when checkout does not open", () => {
       status: 500,
       error: "Stripe returned no checkout link",
     });
-    expect((await go()).searchParams.get("checkout")).toBe("failed");
+    expect((await go()).searchParams.get("said")).toBe("checkout-failed");
+  });
+
+  it("says it failed when the account has no email to give Stripe (a 400 from our side)", async () => {
+    m.start.mockResolvedValue({ ok: false, status: 400, error: "No email address found" });
+    expect((await go()).searchParams.get("said")).toBe("checkout-failed");
+  });
+
+  it.each([
+    [403, "Cohort seats are held after a call with Karman."],
+    [400, "That plan is not sold here"],
+  ])("says nothing for a %i refusal", async (status, error) => {
+    m.start.mockResolvedValue({ ok: false, status, error });
+    const to = await go();
+    expect(to.pathname).toBe("/billing");
+    expect(to.searchParams.has("said")).toBe(false);
   });
 
   it("says nothing for a refusal (already on a plan), which is not a failure", async () => {
@@ -47,7 +65,7 @@ describe("GET /checkout/start when checkout does not open", () => {
     const to = await go();
     expect(to.pathname).toBe("/billing");
     expect(to.searchParams.get("plan")).toBe("pro");
-    expect(to.searchParams.has("checkout")).toBe(false);
+    expect(to.searchParams.has("said")).toBe(false);
   });
 
   it("follows a refusal's own page, with no failure mark", async () => {
@@ -59,13 +77,13 @@ describe("GET /checkout/start when checkout does not open", () => {
     });
     const to = await go();
     expect(to.pathname).toBe("/dashboard/parent");
-    expect(to.searchParams.has("checkout")).toBe(false);
+    expect(to.searchParams.has("said")).toBe(false);
   });
 
   it("goes to the payment page when it opens", async () => {
     m.start.mockResolvedValue({ ok: true, url: "https://checkout.stripe.test/c/pay" });
     const to = await go();
     expect(to.host).toBe("checkout.stripe.test");
-    expect(to.searchParams.has("checkout")).toBe(false);
+    expect(to.searchParams.has("said")).toBe(false);
   });
 });
