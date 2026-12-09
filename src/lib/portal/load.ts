@@ -14,6 +14,7 @@ import { utcDayKey } from "@/lib/daily-challenge/selection";
 import { dailyTenDays, doneToday } from "@/lib/student/daily-ten";
 import { predictedFromRange } from "@/lib/student/progress";
 import type { ExamResult } from "@/lib/exams/result";
+import { scoredResult } from "@/lib/exams/scored-result";
 import {
   levelsBySubSkill,
   loadRunAnswers,
@@ -423,17 +424,23 @@ export async function loadPortalData(
         right: r.result!.right,
         asked: r.result!.total,
       })),
-    ...examSittings
-      .filter((x) => x.result)
-      .map((x) => ({
-        at: x.completed_at,
-        total: x.result!.total,
-        rw: x.result!.reading.score,
-        math: x.result!.math.score,
-        right: x.result!.reading.right + x.result!.math.right,
-        asked: x.result!.reading.scored + x.result!.math.scored,
-        form: x.form,
-      })),
+    // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
+    ...examSittings.flatMap((x) => {
+      const r = scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" });
+      return r
+        ? [
+            {
+              at: x.completed_at,
+              total: r.total,
+              rw: r.reading.score,
+              math: r.math.score,
+              right: r.reading.right + r.math.right,
+              asked: r.reading.scored + r.math.scored,
+              form: x.form,
+            },
+          ]
+        : [];
+    }),
     ...diagnostics
       .filter((d) => !diagnosticRuns.has(Date.parse(d.taken_at)))
       .map((d) => ({
@@ -534,9 +541,15 @@ export async function loadPortalData(
 }
 
 /** The latest finished exam's three costliest Reinforce skills (src/lib/exams/reinforce.ts). */
-function lastReinforce(sittings: readonly { completed_at: string; result: ExamResult | null }[]) {
+function lastReinforce(
+  sittings: readonly { completed_at: string; form: number; result: ExamResult | null }[]
+) {
+  // only a scored exam's Reinforce skills, as the prediction counts it (scored-result.ts)
   const last = [...sittings]
-    .filter((x) => x.result?.reinforce)
+    .filter(
+      (x) =>
+        scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" })?.reinforce
+    )
     .sort((a, b) => b.completed_at.localeCompare(a.completed_at))[0];
   return (last?.result?.reinforce ?? [])
     .slice(0, 3)
