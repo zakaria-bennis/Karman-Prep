@@ -179,7 +179,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                         : p.startVoided
                           ? "Voided, none set"
                           : p.startInReview
-                            ? "Score report in review"
+                            ? "Exam or report in review"
                             : "None on file"
                   }
                 />

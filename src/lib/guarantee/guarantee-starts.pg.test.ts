@@ -694,4 +694,47 @@ describe.skipIf(!target)("the guarantee start is saved once, one per student", (
     );
     expect(needs()).toBe("");
   });
+
+  it("an admin types the score for a student who exists only as a seat", () => {
+    run(`insert into seat_reservations values ('${SEAT}', null, 'paid')`);
+    run(
+      `select admin_set_guarantee_start(null, '${SEAT}', 'admin', null, 1240,
+         'Read the score on the PDF by eye.', 'admin_invented')`
+    );
+    expect(
+      run(
+        `select score || ' ' || source from guarantee_starts
+          where reservation_id = '${SEAT}' and voided_at is null`
+      )
+    ).toBe("1240 admin");
+    // only the admin's function saves a typed score: the saver refuses one on any other path
+    expect(() =>
+      run(`select set_guarantee_start('${KID}', null, 1250, 'admin', null, now(), 'sweep')`)
+    ).toThrow(/steps of 10/);
+  });
+
+  it("a failure that cannot be recorded still never stops the sweep", () => {
+    run(
+      `insert into exam_sittings (student_id, form, completed_at, result) values
+         ('user_invented_bad', 99, '2026-11-01T15:00:00Z', '{"total":1330}'),
+         ('user_invented_two', 99, '2026-11-02T15:00:00Z', '{"total":1200}');
+       create function refuse_1330() returns trigger language plpgsql as $$
+         begin if new.score = 1330 then raise exception 'a bad row'; end if; return new; end $$;
+       create trigger refuse_1330 before insert on guarantee_starts
+         for each row execute function refuse_1330();
+       create function refuse_record() returns trigger language plpgsql as $$
+         begin raise exception 'cannot record'; end $$;
+       create trigger refuse_record before insert on guarantee_sweep_failures
+         for each row execute function refuse_record();`
+    );
+    try {
+      expect(Number(run(`select guarantee_sweep()`))).toBe(1);
+      expect(live("user_invented_two")).toMatch(/^1200 /);
+    } finally {
+      run(
+        `drop trigger if exists refuse_1330 on guarantee_starts; drop function refuse_1330();
+         drop trigger if exists refuse_record on guarantee_sweep_failures; drop function refuse_record();`
+      );
+    }
+  });
 });

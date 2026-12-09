@@ -196,7 +196,9 @@ $$;
 
 -- Saves a start unless the student has one live: the first wins. Returns the live start's id, or null
 -- when nothing was saved. An automatic save (p_admin false) never follows a void: after an admin voids
--- a student's start, only an admin saves the next one.
+-- a student's start, only an admin saves the next one. A typed score (source admin) comes only through
+-- admin_set_guarantee_start: it is refused here unless it is an admin's save of a whole score in steps
+-- of 10 with no source row.
 create or replace function public.set_guarantee_start(
   p_clerk text, p_seat uuid, p_score int, p_source text, p_source_id uuid, p_at timestamptz,
   p_actor text, p_reason text default null, p_admin boolean default false
@@ -208,6 +210,9 @@ declare
 begin
   if p_score is null or p_score not between 400 and 1600 then
     return null;
+  end if;
+  if p_source = 'admin' and (not p_admin or p_source_id is not null or p_score % 10 <> 0) then
+    raise exception 'a typed score is a whole score from 400 to 1600 in steps of 10, set by an admin';
   end if;
   owner := public.guarantee_lock(p_clerk, p_seat);
   select id into live from public.guarantee_starts_of(owner, p_seat) where voided_at is null limit 1;
@@ -535,9 +540,14 @@ begin
       end if;
     exception when others then
       raise warning 'guarantee sweep skipped % %: %', e.source, e.source_id, sqlerrm;
-      insert into public.guarantee_sweep_failures (source, source_id, at, error)
-      values (e.source, e.source_id, now(), sqlerrm)
-      on conflict (source, source_id) do update set at = excluded.at, error = excluded.error;
+      -- recording the failure must never stop the run either
+      begin
+        insert into public.guarantee_sweep_failures (source, source_id, at, error)
+        values (e.source, e.source_id, now(), sqlerrm)
+        on conflict (source, source_id) do update set at = excluded.at, error = excluded.error;
+      exception when others then
+        raise warning 'guarantee sweep could not record % %: %', e.source, e.source_id, sqlerrm;
+      end;
     end;
   end loop;
   return saved;

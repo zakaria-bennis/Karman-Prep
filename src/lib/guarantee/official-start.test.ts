@@ -143,4 +143,24 @@ describe("loadOfficialStarts", () => {
       unknown: true,
     });
   });
+
+  it("is unknown, never in review or none, when the placement exam read fails", async () => {
+    const db = memorySupabase({
+      seat_reservations: [],
+      guarantee_starts: [],
+      score_reports: [],
+    }).client;
+    const down = { data: null, error: { message: "down" } };
+    const chain: Record<string, unknown> = {};
+    for (const m of ["select", "eq", "not"]) chain[m] = () => chain;
+    chain.in = async () => down;
+    const fail = { from: (t: string) => (t === "exam_sittings" ? chain : db.from(t)) };
+    const starts = await loadOfficialStarts(fail as never, ["user_invented_a"]);
+    expect(starts.get("user_invented_a")).toEqual({
+      start: null,
+      inReview: false,
+      voided: false,
+      unknown: true,
+    });
+  });
 });
