@@ -163,14 +163,28 @@ export function ledger(student: Student, logs: DayLog[]): Record<StatKey, number
         : (out.pace[day - 1] ?? 0)
     );
   }
-  // accuracy and pacing have no value until the first questions are answered: the days before that
-  // take the first real value, so "all time" never counts up from zero
-  for (const key of ["accuracy", "pace"] as const) {
-    const begun = out[key].findIndex((v) => v > 0);
-    for (let day = 0; day < begun; day++) out[key][day] = out[key][begun];
-  }
+  // accuracy and pacing have no value until the first answers: those days are never drawn or
+  // compared against (startOf), and a real 0 after that stays a 0
   return out;
 }
+
+/** Accuracy and pacing are rates: before the first answer (timed answer, for pacing) there is none. */
+export const RATES: ReadonlySet<StatKey> = new Set<StatKey>(["accuracy", "pace"]);
+
+/** The first day a number has a value: day 0 for a count, which starts at nothing; for a rate, the
+ *  first day with answers (timed ones, for pacing), or null while there are none. */
+export function startOf(key: StatKey, logs: readonly DayLog[], days: number): number | null {
+  if (!RATES.has(key)) return 0;
+  for (let day = 0; day <= days; day++) {
+    const log = logs[day];
+    if (log && (key === "pace" ? (log.timed ?? log.questions) : log.questions) > 0) return day;
+  }
+  return null;
+}
+
+/** Where a number's line starts in a span that begins at `from`: never before it has a value. */
+export const startIn = (key: StatKey, logs: readonly DayLog[], days: number, from: number) =>
+  Math.min(days, Math.max(from, startOf(key, logs, days) ?? from));
 
 /** Which way a number's line goes: up is green and down is red on every graph (founder, 2026-11-16:
  *  "if there's a downward trend, it shouldn't be in green"). Pacing is drawn upside down, faster at
