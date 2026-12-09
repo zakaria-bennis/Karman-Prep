@@ -174,7 +174,11 @@ describe("openBillingAction for a Cohort seat (the plan has no subscription row)
       text: "Opening Stripe",
       url: "https://billing.stripe.test/seat",
     });
-    expect(customerPortalUrl).toHaveBeenCalledWith("cus_seat", `/dashboard/parent?child=${LINKED}`);
+    // Stripe's return lands back on Account (sweep, 2026-12-09)
+    expect(customerPortalUrl).toHaveBeenCalledWith(
+      "cus_seat",
+      `/dashboard/parent?child=${LINKED}&page=account`
+    );
   });
 
   it("refuses a connected parent who did not reserve it", async () => {

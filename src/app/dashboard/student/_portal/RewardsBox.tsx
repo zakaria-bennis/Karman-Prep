@@ -425,7 +425,7 @@ export default function MysteryBox({
               {left === 0
                 ? `You have all ${all}`
                 : short
-                  ? `${BOX_PRICE - coins} more coins to open one`
+                  ? `${BOX_PRICE - coins} more ${BOX_PRICE - coins === 1 ? "coin" : "coins"} to open one`
                   : `${owned} of ${all} won`}
             </p>
           </>

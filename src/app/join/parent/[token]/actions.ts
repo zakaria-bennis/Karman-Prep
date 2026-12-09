@@ -23,17 +23,25 @@ export async function claimParentInviteAction(formData: FormData) {
   const page = `/join/parent/${token}`;
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(page)}`);
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  // an admin viewing as someone never claims an invite, or changes the account, for them
+  if (isImpersonating) redirect(page);
   // the student opening their own link stays a student account
   const { data: me } = await untypedAdmin()
     .from("users")
     .select("id")
     .eq("clerk_id", clerkId)
     .maybeSingle();
-  if (me && (await viewInvite({ token }, me.id as string)).outcome === "self")
-    redirect(`${page}?error=self`);
+  if (me) {
+    const { outcome } = await viewInvite({ token }, me.id as string);
+    if (outcome === "self") redirect(`${page}?error=self`);
+    // taken, used, expired or already yours: the account is left as it is, and the page says why
+    // (a new account never becomes a parent with no student)
+    if (outcome !== "claimed") redirect(page);
+  }
   const parent = await becomeParent(clerkId);
   if (!parent.ok) redirect(`${page}?error=role`);
+  // a claim that still loses the race reads "Someone else opened this link" on the page
   await claimInvite({ token }, parent.userId);
   redirect(page);
 }
