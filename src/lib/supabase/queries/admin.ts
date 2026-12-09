@@ -22,6 +22,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAccount } from "@/lib/auth/account-read";
 
 export type AppRole = "student" | "tutor" | "admin" | "parent" | "affiliate_tutor";
 
@@ -36,11 +37,10 @@ export const IMPERSONATE_USER_COOKIE = "karman_impersonate_user_id";
  *  cache() is per request on the server, and does nothing outside one). */
 export const fetchUserRole = cache(async (clerkId: string): Promise<AppRole | null> => {
   const supabase = createAdminClient();
-  const { data } = await supabase
-    .from("users")
-    .select("role")
-    .eq("clerk_id", clerkId)
-    .maybeSingle();
+  // a read that fails twice throws: null means "no account", never "could not read it"
+  const data = await readAccount<{ role: string | null }>(() =>
+    supabase.from("users").select("role").eq("clerk_id", clerkId).maybeSingle()
+  );
   return (data?.role as AppRole | null) ?? null;
 });
 

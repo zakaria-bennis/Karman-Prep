@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The sign-up answers kept on the account, on and around the SAT day (Central).
 const updates = vi.hoisted(() => [] as Record<string, unknown>[]);
+/** The account as it stands before the answers are kept. */
+const account = vi.hoisted(() => ({
+  row: { role: "student", sat_test_date: null, goal_sat_score: null } as Record<string, unknown>,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: async () => [] }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_1" }) }));
@@ -14,7 +18,7 @@ vi.mock("@/lib/school/db", () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: async () => ({ data: { role: "student", sat_test_date: null } }),
+          maybeSingle: async () => ({ data: account.row }),
         }),
       }),
       update: (patch: Record<string, unknown>) => ({
@@ -44,6 +48,7 @@ describe("the sign-up answers on the SAT day", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     updates.length = 0;
+    account.row = { role: "student", sat_test_date: null, goal_sat_score: null };
   });
   afterEach(() => vi.useRealTimers());
 
@@ -56,6 +61,24 @@ describe("the sign-up answers on the SAT day", () => {
   it("does not keep it on the day itself, from 00:30 Central; the goal is still kept", async () => {
     vi.setSystemTime(new Date("2027-03-06T06:30:00Z"));
     expect(await saveAnswersAction({ satDate: "2027-03-06", goal: "1400" })).toEqual({ ok: true });
+    expect(updates).toEqual([{ goal_sat_score: 1400 }]);
+  });
+});
+
+describe("an account that has answered before (sent here by mistake)", () => {
+  beforeEach(() => {
+    updates.length = 0;
+  });
+
+  it("keeps the goal it already has", async () => {
+    account.row = { role: "student", sat_test_date: "2027-05-01", goal_sat_score: 1500 };
+    expect(await saveAnswersAction({ satDate: "2027-03-06", goal: "1200" })).toEqual({ ok: true });
+    expect(updates).toEqual([]);
+  });
+
+  it("a new account still keeps its first goal", async () => {
+    account.row = { role: "student", sat_test_date: "2027-05-01", goal_sat_score: null };
+    expect(await saveAnswersAction({ satDate: "", goal: "1400" })).toEqual({ ok: true });
     expect(updates).toEqual([{ goal_sat_score: 1400 }]);
   });
 });
