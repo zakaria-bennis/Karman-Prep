@@ -15,6 +15,8 @@ import { SPRING, useShellMotion } from "./motion";
 const COLORS: HighlightColor[] = [1, 2, 3];
 /** The pane's width with a note open, for keeping it inside the page. */
 export const MENU_WIDTH = 292;
+/** The pane's height with its one row (colours, Note, Remove): 44 px buttons and 5 px of glass. */
+export const MENU_HEIGHT = 54;
 
 export function HighlightMenu({
   id,
@@ -27,7 +29,7 @@ export function HighlightMenu({
   id: number;
   left: number;
   top: number;
-  /** Phones: under the highlight, clear of the system's own menu above a selection. */
+  /** Under the whole block of text, when there is no room above the highlight (AnnotationLayer). */
   below: boolean;
   /** Opened from the keyboard: focus goes into the pane. */
   byKey: boolean;

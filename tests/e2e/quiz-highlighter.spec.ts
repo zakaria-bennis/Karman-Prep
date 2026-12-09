@@ -74,6 +74,18 @@ async function twoWords(page: Page) {
   return box!;
 }
 
+/** A picture of the quiz as a student sees it. The quiz blurs its question whenever the pointer
+ *  leaves the window (use-guard.ts): a window made narrower under a resting pointer leaves it
+ *  outside, so the pointer is brought back in, and the picture waits for the question to clear. */
+async function shoot(page: Page, path: string) {
+  const size = page.viewportSize()!;
+  await page.mouse.move(size.width - 6, size.height / 2);
+  await expect(page.locator("[data-quiz-shell][data-masked]")).toHaveCount(0);
+  await expect(stem(page)).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path });
+}
+
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -99,7 +111,7 @@ for (const look of ["light", "dark"] as const) {
     // the words are not left selected (nothing to copy) once the highlight is made
     await expect.poll(() => selected(page)).toBe("");
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `quiz-screens/highlight-${look}-desktop.png` });
+    await shoot(page, `quiz-screens/highlight-${look}-desktop.png`);
 
     // pressing the highlight opens its small menu
     const mark = (await pane(page).locator("[data-highlights] span").first().boundingBox())!;
@@ -107,6 +119,7 @@ for (const look of ["light", "dark"] as const) {
     await expect(menu(page)).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `quiz-screens/highlight-menu-${look}-desktop.png` });
+    expect(await page.locator("[data-quiz-shell][data-masked]").count()).toBe(0);
     await page.keyboard.press("Escape");
     await expect(menu(page)).toHaveCount(0);
 
@@ -114,13 +127,128 @@ for (const look of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(600);
     await expect.poll(() => highlights(page)).toBe("1");
-    await page.screenshot({ path: `quiz-screens/highlight-${look}-phone.png` });
+    await shoot(page, `quiz-screens/highlight-${look}-phone.png`);
     const small = (await pane(page).locator("[data-highlights] span").first().boundingBox())!;
     await page.mouse.click(small.x + small.width / 2, small.y + small.height / 2);
     await expect(menu(page)).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `quiz-screens/highlight-menu-${look}-phone.png` });
+    expect(await page.locator("[data-quiz-shell][data-masked]").count()).toBe(0);
   });
+}
+
+/** An invented passage, longer than any seeded question, added under the question's own words so a
+ *  highlight can be made on a line in its middle. (The seeded questions are short Math ones.) */
+const PASSAGE =
+  "The keeper of the Harrowgate light kept a log of every ship that passed the point. In the " +
+  "spring of one year she counted more fishing boats than in the three years before it, and she " +
+  "wrote that the cold current had moved closer to the shore. Her neighbors doubted her, since " +
+  "the catch in the harbor had not changed. By autumn, though, the boats that stayed near the " +
+  "point came home with twice the fish of those that sailed farther out, and the log was copied " +
+  "into the town's records. Later readers used it to argue that a single careful watcher can " +
+  "notice a change long before a whole town agrees that it has happened.";
+
+/** Two neighbouring words on the first line of the question's text, or on the line in the middle
+ *  of it: where they lie on screen. */
+async function wordsOn(page: Page, line: "first" | "middle") {
+  const box = await stem(page).evaluate((el, which) => {
+    const found: { x0: number; x1: number; y: number; top: number; bottom: number }[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode() as Text | null; t; t = walker.nextNode() as Text | null) {
+      if (t.parentElement?.closest(".katex, [data-transfer-control], button")) continue;
+      const words = /[A-Za-z]{3,}\s+[A-Za-z]{3,}/g;
+      for (let m = words.exec(t.data); m; m = words.exec(t.data)) {
+        const r = document.createRange();
+        r.setStart(t, m.index);
+        r.setEnd(t, m.index + m[0].length);
+        const rects = Array.from(r.getClientRects()).filter((x) => x.width > 0);
+        if (rects.length !== 1) continue;
+        const b = rects[0];
+        found.push({
+          x0: b.left,
+          x1: b.right,
+          y: b.top + b.height / 2,
+          top: b.top,
+          bottom: b.bottom,
+        });
+      }
+    }
+    if (!found.length) return null;
+    const lines = [...new Set(found.map((f) => Math.round(f.top)))].sort((a, b) => a - b);
+    const top = which === "first" ? lines[0] : lines[Math.floor(lines.length / 2)];
+    const all = lines.map((l) => found.filter((f) => Math.round(f.top) === l));
+    const at = all[lines.indexOf(top)];
+    const block = el.getBoundingClientRect();
+    return { ...at[0], lines: lines.length, blockBottom: block.bottom };
+  }, line);
+  expect(box, `the text has two words on its ${line} line`).not.toBeNull();
+  return box!;
+}
+
+// The highlight's pane goes above the words when there is room on screen (the strip above the
+// first line counts), otherwise under the whole block of text: never over the lines that come
+// straight after the highlight, the ones a student reads next. At 390 wide it stays inside the
+// card. (Review of 2026-12-09.)
+for (const look of ["light", "dark"] as const) {
+  for (const size of [
+    { name: "desktop", width: 1440, height: 900 },
+    { name: "phone", width: 390, height: 844 },
+  ] as const) {
+    test(`the highlight's pane leaves the next lines clear: first and middle lines (${look}, ${size.name})`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      await startQuiz(page, look);
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.waitForTimeout(400);
+      await stem(page).evaluate((el, text) => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        p.style.marginTop = "0.8em";
+        el.appendChild(p);
+      }, PASSAGE);
+      await page.getByRole("button", { name: "Highlight", exact: true }).click();
+      const card = (await pane(page).boundingBox())!;
+      const bar = (await page.locator("[data-quiz-bar='top']").boundingBox())!;
+
+      let made = 0;
+      for (const line of ["first", "middle"] as const) {
+        const w = await wordsOn(page, line);
+        if (line === "middle")
+          expect(w.lines, "the passage runs to several lines").toBeGreaterThan(4);
+        await drag(page, { x: w.x0 + 1, y: w.y }, { x: w.x1 - 1, y: w.y });
+        made += 1;
+        await expect.poll(() => highlights(page), { timeout: 5000 }).toBe(String(made));
+        await expect.poll(() => selected(page)).toBe("");
+        await page.mouse.click((w.x0 + w.x1) / 2, w.y);
+        await expect(menu(page)).toBeVisible();
+        await page.waitForTimeout(400);
+        const m = (await menu(page).boundingBox())!;
+        const above = m.y + m.height <= w.top + 1;
+        const underBlock = m.y >= w.blockBottom - 1;
+        expect(
+          above || underBlock,
+          `${line} line: the pane is above the words or under the text`
+        ).toBe(true);
+        // there was room above the words, so it went there
+        if (w.top - bar.y - bar.height > Math.max(m.height, 54) + 14)
+          expect(above, `${line} line: above`).toBe(true);
+        expect(m.y, `${line} line: clear of the top bar`).toBeGreaterThanOrEqual(
+          bar.y + bar.height
+        );
+        expect(m.x, `${line} line: inside the card`).toBeGreaterThanOrEqual(card.x);
+        expect(m.x + m.width, `${line} line: inside the card`).toBeLessThanOrEqual(
+          card.x + card.width
+        );
+        await page.screenshot({
+          path: `quiz-screens/highlight-pane-${line}-${look}-${size.name}.png`,
+        });
+        expect(await page.locator("[data-quiz-shell][data-masked]").count()).toBe(0);
+        await page.keyboard.press("Escape");
+        await expect(menu(page)).toHaveCount(0);
+      }
+    });
+  }
 }
 
 test("with the highlighter off nothing can be selected; on, words cannot be copied or dragged out", async ({
@@ -226,7 +354,7 @@ test("the keyboard: Shift and the arrows select, and letting go of Shift highlig
 test.describe("a phone (touch)", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
-  test("a long press's selection is highlighted once it rests, and its menu opens below it", async ({
+  test("a long press's selection is highlighted once it rests, and its menu leaves the next lines clear", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -270,7 +398,9 @@ test.describe("a phone (touch)", () => {
     await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
     await expect(menu(page)).toBeVisible();
     const box = (await menu(page).boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(mark.y + mark.height - 1);
+    const block = (await stem(page).boundingBox())!;
+    // above the highlight, or under the whole question: never over the line after it
+    expect(box.y + box.height <= mark.y + 1 || box.y >= block.y + block.height - 1).toBe(true);
     await page.waitForTimeout(400);
     await page.screenshot({ path: "quiz-screens/highlight-menu-light-phone-touch.png" });
   });
