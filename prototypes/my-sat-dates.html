@@ -1,8 +1,9 @@
 <!doctype html>
 <!--
   My SAT with several dates (part D, D-5): three options for the founder to pick from, A, B or C.
-  Static mockup, invented student and data. Open with ?o=A|B|C&w=phone|desktop, and optionally
-  &bg=<file URL of a landscape frame>. The portal's dark glass, ink, green and sizes are copied from
+  Static mockup, invented student and data, seen on Dec 9, 2026. Open with ?o=A|B|C&w=phone|desktop
+  &s=dates|none|undo|sheet (dates: the student picked Dec 5, 2026, now passed, plus March 6 and May 1;
+  none: no date yet; undo and sheet: option C only), and optionally &bg=<file URL of a landscape frame>. The portal's dark glass, ink, green and sizes are copied from
   DESIGN.md and P/shell.module.css; nothing here is wired to the app.
 -->
 <html lang="en" data-kp-mode="dark">
@@ -257,12 +258,16 @@
         gap: 8px;
         padding: 4px 0 16px;
       }
+      /* every tile the same height in every state: the month, the day, and a reserved line for "Next" */
       .tile {
         position: relative;
         display: grid;
+        grid-template-rows: 18px 34px 24px;
+        align-content: start;
         justify-items: start;
-        gap: 2px;
-        padding: 12px 12px 10px;
+        row-gap: 4px;
+        height: 104px;
+        padding: 12px;
         border-radius: var(--r-lens);
         background: var(--hover);
         box-shadow: inset 0 0 0 1px var(--lens-edge);
@@ -272,16 +277,15 @@
         color: var(--soft);
         font-size: 13px;
         font-weight: 600;
+        line-height: 18px;
       }
       .tile b {
-        font: 400 30px/1.1 var(--serif);
+        font: 400 30px/34px var(--serif);
         font-variant-numeric: tabular-nums lining-nums;
       }
+      /* chosen: a flat green tint and the check; the edge stays the same hairline */
       .tile[aria-pressed="true"] {
-        background: var(--lens);
-        box-shadow:
-          var(--lens-shade),
-          inset 0 0 0 2px var(--ink);
+        background: color-mix(in srgb, var(--p2) 34%, transparent);
       }
       .tile .tick {
         position: absolute;
@@ -298,9 +302,6 @@
         width: 13px;
         height: 13px;
         stroke: #0d241c;
-      }
-      .tile .pill {
-        margin-top: 4px;
       }
 
       /* ---------- C: your dates, and Add ---------- */
@@ -404,6 +405,47 @@
         height: 20px;
         color: var(--go);
       }
+      /* C: a removed row says so in its place, with Undo, for a few seconds */
+      .gone {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        height: 64px;
+        color: var(--soft);
+        font-weight: 600;
+      }
+      .undo {
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 22px;
+        background: color-mix(in srgb, var(--ink) 6%, transparent);
+        box-shadow: inset 0 0 0 1px var(--lens-edge);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .empty {
+        padding: 16px 0 4px;
+        color: var(--soft);
+        font-weight: 600;
+      }
+      /* the New scores group as it is today (SettingsScores.tsx, lib/score-reports/copy.ts) */
+      .note {
+        margin: 2px 0 12px;
+        color: var(--soft);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .quiet {
+        display: grid;
+        place-items: center;
+        height: 44px;
+        margin-bottom: 16px;
+        border-radius: 22px;
+        box-shadow: inset 0 0 0 1px var(--lens-edge);
+        font-weight: 600;
+      }
     </style>
   </head>
   <body>
@@ -412,15 +454,18 @@
       const q = new URLSearchParams(location.search);
       const option = (q.get("o") || "A").toUpperCase();
       const wide = q.get("w") === "desktop";
+      const state = q.get("s") || "dates";
       if (q.get("bg")) document.body.style.backgroundImage = `url("${q.get("bg")}")`;
 
-      // invented: the official dates still ahead on Dec 9, 2026; this student intends to take two
+      // invented. Seen on Dec 9, 2026: the official dates still ahead. The student had also picked
+      // Dec 5, 2026, which has passed: it is not offered and not listed (New scores asks for its report).
       const OPEN = ["2027-03-06", "2027-05-01", "2027-06-05", "2027-08-28", "2027-09-18", "2027-10-09", "2027-11-06", "2027-12-04"];
-      const CHOSEN = new Set(["2027-03-06", "2027-05-01"]);
-      const NEXT = "2027-03-06";
+      const CHOSEN = new Set(state === "none" ? [] : ["2027-03-06", "2027-05-01"]);
+      const NEXT = state === "none" ? null : "2027-03-06";
       const day = (d, opts) =>
         new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
       const full = (d) => day(d, { month: "long", day: "numeric", year: "numeric" });
+      const short = (d) => day(d, { month: "long", day: "numeric" });
 
       const svg = {
         tick: '<svg viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
@@ -435,13 +480,13 @@
         bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5h4"/></svg>',
         card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/></svg>',
       };
+      const pill = (d) => (d === NEXT ? '<em class="pill">Next</em>' : "<em></em>");
 
       function optionA() {
         const rows = OPEN.map(
           (d) => `<button class="check rowline" role="checkbox" aria-checked="${CHOSEN.has(d)}">
             <i aria-hidden="true">${CHOSEN.has(d) ? svg.tick : ""}</i>
-            <span>${full(d)}</span>
-            ${d === NEXT ? '<em class="pill">Next</em>' : "<em></em>"}
+            <span>${full(d)}</span>${pill(d)}
           </button>`
         ).join("");
         return `<section class="glass group" aria-label="Test dates"><h2>Test dates</h2>${rows}<div style="height:6px"></div></section>`;
@@ -452,8 +497,8 @@
           (d) => `<button class="tile" aria-pressed="${CHOSEN.has(d)}">
             <small>${day(d, { month: "long" })}</small>
             <b>${day(d, { day: "numeric" })}</b>
+            ${d === NEXT ? '<em class="pill">Next</em>' : "<span></span>"}
             ${CHOSEN.has(d) ? `<span class="tick" aria-hidden="true">${svg.tick}</span>` : ""}
-            ${d === NEXT ? '<em class="pill">Next</em>' : ""}
           </button>`
         ).join("");
         return `<section class="glass group" aria-label="Test dates"><h2>Test dates 2027</h2>
@@ -461,29 +506,41 @@
       }
 
       function optionC() {
-        const mine = [...CHOSEN].map(
-          (d) => `<div class="mine rowline">
-            <span><b>${full(d)}</b><small>${day(d, { weekday: "long" })}</small></span>
-            ${d === NEXT ? '<em class="pill">Next</em>' : "<em></em>"}
+        const mine = [...CHOSEN].map((d) =>
+          state === "undo" && d === "2027-05-01"
+            ? `<div class="gone rowline" role="status"><span>${short(d)} removed</span><button class="undo">Undo</button></div>`
+            : `<div class="mine rowline">
+            <span><b>${full(d)}</b><small>${day(d, { weekday: "long" })}</small></span>${pill(d)}
             <button class="x" aria-label="Remove ${full(d)}">${svg.x}</button>
           </div>`
         ).join("");
+        const empty = CHOSEN.size ? "" : '<p class="empty rowline">No dates yet</p>';
         const open = OPEN.filter((d) => !CHOSEN.has(d))
           .map((d) => `<button class="open rowline"><span>${full(d)}</span>${svg.plus}</button>`)
           .join("");
-        return `<section class="glass group" aria-label="Test dates"><h2>Test dates</h2>${mine}
-            <button class="add">${svg.plus}Add a date</button></section>
-          <div class="scrim"></div>
-          <div class="sheet" role="dialog" aria-label="Add a date">${wide ? "" : '<span class="grab"></span>'}
-            <h2>Add a date</h2>${open}</div>`;
+        const sheet =
+          state === "sheet"
+            ? `<div class="scrim"></div>
+          <div class="sheet" role="dialog" aria-label="Add a date"><span class="grab"></span>
+            <h2>Add a date</h2>${open}</div>`
+            : "";
+        return `<section class="glass group" aria-label="Test dates"><h2>Test dates</h2>${mine}${empty}
+            <button class="add">${svg.plus}Add a date</button></section>${sheet}`;
       }
 
+      // today's New scores group, its words unchanged: where a passed SAT's report goes (Cohort, Private)
+      const scores =
+        state === "none"
+          ? ""
+          : `<section class="glass group"><h2>New scores</h2>
+        <p class="note">When your new SAT scores come back, upload that score report here.</p>
+        <span class="quiet">Choose the PDF</span></section>`;
       const extra = `<section class="glass group"><h2>Extra time on the SAT</h2>
         <div class="seg"><span>Standard</span><span>1.5x</span><span>2x</span></div></section>`;
       const body = { A: optionA, B: optionB, C: optionC }[option]();
       const pane = `<div class="pane">
           <div class="where"><span class="back">${svg.back}</span>My SAT</div>
-          ${option === "C" ? body : body + extra}
+          ${body}${state === "sheet" ? "" : scores + extra}
         </div>`;
 
       const folder = (icon, name, here) =>
