@@ -154,7 +154,8 @@
 }
 /* at night the words are ivory, and the moment can sit over a bright sunset (measured 1.3:1 on 2026-12-02):
    a soft dusk halo behind the letters, as the footer's word has, keeps them readable over any sky */
-.ks.lit[data-mode="dark"] .ob-moment .ob-say {
+.ks.lit[data-mode="dark"] .ob-moment .ob-say,
+.ks.lit[data-mode="dark"] .ob-moment ~ .ob-fix {
   text-shadow:
     0 1px 2px rgb(8 10 30 / 0.7),
     0 0 14px rgb(8 10 30 / 0.65),
@@ -165,7 +166,9 @@
    look, with a pale halo strong enough for the dark hills under them (founder, 2026-12-02, from the UX
    audit). In the dark look, in space ("night"), the ivory words above stay */
 .ks.lit:not([data-mode="dark"]) .ob-moment .ob-say,
-.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"]) .ob-moment .ob-say {
+.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"]) .ob-moment .ob-say,
+.ks.lit:not([data-mode="dark"]) .ob-moment ~ .ob-fix,
+.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"]) .ob-moment ~ .ob-fix {
   color: rgb(29 26 34);
   text-shadow:
     0 0 2px rgb(255 250 240 / 0.95),
