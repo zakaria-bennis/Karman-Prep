@@ -5,7 +5,7 @@
 // waits on Clerk's script. A reopen that could not reach Karman (put back) is tried once more when
 // the connection comes back; meanwhile the page's own "You're offline" notice has said why.
 import { useEffect, useRef } from "react";
-import { useOnline } from "@/lib/connection/online";
+import { useBrowserOnline } from "@/lib/connection/online";
 import { usePortalData } from "../portalData";
 import { firstLook, putBack, take, waitingToReopen } from "./resume";
 import { usePlay } from "./usePlay";
@@ -33,7 +33,7 @@ export function ResumePlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewer, reopen]);
   // the connection came back after a reopen that could not reach Karman: once more, now
-  const online = useOnline();
+  const online = useBrowserOnline();
   const wasOffline = useRef(false);
   useEffect(() => {
     if (!online) return void (wasOffline.current = true);
