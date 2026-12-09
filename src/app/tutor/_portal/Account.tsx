@@ -127,7 +127,12 @@ export default function Account({
                   <p className={t.mute} style={{ padding: "0 4px" }}>
                     Students book the times open on your Cal.com calendar.
                   </p>
-                  <a className={t.go} href="/api/cal/oauth/start">
+                  <a
+                    className={t.go}
+                    // while an admin only views as the tutor there is nothing to connect
+                    href={data.readOnly ? undefined : "/api/cal/oauth/start"}
+                    aria-disabled={data.readOnly || undefined}
+                  >
                     Connect Cal.com
                   </a>
                 </>
@@ -178,7 +183,7 @@ export default function Account({
                 <button
                   type="button"
                   className={t.soft}
-                  disabled={busy !== null}
+                  disabled={busy !== null || data.readOnly}
                   onClick={() => open("dash", actionGetExpressDashboardLink)}
                 >
                   {busy === "dash" ? "Opening" : "Open Stripe"}

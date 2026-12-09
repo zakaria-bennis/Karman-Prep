@@ -7,7 +7,8 @@
 // ============================================================
 
 import { revalidatePath } from "next/cache";
-import { affiliateDeps, requireClerkId } from "@/lib/tutor-affiliate/server";
+import { affiliateDeps, requireTutorClerkId } from "@/lib/tutor-affiliate/server";
+import { VIEWING } from "@/lib/tutor-portal/viewing";
 import {
   assignHomeworkSchema,
   cancelHomeworkSchema,
@@ -33,7 +34,7 @@ function failure(error: unknown): ActionResult {
 
 export async function regenerateCodeAction(): Promise<ActionResult> {
   try {
-    const clerkId = await requireClerkId();
+    const clerkId = await requireTutorClerkId();
     const code = await regenerateAffiliateCode(affiliateDeps, { tutorClerkId: clerkId });
     revalidatePath("/tutor");
     return { ok: true, message: `Your new code is ${code}. The old one no longer works.` };
@@ -45,7 +46,7 @@ export async function regenerateCodeAction(): Promise<ActionResult> {
 export async function removeStudentAction(input: { studentUserId: string }): Promise<ActionResult> {
   try {
     const parsed = removeStudentSchema.parse(input);
-    const clerkId = await requireClerkId();
+    const clerkId = await requireTutorClerkId();
     await removeStudentAndCancelHomework(affiliateDeps, {
       actorClerkId: clerkId,
       studentUserId: parsed.studentUserId,
@@ -66,7 +67,7 @@ export async function assignHomeworkAction(input: {
 }): Promise<ActionResult> {
   try {
     const parsed = assignHomeworkSchema.parse(input);
-    const clerkId = await requireClerkId();
+    const clerkId = await requireTutorClerkId();
     const item = await assignHomework(affiliateDeps, { ...parsed, actorClerkId: clerkId });
     revalidatePath(`/tutor/${parsed.studentClerkId}`);
     return { ok: true, message: `Assigned: ${item.title}.` };
@@ -81,7 +82,7 @@ export async function cancelHomeworkAction(input: {
 }): Promise<ActionResult> {
   try {
     const parsed = cancelHomeworkSchema.parse({ homeworkId: input.homeworkId });
-    const clerkId = await requireClerkId();
+    const clerkId = await requireTutorClerkId();
     await cancelHomework(affiliateDeps, { actorClerkId: clerkId, homeworkId: parsed.homeworkId });
     revalidatePath(`/tutor/${encodeURIComponent(input.studentClerkId)}`);
     return { ok: true };
@@ -95,7 +96,7 @@ export async function openBillingPortalAction(): Promise<
   { ok: true; url: string } | { ok: false; error: string }
 > {
   try {
-    const clerkId = await requireClerkId();
+    const clerkId = await requireTutorClerkId();
     const customer = await tutorStripeCustomerId(clerkId);
     if (!customer)
       return { ok: false, error: "There's no tutor plan billing on this account yet." };
@@ -106,6 +107,8 @@ export async function openBillingPortalAction(): Promise<
     });
     return { ok: true, url: session.url };
   } catch (error) {
+    // the viewing refusal says itself; anything else is Stripe's page being unavailable
+    if (error instanceof Error && error.message === VIEWING) return { ok: false, error: VIEWING };
     console.warn("[tutor-billing] Stripe portal unavailable:", error);
     return {
       ok: false,

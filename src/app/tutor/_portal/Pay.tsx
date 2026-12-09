@@ -22,6 +22,7 @@ const WHY: Record<string, string> = {
   payouts_not_enabled: "Stripe is still checking your account.",
   no_eligible_sessions: "Nothing to pay out yet.",
   zero_amount: "Nothing to pay out yet.",
+  viewing: "You're viewing as this tutor, so nothing can be changed.",
 };
 
 export default function Pay() {
