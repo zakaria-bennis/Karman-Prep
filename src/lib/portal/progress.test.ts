@@ -115,3 +115,20 @@ describe("the day a record counts to: read per request in Central, never fixed w
     expect(shown(after, 0)).toBe(new Date(2026, 11, 7).toDateString());
   });
 });
+
+describe("the log's day ends step by calendar days (review of PR 474, 2026-12-08)", () => {
+  it("counts each day's mastery to the end of that day, across the spring change", () => {
+    const ends: string[] = [];
+    buildStudent({
+      ...base,
+      nowMs: Date.parse("2027-03-20T05:30:00Z"), // Mar 20, 00:30 CDT
+      answers: [
+        { at: at("2027-03-01"), correct: true, seconds: 60 },
+        { at: at("2027-03-10"), correct: true, seconds: 60 },
+      ],
+      proficientAt: (answers, atMs) => (ends.push(new Date(atMs).toISOString()), answers.length),
+    });
+    // 24-hour steps back from 00:30 on Mar 20 would land on Feb 28 and Mar 9 in Central
+    expect(ends).toEqual(["2027-03-01T23:59:59.000Z", "2027-03-10T23:59:59.000Z"]);
+  });
+});
