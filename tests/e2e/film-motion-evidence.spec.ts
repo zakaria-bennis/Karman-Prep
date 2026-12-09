@@ -325,6 +325,9 @@ for (const net of ["fast", "lte"] as Net[])
       await context.close();
       await video?.saveAs(`${OUT}/videos/home-${engine}-${run.name}-${net}.webm`);
       writeFileSync(numbersFile(), JSON.stringify(numbers, null, 2));
+      // a run that never got the film (an error page, a blocked request) records nothing worth watching
+      expect(summary.framesInByEnd, "frames downloaded").toBeGreaterThan(0);
+      expect(summary.drawsDuringFilm, "frames drawn while scrolling").toBeGreaterThan(0);
     });
 
 const SECTIONS = ["claim", "proof", "offer", "who", "how", "receipts", "ask", "footer"];
