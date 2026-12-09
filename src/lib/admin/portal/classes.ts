@@ -3,6 +3,7 @@ import "server-only";
  * Classes (cohorts): seats, students placed by score, attendance from the tutor's marks or the live
  * classes' Zoom records, and who is at risk on the guarantee (CLASSES_MAY_MISS in offer.ts).
  */
+import { centralDay } from "@/lib/dates/test-day";
 import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
@@ -101,7 +102,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       name: c.name,
       status: c.status,
       archived: !!c.archived_at,
-      ended: cohortEnded(c, new Date(now).toISOString().slice(0, 10)),
+      ended: cohortEnded(c, centralDay(now)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
       filled: members.filter((m) => m.cohort_id === c.id).length,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
@@ -281,13 +282,13 @@ export async function tutorsList(): Promise<Array<{ id: string; name: string }>>
 
 /** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */
 export async function satDatesAhead(now = Date.now()): Promise<string[]> {
-  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
   return (
     await rows<{ test_date: string }>(
       adb()
         .from("sat_dates")
         .select("test_date")
-        .gte("test_date", today)
+        // after today in Central (src/lib/dates/test-day.ts): the test day itself is not offered
+        .gt("test_date", centralDay(now))
         .order("test_date")
         .limit(20)
     )

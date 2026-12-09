@@ -25,6 +25,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getActiveSubscription, getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import { assignTutorOneToOne } from "@/lib/onboarding/placement";
 import { onboardingPayloadSchema } from "../schemas";
+import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
@@ -40,9 +41,9 @@ export async function POST(req: NextRequest) {
   const body = parsed.data;
   const testType = body.testType ?? "sat";
 
-  // A test date that has already passed (a day of leeway for time zones) is a mistake.
-  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-  if (body.satTestDate && body.satTestDate < yesterday) {
+  // The account page's rule (src/lib/onboarding/sat-date-check.ts): a date after today in Central, and
+  // for the SAT one of College Board's dates. The words here are this form's own.
+  if (body.satTestDate && (await savedTestDateProblem(testType, body.satTestDate))) {
     return NextResponse.json({ error: "Pick an upcoming test date." }, { status: 400 });
   }
 

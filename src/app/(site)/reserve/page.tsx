@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
@@ -35,13 +36,36 @@ export default async function ReservePage() {
     console.error("[reserve] signed in, but the account has no email: cannot reserve");
     throw new Error("Reserve a seat: the signed-in account has no email");
   }
+  // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
+  // yet", only the way to talk to Karman
+  const programs = openPrograms(new Date());
+  if (!programs.length)
+    return (
+      <SitePage kind="lit" noTheme route={[0.3, 0.42]} className={litFonts}>
+        <section className="pg-hero gq rs-page" id="top" aria-label={RESERVE.title}>
+          <div className="mist" aria-hidden="true" />
+          <div className="rs gq-card">
+            <div className="rs-step">
+              <h1 tabIndex={-1}>{RESERVE.closed.headline}</h1>
+              <p className="rs-note">{RESERVE.closed.line}</p>
+              <div className="rs-nav">
+                <span />
+                <Link className="btn" href={RESERVE.closed.href}>
+                  <span className="lb">{RESERVE.closed.button}</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </SitePage>
+    );
   const seat = await openReservation(me.clerkId);
   return (
     <SitePage kind="lit" noTheme route={[0.3, 0.42]} className={litFonts}>
       <section className="pg-hero gq rs-page" id="top" aria-label={RESERVE.title}>
         <div className="mist" aria-hidden="true" />
         <ReserveForm
-          programs={openPrograms(new Date().toISOString().slice(0, 10))}
+          programs={programs}
           me={{
             who: me.who,
             firstName: me.firstName,

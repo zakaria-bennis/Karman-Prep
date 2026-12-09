@@ -5,7 +5,7 @@
  * their test date, and a parent's invite. Each one acts only on the signed-in student's own
  * account; an admin previewing a student can look but not change anything (own-student.ts).
  */
-import { knownSatDates } from "@/lib/sat-dates-static";
+import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -20,11 +20,9 @@ import {
 } from "@/lib/parent/invites";
 import { formatLinkCode, PARENT_INVITE_LIMITS } from "@/lib/parent/parent-invite-model";
 import { connectedParents, disconnectParentStudent } from "@/lib/parent/student-invites";
-import { dayKey } from "@/lib/student/streak";
 import {
   TEST_TYPES,
   describeTest,
-  testDateProblem,
   type TestType,
 } from "@/components/student-portal/settings/test-dates";
 import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
@@ -129,15 +127,9 @@ export async function actionSaveTest(
   if (!who.ok) return who;
   const { testType } = parsed.data;
   const testDate = parsed.data.testDate || null;
-  const today = dayKey(Date.now());
-  const db = portalDb();
-  const { data: rows } = await db.from("sat_dates").select("test_date").gte("test_date", today);
-  const satDates = knownSatDates(
-    ((rows ?? []) as { test_date: string }[]).map((r) => r.test_date),
-    today
-  );
-  const problem = testDateProblem(testType, testDate, today, satDates);
+  const problem = await savedTestDateProblem(testType, testDate);
   if (problem) return { ok: false, error: problem };
+  const db = portalDb();
 
   const { error } = await db
     .from("users")

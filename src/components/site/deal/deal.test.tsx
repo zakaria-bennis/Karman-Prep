@@ -22,7 +22,9 @@ const text = (html: string) =>
     .replace(/\s+/g, " ");
 
 describe("the pricing page", () => {
-  const html = renderToStaticMarkup(<PricingPage {...pricingData("2026-11-13")} />);
+  const html = renderToStaticMarkup(
+    <PricingPage {...pricingData(new Date("2026-11-13T18:00:00Z"))} />
+  );
   const words = text(html);
 
   it("opens on the tutor side with the cohort first, and nothing undefined", () => {
@@ -37,16 +39,30 @@ describe("the pricing page", () => {
   });
 
   it("offers a cohort only while its enrollment is open", () => {
-    const open = pricingData("2026-11-13").tutor[0].cohorts ?? [];
-    const later = pricingData("2027-01-10").tutor[0].cohorts ?? [];
+    const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
+    const later = pricingData(new Date("2027-01-10T18:00:00Z")).tutor[0].cohorts ?? [];
     expect(open).toHaveLength(3);
     expect(open[0].award).toBe(true);
     expect(later).toHaveLength(2);
     expect(later[0].award).toBe(false);
   });
 
+  it("names each cohort by its SAT, in the same words as before", () => {
+    const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
+    expect(open.map((c) => c.sat)).toEqual(["March 6", "May 1", "June 5"]);
+  });
+
+  it("keeps the first cohort through its close day, until midnight Central", () => {
+    const sats = (iso: string) =>
+      (pricingData(new Date(iso)).tutor[0].cohorts ?? []).map((c) => c.sat);
+    expect(sats("2026-12-27T18:00:00Z")).toContain("March 6"); // the day before, noon CST
+    expect(sats("2026-12-29T05:30:00Z")).toContain("March 6"); // Dec 28, 23:30 CST
+    expect(sats("2026-12-29T06:30:00Z")).not.toContain("March 6"); // Dec 29, 00:30 CST
+    expect(sats("2027-01-05T18:00:00Z")).not.toContain("March 6"); // long closed
+  });
+
   it("prices self-study by the month, three months first", () => {
-    const [practice, pro] = pricingData("2026-11-13").self;
+    const [practice, pro] = pricingData(new Date("2026-11-13T18:00:00Z")).self;
     expect(practice.terms?.[0].note).toContain(formatPrice(PRACTICE_PLAN.threeMonths));
     expect(practice.terms?.[1].price).toBe(formatPrice(PRACTICE_PLAN.monthly));
     expect(pro.terms?.[1].price).toBe(formatPrice(PRO_PLAN.monthly));
