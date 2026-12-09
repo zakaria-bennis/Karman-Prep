@@ -161,6 +161,23 @@ describe("getClaimPlan", () => {
     });
   });
 
+  it("looks the Cohort SAT up from the current purchases only, as the plan does", async () => {
+    const refunded = grant("cohort", {
+      id: "g-old",
+      sourceRef: "cs_refunded",
+      revokedAt: "2026-12-05T00:00:00Z",
+    });
+    const { s, asked } = source([refunded, grant("cohort")], "2027-06-05", SAT);
+    await getClaimPlan(STUDENT, s, on(addDays(SAT, 1)));
+    expect(asked.at(-1)).toEqual(["cs_cohort"]);
+  });
+
+  it("with no SAT date at all, the claim is open, as the purchase itself is (purchase-access.ts)", async () => {
+    const { s } = source([grant("cohort")], null, null);
+    expect(await getClaimPlan(STUDENT, s, on("2027-09-01"))).toBe("cohort");
+    expect(planOn([grant("private-10")], null, on("2027-09-01"))).toBe("private-10");
+  });
+
   it("makes no SAT reads for a student with no taught purchase", async () => {
     const { s, asked } = source([], SAT, SAT);
     expect(await getClaimPlan(STUDENT, s, on(SAT))).toBeNull();

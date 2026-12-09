@@ -2,9 +2,10 @@
 // The guarantee claim after access ends (independent review of PR 525, 2026-12-09). A Cohort or
 // Private purchase stops opening its plan once its SAT day is over (resolve.ts), but the guarantee is
 // claimed AFTER that SAT: the score report goes in within GUARANTEE.claimDays days of the test
-// (offer.ts). So what the claim needs (the parent's Guarantee card, the score-report upload) rests on
-// a taught purchase whose claim window is still open, not on the live plan. The guarantee's own rules
-// are not touched here.
+// (offer.ts). So what the claim needs, the student's score-report upload (score-reports/store.ts,
+// ownerFor), rests on a taught purchase whose claim window is still open, not on the live plan. The
+// parent's Guarantee page does not: it is the live enrolled status and ends with the plan
+// (parent/view-server.ts). The guarantee's own rules are not touched here.
 // ============================================================
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PlanDataSource, PlanGrant } from "./plan-data";
@@ -120,8 +121,9 @@ async function claimPlanFrom(
   source: PlanDataSource,
   now: Date
 ): Promise<ClaimPlan | null> {
+  // the Cohort SAT is looked up from the current purchases only, as the plan itself does (resolve.ts)
   const cohortRefs = grants
-    .filter((g) => g.planId === "cohort")
+    .filter((g) => g.planId === "cohort" && isGrantCurrent(g, now))
     .map((g) => g.sourceRef)
     .filter((ref): ref is string => !!ref);
   const [satTestDate, cohortSatDate] = await Promise.all([

@@ -48,7 +48,7 @@ export interface Owner {
   declaredTotal: number | null;
   uploadedBy: string;
   /** Admitted only by the guarantee's claim window (the plan has ended): the report after the test
-   *  may go in, a starting report may not (plans/claim-window.ts). */
+   *  may go in or be corrected; a starting report may not be sent or changed (plans/claim-window.ts). */
   afterOnly?: boolean;
 }
 
@@ -251,13 +251,16 @@ export async function reportsFor(owner: Owner): Promise<ReportForStudent[]> {
 }
 
 /** The student's own numbers in place of what was read. A change from what was read is for a
- *  person to look at, so the verdict becomes "needs a look". */
+ *  person to look at, so the verdict becomes "needs a look". Once the plan has ended and only the claim
+ *  window lets the student in (afterOnly), the starting report, the guarantee's baseline, is read-only:
+ *  `refused` says so. */
 export async function correctReport(
   owner: Owner,
   c: Correction
-): Promise<{ ok: true; report: ReportForStudent } | { ok: false }> {
-  const mine = (await reportsFor(owner)).some((r) => r.id === c.id);
+): Promise<{ ok: true; report: ReportForStudent } | { ok: false; refused?: true }> {
+  const mine = (await reportsFor(owner)).find((r) => r.id === c.id);
   if (!mine) return { ok: false };
+  if (owner.afterOnly && mine.kind === "before") return { ok: false, refused: true };
   const { data: before } = await db()
     .from(TABLE)
     .select("read_total, read_reading_writing, read_math, read_test_date, flags")
