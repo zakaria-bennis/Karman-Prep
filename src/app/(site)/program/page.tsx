@@ -28,11 +28,12 @@ const endOf = (startDate: string) =>
 
 function course(next: OpenProgram | undefined) {
   const opening = section(21).text;
+  const starts = next && programWords([next])?.starts;
   return {
     "@context": "https://schema.org",
     "@type": "Course",
     name: RESERVE.cohort,
-    description: next ? `${opening} ${programWords([next]).starts}` : opening,
+    description: starts ? `${opening} ${starts}` : opening,
     provider: { "@type": "Organization", name: "Karman Prep", sameAs: siteOrigin() },
     offers: {
       "@type": "Offer",
