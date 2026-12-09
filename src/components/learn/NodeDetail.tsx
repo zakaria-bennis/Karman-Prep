@@ -264,9 +264,7 @@ export default function NodeDetail({
             className={cn(
               "w-full rounded-2xl py-4 text-sm font-bold transition-all",
               "flex items-center justify-center gap-2",
-              isPending
-                ? "cursor-not-allowed opacity-60"
-                : "hover:scale-[1.02] active:scale-[0.98] active:scale-[1.02]"
+              isPending ? "cursor-not-allowed opacity-60" : "hover:scale-[1.02] active:scale-[0.98]"
             )}
             style={{ background: subjectColor, color: "#fff" }}
           >

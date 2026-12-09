@@ -116,7 +116,7 @@ export default function Flashcards() {
             type="button"
             onClick={() => chooseDeck(item.id)}
             aria-pressed={deck === item.id}
-            className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-fast ${deck === item.id ? "border-gold bg-gold/15 text-ivory" : "border-bronze bg-night text-taupe hover:text-ivory"} active:text-ivory"}`}
+            className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-fast ${deck === item.id ? "border-gold bg-gold/15 text-ivory" : "border-bronze bg-night text-taupe hover:text-ivory active:text-ivory"}`}
           >
             {item.label}
           </button>
