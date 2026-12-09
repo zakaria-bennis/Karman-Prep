@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import {
   clearWorkspaces,
@@ -71,6 +72,8 @@ export function ExamModule({
     }
   }, [place, index]);
   const [submitting, setSubmitting] = useState(false);
+  // pinched bigger: the veil beside the quiz screen goes solid too (exam.module.css)
+  const pinched = usePinched();
   const entries = useRef<Record<string, Entry>>({});
   const dirty = useRef(false);
   // the save on its way, if any: one at a time, so a slow save never lands after a newer one
@@ -237,7 +240,7 @@ export function ExamModule({
         onExit={() => void exit()}
       />
       {unsaved && (
-        <div className={s.veil} role="alert">
+        <div className={s.veil} data-pinched={pinched || undefined} role="alert">
           <p>{EXIT_NOTICE.text}</p>
           <button type="button" onClick={leave}>
             {EXIT_NOTICE.leave}
@@ -245,7 +248,7 @@ export function ExamModule({
         </div>
       )}
       {submitting && (
-        <div className={s.veil} role="status">
+        <div className={s.veil} data-pinched={pinched || undefined} role="status">
           Saving your answers…
         </div>
       )}
