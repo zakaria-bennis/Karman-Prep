@@ -1,6 +1,7 @@
 // public.student_test_dates (supabase/migrations/20261209120000_student_test_dates.sql) on a real
-// Postgres: the backfill gives one row per saved date (passed ones too), one live row per student and
-// date, removed rows kept as history, only the service role may touch it, and the rollback removes it.
+// Postgres: the backfill gives one row per saved date (passed ones too), a new account has none until
+// its first save, one live row per student and date, removed rows kept as history, only the service
+// role may touch it, and the rollback removes it.
 //
 // Runs only when CATALOG_POOL_PG names a Postgres it may create a throwaway database on, as psql
 // arguments (as catalog-pool-rows.pg.test.ts):
@@ -113,6 +114,28 @@ describe.skipIf(!target)("public.student_test_dates on Postgres", () => {
       )
     ).toThrow(/check constraint/);
     expect(() => psql(DATABASE, add(id(99), "2027-03-06"), "service_role")).toThrow(/foreign key/);
+  });
+
+  it("a new account has no row until its first save, which adds one live row naming who acted", () => {
+    // made after the migration: nothing copies users into the table (no trigger, by design)
+    psql(DATABASE, `insert into public.users values ('${id(5)}', 'user_eve', '2027-03-06');`);
+    const rows = () =>
+      psql(
+        DATABASE,
+        `select test_date || ' ' || source || ' ' || coalesce(added_by::text, 'nobody') || ' ' ||
+                (removed_at is null)
+           from public.student_test_dates where user_id = '${id(5)}' order by added_at;`,
+        "service_role"
+      );
+    expect(rows()).toBe("");
+    // what save-sat-date.ts sends for the cohort's date at a claim: added_by left empty
+    psql(
+      DATABASE,
+      `insert into public.student_test_dates (user_id, test_date, source, added_by)
+         values ('${id(5)}', '2027-03-06', 'reserve', null);`,
+      "service_role"
+    );
+    expect(rows()).toBe("2027-03-06 reserve nobody true");
   });
 
   it("goes with the student's account, and a remover's account only clears removed_by", () => {

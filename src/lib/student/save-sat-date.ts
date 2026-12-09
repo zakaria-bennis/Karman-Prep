@@ -32,7 +32,9 @@ export type SatDateSave =
    *  whose SAT day has begun cannot be cleared; read and write: the database failed. */
   | { ok: false; why: "invalid" | "passed" | "read" | "write"; problem?: string };
 
-/** Who saved the date, kept on its row in student_test_dates. */
+/** Where the date came from, kept on its row in student_test_dates. The student chose it on the
+ *  account page or in the questionnaire; "reserve" is the cohort's own SAT, set when a reservation is
+ *  claimed, which nobody chose for this account. */
 export type SatDateSource = "student" | "onboarding" | "reserve";
 
 /**
@@ -63,15 +65,17 @@ export async function saveSatDate(
     const saved = (data as { sat_test_date?: string | null } | null)?.sat_test_date ?? null;
     if (saved && !testDateOpen(saved)) return { ok: false, why: "passed" };
   }
-  const { error } = await db
+  const { data: saved, error } = await db
     .from("users")
     .update({ ...also, test_type: testType, sat_test_date: testDate })
-    .eq("clerk_id", clerkId);
+    .eq("clerk_id", clerkId)
+    .select("id");
   if (error) {
     console.error("[sat-date] save failed:", error.message);
     return { ok: false, why: "write" };
   }
-  await keepTestDate(db, clerkId, testDate, source);
+  const userId = ((saved ?? []) as { id?: string }[])[0]?.id ?? null;
+  await keepTestDate(db, userId, testDate, source);
   let ended: string[] = [];
   if (testDate && testDateOpen(testDate))
     ended = await endKeptPlans(clerkId).catch((e: unknown) => {
@@ -84,23 +88,19 @@ export async function saveSatDate(
 /**
  * Makes the student's live rows in student_test_dates match the date just saved: any other live date
  * is marked removed (each account holds one date until part D's My SAT), and the saved one is added if
- * it is not there. Never throws: a failure is logged and the D-5 reconcile repairs it.
+ * it is not there. `id` is the account the save updated (null: it matched none). added_by and
+ * removed_by name who acted: the student for their own choice, nobody for the cohort's date set at a
+ * claim. Never throws: a failure is logged and the D-5 reconcile repairs it.
  */
 export async function keepTestDate(
   db: ReturnType<typeof untypedAdmin>,
-  clerkId: string,
+  id: string | null,
   testDate: string | null,
   source: SatDateSource
 ): Promise<void> {
   try {
-    const { data: user, error: readError } = await db
-      .from("users")
-      .select("id")
-      .eq("clerk_id", clerkId)
-      .maybeSingle();
-    if (readError) throw readError;
-    const id = (user as { id?: string } | null)?.id;
     if (!id) throw new Error("no account");
+    const actor = source === "reserve" ? null : id;
     const table = () => db.from("student_test_dates");
     const { data: live, error: liveError } = await table()
       .select("id, test_date")
@@ -111,7 +111,7 @@ export async function keepTestDate(
     const gone = rows.filter((r) => r.test_date !== testDate).map((r) => r.id);
     if (gone.length) {
       const { error } = await table()
-        .update({ removed_at: new Date().toISOString(), removed_by: id })
+        .update({ removed_at: new Date().toISOString(), removed_by: actor })
         .in("id", gone);
       if (error) throw error;
     }
@@ -120,7 +120,7 @@ export async function keepTestDate(
         user_id: id,
         test_date: testDate,
         source,
-        added_by: id,
+        added_by: actor,
       });
       // a save racing this one already added it: the unique live index keeps one row
       if (error && error.code !== "23505") throw error;

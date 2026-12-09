@@ -18,7 +18,12 @@ vi.mock("@/lib/school/db", () => ({
         }),
       }),
       update: (patch: Record<string, unknown>) => ({
-        eq: async () => (updates.push(patch), { error: null }),
+        eq: () => ({
+          // the one writer of the date asks for the account's id back (save-sat-date.ts)
+          select: async () => (updates.push(patch), { data: [], error: null }),
+          then: (ok: (v: unknown) => unknown) =>
+            (updates.push(patch), Promise.resolve({ error: null })).then(ok),
+        }),
       }),
     }),
   }),
