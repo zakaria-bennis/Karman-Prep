@@ -10,7 +10,7 @@ const names = [
   "BookmarkIcon",
   "RaiseHandIcon",
   "ReviewMarkIcon",
-  "EliminatorIcon",
+  "CrossOutIcon",
   "PenIcon",
   "EraserIcon",
   "UndoIcon",

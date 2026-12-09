@@ -42,7 +42,6 @@ test("no shortcut fires while typing an answer", async ({ page }) => {
 
 test("a crossed-out choice has the crossed-out name in a real browser", async ({ page }) => {
   await page.goto("/?set=instant&q=math");
-  await page.getByRole("button", { name: "Answer eliminator" }).click();
   await page.getByRole("button", { name: "Cross out choice A" }).click();
   await expect(page.getByRole("radio").first()).toHaveAccessibleName(/crossed out$/);
 });

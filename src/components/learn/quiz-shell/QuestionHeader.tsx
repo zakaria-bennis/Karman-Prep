@@ -3,25 +3,27 @@ import { lazy, Suspense } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
 import styles from "./pane.module.css";
 import shell from "./quiz-shell.module.css";
-import { BookmarkIcon, EliminatorIcon, ReviewMarkIcon } from "./icons";
+import { BookmarkIcon, ReviewMarkIcon } from "./icons";
+import motionStyles from "./tool-motion.module.css";
 
 /** The admin's mark and Report button, loaded only when an admin has one to see. */
 const GeneratedMark = lazy(() => import("@/components/admin/GeneratedMark"));
 
-/** Question number, markers and the eliminator toggle (spec: Bluebook tools). Asking the tutor
- *  about a question is in the More menu (founder, 2026-11-17). An admin also sees the
- *  "Generated" mark and its Report button on a question the generator made; students never do. */
+/** Question number, Mark for review and the bookmark (spec: Bluebook tools). Asking the tutor
+ *  about a question is in the More menu (founder, 2026-11-17). Crossing out an answer is a small
+ *  button inside each choice (Choices.tsx; founder, 2026-12-09), so there is no toggle here. On a
+ *  computer and an iPad on its side the bookmark is up in the bar, beside Highlight (ShellTools);
+ *  here it is only on a phone and an iPad upright. An admin also sees the "Generated" mark and its
+ *  Report button on a question the generator made; students never do. */
 export function QuestionHeader({
   number,
   generated,
   mode,
   markedForReview,
   bookmarked,
-  eliminatorOn,
+  bookmarkInBar,
   onToggleReview,
   onToggleBookmark,
-  onToggleEliminator,
-  showEliminator,
 }: {
   number: number;
   /** Admins only: the question's id when the generator made it (the mark and its Report). */
@@ -29,11 +31,10 @@ export function QuestionHeader({
   mode: QuizMode;
   markedForReview: boolean;
   bookmarked: boolean;
-  eliminatorOn: boolean;
-  showEliminator: boolean;
+  /** The bookmark is in the bar (a wide layout), not here. */
+  bookmarkInBar: boolean;
   onToggleReview(): void;
   onToggleBookmark(): void;
-  onToggleEliminator(): void;
 }) {
   const on = (v: boolean) => (v ? "on" : "off");
   return (
@@ -58,26 +59,16 @@ export function QuestionHeader({
         </button>
       )}
       <span className={styles.spacer} />
-      {mode.canBookmark && (
+      {mode.canBookmark && !bookmarkInBar && (
         <button
           type="button"
-          className={shell.tool}
+          className={`${shell.tool} ${motionStyles.hover}`}
+          data-hover="grow"
           aria-label="Bookmark"
           aria-pressed={bookmarked}
           onClick={onToggleBookmark}
         >
           <BookmarkIcon state={on(bookmarked)} />
-        </button>
-      )}
-      {showEliminator && (
-        <button
-          type="button"
-          className={shell.tool}
-          aria-label="Answer eliminator"
-          aria-pressed={eliminatorOn}
-          onClick={onToggleEliminator}
-        >
-          <EliminatorIcon state={on(eliminatorOn)} size={26} />
         </button>
       )}
     </div>

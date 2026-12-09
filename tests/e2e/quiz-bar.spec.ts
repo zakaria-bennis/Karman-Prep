@@ -1,0 +1,249 @@
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from "@playwright/test";
+
+// The quiz bar after the founder's notes of 2026-12-09:
+//  - crossing out lives inside each answer: a small button at the choice's edge that slides out
+//    under the pointer (always there under a finger), and pressing it never picks the answer;
+//  - the "ABC" eliminator toggle is gone; the bookmark sits in the bar beside Highlight on a
+//    computer and an iPad on its side, and stays by the question on a phone and an iPad upright;
+//  - under the pointer no tool tips or leaves its center: the bookmark grows a little, Exit only
+//    lights, More's lines draw in, a line is drawn under Highlight and a scribble under Pencil.
+// As the seeded Pro student, in a Math Endless run (the seeded questions are invented:
+// scripts/dev/seed-practice-math.ts). Pictures, night and day, at 1440 x 900, 1180 x 820, 820 x 1180
+// and 390 x 844, go to quiz-screens/bar/; one video of the pointer resting on each tool and on an
+// answer, then crossing it out, to quiz-screens/bar-video/. The E2E workflow uploads quiz-screens/.
+
+const CURRENT = "[data-quiz-frame]:not([data-exiting])";
+const pane = (page: Page) => page.locator(`${CURRENT} [data-quiz-pane="question"]`);
+const stem = (page: Page) => pane(page).locator("[data-ink-block='stem']").first();
+const radios = (page: Page) => pane(page).getByRole("radio");
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Tools" });
+
+type Look = "light" | "dark";
+const SIZES = [
+  { name: "desktop-1440x900", width: 1440, height: 900, touch: false, barBookmark: true },
+  { name: "ipad-side-1180x820", width: 1180, height: 820, touch: true, barBookmark: true },
+  { name: "ipad-upright-820x1180", width: 820, height: 1180, touch: true, barBookmark: false },
+  { name: "phone-390x844", width: 390, height: 844, touch: true, barBookmark: false },
+] as const;
+
+async function signIn(page: Page) {
+  await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
+    route.continue({
+      headers: { ...route.request().headers(), "x-dev-as": "dev_seed_student_mid" },
+    })
+  );
+  await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
+    d.getByRole("button", { name: "Decline" }).click()
+  );
+  await page.addLocatorHandler(
+    page.getByRole("dialog", { name: "Today's challenge question" }),
+    (d) => d.getByRole("button", { name: "Later" }).click()
+  );
+}
+
+/** A Math Endless run opened from the Library at a phone's width (the path quiz-resume.spec.ts
+ *  proves), moved on to the first question with answer choices. */
+async function startQuiz(page: Page, look: Look, touch: boolean) {
+  await signIn(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/dashboard/student?page=library&night=${look === "dark" ? 1 : 0}`);
+  const press = (l: ReturnType<Page["locator"]>) => (touch ? l.tap() : l.click());
+  await press(page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first());
+  await press(page.getByRole("button", { name: "Practice", exact: true }));
+  await press(page.getByRole("button", { name: /^Endless/ }).first());
+  await press(page.getByRole("button", { name: /^Start endless/ }).first());
+  await expect(stem(page)).toBeVisible({ timeout: 60_000 });
+  await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
+  // a typed-answer question first: answer it and go on (two at most; three misses end a run)
+  for (let i = 0; i < 2 && (await radios(page).count()) === 0; i++) {
+    await page.locator("#quiz-numeric-answer").fill("7");
+    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
+    await expect(stem(page)).toBeVisible();
+  }
+  await expect(radios(page).first()).toBeVisible();
+}
+
+async function open(
+  browser: Browser,
+  look: Look,
+  touch: boolean,
+  extra: BrowserContextOptions = {}
+) {
+  const context = await browser.newContext({
+    reducedMotion: "no-preference",
+    ...(touch ? { hasTouch: true, isMobile: true } : {}),
+    ...extra,
+  });
+  const page = await context.newPage();
+  await startQuiz(page, look, touch);
+  return { context, page };
+}
+
+const crossButtons = (page: Page) =>
+  pane(page).getByRole("button", { name: /^(Cross out|Restore) choice [A-D]$/ });
+
+/** Under the pointer no bar tool tips or leaves its center: the bookmark grows about a tenth, the
+ *  rest keep their size, and the highlighter's line and the pencil's scribble are drawn. */
+async function checkToolMotion(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(400);
+  for (const name of ["Bookmark", "Highlight", "Pencil", "More", "Exit"] as const) {
+    const button = page.getByRole("button", { name, exact: true });
+    const icon = button.locator("svg").first();
+    const rest = (await icon.boundingBox())!;
+    await button.hover();
+    await page.waitForTimeout(450);
+    const over = (await icon.boundingBox())!;
+    const centre = (b: typeof rest) => [b.x + b.width / 2, b.y + b.height / 2];
+    const [x0, y0] = centre(rest);
+    const [x1, y1] = centre(over);
+    expect(Math.abs(x1 - x0), `${name} stays centered`).toBeLessThan(0.75);
+    expect(Math.abs(y1 - y0), `${name} stays centered`).toBeLessThan(0.75);
+    const grow = over.width / rest.width;
+    if (name === "Bookmark") {
+      expect(grow).toBeGreaterThan(1.06);
+      expect(grow).toBeLessThan(1.14);
+    } else expect(Math.abs(grow - 1), `${name} keeps its size`).toBeLessThan(0.01);
+    const turn = await icon.evaluate((el) => {
+      const t = getComputedStyle(el).transform;
+      return t === "none" ? 0 : new DOMMatrix(t).b;
+    });
+    expect(Math.abs(turn), `${name} does not rotate`).toBeLessThan(0.001);
+    if (name === "Highlight" || name === "Pencil") {
+      const part = name === "Highlight" ? "fresh" : "scribble";
+      const offset = await button
+        .locator(`[data-draw="${part}"]`)
+        .evaluate((el) => getComputedStyle(el).strokeDashoffset);
+      expect(parseFloat(offset), `${name}'s line is drawn`).toBeLessThan(0.01);
+    }
+    await page.mouse.move(700, 880);
+    await page.waitForTimeout(300);
+  }
+}
+
+for (const look of ["light", "dark"] as const) {
+  test(`cross-out inside each answer, the bookmark's place and the tools' hover, at four sizes (${look})`, async ({
+    browser,
+  }) => {
+    test.setTimeout(300_000);
+    for (const touch of [false, true]) {
+      const { context, page } = await open(browser, look, touch);
+      try {
+        for (const size of SIZES.filter((s) => s.touch === touch)) {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await page.waitForTimeout(500);
+          const shot = (what: string) =>
+            page.screenshot({ path: `quiz-screens/bar/${what}-${look}-${size.name}.png` });
+
+          // the toggle is gone; every answer has its own button
+          await expect(page.getByRole("button", { name: "Answer eliminator" })).toHaveCount(0);
+          const n = await radios(page).count();
+          await expect(crossButtons(page)).toHaveCount(n);
+
+          // the bookmark: in the bar beside Highlight, or by the question; never both
+          await expect(page.getByRole("button", { name: "Bookmark", exact: true })).toHaveCount(1);
+          const inBar = bar(page).getByRole("button", { name: "Bookmark", exact: true });
+          await expect(inBar).toHaveCount(size.barBookmark ? 1 : 0);
+
+          const first = radios(page).first();
+          const cross = crossButtons(page).first();
+          const before = (await first.boundingBox())!;
+          if (touch) {
+            // under a finger the button is always there, and 44 px to press
+            await expect.poll(() => cross.evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
+            const b = (await cross.boundingBox())!;
+            expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+          } else {
+            // under a mouse it is hidden until the pointer is on the answer, then slides out
+            await expect.poll(() => cross.evaluate((b) => getComputedStyle(b).opacity)).toBe("0");
+            await first.hover();
+            await expect.poll(() => cross.evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
+          }
+          await page.waitForTimeout(350);
+          // nothing in the answer moved or grew when its button showed
+          expect(await first.boundingBox()).toEqual(before);
+          await shot("choices");
+
+          // crossing out never picks: the answer is grayed and cannot be pressed until restored
+          await (touch ? cross.tap() : cross.click());
+          await expect(first).toHaveAttribute("aria-checked", "false");
+          await expect(first).toBeDisabled();
+          await expect(crossButtons(page).first()).toHaveAttribute("aria-pressed", "true");
+          await page.mouse.move(2, 2);
+          await page.waitForTimeout(350);
+          await shot("crossed");
+          const restore = pane(page)
+            .getByRole("button", { name: /^Restore choice/ })
+            .first();
+          await (touch ? restore.tap() : restore.click());
+          await expect(first).toBeEnabled();
+        }
+        if (!touch) await checkToolMotion(page);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+}
+
+/** A small dot where the pointer is, so the film shows what the pointer rests on. */
+async function showPointer(page: Page) {
+  await page.evaluate(() => {
+    const dot = document.createElement("div");
+    dot.setAttribute("aria-hidden", "true");
+    dot.style.cssText =
+      "position:fixed;left:0;top:0;z-index:2147483647;width:14px;height:14px;margin:-7px 0 0 -7px;" +
+      "border-radius:50%;background:rgb(255 255 255/.85);box-shadow:0 0 0 1.5px rgb(0 0 0/.6);" +
+      "pointer-events:none;transform:translate(-40px,-40px)";
+    document.body.appendChild(dot);
+    addEventListener("pointermove", (e) => {
+      dot.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    });
+  });
+}
+
+test("a film of the pointer resting on each tool and on an answer, then crossing it out", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const size = { width: 1440, height: 900 };
+  const { context, page } = await open(browser, "dark", false, {
+    viewport: size,
+    recordVideo: { dir: "quiz-screens/bar-video/", size },
+  });
+  try {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(400);
+    await showPointer(page);
+    const at = async (target: ReturnType<Page["locator"]>) => {
+      const b = (await target.boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 18 });
+      await page.waitForTimeout(1100);
+    };
+    for (const name of ["Bookmark", "Highlight", "Pencil", "More", "Exit"])
+      await at(page.getByRole("button", { name, exact: true }));
+    const second = radios(page).nth(1);
+    await at(second);
+    const cross = pane(page)
+      .getByRole("button", { name: /^Cross out choice/ })
+      .nth(1);
+    await at(cross);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(900);
+    await expect(second).toBeDisabled();
+    await page.mouse.move(700, 880, { steps: 18 });
+    await page.waitForTimeout(900);
+  } finally {
+    const video = page.video();
+    await context.close();
+    await video?.saveAs("quiz-screens/bar-video/tools-and-cross-out-1440x900.webm");
+  }
+});

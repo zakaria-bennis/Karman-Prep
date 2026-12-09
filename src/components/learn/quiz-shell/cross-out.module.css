@@ -1,0 +1,81 @@
+/* Crossing out an answer (founder, 2026-12-09): a small button inside each choice, at its right
+   edge beside the calculator chip. Under a mouse it slides out while the pointer is on the choice
+   (as the calculator chip does) and stays out once the choice is crossed out, so it can be brought
+   back. Under a finger it is always there: 44 px to press, and quiet. Its room is kept in the
+   choice's padding whether it shows or not, so nothing moves when it appears. */
+
+.button {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--quiz-line);
+  border-radius: 12px;
+  background: var(--quiz-lens);
+  -webkit-backdrop-filter: var(--quiz-frost);
+  backdrop-filter: var(--quiz-frost);
+  color: var(--quiz-text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.button svg {
+  width: 22px;
+  height: 22px;
+}
+.button[aria-pressed="true"] {
+  color: var(--quiz-accent);
+}
+.button:focus-visible {
+  outline: 2px solid var(--quiz-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button {
+    opacity: 0;
+    transform: translateX(6px);
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 200ms var(--ease-out),
+      background-color 80ms ease;
+  }
+  :global([data-ink-choice]):hover .button,
+  :global([data-ink-choice]):focus-within .button,
+  .button[aria-pressed="true"] {
+    opacity: 1;
+    transform: none;
+  }
+  .button:hover {
+    background: color-mix(in srgb, var(--quiz-text) 16%, var(--quiz-lens));
+  }
+  .button:active {
+    transform: scale(0.94);
+    transition-duration: 90ms;
+  }
+}
+
+/* every screen without a fine mouse: always there, a bare symbol in the page's quiet ink */
+@media not all and (hover: hover) and (pointer: fine) {
+  .button {
+    width: 44px;
+    height: 44px;
+    border-color: transparent;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--quiz-text-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button:active {
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+}
