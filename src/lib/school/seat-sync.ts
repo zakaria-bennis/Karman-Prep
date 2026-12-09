@@ -45,12 +45,18 @@ export async function syncSeatQuantity(schoolId: string): Promise<SeatSync> {
   };
 }
 
-/** After a seat changes: sync, and log (never throw) when Stripe cannot be reached. */
-export async function syncSeatsQuietly(schoolId: string): Promise<void> {
+/**
+ * After a seat changes: sync, and log (never throw) when Stripe cannot be reached. Says what happened:
+ * "synced", "none" (no renewal set up) or "failed". A failed sync bills nothing wrong: changes never
+ * prorate, so the quantity only matters at renewal, and Stripe's invoice.upcoming notice syncs again
+ * before then (the webhook answers 500 when that sync fails, so Stripe retries it).
+ */
+export async function syncSeatsQuietly(schoolId: string): Promise<"synced" | "none" | "failed"> {
   try {
-    await syncSeatQuantity(schoolId);
+    return (await syncSeatQuantity(schoolId)).state;
   } catch (e) {
-    console.error("[school] seat count could not reach Stripe", e);
+    console.error("[school] seat count could not reach Stripe", { schoolId, error: e });
+    return "failed";
   }
 }
 
