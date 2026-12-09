@@ -44,8 +44,9 @@ export interface PaidProps {
   next: string;
   /** A package that ended the student's Practice or Pro plan: the line saying so. */
   ended?: string | null;
-  /** Paid, but no hours could be added (a Cohort seat): what is said instead of the welcome. */
-  refused?: string | null;
+  /** Said instead of the welcome: no hours could be added (a Cohort seat), or the hours wait for the
+   *  next SAT date (src/lib/checkout/notices.ts PaidNotice). */
+  instead?: string | null;
 }
 
 export default function Paid({
@@ -59,14 +60,14 @@ export default function Paid({
   phone,
   next,
   ended,
-  refused,
+  instead,
 }: PaidProps) {
   const say = (t: string) => t.replace("{name}", name).replace("{email}", email ?? "");
   const paid = state === "paid";
-  if (refused)
+  if (instead)
     return (
       <div className="pw" role="status">
-        <p className="pw-paid">{refused}</p>
+        <p className="pw-paid">{instead}</p>
         <a className="btn pw-go" href={next} suppressHydrationWarning>
           <span className="lb">{W.button}</span>
         </a>

@@ -39,10 +39,6 @@ const m = vi.hoisted(() => ({
   cancel: vi.fn(),
   piUpdate: vi.fn(async () => ({})),
   alert: vi.fn(async () => {}),
-  /** The purchase grant recordPackage writes (or finds): its paid moment and whether withdrawn. */
-  stored: null as null | { startsAt: string; revokedAt: string | null },
-  recordGrant: vi.fn(),
-  revokeGrant: vi.fn(async () => 1),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -58,8 +54,6 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: m.alert }));
 vi.mock("@/lib/plans", () => ({
-  recordPurchaseGrant: m.recordGrant,
-  revokeGrant: m.revokeGrant,
   getPlan: async () => {
     if (m.planFails) throw new Error("Synthetic plan read failure");
     return { planIds: m.planIds };
@@ -128,7 +122,6 @@ import {
   endedLine,
   packageSaleEndsFor,
   paidInTime,
-  recordPackage,
 } from "./package-rules";
 
 const STUDENT = "user_1";
@@ -490,79 +483,5 @@ describe("HIGH 1: the Cohort paid on top of Private hours", () => {
     m.planIds = ["cohort", "pro"];
     await alertCohortOverPrivate(STUDENT, "cs_cohort");
     expect(m.alert).not.toHaveBeenCalled();
-  });
-});
-
-describe("D4: a package paid after its sale ended is kept, withdrawn, and the founder told", () => {
-  // the March 6, 2027 SAT: the sale ends at 06:00 UTC, midnight Central as the day starts
-  const paid = (iso: string) => ({
-    userId: STUDENT,
-    planId: "private-10" as const,
-    checkoutSessionId: "cs_late",
-    paidAt: new Date(iso),
-    paymentRef: "pi_late",
-  });
-  beforeEach(() => {
-    m.users[0].sat_test_date = "2027-03-06";
-    m.stored = null;
-    m.recordGrant.mockImplementation(async (g: { purchasedAt: Date }) => {
-      m.stored ??= { startsAt: g.purchasedAt.toISOString(), revokedAt: null };
-      return { grant: m.stored, status: "created" };
-    });
-  });
-
-  it("counts a payment at 23:30 Central the day before: no alert, nothing withdrawn", async () => {
-    expect(await recordPackage(paid("2027-03-06T05:30:00Z"))).toBe("counted");
-    expect(m.revokeGrant).not.toHaveBeenCalled();
-    expect(m.alert).not.toHaveBeenCalled();
-  });
-
-  it("without Practice or Pro: kept, withdrawn, one alert, nothing refunded or cancelled", async () => {
-    m.subs = [];
-    expect(await recordPackage(paid("2027-03-06T06:30:00Z"))).toBe("late"); // 00:30 Central
-    expect(m.recordGrant).toHaveBeenCalledWith(
-      expect.objectContaining({ checkoutSessionId: "cs_late", planId: "private-10" })
-    );
-    expect(m.revokeGrant).toHaveBeenCalledWith({
-      source: "purchase",
-      sourceRef: "cs_late",
-      userId: STUDENT,
-    });
-    expect(m.alert).toHaveBeenCalledTimes(1);
-    expect(m.alert).toHaveBeenCalledWith(
-      "late-sale:pi_late",
-      "late-sale",
-      expect.objectContaining({ subject: expect.stringContaining("refund") })
-    );
-    expect(m.piUpdate).not.toHaveBeenCalled();
-    expect(m.updates).toEqual([]);
-  });
-
-  it("with Pro: the same one alert, and the Pro plan is left running", async () => {
-    expect(m.subs.length).toBe(1);
-    expect(await recordPackage(paid("2027-03-07T15:00:00Z"))).toBe("late"); // the day after
-    expect(m.alert).toHaveBeenCalledTimes(1);
-    expect(m.alert).toHaveBeenCalledWith("late-sale:pi_late", "late-sale", expect.anything());
-    expect(m.updates).toEqual([]);
-    expect(m.piUpdate).not.toHaveBeenCalled();
-  });
-
-  it("is judged by the moment first recorded: a later retry never turns a counted one late", async () => {
-    expect(await recordPackage(paid("2027-03-06T05:30:00Z"))).toBe("counted");
-    // the webhook again, hours later: the grant already says when it was paid
-    m.recordGrant.mockImplementation(async () => ({ grant: m.stored, status: "existing" }));
-    expect(await recordPackage(paid("2027-03-06T12:00:00Z"))).toBe("counted");
-    expect(m.revokeGrant).not.toHaveBeenCalled();
-    expect(m.alert).not.toHaveBeenCalled();
-  });
-
-  it("a retry of a late one withdraws nothing twice", async () => {
-    m.recordGrant.mockImplementation(async () => ({
-      grant: { startsAt: "2027-03-06T06:30:00.000Z", revokedAt: "2027-03-06T06:30:01.000Z" },
-      status: "existing",
-    }));
-    expect(await recordPackage(paid("2027-03-06T07:00:00Z"))).toBe("late");
-    expect(m.revokeGrant).not.toHaveBeenCalled();
-    expect(m.alert).toHaveBeenCalledTimes(1); // sent once in all: alertUntilSent is keyed
   });
 });

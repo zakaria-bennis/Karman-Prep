@@ -22,7 +22,7 @@ import "server-only";
  */
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
-import { getPlan, recordPurchaseGrant, revokeGrant } from "@/lib/plans";
+import { getPlan } from "@/lib/plans";
 import type { PlanId } from "@/lib/plans/catalog";
 import { packageSaleEnds } from "./sale-window";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -59,49 +59,6 @@ export async function packageSaleEndsFor(studentClerkId: string): Promise<Date |
 
 /** Whether a package or hours paid at `at` came in before the sale ended. */
 export const paidInTime = (ends: Date | null, at: Date) => !ends || at.getTime() < ends.getTime();
-
-/** A paid package, recorded (founder, 2026-12-08, D4). The purchase is kept with the moment it was
- *  paid, and judged by that moment: whichever of the page and the webhook records it first, the
- *  answer never changes afterwards. Paid in time, it counts. Paid after the sale ended, it is kept but
- *  withdrawn (no access), nothing is refunded or cancelled by code, and the founder is told to refund.
- *  The caller ends replaced plans only for "counted". */
-export async function recordPackage(p: {
-  userId: string;
-  planId: "private-10" | "private-20";
-  checkoutSessionId: string;
-  /** When the money came: the page's own moment, or the Stripe event's. */
-  paidAt: Date;
-  /** What the founder refunds in Stripe: the payment, else the checkout. */
-  paymentRef: string;
-}): Promise<"counted" | "late"> {
-  const ends = await packageSaleEndsFor(p.userId);
-  const { grant } = await recordPurchaseGrant({
-    userId: p.userId,
-    planId: p.planId,
-    checkoutSessionId: p.checkoutSessionId,
-    purchasedAt: p.paidAt,
-  });
-  if (paidInTime(ends, new Date(grant.startsAt))) return "counted";
-  if (grant.revokedAt === null)
-    await revokeGrant({ source: "purchase", sourceRef: p.checkoutSessionId, userId: p.userId });
-  await alertLateSale(p.paymentRef);
-  return "late";
-}
-
-/** A package or hours paid after the sale ended (founder, 2026-12-08, D4): the purchase is recorded,
- *  nothing is refunded and no plan is cancelled by code, and the founder is told once, to refund. The
- *  same alert whether or not the student also has Practice or Pro. Throws until it is sent, so the
- *  webhook retries. */
-export async function alertLateSale(paymentRef: string): Promise<void> {
-  await alertUntilSent(`late-sale:${paymentRef}`, "late-sale", {
-    subject: "Private hours paid after the SAT date passed: refund",
-    lines: [
-      "A payment for Private hours went through after the student's SAT date had passed (Central time), so the hours give no access.",
-      "The purchase is recorded. Nothing was refunded and no plan was cancelled.",
-      `Refund payment ${paymentRef} in Stripe, or set a later SAT date for the student if they are taking it again.`,
-    ],
-  });
-}
 
 type Billing = { stripe_subscription_id: string; plan_id: string };
 

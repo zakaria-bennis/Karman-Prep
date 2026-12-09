@@ -15,19 +15,6 @@ import type { Account, Session } from "@/app/dashboard/student/_portal/scheduleD
 import { isPack } from "@/lib/bookings/rules";
 import { loadStudentBookings, sessionFrom, type BookingRecord } from "@/lib/bookings/state";
 import { personalZoomLinkOf } from "@/lib/tutor-portal/zoom-links";
-import { purchaseAccessEndsAt } from "@/lib/plans/purchase-access";
-
-/** When the package stops counting, as a time; null with no SAT date (or one that cannot be read). */
-function accessEndsOf(testDate: string | null | undefined): number | null {
-  const day = testDate?.slice(0, 10);
-  if (!day) return null;
-  try {
-    const ends = purchaseAccessEndsAt(day);
-    return ends ? Date.parse(ends) : null;
-  } catch {
-    return null;
-  }
-}
 
 export interface RealSchedule {
   account: Account;
@@ -75,7 +62,6 @@ export async function loadSchedule(
     latePass: mine.latePass,
     moves: mine.moves,
     sessions: mine.bookings.map((b) => sessionOf(b, nowMs, tutorLink)),
-    accessEnds: accessEndsOf(ctx.testDate),
   };
   return {
     account,

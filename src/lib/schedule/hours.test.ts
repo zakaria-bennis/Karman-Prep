@@ -16,14 +16,12 @@ const cohort = vi.hoisted(() => ({
   kept: null as { hours: number } | null,
   /** when the student's sale ends (midnight Central as their SAT day starts) */
   saleEnds: null as Date | null,
-  late: vi.fn(async () => {}),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => cohort.ids.has(clerkId),
   packageSaleEndsFor: async () => cohort.saleEnds,
   paidInTime: (ends: Date | null, at: Date) => !ends || at.getTime() < ends.getTime(),
-  alertLateSale: cohort.late,
 }));
 vi.mock("@/lib/billing/alerts", () => ({
   alertUntilSent: cohort.alert,
@@ -86,7 +84,6 @@ beforeEach(() => {
   cohort.user = { id: "uuid-1", email: "student@example.test" };
   cohort.kept = null;
   cohort.saleEnds = null;
-  cohort.late.mockClear();
   cohort.buyer.mockClear();
   list.mockResolvedValue({ data: [] });
 });
@@ -258,47 +255,30 @@ describe("a finished payment", () => {
     expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "cohort-refund" });
   });
 
-  describe("hours paid after the SAT day began (founder, 2026-12-08, D4)", () => {
+  describe("hours paid after the SAT day began (founder, 2026-12-08: never refunded)", () => {
     beforeEach(() => {
       cohort.ids = new Set();
       cohort.saleEnds = new Date(Date.now() - 30 * 60_000); // the sale ended half an hour ago
+      cohort.alert.mockClear();
+      cohort.buyer.mockClear();
     });
 
-    it("adds no hours, tells the founder once to refund, and tells the buyer", async () => {
-      expect(await recordHoursPayment(intent() as never)).toBe(
-        "refused: paid after the SAT day began"
-      );
-      expect(upsert).not.toHaveBeenCalled();
-      expect(cohort.late).toHaveBeenCalledTimes(1);
-      expect(cohort.late).toHaveBeenCalledWith("pi_1");
-      expect(cohort.buyer).toHaveBeenCalledWith(
-        "late-hours-buyer:pi_1",
-        "student@example.test",
-        expect.objectContaining({ lines: [expect.stringContaining("SAT date passed")] })
-      );
-    });
-
-    it("the page hears it was refused, never that hours were added", async () => {
-      retrieve.mockResolvedValue(intent());
-      expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "late-refund" });
-    });
-
-    it("hours already kept in time stand, whenever the webhook comes", async () => {
-      cohort.kept = { hours: 5 };
-      expect(await recordHoursPayment(intent() as never)).toBe("5 hours");
-      expect(cohort.late).not.toHaveBeenCalled();
-    });
-
-    it("throws until the founder is told, so the webhook retries", async () => {
-      cohort.late.mockRejectedValueOnce(new Error("Synthetic email failure"));
-      await expect(recordHoursPayment(intent() as never)).rejects.toThrow();
-      expect(upsert).not.toHaveBeenCalled();
-    });
-
-    it("paid with the SAT still ahead: the hours are added", async () => {
-      cohort.saleEnds = new Date(Date.now() + 86_400_000);
+    it("are added like any others, with no refund alert and no refund email", async () => {
       expect(await recordHoursPayment(intent() as never)).toBe("5 hours");
       expect(upsert).toHaveBeenCalled();
+      expect(cohort.alert).not.toHaveBeenCalled();
+      expect(cohort.buyer).not.toHaveBeenCalled();
+    });
+
+    it("the page says to set the next SAT date, never that the hours were added", async () => {
+      retrieve.mockResolvedValue(intent());
+      expect(await hoursPaid("pi_1", "user_1")).toEqual({ later: "sat-date" });
+    });
+
+    it("paid with the SAT still ahead: the page says the hours were added", async () => {
+      cohort.saleEnds = new Date(Date.now() + 86_400_000);
+      retrieve.mockResolvedValue(intent());
+      expect(await hoursPaid("pi_1", "user_1")).toEqual({ hours: 5 });
     });
   });
 

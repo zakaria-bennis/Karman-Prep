@@ -46,23 +46,7 @@ import { assignTokenToBooking } from "@/lib/supabase/queries/tokens";
 import { BOOKING, checkBook, isPack, lengthOf, refusal, zoneOr } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, othersOf, ownTutor, takeLock } from "@/lib/bookings/state";
 import { calSays, refuse, say, SAY } from "../replies";
-import { purchaseAccessEndsAt } from "@/lib/plans/purchase-access";
 import { createBookingBodySchema } from "../schemas";
-
-/** When the student's Private package stops counting: noon UTC the day after their SAT
- *  (purchase-access.ts). Null with no SAT date. Throws when it cannot be read, so nothing is booked
- *  on a guess (the lock is released by the caller's finally). */
-async function accessEndsOf(db: SupabaseClient, studentUuid: string): Promise<number | null> {
-  const { data, error } = await db
-    .from("users")
-    .select("sat_test_date")
-    .eq("id", studentUuid)
-    .maybeSingle();
-  if (error) throw new Error(`the SAT date could not be read: ${error.message}`);
-  const day = (data as { sat_test_date?: string | null } | null)?.sat_test_date?.slice(0, 10);
-  const ends = day ? purchaseAccessEndsAt(day) : null;
-  return ends ? Date.parse(ends) : null;
-}
 
 /** Anti-abuse fix #4: cap booking creates per student per 24h.
  *  Cancelled-outside-window bookings still count — prevents the
@@ -111,10 +95,7 @@ export async function POST(req: NextRequest) {
 
     // The Schedule's rules, on the same ledger the page shows.
     const now = Date.now();
-    const [state, accessEnds] = await Promise.all([
-      loadStudentBookings(db, { studentUuid, clerkId: userId, pack }, now),
-      accessEndsOf(db, studentUuid),
-    ]);
+    const state = await loadStudentBookings(db, { studentUuid, clerkId: userId, pack }, now);
     const verdict = checkBook({
       pack,
       minutes,
@@ -123,7 +104,6 @@ export async function POST(req: NextRequest) {
       zone: zoneOr(body.timeZone),
       left: state.hours.left,
       others: othersOf(state),
-      accessEnds,
     });
     if (!verdict.ok) return refuse(verdict);
 

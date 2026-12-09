@@ -7,14 +7,9 @@ import "server-only";
 //   button. Every payment for hours keeps its card for next time.
 //   A paid purchase is kept once in private_hour_purchases, whether the page or Stripe's webhook
 //   reports it first.
-import {
-  alertLateSale,
-  holdsCohort,
-  packageSaleEndsFor,
-  paidInTime,
-} from "@/lib/checkout/package-rules";
+import { holdsCohort, packageSaleEndsFor, paidInTime } from "@/lib/checkout/package-rules";
 import { alertUntilSent, emailBuyerUntilSent } from "@/lib/billing/alerts";
-import { CHECKOUT_NOTICES, type RefusedNotice } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import type Stripe from "stripe";
 import { getOrCreateCustomer, stripe } from "@/lib/integrations/stripe/client";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -98,8 +93,6 @@ function bought(intent: Stripe.PaymentIntent): { hours: number; amountCents: num
 
 /** What recordHoursPayment says when a Cohort seat paid for hours (none are added). */
 export const REFUSED_COHORT = "refused: a Cohort seat";
-/** What it says when the hours were paid after the sale ended (none are added). */
-export const REFUSED_LATE = "refused: paid after the SAT day began";
 
 /** Keeps one row for a paid purchase of hours. Safe to run twice. */
 export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<string> {
@@ -155,20 +148,9 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
       }).catch((e) => console.error("[schedule/hours] buyer refund email", e));
     return REFUSED_COHORT;
   }
-  // paid after the sale ended, at midnight Central as the SAT day began (founder, 2026-12-08, D4). A
-  // payment for hours has no expiry of its own, so this check, when the money is recorded, is what
-  // stops it: no hours, the founder refunds it, nothing is moved by code, and the buyer hears of it.
-  // Judged by the moment it is recorded, so once late it stays late; hours already kept stand above.
-  if (!paidInTime(await packageSaleEndsFor(clerkId), new Date())) {
-    await alertLateSale(intent.id);
-    const to = intent.receipt_email ?? (user as { email?: string | null }).email ?? null;
-    if (to)
-      await emailBuyerUntilSent(`late-hours-buyer:${intent.id}`, to, {
-        subject: "Your Private hours payment will be refunded",
-        lines: [CHECKOUT_NOTICES["late-refund"]],
-      }).catch((e) => console.error("[schedule/hours] buyer refund email", e));
-    return REFUSED_LATE;
-  }
+  // hours paid after the sale ended (midnight Central as the SAT day began) are kept like any others
+  // and never refunded: they count toward the next SAT date once the student sets it (founder,
+  // 2026-12-08), as Private access follows the saved date.
   const { error } = await supa.from("private_hour_purchases").upsert(
     {
       user_id: user.id,
@@ -187,7 +169,13 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
 export async function hoursPaid(
   intentId: string,
   clerkId: string
-): Promise<{ hours: number } | { refused: RefusedNotice } | { pending: true } | null> {
+): Promise<
+  | { hours: number }
+  | { refused: "cohort-refund" }
+  | { later: "sat-date" }
+  | { pending: true }
+  | null
+> {
   const intent = await stripe.paymentIntents.retrieve(intentId);
   if (!mine(intent, clerkId)) return null;
   const paid = bought(intent);
@@ -199,9 +187,11 @@ export async function hoursPaid(
   });
   // a Cohort seat gets no hours (founder, 2026-12-02): the page must not say they were added
   if (kept === REFUSED_COHORT) return { refused: "cohort-refund" };
-  // paid after the SAT day began: none either
-  if (kept === REFUSED_LATE) return { refused: "late-refund" };
   // not settled here (a read or the alert failed): the page must not say hours were added either
   if (kept !== `${paid.hours} hours`) return { pending: true };
+  // kept, but the sale has ended (the SAT day has begun in Central): the hours wait for the next SAT
+  // date, so the page says to set it rather than that they were added (the approved "sat-date" line)
+  const ends = await packageSaleEndsFor(clerkId).catch(() => null);
+  if (!paidInTime(ends, new Date())) return { later: "sat-date" };
   return { hours: paid.hours };
 }

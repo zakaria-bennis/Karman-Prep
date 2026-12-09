@@ -391,7 +391,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   });
   const buy = () => startCheckout("user_1", { plan: "cohort", cohortId: COHORT });
   const ENDED =
-    "This cohort has ended, so its seat can't be paid now. Book a call and we'll find the next one.";
+    "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     db.me = { id: "u1", role: "student" };

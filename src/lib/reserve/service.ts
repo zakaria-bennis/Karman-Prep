@@ -31,7 +31,7 @@ import {
   welcomeFamily,
 } from "./notify";
 import { UNDECIDED, allPrograms, seatSale } from "./programs";
-import { testDateOpen } from "@/lib/dates/test-day";
+import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
 
@@ -590,9 +590,10 @@ async function rememberOnAccount(r: Reservation, clerkUserId: string) {
     const { error } = await db
       .from("users")
       .update({
-        // a date already saved stays, unless it has passed (founder, 2026-12-08): the cohort's SAT
-        // is the one they are taking now
-        ...(satDate && !testDateOpen(me?.sat_test_date)
+        // the cohort's SAT, only while it is still ahead (after today in Central). A date already
+        // saved stays while it is still the student's (through its own test day); one that has
+        // passed is replaced by the cohort's (founder, 2026-12-08; src/lib/dates/test-day.ts)
+        ...(satDate && testDateOpen(satDate) && !savedTestDate(me?.sat_test_date)
           ? { sat_test_date: satDate, test_type: "sat" }
           : {}),
         ...(goal >= 400 && goal <= 1600 ? { goal_sat_score: goal } : {}),

@@ -205,8 +205,7 @@ export type Why =
   | "started"
   | "moved"
   | "pass"
-  | "moves"
-  | "ended";
+  | "moves";
 export interface Refusal {
   ok: false;
   why: Why;
@@ -228,9 +227,6 @@ const SAYS: Record<Why, [number, string]> = {
     "This session is less than 24 hours away and your one late change is used. Message your tutor to change it.",
   ],
   moves: [403, "You have used this month's 3 moves. They come back on the 1st."],
-  // proposed 2026-12-08, awaiting the founder's yes (W4); only a race can show it, as the Schedule
-  // offers no time after the plan ends
-  ended: [409, "Your Private plan ends the day after your SAT. Pick an earlier time."],
 };
 /** Said when the tutor's calendar will not take a 90 or 120 minute session. */
 export const CALENDAR_LENGTH = "Your tutor's calendar takes 60-minute sessions for now.";
@@ -254,14 +250,10 @@ export function checkBook(c: {
   left: number;
   /** The student's sessions that are not canceled. */
   others: readonly { start: number }[];
-  /** When the Private package stops counting (purchase-access.ts); null with no SAT date. */
-  accessEnds?: number | null;
 }): { ok: true; minutes: Length } | Refusal {
   if (!isLength(c.minutes) || !lengthsFor(c.pack).includes(c.minutes))
     return refusal("length", c.pack);
   if (!inWindow(c.start, c.now)) return refusal("window");
-  // a session that starts once the package has stopped counting (founder, 2026-12-08)
-  if (c.accessEnds != null && c.start >= c.accessEnds) return refusal("ended");
   if (overWeek(c.pack, c.start, c.others, c.zone)) return refusal("week");
   if (c.left + 1e-9 < c.minutes / 60) return refusal("hours");
   return { ok: true, minutes: c.minutes };

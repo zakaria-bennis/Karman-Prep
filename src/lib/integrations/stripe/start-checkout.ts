@@ -38,9 +38,9 @@ type CohortRow = {
   ended_at: string | null;
   archived_at: string | null;
 };
-/** Proposed 2026-12-08, awaiting the founder's yes (W2). */
+/** Founder's words, 2026-12-08 (W2). */
 const COHORT_ENDED =
-  "This cohort has ended, so its seat can't be paid now. Book a call and we'll find the next one.";
+  "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
 

@@ -168,21 +168,6 @@ describe("booking", () => {
     expect(checkBook({ ...base, start: NOW + 29 * DAY })).toMatchObject({ why: "window" });
   });
 
-  it("refuses a session that starts once the package stops counting (founder, 2026-12-08)", () => {
-    const ends = NOW + 3 * DAY; // noon UTC the day after the SAT, from purchase-access.ts
-    expect(checkBook({ ...base, start: ends, accessEnds: ends })).toMatchObject({
-      ok: false,
-      why: "ended",
-      status: 409,
-    });
-    expect(checkBook({ ...base, start: ends + DAY, accessEnds: ends })).toMatchObject({
-      why: "ended",
-    });
-    // the hour before still books, and no SAT date means no end
-    expect(checkBook({ ...base, start: ends - HOUR, accessEnds: ends }).ok).toBe(true);
-    expect(checkBook({ ...base, accessEnds: null }).ok).toBe(true);
-  });
-
   it("needs the session's whole length in hours left", () => {
     expect(checkBook({ ...base, left: 1 }).ok).toBe(true);
     expect(checkBook({ ...base, left: 1, minutes: 90 })).toMatchObject({

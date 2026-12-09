@@ -15,7 +15,7 @@
 // on both, and whichever is paid settles it (settle).
 // The moment a payment is made the page shows "paid" itself (Paid.tsx): no wait, no page in between.
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
-import { CHECKOUT_NOTICES, type RefusedNotice } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES, type PaidNotice } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
@@ -125,7 +125,7 @@ export interface PayStageProps {
    *  mobile number Stripe took with it comes back when the paid screen shows it. */
   settle: (
     session: string
-  ) => Promise<{ state: string; phone?: string; ended?: string | null; notice?: string }>;
+  ) => Promise<{ state: string; phone?: string; ended?: string | null; notice?: PaidNotice }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -185,8 +185,8 @@ export default function PayStage(p: PayStageProps) {
     amount: string;
     phone: string;
     ended: string | null;
-    /** Paid, then refused (a race only): why, said in place of "paid". */
-    refused: RefusedNotice | null;
+    /** Said in place of "paid": refused (a race only), or the hours wait for the next SAT date. */
+    instead: PaidNotice | null;
   } | null>(null);
 
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
@@ -205,12 +205,12 @@ export default function PayStage(p: PayStageProps) {
       amount: money(session.total.total.minorUnitsAmount),
       phone: settled.phone ? showPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
-      refused:
-        settled.state !== "refused"
-          ? null
-          : "notice" in settled && settled.notice === "late-refund"
-            ? "late-refund"
-            : "cohort-refund",
+      instead:
+        settled.state === "refused"
+          ? "cohort-refund"
+          : "notice" in settled && settled.notice
+            ? settled.notice
+            : null,
     });
   };
 
@@ -403,7 +403,7 @@ export default function PayStage(p: PayStageProps) {
         state={done.state}
         phone={done.phone}
         ended={done.ended}
-        refused={done.refused ? CHECKOUT_NOTICES[done.refused] : null}
+        instead={done.instead ? CHECKOUT_NOTICES[done.instead] : null}
       />
     );
 

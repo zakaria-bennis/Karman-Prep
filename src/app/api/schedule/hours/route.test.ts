@@ -11,10 +11,11 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_1" }) }));
+const paid = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/schedule/hours", () => ({
   hoursSalesOpen: () => true,
   openHoursPayment: m.open,
-  hoursPaid: vi.fn(),
+  hoursPaid: paid,
   setHours: vi.fn(),
 }));
 vi.mock("@/lib/checkout/package-rules", () => ({
@@ -35,7 +36,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 const post = () =>
   POST(
@@ -66,7 +67,7 @@ describe("extra hours from the Schedule", () => {
       m.planIds = planIds;
       const res = await post();
       expect(res.status).toBe(403);
-      expect((await res.json()).error).toBe("Extra hours come with Private 10 and Private 20.");
+      expect((await res.json()).error).toBe("Extra hours are for students on a Private plan.");
     }
     expect(m.open).not.toHaveBeenCalled();
   });
@@ -86,5 +87,32 @@ describe("extra hours from the Schedule", () => {
     m.saleEnds = null;
     expect((await post()).status).toBe(200);
     expect(m.open).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the sheet asking whether its payment went through", () => {
+  const get = () =>
+    GET(
+      Object.assign(new Request("http://localhost/api/schedule/hours?intent=pi_1"), {
+        nextUrl: new URL("http://localhost/api/schedule/hours?intent=pi_1"),
+      }) as never
+    );
+
+  it("hours paid after the SAT day began: says to set the next SAT date, never that they were added", async () => {
+    paid.mockResolvedValue({ later: "sat-date" });
+    expect(await (await get()).json()).toEqual({
+      paid: false,
+      said: "Private hours count until the SAT, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.",
+    });
+  });
+
+  it("a Cohort seat: says no hours and a refund", async () => {
+    paid.mockResolvedValue({ refused: "cohort-refund" });
+    expect((await (await get()).json()).said).toMatch(/We'll refund this payment/);
+  });
+
+  it("in time: the hours", async () => {
+    paid.mockResolvedValue({ hours: 2 });
+    expect(await (await get()).json()).toEqual({ paid: true, hours: 2 });
   });
 });

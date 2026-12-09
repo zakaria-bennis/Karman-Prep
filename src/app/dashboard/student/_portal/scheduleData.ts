@@ -94,9 +94,6 @@ export interface Account {
   /** When each move was made, to count this month's. */
   moves: number[];
   sessions: Session[];
-  /** When the package stops counting (noon UTC the day after the SAT, purchase-access.ts): no
-   *  session is offered from then. Absent with no SAT date. */
-  accessEnds?: number | null;
 }
 
 export const TUTOR = "Jordan Ellis";
@@ -216,8 +213,7 @@ export function choices(
   full = false
 ): DayChoice[] {
   const first = now + RULES.noticeHours * HOUR;
-  // nothing from the moment the package stops counting (founder, 2026-12-08)
-  const last = Math.min(now + RULES.aheadDays * DAY, (account.accessEnds ?? Infinity) - 1);
+  const last = now + RULES.aheadDays * DAY;
   const mine = account.sessions.filter((s) => s.state === "booked" && s.id !== moving?.id);
   // sessions already held that week count toward Private 10's one a week too
   const held = account.sessions.filter((s) => s.state !== "canceled" && s.id !== moving?.id);

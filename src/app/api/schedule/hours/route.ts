@@ -100,8 +100,12 @@ export async function GET(req: NextRequest) {
   try {
     const paid = await hoursPaid(intentId, userId);
     if (paid && "pending" in paid) return NextResponse.json({ paid: false, pending: true });
+    // said on the sheet instead of the celebration: refused (a Cohort seat), or the hours wait for
+    // the next SAT date
     if (paid && "refused" in paid)
-      return NextResponse.json({ paid: false, refused: CHECKOUT_NOTICES[paid.refused] });
+      return NextResponse.json({ paid: false, said: CHECKOUT_NOTICES[paid.refused] });
+    if (paid && "later" in paid)
+      return NextResponse.json({ paid: false, said: CHECKOUT_NOTICES[paid.later] });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });
   } catch (error) {
     console.error("[api/schedule/hours] could not read a payment:", error);

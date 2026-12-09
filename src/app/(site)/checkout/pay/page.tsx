@@ -133,7 +133,13 @@ export default async function PlanPayPage({
             state={pay.state === "refused" ? "paid" : pay.state}
             phone={showPhone("phone" in pay ? pay.phone : "")}
             ended={"ended" in pay ? pay.ended : null}
-            refused={pay.state === "refused" ? CHECKOUT_NOTICES[pay.notice] : null}
+            instead={
+              pay.state === "refused"
+                ? CHECKOUT_NOTICES["cohort-refund"]
+                : "notice" in pay && pay.notice
+                  ? CHECKOUT_NOTICES[pay.notice]
+                  : null
+            }
           />
         )}
       </section>

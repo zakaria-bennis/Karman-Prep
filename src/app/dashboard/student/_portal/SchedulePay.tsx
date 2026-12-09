@@ -166,12 +166,13 @@ export default function Pay({
     const body = (await res.json().catch(() => ({}))) as {
       paid?: boolean;
       hours?: number;
-      refused?: string;
+      /** What the server says instead of "hours added": a refusal, or set the next SAT date. */
+      said?: string;
       pending?: boolean;
     };
-    if (body.refused) {
+    if (body.said) {
       setState("ready");
-      return setBad(body.refused);
+      return setBad(body.said);
     }
     // paid, but not settled yet: never "nothing was charged", never "hours added"
     if (body.pending) {

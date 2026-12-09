@@ -180,4 +180,15 @@ describe("the SAT date the seat puts on the account", () => {
     start({}, "2027-05-01");
     expect(await claim()).toMatchObject({ sat_test_date: "2027-05-01" });
   });
+  it("keeps a saved date through its own test day", async () => {
+    at(Date.parse("2026-12-05T18:00:00Z")); // Dec 5, noon CST: the saved SAT's own day
+    start({}, "2026-12-05");
+    expect(await claim()).toMatchObject({ sat_test_date: "2026-12-05" });
+  });
+
+  it("never saves the cohort's SAT once that SAT's day has begun in Central", async () => {
+    at(Date.parse("2027-03-06T06:30:00Z")); // Mar 6, 00:30 CST
+    start({}, null);
+    expect((await claim()).sat_test_date ?? null).toBeNull();
+  });
 });
