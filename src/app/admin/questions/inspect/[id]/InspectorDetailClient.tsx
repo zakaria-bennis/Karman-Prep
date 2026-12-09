@@ -218,9 +218,10 @@ export default function InspectorDetailClient({
         setEditMode(false);
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Save failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setTopAction("idle");
@@ -323,9 +324,10 @@ export default function InspectorDetailClient({
         });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Re-audit failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setTopAction("idle");
@@ -349,9 +351,10 @@ export default function InspectorDetailClient({
         });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Apply failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setApplyingFindingId(null);

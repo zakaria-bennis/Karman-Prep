@@ -90,7 +90,8 @@ export function EditableMathText({
       await onSave(draft);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed.");
+      console.error(err);
+      setError("That did not go through. Try again.");
     } finally {
       setSaving(false);
     }
