@@ -14,6 +14,12 @@ import {
   reloadPageOnce,
 } from "./skew";
 
+/* the Navigation API (Safari, Chrome): jsdom has none, so a stand-in, in place before the first watch */
+const navigation = new EventTarget();
+Object.defineProperty(window, "navigation", { value: navigation, configurable: true });
+const navigate = (sameDocument: boolean) =>
+  navigation.dispatchEvent(Object.assign(new Event("navigate"), { destination: { sameDocument } }));
+
 const reload = vi.fn();
 const chunk = Object.assign(new Error("Failed to load chunk /_next/static/chunks/a.js"), {
   name: "ChunkLoadError",
@@ -76,6 +82,19 @@ describe("reloadPageOnce", () => {
     window.dispatchEvent(new Event("beforeunload"));
     expect(reloadPageOnce()).toBe(false);
     vi.advanceTimersByTime(LEAVING_MS);
+    expect(reloadPageOnce()).toBe(true);
+  });
+
+  it("never reloads over a link opening another page (Safari fires no beforeunload until it answers)", () => {
+    reloadPageOnce({ quizShown: false }); // the listeners are in place from here
+    forgetReloadState();
+    sessionStorage.clear();
+    reload.mockReset();
+    navigate(false);
+    expect(reloadPageOnce()).toBe(false);
+    window.dispatchEvent(new Event("pageshow"));
+    // a page change inside the app stays in this document: a reload is still allowed
+    navigate(true);
     expect(reloadPageOnce()).toBe(true);
   });
 

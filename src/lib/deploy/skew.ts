@@ -12,8 +12,8 @@
 //   - while a quiz or exam is on screen ([data-quiz-shell], QuizShell.tsx): some of its state lives
 //     only in the browser (a time trial's answers and clock, the exam's last 15 seconds of answers,
 //     a strategy quiz), so the error screen shows instead;
-//   - while the page is leaving (a redirect to sign-in or to Stripe's checkout is under way): the
-//     reload would cancel it;
+//   - while the page is leaving (a link, a redirect to sign-in or to Stripe's checkout is under way):
+//     the reload would cancel it;
 //   - offline, or without sessionStorage to remember it in.
 
 /** The key in sessionStorage that remembers when the last reload was made. */
@@ -117,6 +117,17 @@ export function watchPage(): void {
   });
   window.addEventListener("pagehide", () => {
     leavingAt = Date.now();
+  });
+  // a link or a form taking the browser to another page: Safari fires neither event above until the
+  // new page answers, so a chunk refused meanwhile (the press's orb) reloaded the page over the link
+  // (founder, 2026-12-08: two taps to the portal). Page changes inside the app stay in the document.
+  const nav = (window as { navigation?: EventTarget }).navigation;
+  nav?.addEventListener("navigate", (event) => {
+    const e = event as Event & {
+      destination?: { sameDocument?: boolean };
+      downloadRequest?: unknown;
+    };
+    if (e.destination && !e.destination.sameDocument && !e.downloadRequest) leavingAt = Date.now();
   });
   window.addEventListener("pageshow", () => {
     leavingAt = 0;
