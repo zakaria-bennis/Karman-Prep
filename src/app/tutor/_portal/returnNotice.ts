@@ -1,4 +1,4 @@
-// What Account says when a tutor comes back from connecting an account (founder review,
+// What Account says when a tutor comes back from connecting an account (code review of PR 584,
 // 2026-12-09: a failed connection landed back on Account with no word at all).
 //   ?cal_error=<code>   from the Cal.com callback (api/cal/oauth/callback): forbidden, bad_state,
 //                       no_profile, exchange_failed, store_failed, account_unread, viewing
