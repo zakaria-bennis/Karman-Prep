@@ -215,7 +215,7 @@ export async function assignTutor(input: unknown): Promise<PersonActionResult> {
       db.from("users").select("id, clerk_id, role").eq("id", userId).maybeSingle(),
       db
         .from("users")
-        .select("id, role, first_name, last_name, cal_connected_at")
+        .select("id, role, first_name, last_name, cal_connected_at, cal_event_type_id")
         .eq("id", tutorId)
         .maybeSingle(),
       db
@@ -246,7 +246,9 @@ export async function assignTutor(input: unknown): Promise<PersonActionResult> {
       if (!PRIVATE.includes(plan.planId))
         throw new Refused("Only a student on Private has a one-to-one tutor.");
     }
-    if (!tutor.cal_connected_at)
+    // the booking function needs both: a connected calendar and its booking type (cal-oauth.ts can
+    // record a connection with no booking type found)
+    if (!tutor.cal_connected_at || !tutor.cal_event_type_id)
       throw new Refused(
         `${name} has not connected their calendar yet. They need to connect it in their tutor portal first.`
       );
@@ -258,7 +260,8 @@ export async function assignTutor(input: unknown): Promise<PersonActionResult> {
           .eq("student_id", userId)
           .eq("tutor_id", was.tutor_user_id)
           .eq("status", "scheduled")
-          .gte("scheduled_start", new Date().toISOString())
+          // one still running counts too: compared by its end, not its start
+          .gt("scheduled_end", new Date().toISOString())
           .limit(100),
         db.from("users").select("first_name, last_name").eq("id", was.tutor_user_id).maybeSingle(),
       ]);

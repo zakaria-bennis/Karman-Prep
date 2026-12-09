@@ -230,7 +230,13 @@ describe("what the actions do for an admin", () => {
             return {
               data:
                 o.tutor === undefined
-                  ? { id: U2, role: "tutor", first_name: "Sam", cal_connected_at: "2026-11-01" }
+                  ? {
+                      id: U2,
+                      role: "tutor",
+                      first_name: "Sam",
+                      cal_connected_at: "2026-11-01",
+                      cal_event_type_id: 42,
+                    }
                   : o.tutor,
             };
           if (id === T_OLD) return { data: { first_name: "Lee" } };
@@ -265,7 +271,15 @@ describe("what the actions do for an admin", () => {
       ["an affiliate tutor", "affiliate_tutor"],
       ["a student", "student"],
     ])("refuses %s as the tutor", async (_who, role) => {
-      world({ tutor: { id: U2, role, first_name: "Sam", cal_connected_at: "2026-11-01" } });
+      world({
+        tutor: {
+          id: U2,
+          role,
+          first_name: "Sam",
+          cal_connected_at: "2026-11-01",
+          cal_event_type_id: 42,
+        },
+      });
       expect(await call()).toEqual({ ok: false, error: "That person is not a tutor." });
       expect(writes()).toEqual([]);
     });
@@ -277,6 +291,34 @@ describe("what the actions do for an admin", () => {
           "Sam has not connected their calendar yet. They need to connect it in their tutor portal first.",
       });
       expect(writes()).toEqual([]);
+    });
+    it("refuses a tutor whose calendar is connected but has no booking type", async () => {
+      world({
+        tutor: {
+          id: U2,
+          role: "tutor",
+          first_name: "Sam",
+          cal_connected_at: "2026-11-01",
+          cal_event_type_id: null,
+        },
+      });
+      expect(await call()).toEqual({
+        ok: false,
+        error:
+          "Sam has not connected their calendar yet. They need to connect it in their tutor portal first.",
+      });
+      expect(writes()).toEqual([]);
+    });
+    it("counts a session still running by its end, not its start", async () => {
+      world({ current: true, booked: 1 });
+      expect(await call()).toEqual({
+        ok: false,
+        error:
+          "This student still has 1 booked session with Lee. Cancel or move it first, then change the tutor.",
+      });
+      const read = db.ops.find((o) => o.table === "bookings");
+      expect(read?.filters).toContainEqual(["gt", "scheduled_end", expect.any(String)]);
+      expect(read?.filters.some((f) => f[1] === "scheduled_start")).toBe(false);
     });
     it("refuses a student who is not on Private", async () => {
       world({ grants: [{ ...PRIVATE_GRANT, plan_id: "pro" }] });
