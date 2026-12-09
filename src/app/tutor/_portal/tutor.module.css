@@ -817,6 +817,12 @@ a.row:active {
   color: var(--down);
 }
 
+/* light mode: "Missed" in the red itself read 3.65:1 on its own tint over the landscape (measured
+   2026-12-08); the red a step darker reads 4.6:1 */
+.tutor:not([data-mode="dark"]) .attend button[aria-pressed="true"][data-v="out"] {
+  color: color-mix(in srgb, var(--down) 86%, #000);
+}
+
 .skeleton {
   height: 120px;
   border-radius: var(--r-piece);
@@ -1074,7 +1080,7 @@ a.row:active {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .planTools button:hover:not(:disabled) {
+  .planTools button:hover:not(:disabled, :active) {
     background: var(--lens);
   }
 }
@@ -1520,32 +1526,47 @@ a.row:active {
 }
 
 /* ---- pressed: a color step on every button, so a press shows with reduced motion too ----
-   Each step starts from that button's own fill in that mode. Light: the glass and clear buttons take
-   12% of the ink, and a filled button goes 20% toward black under its light label. Dark: the glass is
-   dark and the label cream, so the glass lifts toward white instead (8%; 18% fell under 4.5:1 on tabs and rows); a filled button (gold, green)
-   still goes 20% toward black, under its dark label. Buttons with a look of their own (the session's
-   green door, the glass on the next-session photo, a chosen or current item) keep it, a step stronger. */
-.tutor :is(button.row, a.row, .plain, .x, .planTools button):active:not(:disabled),
-.tutor :is(.soft, .seg button:not([aria-checked="true"])):active:not(:disabled),
-.tutor .pick:active:not([aria-pressed="true"]),
-.tutor .queue button:active:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
-.tutor .attend button:active:not([aria-pressed="true"]) {
+   Each step starts from that button's own fill in that mode, and keeps its label at 4.5:1 or better.
+   - Glass and clear buttons: light, 12% of the ink; dark (cream label), a lift toward white of 8%.
+   - Filled buttons (blue or gold accent, the session's green door, a current queue item): 20% toward
+     black, under a light label in light mode and a dark label in dark mode.
+   - A chosen item tinted green, red or the accent, with a label in that color or in ink: its tint
+     gets lighter (a press there would only raise the tint and lower the label's contrast).
+   The everyday rule sits in :where(), so it adds nothing to specificity and every look of its own
+   below wins in both modes. Nothing disabled or read-only shows a press. */
+.tutor
+  :where(
+    button.row,
+    a.row,
+    .plain,
+    .x,
+    .planTools button,
+    .soft,
+    .seg button:not([aria-checked="true"]),
+    .pick:not([aria-pressed="true"]),
+    .queue button:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
+    .attend button:not([aria-pressed="true"])
+  ):active:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--ink) 12%, var(--lens));
 }
 
 .tutor[data-mode="dark"]
-  :is(button.row, a.row, .plain, .x, .planTools button):active:not(:disabled),
-.tutor[data-mode="dark"] :is(.soft, .seg button:not([aria-checked="true"])):active:not(:disabled),
-.tutor[data-mode="dark"] .pick:active:not([aria-pressed="true"]),
-.tutor[data-mode="dark"]
-  .queue
-  button:active:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
-.tutor[data-mode="dark"] .attend button:active:not([aria-pressed="true"]) {
+  :where(
+    button.row,
+    a.row,
+    .plain,
+    .x,
+    .planTools button,
+    .soft,
+    .seg button:not([aria-checked="true"]),
+    .pick:not([aria-pressed="true"]),
+    .queue button:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
+    .attend button:not([aria-pressed="true"])
+  ):active:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, #fff 8%, var(--lens));
 }
 
-.tutor .go:active:not(:disabled),
-.tutor .queue button[aria-current="true"]:active {
+.tutor :where(.go, .queue button[aria-current="true"]):active:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 80%, #000);
 }
 
@@ -1555,32 +1576,46 @@ a.row:active {
 }
 
 /* the glass on the next-session photo: white on the picture in both modes, a stronger white */
-.tutor .over .soft:active:not(:disabled) {
+.tutor .over .soft:active:not(:disabled, [aria-disabled="true"]) {
   background: rgb(255 255 255 / 0.3);
 }
 
-.tutor .pick[aria-pressed="true"]:active {
-  background: color-mix(in srgb, var(--accent) 38%, transparent);
+/* the buttons beside the page's name are the title's own glass on the sky: a step of that glass */
+.tutor .headEnd .soft:active:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ink) 8%, var(--glass));
 }
 
-.tutor .queue .planChip[aria-pressed="true"]:active {
-  background: color-mix(in srgb, var(--go) 36%, transparent);
+.tutor[data-mode="dark"] .headEnd .soft:active:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, #fff 8%, var(--glass));
 }
 
-.tutor .queue button[data-covered]:active {
-  background: color-mix(in srgb, var(--go) 38%, transparent);
+.tutor .pick[aria-pressed="true"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
-.tutor .attend button[aria-pressed="true"][data-v="in"]:active {
-  background: color-mix(in srgb, var(--go) 42%, transparent);
+.tutor .queue .planChip[aria-pressed="true"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--go) 14%, transparent);
 }
 
-.tutor .attend button[aria-pressed="true"][data-v="out"]:active {
-  background: color-mix(in srgb, var(--down) 36%, transparent);
+.tutor .queue button[data-covered]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--go) 16%, transparent);
+}
+
+.tutor .attend button[aria-pressed="true"][data-v="in"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--go) 18%, transparent);
+}
+
+.tutor .attend button[aria-pressed="true"][data-v="out"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--down) 14%, transparent);
 }
 
 .tutor .add:active:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* a thing that cannot be pressed does not shrink either */
+.tutor :is(button, a, label):is(:disabled, [aria-disabled="true"]):active {
+  transform: none;
 }
 
 /* the shrink on press goes with reduced motion and with Settings' Reduce motion; the color stays */
