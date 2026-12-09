@@ -1,7 +1,8 @@
 // Pictures of the seeded student's home in the portal's dark (night) and light (day) looks, at a phone's
 // width and a laptop's, saved to portal-screens/ and uploaded by the E2E workflow as the `portal-screens`
 // artifact, so the resting background can be seen as a real browser draws it without a dev server on a
-// laptop (PR 469). The account is the invented seed student; the home page shows no question text.
+// laptop (PR 469). The account is the invented seed student; the home page shows no question text. The
+// cookie note never shows on /admin or /dashboard (ReplayConsentBanner's app screens), so none is answered.
 import { expect, test, type Page } from "@playwright/test";
 
 const SIZES: [string, number, number][] = [
@@ -20,14 +21,8 @@ async function impersonate(page: Page, email: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/admin"), { timeout: 75_000 });
 }
 
-test("student home at rest, night and day, phone and desktop", async ({ page, baseURL }) => {
+test("student home at rest, night and day, phone and desktop", async ({ page }) => {
   test.setTimeout(240_000);
-  // the cookie note, already answered, so it is not in the pictures
-  await page
-    .context()
-    .addCookies([
-      { name: "karman_replay_consent", value: "no", url: baseURL ?? "http://localhost:3000" },
-    ]);
   await impersonate(page, "dev-seed-mid@karman.local");
   for (const look of ["dark", "light"] as const)
     for (const [name, w, h] of SIZES) {

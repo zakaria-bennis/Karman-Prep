@@ -25,18 +25,14 @@ const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b
 
 type Line = { what: string; color: number[]; x: number; y: number; w: number; h: number };
 
-// the cookie note, already answered: on a phone it sits over the form's button and the link under the line
-async function consented(page: Page, baseURL: string | undefined) {
-  await page
-    .context()
-    .addCookies([
-      { name: "karman_replay_consent", value: "no", url: baseURL ?? "http://localhost:3000" },
-    ]);
-}
-
 async function toGapLine(page: Page, film: "dark" | "light") {
+  // reads only, against the live database; the one write let through is the cookie note's answer, which
+  // only sets a cookie (api/consent)
   await page.route("**/*", (r) =>
-    ["GET", "HEAD"].includes(r.request().method()) ? r.continue() : r.abort()
+    ["GET", "HEAD"].includes(r.request().method()) ||
+    new URL(r.request().url()).pathname === "/api/consent"
+      ? r.continue()
+      : r.abort()
   );
   await page.addInitScript((m) => {
     try {
@@ -49,6 +45,17 @@ async function toGapLine(page: Page, film: "dark" | "light") {
   await page.goto("/dev/registration?score=1");
   // the page's own handlers run; only the browser's native form navigation is stopped
   await page.evaluate(() => document.addEventListener("submit", (e) => e.preventDefault(), true));
+  // a first-time visitor's cookie note: on a phone it sits over the form's button and the link under the
+  // line, so it is answered first, as a visitor would and as portals-mvp.spec.ts does (Essentials only)
+  const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+  const shown = await note
+    .waitFor({ state: "visible", timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (shown) {
+    await note.getByRole("button", { name: "Essentials only" }).click();
+    await expect(note).toHaveCount(0);
+  }
   const say = page.locator(".ob-moment .ob-say");
   // hello, score (filled in), goal (filled in), the gap line
   for (let k = 0; k < 3; k++) {
@@ -58,7 +65,7 @@ async function toGapLine(page: Page, film: "dark" | "light") {
     await expect(say).not.toHaveText(before, { timeout: 10_000 });
   }
   await expect(say).toHaveText(/^From/);
-  await expect(page.getByRole("dialog").filter({ hasText: "Cookie Monster" })).toHaveCount(0);
+  await expect(note).toHaveCount(0);
   await expect(page.locator("#ks")).toHaveAttribute("data-mode", film);
   // resting exactly at its film's point
   await page.waitForFunction(
@@ -97,6 +104,28 @@ async function read(page: Page, width: number) {
     return out;
   });
   expect(lines.map((l) => l.what)).toEqual(expect.arrayContaining(["headline", "link"]));
+  // nothing may sit in front of the words being read: the screenshot would read that, not the film
+  const covered = await page.evaluate((ls) => {
+    const sel: Record<string, string> = { headline: ".ob-moment .ob-say", link: "button.ob-fix" };
+    const out: string[] = [];
+    for (const l of ls) {
+      const own = document.querySelector(sel[l.what]);
+      const top = document.elementFromPoint(l.x + l.w / 2, l.y + l.h / 2);
+      if (own && top && !own.contains(top)) {
+        const name = `${top.tagName.toLowerCase()}${top.id ? `#${top.id}` : ""}${
+          typeof top.className === "string" && top.className
+            ? `.${top.className.split(" ").join(".")}`
+            : ""
+        }`;
+        const box = top.closest("[role=dialog]");
+        out.push(
+          `${l.what} is covered by ${name}${box ? ` (in ${box.getAttribute("aria-labelledby") ?? "a dialog"})` : ""}`
+        );
+      }
+    }
+    return out;
+  }, lines);
+  expect(covered, covered.join("; ")).toEqual([]);
   const hide = await page.addStyleTag({
     content:
       "body *{transition:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}",
@@ -134,12 +163,8 @@ for (const motion of ["reduce", "no-preference"] as const) {
   test.describe(`reserve gap line on the film, motion ${motion}`, () => {
     for (const film of ["dark", "light"] as const)
       for (const [w, h] of WIDTHS) {
-        test(`${film} film, ${w} wide: headline 3 to 1, link 4.5 to 1`, async ({
-          page,
-          baseURL,
-        }) => {
+        test(`${film} film, ${w} wide: headline 3 to 1, link 4.5 to 1`, async ({ page }) => {
           test.setTimeout(120_000);
-          await consented(page, baseURL);
           await page.setViewportSize({ width: w, height: h });
           await page.emulateMedia({ colorScheme: film, reducedMotion: motion });
           await toGapLine(page, film);
