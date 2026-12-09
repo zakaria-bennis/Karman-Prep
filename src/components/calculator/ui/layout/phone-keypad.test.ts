@@ -21,15 +21,18 @@ it("upright on a phone with the keypad open the root says open or bar; elsewhere
 });
 
 it("a phone's keys are 49 px where the list keeps its toolbar and a whole row, never under 44, and the usual 36 where even 44 does not fit (founder, 2026-12-09)", () => {
-  // the quiz gives the calculator the screen's height less 80 px
-  expect(phoneKeyHeight(956 - 80)).toBe(49); // 440 x 956, the phone he measured
-  expect(phoneKeyHeight(844 - 80)).toBe(49); // 390 x 844
-  expect(phoneKeyHeight(667 - 80)).toBe(49); // 375 x 667
+  // the quiz gives the calculator the page's height less 73 px (measured 2026-12-09: a 57 px top
+  // bar, 8 px under it and 8 px at the bottom)
+  expect(phoneKeyHeight(956 - 73)).toBe(49); // 440 x 956, the phone he measured
+  expect(phoneKeyHeight(844 - 73)).toBe(49); // 390 x 844
+  expect(phoneKeyHeight(667 - 73)).toBe(49); // 375 x 667
+  expect(phoneKeyHeight(664 - 73)).toBe(49); // 390 x 664: Safari's page, bars showing, on a 390 x 844 phone
+  expect(phoneKeyHeight(629 - 73)).toBe(46); // 375 x 629: the same on a 375 x 812 phone
   expect(phoneKeyHeight(575)).toBe(49);
   expect(phoneKeyHeight(574)).toBe(48); // the list would lose part of its row at 49
   expect(phoneKeyHeight(540)).toBe(44);
   expect(phoneKeyHeight(539)).toBeNull(); // 44 does not fit: the keypad stays as it was
-  expect(phoneKeyHeight(568 - 80)).toBeNull(); // 320 x 568
+  expect(phoneKeyHeight(568 - 73)).toBeNull(); // 320 x 568
   expect(phoneKeyHeight(undefined)).toBeNull();
   expect(phoneKeyHeight(Infinity)).toBeNull();
 });
