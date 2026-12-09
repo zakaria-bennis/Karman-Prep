@@ -22,7 +22,7 @@ describe("student calendar projection", () => {
           items: [
             {
               id: "first-130",
-              plan_tier: "group",
+              plan_tier: "small_group",
               scheduled_start: "2026-11-01T05:30:00Z",
               scheduled_end: "2026-11-01T06:30:00Z",
             },
@@ -51,10 +51,7 @@ describe("student calendar projection", () => {
       "session:first-130",
       "session:second-130",
     ]);
-    expect(week.days[0].items.map((item) => item.title)).toEqual([
-      "Weekly live session",
-      "Cohort class",
-    ]);
+    expect(week.days[0].items.map((item) => item.title)).toEqual(["Cohort class", "Cohort class"]);
     expect(week.days[0].items[0].href).toBe("/dashboard/student?page=schedule");
     expect(week.days[0].items[1].href).toBeNull();
   });

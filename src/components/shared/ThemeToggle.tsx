@@ -27,9 +27,18 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
     // the marketing pages draw their own light and dark switch in their header
     [...SITE_PAGES, "/onboarding"].includes((pathname ?? "") as (typeof SITE_PAGES)[number]);
   // signing up, joining and paying show no light and dark button at all (founder, 2026-11-25)
-  const inAFlow = ["/onboarding", "/auth", "/join", "/tutors", "/reserve", "/checkout"].some(
-    (prefix) => pathname === prefix || pathname?.startsWith(prefix + "/")
-  );
+  // billing, the call form and the private package choice pass noTheme too
+  const inAFlow = [
+    "/onboarding",
+    "/auth",
+    "/join",
+    "/tutors",
+    "/reserve",
+    "/checkout",
+    "/billing",
+    "/call",
+    "/private-tutoring/start",
+  ].some((prefix) => pathname === prefix || pathname?.startsWith(prefix + "/"));
   if (floating && (portalHasThemeControl || inAFlow)) return null;
   return (
     <button
@@ -37,6 +46,8 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
       onClick={toggleMode}
       disabled={!ready || saving}
       aria-label="Toggle light and dark mode"
+      // a full-screen page that covers it (the two 404 pages) hides it by this mark, keyboard included
+      data-floating-mode={floating || undefined}
       title="Toggle light and dark mode"
       className={
         floating

@@ -133,7 +133,8 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
   };
 }
 
-function lexLess(a: readonly number[], b: readonly number[]): boolean {
+/** Whether one sort key comes before another, element by element. */
+export function lexLess(a: readonly number[], b: readonly number[]): boolean {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
   return false;
 }

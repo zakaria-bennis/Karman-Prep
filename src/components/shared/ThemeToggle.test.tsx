@@ -82,12 +82,17 @@ describe("floating theme control", () => {
   });
 
   // signing up, joining and paying show no light and dark button at all (founder, 2026-11-25)
-  it.each(["/auth/sign-in", "/auth/sign-up", "/onboarding/questionnaire", "/reserve/pay"])(
-    "shows no floating control on %s",
-    (route) => {
-      pathname = route;
-      render(<ThemeToggle floating />);
-      expect(screen.queryByRole("button", { name: "Toggle light and dark mode" })).toBeNull();
-    }
-  );
+  it.each([
+    "/auth/sign-in",
+    "/auth/sign-up",
+    "/onboarding/questionnaire",
+    "/reserve/pay",
+    "/billing",
+    "/call",
+    "/private-tutoring/start",
+  ])("shows no floating control on %s", (route) => {
+    pathname = route;
+    render(<ThemeToggle floating />);
+    expect(screen.queryByRole("button", { name: "Toggle light and dark mode" })).toBeNull();
+  });
 });

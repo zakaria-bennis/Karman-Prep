@@ -58,13 +58,46 @@ async function loadTagged(): Promise<Tagged[]> {
   return out;
 }
 
+type OriginCount = { skill_id: string; origin: string; questions: number };
+let originCache: { at: number; counts: OriginCount[] } | null = null;
+
+/** Generated and original questions per skill, kept for five minutes. The view answers in about a
+ *  tenth of a second (20261206100000_pool_rows_tag_order.sql); it is tried three times. A read that
+ *  still fails throws: these counts must never show as "no generated questions" when they were not
+ *  read. (The skill-by-skill count it fell back to, 144 queries, is gone: it held admin loads for 15
+ *  to 70 seconds while the database was busy.) */
+async function originCounts(): Promise<OriginCount[]> {
+  if (originCache && Date.now() - originCache.at < 5 * 60_000) return originCache.counts;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await adb()
+      .from("skill72_origin_counts")
+      .select("skill_id, origin, questions");
+    if (!error && Array.isArray(data)) {
+      originCache = { at: Date.now(), counts: data as OriginCount[] };
+      return originCache.counts;
+    }
+  }
+  throw new Error("The question counts did not load");
+}
+
+/** Every skill's counts. Throws when the generated counts could not be read (never zeros). */
 export async function loadSkillCounts(): Promise<SkillCount[]> {
+  // the per-skill counts are read first and alone: read beside the forty pages of tagged questions
+  // below, they ran past the database's time limit every time (admin walk, 2026-12-01)
+  return countsWith(await originCounts());
+}
+
+/** The Bank page's counts: when the generated counts could not be read the page still shows,
+ *  with `generatedRead` false so it marks them unavailable instead of showing zeros. */
+export async function loadBankCounts(): Promise<{ counts: SkillCount[]; generatedRead: boolean }> {
+  const origin = await originCounts().catch(() => null);
+  return { counts: await countsWith(origin ?? []), generatedRead: origin !== null };
+}
+
+async function countsWith(origin: OriginCount[]): Promise<SkillCount[]> {
   const db = adb();
-  const [tagged, origin, reviews] = await Promise.all([
+  const [tagged, reviews] = await Promise.all([
     loadTagged(),
-    rows<{ skill_id: string; origin: string; questions: number }>(
-      db.from("skill72_origin_counts").select("skill_id, origin, questions")
-    ),
     // every decision, past Supabase's 1,000-row cap (a capped read undercounted, review finding B4)
     readAll<{ skill_id: string | null; verdict: string }>((f, t) =>
       db

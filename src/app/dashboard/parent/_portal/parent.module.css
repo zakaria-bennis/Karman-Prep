@@ -19,7 +19,7 @@
   --up: #0a5a43;
   --down: #c0392b;
   --ruby: #c0392b;
-  --soft: rgb(29 26 34 / 0.78);
+  --soft: rgb(29 26 34 / 0.86);
   --track: rgb(29 26 34 / 0.12);
   --amber: #8a5f00;
   --tone-good: #0a5a43;
@@ -40,7 +40,8 @@
   --up: #9be0c0;
   --down: #ff8d7e;
   --ruby: #ff8d7e;
-  --soft: rgb(246 241 231 / 0.82);
+  /* 0.9: at 0.82 the quieter lines measured 3.2 to 3.6:1 over a bright sky (2026-12-02) */
+  --soft: rgb(246 241 231 / 0.9);
   --track: rgb(255 255 255 / 0.14);
   --amber: #e7cf9a;
   --tone-good: #9be0c0;
@@ -371,4 +372,26 @@
   width: 100%;
   max-width: 1180px;
   margin-inline: auto;
+}
+
+/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
+   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
+@media (pointer: coarse) {
+  .portal :is(.switchItem, .more, .quiet, .glassBtn) {
+    position: relative;
+  }
+
+  .portal :is(.switchItem, .more, .quiet, .glassBtn)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}
+
+/* small print: on a phone a grey sentence is 15 px; times and chips keep 13 px
+   (founder, 2026-12-02, from the UX audit) */
+@media (max-width: 699px) {
+  p.small {
+    font-size: 15px;
+  }
 }

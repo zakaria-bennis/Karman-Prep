@@ -18,7 +18,6 @@ import { actionBuyTint } from "@/lib/portal/reward-actions";
 import { heldWith, markBought } from "./glassStore";
 import styles from "./rewardsGlass.module.css";
 import { setSetting, useSettings } from "./settingsStore";
-import { ping, tick } from "./sound";
 
 export default function RewardsGlass({
   coins,
@@ -41,13 +40,12 @@ export default function RewardsGlass({
   const put = (id: TintId) => {
     markBought(id);
     setSetting("glass", id);
-    ping();
   };
   const press = (id: TintId) => {
     if (ownsTint(id, held)) {
       if (id === on) return;
       setSetting("glass", id);
-      return tick();
+      return;
     }
     if (buying || coins < TINT_PRICE) return;
     onCoins(coins - TINT_PRICE);

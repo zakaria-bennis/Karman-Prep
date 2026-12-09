@@ -13,6 +13,8 @@ import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
 import { allPages, chunks, dayIn } from "./paged";
 import { predictedFromRange } from "@/lib/student/progress";
+import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
+import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { slipOf } from "./rules";
 import type {
   FlaggedQuestion,
@@ -45,6 +47,7 @@ export type Person = {
   last_name: string | null;
   email: string | null;
   sat_test_date: string | null;
+  created_at: string | null;
 };
 
 const nameOf = (p: Pick<Person, "first_name" | "last_name" | "email">) =>
@@ -219,6 +222,7 @@ export async function glance(
           {
             track,
             lastActive,
+            joinedAt: p.created_at,
             homeworkDone: h.done,
             homeworkDue: h.due,
             absences: absences.get(p.id) ?? 0,
@@ -238,7 +242,7 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
     : rows<Person>(
         db()
           .from("users")
-          .select("id, clerk_id, first_name, last_name, email, sat_test_date")
+          .select("id, clerk_id, first_name, last_name, email, sat_test_date, created_at")
           .in(by, ids)
       );
 
@@ -314,15 +318,19 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       .eq("id", caller.userId)
       .maybeSingle()
       .then((r) => (r.data as { hourly_rate: number | null } | null)?.hourly_rate ?? null),
-    // sessions whose note went out and are not yet paid: what Pay out sends (payout-actions.ts)
-    rows<{ payout_amount: number | null }>(
-      d
-        .from("sessions")
-        .select("payout_amount")
-        .eq("tutor_id", caller.userId)
-        .eq("recap_email_sent", true)
-        .eq("payout_status", "pending")
-    ),
+    // sessions whose note went out, that the admin has approved, and are not yet paid: what Pay
+    // out sends (payout-actions.ts, src/lib/tutor-pay/rules.ts)
+    Promise.all([
+      payNeedsApproval(),
+      rows<PayRecord & { payout_amount: number | null }>(
+        d
+          .from("sessions")
+          .select("payout_amount, payout_status, pay_approved_at, pay_held_at")
+          .eq("tutor_id", caller.userId)
+          .eq("recap_email_sent", true)
+          .eq("payout_status", "pending")
+      ),
+    ]).then(([needs, all]) => all.filter((s) => payStateOf(s, needs) === "approved")),
   ]);
 
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));

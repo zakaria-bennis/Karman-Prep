@@ -55,7 +55,10 @@
   gap: 6px;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 2px;
+  /* room for the keyboard ring (2px at offset 2) on the things at its edges, which the scrolling
+     would otherwise cut; the margin keeps the rack where it was */
+  margin: -3px;
+  padding: 5px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -77,15 +80,15 @@
   line-height: 1.2;
   text-align: center;
   transition:
-    background 0.2s var(--out),
-    transform 0.15s var(--out);
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
 }
 
 .wardrobe .thing[aria-pressed="true"] {
   background: var(--lens);
   box-shadow:
     var(--lens-shade),
-    inset 0 0 0 2px var(--go);
+    inset 0 0 0 2px var(--ink);
   font-weight: 600;
 }
 
@@ -177,7 +180,7 @@
   padding: 3px 0;
   border-radius: 10px;
   background: var(--hover);
-  transition: background 0.2s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
 .wardrobe .faces button[aria-pressed="true"] {
@@ -185,7 +188,7 @@
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .wardrobe .thing:hover,
   .wardrobe .faces button:hover,
   .wardrobe .on button:hover,
@@ -253,5 +256,34 @@
     grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
     flex: none;
     height: max(150px, calc(100dvh - 590px));
+  }
+}
+
+/* a finger gets a 44 tall press area round the smaller buttons (34 to 40 tall); one already 44 tall
+   does not grow. The five places get theirs from the Library's filter rule (library.module.css). */
+@media (pointer: coarse) {
+  .wardrobe .on button,
+  .wardrobe .test,
+  .wardrobe .faces button {
+    position: relative;
+  }
+
+  .wardrobe .on button::after,
+  .wardrobe .test::after,
+  .wardrobe .faces button::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px)) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wardrobe .thing,
+  .wardrobe .faces button {
+    transition: none;
+  }
+
+  .wardrobe .thing:active {
+    transform: none;
   }
 }

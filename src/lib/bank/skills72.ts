@@ -17,10 +17,9 @@ export type Skill72Reach = {
 };
 
 /** What this student can reach: the same rules a practice set's read uses
- *  (src/lib/supabase/queries/catalog-question-pool.ts). */
+ *  (src/lib/supabase/queries/catalog-question-pool.ts). The view already counts only questions the
+ *  gate allows (public.servable, src/lib/generator/gate.ts). */
 export type ReachRule = {
-  /** The admin switch hides every generated question (src/lib/generator/switch.ts). */
-  hideGenerated: boolean;
   /** A core plan reads only the Practice plan's fixed set (usesPracticeSet). */
   practiceSet: boolean;
   /** The highest level the plan serves (servedMaxDifficulty: 6 on a core plan, 7 above it). */
@@ -40,7 +39,6 @@ export function reachableCounts(
 ): Map<string, number> {
   const out = new Map<string, number>();
   for (const r of rows) {
-    if (rule.hideGenerated && r.generated) continue;
     if (rule.practiceSet && !r.practice_plan) continue;
     if (r.level > rule.maxLevel) continue;
     const name = skill72(r.skill_id)?.name;

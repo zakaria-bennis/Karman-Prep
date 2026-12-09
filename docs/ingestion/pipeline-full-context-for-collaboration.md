@@ -4515,7 +4515,7 @@ jobs:
   `json-to-import-csv.mjs:102-120`). Documented as "forward-only
   fix" but the script wasn't updated.
 
-- **`fetchAllQuestionsForAdmin` doesn't filter `import_status`**
+- **`fetchAllQuestionsForAdmin` (removed 2026-12-03: it had no callers) doesn't filter `import_status`**
   (CRIT-2). The `is_live` generated column + `quiz_questions_live`
   view mitigate this — student-facing code should read the view;
   admin code reads the table. Still relies on convention.
@@ -4964,7 +4964,7 @@ cost to `pdf_processing_jobs.progress.stats`?
 ### Q12 — `is_live` view is a convention enforcer, not a hard guarantee.
 
 The `quiz_questions_live` view is documented as the student-facing
-read surface; admin reads the table directly. But `fetchAllQuestionsForAdmin`
+read surface; admin reads the table directly. But `fetchAllQuestionsForAdmin` (removed 2026-12-03: it had no callers)
 doesn't filter `import_status`, so a future code path that reads the
 table without filter could leak `needs_review` rows to students. Should
 the table itself enforce via RLS (admin-role can read all, student-role

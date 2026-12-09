@@ -19,7 +19,6 @@ import {
 } from "./chatStore";
 import styles from "./chat.module.css";
 import { timeOfDay } from "./progressStats";
-import { tick } from "./sound";
 import { MESSAGE_MAX } from "@/lib/chat/shared";
 
 const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id));
@@ -113,7 +112,6 @@ export default function ChatThread({
     setDraft("");
     setReplyTo(null);
     setHeld(null);
-    tick();
   };
 
   return (
@@ -161,7 +159,11 @@ export default function ChatThread({
       <div className={styles.flow} onClick={() => setPicked(null)}>
         {/* a parent can read this one chat, and the student is told so */}
         {thread.kind === "tutor" && <p className={styles.note}>Your parent can read this chat.</p>}
-        {live && !thread.loaded && <p className={styles.note}>Loading</p>}
+        {live && !thread.loaded && (
+          <p className={styles.note} role="status">
+            Loading
+          </p>
+        )}
         {thread.msgs.map((m, i) => {
           const before = thread.msgs[i - 1];
           const mine = m.from === "me";
@@ -194,7 +196,7 @@ export default function ChatThread({
                   type="button"
                   className={styles.bubble}
                   data-state={m.state}
-                  aria-label={`${nameOf(m.from)}: ${gist(m)}`}
+                  aria-label={`${nameOf(m.from)}: ${gist(m)}${m.state === "blocked" ? ", Not sent" : ""}`}
                   aria-expanded={picked === m.id}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -250,7 +252,6 @@ export default function ChatThread({
                           chat.react(thread.id, m.id, how);
                           setPicked(null);
                           setMore(false);
-                          tick();
                         }}
                       >
                         <EmojiArt kind={how} />
@@ -438,7 +439,6 @@ export default function ChatThread({
           onPick={(q) => {
             setHeld(q);
             setBringing(false);
-            tick();
           }}
           onLeave={() => setBringing(false)}
         />

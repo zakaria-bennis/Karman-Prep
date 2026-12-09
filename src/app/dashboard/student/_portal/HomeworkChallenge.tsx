@@ -6,15 +6,15 @@
 //   ChallengeCard    once the banner is sent away, the question sits beside the Daily 10 in the
 //                    same row, with its own look, until it is done.
 // Coins are not spoken of here: they appear only on Rewards.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePlay } from "./play/usePlay";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
 import { calm, finish } from "./homeworkMotion";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
-import { chosen, tick } from "./sound";
 
 /** A hexagon with a question mark that tips from side to side: the challenge question's own mark
  *  on the Homework page (he asked for this one to stay there, 2026-11-16). */
@@ -79,6 +79,8 @@ export function ChallengeBanner({
   useEffect(() => {
     const el = ref.current;
     if (!going || !el) return;
+    // a quick Take it on stops the entrance, which would otherwise keep bringing the words back
+    entrance.current?.progress(1).kill();
     const root = document.documentElement;
     root.setAttribute("data-quiz-up", "");
     const down = () => root.removeAttribute("data-quiz-up");
@@ -140,17 +142,20 @@ export function ChallengeBanner({
   useEffect(() => {
     if (now) setGoing(true);
   }, [now]);
-  // it arrives: the dark comes up, the card springs in, and its pieces follow one after another
-  useEffect(() => {
+  // it arrives: the dark comes up, the card springs in, and its pieces follow one after another.
+  // Before the first paint (a layout effect), so the card is never drawn whole and then snapped
+  // away to start its entrance: that blink read as a gap on a phone (2026-12-04)
+  const entrance = useRef<gsap.core.Timeline | null>(null);
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || calm()) return;
-    const tl = gsap
+    const tl = (entrance.current = gsap
       .timeline()
       .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.3 })
       .fromTo(
         el.querySelector("[data-card]"),
-        { y: 60, scale: 0.9, opacity: 0 },
-        { y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "back.out(1.6)" },
+        { y: 12, scale: 0.96, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.22, ease: "expo.out" },
         "<0.05"
       )
       .fromTo(
@@ -158,7 +163,7 @@ export function ChallengeBanner({
         { y: 18, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.45, stagger: 0.07, ease: "power3.out" },
         "<0.2"
-      );
+      ));
     return () => {
       tl.kill();
     };
@@ -206,13 +211,12 @@ export function ChallengeBanner({
             "Start a streak today"
           )}
         </p>
-        <div className={styles.pair} data-rise>
+        <div className={styles.pair} data-rise inert={going || undefined}>
           <button
             type="button"
-            className={styles.go}
+            className={kit.go}
             autoFocus
             onClick={() => {
-              chosen();
               setGoing(true);
             }}
           >
@@ -222,7 +226,6 @@ export function ChallengeBanner({
             type="button"
             className={styles.later}
             onClick={() => {
-              tick();
               leave(onLater);
             }}
           >
@@ -245,7 +248,7 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
       duration: 1.6,
       ease: "sine.inOut",
       yoyo: true,
-      repeat: -1,
+      repeat: 1,
       transformOrigin: "50% 50%",
     });
     return () => {
@@ -265,10 +268,9 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
       </p>
       <button
         type="button"
-        className={styles.begin}
+        className={kit.go}
         aria-label="Start the challenge question"
         onClick={(e) => {
-          chosen();
           e.currentTarget.disabled = true;
           if (ref.current) finish(ref.current, onStart);
           else onStart();

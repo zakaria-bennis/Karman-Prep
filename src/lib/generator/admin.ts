@@ -7,9 +7,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { createAdminClient } from "@/lib/supabase/server";
-import { SKILLS72, skill72 } from "@/lib/skills/ids72";
+import { skill72 } from "@/lib/skills/ids72";
 import { HIDE } from "./persist";
-import { generatedHidden } from "./switch";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -17,39 +16,34 @@ export type OriginCounts = Record<string, { original: number; generated: number 
 
 /** What an admin sees about generated questions in the portal; null for everyone else. */
 export interface GeneratedAdminView {
-  /** Live practice questions behind each of the 72, by skill name. */
-  counts: OriginCounts;
-  /** Whether the sitewide switch is hiding every generated question. */
-  hidden: boolean;
+  /** Live practice questions behind each of the 72, by skill name; null when they could not be
+   *  read in time (the Library then shows its usual count). */
+  counts: OriginCounts | null;
 }
 
 const COUNTS_FRESH_MS = 5 * 60_000;
 let countsCache: { counts: OriginCounts; at: number } | null = null;
+/** When the view last failed to answer (the portal then skips it for COUNTS_FRESH_MS). */
+let viewFailedAt = 0;
+/** The view read in progress, shared by every caller that asks meanwhile. */
+let viewReading: Promise<OriginCounts | null> | null = null;
 
-/** One skill's live practice questions of one origin, counted directly (before the view exists). */
-async function countOne(client: SupabaseClient, skillId: string, origin: string): Promise<number> {
-  const { count, error } = await client
-    .from("question_skills72")
-    .select("question_id, quiz_questions!inner(id)", { count: "exact", head: true })
-    .eq("skill_id", skillId)
-    .eq("quiz_questions.origin", origin)
-    .eq("quiz_questions.is_live", true)
-    .eq("quiz_questions.pool", "practice");
-  if (error) throw new Error(error.message);
-  return count ?? 0;
-}
+const freshCounts = () =>
+  countsCache && Date.now() - countsCache.at < COUNTS_FRESH_MS ? countsCache.counts : null;
 
-/** Live practice questions per skill, original and generated, by skill name. Read from the
- *  skill72_origin_counts view (migration 20261122060000); until that is applied, counted skill by
- *  skill. Kept for five minutes. Empty when unreadable. */
-export async function loadOriginCounts(client: SupabaseClient = db()): Promise<OriginCounts> {
-  if (countsCache && Date.now() - countsCache.at < COUNTS_FRESH_MS) return countsCache.counts;
-  const out: OriginCounts = {};
-  try {
-    const { data, error } = await client
-      .from("skill72_origin_counts")
-      .select("skill_id, origin, questions");
-    if (!error && data) {
+/** The skill72_origin_counts view (migration 20261122060000), one read at a time; kept when it
+ *  answers, null when it does not (it can run into the database's statement timeout). */
+function readView(client: SupabaseClient): Promise<OriginCounts | null> {
+  viewReading ??= (async () => {
+    try {
+      const { data, error } = await client
+        .from("skill72_origin_counts")
+        .select("skill_id, origin, questions");
+      if (error || !data) {
+        viewFailedAt = Date.now();
+        return null;
+      }
+      const out: OriginCounts = {};
       for (const row of data as { skill_id: string; origin: string; questions: number }[]) {
         const name = skill72(row.skill_id)?.name;
         if (!name) continue;
@@ -57,32 +51,44 @@ export async function loadOriginCounts(client: SupabaseClient = db()): Promise<O
         if (row.origin === "generated") entry.generated += row.questions;
         else entry.original += row.questions;
       }
-    } else {
-      for (let i = 0; i < SKILLS72.length; i += 12) {
-        await Promise.all(
-          SKILLS72.slice(i, i + 12).map(async (skill) => {
-            const [original, generated] = await Promise.all([
-              countOne(client, skill.id, "original"),
-              countOne(client, skill.id, "generated"),
-            ]);
-            out[skill.name] = { original, generated };
-          })
-        );
-      }
+      countsCache = { counts: out, at: Date.now() };
+      return out;
+    } catch {
+      viewFailedAt = Date.now();
+      return null;
+    } finally {
+      viewReading = null;
     }
-  } catch {
-    // an empty map: the Library shows its usual counts
-    return out;
-  }
-  countsCache = { counts: out, at: Date.now() };
-  return out;
+  })();
+  return viewReading;
 }
 
-/** The admin's view for the portal, or null when the viewer is not an admin. */
-export async function generatedAdminView(): Promise<GeneratedAdminView | null> {
+/** The portal's counts: kept ones, or the view; null when unreadable, and for five minutes after the
+ *  view failed. (Portal load, 2026-12-05: a skill-by-skill count, 144 queries, ran on every admin
+ *  portal load while the view timed out and held the founder's portal for over 40 seconds; it is
+ *  gone.) */
+export async function portalOriginCounts(): Promise<OriginCounts | null> {
+  const kept = freshCounts();
+  if (kept) return kept;
+  if (Date.now() - viewFailedAt < COUNTS_FRESH_MS) return null;
+  return readView(db());
+}
+
+/** The admin's view for the portal, or null when the viewer is not an admin. Its counts are null
+ *  when they could not be read (or `limit` gave up on them): the Library then shows its usual single
+ *  count, never made-up zeros, and the viewer still counts as an admin. */
+export async function generatedAdminView(
+  limit: (counts: Promise<OriginCounts | null>) => Promise<OriginCounts | null> = (counts) => counts
+): Promise<GeneratedAdminView | null> {
   if (!(await adminOrNull())) return null;
-  const [counts, hidden] = await Promise.all([loadOriginCounts(), generatedHidden()]);
-  return { counts, hidden };
+  return { counts: await limit(portalOriginCounts()) };
+}
+
+/** Forget kept counts and failures (tests only). */
+export function forgetOriginCounts(): void {
+  countsCache = null;
+  viewFailedAt = 0;
+  viewReading = null;
 }
 
 /** Which of these questions are generated: for the admin's "Generated" mark. Empty for non-admins. */

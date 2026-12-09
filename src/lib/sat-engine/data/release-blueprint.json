@@ -17,27 +17,6 @@
         "harder": 8,
         "easier": 1
       },
-      "domain_order": ["craft_structure", "info_ideas", "conventions", "expression_ideas"],
-      "domain_counts": {
-        "module1": {
-          "craft_structure": 8.56,
-          "info_ideas": 7.11,
-          "conventions": 5.22,
-          "expression_ideas": 6.11
-        },
-        "harder": {
-          "craft_structure": 7.12,
-          "info_ideas": 8.25,
-          "conventions": 6.12,
-          "expression_ideas": 5.5
-        },
-        "easier": {
-          "craft_structure": 8.56,
-          "info_ideas": 7.11,
-          "conventions": 5.22,
-          "expression_ideas": 6.11
-        }
-      },
       "skill_share": {
         "rw-skill-central-ideas-and-details": {
           "domain": "info_ideas",
@@ -162,27 +141,6 @@
         "module1": 9,
         "harder": 9,
         "easier": 0
-      },
-      "domain_order": ["algebra", "advanced_math", "data_analysis", "geometry"],
-      "domain_counts": {
-        "module1": {
-          "algebra": 7.11,
-          "advanced_math": 8.0,
-          "data_analysis": 3.67,
-          "geometry": 3.22
-        },
-        "harder": {
-          "algebra": 7.0,
-          "advanced_math": 8.33,
-          "data_analysis": 3.0,
-          "geometry": 3.56
-        },
-        "easier": {
-          "algebra": 7.11,
-          "advanced_math": 8.0,
-          "data_analysis": 3.67,
-          "geometry": 3.22
-        }
       },
       "skill_share": {
         "ma-skill-area-and-volume": {

@@ -85,11 +85,6 @@
 }
 
 /* the Start: the portal's green, with a warmer glow for the race */
-.start {
-  --go: #ff6a2b;
-  --on-go: #fff;
-}
-
 /* three, two, one */
 .count {
   position: fixed;

@@ -2,7 +2,8 @@
 
 // Settings: Plan and billing. A signed-in student sees their exact plan (Free, Practice, Pro, the
 // Cohort...) and how it is held (paid through a date, from a school or a tutor, ending after the
-// SAT), the plans above it, and Stripe's own billing page for the card, receipts and plan changes.
+// SAT), the plans above it, and Stripe's own billing page for the card, receipts and plan changes;
+// last, the support rows and "Delete my account" (Help in SettingsAccount.tsx).
 // /billing sends a student here, carrying a plan picked on the pricing page (?plan=&term=), which
 // is then offered with one "Continue to payment". Stripe is untouched: checkout is /checkout/start
 // and the billing page is /api/stripe/portal, as before. The design page shows made-up ones.
@@ -11,7 +12,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CONTACT, PRACTICE_PLAN, PRO_PLAN } from "@/lib/marketing/offer";
+import { CONTACT, PRACTICE_PLAN, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integrations/stripe/prices";
 import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import {
@@ -22,17 +23,24 @@ import {
   type PlanState,
 } from "@/lib/portal/settings-rules";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
+import { noticeOf } from "@/lib/checkout/notices";
 import type { Plan } from "./plans";
 import { usePortalData } from "./portalData";
 import { hours, hoursText } from "./scheduleData";
 import { Group, Row, Say, Seg } from "./settingsControls";
+import { Help } from "./SettingsAccount";
 import { TesterSwitch } from "./SettingsTester";
 import { TestAccounts } from "./SettingsTestAccounts";
 import type { PaneProps } from "./SettingsPanes";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 import { speedStart } from "@/lib/analytics/speed";
 
 const NAMES = { practice: PRACTICE_PLAN.name, pro: PRO_PLAN.name } as const;
+
+const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+const dayOf = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 /** The design page's made-up plan for each menu. */
 const STAND_IN: Record<Plan, PlanState> = {
@@ -79,7 +87,8 @@ export function PlanPane({ plan, onGo }: PaneProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [term, setTerm] = useState<BillingTerm>(choice?.term ?? "month");
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  // a refused purchase lands here saying why (?said=, src/lib/checkout/notices.ts)
+  const [said, setSaid] = useState<string | null>(() => noticeOf(q.get("said")));
 
   useEffect(() => {
     if (!real) return;
@@ -143,7 +152,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
         <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
         {left !== null && (
           <Row name={`${hoursText(left)} hours left`}>
-            <button type="button" className={styles.go} onClick={() => onGo("schedule")}>
+            <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
               Add hours
             </button>
           </Row>
@@ -159,7 +168,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.go}
+              className={kit.go}
               disabled={busy}
               onClick={() => upgrade(offer.planId, offer.term)}
             >
@@ -185,7 +194,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
             <Row key={id} name={NAMES[id]} note={price(id, term)}>
               <button
                 type="button"
-                className={styles.go}
+                className={kit.go}
                 disabled={busy}
                 onClick={() => upgrade(id, term)}
               >
@@ -196,36 +205,86 @@ export function PlanPane({ plan, onGo }: PaneProps) {
         </Group>
       )}
 
+      {/* Private hours, bought or topped up at any time on our own payment page; the call stays the
+          other way in (founder, 2026-12-02). Each package adds its hours to what is left. A Cohort
+          student cannot buy them (founder, 2026-12-02), so sees none of this: the server's own check
+          (cohort-now.ts) decides, so the offer and checkout agree. */}
+      {!state?.testing && (real ? state?.hoursOffered === true : planId !== "cohort") && (
+        <Group title="Private hours">
+          {PRIVATE_PACKAGES.map((p) => (
+            <Row key={p.id} name={p.name} note={`${p.hours} hours, ${dollars(p.price)}`}>
+              {real ? (
+                <a
+                  className={kit.go}
+                  href={`/checkout/start?plan=${p.id}`}
+                  onClick={() => speedStart("checkout")}
+                >
+                  Buy
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className={kit.go}
+                  onClick={() => setSaid("On a real account this opens checkout.")}
+                >
+                  Buy
+                </button>
+              )}
+            </Row>
+          ))}
+          <Row name="Talk to us first">
+            <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
+              Book a call
+            </Link>
+          </Row>
+        </Group>
+      )}
+
       {said && <Say tone="problem">{said}</Say>}
 
-      <Group title="Billing">
-        {state?.hasBilling ? (
-          <Row name="Card, receipts and plan" note="On Stripe's secure page">
-            <button
-              type="button"
-              className={styles.soft}
-              disabled={busy}
-              onClick={() => void openBilling()}
-            >
-              {busy ? "Opening" : "Manage"}
-            </button>
+      {/* nothing to bill and no receipt to ask for on the Free plan */}
+      {state && (state.hasBilling || planId !== "free" || !!state.receipts?.length) && (
+        <Group title="Billing">
+          {state.receipts?.map((r) => (
+            <Row key={r.id} name={r.label} note={dayOf(r.at)}>
+              {r.receiptUrl && (
+                <a className={kit.quiet} href={r.receiptUrl} target="_blank" rel="noreferrer">
+                  Receipt
+                </a>
+              )}
+            </Row>
+          ))}
+          {state?.hasBilling ? (
+            <Row name="Card, receipts and plan" note="On Stripe's secure page">
+              <button
+                type="button"
+                className={kit.quiet}
+                disabled={busy}
+                onClick={() => void openBilling()}
+              >
+                {busy ? "Opening" : "Manage"}
+              </button>
+            </Row>
+          ) : state.receipts?.length ? null : (
+            <Row name="Receipts" note="Emailed when you paid">
+              <a
+                className={kit.quiet}
+                href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}
+              >
+                Ask for a copy
+              </a>
+            </Row>
+          )}
+          <Row name="Every plan">
+            <Link className={kit.quiet} href="/pricing">
+              Compare
+            </Link>
           </Row>
-        ) : (
-          <Row name="Receipts" note="Emailed when you paid">
-            <a
-              className={styles.soft}
-              href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}
-            >
-              Ask for a copy
-            </a>
-          </Row>
-        )}
-        <Row name="Every plan">
-          <Link className={styles.soft} href="/pricing">
-            Compare
-          </Link>
-        </Row>
-      </Group>
+        </Group>
+      )}
+
+      {/* report a problem, contact support, delete my account: for every student, on every plan */}
+      <Help />
     </>
   );
 }

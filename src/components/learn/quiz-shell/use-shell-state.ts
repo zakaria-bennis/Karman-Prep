@@ -107,6 +107,7 @@ export function useShellState({
       routing,
       ink: ws?.ink ?? { strokes: [] },
       apply: (op) => q && dispatch({ questionId: q.id, action: { type: "inkOp", op } }),
+      undo: () => q && dispatch({ questionId: q.id, action: { type: "undo" } }),
       offerPick: setPickOffer,
       allowPick: !locked && q?.answer_format === "multiple_choice",
       setDrawing: (d) => {

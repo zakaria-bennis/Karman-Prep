@@ -14,7 +14,7 @@
 // A student is never compared with other students here. Time is active time only.
 // Anything that changes on a press has its place kept, so nothing below it moves. Today and the day
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
-import { examName } from "@/lib/exams/placement";
+import { takenExamName } from "@/lib/exams/placement";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
@@ -30,7 +30,6 @@ import {
 } from "./progressData";
 import { Spans, spanFor, type SpanKey } from "./ProgressGraph";
 import { STATS, STAT_ORDER, clock, ledger, wayOf, type Stat, type StatKey } from "./progressStats";
-import { tick } from "./sound";
 
 /** A number's small stock line over the span shown, with a fill that fades out under it. */
 export function Spark({
@@ -112,7 +111,6 @@ export function Stats({
                 type="button"
                 className={styles.stat}
                 onClick={() => {
-                  tick();
                   onStat(key);
                 }}
               >
@@ -203,7 +201,6 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   const canNext = month < months[0];
   const turn = (by: number) => {
     setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
-    tick();
   };
   /** A date in the month shown, counted as a day of the student's log (it may lie outside it). */
   const dayOf = (date: number) =>
@@ -247,7 +244,6 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
           aria-expanded={listing}
           onClick={() => {
             setListing(!listing);
-            tick();
           }}
         >
           <h2>{monthName(month)}</h2>
@@ -264,7 +260,6 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
           onClick={() => {
             setMonth(thisMonth);
             setPicked(student.days);
-            tick();
           }}
         >
           Today
@@ -293,7 +288,6 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
                   onClick={() => {
                     setMonth(m);
                     setListing(false);
-                    tick();
                   }}
                 >
                   {monthName(m)}
@@ -343,7 +337,6 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
               disabled={day < 0}
               onClick={() => {
                 setPicked(day);
-                tick();
               }}
             >
               {date}
@@ -376,15 +369,21 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
               <dd>{clock(log.minutes)}</dd>
               <dt>invested</dt>
             </div>
-            <div>
-              {/* how many skills went up a level that day (a stand-in until levels are logged) */}
-              <dd>{improved}</dd>
-              <dt>{improved === 1 ? "skill improved" : "skills improved"}</dt>
-            </div>
+            {/* how many skills went up a level that day (a stand-in until levels are logged). Said
+                only when there is one: "0 skills improved" beside a day of answers reads as a
+                put-down. */}
+            {improved > 0 && (
+              <div>
+                <dd>{improved}</dd>
+                <dt>{improved === 1 ? "skill improved" : "skills improved"}</dt>
+              </div>
+            )}
           </dl>
         )}
         <p className={styles.examDay}>
-          {log.exam > 0 ? examName(log.exam) : markOf(picked) === "month" && "30 days to your SAT"}
+          {log.exam > 0
+            ? takenExamName(log.examForm)
+            : markOf(picked) === "month" && "30 days to your SAT"}
         </p>
       </div>
     </section>

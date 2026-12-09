@@ -18,13 +18,13 @@ import {
   NAMES,
   dateOf as dayDate,
   pointOf,
+  sectionsKnown,
   predict,
   short,
   type Series,
 } from "@/app/dashboard/student/_portal/progressData";
 import { outOf } from "@/components/portal-kit/format";
 import { LEVELS, LevelBand, LevelKey } from "@/components/portal-kit/levels";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { scoreOf } from "@/lib/parent/view";
 import { Empty, Piece } from "./bits";
 import { useChild, useParent } from "./context";
@@ -77,30 +77,32 @@ function Score() {
           </p>
           {sat && <p className={styles.satIn}>{sat}</p>}
         </div>
-        <div className={`${lib.filter} ${styles.series}`} role="group" aria-label="Section">
-          {SERIES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={series === s}
-              onClick={() => {
-                setSeries(s);
-                tick();
-              }}
-            >
-              {series === s && (
-                <motion.span
-                  layoutId="kp-parent-series"
-                  className={lib.lens}
-                  transition={
-                    still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
-                  }
-                />
-              )}
-              <span>{s === "rw" ? "Reading" : SHORT[s]}</span>
-            </button>
-          ))}
-        </div>
+        {/* an exam with only a total has no section scores: the total alone, never a made-up split */}
+        {sectionsKnown(student) && (
+          <div className={`${lib.filter} ${styles.series}`} role="group" aria-label="Section">
+            {SERIES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={series === s}
+                onClick={() => {
+                  setSeries(s);
+                }}
+              >
+                {series === s && (
+                  <motion.span
+                    layoutId="kp-parent-series"
+                    className={lib.lens}
+                    transition={
+                      still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
+                    }
+                  />
+                )}
+                <span>{s === "rw" ? "Reading" : SHORT[s]}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <Graph
         student={student}

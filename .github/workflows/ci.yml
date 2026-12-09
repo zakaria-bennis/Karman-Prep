@@ -53,6 +53,11 @@ jobs:
           cache: npm
       - run: npm install --no-audit --no-fund
       - run: npx tsc --noEmit
+      # Reports known high or critical vulnerabilities in production dependencies. It reports only:
+      # continue-on-error keeps it from failing the check until the current findings are triaged.
+      - name: npm audit (report only)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
 
   lint:
     name: ESLint

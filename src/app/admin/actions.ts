@@ -41,6 +41,7 @@ import {
   restoreRejectedQuestion,
   hardDeleteRejectedQuestion,
 } from "@/lib/supabase/queries/quiz/rejected";
+import { assertQuestionImage } from "@/lib/admin/question-image";
 import { selectFieldHistory, selectChangedFieldsSet } from "@/lib/supabase/queries/quiz/history";
 import type { QuizDifficulty, QuizQuestion } from "@/types/quiz";
 import {
@@ -194,14 +195,9 @@ export async function actionUploadQuestionImage(
   await guardAdmin();
   const file = formData.get("image") as File | null;
   if (!file) throw new Error("No image file in form data");
+  assertQuestionImage(file);
   const bytes = await file.arrayBuffer();
-  const { publicUrl } = await uploadQuestionImage(
-    questionId,
-    file.name,
-    bytes,
-    file.type || "image/png",
-    alt
-  );
+  const { publicUrl } = await uploadQuestionImage(questionId, file.name, bytes, file.type, alt);
   revalidatePath(`/admin/curriculum/${nodeId}`);
   return { publicUrl };
 }

@@ -12,7 +12,6 @@
 import { useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
-import { ping } from "@/app/dashboard/student/_portal/sound";
 import { actionAssign } from "./actions";
 import { actionAutoHomework } from "./plan-actions";
 import { actionFetchTranscript, actionSaveTranscript } from "./status-actions";
@@ -61,7 +60,8 @@ export function HomeworkTile({
       <h2 id="rec">Homework</h2>
       {shown.length === 0 ? (
         <p className={t.mute} style={{ padding: "0 4px" }}>
-          Nothing new to set. {draft.first} already has homework on what was taught.
+          Nothing new to set.
+          {draft.open > 0 && ` ${draft.first} already has homework on what was taught.`}
         </p>
       ) : (
         <ul className={t.recs}>
@@ -104,7 +104,6 @@ export function HomeworkTile({
                 dueOn: inAWeek(),
               });
               if (r.ok) {
-                ping();
                 setSet(true);
                 setChanging(false);
               }

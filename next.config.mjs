@@ -1,8 +1,56 @@
+import { execFileSync } from "node:child_process";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
+/** Clerk's Frontend API host, read from the publishable key (pk_test_ or pk_live_ + base64 of "host$").
+ *  Development instances fall back to Clerk's shared *.clerk.accounts.dev hosts. */
+function clerkFrontendApiHost() {
+  const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
+  try {
+    const host = Buffer.from(key.split("_")[2] ?? "", "base64")
+      .toString("utf8")
+      .replace(/\$$/, "");
+    if (/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) return `https://${host}`;
+  } catch {
+    // fall through
+  }
+  return "https://*.clerk.accounts.dev";
+}
+
+// Content-Security-Policy, REPORT-ONLY for now: browsers log what it would block and block nothing.
+// Every third-party origin the site loads from, found by reading the code (2026-12-03):
+//   - Clerk (sign-in): its Frontend API host (scripts + calls), img.clerk.com (avatars),
+//     challenges.cloudflare.com (Clerk's bot check, script + frame).
+//   - Stripe (src/components/site/reserve/PayStage.tsx, dashboard/student/_portal/SchedulePay.tsx):
+//     js.stripe.com (script + frames), api.stripe.com (calls), hooks.stripe.com and m.stripe.network
+//     (frames).
+//   - Supabase (src/lib/supabase/client.ts, chat realtime): *.supabase.co over https and wss, and
+//     legacy images.
+//   - Sentry (sentry.client.config.ts): error reports to *.sentry.io (no tunnel route).
+//   - Images (images.remotePatterns below): *.r2.dev, *.r2.cloudflarestorage.com, images.karmanprep.com.
+//   - Cloudflare Web Analytics: not in the code, but Cloudflare can inject its beacon from the
+//     dashboard, so static.cloudflareinsights.com and cloudflareinsights.com are allowed.
+// Inline scripts and styles (theme bootstrap in src/app/layout.tsx, Next.js data) need 'unsafe-inline'
+// until they move to nonces or hashes. Fonts are self-hosted by next/font; KaTeX fonts are bundled.
+const CLERK_FAPI = clerkFrontendApiHost();
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${CLERK_FAPI} https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://img.clerk.com https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.karmanprep.com https://*.supabase.co",
+  "font-src 'self' data:",
+  `connect-src 'self' ${CLERK_FAPI} https://api.stripe.com https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://cloudflareinsights.com`,
+  "frame-src 'self' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://m.stripe.network",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
-// Security headers on every page and API response (the 2026-11-08 site audit). No Content-Security-Policy
-// yet: one that is safe for Clerk, Stripe, Sentry and the calculator needs a report-only trial first.
+// Security headers on every page and API response (the 2026-11-08 site audit). The
+// Content-Security-Policy is report-only (see CSP_REPORT_ONLY above) until a trial shows it is safe
+// for Clerk, Stripe, Sentry and the calculator.
 // HSTS has no includeSubDomains, so other subdomains (mail links, image hosts) are never forced to HTTPS.
 const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
@@ -17,9 +65,43 @@ const SECURITY_HEADERS = [
     value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  // Left off in development too: the dev server's hot reload uses eval and would flood the console.
+  ...(process.env.NODE_ENV === "development"
+    ? []
+    : [{ key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY }]),
 ];
 
+/** The git commit being built, short; "" outside a git checkout. */
+function gitCommit() {
+  try {
+    return execFileSync("git", ["rev-parse", "--short=10", "HEAD"], {
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .toString()
+      .trim();
+  } catch {
+    return "";
+  }
+}
+
+/** One stamp per build: the commit and the time of the build (letters, digits and dashes only, as
+ *  Next.js requires of a deploymentId). Used twice:
+ *  - read by the server as process.env.KP_BUILD_ID (inlined at build time): the Worker's shared cache
+ *    keys its copies with it, so a deploy never reads a copy an older build wrote in another shape
+ *    (src/lib/cache/shared.ts);
+ *  - as Next.js's deploymentId: a page opened before a deploy sends the old id with its next page
+ *    change, and Next.js loads the page fresh instead of asking for code the new build no longer has
+ *    (incident 2026-12-05; src/lib/deploy/skew.ts catches the rest).
+ *  Kept in process.env so every process of one build or dev server reads the same stamp. KP_BUILD_ID
+ *  may be passed in to pin it. */
+const KP_BUILD_ID = (process.env.KP_BUILD_ID ||= [gitCommit(), Date.now().toString(36)]
+  .filter(Boolean)
+  .join("-")
+  .replace(/[^a-zA-Z0-9_-]/g, "-"));
+
 const nextConfig = {
+  env: { KP_BUILD_ID },
+  deploymentId: KP_BUILD_ID,
   // No "x-powered-by: Next.js" on responses.
   poweredByHeader: false,
   // No Next.js badge in the corner of the page while developing: it sits on top of the design.
@@ -93,6 +175,16 @@ const nextConfig = {
         destination: "/dashboard/student?page=account&folder=people",
         permanent: false,
       },
+      // The old Learn landing page and its two skill maps are the Library now (2026-11-08). Redirected here,
+      // in one trip: as a redirect inside the page it came after /learn's loading screen had streamed, so
+      // Next sent it as a one-second refresh plus a second redirect in the browser.
+      { source: "/learn", destination: "/dashboard/student?page=library", permanent: false },
+      { source: "/learn/math", destination: "/dashboard/student?page=library", permanent: false },
+      {
+        source: "/learn/reading",
+        destination: "/dashboard/student?page=library",
+        permanent: false,
+      },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
       { source: "/free-practice-test", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
@@ -152,7 +244,9 @@ export default withSentryConfig(nextConfig, {
   project: process.env.SENTRY_PROJECT,
   silent: !process.env.CI,
   widenClientFileUpload: true,
-  hideSourceMaps: true,
+  // Browser source maps are made for the upload, then deleted, so the public assets never carry them
+  // (scripts/build/patch-cf-worker.mjs fails the build if one is left). Replaces hideSourceMaps, which v10 no longer has.
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
   // Disable telemetry to Sentry about the Sentry plugin itself
   telemetry: false,
 });

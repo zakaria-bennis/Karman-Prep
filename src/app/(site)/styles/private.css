@@ -136,12 +136,12 @@
 }
 .ks .sp-days span {
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.7;
 }
 .ks .sp-days b {
   font-size: 23px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -186,7 +186,7 @@
   background: var(--chip);
   color: inherit;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition:
     background 0.25s,
@@ -226,7 +226,7 @@
   margin: 0;
   padding: 14px 0;
   font-size: 15.5px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.75;
   text-align: center;
 }
@@ -235,13 +235,17 @@
 }
 .ks .sp button:focus-visible,
 .ks .bk button:focus-visible {
-  outline: 3px solid var(--a);
-  outline-offset: 3px;
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .sp :is(.sp-days, .sp-times) button:not(:disabled, [aria-checked="true"]):hover {
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
+}
+/* a day changed by an arrow key: the times are there at once (SlotPicker.tsx), not replayed per press */
+.ks .sp-times[data-still] button {
+  animation: none;
 }
 @keyframes sp-in {
   from {
@@ -440,7 +444,7 @@
   margin: 4px 0 0;
   min-height: 22px;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
   text-align: center;
 }
 .ks .bk-go {
@@ -450,7 +454,7 @@
   background: var(--a);
   color: #fff;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   box-shadow: 0 16px 26px -16px var(--a);
   transition:
     opacity 0.25s,
@@ -477,14 +481,14 @@
   margin: 6px 0 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(28px, 2.6vw, 36px);
+  font-size: var(--h-card);
   line-height: 1.1;
   animation: pg-rise 0.6s var(--spring) 0.35s both;
 }
 .ks :is(.bk-done, .cf-done) p {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   animation: pg-rise 0.6s var(--spring) 0.48s both;
 }
 /* the booked call's one way on: back to the site */
@@ -663,7 +667,7 @@
   );
   color: #fff;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.01em;
   text-align: center;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
@@ -737,7 +741,7 @@
   margin: 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(28px, 2.6vw, 38px);
+  font-size: var(--h-card);
   line-height: 1.05;
 }
 .ks .pl-price {
@@ -754,7 +758,7 @@
 }
 .ks .pl-price span {
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.82;
 }
 .ks .pl-lead {
@@ -782,7 +786,7 @@
   grid-template-columns: 22px minmax(0, 1fr);
   gap: 11px;
   font-size: clamp(15.5px, 1.22vw, 17px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.34;
 }
 .ks .pl .pg-tick circle {
@@ -839,8 +843,6 @@
 }
 .ks.lit .pv-alone h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 46px);
-  line-height: 1.08;
   text-wrap: balance;
 }
 .ks .cf {
@@ -871,12 +873,12 @@
 }
 .ks .sp-month {
   display: inline-block;
-  animation: sp-month 0.45s var(--spring) both;
+  animation: sp-month var(--t-enter) var(--out) both;
 }
 @keyframes sp-month {
   from {
     opacity: 0;
-    translate: 0 10px;
+    translate: 0 6px;
   }
 }
 /* each field keeps to its own column: an input left at its natural width pushed the first-name pill over
@@ -898,8 +900,8 @@
   border-radius: 999px;
   cursor: text;
   transition:
-    box-shadow 0.25s,
-    background 0.25s;
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 /* the field's name: inside the pill while it is empty, small at the pill's top once typed in or focused */
 .ks .cf-pill span {
@@ -908,16 +910,19 @@
   top: 50%;
   translate: 0 -50%;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
   opacity: 0.7;
   pointer-events: none;
   transform-origin: left;
   transition:
-    top 0.18s var(--out),
-    scale 0.18s var(--out);
+    translate var(--t-ui) var(--out),
+    scale var(--t-ui) var(--out),
+    opacity var(--t-ui) var(--out);
 }
+/* risen: the name's middle moves from the pill's middle (32px) to 18px from its top, by translate, so
+   nothing is laid out again */
 .ks .cf-pill input:is(:focus, :not(:placeholder-shown)) + span {
-  top: 18px;
+  translate: 0 calc(-50% - 14px);
   scale: 0.74;
   opacity: 0.85;
 }
@@ -933,7 +938,7 @@
   color: inherit;
   font: inherit;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 500;
   text-align: left;
 }
 .ks.lit .cf .cf-pill input:is(:focus, :focus-visible) {
@@ -959,7 +964,7 @@
   margin: 0;
   padding: 0 22px;
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 600;
   color: #8c1f18;
 }
 .ks .cf-when {
@@ -971,19 +976,104 @@
 .ks .cf .sp {
   --chip: rgba(255, 255, 255, 0.5);
 }
+/* one laptop screen holds the whole form (founder, 2026-12-05): the button sits under the fields in the left
+   column, and the calendar beside them is as tall as the form (it gives the grid no height of its own), its
+   times scrolling inside it */
+.ks .cf-fields {
+  grid-column: 1;
+  grid-row: 1;
+}
+.ks .cf-when {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  contain: size;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.ks .cf-when .sp {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.ks .cf-when .sp-times[data-quarters] {
+  max-height: none;
+  min-height: 0;
+}
+.ks .cf-when .cf-msg {
+  padding: 0 6px;
+}
 .ks .cf-end {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
   display: grid;
-  justify-items: center;
-  gap: 12px;
-  margin-top: 6px;
+  justify-items: stretch;
+  gap: 10px;
+  margin-top: 4px;
+}
+.ks .cf-end .btn {
+  justify-content: center;
+}
+/* the calendar grows into what is left of the screen, up to its full size (the page, /call, and the
+   plan-finder's pop-up) */
+.ks form.cf {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: clamp(0px, calc(100svh - 200px), 540px);
+}
+@media (min-width: 821px) and (max-height: 820px) {
+  .ks .pv-alone {
+    padding-top: 84px;
+    padding-bottom: 14px;
+  }
+  .ks .pv-alone .pg-in {
+    gap: 16px;
+  }
+  .ks .pv-alone form.cf {
+    min-height: clamp(0px, calc(100svh - 160px), 540px);
+  }
+  .ks .pv-alone .cf-fields {
+    gap: 8px;
+  }
+  .ks .pv-alone .cf-pill,
+  .ks .pv-alone .cf-pill input {
+    min-height: 54px;
+    height: 54px;
+  }
+  .ks .pv-alone .cf-pill input {
+    padding-top: 18px;
+  }
+  /* a 54px pill: from its middle (27px) to 14px from its top */
+  .ks .pv-alone .cf-pill input:is(:focus, :not(:placeholder-shown)) + span {
+    translate: 0 calc(-50% - 13px);
+  }
+  .ks .pv-alone .cf-field {
+    gap: 3px;
+  }
+  .ks .pv-alone .cf-msg {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .ks .pv-alone .cf-sum {
+    font-size: 15.5px;
+  }
+  .ks .pv-alone .cf-when {
+    padding: 16px 16px 14px;
+  }
+  .ks .pv-alone .sp {
+    gap: 10px;
+  }
+  .ks .pv-alone .sp-days button {
+    height: 72px;
+  }
 }
 .ks .cf-sum {
   margin: 0;
   min-height: 22px;
+  padding: 0 6px;
   font-size: 16.5px;
-  font-weight: 800;
-  text-align: center;
+  font-weight: 600;
 }
 .ks .cf-done {
   grid-template-columns: minmax(0, 1fr);
@@ -996,11 +1086,26 @@
   outline: 0;
 }
 @media (max-width: 820px) {
-  .ks .cf {
+  .ks .cf,
+  .ks form.cf {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    min-height: 0;
+  }
+  .ks :is(.cf-fields, .cf-when, .cf-end) {
+    grid-column: 1;
+    grid-row: auto;
   }
   .ks .cf-when {
     order: -1;
+    contain: none;
+    min-height: 0;
+  }
+  .ks .cf-when .sp-times[data-quarters] {
+    max-height: 330px;
+  }
+  .ks .cf-end {
+    margin-top: 6px;
   }
   .ks .cf-pill {
     padding: 0 22px;

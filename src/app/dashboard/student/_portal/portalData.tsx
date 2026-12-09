@@ -46,9 +46,18 @@ export function useBestStreak(): number {
   return useContext(Ctx)?.bestStreak ?? 14;
 }
 
-/** For an admin only: a skill's live practice questions, original and generated (null for students). */
+/** For an admin only: a skill's live practice questions, original and generated (null for students,
+ *  and when the counts could not be read, so the usual single count shows instead). */
 export function useOriginCount(skill: string): { original: number; generated: number } | null {
-  const admin = useContext(Ctx)?.generatedAdmin;
-  if (!admin) return null;
+  return originCountOf(useContext(Ctx)?.generatedAdmin, skill);
+}
+
+/** useOriginCount's answer from the portal's admin view. A skill missing from counts that were read
+ *  has none; counts that were not read give null, never zeros. */
+export function originCountOf(
+  admin: PortalData["generatedAdmin"],
+  skill: string
+): { original: number; generated: number } | null {
+  if (!admin?.counts) return null;
   return admin.counts[skill] ?? { original: 0, generated: 0 };
 }

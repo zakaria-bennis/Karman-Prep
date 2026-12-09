@@ -267,18 +267,31 @@ export async function createPlanPaySession({
   customerId,
   spec,
   userId,
+  buyerId,
+  receiptEmail,
   returnUrl,
   tap = false,
 }: {
   customerId: string;
   spec: StripePriceSpec;
+  /** Who gets Stripe's receipt for a package (the buyer). Stripe sends it in live mode whatever the
+   *  Dashboard's receipt setting, as the cohort seat's does. */
+  receiptEmail?: string;
+  /** The student who gets the plan or the hours. */
   userId: string;
+  /** A parent paying for that student (packages only); the payment page is theirs to pay. */
+  buyerId?: string;
   /** Where Stripe sends the buyer back to after a step that left the site (a bank's own check). */
   returnUrl: string;
   tap?: boolean;
 }) {
   const price = await getCheckoutPrice(spec);
-  const metadata = { userId, planId: spec.planId, term: spec.term };
+  const metadata = {
+    userId,
+    planId: spec.planId,
+    term: spec.term,
+    ...(buyerId ? { buyerId } : {}),
+  };
   const renews = spec.intervalMonths !== null;
   const ways = (await payWays()).filter((w) => !renews || !ONE_PAYMENT_ONLY.has(w));
   const shared = {
@@ -300,7 +313,10 @@ export async function createPlanPaySession({
     ...shared,
     mode: "payment",
     payment_method_options: { card: { setup_future_usage: "on_session" } },
-    payment_intent_data: { metadata: { userId, planId: spec.planId } },
+    payment_intent_data: {
+      ...(receiptEmail ? { receipt_email: receiptEmail } : {}),
+      metadata: { userId, planId: spec.planId, ...(buyerId ? { buyerId } : {}) },
+    },
   });
 }
 

@@ -5,7 +5,7 @@
 // student's plan (Practice has 5, Pro 20; src/lib/exams/plan-exams.ts) is locked, and tapping it opens
 // the upgrade prompt.
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/learn/exam-actions";
 import type { ExamList as ExamListData } from "@/lib/exams/service";
@@ -28,6 +28,9 @@ export function ExamList({
   const [now, setNow] = useState(() => Date.now());
   /** A locked exam was tapped: show the upgrade prompt. */
   const [asked, setAsked] = useState(false);
+  /** An exam that waits its turn was tapped: say that exams go in order. */
+  const [told, setTold] = useState(false);
+  const offer = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     const res = await actionExamList({ timeZone: browserZone() });
@@ -113,7 +116,16 @@ export function ExamList({
         </div>
       )}
       {(asked || (limitReached && data.running === null)) && offers.length > 0 && (
-        <UpgradePrompt why="exam" offers={offers} />
+        <div ref={offer}>
+          <UpgradePrompt why="exam" offers={offers} />
+        </div>
+      )}
+
+      {/* the words the server uses when an exam is opened out of turn (lib/exams/service.ts) */}
+      {told && data.next !== null && (
+        <p className={s.windowNote} role="status">
+          Exams go in order. Your next one is {examName(data.next, true)}.
+        </p>
       )}
 
       <ol className={s.list} aria-label="Exams">
@@ -154,7 +166,28 @@ export function ExamList({
                   type="button"
                   className={s.exam}
                   data-status="later"
-                  onClick={() => setAsked(true)}
+                  onClick={() => {
+                    setAsked(true);
+                    // the offer is often already on the page, above the list: bring it into view,
+                    // so the tap is answered (walk, 2026-12-01: a locked exam did nothing)
+                    requestAnimationFrame(() =>
+                      offer.current?.scrollIntoView({
+                        block: "center",
+                        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                          ? "auto"
+                          : "smooth",
+                      })
+                    );
+                  }}
+                >
+                  {body}
+                </button>
+              ) : exam.status === "later" ? (
+                <button
+                  type="button"
+                  className={s.exam}
+                  data-status={exam.status}
+                  onClick={() => setTold(true)}
                 >
                   {body}
                 </button>

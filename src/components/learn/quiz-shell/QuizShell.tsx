@@ -20,7 +20,7 @@ import { LeadPane } from "./LeadPane";
 import { panePlan } from "./pane-plan";
 import { PencilContext } from "./pencil-context";
 import { PencilStrip } from "./PencilStrip";
-import { PrimaryAction } from "./PrimaryAction";
+import { isLastQuestion, PrimaryAction } from "./PrimaryAction";
 import { HintCard, useHint } from "./Hint";
 import { HintIcon } from "./icons";
 import { QuestionArea } from "./QuestionArea";
@@ -44,7 +44,7 @@ import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
-import { useBarHeight, useRewards, useEscape, useMissHold, useNotice } from "./use-shell-effects";
+import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
 
 export type { QuizShellProps } from "./quiz-shell-props";
 
@@ -62,6 +62,8 @@ export function QuizShell(props: QuizShellProps) {
   const q = questions[index];
   const total = props.total ?? questions.length;
   const review = q ? reviews[q.id] : undefined;
+  // forward only (the daily challenge): never back, never skipping ahead
+  const go = (i: number) => (!props.forwardOnly || i === index + 1) && props.onNavigate(i);
   const shuffled = q ? mapFor(q.id) : null;
   const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
   const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
@@ -135,7 +137,6 @@ export function QuizShell(props: QuizShellProps) {
     lastIndex.current = index;
     setChecking(false);
   }, [index]);
-  // Small wins: folded from the graded answers in order, so a repeated review never counts twice.
   const instant = mode.grading === "instant";
   // A miss graded in front of the student (not one opened again later) holds Next for three
   // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17). The
@@ -143,7 +144,6 @@ export function QuizShell(props: QuizShellProps) {
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
   const holding = useMissHold(qid, !!review, missed, () => setCalcOpen(false));
-  useRewards(questions, index, reviews, instant, total);
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {
@@ -202,7 +202,7 @@ export function QuizShell(props: QuizShellProps) {
   const goNext = () => {
     if (!last) {
       speedStart("next_question");
-      return props.onNavigate(index + 1);
+      return go(index + 1);
     }
     if (mode.grading === "end") return setChecking(true);
     props.onFinish?.();
@@ -226,7 +226,7 @@ export function QuizShell(props: QuizShellProps) {
     },
     undo: () => s.act({ type: "undo" }),
     redo: () => s.act({ type: "redo" }),
-    back: () => (checking ? setChecking(false) : index > 0 && props.onNavigate(index - 1)),
+    back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
     next: () => canNext && !checking && goNext(),
     highlight: toggleHighlighter,
     calculator: () =>
@@ -279,8 +279,8 @@ export function QuizShell(props: QuizShellProps) {
         total={total}
         endless={props.endless}
         putRight={chance.isPutRight}
-        onOpen={() => setDialog("nav")}
-        onGo={props.onNavigate}
+        onOpen={() => !props.forwardOnly && setDialog("nav")}
+        onGo={go}
       />
     ) : undefined);
 
@@ -302,11 +302,12 @@ export function QuizShell(props: QuizShellProps) {
   const primary = (
     <PrimaryAction
       checking={checking}
+      unit={props.unit}
       grading={mode.grading}
       graded={!!review}
       answer={answer}
       holding={holding}
-      last={last}
+      last={isLastQuestion(index, total, props.endless)}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => props.onSubmit?.(q.id, picked)}
       onNext={goNext}
@@ -315,10 +316,11 @@ export function QuizShell(props: QuizShellProps) {
 
   const content = checking ? (
     <CheckPage
+      unit={props.unit}
       squares={squares}
       onJump={(i) => {
         setChecking(false);
-        props.onNavigate(i);
+        go(i);
       }}
     />
   ) : null;
@@ -361,6 +363,8 @@ export function QuizShell(props: QuizShellProps) {
                       word="Exit"
                       flow="row"
                       className={styles.exit}
+                      disabled={props.exiting}
+                      aria-busy={props.exiting || undefined}
                       onClick={exit}
                     />
                   )
@@ -516,9 +520,9 @@ export function QuizShell(props: QuizShellProps) {
                 <BottomBar
                   index={index}
                   total={total}
-                  canBack={checking || index > 0}
-                  onBack={() => (checking ? setChecking(false) : props.onNavigate(index - 1))}
-                  onOpenNavigator={() => setDialog("nav")}
+                  canBack={checking || (index > 0 && !props.forwardOnly)}
+                  onBack={() => (checking ? setChecking(false) : go(index - 1))}
+                  onOpenNavigator={() => !props.forwardOnly && setDialog("nav")}
                   centre={
                     checking ? <span className={styles.counter}>Check your work</span> : progress
                   }
@@ -541,15 +545,16 @@ export function QuizShell(props: QuizShellProps) {
             dialog={dialog}
             compact={layout === "compact"}
             section={props.section}
+            unit={props.unit}
             squares={squares}
             index={index}
-            markForReview={mode.markForReview}
             math={math}
             onClose={() => setDialog(null)}
             onJump={(i) => {
               setDialog(null);
-              props.onNavigate(i);
+              go(i);
             }}
+            leaving={props.exiting}
             onLeave={() => props.onExit?.()}
           />
         </div>

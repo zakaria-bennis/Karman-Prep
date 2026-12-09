@@ -34,10 +34,11 @@ const STORAGE: [string, string][] = [
   ],
   ["karman-visit", "A random id for the current visit and when it was last active."],
   ["karman-site-theme", "Your light or dark choice on the website, if you picked one."],
+  ["karman-portal-mode", "Your light or dark choice in the portal, copied from your account."],
   ["karman-motion", "Whether you paused the film on the home page."],
   [
     "karman-theme and the calculator and quiz settings",
-    "Your display, calculator and sound settings inside your account.",
+    "Your display and calculator settings inside your account.",
   ],
 ];
 

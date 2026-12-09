@@ -15,9 +15,17 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { clampLevel } from "@/components/portal/skill-levels";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
+import {
+  QUESTION_ORIGIN,
+  sourceOfAnswer,
+  type WithQuestionOrigin,
+} from "@/lib/assembler/variant-source";
 import { decay, levelFromAnswers, type LevelAnswer, type SkillLevel } from "./levels";
+import { loadStoredLevels as loadSavedStates } from "@/lib/levels/server";
+import type { LevelState } from "@/lib/levels/rules";
 
 export interface SkillAnswer extends LevelAnswer {
   skillId: string;
@@ -34,33 +42,49 @@ type ResponseRow = {
   is_correct: boolean;
   answered_at: string;
   response_time_seconds: number;
-};
+} & WithQuestionOrigin;
 
 /** Every saved catalog practice answer for a student (Clerk id), oldest first. */
 export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> {
   // The generated types predate the catalog practice tables, so read them untyped.
   const db = createAdminClient() as unknown as SupabaseClient;
-  const { data: sessions, error } = await db
-    .from("catalog_practice_sessions")
-    .select("id, skill_id")
-    .eq("student_id", clerkId)
-    .limit(2000);
-  if (error || !sessions?.length) return [];
-  const bySession = new Map((sessions as SessionRow[]).map((s) => [s.id, s.skill_id]));
+  // every row, a page at a time: a read stops at 1,000 rows however many are asked for (read-all.ts).
+  // A failed read throws (data audit, 2026-12-04): an empty list would read as "never practiced".
+  const sessions = await readAll<SessionRow>((from, to) =>
+    db
+      .from("catalog_practice_sessions")
+      .select("id, skill_id")
+      .eq("student_id", clerkId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
+  if (!sessions.length) return [];
+  const bySession = new Map(sessions.map((s) => [s.id, s.skill_id]));
   const ids = [...bySession.keys()];
-  const rows: ResponseRow[] = [];
-  for (let i = 0; i < ids.length; i += 200) {
-    const { data } = await db
-      .from("catalog_practice_responses")
-      .select("session_id, question_id, is_correct, answered_at, response_time_seconds")
-      .in("session_id", ids.slice(i, i + 200))
-      .limit(5000);
-    rows.push(...((data ?? []) as ResponseRow[]));
-  }
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += 200) parts.push(ids.slice(i, i + 200));
+  // the chunks side by side, not one after another
+  const rows = (
+    await Promise.all(
+      parts.map((part) =>
+        readAll<ResponseRow>((from, to) =>
+          db
+            .from("catalog_practice_responses")
+            // a variant counts where its real question is filed: its origin comes on this read
+            .select(
+              `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+            )
+            .in("session_id", part)
+            .order("session_id", { ascending: true })
+            .order("question_id", { ascending: true })
+            .range(from, to)
+        )
+      )
+    )
+  ).flat();
   return rows
     .map((r) => ({
-      skillId: bySession.get(r.session_id) ?? "",
-      subSkillId: subSkillOfQuestion(r.question_id ?? "", bySession.get(r.session_id) ?? ""),
+      ...creditOf(r.question_id ?? "", sourceOfAnswer(r), bySession.get(r.session_id) ?? ""),
       sessionId: r.session_id,
       correct: r.is_correct,
       at: r.answered_at,
@@ -70,6 +94,10 @@ export async function loadSkillAnswers(clerkId: string): Promise<SkillAnswer[]> 
     .sort((a, b) => Date.parse(a.at as string) - Date.parse(b.at as string));
 }
 
+/** The quiz flows whose answers move skill levels; a full test, the diagnostic, a time trial and the
+ *  rest do not (the student's portal and the school roster read the same list). */
+export const LEVEL_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz"] as const;
+
 type RunAnswerRow = {
   run_id: string;
   question_id: string;
@@ -78,7 +106,7 @@ type RunAnswerRow = {
   used_hint: boolean;
   answered_at: string;
   response_time_seconds: number;
-};
+} & WithQuestionOrigin;
 
 /**
  * Answers from the quiz flows' practice sets, Daily 10s and Domain quizzes (`quiz_run_responses`),
@@ -88,19 +116,31 @@ type RunAnswerRow = {
  */
 export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
   const db = createAdminClient() as unknown as SupabaseClient;
-  const { data, error } = await db
-    .from("quiz_run_responses")
-    .select(
-      "run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(student_id, kind)"
-    )
-    .eq("quiz_runs.student_id", clerkId)
-    .in("quiz_runs.kind", ["daily-ten", "practice-set", "domain-quiz"])
-    .order("answered_at", { ascending: true })
-    .limit(5000);
-  if (error || !data) return [];
-  return (data as unknown as RunAnswerRow[]).map((r) => ({
-    skillId: r.skill_id,
-    subSkillId: subSkillOfQuestion(r.question_id ?? "", r.skill_id),
+  // every answer: one read stops at 1,000 rows, and ordered oldest first that kept a busy student's
+  // OLDEST thousand and dropped every newer answer (data audit, 2026-12-04). Counted first, then the
+  // pages side by side; a failed read throws, never an empty list that reads as "never practiced".
+  const kinds = [...LEVEL_RUN_KINDS];
+  const data = await readAllCounted<RunAnswerRow>(
+    () =>
+      db
+        .from("quiz_run_responses")
+        .select("id, quiz_runs!inner(student_id, kind)", { count: "exact", head: true })
+        .eq("quiz_runs.student_id", clerkId)
+        .in("quiz_runs.kind", kinds),
+    (from, to) =>
+      db
+        .from("quiz_run_responses")
+        .select(
+          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(student_id, kind), ${QUESTION_ORIGIN}`
+        )
+        .eq("quiz_runs.student_id", clerkId)
+        .in("quiz_runs.kind", kinds)
+        .order("answered_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+  );
+  return data.map((r) => ({
+    ...creditOf(r.question_id ?? "", sourceOfAnswer(r), r.skill_id),
     sessionId: r.run_id,
     correct: r.is_correct,
     hint: r.used_hint,
@@ -168,12 +208,55 @@ export function withStored(
   return out;
 }
 
-/** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved. */
-export async function loadSkillLevels(clerkId: string): Promise<Map<string, SkillLevel>> {
-  const [answers, runs, stored] = await Promise.all([
-    loadSkillAnswers(clerkId),
-    loadRunAnswers(clerkId),
-    loadStoredLevels(clerkId),
+/** The student's two answer reads and their saved levels (student_skill_levels, as saved, before
+ *  decay), started once for everything one request needs them for: the Daily 10's start read every
+ *  answer twice, and the saved levels twice (data audit reviews, 2026-12-04). A failed answer read
+ *  surfaces only where it is awaited; saved levels that cannot be read are none, logged. */
+export type AnswerReads = {
+  practice: Promise<SkillAnswer[]>;
+  runs: Promise<SkillAnswer[]>;
+  saved: Promise<Map<string, LevelState>>;
+};
+
+export function startAnswerReads(clerkId: string): AnswerReads {
+  const practice = loadSkillAnswers(clerkId);
+  const runs = loadRunAnswers(clerkId);
+  practice.catch(() => undefined);
+  runs.catch(() => undefined);
+  const saved = loadSavedStates(clerkId).catch((e: unknown) => {
+    console.error("[levels] saved skill levels could not be read:", (e as Error)?.message);
+    return new Map<string, LevelState>();
+  });
+  return { practice, runs, saved };
+}
+
+/** One answer read for the levels: a failure is logged and reads as no answers, so the other read's
+ *  levels still count (data audit review, 2026-12-04). */
+const orEmpty = (read: Promise<SkillAnswer[]>, label: string) =>
+  read.catch((e: unknown) => {
+    console.error(`[levels] ${label} could not be read:`, (e as Error)?.message);
+    return [] as SkillAnswer[];
+  });
+
+/** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved.
+ *  `exceptRun`: leave one run's answers out, for the level a skill stood at before that run.
+ *  `reads`: answer reads already started for this student (startAnswerReads). */
+export async function loadSkillLevels(
+  clerkId: string,
+  exceptRun?: string,
+  reads: AnswerReads = startAnswerReads(clerkId)
+): Promise<Map<string, SkillLevel>> {
+  const [answers, runs, saved] = await Promise.all([
+    orEmpty(reads.practice, "practice answers"),
+    orEmpty(reads.runs, "run answers"),
+    reads.saved,
   ]);
-  return withStored(levelsBySubSkill([...answers, ...runs]), stored);
+  const nowMs = Date.now();
+  const stored = new Map<string, SkillLevel>();
+  for (const [id, s] of saved) {
+    const last = s.lastPracticedAt ? Date.parse(s.lastPracticedAt) : null;
+    stored.set(id, decay(s.level, Number.isFinite(last) ? last : null, nowMs));
+  }
+  const earlier = exceptRun ? runs.filter((r) => r.sessionId !== exceptRun) : runs;
+  return withStored(levelsBySubSkill([...answers, ...earlier], nowMs), stored);
 }

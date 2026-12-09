@@ -17,6 +17,8 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {},
 }));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant }));
+const overPrivate = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/checkout/package-rules", () => ({ alertCohortOverPrivate: overPrivate }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hold.db }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => hold.db }));
 vi.mock("@/lib/auth/ensure-user", () => ({
@@ -120,6 +122,8 @@ describe("a parent pays for the seat", () => {
     expect(recordPurchaseGrant).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "c-kid", planId: "cohort" })
     );
+    // a claimed seat on top of Private hours is checked for the founder
+    expect(overPrivate).toHaveBeenCalledWith("c-kid", expect.any(String));
     expect(links()).toEqual([]);
     expect((await claimsWaiting("dad", db(), now)).map((w) => w.studentFirstName)).toEqual([
       "Maya",

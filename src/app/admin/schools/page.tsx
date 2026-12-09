@@ -12,12 +12,12 @@ import {
   Pane,
   Row,
   Rows,
-  day,
   show,
   ui,
   when,
   type Tone,
 } from "../_portal/ui";
+import { formatLongDate } from "@/lib/school/terms";
 import { NewSchool } from "./NewSchool";
 import { oneYearOut } from "./schemas";
 
@@ -121,7 +121,7 @@ export default async function SchoolsPage({
                     s.admins.join(", ") || "No admin yet",
                     `${seatsOf(s.id)} seats`,
                     `${classesOf(s.id)} classes`,
-                    s.freeUntil ? `free until ${day(s.freeUntil)}` : null,
+                    s.freeUntil ? `free until ${formatLongDate(s.freeUntil)}` : null,
                   ]
                     .filter(Boolean)
                     .join(", ")}

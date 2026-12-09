@@ -10,7 +10,14 @@ export const DAY = 86_400_000;
 export const round10 = (n: number) => Math.round(n / 10) * 10;
 
 /** A full-length exam: its day and total, and its two sections when they were stored. */
-export type Exam = { day: number; score: number; rw?: number; math?: number };
+export type Exam = {
+  day: number;
+  score: number;
+  rw?: number;
+  math?: number;
+  /** Its number in exam_forms (99 is the placement exam), when the exam was one of the forms. */
+  form?: number;
+};
 export type Student = {
   label: string;
   /** Days since they began. */
@@ -107,6 +114,13 @@ export const pointOf = (exam: Exam): Point =>
     ? { day: exam.day, total: exam.score, rw: exam.rw, math: exam.math }
     : split(exam.day, exam.score);
 
+/** Whether every exam on the graph has its own two section scores. A real student's exam with only
+ *  a total (an older diagnostic, kept as a score range) has none: their section lines would be the
+ *  stand-in split below, so the graph shows the total alone (data audit, 2026-12-04). The made-up
+ *  students on the design pages keep their split. */
+export const sectionsKnown = (student: Student): boolean =>
+  !student.log || student.exams.every((e) => e.rw !== undefined && e.math !== undefined);
+
 /** A total split into its two sections (stand-in arithmetic). */
 export const split = (day: number, total: number): Point => {
   const math = round10(total * (0.51 + 0.015 * Math.sin(day / 9)));
@@ -138,7 +152,10 @@ export function predict(student: Student): Point[] {
 /** A real student's line: straight from exam to exam, held level from the last exam to today. No
  *  texture is added; nothing between two exams is known. */
 function predictReal(exams: readonly Exam[], days: number): Point[] {
-  const marks = [...exams].sort((a, b) => a.day - b.day).map(pointOf);
+  const sorted = [...exams].sort((a, b) => a.day - b.day);
+  const marks = sorted.map(pointOf);
+  // the total from the exams' own totals, never from a split of one: an exam with only a total keeps it
+  const whole = sorted.every((e) => e.rw !== undefined && e.math !== undefined);
   const points: Point[] = [];
   for (let day = marks[0].day; day <= days; day++) {
     const next = marks.findIndex((m) => m.day >= day);
@@ -150,7 +167,12 @@ function predictReal(exams: readonly Exam[], days: number): Point[] {
     const b = marks[next];
     const t = b.day === a.day ? 1 : (day - a.day) / (b.day - a.day);
     const at = (k: Series) => round10(a[k] + (b[k] - a[k]) * t);
-    points.push({ day, total: at("rw") + at("math"), rw: at("rw"), math: at("math") });
+    points.push({
+      day,
+      total: whole ? at("rw") + at("math") : at("total"),
+      rw: at("rw"),
+      math: at("math"),
+    });
   }
   return points;
 }
@@ -171,6 +193,9 @@ export type DayLog = {
   daily10: boolean;
   /** Which full-length exam was taken that day, counted from 1; 0 for none. */
   exam: number;
+  /** That exam's number in exam_forms (99 is the placement exam), when known: the name it is shown
+   *  by. `exam` only counts the exams taken, so it must never be shown as the exam's number. */
+  examForm?: number;
   /** Seconds a question took on timed work that day, on average; 0 if nothing was done. */
   pace: number;
   /** How many answers the pace was taken from (a real student's log): exam questions count toward

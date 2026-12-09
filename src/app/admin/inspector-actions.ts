@@ -24,6 +24,7 @@ import { uploadQuestionImage } from "@/lib/supabase/queries/quiz";
 import { reauditRowInputSchema, applySuggestedFixInputSchema } from "./schemas";
 import type { Database } from "@/types/supabase";
 import { auditRow, type AuditableRow } from "@/lib/question-bank/audit-rules";
+import { assertQuestionImage } from "@/lib/admin/question-image";
 
 async function guardAdmin(): Promise<string> {
   const { userId } = await safeAuth();
@@ -522,6 +523,8 @@ export async function actionReplaceInspectedQuestionImage(
   const userId = await guardAdmin();
   const file = formData.get("image") as File | null;
   if (!file) throw new Error("No image file in form data");
+  // the same check as a new question image (question-image.ts), before anything is read or sent
+  assertQuestionImage(file);
 
   const { createAdminClient } = await import("@/lib/supabase/server");
   const { buildSnapshot, insertHistoryRow } = await import("@/lib/supabase/queries/quiz/history");
@@ -540,13 +543,7 @@ export async function actionReplaceInspectedQuestionImage(
   // Upload to R2 (existing helper). Returns public URL + sets
   // image_url / image_storage_path / image_alt on the row.
   const bytes = await file.arrayBuffer();
-  const { publicUrl } = await uploadQuestionImage(
-    questionId,
-    file.name,
-    bytes,
-    file.type || "image/png",
-    alt
-  );
+  const { publicUrl } = await uploadQuestionImage(questionId, file.name, bytes, file.type, alt);
 
   // Clear stale table data + reset figure_kind to 'image'. Admin can
   // re-classify if the new figure is actually a table.

@@ -5,7 +5,7 @@
 // desktop that opens on hover, a bar of five on a phone) with the lit lens that springs to the page.
 //   ?child=<id>   which student is open (a parent may have several)
 //   ?page=        home | progress | guarantee | chat | schedule | account
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import { useRouter } from "next/navigation";
 import {
@@ -24,9 +24,9 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
@@ -46,16 +46,6 @@ import { LinkFirst } from "./LinkFirst";
 import { Sheet } from "./Sheet";
 import { ChildSwitch } from "./ChildSwitch";
 
-const THEME_KEY = "kp-parent-theme";
-
-function savedDark(): boolean {
-  try {
-    return localStorage.getItem(THEME_KEY) !== "light";
-  } catch {
-    return true;
-  }
-}
-
 export default function Portal({ data, asked }: { data: ParentView; asked: string | null }) {
   const router = useRouter();
   const still = useStill();
@@ -64,21 +54,13 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   const mounted = useMounted();
   const child = data.child;
   const [page, setPage] = useState<Page>(() => pageOf(asked, child));
-  const [dark, setDarkState] = useState(true);
-  useEffect(() => setDarkState(savedDark()), []);
-  const setDark = useCallback((next: boolean) => {
-    setDarkState(next);
-    try {
-      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    } catch {
-      /* the choice holds for this visit */
-    }
-  }, []);
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, setDark] = useKeptMode();
   const [rail, setRail] = useState(false);
-  useMode(dark);
   useRail(setRail);
-  const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, menu);
   const [asking, setAsking] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -120,7 +102,6 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
       if (next === "day") return openDay();
       const all = railOf(child);
       dir.current = all.indexOf(next) >= all.indexOf(page) ? 1 : -1;
-      if (next !== page) tick();
       setPage(next);
       setMenu(false);
       window.scrollTo({ top: 0 });
@@ -189,30 +170,24 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
     [data, child, rail, still, dark, setDark, go, say, refresh]
   );
   const who = data.parent.firstName || data.parent.email || "You";
-  const wide = rail && (open || menu);
 
   return (
     <Ctx.Provider value={value}>
       <div
         className={`kp-shell ${portalFontVars} ${shell.shell} ${styles.portal}`}
         data-mode={dark ? "dark" : "light"}
+        suppressHydrationWarning
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
+        <KeptModeScript />
         <PortalFlight world={WORLD} />
 
         <motion.nav
           className={shell.nav}
           aria-label="Parent portal"
-          data-open={wide || undefined}
-          initial={false}
-          animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+          {...hoverRail.navProps}
           transition={still ? STILL : OPEN}
-          onPointerEnter={() => setOpen(true)}
-          onPointerLeave={() => setOpen(false)}
-          onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-          onBlur={() => setOpen(false)}
         >
-          <Wordmark whole />
           <ul ref={list} className={`${shell.items} ${styles.items}`}>
             <motion.li
               className={shell.lens}

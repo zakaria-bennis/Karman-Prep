@@ -12,9 +12,13 @@ const mock = vi.hoisted(() => ({
     isLoaded: true,
   },
   save: vi.fn(),
+  mode: vi.fn(),
 }));
 vi.mock("@clerk/nextjs", () => ({ useUser: () => mock.account }));
-vi.mock("@/app/appearance/actions", () => ({ saveThemePreference: mock.save }));
+vi.mock("@/app/appearance/actions", () => ({
+  saveThemePreference: mock.save,
+  saveModePreference: mock.mode,
+}));
 import { ThemeProvider, useTheme } from "./ThemeProvider";
 import { ThemeToggle } from "./ThemeToggle";
 function Controls() {
@@ -42,6 +46,7 @@ beforeEach(() => {
     isLoaded: true,
   };
   mock.save.mockReset().mockResolvedValue(undefined);
+  mock.mode.mockReset().mockResolvedValue(undefined);
 });
 describe("account theme persistence", () => {
   it("restores the account choice and saves only the selected ID", async () => {
@@ -181,3 +186,66 @@ it("defaults to dark and restores the visitor choice after a provider remount", 
   );
   expect(document.documentElement.dataset.theme).toBe("observatory");
 });
+
+// The switch a person just used sticks (founder, 2026-12-05): on a signed-in screen with the portal's
+// dark choice kept, choosing light keeps light, and the next page load does not undo it.
+it("keeps the darkness the switch picked as the light or dark choice", () => {
+  mock.account = { user: null, isLoaded: true };
+  window.history.replaceState(null, "", "/learn/tests");
+  localStorage.setItem("karman-site-theme", "dark");
+  const first = render(
+    <ThemeProvider>
+      <ThemeToggle />
+    </ThemeProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Toggle light and dark mode" }));
+  expect(document.documentElement.dataset.theme).toBe("ivory");
+  expect(localStorage.getItem("karman-site-theme")).toBe("light");
+  expect(document.documentElement.getAttribute("data-kp-mode")).toBe("light");
+  first.unmount();
+  render(
+    <ThemeProvider>
+      <ThemeToggle />
+    </ThemeProvider>
+  );
+  expect(document.documentElement.dataset.theme).toBe("ivory");
+  window.history.replaceState(null, "", "/");
+});
+
+// One choice, whichever switch made it: the floating switch saves a student's light or dark with the
+// account, where the portal's own switch keeps it.
+it("saves the floating switch's light or dark with the account", async () => {
+  render(
+    <ThemeProvider>
+      <ThemeToggle />
+    </ThemeProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Toggle light and dark mode" }));
+  // the account's palette is the light "paper", so the switch picks dark
+  await waitFor(() => expect(mock.mode).toHaveBeenCalledWith(true));
+  expect(localStorage.getItem("karman-site-theme")).toBe("dark");
+});
+
+// A light or dark the account did not take says so, as a palette the account did not take does.
+it.each([
+  ["a signed-in student", true],
+  ["a browser that does not know who is signed in yet", false],
+])(
+  "says the account sync failed when the light or dark save fails, for %s",
+  async (_who, signedIn) => {
+    if (!signedIn) mock.account = { user: null, isLoaded: true };
+    mock.mode.mockReset().mockRejectedValue(new Error("offline"));
+    render(
+      <ThemeProvider>
+        <Controls />
+        <ThemeToggle />
+      </ThemeProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle light and dark mode" }));
+    expect(
+      await screen.findByText(
+        "Saved on this device. Account sync failed; choose it again to retry."
+      )
+    ).toBeInTheDocument();
+  }
+);

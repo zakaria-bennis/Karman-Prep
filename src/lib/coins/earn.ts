@@ -8,8 +8,13 @@
 // STAND-INS: every amount below is mine, not his (he has not set the per-answer amounts, how fast
 // repeat pay shrinks, or how coins scale with time trials and endless). They are aimed at about
 // 3,000 a week for a steady student once the multiplier has grown (a Daily 10, a skill set and the
-// two challenge questions every day come to about 1,100 a week before the multiplier, so about 2,200
-// at x2 and 3,300 at x3). Change them here and nowhere else.
+// two challenge questions every day come to about 1,000 a week before the multiplier, so about 2,000
+// at x2 and 3,100 at x3). Change them here and nowhere else.
+//
+// The split (founder, 2026-12-02, from the UX audit): most coins follow answers and progress, not showing
+// up. Finishing and the streak paid more than half of a Daily 10's coins (52 to 62%); expected rewards for
+// finishing are the kind the research finds can backfire (Deci, Koestner and Ryan 1999). So answers pay a
+// little more, level-ups more, and finishing and the streak less; the week's total stays about the same.
 
 export type CoinActivity =
   | "skill-set"
@@ -22,18 +27,18 @@ export type CoinActivity =
 
 export const COIN_STAND_INS = {
   /** A right answer; a hard one (difficulty 5 to 7) pays more. */
-  right: 4,
-  rightHard: 6,
+  right: 5,
+  rightHard: 7,
   /** By the skill's level when it was answered: Not started, Learning, Understanding, Proficient. */
   weak: [1.5, 1.5, 1.25, 1] as readonly number[],
   /** The same question answered again: the first time pays in full, then a half, a quarter, a tenth. */
   repeat: [1, 0.5, 0.25, 0.1] as readonly number[],
   /** Finishing the activity. */
   finish: {
-    "skill-set": 15,
-    "daily-ten": 25,
+    "skill-set": 10,
+    "daily-ten": 10,
     endless: 10,
-    "time-trial": 20,
+    "time-trial": 10,
     challenge: 10,
     strategy: 10,
     review: 10,
@@ -41,10 +46,10 @@ export const COIN_STAND_INS = {
   /** An endless run pays its finishing coins only from this many answers. */
   endlessFinishFrom: 10,
   /** Each level a skill gains. */
-  levelUp: 40,
+  levelUp: 60,
   /** The Daily 10's streak: this much a day in a row, up to the cap. */
-  streakPerDay: 4,
-  streakCap: 40,
+  streakPerDay: 2,
+  streakCap: 20,
 } as const;
 
 export const MAX_MULTIPLIER = 3;
@@ -99,15 +104,30 @@ export function coinsFor(input: EarnInput): Earned {
     lines.push({ label: "Finished", coins: COIN_STAND_INS.finish[input.activity] });
   if (input.levelsUp > 0)
     lines.push({ label: "Level up", coins: input.levelsUp * COIN_STAND_INS.levelUp });
-  if (input.streakDays && input.streakDays > 0)
-    lines.push({
-      label: `${input.streakDays}-day streak`,
-      coins: Math.min(COIN_STAND_INS.streakCap, input.streakDays * COIN_STAND_INS.streakPerDay),
-    });
-  const before = lines.reduce((n, l) => n + l.coins, 0);
-  const multiplier = Math.max(1, Math.min(MAX_MULTIPLIER, input.multiplier || 1));
+  if (input.streakDays && input.streakDays > 0) lines.push(streakLine(input.streakDays));
+  return withMultiplier(lines, input.multiplier);
+}
+
+/** The Daily 10's streak line, before the multiplier. */
+export function streakLine(days: number): { label: string; coins: number } {
+  return {
+    label: `${days}-day streak`,
+    coins: Math.min(COIN_STAND_INS.streakCap, days * COIN_STAND_INS.streakPerDay),
+  };
+}
+
+/** Lines earned before the multiplier, with it applied: the total and its own line. A run whose
+ *  multiplier could not be read keeps its lines at x1 and is paid later at its day's multiplier
+ *  (play/server/unpaid-coins.ts). */
+export function withMultiplier(
+  lines: readonly { label: string; coins: number }[],
+  input: number
+): Earned {
+  const out = lines.filter((l) => !l.label.startsWith("Multiplier ×"));
+  const before = out.reduce((n, l) => n + l.coins, 0);
+  const multiplier = Math.max(1, Math.min(MAX_MULTIPLIER, input || 1));
   const total = round(before * multiplier);
   if (total > before)
-    lines.push({ label: `Multiplier ×${multiplier.toFixed(2)}`, coins: total - before });
-  return { total, lines, multiplier };
+    out.push({ label: `Multiplier ×${multiplier.toFixed(2)}`, coins: total - before });
+  return { total, lines: out, multiplier };
 }

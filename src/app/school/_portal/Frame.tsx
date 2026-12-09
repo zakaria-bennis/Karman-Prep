@@ -1,12 +1,12 @@
 "use client";
 /*
- * The school portal's frame, on the student portal's own materials (its shell.module.css, springs and
- * sounds): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
+ * The school portal's frame, on the student portal's own materials (its shell.module.css and
+ * springs): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
  * pointer, a bar of pictures at the bottom of a phone, and the account menu (light or dark, sign out).
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -26,8 +26,10 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
+import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { kit, kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import { Celebration } from "./Celebrate";
@@ -65,15 +67,6 @@ const ToastContext = createContext<(text: string, tone?: Toast["tone"]) => void>
 export const useToast = () => useContext(ToastContext);
 
 const RAIL = "(min-width: 960px) and (hover: hover)";
-const THEME_KEY = "kp-school-theme";
-
-function readDark(): boolean {
-  try {
-    return localStorage.getItem(THEME_KEY) !== "light";
-  } catch {
-    return true;
-  }
-}
 
 export default function Frame({
   admin,
@@ -90,9 +83,11 @@ export default function Frame({
   const still = useCalm();
   const all = admin ? ADMIN : TEACHER;
   const [rail, setRail] = useState(false);
-  const [dark, setDark] = useState(true);
-  const [open, setOpen] = useState(false);
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, setDark] = useKeptMode();
   const [menu, setMenu] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, menu);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const items = all;
   const lit = UNDER_SCHOOL.some((p) => path.startsWith(p))
@@ -100,11 +95,6 @@ export default function Frame({
     : navFor(path, all);
   const at = lit ? items.indexOf(lit) : -1;
 
-  useEffect(() => setDark(readDark()), []);
-  useEffect(() => {
-    document.documentElement.setAttribute("data-kp-mode", dark ? "dark" : "light");
-    document.documentElement.setAttribute("data-kp-look", "lit");
-  }, [dark]);
   useEffect(() => {
     const m = matchMedia(RAIL);
     const set = () => setRail(m.matches);
@@ -126,20 +116,12 @@ export default function Frame({
     };
   }, [menu]);
 
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    } catch {
-      /* private window: the choice lasts this visit */
-    }
-  };
+  const chooseDark = setDark;
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, text, tone }]);
-    if (tone === "ok") ping();
-    else buzz(20);
+    if (tone !== "ok") buzz(20);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
   }, []);
 
@@ -163,7 +145,6 @@ export default function Frame({
     if (lens) placed.current = true;
   }, [lens]);
 
-  const wide = rail && (open || menu);
   const first = name.split(" ")[0] || "You";
 
   return (
@@ -172,22 +153,17 @@ export default function Frame({
         <div
           className={`kp-shell ${portalFontVars} ${shell.shell} ${s.frame}`}
           data-mode={dark ? "dark" : "light"}
+          suppressHydrationWarning
           data-school-frame
         >
+          <KeptModeScript />
           <PortalFlight />
           <motion.nav
             className={shell.nav}
             aria-label="School portal"
-            data-open={wide || undefined}
-            initial={false}
-            animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+            {...hoverRail.navProps}
             transition={still ? STILL : OPEN}
-            onPointerEnter={() => rail && setOpen(true)}
-            onPointerLeave={() => setOpen(false)}
-            onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-            onBlur={() => setOpen(false)}
           >
-            <Wordmark whole />
             <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
               <motion.li
                 className={shell.lens}
@@ -213,7 +189,6 @@ export default function Frame({
                         className={shell.item}
                         aria-current={lit === item ? "page" : undefined}
                         aria-label={item.label}
-                        onClick={() => tick()}
                       >
                         <motion.span
                           className={shell.art}

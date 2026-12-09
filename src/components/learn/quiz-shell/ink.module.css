@@ -10,49 +10,205 @@
   top: 0;
 }
 
-/* The strip sits in its own row, never over text (rule 34). */
+/* The pencil's tray sits in a row of its own, never over text (rule 34): one small pane of
+   glass in the middle of the row, with the landscape either side of it. */
 .strip {
   position: relative;
   z-index: 4;
   display: flex;
+  justify-content: center;
+  padding: 8px 12px 0;
+  pointer-events: none;
+}
+.tray {
+  display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  overflow: visible;
-  border-bottom: 1px solid color-mix(in srgb, var(--quiz-line) 55%, transparent);
+  max-width: 100%;
+  padding: 5px;
+  border-radius: 18px;
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.gap {
-  flex: 1;
-}
-.arcAnchor {
+/* Pen or eraser: two halves of one well, and a lens of glass that slides to the one in hand. */
+.seg {
   position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
 }
-.swatch {
+.toolPick {
+  position: relative;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--quiz-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 80ms ease;
+}
+.toolPick[aria-pressed="true"] {
+  color: var(--quiz-text);
+}
+/* the lens: half the well wide, and it slides to the eraser's half */
+.thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 11px;
+  background: var(--quiz-sheet);
+  box-shadow: 0 1px 4px -1px rgb(0 0 0 / 0.35);
+  transition: transform 170ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.seg[data-tool="eraser"] .thumb {
+  transform: translateX(100%);
+}
+.seg[data-still] .thumb {
+  transition: none;
+}
+.pickFace {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The five inks, side by side: a colour is one tap. The one in hand is larger, inside a ring of
+   the text's own colour, so it reads on any ink. */
+.inks {
+  display: flex;
+  align-items: center;
+}
+.ink {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.inkDot {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid var(--quiz-panel);
-  box-shadow: 0 0 0 1px var(--quiz-line);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--quiz-text) 28%, transparent);
+  transition:
+    transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 80ms ease;
 }
-.arc {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 6;
+@media (hover: hover) {
+  .ink:hover .inkDot {
+    transform: scale(1.12);
+  }
 }
-.arcSwatch {
-  position: absolute;
-  left: -22px;
-  top: -22px;
-  width: 44px;
-  height: 44px;
-  border: 3px solid var(--quiz-panel);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--quiz-line);
+.ink[aria-checked="true"] .inkDot {
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 2.5px var(--quiz-sheet),
+    0 0 0 4.5px var(--quiz-text);
+}
+.ink:active .inkDot {
+  transform: scale(0.9);
+}
+.clear,
+.act {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--quiz-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 80ms ease,
+    opacity 80ms ease,
+    transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.arcSwatch[aria-checked="true"] {
-  box-shadow: 0 0 0 2px var(--quiz-text);
+.clear {
+  /* as wide as the five inks it stands in for, so the tray keeps its size */
+  min-width: 180px;
+}
+.act {
+  padding: 0;
+}
+@media (hover: hover) {
+  .clear:not(:disabled):hover,
+  .act:not(:disabled):hover {
+    background: color-mix(in srgb, var(--quiz-text) 9%, transparent);
+  }
+}
+.clear:not(:disabled):active,
+.act:not(:disabled):active {
+  transform: scale(0.92);
+}
+.clear:disabled,
+.act:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.toolPick:focus-visible,
+.ink:focus-visible,
+.clear:focus-visible,
+.act:focus-visible {
+  outline: 2px solid var(--quiz-accent);
+  outline-offset: 1px;
+  /* the site-wide gold ring is not the quiz's; its own outline is enough */
+  box-shadow: none;
+}
+.rule {
+  align-self: stretch;
+  width: 1px;
+  margin: 8px 2px;
+  background: color-mix(in srgb, var(--quiz-line) 70%, transparent);
+}
+/* Phones: the words go and the inks draw in, so the whole tray fits a small screen. The tray is
+   then just above the bottom bar, where the thumb is. */
+[data-layout="compact"] .strip {
+  padding: 0 8px 8px;
+}
+[data-layout="compact"] .word {
+  display: none;
+}
+[data-layout="compact"] .toolPick {
+  padding: 0 4px;
+}
+[data-layout="compact"] .ink {
+  width: 31px;
+}
+[data-layout="compact"] .clear {
+  min-width: 155px;
+}
+[data-layout="compact"] .act {
+  min-width: 40px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb,
+  .inkDot,
+  .clear,
+  .act {
+    transition: none;
+  }
 }
 .pick {
   align-self: center;

@@ -15,8 +15,9 @@
 import { z } from "zod";
 
 import { isValidNodeId } from "@/lib/question-bank/taxonomy";
-import { COHORT_TIER_CAP } from "@/lib/scheduling/tiers";
+import { COHORT_CAP } from "@/lib/scheduling/tiers";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
+import { explanationFigureSchema } from "@/lib/figures/explanation-figure";
 import type { QuestionTableData } from "@/types/question-table";
 
 /** A curriculum node id — must match a real node in the curriculum.
@@ -82,6 +83,7 @@ export const inspectedQuestionEditSchema = z.object({
   choices: z.partialRecord(answerLetterSchema, z.string().trim().min(1)).optional(),
   choice_tables: z.partialRecord(answerLetterSchema, choiceTableDataSchema.nullable()).optional(),
   explanations_per_choice: z.partialRecord(answerLetterSchema, z.string()).optional(),
+  explanation_figure: explanationFigureSchema.optional(),
   concept_slug: z.string().optional(),
 });
 
@@ -305,12 +307,8 @@ export const appRoleSchema = z.enum(["student", "tutor", "admin", "parent"]);
 export const impersonateRoleSchema = z.enum(["student", "tutor", "parent"]);
 
 // CohortTier + CohortStatus from @/lib/supabase/queries/cohorts.
-export const cohortTierSchema = z.enum(["group", "small_group"]);
+export const cohortTierSchema = z.enum(["small_group"]);
 export const cohortStatusSchema = z.enum(["forming", "active", "completed"]);
-
-/** Per-tier caps: a cohort (small_group) seats MARCH_PROGRAM.paidSeats, six.
- *  The database constraint `cohort_size_within_tier_cap` matches. */
-const TIER_MAX_CAP: Record<z.infer<typeof cohortTierSchema>, number> = COHORT_TIER_CAP;
 
 // ── impersonation-actions.ts ──────────────────────────────
 export const setImpersonationInputSchema = z.object({
@@ -344,8 +342,10 @@ export const createCohortInputSchema = z
     current_topic: z.string().nullable().optional(),
     status: cohortStatusSchema.optional(),
   })
-  .refine((d) => d.max_size <= TIER_MAX_CAP[d.tier], {
-    message: `max_size exceeds the per-tier cap (group: ${COHORT_TIER_CAP.group}, small_group: ${COHORT_TIER_CAP.small_group})`,
+  // a Cohort class seats MARCH_PROGRAM.paidSeats; the database constraint
+  // `cohort_size_within_tier_cap` matches
+  .refine((d) => d.max_size <= COHORT_CAP, {
+    message: `max_size exceeds the Cohort cap (${COHORT_CAP})`,
     path: ["max_size"],
   });
 

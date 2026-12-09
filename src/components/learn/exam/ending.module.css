@@ -173,7 +173,7 @@ section.special {
   color: var(--on-go);
   font-size: 15px;
   font-weight: 750;
-  transition: transform 0.2s var(--out);
+  transition: transform var(--t-ui) var(--out);
 }
 /* a chevron, drawn */
 .press::after {
@@ -185,8 +185,11 @@ section.special {
   border-right: 2px solid currentColor;
   transform: rotate(45deg);
 }
-a:hover > .press {
-  transform: translateX(3px);
+/* the arrow nudges under a mouse only: on a touch screen the hover would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
+  a:hover > .press {
+    transform: translateX(3px);
+  }
 }
 /* the bars pop: taller, and colored along the whole track from red through yellow to green, so a
    short bar is red and a full one reaches green */
@@ -385,5 +388,9 @@ a:hover > .press {
   .fox,
   .todo li {
     animation: none;
+  }
+
+  a:hover > .press {
+    transform: none;
   }
 }

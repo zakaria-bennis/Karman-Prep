@@ -247,9 +247,9 @@
   background: var(--accent);
 }
 :root:not([data-kp-look="painted"]) .kp-shell :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--focus-ink, var(--ink));
   outline-offset: 4px;
-  border-radius: 12px;
+  /* no corner of its own: the ring follows the focused control's shape (a round button stays round) */
 }
 :root:not([data-kp-look="painted"]) .kp-shell ::selection {
   background: var(--ink);

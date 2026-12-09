@@ -2,7 +2,7 @@
 
 // The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the endless world (step 1, /dev/world).
 // Second version (founder, 2026-11-15): frosted glass, not paper; Karman's own stickers; spring physics;
-// a slim rail on desktop that opens when the pointer is on it. No screen is laid out yet.
+// a narrow rail of icons on desktop that opens over the page on hover (2026-12-05, useHoverRail.ts).
 //   ?plan=practice|cohort|private   whose menu to show
 //   ?night=0                        light mode (dark is the default for now: the founder looks at
 //                                   it that way, 2026-11-16)
@@ -10,11 +10,13 @@
 //   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { TabSkeleton } from "./TabSkeleton";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -42,11 +44,11 @@ import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
-import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
+import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
 import { inView, slots, strip, waits } from "./moreBar";
-import { useBarWidth, useLensDrag } from "./useBar";
+import { useBarWidth, useBarLens } from "./useBar";
 import type { StudentKey } from "./Progress";
 import { useSkillLink, type Found } from "./skillLink";
 import { STATS, type StatKey } from "./progressStats";
@@ -59,8 +61,7 @@ import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Me, Unread, useChatPlan } from "./shellBits";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
-import { useMenuIntent } from "./useMenuIntent";
-import { useEscapeStat, useMode, useRail } from "./useShellEffects";
+import { useAccountMenu, useEscapeStat, useMode, useRail } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
@@ -103,9 +104,6 @@ function Shell() {
   const [rail, setRail] = useState(false);
   /* the pages that show the student's own days and times wait for the browser (useMounted.ts) */
   const mounted = useMounted();
-  const [open, setOpen] = useState(q.get("open") === "1");
-  const held = q.get("open") === "1";
-  const { openSoon, notYet } = useMenuIntent(setOpen, held);
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
   /* a Practice student seated in a school class has a Homework tab for their teachers' work */
@@ -131,7 +129,7 @@ function Shell() {
   });
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
-  /* the student's settings: sound, music, text size and the glass all follow them */
+  /* the student's settings: text size and the glass follow them */
   const kept = useSettings();
   const skills = useSkills();
   useSettingsEffects(kept);
@@ -159,8 +157,6 @@ function Shell() {
   const [examOpen, setExamOpen] = useState(false);
   useChatPlan(plan, real !== null);
   const [intro, setIntro] = useState(0);
-  /* counts each time the offer of music is asked for again (demo only) */
-  const [offer, setOffer] = useState(0);
   const [free, setFree] = useState(false);
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);
@@ -171,13 +167,17 @@ function Shell() {
     section && domain && !openDomain
       ? LEVEL_NAMES.indexOf(domain as (typeof LEVEL_NAMES)[number])
       : -1;
+  /* the tab pressed while its page is still loading (go): the bar shows it at once, and the page
+     follows when it is ready */
+  const [aim, setAim] = useState<Page | null>(null);
+  const want = aim ?? page;
   /* the lit item: the page, when its picture is in view; if not, where it was opened from */
-  const lit: Page = seen.includes(page)
-    ? page
+  const lit: Page = seen.includes(want)
+    ? want
     : tucked && seen.includes("progress")
       ? "progress"
       : rail
-        ? page
+        ? want
         : "more";
   const at = Math.max(0, items.indexOf(lit));
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
@@ -197,7 +197,7 @@ function Shell() {
   const [world] = useState(() => ({}));
   useSkillLink(q.get("skill"), openSkill);
 
-  useMode(dark);
+  useMode(dark, q.get("night") === null);
   useRail(setRail);
 
   /* ---- the lens: the lit piece of glass under the current item. It is moved by a spring, so a new
@@ -283,47 +283,42 @@ function Shell() {
   useEffect(preloadTabs, []);
   const go = (item: Page) => {
     if (item !== page) speedStart("tab_switch");
-    setPage(item);
-    setViaProgress(false);
-    setSkill(null);
-    setSection(null);
-    setDomain(null);
-    setStat(null);
+    else speedCancel("tab_switch"); // back to the tab shown before the other arrived
+    // a transition: the tab on screen stays until the next one's code has loaded. Without it the
+    // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
+    // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
+    // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
+    // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
+    // a press on the page already shown clears an aim still left from a tap a moment before
+    setAim(item === page ? null : item);
+    startTransition(() => {
+      setAim(null);
+      setPage(item);
+      setViaProgress(false);
+      setSkill(null);
+      setSection(null);
+      setDomain(null);
+      setStat(null);
+    });
   };
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
-     to the item its speed was carrying it to */
-  const { down, move, up } = useLensDrag(x, !rail, (to, v) => {
-    const i = nearest(to);
-    /* thrown onto More, the lens turns the bar as a press would */
-    if (items[i] === "more") {
-      send(at, v);
-      turn();
-    } else {
-      go(items[i]);
-      send(i, v);
-    }
-  });
+     to the item its speed was carrying it to (useBar.ts) */
+  const lens = { items, at, nearest, send, turn, go };
+  const { down, move, up, cancel } = useBarLens(x, !rail, lens);
 
   const choosePlan = (next: Plan) => {
-    setPlan(next);
-    setTurned(false);
-    setPage(menuOf(next, real?.school ?? false).home);
+    // as go does: plan, bar and page change together once the plan's home has loaded
+    startTransition(() => {
+      setPlan(next);
+      setTurned(false);
+      setPage(menuOf(next, real?.school ?? false).home);
+    });
   };
-  const wide = rail && (open || held || menu);
 
-  useEffect(() => {
-    if (!menu) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    const away = (e: PointerEvent) => {
-      if (!(e.target as Element).closest("[data-account]")) setMenu(false);
-    };
-    window.addEventListener("keydown", key);
-    window.addEventListener("pointerdown", away);
-    return () => {
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("pointerdown", away);
-    };
-  }, [menu]);
+  /* the desktop rail: closed to its icons, open over the page on hover; the account menu keeps it open */
+  const hoverRail = useHoverRail(rail, menu);
+
+  useAccountMenu(menu, () => setMenu(false));
 
   return (
     <div
@@ -335,41 +330,24 @@ function Shell() {
     >
       <PortalFlight world={world} />
 
-      {/* a strip along the very edge: a pointer thrown to the far left opens the menu */}
-      {rail && (
-        <div
-          className={styles.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={styles.nav}
         aria-label="Portal"
-        data-open={wide || undefined}
-        initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
         onPointerLeave={() => {
-          notYet();
-          setOpen(false);
+          hoverRail.navProps.onPointerLeave();
           setHover(null);
         }}
-        // the keyboard opens it by tabbing in. Focus that only comes back because the window did
-        // (a button pressed earlier is focused again when the browser is returned to) does not.
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
       >
-        <Wordmark />
         <ul
           ref={list}
           className={styles.items}
+          data-placed={rail || barW > 0 || undefined}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
-          onPointerCancel={up}
+          onPointerCancel={cancel}
         >
           {/* a faint piece of glass that follows the pointer from row to row (desktop only) */}
           <motion.li
@@ -409,7 +387,7 @@ function Shell() {
                   aria-label={LABEL[item]}
                   aria-expanded={pressed}
                   tabIndex={out ? -1 : undefined}
-                  whileTap={{ scale: still ? 1 : 0.9 }}
+                  whileTap={{ scale: still ? 1 : 0.92 }}
                   transition={POP}
                   onClick={() => (item === "more" ? turn() : go(item))}
                   onPointerEnter={(e) => {
@@ -419,7 +397,7 @@ function Shell() {
                 >
                   <motion.span
                     className={styles.art}
-                    animate={{ scale: item === page ? 1.12 : 1 }}
+                    animate={{ scale: item === want ? 1.12 : 1 }}
                     transition={still ? STILL : POP}
                   >
                     {item === "account" ? (
@@ -528,8 +506,10 @@ function Shell() {
               className={`${styles.back} ${styles.forth}`}
               onClick={() => {
                 dir.current = 1;
-                setPage("mistakes");
-                setViaProgress(true);
+                startTransition(() => {
+                  setPage("mistakes");
+                  setViaProgress(true);
+                });
                 window.scrollTo({ top: 0 });
               }}
             >
@@ -595,68 +575,75 @@ function Shell() {
             </motion.div>
           </AnimatePresence>
         )}
-        {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-        {page === "progress" && mounted && (
-          <AnimatePresence mode="wait" initial={false} custom={dir.current}>
-            <motion.div
-              key={stat ?? "progress"}
-              custom={dir.current}
-              variants={SLIDE_OVER}
-              initial={still ? false : "from"}
-              animate="here"
-              exit={still ? undefined : "gone"}
-            >
-              <Progress
-                rail={rail}
-                student={student}
-                stat={stat}
-                onStat={(next) => {
-                  dir.current = 1;
-                  setStat(next);
-                  window.scrollTo({ top: 0 });
-                }}
-                extraTime={extraTime}
-                free={real ? real.planId === "free" : free && plan === "practice"}
-                onSkill={openSkill}
-              />
-            </motion.div>
-          </AnimatePresence>
-        )}
-        {page === "chat" && plan !== "practice" && mounted && (
-          <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
-        )}
-        {page === "homework" && !welcome && !entering && mounted && (
-          <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
-        )}
-        {page === "schedule" && plan === "private" && <Schedule onGo={setPage} />}
-        {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
-        {page === "account" && (
-          <Settings
-            rail={rail}
-            folder={q.get("folder")}
-            plan={plan}
-            dark={dark}
-            onDark={chooseDark}
-            onGo={go}
-            onTrail={setTrail}
-          />
-        )}
-        {page === "mistakes" && mounted && (
-          <MistakeLog
-            key={student}
-            rail={rail}
-            student={realOrStandIn}
-            flags={plan !== "practice"}
-            onSkill={openSkill}
-            onTrail={setTrail}
-          />
-        )}
+        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
+            their code loads, and until the browser has started the page, the tab's own panels stand
+            where it will be (TabSkeleton), so nothing jumps when it arrives */}
+        <Suspense fallback={<TabSkeleton tab={page} />}>
+          {!mounted && ["progress", "chat", "homework", "mistakes"].includes(page) && !welcome && (
+            <TabSkeleton tab={page} />
+          )}
+          {/* Progress: choosing a number slides its own page in, the same way a skill does */}
+          {page === "progress" && mounted && (
+            <AnimatePresence mode="wait" initial={false} custom={dir.current}>
+              <motion.div
+                key={stat ?? "progress"}
+                custom={dir.current}
+                variants={SLIDE_OVER}
+                initial={still ? false : "from"}
+                animate="here"
+                exit={still ? undefined : "gone"}
+              >
+                <Progress
+                  rail={rail}
+                  student={student}
+                  stat={stat}
+                  onStat={(next) => {
+                    dir.current = 1;
+                    setStat(next);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  extraTime={extraTime}
+                  free={real ? real.planId === "free" : free && plan === "practice"}
+                  onSkill={openSkill}
+                />
+              </motion.div>
+            </AnimatePresence>
+          )}
+          {page === "chat" && plan !== "practice" && mounted && (
+            <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
+          )}
+          {page === "homework" && !welcome && !entering && mounted && (
+            <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
+          )}
+          {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
+          {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
+          {page === "account" && (
+            <Settings
+              rail={rail}
+              folder={q.get("folder")}
+              plan={plan}
+              dark={dark}
+              onDark={chooseDark}
+              onGo={go}
+              onTrail={setTrail}
+            />
+          )}
+          {page === "mistakes" && mounted && (
+            <MistakeLog
+              key={student}
+              rail={rail}
+              student={realOrStandIn}
+              flags={plan !== "practice"}
+              onSkill={openSkill}
+              onTrail={setTrail}
+            />
+          )}
+        </Suspense>
       </main>
 
       <ShellOverlays
         welcome={welcome}
         paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
-        offer={offer}
         entering={entering}
         onEntered={entered}
         onWelcomed={() => {
@@ -679,7 +666,6 @@ function Shell() {
           examOpen={examOpen}
           onExamOpen={setExamOpen}
           onIntro={() => setIntro(intro + 1)}
-          onOffer={() => setOffer(offer + 1)}
         />
       )}
     </div>

@@ -8,6 +8,8 @@
   inset: 0;
   z-index: 70;
   isolation: isolate;
+  /* it takes focus when it opens (hold-focus.ts); the ring belongs to the controls inside it */
+  outline: none;
 }
 
 /* the frost that grows from the Start button: the portal stays faintly visible behind it */
@@ -26,6 +28,16 @@
 .quiz {
   position: absolute;
   inset: 0;
+}
+
+/* the challenge ending's look-only Review, over the ending */
+.look {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(8 10 28 / 0.55);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 .wait {

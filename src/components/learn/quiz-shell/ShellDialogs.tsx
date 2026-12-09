@@ -4,7 +4,7 @@
 import nav from "./nav.module.css";
 import styles from "./quiz-shell.module.css";
 import { ShortcutsList } from "./MoreMenu";
-import { NavigatorDialog, NavigatorGrid, type SquareInfo } from "./Navigator";
+import { NavigatorDialog, NavigatorGrid, QuestionPicker, type SquareInfo } from "./Navigator";
 import { ReferenceSheet } from "./ReferenceSheet";
 
 export type ShellDialog = "nav" | "reference" | "shortcuts" | "exit" | null;
@@ -13,34 +13,32 @@ export function ShellDialogs({
   dialog,
   compact,
   section,
+  unit = "section",
   squares,
   index,
-  markForReview,
   math,
   onClose,
   onJump,
   onLeave,
+  leaving = false,
 }: {
   dialog: ShellDialog;
   compact: boolean;
   section: string;
+  unit?: "section" | "module" | "round";
   squares: SquareInfo[];
   index: number;
-  markForReview: boolean;
   math: boolean;
   onClose(): void;
   onJump(index: number): void;
   onLeave(): void;
+  /** Leave was pressed and the host is still saving: the button is busy. */
+  leaving?: boolean;
 }) {
   if (dialog === "nav")
     return (
       <NavigatorDialog compact={compact} title={section} onClose={onClose}>
-        <NavigatorGrid squares={squares} current={index} onJump={onJump} />
-        {markForReview && (
-          <div className={nav.legend}>
-            <span>Tag: marked for review</span>
-          </div>
-        )}
+        <QuestionPicker squares={squares} current={index} onJump={onJump} />
       </NavigatorDialog>
     );
   if (dialog === "reference")
@@ -57,13 +55,19 @@ export function ShellDialogs({
     );
   if (dialog === "exit")
     return (
-      <NavigatorDialog compact={compact} title="Leave this section?" onClose={onClose}>
+      <NavigatorDialog compact={compact} title={`Leave this ${unit}?`} onClose={onClose}>
         <p>The timer keeps running while you are away.</p>
         <div className={nav.checkActions}>
           <button type="button" className={styles.tool} onClick={onClose}>
             Stay
           </button>
-          <button type="button" className={styles.tool} onClick={onLeave}>
+          <button
+            type="button"
+            className={styles.tool}
+            disabled={leaving}
+            aria-busy={leaving || undefined}
+            onClick={onLeave}
+          >
             Leave
           </button>
         </div>
@@ -74,16 +78,18 @@ export function ShellDialogs({
 
 /** "Check your work": every question of a timed section as a square, before it is submitted. */
 export function CheckPage({
+  unit = "section",
   squares,
   onJump,
 }: {
+  unit?: "section" | "module" | "round";
   squares: SquareInfo[];
   onJump(index: number): void;
 }) {
   return (
     <div className={nav.check}>
       <h2 className={nav.checkTitle}>Check your work</h2>
-      <p>Go back to any question before you submit this section.</p>
+      <p>Go back to any question before you submit this {unit}.</p>
       <NavigatorGrid squares={squares} current={-1} checkPage onJump={onJump} />
     </div>
   );

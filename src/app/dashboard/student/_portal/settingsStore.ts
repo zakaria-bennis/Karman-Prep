@@ -7,18 +7,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { stillChosen } from "@/lib/painting/motion";
 import type { PortalData } from "@/lib/portal/data";
-import {
-  TRACKS,
-  isPrefKey,
-  readPhoto,
-  readPrefs,
-  type PrefKey,
-  type Prefs,
-} from "@/lib/portal/prefs";
+import { isPrefKey, readPhoto, readPrefs, type PrefKey, type Prefs } from "@/lib/portal/prefs";
 import { usePortalData } from "./portalData";
-
-export { TRACKS };
-export type Track = (typeof TRACKS)[number];
 
 export type Settings = Prefs & {
   /** The SAT sitting as a day ("2026-12-05"), or null for not chosen yet. */
@@ -32,16 +22,6 @@ export type Settings = Prefs & {
 export const DEFAULTS: Settings = {
   testDate: null,
   extraTime: 1,
-  sounds: true,
-  soundAnswers: true,
-  soundKeys: true,
-  soundRewards: true,
-  soundVolume: 70,
-  music: false,
-  musicAuto: false,
-  musicAt: 480,
-  musicVolume: 50,
-  track: "piano",
   textStep: 1,
   clear: 57,
   still: false,

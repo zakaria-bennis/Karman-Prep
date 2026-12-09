@@ -13,7 +13,7 @@
 /* a part's title: short, quiet, with room above it so the parts read apart */
 .heading {
   margin: 14px 0 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -135,7 +135,7 @@
   background: var(--quiz-correct-soft);
 }
 .answerLabel {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -150,4 +150,24 @@
 }
 .answerText:empty {
   display: none;
+}
+
+/* The explanation's own figure (ExplanationFigure.tsx): drawn straight on the pane's glass, as
+   wide as the pane allows and never wider, so it is read at a glance beside the question. A wide
+   table scrolls inside its own box; the pane never scrolls sideways. */
+.figure {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  margin: 4px 0 14px;
+  overflow-x: auto;
+}
+.figure > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.figure > figure {
+  width: 100%;
+  max-width: 30rem;
 }

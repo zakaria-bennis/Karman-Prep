@@ -7,23 +7,17 @@
  * with the painting; the page's content goes in a tinted, squared box (<Panel>).
  * Ported from prototypes/today-directions/ (founder approved, 2026-11-08).
  */
+import { MODE_KEY as PORTAL_MODE_KEY, keepMode } from "@/lib/themes/portal-mode";
 import "./portal.css";
 import "./portal-content.css";
 import "./portal-lit.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useClerk } from "@clerk/nextjs";
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MOTION_KEY, PREFERS_STILL_JS, STILL_ATTR, prefersStill } from "@/lib/painting/motion";
 import { choosePainting, type PaintingChoice } from "@/lib/painting/schedule";
+import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import AccountMenu, { type AccountMenuItem } from "./AccountMenu";
 import { portalFontVars } from "./fonts";
 import Greeting from "./Greeting";
@@ -31,7 +25,6 @@ import { pickGreeting } from "./greetings";
 import { Flame, KarmanWordmark, PortalIcon, type PortalIconName } from "./icons";
 import PaintedBackdrop, { COLORS_KEY, PAINTED_IN_KEY } from "./PaintedBackdrop";
 import PortalFlight from "./PortalFlight";
-import ThemeMusic from "./ThemeMusic";
 
 export interface PortalNavItem {
   href: string;
@@ -69,15 +62,15 @@ export interface PortalShellProps {
 /** Which look the portals wear: the home page's ("lit", the default) or the painted look of
  *  2026-11-08 ("painted"), for comparison until the founder picks (portal-lit.css). */
 const LOOK_KEY = "karman-portal-look";
-/** Day or night, shared with the public site's switch so a choice made on one holds on the other. */
-const MODE_KEY = "karman-site-theme";
+/** Day or night: the portal's kept choice (portal-mode.ts), never the website's own switch. */
+const MODE_KEY = PORTAL_MODE_KEY;
 
 /*
  * Runs while the HTML is parsed, before the first paint: marks Reduce motion on the root; if the
  * opening will play, the box waits for it; and the last colors of today's painting apply at once. If the opening never starts,
  * the box shows anyway after six seconds.
  */
-const BOOT = `(function(){try{var r=document.documentElement,q=location.search.match(/[?&]look=(lit|painted)(&|$)/),k;if(q)localStorage.setItem("${LOOK_KEY}",q[1]);k=localStorage.getItem("${LOOK_KEY}");if(k==="painted")r.setAttribute("data-kp-look","painted");else r.removeAttribute("data-kp-look");var t=localStorage.getItem("${MODE_KEY}");r.setAttribute("data-kp-mode",t==="dark"||t==="light"?t:window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}try{var r=document.documentElement,m=${PREFERS_STILL_JS};if(localStorage.getItem("${MOTION_KEY}")==="still")r.setAttribute("${STILL_ATTR}","");var s=sessionStorage.getItem("${PAINTED_IN_KEY}");if(!m&&(!s||/[?&]paint-in=1/.test(location.search))){r.setAttribute("data-paint-opening","");setTimeout(function(){r.removeAttribute("data-paint-opening")},6000)}var d=new Date(),h=d.getHours(),b=h>=22||h<5?"night":h<11?"morning":h<17?"day":"evening",c=JSON.parse(localStorage.getItem("${COLORS_KEY}")||"null");if(c&&c.k===d.toDateString()+":"+b){r.style.setProperty("--hue",c.hue);r.style.setProperty("--hs",c.sat+"%");r.style.setProperty("--accent",c.accent)}}catch(e){}})();`;
+const BOOT = `(function(){try{var r=document.documentElement,q=location.search.match(/[?&]look=(lit|painted)(&|$)/),k;if(q)localStorage.setItem("${LOOK_KEY}",q[1]);k=localStorage.getItem("${LOOK_KEY}");if(k==="painted")r.setAttribute("data-kp-look","painted");else r.removeAttribute("data-kp-look");var t=localStorage.getItem("${MODE_KEY}");r.setAttribute("data-kp-mode",t==="light"?"light":"dark")}catch(e){}try{var r=document.documentElement,m=${PREFERS_STILL_JS};if(localStorage.getItem("${MOTION_KEY}")==="still")r.setAttribute("${STILL_ATTR}","");var s=sessionStorage.getItem("${PAINTED_IN_KEY}");if(!m&&(!s||/[?&]paint-in=1/.test(location.search))){r.setAttribute("data-paint-opening","");setTimeout(function(){r.removeAttribute("data-paint-opening")},6000)}var d=new Date(),h=d.getHours(),b=h>=22||h<5?"night":h<11?"morning":h<17?"day":"evening",c=JSON.parse(localStorage.getItem("${COLORS_KEY}")||"null");if(c&&c.k===d.toDateString()+":"+b){r.style.setProperty("--hue",c.hue);r.style.setProperty("--hs",c.sat+"%");r.style.setProperty("--accent",c.accent)}}catch(e){}})();`;
 
 /** The site's light and dark switch, in the portal: the sun by day, the moon at night. */
 function ThemeSwitch() {
@@ -85,11 +78,7 @@ function ThemeSwitch() {
     const root = document.documentElement;
     const next = root.getAttribute("data-kp-mode") === "dark" ? "light" : "dark";
     root.setAttribute("data-kp-mode", next);
-    try {
-      localStorage.setItem(MODE_KEY, next);
-    } catch {
-      /* storage blocked: the choice lasts for this page only */
-    }
+    keepMode(next === "dark");
   }
   return (
     <button className="kp-theme" type="button" onClick={flip} aria-label="Day or night">
@@ -121,20 +110,6 @@ function ThemeSwitch() {
 }
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-/*
- * True while rendering on the server and during hydration, false for a shell first mounted in
- * the browser (a client-side navigation). The boot script is only useful in the server HTML, and
- * React warns about a <script> it has to create on the client, so it is left out there.
- */
-const noop = () => () => {};
-function useServerPass(): boolean {
-  return useSyncExternalStore(
-    noop,
-    () => false,
-    () => true
-  );
-}
 
 /*
  * The current tab: an exact match, or the longest tab the path sits under. A tab that is the
@@ -266,7 +241,6 @@ export default function PortalShell({
   return (
     <div className={`kp-shell ${portalFontVars}`} data-picture={tone ?? undefined}>
       {serverPass && <script dangerouslySetInnerHTML={{ __html: BOOT }} />}
-      <ThemeMusic />
       <a className="kp-skip" href="#portal-main">
         Skip to content
       </a>

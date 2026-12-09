@@ -195,15 +195,14 @@ Known faults and gaps:
      - **Progress is one colour, gold**, as night sky: each domain has a strip of sky with one star
        per skill joined in order, lines between two Proficient stars light up, rows and stars point
        at each other on hover, and each row has a drop that fills with gold (full shows a star).
-     - **Sound and vibration** (`sound.ts`, Web Audio, no files): hover, choose, open a skill, and a
-       few notes as a constellation lights. Silent until the first press (browser rule). Vibration
-       is Android only; iPhone browsers ignore it. A "Sound" switch is in the demo bar.
+     - **Vibration** (`buzz.ts`): a short buzz on choosing. Android only; iPhone browsers ignore it.
+       The site makes no sound (founder, 2026-12-07: every sound and the music were removed).
      - **72 skills, a proposal** (`skills72.ts`): 34 Reading and Writing, 38 Math, each with a line on
        what it tests. The approved 39-skill list that the question bank is tagged with
        (`src/data/curriculum/approved-skill-taxonomy.json`) is NOT changed and no question is
        retagged; adopting the 72 is a separate job that needs his go-ahead and a retagging plan.
      Checked: every hero opens, hovers, chooses and reaches a skill on desktop and phone with no
-     errors. Not checked: sound by ear, vibration, a real phone's speed, the split-sky drag.
+     errors. Not checked: vibration, a real phone's speed, the split-sky drag.
    - **Library hero: APPROVED by the founder on 2026-11-15 ("It's ready").** Do not redesign it. Next is the
      page inside a section (domains, constellations, skills), which he has not yet approved.
    - **Library hero, chosen direction (2026-11-15): the split sky.** Of the three demos he picked the
@@ -244,7 +243,7 @@ Known faults and gaps:
        (he then asked for the Reading and Writing sign to stay at the foot of its half on a phone, with the book above it and never overlapping).
      Checked on desktop and phone: both halves hover, both choices transition and land in the right
      section, no shader errors. Not checked: a real phone's speed (this is a heavy scene on top of the
-     landscape), the drag, sound by ear. Awaiting his verdict.
+     landscape), the drag. Awaiting his verdict.
    - **Library page for each side, rebuilt 2026-11-15, awaiting his verdict.** He asked for it to be
      "very intuitive and easy to use", with figures "equally as utilitarian as they are beautiful".
      No retagging of the bank ("We're not going to retag anything now"). `Library.tsx` now has:
@@ -902,10 +901,7 @@ engine and each activity's beginning and end screens. Do not start it until he s
   each side, ears up through it, coat and cravat. He approved it ("looks amazing").
 - **The box** shakes in every direction, at rest and when pressed. On a prize, "Keep for later" is at the
   left in green and "Wear it" at the right, plain.
-- **Night music offer** (`MusicOffer.tsx`): at night a banner comes in at the top right, "Turn it on" or a
-  cross. Refused twice in a row, it is never shown again; left alone, it leaves and that is not a refusal.
-  Memory is in this browser (`kp-music`). **No recordings are chosen, so nothing plays yet**, and there is
-  no Settings page to turn it off in. The demo bar's "Offer music" (night only) shows it again.
+- **Night music offer**: removed with every other sound (founder, 2026-12-07: the site is silent).
 - **Progress**: the day card shows "skills improved" in place of percent correct (a stand-in number). The
   right-and-missed bars on Questions answered are a brighter green and red.
 - **Open**: he asked for AM and PM on the Mistake Log's times, but its "Time" column is how long a
@@ -934,10 +930,8 @@ Class (next class and Join, the nine weeks, workshops, tutor and attendance), th
 fuchsia, Math blue, Mixed green), no key, no bar, no done count. Work is shaded glass on the day's
 glass, as bright by night as by day. The exam leads Saturday as a tall gold card. A day lists only what
 is left; a Completed button at its foot opens done work. Columns are one height on desktop. The phone
-strip shows dots in three fixed rows. **Music banner:** offered only from 8 PM (real clock), leaves by
-itself after 6 seconds, and after "Turn it on" its notes dance and it slides out to the right. The demo
-bar's "Offer music" shows it at any hour. Its line says "Studies show..." at his request; the research
-on this is mixed, and he has been told.
+strip shows dots in three fixed rows. (The music banner built that day was removed on 2026-12-07,
+when the site went silent.)
 
 **Homework, third version (same day), after his second verdict.** It opens on the **day**: at the left
 Karman in a ring that fills as work is done, the count left, seven bars for the week (press one to go to
@@ -1319,7 +1313,7 @@ sent a long list (memory: `feedback_quiz_engine_nov17.md`, every point in his wo
   answer, right or wrong. Narrower: an "Explanation" tab above the bottom bar opens it as a
   sheet; after a miss the sheet rises by itself.
 - **More menu:** hangs under the top bar, its right side in line with the page (`--quiz-bar-h`);
-  Sounds and Question animations are switches; "Ask my tutor" reads **"Flag for my tutor"**
+  Question animations is a switch; "Ask my tutor" reads **"Flag for my tutor"**
   (it does not promise an answer right away); Keyboard shortcuts opens as a pop-up like the
   reference.
 - **Icons:** Exit is a door swung open; the clock is a stopwatch (a crown on top, a button at
@@ -1356,8 +1350,8 @@ sent a long list (memory: `feedback_quiz_engine_nov17.md`, every point in his wo
   page and the question draws up into the top half; each scrolls (no sheet, no tab).
 - **Send to the calculator** is beside every math answer that can be sent, quiet until the
   pointer is on that answer.
-- **Typed fractions** show stacked (top over bottom) as they are typed. Each key gives a soft
-  click (`src/lib/quiz/key-click.ts`, our own sound, silent when Sounds is off).
+- **Typed fractions** show stacked (top over bottom) as they are typed. Each key gives a short
+  vibration where the device allows it (Android); there is no click sound (2026-12-07).
 - **Calculator:** on a desktop it docks at the left and pushes the question right (it already
   did); its default width is now **half** the screen (`DOCK_DEFAULT_SHARE`). On a phone it
   covers the screen but for a small margin and rises from the bottom. Escape closes it from
@@ -1521,8 +1515,8 @@ leave the calculator unchanged elsewhere).
   `TextSizeSlider.tsx`); the notches are quiet dots.
 - **Left out of Graph Settings in the quiz:** the theme picker and the layout choice
   (`--kc-show-theme/layout: none`).
-- **The calculator makes no sound** (founder, 2026-11-23). Its key sounds and their setting are gone; the
-  quiz's Sounds switch covers the quiz's own reward sounds only.
+- **The calculator makes no sound** (founder, 2026-11-23). Its key sounds and their setting are gone. The
+  rest of the site is silent too (founder, 2026-12-07).
 - **A row's color circle only shows and hides its line** in the quiz (`--kc-style-menu: 0`, read by
   `styleMenuOff`): no style menu on a click, a long-press or Shift+Enter. The menu's code is kept.
 - **Open question to him:** which "dots" look too striking. The graph's key-point dots are already plain black.
@@ -1651,8 +1645,7 @@ verdicts are in the memory note `project_calendar_spec.md`. He approved the pain
   day word ("Tomorrow", "Saturday") and the length. No small pictures in the rows. Upcoming has a
   count on its tab; Past has none. A past session has a ring with a filled play mark, set a little
   right of the middle so it looks centered.
-- **Calendar offer:** on a wide screen a small banner that slides in at the top right (after the
-  music offer, if that is showing); on a phone the first thing on the page. Apple Calendar and
+- **Calendar offer:** on a wide screen a small banner that slides in at the top right; on a phone the first thing on the page. Apple Calendar and
   Google Calendar stacked, each with its own icon (Apple Calendar's from Wikimedia Commons, Google
   Calendar's from the open svgl.app library).
 - **Time zones are never written.** Every time is the student's own.
@@ -1730,3 +1723,37 @@ tutor and admin portals stay until their new versions exist). On branch
   Each needs a page in the new look.
 - **Still made up:** characters' unlock progress on Rewards, strategy quizzes, flashcards and Word
   Line (no pages yet), recordings and notes on past sessions.
+
+## Quiz tools (2026-12-01): built, awaiting his verdict
+
+Four items from his open list (memory: `project_quiz_engine_open_items.md`). Each already existed
+in a first form; each was redesigned in the quiz's glass. Pictures, recordings and the two
+alternatives for each open pick are in `prototypes/shots/quiz-tools-2026-12-01/` (its README says
+which is which). Branch `claude/quiz-tools`.
+
+- **Pen** (`PencilStrip.tsx`, `InkLayer.tsx`, `src/lib/quiz/ink/gestures.ts`): the tools are one
+  small pane of glass in a row of their own. Pen or Eraser (a lens slides between them), the five
+  inks side by side so a color is one press, then Undo and Redo. With the eraser in hand the inks
+  give way to Clear all. The eraser shows as a soft ring and takes strokes as it passes, not when
+  it lifts; one pass is one Undo. A mouse or finger line is rounded through its points. Two
+  fingers tapped together undo (phones and iPads).
+- **Highlighter** (`HighlightMenu.tsx`, `AnnotationLayer.tsx`): pressing a highlight opens one
+  pane: its three colors, Note, Remove. A note is kept as it is typed (no Save); pressing anywhere
+  else puts the pane away. A highlight with a note carries a small slip at its end, and resting
+  the pointer on it shows the note. From the keyboard: Tab reaches each highlight, Enter opens
+  it, Delete removes it.
+- **Question selector** (`Navigator.tsx`, `nav.module.css`): tiles of glass. Unanswered is
+  see-through, answered is filled, right and wrong are a soft tint across the tile, the question
+  in front is the ink itself. Above them, a word and a count to look for (All, Unanswered or
+  Missed, Marked, Saved); choosing one dims the rest in place. A phone gets a sheet with a handle.
+  "Check your work" uses the same tiles.
+- **Endless bar** (`Rewards.tsx`, `rewards.module.css`): bare dots, no track (his pick, 2026-12-01). One dot
+  at the start, one more with each question up to ten; past ten the new dot comes in on the
+  right and the oldest fades out on the left. Older ones scroll back and the count opens the
+  selector. Endless mode itself (hearts, its start page, the server's picking by
+  skill, domain and section) was already live from the 2026-11-22 build; nothing there changed.
+- **His picks (2026-12-01):** the selector's tiles as built, and the bare dots for the endless
+  bar. The other looks are deleted. The quiz's test page has an Endless demo now (`?set=instant&endless=1`).
+- **Not done here:** the calculator (another session), the Playwright quiz specs were brought in
+  line with the new controls but not run (this Mac has no matching Playwright browsers).
+

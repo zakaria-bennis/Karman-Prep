@@ -10,6 +10,7 @@ import { actionScholarship, actionSubmitScholarship } from "@/lib/portal/scholar
 import { claimLine, type ScholarshipClaim } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 
 const MAX_MB = 10;
@@ -110,7 +111,7 @@ function Upload({
         </label>
         {said && <Say tone={said.tone}>{said.text}</Say>}
         <div className={styles.pair}>
-          <button type="submit" className={styles.go} disabled={busy}>
+          <button type="submit" className={kit.go} disabled={busy}>
             {busy ? "Uploading" : "Upload report"}
           </button>
         </div>

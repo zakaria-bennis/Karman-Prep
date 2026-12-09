@@ -7,11 +7,32 @@
 //
 // Shows the target user's name when granular impersonation is
 // active (audit issue #17), otherwise just the role.
+//
+// Exit is a submit button in a form bound to the server action, not
+// an onClick: the server draws the banner, and a press before the
+// page's JavaScript has started still posts the form, so it is never
+// lost (an E2E run lost one, 2026-12-07). Once the page is running,
+// the button is disabled while the action runs, so it cannot fire twice.
 // ============================================================
 
 import { Eye, X, Loader2 } from "lucide-react";
-import { useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import { actionClearImpersonation } from "@/app/admin/impersonation-actions";
+
+function ExitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending || undefined}
+      className="ml-1 rounded-full bg-warning/20 p-0.5 hover:bg-warning/40 disabled:opacity-50"
+      aria-label="Exit impersonation and return to admin"
+    >
+      {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
+    </button>
+  );
+}
 
 export default function ImpersonationBanner({
   role,
@@ -20,8 +41,6 @@ export default function ImpersonationBanner({
   role: string;
   userName?: string | null;
 }) {
-  const [pending, startTransition] = useTransition();
-
   return (
     <div
       role="status"
@@ -39,14 +58,9 @@ export default function ImpersonationBanner({
       ) : (
         <span className="font-extrabold">{role}</span>
       )}
-      <button
-        onClick={() => startTransition(() => actionClearImpersonation())}
-        disabled={pending}
-        className="ml-1 rounded-full bg-warning/20 p-0.5 hover:bg-warning/40 disabled:opacity-50"
-        aria-label="Exit impersonation and return to admin"
-      >
-        {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
-      </button>
+      <form action={actionClearImpersonation} className="contents">
+        <ExitButton />
+      </form>
     </div>
   );
 }

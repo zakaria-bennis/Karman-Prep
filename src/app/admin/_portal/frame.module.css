@@ -1,6 +1,6 @@
 /*
  * The admin portal's frame: the page's top line with Find, the phone's More sheet, the menu's small
- * counts and the rail's word. Used by AdminPortal.tsx only; the rest is the student shell's own CSS.
+ * counts. Used by AdminPortal.tsx only; the rest is the student shell's own CSS.
  */
 /* ---- the page ---- */
 .main {
@@ -184,13 +184,4 @@
 .initial {
   font-size: 15px;
   font-weight: 700;
-}
-
-/* The rail's word. Closed, the rail is 72px wide, so the word sits small over the icons' column; open,
-   it reads as the student portal's does. The two cross-fade so nothing reflows. */
-/* the wordmark is a link home; the link itself draws nothing */
-.home {
-  display: contents;
-  color: inherit;
-  text-decoration: none;
 }

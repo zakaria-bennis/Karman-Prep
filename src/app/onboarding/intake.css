@@ -64,16 +64,17 @@
   border-radius: 50%;
   background: none;
   color: inherit;
-  transition: scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transition: scale var(--t-press) var(--out);
 }
 .ks .ob-seg button:active {
-  scale: 0.88;
+  scale: 0.92;
 }
 .ks .ob-seg button[disabled] {
   opacity: 0;
 }
 .ks .ob-seg button:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
 }
 .ks .ob-seg i {
   position: relative;
@@ -92,7 +93,7 @@
   background: rgb(var(--k-info));
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition: transform var(--t-figure) var(--bounce);
 }
 .ks .ob-seg i[data-s="done"]::after {
   transform: scaleX(1);
@@ -110,7 +111,7 @@
 }
 .ks .ob-guide > div:first-child {
   flex: none;
-  animation: guide-hop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+  animation: guide-hop var(--t-figure) var(--bounce);
 }
 .ks .ob-say {
   margin: 0 0 8px;
@@ -123,7 +124,7 @@
   font-size: 16px;
   font-weight: 700;
   line-height: 1.35;
-  animation: guide-say 0.3s ease-out;
+  animation: guide-say var(--t-enter) var(--out);
 }
 .ks .ob-moment {
   display: grid;
@@ -151,6 +152,31 @@
   line-height: 1.2;
   text-wrap: balance;
 }
+/* at night the words are ivory, and the moment can sit over a bright sunset (measured 1.3:1 on 2026-12-02):
+   a soft dusk halo behind the letters, as the footer's word has, keeps them readable over any sky */
+.ks.lit[data-mode="dark"] .ob-moment .ob-say {
+  text-shadow:
+    0 1px 2px rgb(8 10 30 / 0.7),
+    0 0 14px rgb(8 10 30 / 0.65),
+    0 2px 36px rgb(8 10 30 / 0.6);
+}
+/* when the scene behind is daytime (the landscape says "dawn", "day" or "sunset" in data-light), the words
+   are dark, in either look, with a pale halo strong enough for the dark hills under them (founder,
+   2026-12-02, from the UX audit; dark words alone read 3.9:1 over the hills at dawn, 4.3:1 with a
+   lighter halo). In the dark look only a sky the landscape has named bright counts: before it loads, or
+   where it cannot draw, there is no name and the night's ivory words above stay */
+.ks.lit:not([data-mode="dark"]) .ob-moment .ob-say,
+.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"], [data-light="sunset"])
+  .ob-moment
+  .ob-say {
+  color: rgb(29 26 34);
+  text-shadow:
+    0 0 2px rgb(255 250 240 / 0.95),
+    0 0 6px rgb(255 250 240 / 0.9),
+    0 0 14px rgb(255 250 240 / 0.8),
+    0 0 28px rgb(255 250 240 / 0.65),
+    0 2px 44px rgb(255 250 240 / 0.5);
+}
 /* the card each question sits on: frosted, following the mode */
 .ks .ob-card {
   padding: clamp(20px, 3vw, 32px);
@@ -161,7 +187,7 @@
   box-shadow:
     inset 0 1.5px 0 rgb(255 255 255 / 0.5),
     0 26px 46px -32px rgb(20 18 30 / 0.7);
-  animation: guide-step 0.26s ease-out;
+  animation: guide-step var(--t-enter) var(--out);
 }
 .ks.lit[data-mode="dark"] .ob-card {
   box-shadow:
@@ -186,11 +212,16 @@
   border: 0;
   cursor: pointer;
   font: inherit;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .ob-go .btn[disabled] {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
+}
+/* the question's card comes back with every step, and the button with it, so its light ring does not swell
+   each time; it still shows on hover and focus (painted.css) */
+.ks.lit .ob .btn::before {
+  animation: none;
 }
 @media (min-width: 640px) {
   .ks .ob {
@@ -250,13 +281,13 @@
   background: rgb(var(--k-surface) / 0.7);
   color: inherit;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: left;
   box-shadow: inset 0 0 0 1.5px rgb(var(--k-ivory) / 0.2);
   transition:
-    box-shadow 0.2s,
-    background 0.2s,
-    scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out),
+    scale var(--t-press) var(--out);
 }
 /* dates: one row of small tiles, the month over its year; a phone shows as many as fit comfortably */
 .ks .ob-opts.ob-row {
@@ -274,11 +305,11 @@
   text-align: center;
 }
 .ks .ob-row button b {
-  font-weight: 800;
+  font-weight: 700;
 }
 .ks .ob-row button small {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.7;
 }
 .ks .ob-row button[data-wide] {
@@ -306,15 +337,15 @@
   }
 }
 .ks .ob-opts button:active {
-  scale: 0.98;
+  scale: 0.985;
 }
 .ks .ob-opts button:is([aria-checked="true"], [aria-pressed="true"]) {
   background: rgb(var(--k-info) / 0.14);
   box-shadow: inset 0 0 0 2.5px rgb(var(--k-info));
 }
 .ks .ob-opts button:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
-  outline-offset: 3px;
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
 }
 .ks .ob-tick {
   display: flex;
@@ -322,7 +353,7 @@
   gap: 12px;
   min-height: 44px;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
 }
 .ks .ob-tick input {
@@ -365,7 +396,7 @@
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
   border-radius: 22px;
   -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
   mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
@@ -374,8 +405,8 @@
   display: none;
 }
 .ks .ob-wheel > div:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
-  outline-offset: 3px;
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
 }
 .ks .ob-wheel button {
   display: grid;
@@ -387,7 +418,7 @@
   color: inherit;
   font-family: var(--font-hanken), system-ui, sans-serif;
   font-size: 46px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums lining-nums;
@@ -395,8 +426,8 @@
   scale: 0.5;
   opacity: 0.3;
   transition:
-    scale 0.18s ease-out,
-    opacity 0.18s ease-out;
+    scale var(--t-ui) var(--out),
+    opacity var(--t-ui) var(--out);
 }
 .ks .ob-wheel button[data-near="1"] {
   scale: 0.62;
@@ -431,13 +462,13 @@
   text-align: left;
   box-shadow: inset 0 0 0 1.5px rgb(var(--k-ivory) / 0.2);
   transition:
-    translate 0.4s cubic-bezier(0.3, 1.5, 0.5, 1),
-    scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1),
-    box-shadow 0.2s,
-    background 0.2s;
+    translate var(--t-enter) var(--bounce),
+    scale var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 .ks .ob-roles button:active {
-  scale: 0.97;
+  scale: 0.96;
 }
 .ks .ob-roles button[aria-checked="true"] {
   translate: 0 -4px;
@@ -447,8 +478,8 @@
     0 18px 26px -18px rgb(20 18 30 / 0.7);
 }
 .ks .ob-roles button:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
-  outline-offset: 3px;
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
 }
 .ks .ob-roles b {
   font-family: var(--font-young-serif), Georgia, serif;
@@ -469,14 +500,26 @@
   width: min(100%, 170px);
   margin: -4px 0 4px;
 }
-.ks .ob-roles button:is(:hover, [aria-checked="true"]) .rs-pic-child {
+.ks .ob-roles button[aria-checked="true"] .rs-pic-child {
   transform: rotate(4deg) translateX(2px);
 }
-.ks .ob-roles button:is(:hover, [aria-checked="true"]) .rs-pic-nuzzle {
+.ks .ob-roles button[aria-checked="true"] .rs-pic-nuzzle {
   transform: rotate(-4deg);
 }
-.ks .ob-roles button:is(:hover, [aria-checked="true"]) .rs-pic-wave {
+.ks .ob-roles button[aria-checked="true"] .rs-pic-wave {
   animation: rs-wave 1.2s ease-in-out infinite;
+}
+/* the same under a mouse; on a touch screen a hover would stay after the tap */
+@media (hover: hover) and (pointer: fine) {
+  .ks .ob-roles button:hover .rs-pic-child {
+    transform: rotate(4deg) translateX(2px);
+  }
+  .ks .ob-roles button:hover .rs-pic-nuzzle {
+    transform: rotate(-4deg);
+  }
+  .ks .ob-roles button:hover .rs-pic-wave {
+    animation: rs-wave 1.2s ease-in-out infinite;
+  }
 }
 
 /* the plan: its name, its price, a short why, the answers it turned on, and the site's own button */
@@ -527,7 +570,7 @@
   border: 0;
   cursor: pointer;
   font: inherit;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .ob-plan .rs-why {
   margin-left: 0;
@@ -544,7 +587,7 @@
   align-items: center;
   color: inherit;
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }

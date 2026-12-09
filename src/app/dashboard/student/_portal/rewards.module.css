@@ -199,6 +199,15 @@
   gap: 8px;
 }
 
+/* the coin inside Open is a drawing, not a line icon: the kit draws its buttons' icons as strokes,
+   which would outline the coin's face (doubled class to pass the kit's own) */
+.pair.pair svg {
+  stroke: none;
+  stroke-width: 1;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+
 .note {
   min-height: 18px;
   font-size: 13px;
@@ -207,9 +216,8 @@
   opacity: 0.8;
 }
 
-.rewards .primary,
-.rewards .quiet,
 .rewards .price {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -221,29 +229,17 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition:
-    background 0.2s var(--out),
-    transform 0.2s var(--out),
-    opacity 0.2s var(--out);
-}
-
-.rewards .primary {
-  background: var(--go);
-  color: var(--on-go);
-}
-
-.rewards .quiet,
-.rewards .price {
   box-shadow: inset 0 0 0 1px var(--lens-edge);
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out),
+    opacity var(--t-ui) var(--out);
 }
 
-.rewards .primary:active:not(:disabled),
-.rewards .quiet:active,
 .rewards .price:active:not(:disabled) {
   transform: scale(0.96);
 }
 
-.rewards .primary:disabled,
 .rewards .price:disabled {
   opacity: 0.5;
   cursor: default;
@@ -309,7 +305,7 @@
   height: var(--cell);
   border-radius: var(--r-lens);
   background: color-mix(in srgb, var(--tint) 16%, var(--lens));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 40%, var(--lens-edge));
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
 }
 
 .passIcon svg {
@@ -386,7 +382,7 @@
   transform: scale(0.3);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .pass:hover [data-part="flame"] {
     animation: relight 1.1s cubic-bezier(0.4, 0, 0.3, 1);
   }
@@ -413,14 +409,18 @@
   white-space: nowrap;
 }
 
-@media (hover: hover) {
-  .rewards .primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--go) 88%, var(--ink));
-  }
-
-  .rewards .quiet:hover,
+@media (hover: hover) and (pointer: fine) {
   .rewards .price:hover:not(:disabled) {
     background: var(--hover);
+  }
+}
+
+/* a finger gets a 44 tall press area round a pass's 40 tall price */
+@media (pointer: coarse) {
+  .rewards .pass .price::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
   }
 }
 
@@ -552,5 +552,9 @@
 
   .pass:hover [data-part] {
     animation: none;
+  }
+
+  .rewards .price:active:not(:disabled) {
+    transform: none;
   }
 }

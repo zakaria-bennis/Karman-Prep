@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+// Data audit, 2026-12-04: a real account's exam may keep only its total (an older diagnostic). The
+// score must then show the total alone: no section choice (not even an empty group) and no section
+// numbers read aloud, since those would come from a made-up split. Invented scores only.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { Student } from "./progressData";
+
+const m = vi.hoisted(() => ({ student: null as unknown }));
+vi.mock("server-only", () => ({}));
+vi.mock("./portalData", () => ({
+  useStudent: () => m.student,
+  usePortalData: () => null,
+}));
+vi.mock("./ProgressGraph", async (actual) => ({
+  ...(await actual<typeof import("./ProgressGraph")>()),
+  Spans: () => null,
+  // the graph's spoken text for each day, as a list to read
+  Graph: ({ points, say }: { points: unknown[]; say: (i: number) => string }) => (
+    <ol data-testid="spoken">
+      {points.map((_, i) => (
+        <li key={i}>{say(i)}</li>
+      ))}
+    </ol>
+  ),
+}));
+vi.mock("./useDailyTen", () => ({ useDailyTen: () => ({ layer: null, start: vi.fn() }) }));
+vi.mock("./upgradeStore", () => ({ askUpgrade: vi.fn() }));
+
+import ProgressScore from "./ProgressScore";
+
+/** A real student (one with a log) with these exams, 20 days in. */
+const real = (exams: Student["exams"]): Student => ({
+  label: "real",
+  days: 20,
+  exams,
+  now: 0,
+  testIn: null,
+  log: Array.from({ length: 21 }, (_, day) => ({
+    day,
+    questions: 0,
+    correct: 0,
+    minutes: 0,
+    daily10: false,
+    exam: 0,
+  })) as unknown as Student["log"],
+});
+
+const show = (student: Student) => {
+  m.student = student;
+  return render(
+    <ProgressScore
+      student={"weeks3" as never}
+      answered={150}
+      free={false}
+      wanted={null}
+      onSpan={vi.fn()}
+    />
+  );
+};
+
+afterEach(cleanup);
+
+describe("the predicted score on a real account", () => {
+  it("an exam with only a total: no section numbers read aloud, no section choice", () => {
+    show(
+      real([
+        { day: 0, score: 1100 },
+        { day: 10, score: 1200, rw: 610, math: 590 },
+      ])
+    );
+    const spoken = screen.getByTestId("spoken").textContent ?? "";
+    expect(spoken).toContain("1200.");
+    expect(spoken).not.toMatch(/Reading and Writing|Math/);
+    expect(screen.queryByRole("group", { name: "Score shown on the graph" })).toBeNull();
+  });
+
+  it("every exam with both sections: the sections are read aloud and can be chosen", () => {
+    show(
+      real([
+        { day: 0, score: 1100, rw: 560, math: 540 },
+        { day: 10, score: 1200, rw: 610, math: 590 },
+      ])
+    );
+    expect(screen.getByTestId("spoken").textContent).toContain(
+      "1200. Reading and Writing 610, Math 590."
+    );
+    expect(screen.getByRole("group", { name: "Score shown on the graph" })).toBeTruthy();
+  });
+
+  it("one exam, with only a total: the waiting screen, no score", () => {
+    show(real([{ day: 4, score: 1150 }]));
+    expect(
+      screen.getByRole("heading", { name: "Take 2 full-length exams to see your predicted score" })
+    ).toBeTruthy();
+    expect(screen.queryByTestId("spoken")).toBeNull();
+  });
+});

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const s = vi.hoisted(() => ({
   inserts: [] as Array<{ table: string; row: Record<string, unknown> }>,
   insertFails: false,
+  role: "admin",
   cookies: new Map<string, string>(),
 }));
 
@@ -22,7 +23,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "admin_clerk" }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
-  fetchUserRole: async () => "admin",
+  fetchUserRole: async () => s.role,
   IMPERSONATE_COOKIE: "kp-as-role",
   IMPERSONATE_USER_COOKIE: "kp-as-user",
 }));
@@ -58,6 +59,7 @@ const TARGET = "22222222-2222-4222-8222-222222222222";
 beforeEach(() => {
   s.inserts = [];
   s.insertFails = false;
+  s.role = "admin";
   s.cookies.clear();
 });
 
@@ -90,5 +92,16 @@ describe("view as is recorded", () => {
     await expect(actionClearImpersonation()).rejects.toThrow("redirect:/admin/people");
     expect(s.inserts[0]?.row).toMatchObject({ event: "stop", target_user_id: TARGET });
     expect(s.cookies.size).toBe(0);
+  });
+});
+
+describe("only the real admin stops viewing as someone", () => {
+  it("refuses anyone else, and leaves the cookies and the record alone", async () => {
+    s.cookies.set("kp-as-user", TARGET);
+    s.cookies.set("kp-as-role", "student");
+    s.role = "student";
+    await expect(actionClearImpersonation()).rejects.toThrow("Admin role required");
+    expect(s.cookies.size).toBe(2);
+    expect(s.inserts).toEqual([]);
   });
 });

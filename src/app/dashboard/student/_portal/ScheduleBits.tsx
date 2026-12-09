@@ -36,7 +36,6 @@ import {
   type Sky,
 } from "./scheduleData";
 import { isReal, schedule, tutorFirst, type Sync } from "./scheduleStore";
-import { chosen, tick } from "./sound";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import past from "./schedulePast.module.css";
@@ -70,7 +69,6 @@ export function Changes({
           type="button"
           className={styles.danger}
           onClick={() => {
-            tick();
             void schedule.cancel(session.id, now);
           }}
         >
@@ -88,7 +86,6 @@ export function Changes({
         className={styles.move}
         disabled={!change.move}
         onClick={(e) => {
-          tick();
           press(e.currentTarget);
           onMove(session);
         }}
@@ -211,7 +208,6 @@ export function Next({
               className={styles.join}
               disabled={door !== "open"}
               onClick={() => {
-                chosen();
                 // the meeting itself, in its own tab (a Zoom link, once the tutor's and the
                 // admin's portals set one on the session)
                 const meeting = meetingOf(session);
@@ -355,7 +351,6 @@ export function Hours({
         type="button"
         className={hrs.plus}
         onClick={(e) => {
-          tick();
           press(e.currentTarget);
           onBuy();
         }}
@@ -427,7 +422,6 @@ export function Past({
               type="button"
               aria-label={playing ? "Pause the recording" : "Play the recording"}
               onClick={() => {
-                tick();
                 setPlaying(!playing);
               }}
             >
@@ -516,36 +510,22 @@ export function Past({
 }
 
 /** Offered once, on first opening: keep sessions in the family's own calendar. On a wide screen it
- *  is a small banner that slides in at the top right (after the night's music offer, if that is
- *  showing); on a phone it is the first thing on the page. Declined, the choice lives in Settings.
- *  (A stand-in: nothing is connected yet.) */
+ *  is a small banner that slides in at the top right; on a phone it is the first thing on the page.
+ *  Declined, the choice lives in Settings. (A stand-in: nothing is connected yet.) */
 export function SyncOffer({ sync }: { sync: Sync }) {
   const el = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState<"apple" | "google" | null>(null);
   const [wide, setWide] = useState<boolean | null>(null);
-  const [clear, setClear] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(min-width: 960px)");
     const read = () => setWide(media.matches);
     read();
     media.addEventListener("change", read);
-    // it waits its turn: the corner may be taken by the music offer
-    const timer = window.setInterval(() => {
-      const music = document.querySelector('[class*="musicOffer"]');
-      if (!music || music.getClientRects().length === 0) {
-        setClear(true);
-        window.clearInterval(timer);
-      }
-    }, 500);
-    return () => {
-      media.removeEventListener("change", read);
-      window.clearInterval(timer);
-    };
+    return () => media.removeEventListener("change", read);
   }, []);
   // nothing is synced for a real student yet, so the offer is not made to them (calendar feeds
   // are being wired in Settings)
-  const showing =
-    !isReal() && (sync === "ask" || said !== null) && wide !== null && (!wide || clear);
+  const showing = !isReal() && (sync === "ask" || said !== null) && wide !== null;
   useEffect(() => {
     if (!showing || !el.current || calm()) return;
     gsap.fromTo(el.current, wide ? { x: 60, opacity: 0 } : { y: -12, opacity: 0 }, {
@@ -563,13 +543,13 @@ export function SyncOffer({ sync }: { sync: Sync }) {
     gsap.to(el.current, {
       ...(wide ? { x: 80 } : { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -12 }),
       opacity: 0,
-      duration: 0.4,
-      ease: "power3.in",
+      // an exit on the out curve, quickly (DESIGN.md 11)
+      duration: 0.22,
+      ease: "power2.out",
       onComplete: then,
     });
   };
   const answer = (choice: "apple" | "google" | "later") => {
-    tick();
     if (choice === "later") return away(() => schedule.sync("later"));
     setSaid(choice);
     window.setTimeout(() => away(() => schedule.sync(choice)), 1700);

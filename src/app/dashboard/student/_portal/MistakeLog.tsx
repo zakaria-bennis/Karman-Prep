@@ -52,9 +52,9 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
-import { tick } from "./sound";
 import { useSkills } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";
+import kit from "@/components/portal-kit/kit.module.css";
 
 const LENSES = ["Sessions", "Missed", "Bookmarks"] as const;
 type Lens = (typeof LENSES)[number];
@@ -147,7 +147,6 @@ export default function MistakeLog({
     place >= 0 && around[place + by]
       ? () => {
           setOpenQuestion(around[place + by].id);
-          tick();
         }
       : undefined;
 
@@ -192,7 +191,6 @@ export default function MistakeLog({
   const pick = (go: () => void) => {
     if (!deep) left.current = window.scrollY;
     go();
-    tick();
     if (!rail) window.scrollTo({ top: 0 });
   };
   useEffect(() => {
@@ -226,7 +224,6 @@ export default function MistakeLog({
                   onClick={() => {
                     setLens(name);
                     fresh();
-                    tick();
                   }}
                 >
                   {lens === name && (
@@ -265,11 +262,10 @@ export default function MistakeLog({
                 {sifted(sift) ? (
                   <button
                     type="button"
-                    className={styles.more}
+                    className={`${kit.quiet} ${styles.more}`}
                     onClick={() => {
                       setSift(NO_SIFT);
                       fresh();
-                      tick();
                     }}
                   >
                     Show everything
@@ -359,10 +355,9 @@ export default function MistakeLog({
             {rows.length > many && (
               <button
                 type="button"
-                className={styles.more}
+                className={`${kit.quiet} ${styles.more}`}
                 onClick={() => {
                   setMany(many + STEP);
-                  tick();
                 }}
               >
                 Show earlier

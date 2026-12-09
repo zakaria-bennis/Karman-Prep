@@ -37,6 +37,50 @@ for (const size of SIZES) {
       }
     });
 
+    test("one pane on a phone and an upright tablet, two side by side on a wide screen", async ({
+      page,
+    }) => {
+      await open(page, "rw");
+      const pages = page.locator("[data-quiz-frame]:not([data-exiting]) [data-quiz-page]");
+      const divider = page.getByRole("separator", { name: "Resize passage and question" });
+      if (size.layout === "wide") {
+        await expect(pages).toHaveCount(2);
+        await expect(divider).toHaveCount(1);
+      } else {
+        // the passage and the question share one page of glass, and one scroll
+        await expect(pages).toHaveCount(1);
+        await expect(divider).toHaveCount(0);
+        await expect(pages.locator('[data-quiz-pane="passage"]')).toHaveCount(1);
+        await expect(pages.locator('[data-quiz-pane="question"]')).toHaveCount(1);
+      }
+    });
+
+    test("a figure sits centred in the same box", async ({ page }) => {
+      await open(page, "geo");
+      const figure = page
+        .locator("[data-quiz-frame]:not([data-exiting]) [data-ink-figure] figure")
+        .first();
+      const box = (await figure.boundingBox())!;
+      const pane = (await figure.locator("xpath=ancestor::*[@data-quiz-pane][1]").boundingBox())!;
+      // centred in its pane, and never wider than the one width every drawn figure shares
+      expect(Math.abs(box.x + box.width / 2 - (pane.x + pane.width / 2))).toBeLessThan(24);
+      if (size.layout !== "wide") expect(box.width).toBeLessThanOrEqual(36 * 16 + 1);
+    });
+
+    test("the quiz's name never runs into Exit, the clock or the tools", async ({ page }) => {
+      test.skip(size.layout === "compact", "a phone's bar leaves the name out");
+      await open(page, "math");
+      const bar = page.locator('[data-quiz-bar="top"]');
+      const start = (await bar.locator("> div").first().boundingBox())!;
+      const tools = (await bar.getByRole("toolbar", { name: "Tools" }).boundingBox())!;
+      for (const line of await bar.locator("p").all()) {
+        const box = await line.boundingBox();
+        if (!box || box.width === 0) continue;
+        expect(box.x).toBeGreaterThanOrEqual(start.x + start.width - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(tools.x + 1);
+      }
+    });
+
     test("math is one centred column", async ({ page }) => {
       await open(page, "math");
       await expect(page.locator('[data-quiz-pane="passage"]')).toHaveCount(0);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { canonicalJson, sha256Hex } from "../../../scripts/pdf-pipeline/reviewed-input-hash";
-import { toStudentQuizQuestion } from "@/lib/student-quiz-payload";
+import { explanationFigureField, toStudentQuizQuestion } from "@/lib/student-quiz-payload";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -140,6 +140,8 @@ export function catalogQuestionPayloadHash(question: QuizQuestionWithChoices): s
     explanation_text: question.explanation_text,
     explanation_per_choice: question.explanation_per_choice,
     desmos_strategy: question.desmos_strategy,
+    // Only when set, so every question without an explanation figure seals byte-identically.
+    ...explanationFigureField(question),
     answer_choices: answer_choices
       .map(({ letter, choice_text, choice_table_data, choice_figure_spec }) => ({
         letter,

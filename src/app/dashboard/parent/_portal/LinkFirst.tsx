@@ -7,12 +7,14 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
+import { useSearchParams } from "next/navigation";
+import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { motion } from "framer-motion";
 import { useState, useTransition } from "react";
-import { ping } from "@/app/dashboard/student/_portal/sound";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
+import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { Piece } from "./bits";
 import { useParent } from "./context";
@@ -81,7 +83,6 @@ export function CodeForm() {
           }));
           setAnswer(r);
           if (r.ok) {
-            ping();
             say("Sent to your student");
             refresh();
           }
@@ -146,7 +147,9 @@ function SeatBilling({ id }: { id: string }) {
 
 type Seat = { name: string | null; path: string | null; asked: boolean; billingId: string | null };
 
-function SeatLink({ seat }: { seat: Seat }) {
+/** One paid seat whose student is not connected: its link to send, where it stands, and billing for
+ *  the parent who paid. Also on Account, for a parent who already follows another student. */
+export function SeatLink({ seat }: { seat: Seat }) {
   const W = FINDER_PARENT.plan;
   const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
   const { name, path } = seat;
@@ -203,54 +206,66 @@ export function LinkFirst() {
   const { state, send } = useSendStudentLink(W.message);
   // links this parent sent; a student who was asked on a paid seat is not a link (the seat says so)
   const waiting = data.invites.filter((i) => i.status === "waiting").length;
+  // sent here by checkout: a package is bought for a connected student (for-student.ts)
+  const asked = useSearchParams().get("buy");
+  const buying = PRIVATE_PACKAGES.some((p) => p.id === asked) ? asked : null;
   return (
     <div className={styles.first}>
       {data.seats.map((s, i) => (
         <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />
       ))}
-      <Piece className={styles.firstPiece} label="Link your student">
-        <Joined />
-        <h2 className={styles.firstTitle}>Your student</h2>
-        <p className={styles.lead}>
-          Send them a link. They make their account, connect it to yours and take the free test.
-          Then their week shows here.
-        </p>
-        {data.parent.isAdmin ? (
-          <p className={styles.small}>An admin account can&rsquo;t be linked to a student.</p>
-        ) : (
-          <>
-            <button
-              type="button"
-              className={`${styles.go} ${styles.goBig}`}
-              disabled={state.kind === "busy"}
-              onClick={() => void send().then(refresh)}
-            >
-              {state.kind === "busy" ? W.busy : W.send}
-            </button>
-            {(state.kind === "sent" || state.kind === "copied" || state.kind === "error") && (
-              <p className={styles.small} role={state.kind === "error" ? "alert" : "status"}>
-                {state.kind === "sent" ? W.shared : state.kind === "copied" ? W.sent : state.text}
-              </p>
-            )}
-            {state.kind === "ready" && (
-              <input
-                className={styles.input}
-                readOnly
-                aria-label={W.link}
-                value={state.url}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
-            {waiting > 0 && (
-              <p className={styles.small}>
-                {waiting === 1 ? "One link is" : `${waiting} links are`} waiting. Each works once,
-                for {STUDENT_INVITE_LIMITS.ttlDays} days.
-              </p>
-            )}
-            <CodeForm />
-          </>
-        )}
-      </Piece>
+      {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
+      {!seatLinkWaiting(data.seats) && (
+        <Piece className={styles.firstPiece} label="Link your student">
+          <Joined />
+          <h2 className={styles.firstTitle}>Your student</h2>
+          <p className={styles.lead}>
+            Send them a link. They make their account, connect it to yours and take the free test.
+            Then their week shows here.
+          </p>
+          {buying && (
+            <p className={styles.small}>
+              Private hours go on your student&rsquo;s account, so connect them first.{" "}
+              <a href={`/call?plan=${buying}`}>Or book a call</a>
+            </p>
+          )}
+          {data.parent.isAdmin ? (
+            <p className={styles.small}>An admin account can&rsquo;t be linked to a student.</p>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`${styles.go} ${styles.goBig}`}
+                disabled={state.kind === "busy"}
+                onClick={() => void send().then(refresh)}
+              >
+                {state.kind === "busy" ? W.busy : W.send}
+              </button>
+              {(state.kind === "sent" || state.kind === "copied" || state.kind === "error") && (
+                <p className={styles.small} role={state.kind === "error" ? "alert" : "status"}>
+                  {state.kind === "sent" ? W.shared : state.kind === "copied" ? W.sent : state.text}
+                </p>
+              )}
+              {state.kind === "ready" && (
+                <input
+                  className={styles.input}
+                  readOnly
+                  aria-label={W.link}
+                  value={state.url}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+              )}
+              {waiting > 0 && (
+                <p className={styles.small}>
+                  {waiting === 1 ? "One link is" : `${waiting} links are`} waiting. Each works once,
+                  for {STUDENT_INVITE_LIMITS.ttlDays} days.
+                </p>
+              )}
+              <CodeForm />
+            </>
+          )}
+        </Piece>
+      )}
     </div>
   );
 }

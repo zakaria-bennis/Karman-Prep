@@ -11,7 +11,8 @@
 // - What lies under it is seen through it: the water swallows red first, then green, so clear shallows
 //   over sand are turquoise and deep water is dark blue; murky water hides its bed within a step.
 //   Sunlight focused by the waves dances on a clear bed.
-// - Surf runs up the beaches, the open sea breaks white in a wind, and a river foams along its banks.
+// - Surf runs up the beaches, the open sea breaks white in a wind, and a river foams in a thin broken
+//   line along its banks.
 // shader.ts puts this in before main() where WORLD is set; main() calls sea() for water it meets.
 
 export const WORLD_SEA = `
@@ -26,7 +27,9 @@ vec3 sea(vec3 p, vec3 rd, float tw, float jit) {
   vec4 w11 = land(p.z, 11.);
   float riv = w11.x, waves = w11.y;
   float ice = land(p.z, 9.).a, clearv = w8.a;
-  float depth = -terrL(w);
+  /* the same ground the picture's ray meets (terrM), so the water's edge, its shallows and its foam sit
+     where the shore is drawn */
+  float depth = -terrM(w);
   float T = uTime;
   /* inside a river's banks the water runs down the valley, rippled and streaming */
   float inRiver = riv * smoothstep(.07, .03, abs(w.x - riverX(w.y)));
@@ -121,18 +124,20 @@ vec3 sea(vec3 p, vec3 rd, float tw, float jit) {
   /* foam: surf running up the beaches in lines, the open sea breaking white in a wind, a river along its banks */
   float surf = mix(.0012, .009, rough), lace = smoothstep(.42, .72, wav(w * 70. + WIND * T * .05).z);
   float runIn = fract(depth / surf * 1.6 + T * .2 + .35 * n2(w * 16.));
-  float foam = smoothstep(surf, 0., depth) * (smoothstep(.72, .97, runIn) * lace + smoothstep(surf * .3, 0., depth) * mix(1., lace, inRiver));
+  float foam = smoothstep(surf, 0., depth) * (smoothstep(.72, .97, runIn) * lace * (1. - inRiver) + smoothstep(surf * .3, 0., depth) * mix(1., lace, inRiver));
   foam += smoothstep(.62, .86, crest) * smoothstep(.45, 1., rough) * slick * smoothstep(.3, .6, lace) * .8;
-  foam += inRiver * (smoothstep(.72, .92, crest) * .35 + smoothstep(.006, .0, depth) * .6) * lace;
+  /* a river's foam is a thin broken line along its banks, streaming with the current, not a band */
+  foam += inRiver * (smoothstep(.72, .92, crest) * .35 + smoothstep(.003, .0, depth) * .45 * smoothstep(.3, .7, n2(vec2(w.x * 40., w.y * 40. - T * .7)))) * lace;
   foam = clamp(foam, 0., 1.) * (1. - ice);
   col = mix(col, vec3(.92, .94, .95) * (AMB * .95 + KEYCOL * (.4 + .8 * max(KEY.y, 0.))), foam * .85);
   /* by night the sea shines blue where it breaks on the shore, and in patches where it is stirred */
   col += NIGHT * vec3(.08, .55, .8) * (smoothstep(surf * 1.5, .0, depth) * .5 * smoothstep(.0, .03, max(depth, -terrL(w + vec2(0., .05)))) + .05 * smoothstep(.6, .8, n2(w * 9. + T * .05)) * smoothstep(.1, .0, depth)) * (1. - ice) * (1. - inRiver);
 
-  /* swans near the shore, each trailing a wake */
+  /* swans near the shore, each trailing a wake; none on a river, where the eye rides so low that a swan
+     was a white blob (found 2026-12-03) */
   vec2 sg = w * 16. + vec2(T * .02, 0.), sid = floor(sg);
   vec2 sf = fract(sg) - .5 - (vec2(tx(sid + 3.), tx(sid + 17.)) - .5) * .6;
-  float swan = step(.8, tx(sid + 43.)) * smoothstep(.004, .012, depth) * smoothstep(.1, .05, depth) * (1. - ice) * (1. - inRiver);
+  float swan = step(.8, tx(sid + 43.)) * smoothstep(.004, .012, depth) * smoothstep(.1, .05, depth) * (1. - ice) * (1. - smoothstep(0., .2, riv));
   float bird = max(smoothstep(.07, .045, length(sf * vec2(1., 1.7))), smoothstep(.03, .015, length(sf - vec2(.07, 0.))));
   float wake = smoothstep(.02, .0, abs(abs(sf.y) + (sf.x + .05) * .5)) * step(sf.x, -.05) * smoothstep(-.45, -.1, sf.x);
   col += (AMB + KEYCOL) * .12 * wake * swan;

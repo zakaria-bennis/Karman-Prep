@@ -19,8 +19,9 @@
   --marigold-ink: #7a4e06; /* marigold for small words: 5.5:1 even on a panel with black film behind it (scripts/site/card-contrast.mjs) */
   --gutter: clamp(18px, 5vw, 80px);
   --max: 1320px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  /* the app's shared curves (src/app/globals.css, DESIGN.md "Motion"): one ease-out, one small overshoot */
+  --ease: var(--out);
+  --spring: var(--bounce);
   --r-panel: 4px; /* squared-off corners on every panel and card (founder, 8 November) */
   --tint: 0.92; /* how solid a panel over the film is: every text colour passes AA over pure black or pure white behind it (scripts/site/card-contrast.mjs) */
   --col: 1120px; /* the panels' column, left of centre, so the film shows beside it */
@@ -82,10 +83,14 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* the one focus ring (DESIGN.md, Focus): ink, 2px wide, 2px away; it follows each control's own corners.
+   The app-wide gold ring (globals.css, a Tailwind ring drawn as a shadow) is emptied here, so a control
+   with no shadow of its own does not show two rings; a control's own shadow is left as it is. */
 .ks :focus-visible {
-  outline: 3px solid var(--marigold);
-  outline-offset: 3px;
-  border-radius: 10px;
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
 }
 .ks ::selection {
   background: var(--marigold);
@@ -101,7 +106,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .skip:focus-visible {
   top: 12px;
@@ -184,12 +189,12 @@
 .ks .hd .cta {
   border: 1.5px solid currentColor;
   margin-left: 8px;
-  font-weight: 700;
+  font-weight: 600;
   transition:
-    background-color 0.25s var(--ease),
-    border-color 0.25s var(--ease),
-    color 0.25s var(--ease),
-    transform 0.45s var(--spring);
+    background-color var(--t-ui) var(--ease),
+    border-color var(--t-ui) var(--ease),
+    color var(--t-ui) var(--ease),
+    transform var(--t-press) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .hd .cta:hover {
@@ -199,8 +204,8 @@
   }
 }
 .ks .hd .cta:active {
-  transform: scale(0.95);
-  transition-duration: 0.08s;
+  transform: scale(0.96);
+  transition-duration: var(--t-press);
 }
 /* the light and dark switch: one round, frosted button pinned to the bottom right corner of every page, so
    it is always at hand and the bar stays clear (founder, 2026-11-13) */
@@ -237,6 +242,10 @@
   body:has(.kc) .ks .theme {
     visibility: hidden;
   }
+  /* and the page ends with room under the footer, so its last links can be scrolled clear of the note */
+  body:has(.kc:not([data-leaving])) .ks .ft {
+    padding-bottom: 360px;
+  }
 }
 .ks.theming,
 .ks.theming * {
@@ -248,7 +257,7 @@
 .ks .hd .menu {
   display: none;
   border: 1.5px solid currentColor;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .hd .menu i {
   display: none;
@@ -285,12 +294,23 @@
   border-radius: 30px;
   box-shadow: 0 24px 50px -24px rgba(29, 26, 34, 0.6);
   transform-origin: 90% 0;
-  animation: sheet-in 0.45s var(--spring) both;
+  animation: sheet-in var(--t-enter) var(--out) both;
+}
+/* it grows a little from its button and leaves the same way, quicker (ShellBehaviour.tsx) */
+.ks .sheet[data-leaving] {
+  pointer-events: none;
+  animation: sheet-out var(--t-exit) var(--out) both;
 }
 @keyframes sheet-in {
   from {
     opacity: 0;
-    transform: scale(0.7) translateY(-12px);
+    transform: scale(0.96) translateY(-6px);
+  }
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
   }
 }
 @media (min-width: 961px) {
@@ -299,7 +319,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks .sheet {
+  .ks .sheet,
+  .ks .sheet[data-leaving] {
     animation: none;
   }
 }
@@ -309,7 +330,7 @@
 .ks .sheet nav {
   display: grid;
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .ks .sheet nav a {
@@ -327,7 +348,7 @@
 /* ---------- type ---------- */
 .ks h1,
 .ks h2 {
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 0.96;
   text-wrap: balance;
@@ -341,7 +362,7 @@
 }
 .ks h3 {
   font-size: clamp(23px, 2.1vw, 30px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.08;
   text-wrap: balance;
@@ -363,15 +384,15 @@
   padding: 0 11px 0 26px;
   background: var(--marigold);
   color: var(--on-mari);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 17px;
   letter-spacing: -0.01em;
   text-decoration: none;
   border-radius: 999px;
   transition:
-    transform 0.5s var(--spring),
-    background-color 0.2s var(--ease),
-    box-shadow 0.3s var(--ease);
+    transform var(--t-press) var(--ease),
+    background-color var(--t-ui) var(--ease),
+    box-shadow var(--t-ui) var(--ease);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -385,7 +406,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  transition: transform 0.5s var(--spring);
+  transition: transform var(--t-press) var(--ease);
 }
 .ks .btn .go svg {
   width: 16px;
@@ -398,11 +419,11 @@
 }
 .ks .btn:active {
   transform: scale(0.96);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks .btn:active .go {
   transform: scale(0.92);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 .ks .act {
   display: flex;
@@ -574,7 +595,7 @@
 }
 .ks .feat .lede b {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .feat .note {
   padding: 18px 20px;
@@ -690,7 +711,7 @@
 }
 .ks .ft .col .h {
   color: #fff;
-  font-weight: 800;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 .ks .ft .col a {

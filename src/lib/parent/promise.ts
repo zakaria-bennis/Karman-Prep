@@ -6,7 +6,7 @@
  * The requirements are the ones in offer.ts (GUARANTEE.requirements for the Cohort,
  * GUARANTEE.private.requirements for Private 10 and 20). How each is counted:
  *   classes   Cohort: held classes less the ones marked missed (no_show), out of the program's
- *             total; at most total less GUARANTEE.minClassesAttended may be missed. Private: every
+ *             total; at most CLASSES_MAY_MISS may be missed. Private: every
  *             session, so none may be missed. A cohort student's absence is the tutor's mark in
  *             class_attendance (withClassAttendance); a class with no mark is not counted as missed.
  *   tests     one full-length exam each week from the first class or session, counted at the exam's
@@ -15,7 +15,7 @@
  *   practice  homework due so far, done, at least GUARANTEE.practicePct percent.
  *   baseline  the starting score: a score report in, or the placement exam finished.
  */
-import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { CLASSES_MAY_MISS, GUARANTEE } from "@/lib/marketing/offer";
 import { isPlacement } from "@/lib/exams/placement";
 
 const DAY = 86_400_000;
@@ -67,9 +67,11 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   const cohort = input.plan === "cohort";
   const reqs: Requirement[] = [];
 
-  // the starting score
+  // the starting score: asked for before the first class or session (the guarantee's own words), so
+  // a family that has just paid is not told something is wrong while there is still time
+  const started = Boolean(input.firstAt && Date.parse(input.firstAt) <= input.now);
   reqs.push(
-    input.baseline === null
+    input.baseline === null || (!input.baseline && !started)
       ? { key: "baseline", name: "Start score", value: "Not yet", state: "later", say: "" }
       : input.baseline
         ? { key: "baseline", name: "Start score", value: "In", state: "met", say: "" }
@@ -85,7 +87,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   // classes or sessions
   const missedClasses = input.held.filter((s) => s.status === "no_show").length;
   const attended = input.held.length - missedClasses;
-  const allowed = cohort ? MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended : 0;
+  const allowed = cohort ? CLASSES_MAY_MISS : 0;
   const classesName = cohort ? "Classes" : "Sessions";
   if (!input.held.length) {
     reqs.push({ key: "classes", name: classesName, value: "None yet", state: "later", say: "" });
@@ -162,7 +164,6 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
 
   const lost = reqs.some((r) => r.state === "missed");
   const warned = reqs.some((r) => r.state === "warn");
-  const started = Boolean(input.firstAt && Date.parse(input.firstAt) <= input.now);
   const order: ReqState[] = ["missed", "warn"];
   const missing = order.flatMap((s) =>
     reqs.filter((r) => r.state === s && r.say).map((r) => r.say)

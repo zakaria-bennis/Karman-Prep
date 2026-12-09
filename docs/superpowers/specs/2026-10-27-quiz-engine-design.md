@@ -56,7 +56,6 @@ experience for all users of iPad, iPhone, laptop, and desktop."
   - **What the founder chose:**
     - The bottom bar carries the reward.
     - Progress dots fill as the set goes.
-    - A happy jingle plays, on by default.
     - Points count up during a set and are saved as a running total.
     - A level-up celebration plays when a skill moves up a mastery step.
   - **What he rejected:** a random pop-up word.
@@ -153,7 +152,7 @@ QuizShell (mode, questions, callbacks)
 ├── TopBar            section name · Timer · tools (Pencil, Annotate, Calculator, Reference, More)
 ├── QuestionArea      split container; owns the InkLayer for each pane
 │   ├── PassagePane   passage blocks (R&W); absent for most math
-│   ├── Divider       draggable on wide/medium layouts
+│   ├── Divider       draggable on the wide layout
 │   └── QuestionPane
 │       ├── QuestionHeader   number · Mark for review (end mode) · Bookmark · Ask my tutor · Eliminator toggle
 │       ├── Stem             MathText, tables
@@ -206,15 +205,43 @@ type QuestionWorkspace = {
 The layout is chosen by available width and pointer type, not device name. A narrow
 laptop window behaves like an iPad.
 
-| Layout  | Rule               | Typical device                                               |
-| ------- | ------------------ | ------------------------------------------------------------ |
-| compact | width < 700 CSS px | iPhone portrait and landscape, narrow windows                |
-| medium  | 700 to 1099 px     | iPad portrait (744 to 1032), iPad mini, small laptop windows |
-| wide    | at least 1100 px   | iPad landscape, laptops, desktops                            |
+| Layout  | Rule                                          | Typical device                                 | Panes                                              |
+| ------- | --------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
+| compact | width < 700 CSS px                            | iPhone portrait and landscape, narrow windows  | one                                                |
+| medium  | everything between compact and wide           | iPad portrait, iPad mini, small laptop windows | one                                                |
+| wide    | at least 1100 px, or at least 960 px sideways | iPad landscape, laptops, desktops              | two side by side when the question has a left pane |
+
+The founder's rule (2026-12-03): two panes on a landscape iPad, a laptop and a desktop;
+one pane on a portrait iPad and an iPhone.
+
+### One look on every screen
+
+Every layout draws the question the same way; only the spacing numbers change with the
+screen (quiz-shell.module.css, `--pane-*`).
+
+- **Pages of glass:** the question sits on a page of glass with rounded corners, the same
+  gap (`--pane-gap`: 12 px, 6 px on a phone) from the screen's edges, the bars and the
+  other page. Two pages side by side meet at the divider, which is that gap.
+- **Words inside the glass:** the same distance in from the glass's edges on every page
+  (`--pane-pad-*`). Side by side, the passage and the question sit closer to the divider
+  than to the outer edges.
+- **One pane:** the passage, a thin line, then the question, all on one page that scrolls.
+  The passage and the question start at the same left edge.
+- **Figures:** every figure (table, chart, graph, geometry, picture) sits in one box
+  (pane.module.css `.figure`): centred, the same room under it, no frame of its own. A drawn
+  figure is at most 36rem wide and min(28rem, 55vh) tall; a table keeps its own width,
+  centred, and scrolls sideways inside its frame when too wide (rule 28). In the wide
+  screen's left pane a figure is drawn large (nine tenths of the pane, up to 70vh). Every
+  left pane, with a figure or without, sits its content in the pane's middle; a passage
+  longer than the pane starts at the top. The Mistake Log draws figures in the same box.
+  Table numbers line up on the number, units and degrees included ("25°F").
+- **Top bar (iPad and up):** three columns: Exit and the clock, the quiz's name, the tools.
+  The name sits in the middle when there is room and shortens with "…" rather than run into
+  either side.
 
 ### Compact (iPhone)
 
-- **One column, scrolling:** passage, then the question header, stem, figure and
+- **One pane, scrolling:** passage, then the question header, stem, figure and
   choices.
 - **Top bar:** slim, with the timer centred. Pencil and Calculator are visible. More
   holds Annotate help, Reference, text size, Report a problem and settings.
@@ -229,23 +256,23 @@ laptop window behaves like an iPad.
 
 ### Medium (iPad portrait)
 
-- **Reading and Writing:** passage on top and question below, with a horizontal
-  divider dragged up or down. Each pane scrolls on its own, and the divider
-  position is remembered for the session.
-- **Math:** one centred column. The calculator opens in its own sheet or floating
-  mode, as its scope decides for this width.
+- **One pane, scrolling,** as on a phone: Reading and Writing shows the passage above the
+  question on one page; math is one centred column. There is no divider.
+- **Calculator:** opens in its own sheet or floating mode, as its scope decides for this
+  width.
 - **Pencil strip:** floats and can be dragged to any edge.
 
 ### Wide (iPad landscape, laptop, desktop)
 
-- **Reading and Writing:** passage on the left and question on the right, with a
-  vertical divider. The divider is clamped so neither pane drops below 360 px, and
-  it has a rubber-band at its limits.
-- **Math:** one centred column, as in Bluebook. When the calculator docks, the shell
-  shifts through the calculator's `data-calculator-dock-shift` contract.
-- **Line length:** text lines are capped at about 75 characters and panes stop
-  growing. On large desktops the extra space becomes margin, and the constellation
-  sky shows there (rule 49).
+- **Two panes:** a question with a passage, notes, a figure or a long math setup
+  (pane-plan.ts) shows it on the left and the question on the right, with a vertical
+  divider. The divider is clamped so neither pane drops below 360 px, and it has a
+  rubber-band at its limits.
+- **One pane:** a short math question (under three lines, no figure) stays in one centred
+  column on one page (founder, 2026-11-26). When the calculator docks, the shell shifts
+  through the calculator's `data-calculator-dock-shift` contract.
+- **Line length:** text lines are capped (the question column at 44rem, a passage at about
+  75 characters) and panes stop growing. On large desktops the extra space becomes margin.
 - **Mouse and trackpad:** click-drag draws when the pencil is on, and wheel or
   two-finger scrolling always scrolls.
 
@@ -429,9 +456,7 @@ choice's letter badge, a chip reading "Pick C?" springs out beside the choice.
   - The content is written and drawn by Karman, in theme colours, and is not copied
     from College Board artwork.
 - **More menu:** text size (100% to 200%), Report a problem (content errors, for
-  every student), Question animations on or off, Sounds on or off (the app-wide
-  sound preference),
-  keyboard shortcuts, and Exit.
+  every student), Question animations on or off, keyboard shortcuts, and Exit.
   - In instant mode Exit says "Your progress is saved".
   - In end mode Exit asks for confirmation through the in-app `useConfirm()`
     dialog.
@@ -588,8 +613,7 @@ still.
 ## Small wins
 
 Modelled on Khan Academy's practice feedback, as the founder asked. The question
-stays calm, and the reward lives in the bottom bar, the progress dots and the
-sound. It runs only when `grading === "instant"`: practice, catalog practice, Your
+stays calm, and the reward lives in the bottom bar and the progress dots. It runs only when `grading === "instant"`: practice, catalog practice, Your
 Daily 10 and the Challenge question. It never runs in end mode (timed sections,
 the diagnostic, full tests) or locked mode.
 
@@ -632,8 +656,7 @@ the diagnostic, full tests) or locked mode.
 
 - **At 3 correct in a row:** a streak counter appears in the bar with our own drawn
   flame, and its number rolls up on each further correct answer.
-- **At every 5 in a row:** the bar's drawing is a richer one and the jingle is the
-  longer version.
+- **At every 5 in a row:** the bar's drawing is a richer one.
 - **When it resets:** a wrong answer resets the streak quietly, with no message.
   The streak lives within one set and is not stored.
 
@@ -674,18 +697,8 @@ the diagnostic, full tests) or locked mode.
 
 ### Sound
 
-- **One preference:** sounds go through the existing `src/lib/sounds.ts` and its
-  `sound-preference`, so the quiz's "Sounds" switch in More is that same
-  preference. Sound is on by default.
-- **Three jingles,** each new and made by Karman (not from a stock library):
-  - Correct: about 0.6 s, three rising notes. It replaces `nodeComplete` for
-    correct answers.
-  - Streak: a longer version, about 1 s.
-  - Level up: a fanfare, about 1.5 s.
-- **Volume:** low. Sound starts only after the student's first tap, which browsers
-  require anyway.
-- **Never the only signal:** the tick, the bar and the screen-reader announcement
-  always carry the result.
+- **None.** The quiz is silent (founder, 2026-12-07: the whole site is silent). The
+  tick, the bar and the screen-reader announcement carry the result.
 
 ### Limits
 
@@ -697,8 +710,7 @@ the diagnostic, full tests) or locked mode.
 - Nothing loops.
 - **Reduced motion or "Question animations" off:** the bar tints and shows the
   message and points with a fade, the dots fill without a pop, and the drawings
-  and the level-up constellation appear as still pictures. Sound still plays
-  unless it is muted.
+  and the level-up constellation appear as still pictures.
 - **Screen readers** hear one announcement, for example "Correct. Plus 10 points.
   3 in a row." or "Level up: Linear equations, Proficient."
 
@@ -753,8 +765,7 @@ the diagnostic, full tests) or locked mode.
     at 3 and 5.
   - Component tests that the points chip shows 10 or 15 from the server's award,
     that level-up fires only when the completed set's band moves up, that Next cancels a reward,
-    that the sound preference is honoured, and that reduced motion leaves still
-    pictures.
+    and that reduced motion leaves still pictures.
   - A server test that one graded response awards points exactly once.
 - **Click-through:** every button and link in the shell is clicked through in a
   browser before it ships, as `CLAUDE.md` requires.

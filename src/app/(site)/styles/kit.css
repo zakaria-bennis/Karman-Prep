@@ -85,7 +85,7 @@
 }
 .ks .k-toast b {
   display: block;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .ks .k-toast p {
@@ -125,8 +125,10 @@
   width: 18px;
   height: 18px;
 }
-.ks .k-x:hover {
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .ks .k-x:hover {
+    color: #fff;
+  }
 }
 @media (max-width: 760px) {
   .ks .k-toast {
@@ -151,6 +153,17 @@
     animation: none;
     stroke-dashoffset: 0;
   }
+  .ks :is(.k-fieldmsg, .k-done) {
+    animation: none;
+  }
+}
+/* a field's message and the done card arrive: a short fade and rise (both named this, but it was never
+   written, so they appeared at once) */
+@keyframes ks-k-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
 }
 
 /* ---------- forms: fields, help and errors ---------- */
@@ -164,7 +177,7 @@
 }
 .ks .k-field label,
 .ks .k-field legend {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 15px;
 }
 .ks .k-field .help {
@@ -183,9 +196,7 @@
   color-scheme: inherit;
   border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
   border-radius: var(--r-panel);
-  transition:
-    border-color 0.2s var(--ease),
-    box-shadow 0.2s var(--ease);
+  transition: border-color var(--t-ui) var(--out);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -196,21 +207,23 @@
   background-size: 16px;
   padding-right: 44px;
 }
-.ks .k-field input:hover,
-.ks .k-field select:hover {
-  border-color: color-mix(in srgb, var(--ink) 34%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .ks .k-field input:hover,
+  .ks .k-field select:hover {
+    border-color: color-mix(in srgb, var(--ink) 34%, transparent);
+  }
 }
+/* a field in use: the focus ring (DESIGN.md, section 10) and an ink edge; a field with a problem keeps its
+   red edge under the ring */
 .ks .k-field input:focus,
 .ks .k-field select:focus {
-  outline: none;
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
   border-color: var(--ink);
-  box-shadow: 0 0 0 4px rgba(235, 162, 31, 0.35);
 }
-.ks .k-field [aria-invalid="true"] {
-  border-color: #b3261e;
-}
+.ks .k-field [aria-invalid="true"],
 .ks .k-field [aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.18);
+  border-color: #b3261e;
 }
 .ks .k-fieldmsg {
   display: flex;
@@ -219,7 +232,7 @@
   color: var(--err-ink);
   font-size: 15px;
   font-weight: 600;
-  animation: ks-k-in 0.2s var(--ease);
+  animation: ks-k-in var(--t-enter) var(--out);
 }
 .ks .k-fieldmsg .k-ico {
   width: 18px;
@@ -247,13 +260,13 @@
   padding: 0 18px;
   border-radius: 999px;
   border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 16px;
   cursor: pointer;
   transition:
-    background-color 0.2s var(--ease),
-    border-color 0.2s var(--ease),
-    transform 0.4s var(--spring);
+    background-color var(--t-ui) var(--out),
+    border-color var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
 }
 .ks .k-chips input:checked + span {
   background: var(--solid);
@@ -261,12 +274,11 @@
   border-color: var(--solid);
 }
 .ks .k-chips input:focus-visible + span {
-  outline: 3px solid var(--marigold);
-  outline-offset: 2px;
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
 }
 .ks .k-chips label:active span {
   transform: scale(0.96);
-  transition-duration: 0.08s;
 }
 .ks .k-banner {
   display: grid;
@@ -287,7 +299,7 @@
   padding: 0 16px;
   border-radius: 999px;
   border: 1.5px solid currentColor;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .k-done {
   display: grid;
@@ -296,7 +308,7 @@
   padding: 28px;
   border-radius: var(--r-panel);
   background: var(--soft);
-  animation: ks-k-in 0.35s var(--ease);
+  animation: ks-k-in var(--t-enter) var(--out);
 }
 .ks .k-done .k-badge {
   width: 52px;
@@ -307,7 +319,7 @@
   height: 28px;
 }
 .ks .k-done h3 {
-  font-size: 26px;
+  font-size: var(--h-card);
 }
 .ks .k-done p {
   color: var(--ink2);

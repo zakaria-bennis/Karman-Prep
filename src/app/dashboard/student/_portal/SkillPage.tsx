@@ -13,13 +13,13 @@
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
 // eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
 // plays eight made-up questions.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useLayoutEffect, useRef } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { TailsMark } from "./play/fox/TailsStage";
-import go from "./play/go.module.css";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
 import { openEndless, openTrial } from "./endless";
@@ -141,12 +141,12 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       );
       gsap.fromTo(
         "[data-stop]",
-        { y: 10, scale: 0.6, opacity: 0 },
+        { y: 6, scale: 0.96, opacity: 0 },
         {
           y: 0,
           scale: 1,
           opacity: 1,
-          duration: 0.5,
+          duration: 0.22,
           ease: "back.out(2.2)",
           stagger: 0.09,
           delay: 0.2,
@@ -154,10 +154,11 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       );
       gsap.fromTo(
         "[data-dot]",
-        { scale: 0 },
+        { scale: 0.96, opacity: 0 },
         {
           scale: 1,
-          duration: 0.35,
+          opacity: 1,
+          duration: 0.22,
           ease: "back.out(3)",
           stagger: 0.04,
           delay: 0.55,
@@ -204,7 +205,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
                   ))}
                 </span>
                 <b>
-                  {LAST.filter(Boolean).length} of {LAST.length} <span>· {LAST_WHEN}</span>
+                  {LAST.filter(Boolean).length} of {LAST.length} <span>{LAST_WHEN}</span>
                 </b>
               </>
             )}
@@ -220,7 +221,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
 
         <button
           type="button"
-          className={`${go.go} ${styles.start}`}
+          className={`${kit.go} ${styles.start}`}
           data-rise
           ref={startRef}
           onClick={() => start(startRef.current)}

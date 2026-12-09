@@ -9,19 +9,19 @@
 //           faster; then one green Start, and a count of three before the first question.
 // Never skipped; nothing starts until Start. A signed-in student's round is read from the server;
 // the design page shows round 1.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { formatClock, TRIAL_FLOOR, TRIAL_START, TRIAL_STEP } from "@/lib/student/time-trial";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "@/lib/play/types";
-import { actionTrialStanding } from "@/app/learn/play-actions";
+import { readPlay } from "./play/readPlay";
 import { closeEndless, type EndlessRun } from "./endless";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import { usePortalData } from "./portalData";
 import { usePlay } from "./play/usePlay";
-import go from "./play/go.module.css";
 import styles from "./dailyStart.module.css";
 import own from "./endlessStart.module.css";
 import t from "./trialStart.module.css";
@@ -66,7 +66,7 @@ export function TrialStart({ run }: { run: EndlessRun }) {
   useEffect(() => {
     if (!real || !scope) return;
     let live = true;
-    actionTrialStanding({ scope })
+    readPlay("trial-standing", scope)
       .then((r) => {
         if (!live || !r.ok) return;
         const s = r.value.start;
@@ -145,7 +145,7 @@ export function TrialStart({ run }: { run: EndlessRun }) {
           <div className={styles.hello}>
             <h2>{run.name}</h2>
             <p>
-              {KIND[run.kind]} time trial · Round {standing.round}
+              {KIND[run.kind]} time trial, round {standing.round}
             </p>
           </div>
         </section>
@@ -180,7 +180,7 @@ export function TrialStart({ run }: { run: EndlessRun }) {
         <button
           ref={start}
           type="button"
-          className={`${go.go} ${styles.start} ${t.start}`}
+          className={`${kit.go} ${styles.start}`}
           onClick={() => setCount(prefersStill() ? 0 : 3)}
         >
           <span>Start time trial</span>

@@ -42,6 +42,8 @@
   background: linear-gradient(140deg, #10142e, #2a2152 60%, #47295c);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
   overflow: hidden;
+  /* the keyboard ring on the recording's night: light, in either look */
+  --focus-ink: #f6f1e8;
 }
 
 .screen > span {
@@ -79,8 +81,10 @@
     opacity 0.3s var(--out);
 }
 
-.past .screen button:hover {
-  transform: scale(1.06);
+@media (hover: hover) and (pointer: fine) {
+  .past .screen button:hover {
+    transform: scale(1.06);
+  }
 }
 
 .player[data-playing] .screen button {
@@ -174,9 +178,27 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: background 0.16s var(--out);
+  transition: background var(--t-ui) var(--out);
 }
 
-.past .set button:hover {
-  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+@media (hover: hover) and (pointer: fine) {
+  .past .set button:hover {
+    background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+  }
+}
+
+/* Reduce motion, from the device: every move finishes at once (DESIGN.md 11) */
+@media (prefers-reduced-motion: reduce) {
+  .past,
+  .paneHead,
+  .past *,
+  .paneHead * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .past .screen button:hover {
+    transform: none;
+  }
 }

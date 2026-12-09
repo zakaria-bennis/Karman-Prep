@@ -1,11 +1,11 @@
 "use client";
 
 // The admin portal's frame (2026-11-30 rebuild): the student portal's world and glass, with the
-// admin's own menu. The live landscape behind; a slim rail on desktop that opens when the pointer is
-// on it; on the phone a bar of five at the bottom whose last item, More, opens the other places.
+// admin's own menu. The live landscape behind; a narrow rail of icons on desktop that opens over
+// the page on hover; on the phone a bar of five at the bottom whose last item, More, opens the other places.
 // The menu's material is the student shell's own CSS (shell.module.css), imported, not copied.
 // Dark is the default, like the student portal (founder, 2026-11-18).
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -16,10 +16,9 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
 // the kit before anything that loads the admin styles, so they come after its glass and tokens
 import { glass, kitRoot } from "@/components/portal-kit/kit";
@@ -30,8 +29,6 @@ import ui from "./admin.module.css";
 import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
 import "../admin-shell.css";
-
-const MODE_KEY = "karman-admin-mode";
 
 export default function AdminPortal({
   name,
@@ -50,29 +47,13 @@ export default function AdminPortal({
   const still = useStill();
   const here = placeOf(pathname);
   const title = titleOf(pathname);
-  const [dark, setDark] = useState(true);
-  useEffect(() => {
-    try {
-      const kept = localStorage.getItem(MODE_KEY);
-      if (kept === "light") setDark(false);
-    } catch {
-      /* storage blocked: dark */
-    }
-  }, []);
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(MODE_KEY, next ? "dark" : "light");
-    } catch {
-      /* the choice lasts for this page */
-    }
-  };
-  useMode(dark);
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, chooseDark] = useKeptMode();
   const [rail, setRail] = useState(false);
   useRail(setRail);
-  const [open, setOpen] = useState(false);
-  const { openSoon, notYet } = useMenuIntent(setOpen, false);
   const [account, setAccount] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, account);
   const [more, setMore] = useState(false);
   const [command, setCommand] = useState(false);
   const { signOut, leaving } = useSignOut();
@@ -147,7 +128,6 @@ export default function AdminPortal({
   /* a new page closes the phone's More */
   useEffect(() => setMore(false), [pathname]);
 
-  const wide = rail && (open || account);
   const initial = (name ?? email ?? "A").slice(0, 1).toUpperCase();
   const label = (p: AdminPlace | "more") =>
     p === "more" ? "More" : (ADMIN_MENU.find((m) => m.place === p)?.label ?? p);
@@ -161,35 +141,17 @@ export default function AdminPortal({
     <div
       className={`kp-shell ${portalFontVars} ${shell.shell} ${ui.admin}`}
       data-mode={dark ? "dark" : "light"}
+      suppressHydrationWarning
+      data-admin-root=""
     >
+      <KeptModeScript />
       <PortalFlight />
-      {rail && (
-        <div
-          className={shell.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={shell.nav}
         aria-label="Admin"
-        data-open={wide || undefined}
-        initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
-        onPointerLeave={() => {
-          notYet();
-          setOpen(false);
-        }}
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
       >
-        {/* the same wordmark as every other portal; here it also leads back to Today */}
-        <Link href="/admin" className={fr.home} aria-label="Karman admin">
-          <Wordmark whole />
-        </Link>
         <ul ref={list} className={shell.items}>
           <motion.li
             className={shell.lens}
@@ -228,7 +190,7 @@ export default function AdminPortal({
                     className={shell.item}
                     aria-expanded={more}
                     aria-current={lit === "more" ? "page" : undefined}
-                    onClick={() => (tick(), setMore((m) => !m))}
+                    onClick={() => setMore((m) => !m)}
                   >
                     {inner}
                   </button>
@@ -237,7 +199,6 @@ export default function AdminPortal({
                     href={hrefOf(item)}
                     className={shell.item}
                     aria-current={item === here ? "page" : undefined}
-                    onClick={() => tick()}
                   >
                     {inner}
                   </Link>
@@ -315,7 +276,6 @@ export default function AdminPortal({
                   href={m.href}
                   className={fr.moreItem}
                   aria-current={m.place === here ? "page" : undefined}
-                  onClick={() => tick()}
                 >
                   <span className={shell.art}>
                     <AdminIcon place={m.place} />

@@ -108,29 +108,31 @@
   margin-top: 10px;
 }
 
-.card .go,
-.card .later {
-  height: 48px;
-  padding: 0 26px;
-  border-radius: 24px;
-  font-size: 16px;
-  font-weight: 700;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+/* the card is night in either look, so the portal's main button (kit.module.css .go) wears its night
+   colors on it; the small card's glass follows the look, and so does its button */
+.card {
+  --go: #8fe6c3;
+  --on-go: #0d241c;
+  /* the keyboard ring on the card's night: light, in either look */
+  --focus-ink: #f6f1e8;
 }
 
-.card .go {
-  background: #ffd76a;
-  color: #2a1466;
-}
-
+/* Later: the main button's quiet partner, in the card's white */
 .card .later {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
   color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
 }
 
-.card .go:active,
 .card .later:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 /* ---- the card beside the Daily 10 ---- */
@@ -144,9 +146,7 @@
   border-radius: 20px;
   overflow: hidden;
   background: linear-gradient(120deg, rgb(122 76 255 / 0.5), rgb(196 70 200 / 0.4));
-  box-shadow:
-    inset 0 0 0 1px rgb(200 170 255 / 0.5),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
 .small p {
@@ -181,26 +181,13 @@
   stroke-width: 3;
 }
 
-.small .begin {
+.small button {
   flex: none;
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.16);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.34),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.3);
-  color: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
 @media (hover: hover) {
-  .card .go:hover,
-  .card .later:hover,
-  .small .begin:hover {
-    transform: scale(1.05);
+  .card .later:hover {
+    background: rgb(255 255 255 / 0.12);
   }
 }
 
@@ -247,4 +234,28 @@
 /* taken on, it rises over everything, the menu too */
 .screen[data-going] {
   z-index: 60;
+}
+
+/* once taken on, the banner's words and buttons are gone for good: they fade (0.2 s, in the TSX),
+   then leave the page, so none of them shows through the quiz's glass or takes a tap or a Tab
+   (founder, 2026-12-07: he could still see Take it on and Later during the question) */
+.screen[data-going] [data-rise] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: visibility 0s linear 0.2s;
+}
+
+/* Reduce motion, from the device or from Settings: presses and fades finish at once (DESIGN.md 11) */
+@media (prefers-reduced-motion: reduce) {
+  .card *,
+  .small * {
+    transition: none !important;
+  }
+}
+
+:global(:root[data-kp-still]) :is(.card, .small) :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

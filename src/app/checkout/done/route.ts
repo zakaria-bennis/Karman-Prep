@@ -36,6 +36,9 @@ export async function GET(req: NextRequest) {
     await ensureUserRow(userId);
     const outcome = await claimGuestPurchase(id.data, userId);
     if (outcome === "ok") return to("/dashboard/student?welcome=1");
+    // a Cohort seat cannot hold Private hours: none were added, and a refund is coming
+    if (outcome === "cohort")
+      return to("/dashboard/student?page=account&folder=plan&said=cohort-refund");
     console.warn(`[checkout/done] ${outcome} for a signed-in visitor`);
   } catch (error) {
     console.error("[checkout/done] Error:", error);

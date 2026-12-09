@@ -37,15 +37,16 @@ import {
   predict,
   short,
   pointOf,
+  sectionsKnown,
   type Series,
   type Student,
   type StudentKey,
   BEFORE_EXAM,
 } from "./progressData";
-import { tick } from "./sound";
 import { usePortalData, useStudent } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
+import { takenExamName } from "@/lib/exams/placement";
 
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
@@ -102,7 +103,14 @@ function Waiting({
       <div className={styles.waiting}>
         <Tile name="exam" />
         <h2>Your predicted score comes with Practice or Pro</h2>
-        <GoButton onDone={() => askUpgrade("score")}>Upgrade</GoButton>
+        <GoButton
+          onDone={() => {
+            askUpgrade("score");
+            return false;
+          }}
+        >
+          Upgrade
+        </GoButton>
       </div>
     );
   const ready = taken > 0 || answered >= BEFORE_EXAM;
@@ -143,7 +151,6 @@ function Waiting({
             type="button"
             className={styles.sooner}
             onClick={() => {
-              tick();
               exams();
             }}
           >
@@ -174,6 +181,8 @@ export default function ProgressScore({
   const student: Student = useStudent(key);
   const all = useMemo(() => predict(student), [student]);
   const [series, setSeries] = useState<Series>("total");
+  // an exam with only a total has no section scores: the total alone, never a made-up split
+  const sections = sectionsKnown(student);
   const [at, setAt] = useState<number | null>(null);
   const [was, setWas] = useState(key);
   if (was !== key) {
@@ -205,7 +214,6 @@ export default function ProgressScore({
   const choose = (next: Series) => {
     setSeries(next);
     setAt(null);
-    tick();
   };
 
   return (
@@ -231,23 +239,25 @@ export default function ProgressScore({
             </p>
             {/* its place is always kept, so sliding across an exam never moves what is below */}
             <p className={styles.examNote} aria-live="polite">
-              {examOn > 0 && `Full-length exam ${examOn}`}
+              {examOn > 0 && takenExamName(student.exams[examOn - 1]?.form)}
             </p>
-            <div className={styles.sections} role="group" aria-label="Score shown on the graph">
-              {(["total", "rw", "math"] as const)
-                .filter((k) => k !== "total" || series !== "total")
-                .map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={series === k}
-                    onClick={() => choose(series === k ? "total" : k)}
-                  >
-                    {CHIPS[k]}
-                    <b>{shown[k]}</b>
-                  </button>
-                ))}
-            </div>
+            {sections && (
+              <div className={styles.sections} role="group" aria-label="Score shown on the graph">
+                {(["total", "rw", "math"] as const)
+                  .filter((k) => k !== "total" || series !== "total")
+                  .map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={series === k}
+                      onClick={() => choose(series === k ? "total" : k)}
+                    >
+                      {CHIPS[k]}
+                      <b>{shown[k]}</b>
+                    </button>
+                  ))}
+              </div>
+            )}
           </div>
 
           <Spans
@@ -272,8 +282,11 @@ export default function ProgressScore({
             )}
             marked={exams.map((e) => ({ day: e.day, value: e[series] }))}
             label={NAMES[series]}
+            // the sections are read aloud only when they are known, never a made-up split
             say={(i) =>
-              `${points[i].total}. Reading and Writing ${points[i].rw}, Math ${points[i].math}.`
+              sections
+                ? `${points[i].total}. Reading and Writing ${points[i].rw}, Math ${points[i].math}.`
+                : `${points[i].total}.`
             }
             at={at}
             setAt={setAt}

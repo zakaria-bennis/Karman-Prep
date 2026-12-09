@@ -10,12 +10,12 @@
 //                    closes it.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import MathText from "@/components/learn/MathText";
 import { BROUGHT, type Shared } from "./chatStore";
 import { fromReal } from "./mistakeLogData";
 import { usePortalData } from "./portalData";
 import { dateOf, type Student } from "./progressData";
 import styles from "./chatQuestions.module.css";
-import { tick } from "./sound";
 
 const SORTS = ["All", "Flagged", "Reading and Writing", "Math"] as const;
 
@@ -71,7 +71,10 @@ export function Card({ q, full = false }: { q: Shared; full?: boolean }) {
         <i>{q.section}</i>
       </small>
       <b>{q.skill}</b>
-      <span data-full={full || undefined}>{q.prompt}</span>
+      {/* the stored text carries math and underline marks: drawn as the Mistake Log draws them */}
+      <span data-full={full || undefined}>
+        <MathText text={q.prompt} />
+      </span>
       <em>{q.from}</em>
     </span>
   );
@@ -112,7 +115,6 @@ export function QuestionPicker({
                   aria-pressed={sort === name}
                   onClick={() => {
                     setSort(name);
-                    tick();
                   }}
                 >
                   {name}
@@ -162,12 +164,14 @@ export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void })
               {q.section}, {q.from}
             </span>
           </p>
-          <p className={styles.prompt}>{q.prompt}</p>
+          <p className={styles.prompt}>
+            <MathText text={q.prompt} />
+          </p>
           <ol className={styles.choices}>
             {q.choices.map((choice, n) => (
               <li key={choice}>
                 <b>{"ABCD"[n]}</b>
-                {choice}
+                <MathText text={choice} />
               </li>
             ))}
           </ol>

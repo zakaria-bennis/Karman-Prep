@@ -7,10 +7,16 @@
  * The newest sittings are sent until about MAX_QUESTIONS questions, so the page stays light.
  */
 import "server-only";
+import { servableOnly } from "@/lib/generator/gate";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
+import {
+  QUESTION_ORIGIN,
+  sourceOfAnswer,
+  type WithQuestionOrigin,
+} from "@/lib/assembler/variant-source";
 import { tidyMathText as tidyMath } from "@/lib/quiz/tidy-math";
 import type { Mode, RealSitting, Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
@@ -29,6 +35,14 @@ const KIND_MODE: Record<string, Mode> = {
   "time-trial": "trial",
 };
 
+/** What a quiz run was, for the log. An endless run is saved as a practice set that carries
+ *  `form.play.mode: "endless"` (src/lib/play/server/play-runs.ts): the log calls it Endless mode,
+ *  not a skill set named after its first question (walk, 2026-12-01). Null: not shown in the log. */
+export function modeOfRun(kind: string, form: { play?: { mode?: string } } | null): Mode | null {
+  if (kind === "practice-set" && form?.play?.mode === "endless") return "endless";
+  return KIND_MODE[kind] ?? null;
+}
+
 type Answer = {
   question_id: string;
   student_answer: string;
@@ -36,7 +50,7 @@ type Answer = {
   response_time_seconds: number;
   answered_at: string;
   ordinal: number;
-};
+} & WithQuestionOrigin;
 type Sitting = {
   id: string;
   mode: Mode;
@@ -63,7 +77,12 @@ export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
   const choices = [...(q.answer_choices ?? [])].sort((a, b) => a.letter.localeCompare(b.letter));
   const correct = snap.answer.correctAnswer;
   const why = tidyMath(snap.review.explanation_text ?? "");
-  const figure = figureOf(q, choices);
+  const figure = {
+    ...figureOf(q, choices),
+    ...(snap.review.explanation_figure != null
+      ? { whyFigure: snap.review.explanation_figure }
+      : {}),
+  };
   if (choices.length === 0)
     return { prompt, choices: [], answer: -1, why, typed: { given, correct }, ...figure };
   return {
@@ -120,6 +139,16 @@ export async function loadSittings(
   clerkId: string,
   dayOf: (at: string) => number
 ): Promise<RealSitting[]> {
+  return (await readSittings(db, clerkId))(dayOf);
+}
+
+/** Every read the Mistake Log needs, done first; the answer draws the sittings once the student's
+ *  days are known (`dayOf`). Lets the portal start these reads before it knows them (speed pass,
+ *  2026-12-03). */
+export async function readSittings(
+  db: SupabaseClient,
+  clerkId: string
+): Promise<(dayOf: (at: string) => number) => RealSitting[]> {
   const safe = async <T>(q: PromiseLike<{ data: unknown; error: unknown }>) => {
     try {
       const { data, error } = await q;
@@ -128,6 +157,8 @@ export async function loadSittings(
       return [];
     }
   };
+  // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
+  // keeps a copy of every question it might ask, up to 400, and the log draws only those answered
   const [catalog, runs, saved] = await Promise.all([
     safe<{
       id: string;
@@ -139,7 +170,7 @@ export async function loadSittings(
       db
         .from("catalog_practice_sessions")
         .select(
-          "id, skill_id, snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal)"
+          `id, skill_id, snapshots:answered_snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
         )
         .eq("student_id", clerkId)
         .order("started_at", { ascending: false })
@@ -148,7 +179,7 @@ export async function loadSittings(
     safe<{
       id: string;
       kind: string;
-      form: { title?: string } | null;
+      form: { title?: string; play?: { mode?: string } } | null;
       snapshots: CatalogDeliverySnapshot[];
       started_at: string;
       result: { predicted?: { total: number } } | null;
@@ -157,7 +188,7 @@ export async function loadSittings(
       db
         .from("quiz_runs")
         .select(
-          "id, kind, form, snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal)"
+          `id, kind, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
         )
         .eq("student_id", clerkId)
         .order("started_at", { ascending: false })
@@ -184,10 +215,10 @@ export async function loadSittings(
       catalogSkill: c.skill_id,
     })),
     ...runs
-      .filter((r) => KIND_MODE[r.kind])
+      .filter((r) => modeOfRun(r.kind, r.form))
       .map((r) => ({
         id: `r:${r.id}`,
-        mode: KIND_MODE[r.kind],
+        mode: modeOfRun(r.kind, r.form)!,
         name: r.kind === "domain-quiz" ? (r.form?.title ?? "") : "",
         startedAt: r.started_at,
         snapshots: r.snapshots ?? [],
@@ -210,22 +241,37 @@ export async function loadSittings(
   }
   const bank = new Map<string, CatalogDeliverySnapshot>();
   const ids = [...missing];
-  for (let i = 0; i < ids.length && i < 2000; i += 200) {
-    const found = await safe<QuizQuestionWithChoices>(
-      db
-        .from("quiz_questions")
-        .select("*, answer_choices(*)")
-        .in("id", ids.slice(i, i + 200))
-    );
-    for (const q of found) bank.set(q.id, fromBank(q));
-  }
+  const pages: string[][] = [];
+  for (let i = 0; i < ids.length && i < 2000; i += 200) pages.push(ids.slice(i, i + 200));
+  // the bank's copies and the skill tags are read together, each a page at a time all at once
+  const [found, tagOf] = await Promise.all([
+    Promise.all(
+      pages.map((page) =>
+        safe<QuizQuestionWithChoices>(
+          // the bank's copy only for a question the gate allows (src/lib/generator/gate.ts)
+          servableOnly(db.from("quiz_questions").select("*, answer_choices(*)").in("id", page))
+        )
+      )
+    ),
+    // which of the 72 each answered question is tagged with (the bank's real tags); the old
+    // sub-skill bridge only for a question with no tag yet. A variant is filed by its real
+    // question's tag; its origin came on the sittings' read (variant-source.ts)
+    loadSkill72OfQuestions(db, [...new Set(all.flatMap((s) => s.answers.map(sourceOfAnswer)))]),
+  ]);
+  for (const q of found.flat()) bank.set(q.id, fromBank(q));
+  return (dayOf) => drawSittings(all, bank, tagOf, marks, dayOf);
+}
 
-  // which of the 72 each answered question is tagged with (the bank's real tags); the old
-  // sub-skill bridge only for a question with no tag yet
-  const tagOf = await loadSkill72OfQuestions(
-    db,
-    all.flatMap((s) => s.answers.map((a) => a.question_id))
-  );
+/** The sittings as the Mistake Log draws them, newest first, at most MAX_QUESTIONS questions. */
+function drawSittings(
+  all: readonly Sitting[],
+  bank: ReadonlyMap<string, CatalogDeliverySnapshot>,
+  tagOf: ReadonlyMap<string, string>,
+  marks: ReadonlyMap<string, string>,
+  dayOf: (at: string) => number
+): RealSitting[] {
+  const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
+    !!x && typeof x === "object" && "student" in x && "answer" in x;
   const out: RealSitting[] = [];
   let sent = 0;
   for (const s of all) {
@@ -236,9 +282,10 @@ export async function loadSittings(
       const snap = snaps.get(a.question_id) ?? bank.get(a.question_id);
       if (!snap) continue;
       const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? "";
+      const source = sourceOfAnswer(a);
       const skill =
-        tagOf.get(a.question_id) ??
-        skillOfSubSkill(subSkillOfQuestion(a.question_id, catalogSkill));
+        tagOf.get(source) ??
+        skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId);
       if (!skill) continue;
       const sample = sampleOf(snap, a.student_answer);
       const mark = marks.get(a.question_id);
@@ -287,7 +334,7 @@ function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
   return {
     student: { ...q, answer_choices: q.answer_choices ?? [] },
     answer: { correctAnswer: q.correct_answer },
-    review: { explanation_text: q.explanation_text },
+    review: { explanation_text: q.explanation_text, explanation_figure: q.explanation_figure },
   } as unknown as CatalogDeliverySnapshot;
 }
 

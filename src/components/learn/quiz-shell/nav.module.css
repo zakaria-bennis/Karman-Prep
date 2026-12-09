@@ -14,48 +14,118 @@
 }
 .cell {
   display: flex;
+  transition: opacity 100ms ease;
 }
+.cell[data-dim] {
+  opacity: 0.22;
+}
+/* A question as a tile of glass. Unanswered is see-through; answered is filled; right and wrong
+   take a soft tint across the whole tile (never an edge); the one in front of the student is
+   the ink itself, like the number beside the question. */
 .square {
   flex: 1;
   position: relative;
-  min-height: 44px;
-  border: 1.5px dashed var(--quiz-text-muted);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--quiz-text);
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--quiz-text) 8%, var(--quiz-lens));
+  color: var(--quiz-text-muted);
   font: inherit;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 80ms ease,
+    translate 120ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .square[data-state="answered"] {
-  border-style: solid;
-  background: color-mix(in srgb, var(--quiz-accent) 22%, var(--quiz-panel));
+  background: color-mix(in srgb, var(--quiz-text) 24%, transparent);
+  color: var(--quiz-text);
 }
 .square[data-state="correct"] {
-  border: 1.5px solid var(--quiz-correct);
-  background: color-mix(in srgb, var(--quiz-correct) 20%, var(--quiz-panel));
+  background: color-mix(in srgb, var(--quiz-correct) 26%, transparent);
+  color: var(--quiz-text);
 }
 .square[data-state="wrong"] {
-  border: 1.5px solid var(--quiz-wrong);
-  background: color-mix(in srgb, var(--quiz-wrong) 16%, var(--quiz-panel));
+  background: color-mix(in srgb, var(--quiz-wrong) 24%, transparent);
+  color: var(--quiz-text);
 }
 .square[data-state="locked"] {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
 .square[aria-current="true"] {
-  outline: 2px solid var(--quiz-text);
-  outline-offset: 2px;
+  background: var(--quiz-text);
+  color: var(--quiz-bg);
 }
-.square:focus-visible {
+@media (hover: hover) {
+  .square:not(:disabled):hover {
+    translate: 0 -2px;
+  }
+  .square[data-state="open"]:not([aria-current="true"]):hover {
+    background: color-mix(in srgb, var(--quiz-text) 9%, var(--quiz-lens));
+  }
+}
+.square:focus-visible,
+.filter:focus-visible,
+.close:focus-visible {
   outline: 2px solid var(--quiz-accent);
   outline-offset: 2px;
+  /* the site-wide gold ring is not the quiz's; its own outline is enough */
+  box-shadow: none;
 }
+/* marked for review, or saved: a small sign in the tile's corner */
 .flagMark {
   position: absolute;
-  top: -6px;
-  right: -4px;
+  top: 4px;
+  right: 4px;
+  display: grid;
   color: var(--quiz-accent);
+}
+.square[aria-current="true"] .flagMark {
+  color: inherit;
+}
+@media (max-width: 520px) {
+  .flagMark {
+    top: 2px;
+    right: 2px;
+  }
+}
+/* What to look for: a word and how many. The one chosen is filled; the rest are plain glass. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--quiz-lens);
+  color: var(--quiz-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 80ms ease,
+    color 80ms ease;
+}
+.filter[aria-pressed="true"] {
+  background: var(--quiz-text);
+  color: var(--quiz-bg);
+}
+.filterCount {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
 }
 .scrim {
   position: fixed;
@@ -70,9 +140,8 @@
   width: 100%;
   max-height: 80vh;
   overflow: auto;
-  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
-  border-radius: 16px 16px 0 0;
-  border-top: 1px solid var(--quiz-line);
+  padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
 }
 .popover {
   width: min(680px, calc(100vw - 32px));
@@ -80,12 +149,20 @@
   overflow: auto;
   margin-bottom: 88px;
   padding: 18px;
-  border: 1px solid var(--quiz-line);
-  border-radius: 14px;
+  border-radius: 22px;
 }
 .sheet:focus,
 .popover:focus {
   outline: none;
+}
+/* a sheet can be pulled down by its handle */
+.grab {
+  display: block;
+  width: 38px;
+  height: 5px;
+  margin: 0 auto 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--quiz-text) 28%, transparent);
 }
 .dialogHead {
   display: flex;
@@ -95,16 +172,35 @@
 }
 .dialogTitle {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 750;
 }
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 14px;
-  font-size: 0.8rem;
-  color: var(--quiz-text-muted);
+.close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--quiz-text) 9%, transparent);
+  color: var(--quiz-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 80ms ease;
+}
+@media (hover: hover) {
+  .close:hover {
+    background: color-mix(in srgb, var(--quiz-text) 16%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell,
+  .square,
+  .filter {
+    transition: none;
+  }
 }
 .check {
   max-width: 44rem;
@@ -133,7 +229,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px 0 10px;
   border: 0;
   border-radius: 12px;
@@ -144,12 +240,19 @@
   -webkit-tap-highlight-color: transparent;
   transition:
     color 1s linear,
-    padding 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 160ms ease,
-    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    padding 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 80ms ease,
+    transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .clock:active {
   transform: scale(0.94);
+}
+/* the narrowest phones: a little less room around the time, so Exit stays on the screen */
+@media (max-width: 359px) {
+  .clock {
+    gap: 5px;
+    padding: 0 8px 0 7px;
+  }
 }
 @media (hover: hover) {
   .clock:hover {

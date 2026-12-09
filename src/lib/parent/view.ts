@@ -31,6 +31,8 @@ export interface ChildLite {
   id: string;
   firstName: string;
   name: string;
+  /** On the Cohort, so not offered Private hours (founder, 2026-12-02). */
+  cohort: boolean;
 }
 
 export interface SessionView {
@@ -125,6 +127,13 @@ export interface ParentView {
   waiting: { studentFirstName: string; expiresAt: string }[];
   /** The open child's daily report, when the Day page is asked for and the plan has one. */
   day: { report: DailyReport; today: string } | null;
+}
+
+/** A paid seat whose student has no account yet: its own link brings the seat with it. While one
+ *  waits, the plain "send a link" card stays away, because that link makes a free account with no
+ *  seat (parent walk, 2026-12-01). */
+export function seatLinkWaiting(seats: Pick<ParentView["seats"][number], "path">[]): boolean {
+  return seats.some((s) => s.path !== null);
 }
 
 // ---------------------------------------------------------------- the week, worked out

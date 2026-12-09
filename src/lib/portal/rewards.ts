@@ -10,6 +10,7 @@ import { summarisePoints, type PointAward } from "@/lib/student/skill-points";
 import { dayKey } from "@/lib/student/streak";
 import { challengeDaysOf, multiplierPath } from "@/lib/coins/multiplier";
 import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { readAll } from "@/lib/db/read-all";
 import { runOf, sourceOf } from "./coin-sources";
 
 export interface RealRewards {
@@ -40,55 +41,57 @@ type AwardRow = { award_key: string; skill_id: string | null; points: number; cr
 
 /** Every coin the student has earned, a page at a time. */
 export async function loadAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
-  const out: PointAward[] = [];
-  for (let page = 0; page < 20; page++) {
-    const { data, error } = await db
+  // the three kinds of award at once, not one after another (speed pass, 2026-12-03)
+  const [points, play, exams] = await Promise.all([
+    loadPointAwards(db, clerkId),
+    loadPlayAwards(db, clerkId),
+    loadExamAwards(db, clerkId),
+  ]);
+  return [...points, ...play, ...exams];
+}
+
+/** The practice answers' point awards (student_point_awards), every row a page at a time. A page
+ *  that fails, or more than 50,000 rows, throws: these once stopped quietly at 20 pages or at a
+ *  failed page and kept the part read, a balance short with no sign (data audit review, 2026-12-04). */
+async function loadPointAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
+  const rows = await readAll<AwardRow>((from, to) =>
+    db
       .from("student_point_awards")
       .select("award_key, skill_id, points, created_at")
       .eq("student_id", clerkId)
       .order("award_key", { ascending: true })
-      .range(page * 1000, page * 1000 + 999);
-    if (error || !data) break;
-    for (const r of data as AwardRow[])
-      out.push({
-        awardKey: r.award_key,
-        skillId: r.skill_id,
-        points: r.points,
-        createdAt: r.created_at,
-      });
-    if (data.length < 1000) break;
-  }
-  out.push(...(await loadPlayAwards(db, clerkId)), ...(await loadExamAwards(db, clerkId)));
-  return out;
+      .range(from, to)
+  );
+  return rows.map((r) => ({
+    awardKey: r.award_key,
+    skillId: r.skill_id,
+    points: r.points,
+    createdAt: r.created_at,
+  }));
 }
 
 /** The coins each finished activity banked (student_coin_awards, migration 20261122040000), keyed
- *  by where they came from ("play:<source>:<run>"). A table not there yet reads as none. */
+ *  by where they came from ("play:<source>:<run>"). Throws as loadPointAwards does. */
 async function loadPlayAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
-  const out: PointAward[] = [];
-  for (let page = 0; page < 20; page++) {
-    const { data, error } = await db
+  const rows = await readAll<{
+    award_key: string;
+    source: string;
+    coins: number;
+    created_at: string;
+  }>((from, to) =>
+    db
       .from("student_coin_awards")
       .select("award_key, source, coins, created_at")
       .eq("student_id", clerkId)
       .order("award_key", { ascending: true })
-      .range(page * 1000, page * 1000 + 999)
-      .then(
-        (r) => r,
-        () => ({ data: null, error: true })
-      );
-    if (error || !data) break;
-    const rows = data as { award_key: string; source: string; coins: number; created_at: string }[];
-    for (const r of rows)
-      out.push({
-        awardKey: `play:${r.source}:${r.award_key}`,
-        skillId: null,
-        points: r.coins,
-        createdAt: r.created_at,
-      });
-    if (rows.length < 1000) break;
-  }
-  return out;
+      .range(from, to)
+  );
+  return rows.map((r) => ({
+    awardKey: `play:${r.source}:${r.award_key}`,
+    skillId: null,
+    points: r.coins,
+    createdAt: r.created_at,
+  }));
 }
 
 /** The exams' coins, paid by improvement over the last exam (Exams stream, exam_sittings.coins). */
@@ -175,20 +178,21 @@ export async function loadRewards(
   nowMs: number
 ): Promise<RealRewards> {
   // the page still draws when the student's things cannot be read, with no coins to spend (and
-  // nothing is written from it)
-  const [awards, read, boxes, answers, saved] = await Promise.all([
-    loadAwards(db, clerkId),
+  // nothing is written from it); never with a balance worked out from part of the awards
+  const [earned, read, boxes, answers, saved] = await Promise.all([
+    loadAwards(db, clerkId).catch(() => null),
     loadRewardRow(db, clerkId).catch(() => null),
     loadOldBoxes(db, clerkId).catch(() => null),
-    db
-      .from("daily_challenge_answers")
-      .select("day, is_correct")
-      .eq("student_id", clerkId)
-      .limit(5000)
-      .then(
-        (r) => (r.data ?? []) as { day: string; is_correct: boolean }[],
-        () => []
-      ),
+    // every answer, a page at a time (one read stops at 1,000 rows; data audit, 2026-12-04)
+    readAll<{ day: string; is_correct: boolean }>((from, to) =>
+      db
+        .from("daily_challenge_answers")
+        .select("day, is_correct")
+        .eq("student_id", clerkId)
+        .order("day")
+        .order("subject")
+        .range(from, to)
+    ).catch(() => []),
     db
       .from("student_streak_saves")
       .select("day")
@@ -200,6 +204,7 @@ export async function loadRewards(
       ),
   ]);
   const row = read ?? { spent: 0, owned: [], passes: {}, face: "fox", outfit: {} };
+  const awards = earned ?? [];
   const weekAgo = nowMs - 7 * 86_400_000;
   const week = new Map<string, number>();
   const byDay = new Map<string, number>();
@@ -219,7 +224,7 @@ export async function loadRewards(
   }
   const lifetime = earnedOf(awards, nowMs);
   return {
-    coins: read && boxes !== null ? Math.max(0, lifetime - boxes - row.spent) : 0,
+    coins: earned && read && boxes !== null ? Math.max(0, lifetime - boxes - row.spent) : 0,
     lifetime,
     today: byDay.get(dayKey(nowMs)) ?? 0,
     bestDay: Math.max(0, ...byDay.values()),

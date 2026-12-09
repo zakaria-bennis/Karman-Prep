@@ -13,15 +13,15 @@
 //              what I know of it, not from watching it again.)
 // The prize is one of the 100 things to wear (accessories.tsx); once all are won, none can be
 // opened. It is shown on the fox and is never put on for the student: they choose "Keep for later" or
-// "Wear it". One sound for each real moment.
+// "Wear it".
 import { Coin } from "@/components/portal/Coin";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Dressed, type Accessory, type Outfit } from "./accessories";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./rewards.module.css";
 import box from "./rewardsBox.module.css";
 import { BOX_PRICE } from "./rewardsData";
-import { chosen, tick, whoosh } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
 
 /** The gradients the box's faces and ribbons are filled with. */
@@ -236,7 +236,6 @@ export default function MysteryBox({
     const done = setTimeout(
       () => {
         setStage("open");
-        chosen();
       },
       still ? 0 : 520
     );
@@ -378,21 +377,19 @@ export default function MysteryBox({
             <div className={styles.pair}>
               <button
                 type="button"
-                className={styles.primary}
+                className={kit.go}
                 onClick={() => {
                   setStage("closed");
-                  tick();
                 }}
               >
                 Keep for later
               </button>
               <button
                 type="button"
-                className={styles.quiet}
+                className={kit.quiet}
                 onClick={() => {
                   onWear(prize);
                   setStage("closed");
-                  tick();
                 }}
               >
                 Wear it
@@ -407,12 +404,11 @@ export default function MysteryBox({
               {left > 0 && (
                 <button
                   type="button"
-                  className={styles.primary}
+                  className={kit.go}
                   disabled={short || stage === "shaking"}
                   onClick={() => {
                     setPrize(onOpen());
                     setStage("shaking");
-                    whoosh();
                   }}
                 >
                   Open
@@ -420,7 +416,7 @@ export default function MysteryBox({
                   {BOX_PRICE}
                 </button>
               )}
-              <button type="button" className={styles.quiet} onClick={onWardrobe}>
+              <button type="button" className={kit.quiet} onClick={onWardrobe}>
                 Wardrobe
               </button>
             </div>

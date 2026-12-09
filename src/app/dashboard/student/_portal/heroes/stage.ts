@@ -4,6 +4,7 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { onZoom, zoomed } from "@/lib/flight/hold";
 
 /** 0 is Reading and Writing, 1 is Math. */
 export type Side = 0 | 1;
@@ -18,8 +19,9 @@ export interface Layout {
 export interface Hero {
   hover(side: Side | null): void;
   choose(side: Side, done: () => void): void;
-  /** Split sky only: the pointer is dragging at this point, or (null) was let go. */
-  drag?(at: { x: number; y: number } | null): Side | null;
+  /** Split sky only: the pointer is dragging at this point, or (null) was let go; `back` lets go
+   *  without choosing (a pinch took over), and the seam goes home. */
+  drag?(at: { x: number; y: number } | null, back?: boolean): Side | null;
 }
 
 export interface Stage {
@@ -101,7 +103,11 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
 
   let time = 0;
   let last = 0;
+  let drawn = false;
   const tick = () => {
+    /* pinched bigger: hold the last frame and the canvas's size until the page is back (hold.ts) */
+    if (drawn && zoomed()) return;
+    drawn = true;
     const now = performance.now();
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
@@ -109,10 +115,13 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
     frameFns.forEach((fn) => fn(time, dt));
     draw();
   };
-  const sized = new ResizeObserver(() => {
+  const resized = () => {
+    if (drawn && zoomed()) return;
     size();
     if (still) tick();
-  });
+  };
+  const sized = new ResizeObserver(resized);
+  const zoom = new AbortController();
 
   return {
     scene,
@@ -136,6 +145,7 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
     },
     start: () => {
       sized.observe(box);
+      onZoom(resized, zoom.signal);
       size();
       if (still) tick();
       else gsap.ticker.add(tick);
@@ -143,6 +153,7 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
     dispose: () => {
       gsap.ticker.remove(tick);
       sized.disconnect();
+      zoom.abort();
       pmrem.dispose();
       scene.traverse((o) => {
         const m = o as {
@@ -155,6 +166,9 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
         );
       });
       renderer.dispose();
+      /* give the graphics memory back now: the canvas is never used again, and on a phone the browser
+         may not collect the old context before the next screen makes its own */
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     },
   };

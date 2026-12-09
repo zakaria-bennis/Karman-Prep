@@ -14,7 +14,9 @@
   /* an empty bar or ring: a soft fill of the ink, never an outline (the student portal's own
      free-questions bar and homework ring) */
   --track: color-mix(in srgb, var(--ink) 10%, transparent);
-  --soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  /* 90%: at 72% the quieter lines (emails, dates, notes) in the tutor and admin
+     portals measured 3.7 to 4.4:1 on the glass, and at 84% still 4.1 to 4.4:1 (2026-12-02) */
+  --soft: color-mix(in srgb, var(--ink) 90%, transparent);
 }
 
 :global([data-kp-mode="dark"]) .kit {
@@ -315,11 +317,11 @@
   opacity: 0.78;
 }
 
-.bars[data-many] li:first-child > span {
+.bars[data-edge] li:first-child > span {
   justify-self: start;
 }
 
-.bars[data-many] li:last-child > :is(span, b) {
+.bars[data-edge] li:last-child > :is(span, b) {
   justify-self: end;
 }
 
@@ -457,11 +459,32 @@
   font-weight: 500;
 }
 
+/* on a phone the sentence that says what an empty area is for is read, not glanced at: 15 px
+   (phone-first rule; measured at 13 px on 2026-12-02) */
+@media (max-width: 699px) {
+  .none p {
+    font-size: 15px;
+  }
+}
+
 /* ---- the main button and its quiet partner ----
    The class is doubled on purpose: the student shell resets every button inside it
-   (`.shell button`), and a single class would lose to that reset. */
+   (`.shell button`), and a single class would lose to that reset. It is the one button every start,
+   ending and page uses (founder, 2026-12-05: "calm it down ... in line with all the normal
+   buttons"); where a page has not set the portal's colors (an exam page, a pop-up outside the
+   Library), it brings its own, the Library's green. */
 .go.go,
-.quiet.quiet {
+.quiet.quiet,
+.danger.danger {
+  --kit-go: var(--go, #0a5a43);
+  --kit-on-go: var(--on-go, #fffdf8);
+  --kit-ink: var(--ink, #1d1a17);
+  --kit-edge: var(--lens-edge, rgb(29 26 23 / 0.28));
+  /* quiet's fills, one visible step apart: at rest, under the mouse, pressed. In light mode the white
+     edge alone can vanish on pale glass, so quiet rests on a faint ink fill */
+  --kit-quiet-rest: color-mix(in srgb, var(--kit-ink) 6%, transparent);
+  --kit-quiet-hover: color-mix(in srgb, var(--kit-ink) 10%, transparent);
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -470,32 +493,82 @@
   padding: 0 20px;
   border: 0;
   border-radius: 22px;
-  font: 600 16px/1 var(--font-sans);
+  font: 600 16px/1 var(--font-sans, var(--font-hanken, system-ui));
+  letter-spacing: normal;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform 0.2s var(--out),
-    filter 0.2s var(--out),
-    background 0.2s var(--out);
+    transform 0.2s var(--out, ease-out),
+    filter 0.2s var(--out, ease-out),
+    background 0.2s var(--out, ease-out);
+}
+
+:global([data-kp-mode="dark"]) .go.go,
+:global([data-kp-mode="dark"]) .quiet.quiet,
+:global([data-kp-mode="dark"]) .danger.danger {
+  --kit-go: var(--go, #8fe6c3);
+  --kit-on-go: var(--on-go, #0d241c);
+  --kit-ink: var(--ink, #f6f1e8);
+  --kit-edge: var(--lens-edge, rgb(255 255 255 / 0.32));
+  --kit-quiet-rest: transparent;
+  --kit-quiet-hover: var(--hover, color-mix(in srgb, var(--kit-ink) 8%, transparent));
 }
 
 .go.go {
-  background: var(--go);
-  color: var(--on-go);
+  background: var(--kit-go);
+  color: var(--kit-on-go);
 }
 
-.go:hover {
-  filter: brightness(1.08);
+/* hover is for a mouse: on a touch screen it would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
+  .go:hover:not(:disabled, [aria-busy="true"]) {
+    filter: brightness(1.08);
+  }
+
+  .quiet.quiet:hover:not(:disabled, [aria-busy="true"]) {
+    background: var(--kit-quiet-hover);
+  }
 }
 
 .quiet.quiet {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  color: var(--ink);
+  background: var(--kit-quiet-rest);
+  box-shadow: inset 0 0 0 1px var(--kit-edge);
+  color: var(--kit-ink);
+}
+
+/* the one button that deletes, cancels or signs out for good: the same shape, in the kit's red
+   (DESIGN.md, "Buttons"). Settings uses it; the other pages' own red buttons move onto it. */
+.danger.danger {
+  --kit-danger: var(--down, #c0392b);
+  background: var(--kit-danger);
+  color: #fffdf8;
+}
+
+:global([data-kp-mode="dark"]) .danger.danger {
+  --kit-danger: var(--down, #ff8d7e);
+  background: var(--kit-danger);
+  color: #2a0d09;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .danger:hover:not(:disabled, [aria-busy="true"]) {
+    filter: brightness(1.08);
+  }
+}
+
+.danger:active:not(:disabled, [aria-busy="true"]) {
+  transform: scale(0.96);
+}
+
+.danger:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .go svg,
-.quiet svg {
+.quiet svg,
+.danger svg {
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -504,13 +577,22 @@
   stroke-linejoin: round;
 }
 
-.quiet.quiet:hover {
-  background: var(--hover);
+.go:active:not(:disabled, [aria-busy="true"]),
+.quiet:active:not(:disabled, [aria-busy="true"]) {
+  transform: scale(0.96);
 }
 
-.go:active,
-.quiet:active {
-  transform: scale(0.96);
+/* pressed, every button also darkens a little: the one sign of a press left under reduced motion */
+.go.go:active:not(:disabled, [aria-busy="true"]) {
+  background: color-mix(in srgb, var(--kit-go) 86%, var(--kit-ink));
+}
+
+.quiet.quiet:active:not(:disabled, [aria-busy="true"]) {
+  background: color-mix(in srgb, var(--kit-ink) 14%, transparent);
+}
+
+.danger.danger:active:not(:disabled, [aria-busy="true"]) {
+  background: color-mix(in srgb, var(--kit-danger) 86%, #000);
 }
 
 .go:disabled,
@@ -519,10 +601,48 @@
   cursor: default;
 }
 
+/* the keyboard's ring is the portals' own ink ring (DESIGN.md 10), the same as the student shell's
+   (shell.module.css); said here too because the kit is also used outside that shell */
 .go:focus-visible,
-.quiet:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
+.quiet:focus-visible,
+.danger:focus-visible {
+  /* and not the site's gold ring as well (globals.css, a Tailwind box-shadow): one ring, the ink one */
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  outline: 2px solid var(--focus-ink, var(--kit-ink));
+  outline-offset: 2px;
+}
+
+/* loading: the words stay, unseen, so the button keeps its size; a small ring turns in their place */
+.go.go[aria-busy="true"],
+.quiet.quiet[aria-busy="true"] {
+  color: transparent;
+  cursor: progress;
+}
+
+.go[aria-busy="true"]::after,
+.quiet[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  border: 2px solid var(--kit-on-go);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: busy 0.7s linear infinite;
+}
+
+.quiet[aria-busy="true"]::after {
+  border-color: var(--kit-ink);
+  border-right-color: transparent;
+}
+
+@keyframes busy {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 @keyframes grow {
@@ -559,9 +679,16 @@
     animation: none;
   }
 
-  .go,
-  .quiet {
-    transition: none;
+  /* no press shrink: the press shows by its color alone (the :active colors above) */
+  .go:active:not(:disabled, [aria-busy="true"]),
+  .quiet:active:not(:disabled, [aria-busy="true"]),
+  .danger:active:not(:disabled, [aria-busy="true"]) {
+    transform: none;
+  }
+
+  .go[aria-busy="true"]::after,
+  .quiet[aria-busy="true"]::after {
+    animation-duration: 2.4s;
   }
 }
 

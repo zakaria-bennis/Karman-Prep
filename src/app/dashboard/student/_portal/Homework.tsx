@@ -43,7 +43,6 @@ import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
 import { DAY, TODAY } from "./progressData";
-import { tick } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
@@ -102,6 +101,9 @@ function Work({
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
+  // the words beside the ring already say Nothing due or All done, so the day's own card is drawn
+  // only on an exam day with nothing else set, where those words would not say why
+  const examOnly = day.work.length === 0 && Boolean(day.exam);
   return (
     <>
       {/* today's Daily 10 and the challenge question lead the day, side by side, until each is done;
@@ -118,25 +120,25 @@ function Work({
             <Item key={work.id} work={work} onFinish={onFinish} />
           ))}
         </ul>
-      ) : (
-        // nothing left: the character in a party hat, hopping
+      ) : examOnly ? (
+        // an exam day: the character in a party hat, hopping
         <div className={styles.clear} data-in>
           <span className={styles.hop}>
             <Dressed face={face} outfit={wearing("Party hat")} size={96} />
           </span>
-          <p>{day.work.length ? "All done" : day.exam ? "Exam day" : "Nothing assigned"}</p>
+          <p>Exam day</p>
         </div>
-      )}
+      ) : null}
       {/* opened, the done work rises to sit right under what is left, the same width */}
       {done.length > 0 && (
         <AnimatePresence initial={false}>
           {open && (
             <motion.ul
               className={styles.list}
-              initial={still ? false : { height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={still ? undefined : { height: 0, opacity: 0 }}
-              transition={still ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 38 }}
+              initial={still ? false : { y: -6, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={still ? undefined : { y: -6, opacity: 0, transition: { duration: 0.16 } }}
+              transition={still ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
               {done.map((work) => (
                 <Item key={work.id} work={work} />
@@ -153,7 +155,6 @@ function Work({
             aria-expanded={open}
             onClick={() => {
               setOpen(!open);
-              tick();
             }}
           >
             Completed <b>{done.length}</b>
@@ -256,7 +257,6 @@ export default function Homework({
   const go = (to: number) => {
     from.current = to > at ? 1 : -1;
     setAt(Math.max(FIRST, Math.min(LAST, to)));
-    tick();
   };
   // stepping to another day or week, or switching between them, brings the pieces in from the side
   useEffect(() => {
@@ -271,7 +271,7 @@ export default function Homework({
       ? // nothing was ever set for this day: say so, without praise for work that never existed
         matching
         ? ["Matching you with a tutor"]
-        : ["Nothing assigned yet"]
+        : ["Nothing due"]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
@@ -376,7 +376,6 @@ export default function Homework({
                 onClick={() => {
                   from.current = w ? 1 : -1;
                   setWhole(w);
-                  tick();
                 }}
               >
                 {whole === w && (
@@ -411,7 +410,6 @@ export default function Homework({
                     from.current = -1;
                     setAt(d.from);
                     setWhole(false);
-                    tick();
                   }}
                 >
                   <b>

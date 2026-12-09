@@ -10,25 +10,9 @@
 import { z } from "zod";
 import { TINT_IDS } from "./glass-tints";
 
-/** The focus music pieces (music.ts plays them). */
-export const TRACKS = ["piano", "strings", "rain", "musicbox"] as const;
-
 const percent = z.number().int().min(0).max(100);
 
 export const PREF_SHAPE = {
-  /** Sound effects as a whole, then the three kinds while it is on. */
-  sounds: z.boolean(),
-  soundAnswers: z.boolean(),
-  soundKeys: z.boolean(),
-  soundRewards: z.boolean(),
-  soundVolume: percent,
-  /** Focus music, on or off. */
-  music: z.boolean(),
-  /** Music starts by itself at `musicAt`, minutes after noon (480 is 8:00 PM). */
-  musicAuto: z.boolean(),
-  musicAt: z.number().int().min(0).max(719),
-  musicVolume: percent,
-  track: z.enum(TRACKS),
   /** Text size as a step: 0 small, 1 standard, 2 large, 3 largest. */
   textStep: z.number().int().min(0).max(3),
   /** How see-through the glass is. */

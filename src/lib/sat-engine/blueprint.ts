@@ -1,8 +1,9 @@
 /*
- * Module blueprints for Karman full-length tests, measured from real SAT release exams
- * (`data/release-blueprint.json`, written by scripts/sat-engine/measure_blueprint.py). Each
- * module gets the same Domain counts, the same skill mix and a difficulty mix that matches the
- * real Module 1, harder Module 2 or easier Module 2.
+ * Module shape, skill shares and difficulty mixes for Karman full-length tests, measured from real SAT
+ * release exams (`data/release-blueprint.json`, written by scripts/sat-engine/measure_blueprint.py).
+ * Each module gets the skill mix and a difficulty mix that matches the real Module 1, harder Module 2
+ * or easier Module 2. The order and count of question types in each module are in
+ * module-blueprint.ts.
  *
  * Founder rules (2026-11-12): every form has roughly the same mix of question types; no form is
  * easy; each form is "standard" (matches the real test) or "hard" (shifted harder).
@@ -20,35 +21,12 @@ export const MODULE_SHAPE: Record<Section, { size: number; pretest: number; minu
 };
 
 type SectionBlueprint = {
-  domain_order: string[];
-  domain_counts: Record<ModuleKind, Record<string, number>>;
   skill_share: Record<string, { domain: string; share: number; seen: number }>;
   difficulty_mix: Record<ModuleKind, number[]>;
   easier_mix_derived: boolean;
 };
 
 const SECTIONS = (measured as { sections: Record<Section, SectionBlueprint> }).sections;
-
-export function domainOrder(section: Section): string[] {
-  return SECTIONS[section].domain_order;
-}
-
-/**
- * Whole-number Domain counts for one module that add up to `total` (largest remainder), from the
- * measured averages.
- */
-export function domainCounts(section: Section, kind: ModuleKind, total: number) {
-  const avg = SECTIONS[section].domain_counts[kind];
-  const sum = Object.values(avg).reduce((s, x) => s + x, 0);
-  const scaled = domainOrder(section).map((d) => ({ d, x: ((avg[d] ?? 0) * total) / sum }));
-  const counts = new Map(scaled.map(({ d, x }) => [d, Math.floor(x)]));
-  let left = total - [...counts.values()].reduce((s, x) => s + x, 0);
-  for (const { d } of [...scaled].sort((p, q) => (q.x % 1) - (p.x % 1))) {
-    if (left-- <= 0) break;
-    counts.set(d, counts.get(d)! + 1);
-  }
-  return counts;
-}
 
 /** Share of each skill inside its Domain, as seen on release exams. */
 export function skillShares(section: Section): Map<string, { domain: string; share: number }> {

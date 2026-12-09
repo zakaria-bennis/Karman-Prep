@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CHECKOUT_NOTICES, withNotice } from "@/lib/checkout/notices";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
@@ -69,6 +70,8 @@ export default async function PlanPayPage({
     createAdminClient().from("users").select("role").eq("clerk_id", userId).maybeSingle(),
   ]);
   if (!pay) redirect(ROUTES.pricing);
+  // a package this student may not have: back where the buyer came from, told why
+  if (pay.state === "closed") redirect(withNotice(pay.back, pay.said));
   const { spec } = pay;
   // the checkout ran out unpaid, or its bank payment failed: a new one, for the same plan
   if (pay.state === "gone" || pay.state === "failed")
@@ -125,7 +128,13 @@ export default async function PlanPayPage({
             paid={paid}
           />
         ) : (
-          <Paid {...paid} state={pay.state} phone={showPhone("phone" in pay ? pay.phone : "")} />
+          <Paid
+            {...paid}
+            state={pay.state === "refused" ? "paid" : pay.state}
+            phone={showPhone("phone" in pay ? pay.phone : "")}
+            ended={"ended" in pay ? pay.ended : null}
+            refused={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
+          />
         )}
       </section>
     </SitePage>

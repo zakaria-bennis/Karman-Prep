@@ -16,7 +16,6 @@ const actions = vi.hoisted(() => ({
   actionFlagQuestion: vi.fn(),
 }));
 vi.mock("@/app/learn/quiz-actions", () => actions);
-vi.mock("@/lib/sounds", () => ({ playSound: vi.fn() }));
 import PrivateStudentQuestionView from "./PrivateStudentQuestionView";
 
 describe("actual student component in private unanswered inspection", () => {

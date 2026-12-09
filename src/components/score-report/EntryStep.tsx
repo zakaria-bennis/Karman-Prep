@@ -7,6 +7,7 @@
 // (Entry.tsx in the portal). It draws no glass of its own: the host's card holds it.
 // Words: lib/score-reports/copy.ts.
 import { useState } from "react";
+import kit from "@/components/portal-kit/kit.module.css";
 import { formatDueDay } from "@/lib/exams/placement-due";
 import { PLACEMENT_FORM } from "@/lib/exams/placement";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
@@ -74,7 +75,7 @@ export default function EntryStep({
           {due ? <p className={styles.due}>{W.due.replace("{date}", formatDueDay(due))}</p> : null}
           <p className={styles.text}>{fill(seat ? W.placementTextSeat : W.placementText)}</p>
           {seat ? null : (
-            <a className={styles.go} href={`/learn/exam/${PLACEMENT_FORM}`}>
+            <a className={`${kit.go} ${styles.go}`} href={`/learn/exam/${PLACEMENT_FORM}`}>
               {placementOpen ? W.resume : W.start}
             </a>
           )}

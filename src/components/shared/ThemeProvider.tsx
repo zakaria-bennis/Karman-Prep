@@ -1,11 +1,15 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { saveThemePreference } from "@/app/appearance/actions";
+import { saveModePreference, saveThemePreference } from "@/app/appearance/actions";
 import { useUser } from "@clerk/nextjs";
 import { MotionConfig } from "framer-motion";
 import { applyTheme, findTheme, SITE_THEMES, type SiteTheme } from "@/lib/themes/palettes";
 import { DEVICE_LIGHT_THEME } from "@/lib/themes/device-mode";
+import { isAppPath, keepMode, keptMode } from "@/lib/themes/portal-mode";
+
+/** What the switch says when this device kept a choice but the account did not. */
+const SYNC_FAILED = "Saved on this device. Account sync failed; choose it again to retry.";
 
 interface ThemeCtx {
   theme: string;
@@ -56,6 +60,18 @@ function deviceTheme(): SiteTheme {
   return (light ? findTheme(DEVICE_LIGHT_THEME) : undefined) ?? SITE_THEMES[0];
 }
 
+/** The portal's light or dark choice (portal-mode.ts) governs every page that has one: a palette
+ *  of the other darkness gives way to this browser's last palette of the right one, or the plain
+ *  dark or light palette (founder, 2026-12-05). */
+function underMode(theme: SiteTheme | undefined, id?: string): SiteTheme | undefined {
+  const mode = typeof window === "undefined" ? null : keptMode(window.location.pathname);
+  if (!mode) return theme;
+  const dark = mode === "dark";
+  if (theme?.dark === dark) return theme;
+  const last = findTheme(readStorage(modeKey(dark, id)));
+  return (last?.dark === dark ? last : undefined) ?? findTheme(dark ? "observatory" : "ivory");
+}
+
 /** Only a cosmetic allowlisted ID is user-editable; never use this metadata for authorization. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { user, isLoaded } = useUser();
@@ -71,7 +87,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (typeof matchMedia !== "function") return;
     const device = matchMedia("(prefers-color-scheme: light)");
     const onChange = () => {
-      if (!followDevice.current) return;
+      if (!followDevice.current || keptMode(window.location.pathname)) return;
       const next = deviceTheme();
       setPalette(next);
       applyTheme(next);
@@ -97,7 +113,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       findTheme(user?.unsafeMetadata?.karmanTheme) ??
       (!user ? findTheme(readStorage("karman-theme")) : undefined);
     followDevice.current = !chosen;
-    const saved = chosen ?? deviceTheme();
+    const saved = underMode(chosen, user?.id) ?? chosen ?? deviceTheme();
     setPalette(saved);
     applyTheme(saved);
     if (pending) writeStorage(key, saved.id);
@@ -120,8 +136,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           if (account.current === owner) setNotice("Saved to your account.");
         })
         .catch(() => {
-          if (account.current === owner)
-            setNotice("Saved on this device. Account sync failed; choose it again to retry.");
+          if (account.current === owner) setNotice(SYNC_FAILED);
         })
         .finally(() => {
           if (account.current === owner) setSaving(false);
@@ -138,22 +153,33 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     writeStorage(storageKey(user?.id), next.id);
     writeStorage("karman-theme:active", next.id);
     writeStorage(modeKey(next.dark, user?.id), next.id);
+    // the switch a person just used sticks: its darkness becomes the kept light or dark choice, so
+    // the next page's head script (portal-mode.ts) does not undo it
+    keepMode(next.dark);
+    if (isAppPath(window.location.pathname))
+      document.documentElement.setAttribute("data-kp-mode", next.dark ? "dark" : "light");
+    // a student's portal keeps light or dark with the account: the same choice, saved there too.
+    // The server decides whose account (a visitor's press saves nothing), so this does not wait
+    // for the browser to know who is signed in.
+    const mode = saveModePreference(next.dark);
     if (!user) {
       setNotice("Saved on this device.");
+      void mode.catch(() => {
+        if (account.current === undefined) setNotice(SYNC_FAILED);
+      });
       return;
     }
     const owner = user.id;
     setSaving(true);
     setNotice("Saving…");
     // Supported Clerk merge operation preserves all unrelated profile metadata.
-    void saveThemePreference(next.id)
+    void Promise.all([mode, saveThemePreference(next.id)])
       .then(async () => {
         if (account.current === owner) await user.reload();
         if (account.current === owner) setNotice("Saved to your account.");
       })
       .catch(() => {
-        if (account.current === owner)
-          setNotice("Saved on this device. Account sync failed; choose it again to retry.");
+        if (account.current === owner) setNotice(SYNC_FAILED);
       })
       .finally(() => {
         if (account.current === owner) setSaving(false);

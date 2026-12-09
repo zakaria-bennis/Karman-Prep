@@ -22,7 +22,7 @@ import { findWord, type PartKind, type VocabWord } from "@/lib/vocabulary/word-l
 import { hintOpen, pickAnswer, wordlineHint, type WordlineHint } from "@/lib/vocabulary/wordline";
 import go from "./play/go.module.css";
 import lib from "./library.module.css";
-import { buzz, chosen, tick } from "./sound";
+import { buzz } from "./buzz";
 import styles from "./wordline.module.css";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
@@ -93,11 +93,13 @@ export function WordlinePage() {
 
   const won = guesses.includes(word);
   const over = won || guesses.length >= MAX_GUESSES;
-  /* on a phone the answer sits under the keyboard: bring it up when the game ends */
+  /* on a phone the answer sits under the keyboard: bring it up when the game ends, down to its Next
+     word button, which must clear the bar along the bottom (wordline.module.css, .next) */
   useEffect(() => {
     if (!over || window.innerWidth >= 960) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    side.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
+    const to = side.current?.querySelector<HTMLElement>("[data-next]") ?? side.current;
+    to?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
   }, [over]);
   const keys = useMemo(
     () => keyboardFeedback(guesses, word || " ".repeat(length)),
@@ -110,7 +112,6 @@ export function WordlinePage() {
   }, [hint]);
 
   const next = () => {
-    tick();
     const nowAsked = new Set(asked).add(word);
     setAsked(nowAsked);
     setAnswer(pickAnswer(nowAsked));
@@ -149,8 +150,6 @@ export function WordlinePage() {
         setGuesses(all);
         setDraft("");
         setNote("");
-        if (draft === word) chosen();
-        else tick();
         return;
       }
       if (key === "back") {
@@ -159,7 +158,6 @@ export function WordlinePage() {
         return;
       }
       if (/^[a-z]$/.test(key) && draft.length < length) {
-        tick();
         setDraft((d) => d + key);
         setNote("");
       }
@@ -186,8 +184,7 @@ export function WordlinePage() {
   const take = (kind: PartKind) => {
     if (!answer || hint || !hintOpen(guesses.length) || over) return;
     const h = wordlineHint(answer, kind);
-    if (h.found) chosen();
-    else buzz(30);
+    if (!h.found) buzz(30);
     setHint(h);
   };
 
@@ -350,7 +347,7 @@ export function WordlinePage() {
                 </li>
               ))}
             </ul>
-            <button type="button" className={`${go.go} ${styles.next}`} onClick={next}>
+            <button type="button" className={`${go.go} ${styles.next}`} data-next onClick={next}>
               Next word
             </button>
           </>

@@ -1,11 +1,17 @@
 import { z } from "zod";
 import type { createCatalogPracticeService } from "./session";
+import type { SavedSource } from "@/lib/supabase/queries/quiz/saved";
 
 /** Public action projection only: private snapshots and key evidence never enter this type. */
 export type CatalogStudentSession = Awaited<
   ReturnType<ReturnType<typeof createCatalogPracticeService>["resume"]>
 >;
 export type CatalogSavedReview = CatalogStudentSession["reviews"][number];
+/** What the quiz shell needs about the signed-in student: tutor link and saved markers. */
+export type QuizStudentState = { hasTutor: boolean; saved: Record<string, SavedSource> };
+/** A session as the start and resume actions return it: with the student's state for the
+ *  questions shown, when it could be read. */
+export type CatalogEntrySession = CatalogStudentSession & { student?: QuizStudentState };
 
 export const catalogEntryQuerySchema = z
   .object({ session: z.string().uuid().optional(), assignment: z.string().uuid().optional() })

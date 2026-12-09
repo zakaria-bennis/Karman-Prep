@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { isWorkshop, placeOf, titleOf } from "../nav";
-import { MISSES_ALLOWED, attendanceRisk, bandInName, bandOf } from "@/lib/admin/portal/classes";
+import { attendanceRisk, bandInName, bandOf } from "@/lib/admin/portal/classes";
 import { shortfall } from "@/lib/admin/portal/bank";
 import { alertKind, amountIn, leadWords } from "@/lib/admin/portal/today";
 
@@ -37,12 +37,11 @@ describe("the menu", () => {
 });
 
 describe("classes", () => {
-  it("allows 18 less 16 plus one make-up", () => {
-    expect(MISSES_ALLOWED).toBe(3);
+  it("watches at the two classes that may be missed, and loses the guarantee past them", () => {
     expect(attendanceRisk(null)).toBe("unknown");
     expect(attendanceRisk(1)).toBe("fine");
-    expect(attendanceRisk(3)).toBe("watch");
-    expect(attendanceRisk(4)).toBe("lost");
+    expect(attendanceRisk(2)).toBe("watch");
+    expect(attendanceRisk(3)).toBe("lost");
   });
   it("places a starting score in its band", () => {
     expect(bandOf(1150)).toBe("1000 to 1200");

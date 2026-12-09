@@ -7,7 +7,7 @@
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -25,11 +25,10 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
-import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
+import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import type { TutorData } from "@/lib/tutor-portal/types";
@@ -75,8 +74,6 @@ const MENUS = {
   { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
 >;
 
-const LOOK_KEY = "kp-tutor-look";
-
 function Initial({ name }: { name: string }) {
   return (
     <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
@@ -102,21 +99,14 @@ function Shell({ data }: { data: TutorData }) {
   const still = useStill();
   const menu = MENUS[data.kind];
   const [rail, setRail] = useState(false);
-  // dark by default (founder, 2026-11-18); a tutor's own choice is kept on this device
-  const [dark, setDark] = useState(q.get("night") !== "0");
-  useEffect(() => {
-    try {
-      const kept = localStorage.getItem(LOOK_KEY);
-      if (kept && q.get("night") === null) setDark(kept === "dark");
-    } catch {
-      /* storage may be off */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const [open, setOpen] = useState(false);
+  // light or dark: the one choice this browser keeps for every screen, dark when none (founder,
+  // 2026-11-18); a picture's ?night= look wins and is not kept
+  const night = q.get("night");
+  const look = night === null ? null : night === "0" ? "light" : "dark";
+  const [dark, setDark] = useKeptMode(look);
   const [account, setAccount] = useState(false);
-  const { openSoon, notYet } = useMenuIntent(setOpen, false);
-  useMode(dark);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, account);
   useRail(setRail);
 
   const asked = q.get("page") as TutorPage | null;
@@ -194,16 +184,8 @@ function Shell({ data }: { data: TutorData }) {
     };
   }, [account]);
 
-  const wide = rail && (open || account);
   const [world] = useState(() => ({}));
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(LOOK_KEY, next ? "dark" : "light");
-    } catch {
-      /* storage may be off */
-    }
-  };
+  const chooseDark = setDark;
 
   const body =
     session && student ? (
@@ -237,29 +219,16 @@ function Shell({ data }: { data: TutorData }) {
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
       data-mode={dark ? "dark" : "light"}
+      suppressHydrationWarning
     >
+      <KeptModeScript look={look} />
       <PortalFlight world={world} />
-      {rail && (
-        <div
-          className={styles.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"
-        data-open={wide || undefined}
-        initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
-        onPointerLeave={() => (notYet(), setOpen(false))}
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
       >
-        <Wordmark whole />
         <ul ref={list} className={styles.items}>
           <motion.li
             className={styles.lens}
@@ -285,7 +254,6 @@ function Shell({ data }: { data: TutorData }) {
                 whileTap={{ scale: still ? 1 : 0.9 }}
                 transition={POP}
                 onClick={() => {
-                  tick();
                   go({ page: item });
                 }}
               >

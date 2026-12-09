@@ -9,6 +9,7 @@ import type { Trail } from "@/app/dashboard/student/_portal/MistakeLog";
 import { PortalDataProvider } from "@/app/dashboard/student/_portal/portalData";
 import { Chat } from "@/app/dashboard/student/_portal/lazyTabs";
 import { chat } from "@/app/dashboard/student/_portal/chatStore";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { PortalData } from "@/lib/portal/data";
 import { Empty, Head } from "./Bits";
 import { useTutor } from "./tutorData";
@@ -23,6 +24,9 @@ export default function TutorChat({ rail }: { rail: boolean }) {
   const [trail, setTrail] = useState<Trail | null>(null);
   // the design page's made-up chats never show here
   useEffect(() => chat.empty(), []);
+  // a chat's times are the tutor's own ("4:00 PM", "Yesterday"), which the server cannot know, so the
+  // chat is drawn once the browser has the page, as in the student portal (useMounted.ts)
+  const mounted = useMounted();
   if (students.length === 0 && classes.length === 0)
     return (
       <div className={t.page}>
@@ -41,9 +45,11 @@ export default function TutorChat({ rail }: { rail: boolean }) {
         title={trail?.name ?? "Chat"}
         back={trail ? { label: trail.back, go: trail.go } : undefined}
       />
-      <PortalDataProvider data={SIGNED_IN}>
-        <Chat rail={rail} alone={false} onTrail={setTrail} />
-      </PortalDataProvider>
+      {mounted && (
+        <PortalDataProvider data={SIGNED_IN}>
+          <Chat rail={rail} alone={false} onTrail={setTrail} />
+        </PortalDataProvider>
+      )}
     </div>
   );
 }

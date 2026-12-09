@@ -17,6 +17,7 @@
 import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import { alertCohortOverPrivate } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed } from "@/lib/billing/rules";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -285,7 +286,7 @@ export async function settleReservation(
       ],
       r.parent_email
     );
-    await welcomeFamily(r);
+    await welcomeFamily(r, paid);
   });
   return "paid";
 }
@@ -624,6 +625,11 @@ export async function claimReservation(
     planId: "cohort",
     checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
   });
+  // the Cohort on top of Private hours: the founder is told (never blocks the claim)
+  await alertCohortOverPrivate(
+    clerkUserId,
+    r.stripe_checkout_session_id ?? `reservation:${r.id}`
+  ).catch((e) => console.error("[reserve] cohort over private alert", e));
   await rememberOnAccount(r, clerkUserId);
   await askForParents(r, clerkUserId);
   await later(async () => {

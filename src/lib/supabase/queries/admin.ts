@@ -19,6 +19,7 @@
 // without temporarily editing their data.
 // ============================================================
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -31,7 +32,9 @@ export const IMPERSONATE_COOKIE = "karman_impersonate_role";
  *  stores the target users.id (UUID), not their clerk_id. */
 export const IMPERSONATE_USER_COOKIE = "karman_impersonate_user_id";
 
-export async function fetchUserRole(clerkId: string): Promise<AppRole | null> {
+/** Read once per request: the layout, the page and the actions a page calls all ask (React's
+ *  cache() is per request on the server, and does nothing outside one). */
+export const fetchUserRole = cache(async (clerkId: string): Promise<AppRole | null> => {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("users")
@@ -39,7 +42,24 @@ export async function fetchUserRole(clerkId: string): Promise<AppRole | null> {
     .eq("clerk_id", clerkId)
     .maybeSingle();
   return (data?.role as AppRole | null) ?? null;
-}
+});
+
+/** The caller's users.id and role in ONE read (the chat polls asked for each separately, two reads of
+ *  the same row every 5 seconds: CHAT-POLL-COST note, 2026-12-07). Null when the Clerk user was never
+ *  synced. Once per request, like fetchUserRole. */
+export const fetchUserIdAndRole = cache(
+  async (clerkId: string): Promise<{ id: string; role: AppRole | null } | null> => {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, role")
+      .eq("clerk_id", clerkId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data?.id) return null;
+    return { id: data.id as string, role: (data.role as AppRole | null) ?? null };
+  }
+);
 
 /**
  * Resolve the role the caller should be treated as for rendering.

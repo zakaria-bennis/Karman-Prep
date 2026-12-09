@@ -90,8 +90,6 @@ function addDays(day: string, count: number): string {
 
 function sessionTitle(tier: string): string {
   switch (tier) {
-    case "group":
-      return "Weekly live session";
     case "small_group":
       return "Cohort class";
     case "private":

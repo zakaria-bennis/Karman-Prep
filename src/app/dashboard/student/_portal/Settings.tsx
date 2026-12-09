@@ -16,7 +16,6 @@ import { PANES, type FolderKey, type PaneProps } from "./SettingsPanes";
 import { Icon } from "./settingsControls";
 import { useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
-import { tick } from "./sound";
 import { useSignOut } from "./useSignOut";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
@@ -26,26 +25,24 @@ const NAMES: Record<FolderKey, string> = {
   people: "Parent, tutor and class",
   sat: "My SAT",
   scholarship: "Scholarship",
-  sound: "Sounds and music",
   look: "Display",
   quiz: "Quizzes and calculator",
   notify: "Notifications",
   plan: "Plan and billing",
   calendars: "Calendar sync",
-  help: "Help and support",
 };
 /* The folders in three sets, so a student looks in the right place first: who they are, how the
-   portal looks and sounds, and the account itself. */
+   portal looks, and the account itself. */
 function setsFor(plan: Plan, cohort: boolean): { name: string; keys: FolderKey[] }[] {
   return [
     {
       name: "You",
       keys: ["profile", "people", "sat", ...(cohort ? ["scholarship" as const] : [])],
     },
-    { name: "Preferences", keys: ["look", "sound", "quiz", "notify"] },
+    { name: "Preferences", keys: ["look", "quiz", "notify"] },
     {
       name: "Account",
-      keys: ["plan", ...(plan === "practice" ? [] : ["calendars" as const]), "help"],
+      keys: ["plan", ...(plan === "practice" ? [] : ["calendars" as const])],
     },
   ];
 }
@@ -107,7 +104,6 @@ export default function Settings({
                 type="button"
                 aria-current={rail && shown === key ? "true" : undefined}
                 onClick={() => {
-                  tick();
                   setOpen(key);
                   if (!rail) window.scrollTo({ top: 0 });
                 }}
@@ -123,7 +119,7 @@ export default function Settings({
         type="button"
         className={`${lib.glass} ${styles.out}`}
         disabled={leaving}
-        onClick={() => (tick(), signOut())}
+        onClick={() => signOut()}
       >
         {leaving ? "Signing out" : "Sign out"}
       </button>

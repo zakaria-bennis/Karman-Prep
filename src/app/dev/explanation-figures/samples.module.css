@@ -1,0 +1,54 @@
+/* /dev/explanation-figures: only the page's own frame. Everything a student would see is drawn by
+   the quiz's and the Mistake Log's own styles. */
+
+/* the Mistake Log's reading glass alone on the world, at the width it has in the portal beside
+   the log (about 56% of a 1440px page); in the portal it is pinned at the right and scrolls
+   inside itself, here it stands in the page so a picture shows all of it */
+.log {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 744px);
+  margin: 0 auto;
+  padding: 12px 12px 88px;
+}
+.log > section {
+  position: static;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* the switches: a small strip of plain links at the foot, out of the way of both screens */
+.bar {
+  position: fixed;
+  z-index: 2147483000;
+  bottom: 8px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: 12px;
+  background: rgb(18 20 30 / 0.88);
+  font:
+    600 13px/1 system-ui,
+    sans-serif;
+  transform: translateX(-50%);
+}
+.bar a {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #f4f1ea;
+  text-decoration: none;
+}
+.bar a[aria-current] {
+  background: rgb(255 255 255 / 0.2);
+}
+.bar i {
+  width: 1px;
+  margin: 4px 3px;
+  background: rgb(255 255 255 / 0.25);
+}

@@ -552,7 +552,7 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
       if (side === 1 && !stage.still) shoot();
       if (!dragging) lean(side);
     },
-    drag(at) {
+    drag(at, back) {
       if (at) {
         dragging = true;
         gsap.killTweensOf(state);
@@ -561,8 +561,8 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
       }
       dragging = false;
       const frac = state.s / state.range;
-      if (frac > 0.42) return 0;
-      if (frac < -0.42) return 1;
+      if (!back && frac > 0.42) return 0;
+      if (!back && frac < -0.42) return 1;
       lean(null);
       return null;
     },

@@ -1,13 +1,15 @@
 "use client";
 
-// Settings, the Account set's last two folders: Calendar sync and Help and support.
+// Settings, the Account set: the Calendar sync folder, and the rows that end Plan and billing.
 //   Calendar sync  the student's own calendar feed (src/app/dashboard/calendar-feed-actions.ts):
 //                  sessions, classes and due dates, kept up to date by the calendar app itself.
 //                  Apple Calendar subscribes with the webcal:// link, Google Calendar through its
 //                  add-by-link page; Copy link for any other app; a new link stops the old one.
 //                  The secret link is made the first time the folder opens.
 //   Help           report a problem, contact support, and ask for the account to be deleted (an
-//                  email to support: nothing is deleted from here, and we confirm by email).
+//                  email to support: nothing is deleted from here, and we confirm by email). Once
+//                  a folder of its own (Help and support), these rows end Plan and billing now
+//                  (founder, 2026-12-05: the folder looked empty), so every student still reaches them.
 import { useEffect, useState } from "react";
 import { getCalendarFeedLinks, resetCalendarFeedLink } from "@/app/dashboard/calendar-feed-actions";
 import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";
@@ -15,6 +17,7 @@ import { CONTACT } from "@/lib/marketing/offer";
 import { usePortalData } from "./portalData";
 import { AppleCalendarLogo, GoogleCalendarLogo } from "./ScheduleLogos";
 import { Chevron, Group, Row, Say } from "./settingsControls";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 
 const STAND_IN: CalendarFeedLinks = {
@@ -76,7 +79,7 @@ export function Calendars() {
             <AppleCalendarLogo size={24} />
           </span>
           {links && (
-            <a className={styles.soft} href={links.webcalUrl}>
+            <a className={kit.quiet} href={links.webcalUrl}>
               Add
             </a>
           )}
@@ -87,7 +90,7 @@ export function Calendars() {
           </span>
           {links && (
             <a
-              className={styles.soft}
+              className={kit.quiet}
               href={links.googleUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -98,7 +101,7 @@ export function Calendars() {
         </Row>
         <Row name="Another calendar" note="Paste the link into it">
           {links && (
-            <button type="button" className={styles.soft} onClick={() => void copy()}>
+            <button type="button" className={kit.quiet} onClick={() => void copy()}>
               Copy link
             </button>
           )}
@@ -110,12 +113,12 @@ export function Calendars() {
           <>
             <Say>The old link stops updating your calendars.</Say>
             <div className={styles.pair}>
-              <button type="button" className={styles.soft} onClick={() => setSure(false)}>
+              <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
                 Keep this link
               </button>
               <button
                 type="button"
-                className={styles.danger}
+                className={kit.danger}
                 disabled={busy}
                 onClick={() => void renew()}
               >
@@ -167,10 +170,10 @@ export function Help() {
               Opens your email app. We confirm by email before deleting your account and all your
               work. This can&rsquo;t be undone.
             </p>
-            <button type="button" className={styles.soft} onClick={() => setSure(false)}>
+            <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
               Keep my account
             </button>
-            <a className={styles.danger} href={ask} onClick={() => setSure(false)}>
+            <a className={kit.danger} href={ask} onClick={() => setSure(false)}>
               Ask to delete
             </a>
           </div>

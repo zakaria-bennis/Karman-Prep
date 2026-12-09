@@ -650,8 +650,7 @@
     border-radius: 32px;
   }
 
-  .frame :global(.kp-cta),
-  .acts > [data-rise] {
+  .frame :global(.kp-cta) {
     font-size: 20px;
   }
 
@@ -740,6 +739,17 @@
 :global(:root[data-kp-still]) .frame *,
 :global(:root[data-kp-still]) .frame *::before,
 :global(:root[data-kp-still]) .frame *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Settings, Reduce motion (data-kp-still, set before the first paint by portal-mode.ts): every
+   slide, spring and fade finishes at once, as in the portal (portal.css). DESIGN.md 11. */
+:global(:root[data-kp-still]) .frame :is(*, *::before, *::after),
+:global(:root[data-kp-still]) .frame {
   animation-duration: 0.01ms !important;
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;

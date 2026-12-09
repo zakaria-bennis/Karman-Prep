@@ -126,14 +126,19 @@
   width: 100%;
   padding: 4px 6px;
   margin: -4px -6px;
-  border-radius: 6px;
+  border-radius: var(--r-lens);
   text-align: left;
-  transition: background 0.2s var(--out);
+  transition: background var(--t-ui, 0.2s) var(--out);
 }
 
-.key button:not(:disabled):hover,
 .key button:focus-visible {
   background: var(--hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key button:not(:disabled):hover {
+    background: var(--hover);
+  }
 }
 
 .key button:disabled {
@@ -320,8 +325,8 @@
   stroke-linejoin: round;
   opacity: 0.5;
   transition:
-    transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1),
-    opacity 0.2s var(--out);
+    transform var(--t-ui, 0.2s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1)),
+    opacity var(--t-ui, 0.2s) var(--out);
 }
 
 .domain:active,
@@ -405,11 +410,6 @@
 
 .label {
   text-wrap: pretty;
-}
-
-.none {
-  padding: var(--pad);
-  font-weight: 500;
 }
 
 /* three bars on one line; a filled bar glows a little and a light passes along it */
@@ -507,7 +507,7 @@
 .pager button {
   position: relative;
   flex: none;
-  height: 40px;
+  height: 44px; /* a fingertip's height */
   padding: 0 14px;
   border-radius: var(--r-lens);
   font-weight: 500;
@@ -557,6 +557,12 @@
     justify-self: stretch;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  /* the bar scrolls sideways, which cuts anything drawn past its buttons: their focus ring is drawn
+     just inside them instead (DESIGN.md 10) */
+  .filter button:focus-visible {
+    outline-offset: -3px;
   }
 
   .filter button {
@@ -613,5 +619,16 @@
 
   .library .go {
     transition: none;
+  }
+}
+
+/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
+   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
+@media (pointer: coarse) {
+  .filter button::after,
+  .pager button::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
   }
 }

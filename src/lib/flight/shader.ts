@@ -409,7 +409,8 @@ void main() {
   float jit = fract(tx(gl_FragCoord.xy) + tx(gl_FragCoord.yx * .37 + 11.));
 
   float tmax = 16., tw = rd.y < -.0002 ? -ro.y / rd.y : 1e5;
-  float lim = min(tmax, tw), t = .02, hit = -1., before = .02;
+  /* hl: how high above the ground the last stride started */
+  float lim = min(tmax, tw), t = .02, hit = -1., before = .02, hl = 1.;
   for (int i = 0; i < 96; i++) {
     vec3 p = ro + rd * t;
     float tm = terrM(p.xz), h = p.y - tm;
@@ -418,7 +419,7 @@ void main() {
 #endif
     if (h < .0012 * t) { hit = t; break; }
 #ifdef WORLD
-    before = t;
+    before = t; hl = h;
     t += h * (h < .03 ? .34 : .46) + .0008;
 #else
     t += h * .46 + .0008;
@@ -426,6 +427,17 @@ void main() {
     if (t > lim || (p.y > 2.1 && rd.y > 0.)) break;
   }
 #ifdef WORLD
+  /* a ray that skims a ridge for a long way spends its strides before it gets past: it is on the ground,
+     not through it (it drew thin lines of sky down the canyon walls, found 2026-12-03) */
+  if (hit < 0. && t < lim && hl < .004 + .004 * t) hit = t;
+  /* and a ray whose last stride carried it past the shore down to the water met the land first: where
+     the ground stands above the water there, it is ground (the river's banks were drawn as jagged
+     water and white patches, found 2026-12-03) */
+  if (hit < 0. && tw < tmax) {
+    vec3 pw = ro + rd * tw;
+    float tm = terrM(pw.xz);
+    if (tm + stands(pw.xz, tm, clamp(1.7 - tw * .6, 0., 1.)) > 0.) hit = tw;
+  }
   /* a small steep thing (a roof, a tree, an animal) is met a little late by the long strides above, which
      draws it in steps; so close in on the true surface between the last two strides */
   if (hit > 0.) {

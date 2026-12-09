@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answerCoins, coinsFor, COIN_STAND_INS } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
-import { bestRun, dailyMoves, setMove } from "./mastery";
+import { bestRun, dailyMoves, setAnswersOf, setMove } from "./mastery";
 import type { Level72 } from "./types";
 
 const oks = (pattern: string) => [...pattern].map((c) => ({ ok: c === "1" }));
@@ -19,6 +19,23 @@ describe("skill set mastery (3, 4, 5 right in a row)", () => {
     expect(setMove(2, oks("11110111"), true).to).toBe(2);
     expect(setMove(2, oks("01111100"), true).to).toBe(3);
     expect(setMove(3, oks("11111111"), true).to).toBe(3);
+  });
+  it("reads saved answers with their hint, so a hinted answer breaks the run (data audit, 2026-12-04)", () => {
+    const row = (n: number, isCorrect: boolean, usedHint = false) => ({
+      questionId: `q${n}`,
+      isCorrect,
+      usedHint,
+    });
+    // three right in a row, but the middle one was given with the hint open: not Learning
+    const hinted = [row(1, true), row(2, true, true), row(3, true), row(4, false)];
+    expect(setMove(0, setAnswersOf(hinted), true).to).toBe(0);
+    expect(setMove(0, setAnswersOf(hinted.map((r) => ({ ...r, usedHint: false }))), true).to).toBe(
+      1
+    );
+    // a Second chance puts the named miss right, and only that one
+    const rescued = setAnswersOf([row(1, true), row(2, false), row(3, true), row(4, false)], "q2");
+    expect(rescued.map((a) => a.rescued)).toEqual([false, true, false, false]);
+    expect(setMove(0, rescued, true).to).toBe(1);
   });
   it("never moves a half-finished set, and never more than one level", () => {
     expect(setMove(0, oks("11111"), false).to).toBe(0);
@@ -60,7 +77,9 @@ describe("coins", () => {
     const a = { ok: true, difficulty: 3, level: 3, before: 0 };
     const one = coinsFor({ activity: "skill-set", answers: [a], levelsUp: 1, multiplier: 1 });
     const three = coinsFor({ activity: "skill-set", answers: [a], levelsUp: 1, multiplier: 9 });
-    expect(one.total).toBe(COIN_STAND_INS.right + COIN_STAND_INS.finish["skill-set"] + 40);
+    expect(one.total).toBe(
+      COIN_STAND_INS.right + COIN_STAND_INS.finish["skill-set"] + COIN_STAND_INS.levelUp
+    );
     expect(three.total).toBe(one.total * 3);
     expect(three.multiplier).toBe(3);
   });
@@ -70,7 +89,7 @@ describe("coins", () => {
       coinsFor({ activity: "endless", answers: [miss], levelsUp: 0, multiplier: 1 }).total
     ).toBe(0);
   });
-  it("comes to roughly 1,100 a week for a steady student before the multiplier", () => {
+  it("comes to roughly 1,000 a week for a steady student before the multiplier", () => {
     const day = (right: number, total: number, level = 1) =>
       Array.from({ length: total }, (_, i) => ({ ok: i < right, difficulty: 3, level, before: 0 }));
     let week = 0;
@@ -97,6 +116,26 @@ describe("coins", () => {
     }
     expect(week).toBeGreaterThan(900);
     expect(week).toBeLessThan(1400);
+  });
+
+  it("pays a Daily 10 mostly for answers and progress, not for showing up", () => {
+    const answers = Array.from({ length: 10 }, (_, i) => ({
+      ok: i < 7,
+      difficulty: 3,
+      level: 1,
+      before: 0,
+    }));
+    const run = coinsFor({
+      activity: "daily-ten",
+      answers,
+      levelsUp: 0,
+      streakDays: 5,
+      multiplier: 1,
+    });
+    const showingUp = run.lines
+      .filter((l) => l.label === "Finished" || l.label.endsWith("streak"))
+      .reduce((n, l) => n + l.coins, 0);
+    expect(showingUp / run.total).toBeLessThan(0.35);
   });
 });
 

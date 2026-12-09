@@ -85,7 +85,7 @@
   padding: 12px 4px 10px;
   border-radius: 22px;
   background: color-mix(in srgb, var(--tile) 22%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
   color: var(--ink);
   font: inherit;
   transition:
@@ -103,14 +103,16 @@
   opacity: 0.8;
 }
 
-.pay .quick button:hover {
-  background: color-mix(in srgb, var(--tile) 36%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .pay .quick button:hover {
+    background: color-mix(in srgb, var(--tile) 36%, transparent);
+  }
 }
 
 .pay .quick button[aria-pressed="true"] {
   background: var(--tile);
   color: #1d1a22;
-  box-shadow: 0 14px 26px -14px var(--tile);
+  box-shadow: none;
 }
 
 .fine {
@@ -173,7 +175,7 @@
   padding: 6px 16px;
   border-radius: 20px;
   background: color-mix(in srgb, #ffc94a 30%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffc94a 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
   color: var(--ink);
   font: 600 14px/1.2 var(--fun);
 }
@@ -240,8 +242,10 @@
   text-underline-offset: 4px;
 }
 
-.pay .other:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .pay .other:hover {
+    color: var(--ink);
+  }
 }
 
 .all {
@@ -259,14 +263,15 @@
   background: var(--go);
   color: var(--on-go);
   font: 600 19px/1 var(--fun);
-  box-shadow: 0 14px 26px -14px var(--go);
   transition:
     filter 0.16s var(--out),
     transform 0.16s var(--out);
 }
 
-.pay .go:hover:not(:disabled) {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .pay .go:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
 }
 
 .pay .go:active:not(:disabled) {
@@ -277,7 +282,8 @@
 .pay .second {
   height: 52px;
   border-radius: 26px;
-  box-shadow: inset 0 0 0 2px var(--go);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
   color: var(--ink);
   font: 600 17px/1 var(--fun);
 }
@@ -342,7 +348,7 @@
 
 @keyframes land {
   from {
-    transform: scale(0) rotate(-40deg);
+    transform: scale(0.96) rotate(-40deg);
     opacity: 0;
   }
 }
@@ -367,5 +373,9 @@
   .wait,
   .fresh i {
     animation: none;
+  }
+
+  .pay .go:active:not(:disabled) {
+    transform: none;
   }
 }
