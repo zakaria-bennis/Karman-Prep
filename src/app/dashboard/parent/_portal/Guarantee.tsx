@@ -17,6 +17,7 @@ import { Pill, Stat, glass } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
 import { START_IN_REVIEW, START_STEP, START_UNREAD } from "@/lib/guarantee/start-words";
 import { scoreOf } from "@/lib/parent/view";
+import { roadOf } from "@/lib/parent/guarantee";
 import styles from "./styles";
 
 export const STATE_WORD: Record<PromiseState, string> = {
@@ -74,6 +75,7 @@ export function Guarantee() {
   const tone = STATE_TONE[p.state];
   // how the student is doing now: the predicted score, never called the guarantee's gain
   const predicted = scoreOf(child.student).now;
+  const road = roadOf(g);
 
   return (
     <div className={styles.grid}>
@@ -98,8 +100,8 @@ export function Guarantee() {
                 value={predicted ?? g.baseline}
                 label={predicted !== null ? "Predicted" : "Start score"}
               />
-              {g.target !== null ? (
-                <ScoreRoad start={g.baseline} now={predicted ?? g.baseline} target={g.target} />
+              {road ? (
+                <ScoreRoad start={road.start} now={predicted ?? road.start} target={road.target} />
               ) : (
                 <p className={styles.foot}>
                   {`From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`}

@@ -7,6 +7,16 @@
  */
 import { GUARANTEE, guaranteedGain, type GuaranteeTrack } from "@/lib/marketing/offer";
 
+/** The two ends of the bar from the start to the target: only when both are real numbers, the saved
+ *  official start and its target. Otherwise null, and no bar is drawn (never to an invented end). */
+export function roadOf(
+  g: Pick<GuaranteeStatus, "baseline" | "target"> | null
+): { start: number; target: number } | null {
+  return g && g.baseline !== null && g.target !== null
+    ? { start: g.baseline, target: g.target }
+    : null;
+}
+
 export interface GuaranteeStatus {
   plan: "Cohort" | "Private";
   baseline: number | null;

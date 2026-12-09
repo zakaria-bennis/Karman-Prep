@@ -28,39 +28,37 @@ export function ScoreRoad({
   now,
   target,
 }: {
-  /** The guarantee's official start: the only number a bar is ever drawn from. */
+  /** Both ends real (roadOf): the saved official start and its target. */
   start: number;
   now: number;
-  target: number | null;
+  target: number;
 }) {
-  const end = target ?? Math.max(now, start) + 100;
-  const share = (now - start) / Math.max(1, end - start);
+  const share = (now - start) / Math.max(1, target - start);
   return (
     <div className={styles.road}>
-      <Meter value={share} label={`From ${start} to ${now}${target ? `, target ${target}` : ""}`} />
+      <Meter value={share} label={`From ${start} to ${now}, target ${target}`} />
       <p className={styles.roadEnds}>
         <span>
           Start <b>{start}</b>
         </span>
-        {target ? (
-          <span>
-            Target <b>{target}</b>
-          </span>
-        ) : null}
+        <span>
+          Target <b>{target}</b>
+        </span>
       </p>
     </div>
   );
 }
 
-/** With no official start, the first exam as a plain fact in the road's own space: no bar and no
- *  gain, since there is no target to measure toward, and the card keeps its size. */
-export function FirstExamLine({ first }: { first: number }) {
+/** One plain fact in the bar's own space (the first exam with no official start, or the start when
+ *  it carries no points target): no bar and no gain, since there is no target to measure toward, and
+ *  the card keeps its size. */
+export function RoadFact({ name, value }: { name: string; value: number }) {
   return (
     <div className={styles.road}>
       <span className={styles.roadSpace} aria-hidden="true" />
       <p className={styles.roadEnds}>
         <span>
-          First exam <b>{first}</b>
+          {name} <b>{value}</b>
         </span>
       </p>
     </div>

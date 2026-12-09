@@ -14,7 +14,8 @@ import { scoreOf, verdictOf, weekOf, VERDICT, type Verdict } from "@/lib/parent/
 import { Empty, NextSession, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { STATE_TONE, STATE_WORD, alertsOf } from "./Guarantee";
-import { FirstExamLine, ScoreRoad, SkillRing, StateMark, WeekBars, type Tone } from "./figures";
+import { RoadFact, ScoreRoad, SkillRing, StateMark, WeekBars, type Tone } from "./figures";
+import { roadOf } from "@/lib/parent/guarantee";
 import styles from "./styles";
 
 const VERDICT_TONE: Record<Verdict, Tone> = {
@@ -68,6 +69,7 @@ export function Home() {
   const g = child.guarantee;
   // the gain beside the predicted score is measured from the guarantee's official start, or not shown
   // (one start on the card, never the first exam beside the start)
+  const road = roadOf(g ?? null);
   const gain = g?.baseline != null && score.now !== null ? score.now - g.baseline : null;
   const p = child.guaranteed ? child.promise : null;
   const alert = p ? alertsOf(p)[0] : undefined;
@@ -128,12 +130,15 @@ export function Home() {
                 }
                 label="Predicted"
               />
-              {g?.baseline != null ? (
+              {road ? (
                 // the guarantee's official start to its target, the predicted score between
-                <ScoreRoad start={g.baseline} now={score.now} target={g.target} />
+                <ScoreRoad start={road.start} now={score.now} target={road.target} />
+              ) : g?.baseline != null ? (
+                // an official start with no points target: the start as a plain fact, no bar
+                <RoadFact name="Start" value={g.baseline} />
               ) : (
                 // no official start yet: nothing that reads as progress toward a guarantee
-                <FirstExamLine first={score.first} />
+                <RoadFact name="First exam" value={score.first} />
               )}
             </>
           ) : (

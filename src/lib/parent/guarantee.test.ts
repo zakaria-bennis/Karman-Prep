@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guaranteeFor } from "./guarantee";
+import { guaranteeFor, roadOf } from "./guarantee";
 
 describe("guaranteeFor", () => {
   it("covers only the Cohort and Private plans", () => {
@@ -52,5 +52,16 @@ describe("guaranteeFor", () => {
       none: false,
       predicted: 1300,
     });
+  });
+});
+
+describe("roadOf", () => {
+  it("draws a bar only when the saved start and its target are both real numbers", () => {
+    expect(roadOf({ baseline: 1180, target: 1340 })).toEqual({ start: 1180, target: 1340 });
+    // no official start: no bar, whatever else is known
+    expect(roadOf({ baseline: null, target: null })).toBeNull();
+    // a start with no points target (too high for one): no bar to an invented end
+    expect(roadOf({ baseline: 1480, target: null })).toBeNull();
+    expect(roadOf(null)).toBeNull();
   });
 });
