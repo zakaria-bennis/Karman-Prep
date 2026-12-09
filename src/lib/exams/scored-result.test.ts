@@ -37,6 +37,23 @@ describe("scoredResult", () => {
     expect(told.messages).toHaveLength(2);
   });
 
+  it("is null with math only (no reading section)", () => {
+    const mathOnly = { total: 1200, math: section } as unknown as ExamResult;
+    expect(scoredResult(mathOnly, at(4))).toBeNull();
+  });
+
+  it("is null with the total missing", () => {
+    const noTotal = { reading: section, math: section } as unknown as ExamResult;
+    expect(scoredResult(noTotal, at(5))).toBeNull();
+  });
+
+  it("is null when the section numbers are strings", () => {
+    const strings = { score: "600", right: "30", scored: "50" };
+    const asText = { total: 1200, reading: strings, math: strings } as unknown as ExamResult;
+    expect(scoredResult(asText, at(6))).toBeNull();
+    expect(told.messages).toHaveLength(1);
+  });
+
   it("is null for a total that is not a number", () => {
     const noTotal = { ...full, total: "1200" } as unknown as ExamResult;
     expect(scoredResult(noTotal, at(3))).toBeNull();

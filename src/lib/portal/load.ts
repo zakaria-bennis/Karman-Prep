@@ -541,9 +541,15 @@ export async function loadPortalData(
 }
 
 /** The latest finished exam's three costliest Reinforce skills (src/lib/exams/reinforce.ts). */
-function lastReinforce(sittings: readonly { completed_at: string; result: ExamResult | null }[]) {
+function lastReinforce(
+  sittings: readonly { completed_at: string; form: number; result: ExamResult | null }[]
+) {
+  // only a scored exam's Reinforce skills, as the prediction counts it (scored-result.ts)
   const last = [...sittings]
-    .filter((x) => x.result?.reinforce)
+    .filter(
+      (x) =>
+        scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" })?.reinforce
+    )
     .sort((a, b) => b.completed_at.localeCompare(a.completed_at))[0];
   return (last?.result?.reinforce ?? [])
     .slice(0, 3)
