@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { requireSchoolContext } from "@/lib/school/access";
 import { outOf } from "@/components/portal-kit/format";
 import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
@@ -15,10 +16,19 @@ import s from "../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "Homework" };
 
-export default async function HomeworkPage() {
+export default async function HomeworkPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ class?: string }>;
+}) {
   const ctx = await requireSchoolContext();
   const now = new Date();
-  const read = await loadMine(ctx, now);
+  const [mine, { class: only }] = await Promise.all([loadMine(ctx, now), searchParams]);
+  // ?class= (the class page's All): that class's homework alone; a class that is not one of yours is
+  // not found, as on its own page
+  const one = only ? mine.classes.find((v) => v.cls.id === only) : undefined;
+  if (only && !one) notFound();
+  const read = one ? { ...mine, classes: [one] } : mine;
   const day = today(now);
   const all = read.classes.flatMap((v) =>
     v.assignments.map((a) => ({ a, v, n: v.students.length }))
@@ -63,6 +73,7 @@ export default async function HomeworkPage() {
     <div className={s.page}>
       <Head
         title="Homework"
+        back={one ? { href: `/school/classes/${one.cls.id}`, label: one.cls.name } : undefined}
         actions={
           <AssignButton
             classes={assignClasses(read, now)}

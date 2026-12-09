@@ -8,7 +8,7 @@ import Link from "next/link";
 import { requireSchoolAdmin, visibleClasses } from "@/lib/school/access";
 import { loadInvites, loadMembers } from "@/lib/school/teachers";
 import { Panel } from "@/components/portal-kit/kit";
-import { InviteForm, MemberActions, RevokeInvite } from "../../_portal/TeacherTools";
+import { InviteForm, MemberActions, RetryButton, RevokeInvite } from "../../_portal/TeacherTools";
 import { Chevron, Head, Who } from "../../_portal/bits";
 import { agoIn } from "../../_portal/dates";
 import s from "../../_portal/school.module.css";
@@ -80,25 +80,36 @@ export default async function TeachersPage() {
           <Panel title="Invite">
             <InviteForm />
           </Panel>
-          {invites.length > 0 && (
-            <Panel title="Invited" action={<span className={s.count}>{invites.length}</span>}>
-              <ul className={s.rows}>
-                {invites.map((i) => (
-                  <li key={i.id} className={`${s.row} ${s.plain}`}>
-                    <span className={s.rowText}>
-                      <b>{i.email}</b>
-                      <small>
-                        {i.role === "admin" ? "Admin" : "Teacher"}. Invited {agoIn(i.sentAt)}
-                      </small>
-                    </span>
-                    <span className={s.rowEnd}>
-                      <RevokeInvite inviteId={i.id} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className={s.note}>They sign in at karmanprep.com/school with that email.</p>
+          {invites === null ? (
+            <Panel title="Invited">
+              <p className={s.note} role="alert">
+                This didn&apos;t load. Check the connection and try again.
+              </p>
+              <div>
+                <RetryButton />
+              </div>
             </Panel>
+          ) : (
+            invites.length > 0 && (
+              <Panel title="Invited" action={<span className={s.count}>{invites.length}</span>}>
+                <ul className={s.rows}>
+                  {invites.map((i) => (
+                    <li key={i.id} className={`${s.row} ${s.plain}`}>
+                      <span className={s.rowText}>
+                        <b>{i.email}</b>
+                        <small>
+                          {i.role === "admin" ? "Admin" : "Teacher"}. Invited {agoIn(i.sentAt)}
+                        </small>
+                      </span>
+                      <span className={s.rowEnd}>
+                        <RevokeInvite inviteId={i.id} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className={s.note}>They sign in at karmanprep.com/school with that email.</p>
+              </Panel>
+            )
           )}
         </div>
       </div>
