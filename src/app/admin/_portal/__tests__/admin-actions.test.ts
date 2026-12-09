@@ -49,6 +49,7 @@ vi.mock("@/lib/admin/money/snapshot", () => ({
 
 import {
   addNote,
+  assignTutor,
   giveRetake,
   linkFamily,
   placeInClass,
@@ -81,6 +82,7 @@ const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
   ["unlinkFamily", () => unlinkFamily({ parentId: U1, studentId: U2 })],
   ["setRole", () => setRole({ userId: U1, role: "tutor" })],
   ["giveRetake", () => giveRetake({ userId: U1 })],
+  ["assignTutor", () => assignTutor({ userId: U1, tutorId: U2 })],
   ["addNote", () => addNote({ userId: U1, body: "Called about the refund" })],
   [
     "createClass",
@@ -197,6 +199,61 @@ describe("what the actions do for an admin", () => {
       "select",
       "update",
       "upsert",
+    ]);
+  });
+  it("assignTutor refuses someone who is not a tutor", async () => {
+    db.answer = (op) =>
+      op.table === "users" ? { data: { id: U1, role: "student", first_name: "Ava" } } : {};
+    expect(await assignTutor({ userId: U1, tutorId: U2 })).toEqual({
+      ok: false,
+      error: "That person is not a tutor.",
+    });
+    expect(db.ops.filter((o) => o.action !== "select")).toEqual([]);
+  });
+  it("assignTutor ends the old tutor, then gives the new one", async () => {
+    const OLD = "66666666-6666-4666-8666-666666666666";
+    db.answer = (op) => {
+      if (op.table === "users") {
+        const id = op.filters.find((f) => f[0] === "eq" && f[1] === "id")?.[2];
+        return {
+          data:
+            id === U2 ? { id: U2, role: "tutor", first_name: "Sam" } : { id: U1, role: "student" },
+        };
+      }
+      if (op.table === "tutor_assignments" && op.action === "select")
+        return { data: { id: OLD, tutor_user_id: C1 } };
+      return {};
+    };
+    expect(await assignTutor({ userId: U1, tutorId: U2 })).toEqual({
+      ok: true,
+      message: "Sam is now their tutor.",
+    });
+    const writes = db.ops.filter((o) => o.table === "tutor_assignments" && o.action !== "select");
+    expect(writes.map((o) => o.action)).toEqual(["update", "insert"]);
+    expect(writes[1].payload).toEqual({ tutor_user_id: U2, student_user_id: U1 });
+  });
+  it("assignTutor puts the old tutor back when the new one cannot be saved", async () => {
+    const OLD = "66666666-6666-4666-8666-666666666666";
+    db.answer = (op) => {
+      if (op.table === "users") {
+        const id = op.filters.find((f) => f[0] === "eq" && f[1] === "id")?.[2];
+        return { data: id === U2 ? { id: U2, role: "tutor" } : { id: U1, role: "student" } };
+      }
+      if (op.table === "tutor_assignments" && op.action === "select")
+        return { data: { id: OLD, tutor_user_id: C1 } };
+      if (op.table === "tutor_assignments" && op.action === "insert")
+        return { error: { message: "duplicate", code: "23505" } };
+      return {};
+    };
+    const r = await assignTutor({ userId: U1, tutorId: U2 });
+    expect(r).toEqual({
+      ok: false,
+      error: "Someone else just changed this student's tutor. Reload and try again.",
+    });
+    const updates = db.ops.filter((o) => o.table === "tutor_assignments" && o.action === "update");
+    expect(updates.map((o) => o.payload)).toEqual([
+      { ended_at: expect.any(String) },
+      { ended_at: null },
     ]);
   });
   it("setRole will not take away the admin's own role", async () => {

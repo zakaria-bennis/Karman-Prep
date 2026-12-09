@@ -450,6 +450,20 @@ export async function loadPerson(id: string): Promise<Person | null> {
 
 /** Classes a student can be placed in: not finished (cohortEnded: closed, archived, completed or its
  *  SAT past), with their seats. */
+/** Everyone who can be a Private student's tutor, by name. */
+export async function tutorChoices(): Promise<Array<{ id: string; name: string }>> {
+  const list = await rows<Row>(
+    adb()
+      .from("users")
+      .select("id, first_name, last_name, email, role")
+      .in("role", ["tutor", "affiliate_tutor", "admin"])
+      .limit(500)
+  );
+  return list
+    .map((u) => ({ id: String(u.id), name: fullName(u) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function openClasses(): Promise<
   Array<{ id: string; name: string; seats: number; filled: number }>
 > {

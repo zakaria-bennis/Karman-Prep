@@ -1,7 +1,7 @@
 "use server";
 
-// What the founder does to one person, from their page: place in a class or take them out, link or
-// unlink a parent, change their role, give a diagnostic retake, keep a note. Plan changes are in
+// What the founder does to one person, from their page: place in a class or take them out, give a
+// Private student their tutor, link or unlink a parent, change their role, give a diagnostic retake, keep a note. Plan changes are in
 // plan-actions.ts. Every action validates with Zod and checks the real admin role on the server first.
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -25,6 +25,7 @@ async function run(
     const message = await fn(v.data as never, admin);
     revalidatePath("/admin/people", "layout");
     revalidatePath("/admin/cohorts", "layout");
+    revalidatePath("/admin/private");
     return { ok: true, message };
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can do this." };
@@ -193,5 +194,50 @@ export async function addNote(input: unknown): Promise<PersonActionResult> {
       .insert({ contact_key: key, body, author_user_id: admin.userId });
     if (error) throw new Error(error.message);
     return "Note saved.";
+  });
+}
+
+const tutorSchema = z.object({ userId: uuid, tutorId: z.string().uuid("Pick a tutor.") });
+const TUTOR_ROLES = ["tutor", "affiliate_tutor", "admin"];
+
+/** Gives a student their one-to-one tutor (Private). A student has one tutor at a time, so the
+ *  current one is ended first; if the new one cannot be saved, the old one is put back. */
+export async function assignTutor(input: unknown): Promise<PersonActionResult> {
+  return run(tutorSchema, input, async ({ userId, tutorId }: z.infer<typeof tutorSchema>) => {
+    const db = adb();
+    const [{ data: who }, { data: tutor }, { data: current }] = await Promise.all([
+      db.from("users").select("id, role").eq("id", userId).maybeSingle(),
+      db.from("users").select("id, role, first_name, last_name").eq("id", tutorId).maybeSingle(),
+      db
+        .from("tutor_assignments")
+        .select("id, tutor_user_id")
+        .eq("student_user_id", userId)
+        .is("ended_at", null)
+        .maybeSingle(),
+    ]);
+    if (!who || who.role !== "student") throw new Refused("Only students can have a tutor.");
+    if (!tutor || !TUTOR_ROLES.includes(String(tutor.role)))
+      throw new Refused("That person is not a tutor.");
+    const name = [tutor.first_name, tutor.last_name].filter(Boolean).join(" ") || "this tutor";
+    const was = current as { id: string; tutor_user_id: string } | null;
+    if (was?.tutor_user_id === tutorId) return `Already with ${name}.`;
+    if (was) {
+      const ended = await db
+        .from("tutor_assignments")
+        .update({ ended_at: new Date().toISOString() })
+        .eq("id", was.id)
+        .is("ended_at", null);
+      if (ended.error) throw new Error(ended.error.message);
+    }
+    const { error } = await db
+      .from("tutor_assignments")
+      .insert({ tutor_user_id: tutorId, student_user_id: userId });
+    if (error) {
+      if (was) await db.from("tutor_assignments").update({ ended_at: null }).eq("id", was.id);
+      if (error.code === "23505")
+        throw new Refused("Someone else just changed this student's tutor. Reload and try again.");
+      throw new Error(error.message);
+    }
+    return `${name} is now their tutor.`;
   });
 }
