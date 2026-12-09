@@ -297,7 +297,7 @@ export async function sendStatus(
       .select("id");
     if ((claimed ?? []).length === 0) {
       await d.from("sessions").delete().eq("id", made);
-      return { ok: false, error: "This session's status is already going out." };
+      return { ok: false, error: "This session's status already went out." };
     }
     st.session_id = made;
   }

@@ -252,4 +252,9 @@ describe("actionPayOut (what the Pay button calls)", () => {
   it("answers with the refusal's code instead of throwing, so Pay can say why", async () => {
     expect(await actionPayOut("ach" as never)).toEqual({ ok: false, code: "bad_method" });
   });
+
+  it("sends back an empty code, never the text, for an error that is not one of its refusals", async () => {
+    stripe.fetchAccountStatus.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect(await actionPayOut("instant")).toEqual({ ok: false, code: "" });
+  });
 });

@@ -393,6 +393,26 @@ export async function actionPayOut(
   try {
     return { ok: true, value: await actionRequestPayout(input) };
   } catch (err) {
-    return { ok: false, code: errMessage(err).split(":")[0] };
+    const code = errMessage(err).split(":")[0];
+    // only this file's own refusal codes go back; any other error's text stays on the server
+    return { ok: false, code: REFUSALS.has(code) ? code : "" };
   }
 }
+
+/** Every code actionRequestPayout refuses with (the part before any ":" detail). */
+const REFUSALS = new Set([
+  "bad_method",
+  "not_signed_in",
+  "user_not_found",
+  "forbidden",
+  "not_onboarded",
+  "payouts_not_enabled",
+  "instant_not_available",
+  "no_eligible_sessions",
+  "zero_amount",
+  "request_insert_failed",
+  "payout_in_progress",
+  "transfer_failed",
+  "transfer_unclear",
+  "payout_failed",
+]);
