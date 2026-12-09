@@ -119,3 +119,51 @@ describe("a run whose finish is still being saved (review of PR 411, 2026-12-06)
     expect(screen.queryByText("playing run")).toBeNull();
   });
 });
+
+describe("the bad moments: a slow start and a lost connection", () => {
+  const set = { kind: "set", skillId: "k", skill: "K" } as const;
+  const connection = (onLine: boolean) => {
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: onLine });
+    window.dispatchEvent(new Event(onLine ? "online" : "offline"));
+  };
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    connection(true);
+    vi.useRealTimers();
+  });
+
+  it("a start that runs long offers the way back", async () => {
+    open.mockReturnValue(new Promise(() => {}));
+    const onClose = vi.fn();
+    render(<PlayLayer request={set} onClose={onClose} />);
+    await act(async () => {});
+    expect(screen.queryByText("This is taking longer than usual.")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(screen.getByText("This is taking longer than usual.")).toBeTruthy();
+    await act(async () => screen.getByRole("button", { name: "Back" }).click());
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("with no connection it says so, and opens by itself once the connection is back", async () => {
+    connection(false);
+    open.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(async () => {});
+    expect(screen.getByRole("alert").textContent).toContain("You're offline.");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    open.mockReturnValue(opened("after the gap"));
+    await act(async () => connection(true));
+    await act(async () => {});
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("playing after the gap")).toBeTruthy();
+  });
+
+  it("a failure with a connection keeps Try again", async () => {
+    open.mockRejectedValueOnce(new Error("boom"));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(async () => {});
+    expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});

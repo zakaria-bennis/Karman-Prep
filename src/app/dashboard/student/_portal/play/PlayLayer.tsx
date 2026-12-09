@@ -23,6 +23,7 @@ import {
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
+import { SLOW_WAIT_MS, failedToReach, isOnline, useOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionFinishStrategy } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
@@ -44,10 +45,16 @@ import type { PlayRequest } from "./usePlay";
 import shellStyles from "../shell.module.css";
 import styles from "./play.module.css";
 
+/** A request that never reached the server: the sentence depends on whether there is a connection. */
+function unreached(): Phase {
+  return { at: "error", text: failedToReach(), net: !isOnline() };
+}
+
 type Phase =
   | { at: "intro" }
   | { at: "opening" }
-  | { at: "error"; text: string; limit?: boolean; done?: boolean }
+  // `net`: the connection was gone when it failed, so it opens again by itself once it is back
+  | { at: "error"; text: string; limit?: boolean; done?: boolean; net?: boolean }
   | { at: "playing"; opened: Opened }
   | { at: "ending"; opened: Opened; end: EndView }
   | { at: "ended"; end: EndView };
@@ -204,11 +211,7 @@ export function PlayLayer({
         if (r.kind === "run" && isFinishing(r.view)) {
           void untilFinished(askRun(r.view.id), () => live).then((done) => {
             if (!live) return;
-            setPhase(
-              done
-                ? { at: "ended", end: endFromRun(done, { wallet }) }
-                : { at: "error", text: "We could not reach Karman. Try again." }
-            );
+            setPhase(done ? { at: "ended", end: endFromRun(done, { wallet }) } : unreached());
           });
           return;
         }
@@ -227,9 +230,7 @@ export function PlayLayer({
             })
             .catch(() => undefined);
       })
-      .catch(
-        () => live && setPhase({ at: "error", text: "We could not reach Karman. Try again." })
-      );
+      .catch(() => live && setPhase(unreached()));
     return () => {
       live = false;
     };
@@ -287,6 +288,24 @@ export function PlayLayer({
   }, [onClose, router, finished, begun]);
 
   const error = (text: string) => setPhase({ at: "error", text });
+
+  // a wait that runs long offers the way back, so nobody is left watching a spinner
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_WAIT_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [opening, attempt]);
+
+  // it failed with no connection: open it again the moment the connection is back
+  const online = useOnline();
+  const offlineFail = phase.at === "error" && !!phase.net;
+  useEffect(() => {
+    if (online && offlineFail) setAttempt((n) => n + 1);
+  }, [online, offlineFail]);
   let body: ReactNode = null;
   const opened = phase.at === "playing" || phase.at === "ending" ? phase.opened : null;
   if (opened?.kind === "run") {
@@ -408,13 +427,21 @@ export function PlayLayer({
         <div className={styles.wait} role="status">
           <span className={styles.spinner} aria-hidden="true" />
           Getting your questions ready
+          {slow && (
+            <div className={styles.slow}>
+              <p>This is taking longer than usual.</p>
+              <button type="button" className={styles.back} onClick={close}>
+                Back
+              </button>
+            </div>
+          )}
         </div>
       )}
       {phase.at === "error" && (
         <div className={styles.wait} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
-            {phase.done ? null : phase.limit ? (
+            {phase.done || phase.net ? null : phase.limit ? (
               <a className={styles.go} href="/billing">
                 Upgrade
               </a>
