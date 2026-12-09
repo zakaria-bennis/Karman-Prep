@@ -34,6 +34,11 @@ import Library, { DomainPage, LevelPage, type Section } from "./Library";
 import { PortalDataProvider, usePortalData, useSkills, useStudent } from "./portalData";
 import type { PortalData } from "@/lib/portal/data";
 import Homework from "./Homework";
+import DidntLoad from "./DidntLoad";
+import type { Unread as UnreadPart } from "@/lib/portal/data";
+
+/** The tabs that say when their read failed. */
+const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards", "homework"];
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
@@ -320,6 +325,9 @@ function Shell() {
 
   useAccountMenu(menu, () => setMenu(false));
 
+  // a tab whose read failed says so instead of drawing its empty state (DidntLoad.tsx)
+  const area = UNREAD_TABS.find((t) => t === page);
+  const unread = !!area && !!real?.unread?.includes(area);
   return (
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell}`}
@@ -580,11 +588,13 @@ function Shell() {
             their code loads, and until the browser has started the page, the tab's own panels stand
             where it will be (TabSkeleton), so nothing jumps when it arrives */}
         <Suspense fallback={<TabSkeleton tab={page} />}>
-          {!mounted && ["progress", "chat", "homework", "mistakes"].includes(page) && !welcome && (
-            <TabSkeleton tab={page} />
-          )}
+          {unread && <DidntLoad />}
+          {!unread &&
+            !mounted &&
+            ["progress", "chat", "homework", "mistakes"].includes(page) &&
+            !welcome && <TabSkeleton tab={page} />}
           {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-          {page === "progress" && mounted && (
+          {page === "progress" && mounted && !unread && (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div
                 key={stat ?? "progress"}
@@ -613,11 +623,11 @@ function Shell() {
           {page === "chat" && plan !== "practice" && mounted && (
             <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
           )}
-          {page === "homework" && !welcome && !entering && mounted && (
+          {page === "homework" && !welcome && !entering && mounted && !unread && (
             <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
           )}
           {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
-          {page === "rewards" && <Rewards rail={rail} onTrail={setTrail} />}
+          {page === "rewards" && !unread && <Rewards rail={rail} onTrail={setTrail} />}
           {page === "account" && (
             <Settings
               rail={rail}
@@ -629,7 +639,7 @@ function Shell() {
               onTrail={setTrail}
             />
           )}
-          {page === "mistakes" && mounted && (
+          {page === "mistakes" && mounted && !unread && (
             <MistakeLog
               key={student}
               rail={rail}

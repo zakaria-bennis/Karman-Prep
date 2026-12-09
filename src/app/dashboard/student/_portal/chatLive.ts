@@ -117,9 +117,11 @@ const shown = (m: Common, from: string, read = false): Msg => ({
 /** Fills the store from the live chat and keeps it fresh. Returns how to stop, or null when there is
  *  no live chat to show (signed out, or neither a class chat nor a tutor), in which case nothing is
  *  touched. */
-export async function connectLive(): Promise<(() => void) | null> {
+export async function connectLive(): Promise<(() => void) | null | "failed"> {
   const first = await json<Me>("/api/chat/me").catch(() => null);
-  if (!first?.ok || !first.body.selfUuid) return null;
+  // the read itself failed (the network, or the server): said as such, never "No chats yet"
+  if (!first || (!first.ok && first.status >= 500)) return "failed";
+  if (!first.ok || !first.body.selfUuid) return null;
   let me = first.body;
   if (!me.classes?.length && !me.tutor && !me.staff) return null;
   const selfUuid = first.body.selfUuid;

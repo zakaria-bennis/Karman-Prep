@@ -54,3 +54,32 @@ describe("the live chat after it is stopped", () => {
     expect(personOf("user_tutor_a")).toBeUndefined();
   });
 });
+
+describe("the chat's first read when it fails (sweep, 2026-12-09)", () => {
+  it("says it failed, so the page never says No chats yet", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ error: "down" }), { status: 500 }))
+    );
+    chat.account("user_d");
+    expect(await connectLive()).toBe("failed");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Load failed");
+      })
+    );
+    expect(await connectLive()).toBe("failed");
+    chat.account(null);
+  });
+
+  it("is still nothing to show for a student with no class and no tutor", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => reply({ selfUuid: "self-e", classes: [], tutor: null }))
+    );
+    chat.account("user_e");
+    expect(await connectLive()).toBeNull();
+    chat.account(null);
+  });
+});
