@@ -1,4 +1,5 @@
 import "server-only";
+import type { ReviewOutcome } from "./review-words";
 /*
  * Score reports: who may upload one, keeping the PDF in the private bucket, the check, and what the
  * student and the admin each see. Server only. The rules are rules.ts; the Claude call is check.ts.
@@ -200,22 +201,21 @@ export async function saveReport(input: {
     n !== null && n >= lo && n <= hi ? n : null;
   const date =
     read?.test_date && /^\d{4}-\d{2}-\d{2}$/.test(read.test_date) ? read.test_date : null;
+  // the check and, for a "before" report that counts, the guarantee's start, in one transaction
+  // (founder, 2026-12-08: a sent report counts right away; migration 20261208230000)
   const checked = await db()
-    .from(TABLE)
-    .update({
-      read_total: ok(read?.total ?? null, 400, 1600),
-      read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
-      read_math: ok(read?.math ?? null, 200, 800),
-      read_test_date: date,
-      read_name: read?.student_name?.slice(0, 200) ?? null,
-      verdict: verdictOf(flags),
-      flags,
-      model_note: read?.note.slice(0, 1000) ?? null,
-      model: read ? SCORE_REPORT_MODEL : null,
-      checked_at: new Date().toISOString(),
+    .rpc("save_report_check", {
+      p_id: row.id,
+      p_read_total: ok(read?.total ?? null, 400, 1600),
+      p_read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
+      p_read_math: ok(read?.math ?? null, 200, 800),
+      p_read_test_date: date,
+      p_read_name: read?.student_name?.slice(0, 200) ?? null,
+      p_verdict: verdictOf(flags),
+      p_flags: flags,
+      p_model_note: read?.note.slice(0, 1000) ?? null,
+      p_model: read ? SCORE_REPORT_MODEL : null,
     })
-    .eq("id", row.id)
-    .select(STUDENT_COLUMNS)
     .single();
   if (checked.error) console.error("[score-report] check not saved:", checked.error.message);
   return { ok: true, report: forStudent((checked.data as Row | null) ?? row) };
@@ -396,15 +396,31 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
 }
 
 /** An admin's own look settles it. */
-export async function reviewReport(id: string, verdict: "real" | "fake", adminClerkId: string) {
-  const { error } = await db()
-    .from(TABLE)
-    .update({
-      review_verdict: verdict,
-      reviewed_by: adminClerkId,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-  if (error) console.error("[score-report] review not saved:", error.message);
-  return { ok: !error };
+/** The admin's verdict and the start it may save, in one transaction: either both save or neither. */
+export type { ReviewOutcome };
+
+export async function reviewReport(
+  id: string,
+  verdict: "real" | "fake",
+  adminClerkId: string,
+  shownTotal: number | null
+): Promise<ReviewOutcome> {
+  const { data, error } = await db().rpc("review_report", {
+    p_id: id,
+    p_verdict: verdict,
+    p_admin: adminClerkId,
+    p_shown_total: shownTotal,
+  });
+  if (error || !data) {
+    console.error("[score-report] review not saved:", error?.message);
+    return { ok: false };
+  }
+  const r = data as {
+    ok: boolean;
+    start?: ReviewOutcome["start"];
+    why?: ReviewOutcome["why"];
+    score?: number;
+    is_start?: boolean;
+  };
+  return { ok: r.ok, start: r.start, why: r.why, score: r.score, isStart: r.is_start };
 }

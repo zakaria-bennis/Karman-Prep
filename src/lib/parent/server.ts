@@ -20,7 +20,6 @@ import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
-import { guaranteeFor, type GuaranteeStatus } from "./guarantee";
 import { safeZoomUrl } from "./join-window";
 
 export interface Child {
@@ -139,7 +138,6 @@ export interface ChildWeek {
   past: SessionGlance[];
   glance: ProgressGlance;
   score: { current: number | null; history: { takenAt: string; score: number }[] };
-  guarantee: GuaranteeStatus | null;
   tutorNote: { body: string; from: string | null; at: string } | null;
   plan: ChildPlan;
 }
@@ -371,7 +369,6 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
     past: sessions.past,
     glance: buildProgressGlance(act?.answers ?? [], now, act?.stored),
     score: { current: history.at(-1)?.score ?? null, history },
-    guarantee: guaranteeFor(plan.id, history),
     tutorNote: noteRow
       ? { body: noteRow.body, from: noteTutor?.first_name ?? null, at: noteRow.created_at }
       : null,

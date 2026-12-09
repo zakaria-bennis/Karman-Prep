@@ -30,7 +30,15 @@ import { claimsWaiting } from "./invites";
 import { connectedParents, listStudentInvites } from "./student-invites";
 import { parentSeats } from "./seats";
 import { sessionsFor, type Child, type ParentContext } from "./server";
-import type { ChatLine, ChildView, ParentView, Payment, SessionView } from "./view";
+import {
+  scoreOf,
+  type ChatLine,
+  type ChildView,
+  type ParentView,
+  type Payment,
+  type SessionView,
+} from "./view";
+import { loadOfficialStart, NO_START, UNKNOWN_START } from "@/lib/guarantee/official-start";
 
 type Db = UntypedAdmin;
 type One<T> = T | T[] | null;
@@ -133,6 +141,18 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
     quiet(attendanceOf(db, child.id), [], "class attendance"),
   ]);
+  const official = isPromisePlan(data.planId as PlanId)
+    ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
+    : NO_START;
+  const start = isPromisePlan(data.planId as PlanId)
+    ? official.unknown
+      ? ("unknown" as const)
+      : official.start
+        ? ("in" as const)
+        : official.inReview
+          ? ("review" as const)
+          : ("none" as const)
+    : null;
   const planId = data.planId as PlanId;
   const guaranteed = isPromisePlan(planId);
   const nowMs = now.getTime();
@@ -188,10 +208,9 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
         firstAt,
         exams: tests,
         due: (homework ?? []).filter((w) => w.from <= 0).map((w) => ({ done: w.state === "done" })),
-        baseline: data.entry ? data.entry.done : null,
+        baseline: start,
       })
     : null;
-  const history = [...s.exams].sort((a, b) => a.day - b.day).map((e) => ({ score: e.score }));
 
   const billing = await quiet(
     billingOf(db, child, planId, ctx.viewer),
@@ -225,7 +244,9 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     tutor: chat.tutor ?? data.schedule?.tutor?.name ?? null,
     chat: chat.lines,
     thread,
-    guarantee: guaranteeFor(planId, history),
+    guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
+    start,
+    startWhy: start === "review" ? official.reviewWhy : null,
     promise,
     billing,
     parents: parents.map((p) => ({ ...p, me: p.id === ctx.viewer.userId })),

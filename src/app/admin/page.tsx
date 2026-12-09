@@ -35,6 +35,7 @@ const NEEDS: Array<{ key: keyof Waiting; label: string; href: string; tone: Tone
   { key: "toPlace", label: "Seats to place", href: "/admin/cohorts", tone: "warn" },
   { key: "claims", label: "Claims", href: "/admin/claims", tone: "warn" },
   { key: "scoreReports", label: "Score reports", href: "/admin/claims?tab=reports", tone: "warn" },
+  { key: "startsToSet", label: "Starts to set", href: "/admin/claims?tab=guarantee", tone: "warn" },
   { key: "newLeads", label: "New leads", href: "/admin/leads", tone: undefined },
   { key: "schoolRequests", label: "School requests", href: "/admin/schools", tone: undefined },
   { key: "reports", label: "Reported questions", href: "/admin/bank/reports", tone: undefined },
