@@ -18,7 +18,13 @@ import t from "./tutor.module.css";
 /** Chat asks only whether someone is signed in (a non-null context). */
 const SIGNED_IN = {} as PortalData;
 
-export default function TutorChat({ rail }: { rail: boolean }) {
+export default function TutorChat({
+  rail,
+  with: chatWith = null,
+}: {
+  rail: boolean;
+  with?: string | null;
+}) {
   const { students, classes } = useTutor();
   // on a phone an open chat takes the page: its name, and the way back to the list
   const [trail, setTrail] = useState<Trail | null>(null);
@@ -47,7 +53,7 @@ export default function TutorChat({ rail }: { rail: boolean }) {
       />
       {mounted && (
         <PortalDataProvider data={SIGNED_IN}>
-          <Chat rail={rail} alone={false} onTrail={setTrail} />
+          <Chat rail={rail} alone={false} onTrail={setTrail} openWith={chatWith} />
         </PortalDataProvider>
       )}
     </div>

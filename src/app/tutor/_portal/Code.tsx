@@ -6,6 +6,7 @@
 // Practice free for each while the plan is active, remove a student, see progress, assign work.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ROUTES } from "@/components/site/routes";
 import { TUTOR_AFFILIATE_PLAN, formatPrice } from "@/lib/marketing/offer";
 import {
   openBillingPortalAction,
@@ -17,6 +18,9 @@ import { Empty, Head, Sheet } from "./Bits";
 import { Mark } from "./marks";
 import { Face, dayIn, useTutor } from "./tutorData";
 import t from "./tutor.module.css";
+
+/** The tutor plan's checkout, as on /for-tutors. */
+const START = `${ROUTES.checkout}?plan=${TUTOR_AFFILIATE_PLAN.id}`;
 
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
@@ -146,7 +150,12 @@ export default function Code() {
           </p>
           {!readOnly && (
             <div className={t.actions}>
-              {seats.status ? (
+              {!seats.status ? (
+                // no plan yet: the plan's own checkout, the same link as /for-tutors
+                <a className={t.go} href={START}>
+                  Start the tutor plan
+                </a>
+              ) : (
                 <button
                   type="button"
                   className={t.soft}
@@ -158,7 +167,7 @@ export default function Code() {
                 >
                   {busy === "bill" ? "Opening" : "Billing"}
                 </button>
-              ) : null}
+              )}
             </div>
           )}
         </section>

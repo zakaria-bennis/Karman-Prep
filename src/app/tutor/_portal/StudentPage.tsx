@@ -222,7 +222,11 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
           </button>
         )}
         {data.kind === "staff" && (
-          <button type="button" className={t.soft} onClick={() => onGo({ page: "chat" })}>
+          <button
+            type="button"
+            className={t.soft}
+            onClick={() => onGo({ page: "chat", chatWith: v.clerkId })}
+          >
             Message
           </button>
         )}

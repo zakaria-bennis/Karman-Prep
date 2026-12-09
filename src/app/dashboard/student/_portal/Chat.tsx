@@ -118,11 +118,15 @@ export default function Chat({
   rail,
   alone,
   onTrail,
+  openWith = null,
 }: {
   rail: boolean;
   /** A Private student: one chat, with their tutor. */
   alone: boolean;
   onTrail: (trail: Trail | null) => void;
+  /** Open on the private chat with this person (clerk id), begun if there is none yet: the
+   *  tutor portal's Message on a student's page. */
+  openWith?: string | null;
 }) {
   const { threads, presence, paused, warning, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
@@ -147,6 +151,14 @@ export default function Chat({
   }, [isLoaded, userId]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  // asked to open one person's chat: once the live chats are in, so an existing chat is found
+  // rather than a second begun
+  const [wanted, setWanted] = useState(openWith);
+  useEffect(() => {
+    if (!wanted || !tried) return;
+    setOpenId(chat.open(wanted));
+    setWanted(null);
+  }, [wanted, tried]);
   // with room a chat is always open: the one chosen, or the class chat to begin with
   const shown = alone
     ? threads[0]
