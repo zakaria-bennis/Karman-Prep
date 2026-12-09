@@ -67,6 +67,8 @@ export default function ReviewClient({
   // from a different filtered view don't follow the admin around.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkRejecting, setBulkRejecting] = useState(false);
+  // a failed action says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
 
   function toggleExpanded(id: string) {
     setExpandedIds((prev) => {
@@ -102,9 +104,13 @@ export default function ReviewClient({
 
   async function handleAccept(questionId: string, nodeId: string | null) {
     setPendingId(questionId);
+    setFailed(false);
     try {
       await actionAcceptFlaggedQuestion(questionId, { nodeId });
       startTransition(() => router.refresh());
+    } catch (err) {
+      console.error(err);
+      setFailed(true);
     } finally {
       setPendingId(null);
     }
@@ -116,9 +122,13 @@ export default function ReviewClient({
     )
       return;
     setPendingId(questionId);
+    setFailed(false);
     try {
       await actionRejectFlaggedQuestion(questionId);
       startTransition(() => router.refresh());
+    } catch (err) {
+      console.error(err);
+      setFailed(true);
     } finally {
       setPendingId(null);
     }
@@ -135,13 +145,14 @@ export default function ReviewClient({
     )
       return;
     setBulkRejecting(true);
+    setFailed(false);
     try {
       await actionBulkRejectQuestions(ids);
       setSelectedIds(new Set());
       startTransition(() => router.refresh());
     } catch (err) {
       console.error(err);
-      alert(`Bulk reject failed: ${err instanceof Error ? err.message : "unknown"}`);
+      setFailed(true);
     } finally {
       setBulkRejecting(false);
     }
@@ -169,6 +180,7 @@ export default function ReviewClient({
     }
     setBulkAccepting(true);
     setBulkResult(null);
+    setFailed(false);
     try {
       const r = await actionAcceptAllBank();
       setBulkResult({
@@ -179,7 +191,7 @@ export default function ReviewClient({
       startTransition(() => router.refresh());
     } catch (err) {
       console.error(err);
-      alert(`Bulk accept failed: ${err instanceof Error ? err.message : "unknown"}`);
+      setFailed(true);
     } finally {
       setBulkAccepting(false);
     }
@@ -294,6 +306,12 @@ export default function ReviewClient({
             </button>
           )}
         </div>
+      )}
+
+      {failed && (
+        <p className="wb-alert" role="alert">
+          That did not go through. Try again.
+        </p>
       )}
 
       {/* Bulk-accept result banner (Bank tab only, after a run) */}
