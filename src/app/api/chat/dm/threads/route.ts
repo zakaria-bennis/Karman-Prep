@@ -25,6 +25,8 @@ interface ThreadEntry {
   realName: string;
   /** Last message text (truncated to 140 chars; null if image-only). */
   lastMessagePreview: string | null;
+  /** The last message is the caller's own (the list shows it as theirs, not the other person's). */
+  lastFromMe: boolean;
   lastMessageAt: string;
   /** Unread = messages from other → me, read_at IS NULL. */
   unreadCount: number;
@@ -146,6 +148,7 @@ export async function GET() {
       displayName: lastInitial ? `${first} ${lastInitial}` : first,
       realName: realFull,
       lastMessagePreview: preview,
+      lastFromMe: lastRow.sender_id === callerUuid,
       lastMessageAt: lastRow.created_at,
       unreadCount: unread,
     });

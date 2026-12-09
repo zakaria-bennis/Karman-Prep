@@ -34,6 +34,8 @@ type ThreadEntry = {
   otherClerkId: string;
   displayName: string;
   lastMessagePreview: string | null;
+  /** Absent from an older server: then the last line is taken as the other person's. */
+  lastFromMe?: boolean;
   lastMessageAt: string;
   unreadCount: number;
 };
@@ -231,6 +233,8 @@ export async function connectLive(): Promise<(() => void) | null | "failed"> {
       const classRes = classResults[at];
       const newsId = idOf("news", channel.id);
       const classId = idOf("class", channel.id);
+      // a read that failed keeps what was shown, rather than emptying the chat until the next poll
+      const missed = !classRes?.ok;
       const rows = oldestFirst(classRes?.ok ? (classRes.body.messages ?? []) : []).filter(
         // someone else's stopped message is not shown at all
         (m) => m.is_self || m.moderation_status !== "rejected"
@@ -266,8 +270,8 @@ export async function connectLive(): Promise<(() => void) | null | "failed"> {
           name: classes.length > 1 ? `Announcements, ${channel.name}` : "Announcements",
           canPost: staff,
           channelId: channel.id,
-          loaded: true,
-          msgs: withLocal(news, kept(newsId)?.msgs),
+          loaded: !missed || !!kept(newsId)?.loaded,
+          msgs: missed ? (kept(newsId)?.msgs ?? []) : withLocal(news, kept(newsId)?.msgs),
           unread: unread[newsId] ?? 0,
         },
         {
@@ -275,8 +279,8 @@ export async function connectLive(): Promise<(() => void) | null | "failed"> {
           kind: "class",
           name: channel.name || "Class chat",
           channelId: channel.id,
-          loaded: true,
-          msgs: withLocal(talk, kept(classId)?.msgs),
+          loaded: !missed || !!kept(classId)?.loaded,
+          msgs: missed ? (kept(classId)?.msgs ?? []) : withLocal(talk, kept(classId)?.msgs),
           unread: unread[classId] ?? 0,
           typing: kept(classId)?.typing,
         }
@@ -303,7 +307,7 @@ export async function connectLive(): Promise<(() => void) | null | "failed"> {
             ? [
                 {
                   id: `last-${id}`,
-                  from: peerId,
+                  from: entry.lastFromMe ? "me" : peerId,
                   at: new Date(entry.lastMessageAt).getTime(),
                   text: entry.lastMessagePreview,
                   reactions: {},
