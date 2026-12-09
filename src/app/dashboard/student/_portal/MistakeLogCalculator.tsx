@@ -76,7 +76,7 @@ export function SavedCalculator({
           enabled
           open={open}
           onOpenChange={setOpen}
-          remember
+          remember={bookmarked}
           sideToggle={false}
         >
           {createPortal(<CalculatorTrigger />, slot)}

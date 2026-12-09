@@ -114,10 +114,14 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
   // A question's kept calculator comes back as it was left; a first visit starts blank
   // (AR-58). The carried settings are applied after it, before the first frame, so the
   // student's latest angle mode and the rest win over the ones kept with the question.
+  // A kept state that no longer loads opens blank; that blank is not "cleared by hand", so it
+  // must not delete the kept work on leaving.
+  let restoreFailed = false;
   if (back !== undefined) {
     try {
       calculator.setState(back);
     } catch (error) {
+      restoreFailed = true;
       reportCalculatorError(error, CALCULATOR_BUILD); // a state that no longer loads starts clean
     }
   }
@@ -148,7 +152,9 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
     const key = memoryKey();
     if (!key) return;
     try {
-      keepCalculator(key, options.live?.current.saved === true, calculator.getState());
+      const state = calculator.getState();
+      if (restoreFailed && isUntouched(state)) return; // keep the old work rather than wipe it
+      keepCalculator(key, options.live?.current.saved === true, state);
     } catch (error) {
       reportCalculatorError(error, CALCULATOR_BUILD);
     }
