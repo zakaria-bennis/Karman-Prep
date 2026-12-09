@@ -95,9 +95,14 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
     Math.ceil((TRIAL_SIZE[scope.kind === "skill" ? "skill" : "domain"] * 3) / skills.length)
   );
   const open = await openRead;
+  // the questions of a round just set aside count as seen for the next one: they come after
+  // never-answered ones, but a small skill pool still fills the round with them
+  let looked: ReadonlySet<string> = new Set();
   if (open) {
     const responses = await loadResponses(open.id);
-    if (!(await abandonStaleTrial(open, responses))) return buildView(open, responses);
+    const setAside = await abandonStaleTrial(open, responses);
+    if (!setAside) return buildView(open, responses);
+    looked = setAside;
   }
   const access = await accessRead;
   if (access.questionsLeft === 0)
@@ -116,14 +121,15 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
     ...nextStanding(finished?.result?.trial ?? null),
     baseline: baselineAccuracy(section, answers),
   };
-  // never-answered first, then a spread of difficulty, one question a family
+  // never-answered (and not in the round just set aside) first, then a spread of difficulty, one
+  // question a family
   const seed = `${clerkId}:${key}:${Date.now()}`;
+  const seen = (id: string) => (history.has(id) || looked.has(id) ? 1 : 0);
   const families = new Set<string>();
   const picked = [...pool.items]
     .sort(
       (a, b) =>
-        (history.has(a.id) ? 1 : 0) - (history.has(b.id) ? 1 : 0) ||
-        stableHash(`${seed}:${a.id}`) - stableHash(`${seed}:${b.id}`)
+        seen(a.id) - seen(b.id) || stableHash(`${seed}:${a.id}`) - stableHash(`${seed}:${b.id}`)
     )
     .filter((i) => (families.has(i.family) ? false : (families.add(i.family), true)))
     .slice(0, Math.min(TRIAL_SIZE[scope.kind], access.questionsLeft ?? TRIAL_SIZE[scope.kind]))

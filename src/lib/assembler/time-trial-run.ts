@@ -135,15 +135,15 @@ export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = 
 /** An open round whose time is up with nothing submitted (Exit does not submit; a tab can come
  *  back days later) is set aside as abandoned when the student presses Start: never scored, never
  *  counted toward the next round's pace, and a new round starts. A round with answers saved is
- *  left to finish as usual. Whether it was set aside. */
+ *  left to finish as usual. Returns the questions of a round it set aside, or null. */
 export async function abandonStaleTrial(
   run: RunRecord,
   responses: readonly RunResponse[],
   now = Date.now()
-): Promise<boolean> {
-  if (responses.length || !trialTimeIsUp(run, now)) return false;
+): Promise<ReadonlySet<string> | null> {
+  if (responses.length || !trialTimeIsUp(run, now)) return null;
   await abandonOpenRun(run);
-  return true;
+  return new Set(run.form.sections.flatMap((s) => s.questionIds));
 }
 
 /** Starts the section's next round, resumes the open one while its time lasts, or sets an
@@ -159,9 +159,14 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
   const finishedRead = early(latestFinishedRun(clerkId, "time-trial", section));
   const answersRead = early(loadBaselineAnswers(clerkId));
   const open = await openRead;
+  // the questions of a round just set aside count as seen for the next one (founder's orchestrator,
+  // 2026-12-09): they come after never-answered ones, but a small pool still fills the round
+  let looked: ReadonlySet<string> = new Set();
   if (open) {
     const responses = await loadResponses(open.id);
-    if (!(await abandonStaleTrial(open, responses))) return buildView(open, responses);
+    const setAside = await abandonStaleTrial(open, responses);
+    if (!setAside) return buildView(open, responses);
+    looked = setAside;
   }
   const access = await accessRead;
   if (access.questionsLeft === 0)
@@ -190,7 +195,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
     section,
     maxDifficulty: access.maxDifficulty,
     seed: `${clerkId}:time-trial:${section}:${Date.now()}`,
-    answered: new Set(history.keys()),
+    answered: new Set([...history.keys(), ...looked]),
   });
   const ids = picked.map((i) => i.id).slice(0, access.questionsLeft ?? picked.length);
   if (ids.length < MIN_TRIAL_QUESTIONS)

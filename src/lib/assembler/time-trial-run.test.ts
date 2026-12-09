@@ -241,6 +241,30 @@ describe("startTimeTrial", () => {
     expect(m.insertRun.mock.calls[0][0].form.trial).toMatchObject({ round: 1, multiplier: 1.25 });
   });
 
+  it("draws the next round from questions not in the round just set aside", async () => {
+    // three of each domain's twelve were in the abandoned round; nine fresh are enough for any domain
+    const looked = readingBank()
+      .items.filter((i) => Number(i.id.split("-").pop()) < 3)
+      .map((i) => i.id);
+    const stale = run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() });
+    stale.form.sections[0].questionIds = looked;
+    m.findOpenRun.mockResolvedValue(stale);
+    await startTimeTrial("student-1", "reading");
+    const next: string[] = m.insertRun.mock.calls[0][0].form.sections[0].questionIds;
+    expect(next).toHaveLength(27);
+    expect(next.filter((id) => looked.includes(id))).toEqual([]);
+  });
+
+  it("a section pool too small to avoid the round just set aside still fills the module", async () => {
+    // every question in the pool was in the abandoned round
+    const looked = readingBank().items.map((i) => i.id);
+    const stale = run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() });
+    stale.form.sections[0].questionIds = looked;
+    m.findOpenRun.mockResolvedValue(stale);
+    await startTimeTrial("student-1", "reading");
+    expect(m.insertRun.mock.calls[0][0].form.sections[0].questionIds).toHaveLength(27);
+  });
+
   it("leaves a round past its limit with answers saved to finish as usual", async () => {
     const late = run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() });
     m.findOpenRun.mockResolvedValue(late);
