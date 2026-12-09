@@ -1522,11 +1522,11 @@ a.row:active {
 /* ---- pressed: a color step on every button, so a press shows with reduced motion too ----
    Each step starts from that button's own fill in that mode. Light: the glass and clear buttons take
    12% of the ink, and a filled button goes 20% toward black under its light label. Dark: the glass is
-   dark and the label cream, so the glass lifts toward white instead; a filled button (gold, green)
+   dark and the label cream, so the glass lifts toward white instead (8%; 18% fell under 4.5:1 on tabs and rows); a filled button (gold, green)
    still goes 20% toward black, under its dark label. Buttons with a look of their own (the session's
    green door, the glass on the next-session photo, a chosen or current item) keep it, a step stronger. */
 .tutor :is(button.row, a.row, .plain, .x, .planTools button):active:not(:disabled),
-.tutor :is(.soft, .seg button):active:not(:disabled),
+.tutor :is(.soft, .seg button:not([aria-checked="true"])):active:not(:disabled),
 .tutor .pick:active:not([aria-pressed="true"]),
 .tutor .queue button:active:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
 .tutor .attend button:active:not([aria-pressed="true"]) {
@@ -1535,13 +1535,13 @@ a.row:active {
 
 .tutor[data-mode="dark"]
   :is(button.row, a.row, .plain, .x, .planTools button):active:not(:disabled),
-.tutor[data-mode="dark"] :is(.soft, .seg button):active:not(:disabled),
+.tutor[data-mode="dark"] :is(.soft, .seg button:not([aria-checked="true"])):active:not(:disabled),
 .tutor[data-mode="dark"] .pick:active:not([aria-pressed="true"]),
 .tutor[data-mode="dark"]
   .queue
   button:active:not([aria-current="true"], [data-covered], [aria-pressed="true"]),
 .tutor[data-mode="dark"] .attend button:active:not([aria-pressed="true"]) {
-  background: color-mix(in srgb, #fff 18%, var(--lens));
+  background: color-mix(in srgb, #fff 8%, var(--lens));
 }
 
 .tutor .go:active:not(:disabled),
