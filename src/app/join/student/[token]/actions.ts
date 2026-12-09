@@ -22,7 +22,9 @@ const tokenSchema = z.string().regex(INVITE_TOKEN_PATTERN);
 async function answering(token: string) {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) redirect(signUpForInvite(token, STUDENT_INVITE_NEXT));
-  const { clerkId } = await resolveEffectiveClerkId(realUserId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  // an admin viewing as someone never accepts an invite, or changes the account, for them
+  if (isImpersonating) redirect(studentInvitePath(token));
   await ensureUserRow(clerkId);
   const { data } = await untypedAdmin()
     .from("users")
