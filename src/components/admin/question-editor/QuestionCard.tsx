@@ -71,9 +71,8 @@ export function QuestionCard({
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-xl border border-l-4 border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_60%,transparent)]"
+        "overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_60%,transparent)]"
       )}
-      style={{ borderLeftColor: levelHex }}
     >
       <header className="flex items-start gap-3 p-4">
         {dragDisabled ? (
