@@ -24,6 +24,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
   const [ready, setReady] = useState(false);
+  /* no WebGL: the plain night stands in for the scene, and the heading turns pale on it */
+  const [plain, setPlain] = useState(false);
   const [leavingNow, setLeavingNow] = useState(false);
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
@@ -69,6 +71,7 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
       } catch {
         // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices
         // still show, and choosing opens the subject at once (choose() with no scene)
+        setPlain(true);
         setReady(true);
         return;
       }
@@ -137,6 +140,7 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
       className={styles.hero}
       data-leaving={leavingNow || undefined}
       data-ready={ready || undefined}
+      data-plain={plain || undefined}
       {...seam.handlers}
     >
       <div ref={host} className={styles.canvas} aria-hidden="true" />

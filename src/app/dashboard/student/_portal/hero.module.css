@@ -308,6 +308,94 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+
+  /* the button is half the screen here, so the shell's keyboard ring would only show as a line along
+     the seam: the ring goes round the sign itself */
+  .hero .pick:focus-visible {
+    outline: none;
+  }
+
+  .hero .pick:focus-visible .plaque {
+    outline: 3px solid #fffaf3;
+    outline-offset: 2px;
+  }
+
+  /* no WebGL: the stage is the plain night above, so the heading is pale */
+  .hero[data-plain] .heading {
+    color: #f6f1e7;
+    text-shadow: none;
+  }
+}
+
+/* A short phone screen (an iPhone SE in Safari leaves about 550px): the signs tighten, so each still
+   stands clear of the seam and of the portal's bar. */
+@media (max-width: 699px) and (orientation: portrait) and (max-height: 640px) {
+  .hero .pick[data-side="0"] {
+    padding-bottom: calc(13.45vw + 14px);
+  }
+
+  .hero .pick[data-side="1"] {
+    padding-top: calc(13.45vw + 14px);
+    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 10px);
+  }
+
+  .hero .plaque {
+    padding: 10px 12px 11px 16px;
+    border-radius: 20px;
+  }
+
+  .hero .name {
+    font-size: 21px;
+  }
+
+  .hero .meta {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+
+  .hero .meta b {
+    font-size: 15px;
+  }
+
+  .hero .band {
+    margin-top: 8px;
+  }
+
+  .go {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Too short for two halves (a small phone with the page zoomed in): the signs stack under the heading
+   and the stage scrolls, so nothing ever sits under the bar. */
+@media (max-width: 699px) and (orientation: portrait) and (max-height: 470px) {
+  .picks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    padding: 60px 0 calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .hero .pick,
+  .hero .pick[data-side="0"],
+  .hero .pick[data-side="1"] {
+    display: block;
+    flex: none;
+    padding: 0 14px;
+  }
+
+  /* either sign may now lie on the dusk or on the night: both are dark enough for pale words */
+  .pick[data-side="1"] .plaque {
+    background: rgb(12 14 34 / 0.78);
+  }
+
+  .hero .name {
+    font-size: 19px;
+  }
 }
 
 @media (min-width: 960px) and (hover: hover) {

@@ -500,6 +500,7 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     if (!l.portrait || !room) {
       book.root.position.y = l.portrait ? -l.halfH * 0.1 : 0;
       book.root.scale.setScalar(1);
+      book.root.visible = true;
       return;
     }
     const perWorld = l.height / (2 * l.halfH);
@@ -507,6 +508,9 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     const [top, bottom] = room;
     const tall = (REACH_UP + REACH_DOWN) * perWorld;
     const k = Math.max(0.45, Math.min(1, (bottom - top) / tall));
+    // no room at all (the signs stacked under the heading on a very short screen): no book, never one
+    // squeezed behind a sign
+    book.root.visible = bottom - top > 0.25 * tall;
     // the book's whole reach, centred in the room
     const middle = (top + bottom) / 2 + ((REACH_UP - REACH_DOWN) / 2) * k * perWorld;
     const worldY = l.halfH - middle / perWorld;

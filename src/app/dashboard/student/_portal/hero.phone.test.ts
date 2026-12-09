@@ -29,6 +29,25 @@ describe("the Library chooser on a phone", () => {
     );
   });
 
+  it("puts the keyboard ring round the sign, not round the half-screen button", () => {
+    expect(block).toMatch(/\.hero \.pick:focus-visible\s*\{\s*outline:\s*none;/);
+    expect(block).toMatch(/\.hero \.pick:focus-visible \.plaque\s*\{\s*outline:\s*3px solid/);
+  });
+
+  it("turns the heading pale when there is no WebGL and the stage is the plain night", () => {
+    expect(block).toMatch(/\.hero\[data-plain\] \.heading\s*\{\s*color:\s*#f6f1e7;/);
+  });
+
+  it("tightens on a short screen, and stacks and scrolls on one too short for two halves", () => {
+    const short = css.slice(css.indexOf("and (max-height: 640px)"));
+    expect(short).toMatch(/\[data-side="1"\][^}]*padding-bottom:[^;]*76px \+ 10px\)/);
+    const tiny = css.slice(css.indexOf("and (max-height: 470px)"));
+    expect(tiny).toMatch(/\.picks\s*\{[^}]*overflow-y:\s*auto;/);
+    expect(tiny).toMatch(
+      /padding:\s*60px 0 calc\(max\(12px, env\(safe-area-inset-bottom\)\) \+ 76px/
+    );
+  });
+
   it("shows the round arrow on a phone only", () => {
     expect(css.slice(0, css.indexOf("@media (max-width: 699px)"))).toMatch(
       /\.go\s*\{\s*display:\s*none;/
