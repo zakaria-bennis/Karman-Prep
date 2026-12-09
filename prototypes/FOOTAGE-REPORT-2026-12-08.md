@@ -168,6 +168,33 @@ macOS `footprint` (`scripts/dev/pinch-footprint.mjs` on branch claude/pinch-memo
   and 194 MB at the footer, against 294 MB at the footer before PR 469. One run each.
 - The live site could not be measured: it is behind the site password.
 
+## Memory across the whole film, after the review (2026-12-09)
+
+The independent review asked whether the film keeps every frame's full picture in memory. Measured on the
+local test server, one run each, the home page scrolled top to bottom and back:
+
+| | Top | After the whole film | Back at the top, 30 s later |
+| --- | --- | --- | --- |
+| Chrome on this Mac, graphics process, all frames kept | 410 MB | 838 MB | 706 MB |
+| Chrome, only frames near the camera kept | 411 MB | 881 MB | 769 MB |
+| Chrome, film held on its four stills (reduced motion) | 390 MB | 444 MB | 466 MB |
+| iPhone 17 simulator, Safari's page, frames near the camera kept | 244 MB | 225 MB | |
+
+- Chrome's graphics memory grows by about 450 MB while the film moves, and gives some back on its own. It
+  is Chrome's own picture cache for the drawn frames: keeping only the frames near the camera did not change
+  it, and with the film still it grows only about 50 MB.
+- Safari does not grow (the same as before the change: 267 and 271 MB).
+- The film now keeps only the frames within 12 of the camera, plus every 16th, decoded; the others keep
+  their small files and are decoded again when the camera comes near.
+- Scrolling back up after the whole film: no late frames in Chrome (worst 18 ms).
+- Not measured: a real phone, Windows, Android.
+
+## Light-mode portals and the sign-up questions (2026-12-09)
+
+Text contrast on the real pixels (`scripts/dev/footage-contrast.mjs`): light-mode Today and parent Home,
+desktop and phone, every line passes (the weakest 8.2 to 1). The sign-up questions' first screen passes;
+the script cannot step through the answers, so the bright-cloud steps were not measured.
+
 ## Questions (answer by number)
 
 1. Does the space opening feel right, or should it stay in space longer before the clouds?

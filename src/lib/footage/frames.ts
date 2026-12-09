@@ -70,3 +70,17 @@ export function nearestLoaded(loaded: (unknown | undefined)[], want: number): nu
   }
   return -1;
 }
+
+/** How many frames either side of the camera stay decoded, ready to draw. */
+export const WINDOW = 12;
+/** Every this many frames, one stays decoded wherever the camera is, so a fast scroll always has one near. */
+export const KEY_EVERY = 16;
+
+/** Whether frame `i` stays decoded while the camera is at frame `at`: the ones near the camera, the key
+ *  frames and the two ends. Every other frame keeps only its small downloaded file, and is decoded again
+ *  when the camera comes near. Decoded, a frame is its full pixels (a desktop frame about 3.7 MB), so
+ *  keeping all of them grew Chrome's graphics memory by over 400 MB across one scroll of the home page
+ *  (measured 2026-12-09, PR 469 review). */
+export function keep(i: number, at: number, count: number): boolean {
+  return Math.abs(i - at) <= WINDOW || i % KEY_EVERY === 0 || i === count - 1;
+}

@@ -26,6 +26,7 @@ import {
   COUNTS,
   STILLS,
   BRIGHT_FROM,
+  keep,
   frameUrl,
   loadOrder,
   nearestLoaded,
@@ -116,7 +117,11 @@ export default function Footage({
     const held = () => reduce.matches || still.current();
     let film: Mode = modeNow();
     let size: Size = sizeFor(innerWidth, innerHeight);
-    let frames: (HTMLImageElement | undefined)[] = [];
+    // every frame's small downloaded file, and the decoded pictures of only those near the camera (keep)
+    let files: (Blob | undefined)[] = [];
+    let frames: (ImageBitmap | undefined)[] = [];
+    const decoding = new Set<number>();
+    let settled = -1;
     let target = 0;
     let current = -1;
     let flown = Number(ks?.dataset.flown) || 0;
@@ -154,17 +159,62 @@ export default function Footage({
     };
 
     /** Draws one frame to cover the canvas, as object-fit: cover would. */
-    const cover = (img: HTMLImageElement, alpha: number) => {
+    const cover = (img: ImageBitmap, alpha: number) => {
       const cw = canvas.width;
       const ch = canvas.height;
-      const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-      const w = img.naturalWidth * s;
-      const h = img.naturalHeight * s;
+      const s = Math.max(cw / img.width, ch / img.height);
+      const w = img.width * s;
+      const h = img.height * s;
       ctx.globalAlpha = alpha;
       ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
     };
 
+    const camera = () =>
+      Math.round(Math.max(0, current < 0 ? target : current) * (COUNTS[film] - 1));
+
+    /** Decodes frame `i` from its file, if it is wanted and not already decoded or decoding. */
+    const decode = (i: number, gen: number) => {
+      const file = files[i];
+      if (!file || frames[i] || decoding.has(i)) return;
+      decoding.add(i);
+      createImageBitmap(file)
+        .then((bitmap) => {
+          decoding.delete(i);
+          if (disposed || gen !== generation || !keep(i, camera(), COUNTS[film])) {
+            bitmap.close();
+            return;
+          }
+          frames[i] = bitmap;
+          // a frame near the camera is ready: redraw
+          if (Math.abs(i - camera()) <= 20) wake();
+        })
+        .catch(() => decoding.delete(i));
+    };
+
+    /** The camera moved to another frame: let go of the pictures now far from it, decode those now near. */
+    const settle = () => {
+      const at = camera();
+      if (at === settled) return;
+      settled = at;
+      const count = COUNTS[film];
+      for (let i = 0; i < count; i++) {
+        if (keep(i, at, count)) decode(i, generation);
+        else if (frames[i]) {
+          frames[i]!.close();
+          frames[i] = undefined;
+        }
+      }
+    };
+
+    const forget = () => {
+      for (const bitmap of frames) bitmap?.close();
+      frames = [];
+      files = [];
+      settled = -1;
+    };
+
     const draw = (pos: number) => {
+      settle();
       const f = pos * (COUNTS[film] - 1);
       let i = Math.floor(f);
       const frac = f - i;
@@ -212,16 +262,12 @@ export default function Footage({
       const one = () => {
         if (disposed || gen !== generation || next >= order.length) return;
         const i = order[next++];
-        const img = new Image();
-        img.decoding = "async";
-        img.src = frameUrl(film, size, i);
-        img
-          .decode()
-          .then(() => {
+        fetch(frameUrl(film, size, i))
+          .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+          .then((file) => {
             if (disposed || gen !== generation) return;
-            frames[i] = img;
-            // a frame near the camera arrived: redraw
-            if (Math.abs(i - Math.round(Math.max(0, current) * (COUNTS[film] - 1))) < 20) wake();
+            files[i] = file;
+            if (keep(i, camera(), COUNTS[film])) decode(i, gen);
           })
           .catch(() => {})
           .finally(one);
@@ -233,7 +279,10 @@ export default function Footage({
     // until the new film's frame for this point arrives, rather than dropping back to the poster.
     const restart = () => {
       generation++;
+      // the last frame stays on the canvas until the new film's arrives; the old pictures can go
+      forget();
       frames = new Array(COUNTS[film]);
+      files = new Array(COUNTS[film]);
       load(generation);
     };
 
@@ -294,7 +343,7 @@ export default function Footage({
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
-      frames = []; // let the decoded frames go with the page
+      forget(); // let the decoded frames go with the page
       stop.abort();
       watch.disconnect();
       grow.disconnect();

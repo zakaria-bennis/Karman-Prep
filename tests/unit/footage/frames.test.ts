@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   COUNTS,
+  KEY_EVERY,
   STILLS,
+  WINDOW,
   frameAt,
   frameUrl,
+  keep,
   loadOrder,
   nearestLoaded,
   sizeFor,
@@ -77,5 +80,20 @@ describe("which frames a screen gets", () => {
     expect(frameUrl("light", "desktop", COUNTS.light - 1)).toBe(
       `/footage/light-desktop/${String(COUNTS.light).padStart(4, "0")}.webp`
     );
+  });
+});
+
+describe("which decoded frames stay", () => {
+  it("keeps the frames near the camera, the key frames and the ends, and lets the rest go", () => {
+    const count = 150;
+    const kept = Array.from({ length: count }, (_, i) => i).filter((i) => keep(i, 75, count));
+    for (let i = 75 - WINDOW; i <= 75 + WINDOW; i++) expect(kept).toContain(i);
+    expect(kept).toContain(0);
+    expect(kept).toContain(KEY_EVERY * 2);
+    expect(kept).toContain(count - 1);
+    expect(kept).not.toContain(75 + WINDOW + 1);
+    expect(kept).not.toContain(40);
+    // about a quarter of the film, not all of it
+    expect(kept.length).toBeLessThan(count / 3);
   });
 });
