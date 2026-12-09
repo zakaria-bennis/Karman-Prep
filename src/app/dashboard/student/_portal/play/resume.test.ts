@@ -83,7 +83,7 @@ describe("letting it go", () => {
 
 describe("a local play's answers", () => {
   it("survive a reload under the play's key, and go when the play is forgotten", () => {
-    const strategy = { kind: "strategy", skillId: "k", skill: "K", questions: [] } as const;
+    const strategy = { kind: "strategy" as const, skillId: "k", skill: "K", questions: [] };
     remember("user_a", strategy, { kind: "local", key: "k1" }, 1000);
     saveLocal("k1", { answers: { q1: "B" }, index: 1 });
     expect(loadLocal("k1")).toEqual({ answers: { q1: "B" }, index: 1 });

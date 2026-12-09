@@ -108,7 +108,7 @@ export function recall(who: string | null | undefined, now = Date.now()): Kept |
     typeof kept.request.kind === "string" &&
     kept.request.kind !== "demo" &&
     isReopen(kept.reopen);
-  if (!good) {
+  if (!good || !kept) {
     forget();
     return null;
   }
