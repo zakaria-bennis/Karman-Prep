@@ -126,9 +126,10 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
         setSelectedIds(new Set());
         router.refresh();
       } catch (err) {
+        console.error(err);
         setBulkFeedback({
           kind: "error",
-          message: `Bulk resolve failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setBulkBusy(null);
@@ -150,9 +151,10 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
         setSelectedIds(new Set());
         router.refresh();
       } catch (err) {
+        console.error(err);
         setBulkFeedback({
           kind: "error",
-          message: `Bulk accept failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setBulkBusy(null);
@@ -174,9 +176,10 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
         setSelectedIds(new Set());
         router.refresh();
       } catch (err) {
+        console.error(err);
         setBulkFeedback({
           kind: "error",
-          message: `Bulk flag failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setBulkBusy(null);

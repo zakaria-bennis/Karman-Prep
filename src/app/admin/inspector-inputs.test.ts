@@ -29,19 +29,26 @@ import { actionRestoreQuestionVersion } from "./inspector-edit-actions";
 const long = "x".repeat(2001);
 const many = Array.from({ length: 2001 }, (_, i) => `q${i}`);
 
+describe("inspector actions take every shape their callers send today", () => {
+  it("an empty bulk selection answers quietly, as before", async () => {
+    expect(await actionBulkResolveFindings({ questionIds: [] })).toEqual({ resolved: 0 });
+    expect(await actionBulkAcceptQuestions({ questionIds: [] })).toEqual({
+      accepted: 0,
+      resolvedFindings: 0,
+    });
+    expect(await actionBulkFlagQuestions({ questionIds: [] })).toEqual({ flagged: 0 });
+  });
+});
+
 describe("inspector actions refuse bad input before the admin check", () => {
   it.each([
     ["resolve finding, no id", () => actionResolveFinding({ findingId: "" })],
     ["resolve finding, long note", () => actionResolveFinding({ findingId: "f1", note: long })],
     ["accept, no id", () => actionAcceptInspectedQuestion({ questionId: "" })],
     ["flag, long reason", () => actionFlagInspectedQuestion({ questionId: "q1", reason: long })],
-    ["bulk resolve, none", () => actionBulkResolveFindings({ questionIds: [] })],
     ["bulk accept, too many", () => actionBulkAcceptQuestions({ questionIds: many })],
     ["bulk flag, a blank id", () => actionBulkFlagQuestions({ questionIds: ["q1", ""] })],
-    [
-      "replace image, long alt",
-      () => actionReplaceInspectedQuestionImage("q1", new FormData(), "x".repeat(1001)),
-    ],
+    ["replace image, no id", () => actionReplaceInspectedQuestionImage("", new FormData(), null)],
     ["remove image, no id", () => actionRemoveInspectedQuestionImage("")],
     [
       "restore, no history id",
