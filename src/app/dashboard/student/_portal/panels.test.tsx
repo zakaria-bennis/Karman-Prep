@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Before the screen is known (rail null: the server's page), Rewards and Settings draw every
+// Before the screen is known (rail null: the server's page), the Library, Rewards and Settings draw every
 // panel, marked, with the phone's pager, so CSS can show the right ones at any width (panels.ts). Once
 // it is known they draw one form only, as before. jsdom applies no media queries, so this checks what is
 // drawn and marked; first-paint.spec.ts checks what a real browser shows.
@@ -19,7 +19,27 @@ vi.mock("./SettingsPanes", () => ({
 }));
 vi.mock("./shellBits", () => ({ Me: () => null }));
 vi.mock("./useSignOut", () => ({ useSignOut: () => ({ signOut: vi.fn(), leaving: false }) }));
+vi.mock("./practice", () => ({
+  Today: () => <section aria-label="Today stand-in" />,
+  Modes: () => <section aria-label="Modes stand-in" />,
+  EndlessButton: () => null,
+  TrialButton: () => null,
+}));
+vi.mock("./Workshops", () => ({ WorkshopBanner: () => null }));
+vi.mock("./portalData", async (real) => ({
+  ...(await real<typeof import("./portalData")>()),
+  useOriginCount: () => 0,
+  useSkills: () => ({
+    Math: [
+      {
+        name: "Algebra",
+        skills: [{ name: "Linear equations", tests: "", level: 1, questions: 9 }],
+      },
+    ],
+  }),
+}));
 
+import Library from "./Library";
 import Rewards from "./Rewards";
 import Settings from "./Settings";
 
@@ -30,6 +50,32 @@ const region = (name: string) => screen.getByRole("region", { name });
 /** The panels drawn, and which of them a phone shows. */
 const marks = () =>
   [...document.querySelectorAll("[data-panel]")].map((el) => el.hasAttribute("data-on"));
+
+describe("Library", () => {
+  const draw = (rail: boolean | null) =>
+    render(<Library rail={rail} section="Math" taught={false} pro={false} onDomain={() => {}} />);
+
+  it("draws every panel and the pager while the screen is not known; a phone shows Skills", () => {
+    draw(null);
+    expect(pager()).not.toBeNull();
+    expect(region("Where your skills stand")).toHaveAttribute("data-on");
+    expect(region("Today stand-in").parentElement).not.toHaveAttribute("data-on");
+    expect(region("Modes stand-in").parentElement).not.toHaveAttribute("data-on");
+    expect(region("Domains")).toHaveAttribute("data-on");
+    // where the skills stand, today, the modes, the domains
+    expect(marks()).toEqual([true, false, false, true]);
+  });
+
+  it("draws one form once the screen is known", () => {
+    draw(true);
+    expect(pager()).toBeNull();
+    expect(region("Modes stand-in")).toBeTruthy();
+    cleanup();
+    draw(false);
+    expect(pager()).not.toBeNull();
+    expect(screen.queryByRole("region", { name: "Modes stand-in" })).toBeNull();
+  });
+});
 
 describe("Rewards", () => {
   it("draws every panel, the purse and the pager while the screen is not known; a phone shows Box", () => {

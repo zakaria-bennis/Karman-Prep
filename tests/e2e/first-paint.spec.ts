@@ -2,12 +2,12 @@
 // (2026-12-09). The server cannot know the screen, so whatever it draws must be what the screen
 // settles on once the page's scripts have run: nothing jumps (the founder's rule).
 //
-// For the Library's first screen (the home), Rewards and Settings, at 1440 x 900 (a mouse) and
+// For the Library's first screen (the home), Rewards, Settings and Progress, at 1440 x 900 (a mouse) and
 // 390 x 844 (touch), night and day, on the invented seed student (dev_seed_student_mid, Pro), signed in through /dev/as:
 //   1. first paint: the server's page alone. The page's own scripts are refused (a route), so nothing
 //      hydrates and the drawing stays as the server sent it; the test can still measure it.
 //   2. settled: the same page with its scripts, through load, the portal's own "ready" mark (the
-//      desktop rail's data-rail, the phone bar's data-placed) and the network going quiet. Layout
+//      desktop rail's data-rail, the phone bar's data-placed, set once it has measured itself) and the network going quiet. Layout
 //      shifts with no input near them are summed from the first one (a buffered observer added
 //      before the page's scripts).
 // Then, all saved and printed before anything is checked (soft checks):
@@ -22,7 +22,10 @@
 //     while the screen is not known).
 // A menu item drawn again (new nodes) never counts as a shift, so the item lists are what catch a
 // swapped menu. The Library's first screen brings its words in once its sky is built (the page's
-// scripts), so only its menu is compared. Progress is not covered yet: it waits for its own fix.
+// scripts), so only its menu is compared. Progress shows its days in the student's own clock, so its
+// panels wait for the browser (useMounted.ts) and stand as its skeleton until then: on Progress the
+// menu, the heading and the shifts are compared, not the panels. The other portals' menus:
+// first-paint-navs.spec.ts.
 //
 // Pictures: portal-screens/first-paint/, uploaded with the portal pictures (e2e.yml). The page shows no
 // question text.
@@ -36,7 +39,7 @@ const SIZES = [
   { name: "desktop", viewport: { width: 1440, height: 900 }, touch: false },
   { name: "phone", viewport: { width: 390, height: 844 }, touch: true },
 ] as const;
-const PAGES = ["library", "rewards", "account"] as const;
+const PAGES = ["library", "rewards", "account", "progress"] as const;
 const LOOKS = [
   ["night", "1"],
   ["day", "0"],
@@ -53,8 +56,8 @@ interface Look {
   box: { x: number; y: number; width: number; height: number } | null;
   /** the page's heading as shown: "Account" or, inside a page, "Account / Profile" */
   heading: string[];
-  /** whether the menu's lens (the lit glass under the current item) shows */
-  lens: boolean;
+  /** where the menu's lens (the lit glass under the current item) shows, to the pixel; null if not */
+  lens: { x: number; y: number; width: number } | null;
 }
 
 /** The headings and ways back a screen reader and the Tab key meet in the page (hidden ones are not
@@ -99,9 +102,13 @@ async function read(page: Page): Promise<Look> {
         ),
       box: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
       // the menu's own pieces of glass are its items' siblings: the lens and the hover glass
-      lens: [...(nav?.querySelectorAll(":scope > ul > li:not([data-item])") ?? [])].some(
-        (li) => shows(li) && li.checkVisibility({ opacityProperty: true })
-      ),
+      lens: (() => {
+        const li = [...(nav?.querySelectorAll(":scope > ul > li:not([data-item])") ?? [])].find(
+          (el) => shows(el) && el.checkVisibility({ opacityProperty: true })
+        );
+        const b = li?.getBoundingClientRect();
+        return b ? { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width) } : null;
+      })(),
       heading: [...main.querySelectorAll("h1")]
         .filter((h) => shows(h) && !h.closest('[role="dialog"]'))
         .map((h) => {
@@ -240,7 +247,7 @@ for (const size of SIZES) {
             `  panels first   ${JSON.stringify(before.panels)}\n` +
             `  panels settled ${JSON.stringify(after.panels)}\n` +
             `  menu box first ${JSON.stringify(before.box)}, settled ${JSON.stringify(after.box)}\n` +
-            `  lens first ${before.lens}, settled ${after.lens}\n` +
+            `  lens first ${JSON.stringify(before.lens)}, settled ${JSON.stringify(after.lens)}\n` +
             `  heading first ${JSON.stringify(before.heading)}, settled ${JSON.stringify(after.heading)}\n` +
             `  exposed headings first ${JSON.stringify(headsFirst)}, settled ${JSON.stringify(headsSettled)}\n` +
             `  exposed ${JSON.stringify(exposed)} (${navs} Portal navigation)\n` +
@@ -248,15 +255,14 @@ for (const size of SIZES) {
         );
 
         expect.soft(shift.total, `${name}: layout shift`).toBeLessThanOrEqual(MAX_SHIFT);
-        // a phone's bar waits unseen until it has placed its pictures (shell.module.css): its first
-        // paint shows the bar's glass alone, never other items
-        // nor its lens: lit across the whole bar before its items are placed, it would show where the
-        // current page comes first in the menu (the Library, for this Pro student)
-        if (size.touch) expect.soft(before.nav, `${name}: menu at first paint`).toEqual([]);
-        if (size.touch) expect.soft(before.lens, `${name}: lens at first paint`).toBe(false);
-        else expect.soft(before.nav, `${name}: menu at first paint`).toEqual(after.nav);
-        expect.soft(before.pager, `${name}: pager at first paint`).toBe(after.pager);
-        expect.soft(before.panels, `${name}: panels at first paint`).toEqual(after.panels);
+        // the menu and its lens are where they settle before any script runs: the bar places its
+        // pictures and its lens in shares of its width (StudentNav.tsx), the rail its lens by its row
+        expect.soft(before.nav, `${name}: menu at first paint`).toEqual(after.nav);
+        expect.soft(before.lens, `${name}: lens at first paint`).toEqual(after.lens);
+        if (tab !== "progress")
+          expect.soft(before.pager, `${name}: pager at first paint`).toBe(after.pager);
+        if (tab !== "progress")
+          expect.soft(before.panels, `${name}: panels at first paint`).toEqual(after.panels);
         expect.soft(navs, `${name}: Portal navigations`).toBe(1);
         expect.soft(before.heading, `${name}: heading at first paint`).toEqual(after.heading);
         if (tab === "account") {
@@ -273,8 +279,10 @@ for (const size of SIZES) {
         }
         expect.soft(exposed, `${name}: buttons exposed in the menu`).toEqual(after.nav);
         if (size.touch) {
-          // of these, only Rewards has pages behind a pager on a phone
-          expect.soft(after.pager, `${name}: phone pager`).toBe(tab === "rewards");
+          // of these, Rewards and Progress have pages behind a pager on a phone
+          expect
+            .soft(after.pager, `${name}: phone pager`)
+            .toBe(tab === "rewards" || tab === "progress");
           const box = before.box;
           expect
             .soft(

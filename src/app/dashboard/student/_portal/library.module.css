@@ -165,6 +165,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* a panel made of a piece drawn elsewhere (Today, the workshop, the modes): the mark the phone's
+   pager needs (panels.ts), and nothing else in the layout */
+.part {
+  display: contents;
+}
+
 /* ---- the lead: where your skills stand, and today's two tasks ---- */
 .lead {
   display: grid;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inView, slots, strip, waits } from "./moreBar";
+import { asCss, inView, shares, slots, strip, waits } from "./moreBar";
 
 const bar = ["homework", "library", "chat", "progress", "more"] as const;
 const tucked = ["mistakes", "rewards"] as const;
@@ -23,6 +23,17 @@ describe("the phone bar's carousel", () => {
       { x: 150, w: 75 },
       { x: 225, w: 75 },
     ]);
+  });
+
+  it("places every picture a whole number of its own widths along, so CSS can draw it", () => {
+    expect(shares(5, 4, false).slice(0, 5)).toEqual([0, 1, 2, 3, 4].map((k) => ({ k, n: 5 })));
+    expect(shares(5, 4, true)[4]).toEqual({ k: 0, n: 4 });
+    expect(asCss({ k: 2, n: 5 })).toEqual({ x: "200%", width: "20%" });
+    // the same places as the pixels the lens is sent to
+    const px = slots(5, 4, 300, true);
+    shares(5, 4, true).forEach((s, i) =>
+      expect(px[i]).toEqual({ x: (s.k * 300) / s.n, w: 300 / s.n })
+    );
   });
 
   it("gives every picture a wait", () => {
