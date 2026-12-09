@@ -47,6 +47,9 @@ export interface Owner {
   /** The starting score the family gave when they registered, to compare with the report. */
   declaredTotal: number | null;
   uploadedBy: string;
+  /** Admitted only by the guarantee's claim window (the plan has ended): the report after the test
+   *  may go in, a starting report may not (plans/claim-window.ts). */
+  afterOnly?: boolean;
 }
 
 export type OwnerResult =
@@ -91,7 +94,8 @@ export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
   } | null;
   const seatRows = (seats.data ?? []) as { id: string; start_score: number | null }[];
   if (!row || row.role !== "student") return { ok: false, error: "signin" };
-  if (!claim && (!plan || !TAUGHT.has(plan.planId))) return { ok: false, error: "plan" };
+  const onPlan = !!plan && TAUGHT.has(plan.planId);
+  if (!claim && !onPlan) return { ok: false, error: "plan" };
   return {
     ok: true,
     owner: {
@@ -102,6 +106,7 @@ export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
       lastName: row.last_name,
       declaredTotal: seatRows.find((s) => s.start_score !== null)?.start_score ?? null,
       uploadedBy: clerkId,
+      ...(onPlan ? {} : { afterOnly: true }),
     },
   };
 }

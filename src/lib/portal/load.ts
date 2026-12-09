@@ -352,16 +352,21 @@ export async function loadPortalData(
       taught,
       utcDayKey(new Date(nowMs))
     );
-  // never fails a Practice-menu page: without the read, the upload and the folder are simply not shown
+  // never fails the page: without the read, the upload and the folder are simply not shown. Read off
+  // the Cohort only (a Private student may have bought the Cohort before, for the Scholarship folder).
   const claimRead =
-    plan === "practice"
+    plan !== "cohort"
       ? quiet(getClaimState(ctx.clerkId, undefined, new Date(nowMs)).catch(() => null))
       : null;
   const entryRead =
     plan === "practice"
       ? (claimRead?.then((claim) =>
           claim?.plan
-            ? entryOf(claim.plan === "cohort" ? "cohort" : "private").catch(() => null)
+            ? entryOf(claim.plan === "cohort" ? "cohort" : "private")
+                // after the plan the way in is over: the reports stay listed in Settings, but the
+                // starting-score dialog (Entry.tsx useEntryAsk) never opens
+                .then((e) => ({ ...e, done: true }))
+                .catch(() => null)
             : null
         ) ?? null)
       : quiet(entryOf(plan));
