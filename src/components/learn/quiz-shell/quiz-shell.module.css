@@ -193,6 +193,10 @@
   inset: 0;
   z-index: -1;
 }
+/* pinched bigger: no landscape, so Safari's memory stays small (pinched.css says why) */
+.shell[data-pinched] > .world {
+  display: none;
+}
 
 /* Frosted glass: the landscape shows through it, blurred, under a bright top edge. (The
    -webkit- line comes first, here and below: written the other way round, the build drops both.) */

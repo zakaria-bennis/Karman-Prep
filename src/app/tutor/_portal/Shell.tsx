@@ -6,6 +6,7 @@
 //   ?student=<clerk id>                                    one student's page
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
+//   ?page=chat&with=<clerk id>                             Chat, open on that student's chat
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
@@ -125,6 +126,7 @@ function Shell({ data }: { data: TutorData }) {
       if (to.session) next.set("session", to.session);
       if (to.note) next.set("note", "1");
       if (to.class) next.set("class", to.class);
+      if (to.chatWith) next.set("with", to.chatWith);
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
       router.push(s ? `/tutor?${s}` : "/tutor", { scroll: false });
@@ -205,7 +207,7 @@ function Shell({ data }: { data: TutorData }) {
     ) : page === "schedule" ? (
       <Schedule onGo={go} />
     ) : page === "chat" ? (
-      <TutorChat rail={rail} />
+      <TutorChat rail={rail} with={q.get("with")} />
     ) : page === "pay" ? (
       <Pay />
     ) : page === "code" ? (

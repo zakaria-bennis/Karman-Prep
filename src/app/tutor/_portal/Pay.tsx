@@ -4,7 +4,7 @@
 // tutor's rate. Payouts are set up in Account.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { actionRequestPayout } from "./payout-actions";
+import { actionPayOut } from "./payout-actions";
 import { DayBars, Stat, Stats } from "@/components/portal-kit/kit";
 import { useTutor } from "./tutorData";
 import { Empty, Head } from "./Bits";
@@ -73,14 +73,16 @@ export default function Pay() {
               onClick={async () => {
                 setBusy(true);
                 setSaid(null);
-                try {
-                  const r = await actionRequestPayout("standard");
-                  setSaid(`${money(r.net_amount)} is on its way. ${r.arrival_estimate}`);
+                const r = await actionPayOut("standard").catch(() => ({
+                  ok: false as const,
+                  code: "",
+                }));
+                if (r.ok) {
+                  setSaid(
+                    `${money(r.value.net_amount)} is on its way. It arrives ${r.value.arrival_estimate}.`
+                  );
                   router.refresh();
-                } catch (e) {
-                  const code = e instanceof Error ? e.message : "";
-                  setSaid(WHY[code] ?? "The payout didn't go through. Try again later.");
-                }
+                } else setSaid(WHY[r.code] ?? "The payout didn't go through. Try again later.");
                 setBusy(false);
               }}
             >

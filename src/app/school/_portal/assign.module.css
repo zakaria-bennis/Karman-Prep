@@ -79,10 +79,11 @@
 }
 
 .date input {
-  min-height: 40px;
+  min-height: 44px;
   width: auto;
   border-radius: 999px;
-  font-size: 14px;
+  /* 16px: iPhone Safari zooms the page into any field typed in below it (DESIGN.md section 3) */
+  font-size: 16px;
 }
 
 .hidden {

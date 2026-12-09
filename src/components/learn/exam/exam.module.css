@@ -445,6 +445,12 @@ button.exam {
   color: #fff;
   font-weight: 700;
 }
+/* pinched bigger: solid, no blur, so Safari's memory stays small (quiz-shell/pinched.css says why) */
+.veil[data-pinched] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgb(20 22 40);
+}
 @media (prefers-reduced-motion: reduce) {
   .breath,
   .bar i,

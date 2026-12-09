@@ -45,6 +45,8 @@ const writes: { table: string; op: string }[] = [];
 const rows: Record<string, unknown> = {};
 /** What a read of many rows answers, by table (nothing unless a test sets it). */
 const lists: Record<string, unknown[]> = {};
+/** Tables whose reads of many rows fail (a test sets them). */
+const failing = new Set<string>();
 function query(table: string) {
   const q: Record<string, unknown> = {};
   const chain = () => q;
@@ -57,7 +59,12 @@ function query(table: string) {
     };
   q.maybeSingle = async () => ({ data: rows[table] ?? null, error: null });
   q.single = async () => ({ data: rows[table] ?? null, error: null });
-  q.then = (ok: (v: unknown) => unknown) => ok({ data: lists[table] ?? [], error: null });
+  q.then = (ok: (v: unknown) => unknown) =>
+    ok(
+      failing.has(table)
+        ? { data: null, error: { message: "read failed" } }
+        : { data: lists[table] ?? [], error: null }
+    );
   return q;
 }
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query }) }));
@@ -85,6 +92,24 @@ beforeEach(() => {
   writes.length = 0;
   for (const k of Object.keys(rows)) delete rows[k];
   for (const k of Object.keys(lists)) delete lists[k];
+  failing.clear();
+});
+
+describe("closing a class", () => {
+  it("never closes a class whose students could not be counted", async () => {
+    failing.add("school_seats");
+    expect(await actions.archiveClass({ classId: MINE })).toEqual({
+      ok: false,
+      message: "We couldn't close the class. Try again.",
+    });
+    expect(writes).toEqual([]);
+  });
+
+  it("closes an empty class of mine", async () => {
+    const r = await actions.archiveClass({ classId: MINE });
+    expect(r.ok).toBe(true);
+    expect(writes).toEqual([{ table: "school_classes", op: "update" }]);
+  });
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
