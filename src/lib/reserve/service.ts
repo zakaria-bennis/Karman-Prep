@@ -247,7 +247,7 @@ export async function settleReservation(
     amount_total?: number | null;
   },
   bank = false
-): Promise<"paid" | "already" | "missing"> {
+): Promise<"paid" | "already" | "duplicate" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
   const db = createAdminClient();
@@ -265,8 +265,27 @@ export async function settleReservation(
     .maybeSingle();
   if (error) throw error;
   if (!data) {
-    const { data: seen } = await db.from(TABLE).select("id").eq("id", id).maybeSingle();
-    return seen ? "already" : "missing";
+    const { data: seen } = await db
+      .from(TABLE)
+      .select("id, student_first_name, stripe_checkout_session_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (!seen) return "missing";
+    const settledBy = (seen as { stripe_checkout_session_id: string | null })
+      .stripe_checkout_session_id;
+    if (!settledBy || settledBy === session.id) return "already";
+    // a second checkout for a seat already paid by another (two payment tabs): the money is in
+    // twice, so the founder is told to refund this one; nothing else is made from it
+    const name = (seen as { student_first_name: string | null }).student_first_name ?? "a student";
+    await later(() =>
+      tellFounder(`REFUND: a second payment for ${name}'s cohort seat`, [
+        "The same seat was paid twice, from two payment pages. Refund the second payment in Stripe.",
+        `Seat paid by checkout ${settledBy}.`,
+        `Refund checkout ${session.id}${session.amount_total != null ? ` (${formatPrice(session.amount_total / 100)})` : ""}.`,
+        "No installment plan was made for the second payment.",
+      ])
+    );
+    return "duplicate";
   }
   const r = data as Reservation;
   // the account that reserved gets its seat now, before anything else can fail
@@ -625,8 +644,21 @@ export async function claimReservation(
     .eq("clerk_id", clerkUserId)
     .maybeSingle();
   if (who?.role === "parent") return "parent";
-  if (r.clerk_user_id) return r.clerk_user_id === clerkUserId ? "yours" : "taken";
-  if (r.status !== "paid" && r.status !== "placed") return "unpaid";
+  const paid = r.status === "paid" || r.status === "placed";
+  const grant = () =>
+    recordPurchaseGrant({
+      userId: clerkUserId,
+      planId: "cohort",
+      checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
+    });
+  if (r.clerk_user_id) {
+    if (r.clerk_user_id !== clerkUserId) return "taken";
+    // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
+    // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
+    if (paid) await grant();
+    return "yours";
+  }
+  if (!paid) return "unpaid";
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })
@@ -635,11 +667,7 @@ export async function claimReservation(
     .select("id")
     .maybeSingle();
   if (!data) return "taken";
-  await recordPurchaseGrant({
-    userId: clerkUserId,
-    planId: "cohort",
-    checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
-  });
+  await grant();
   // the Cohort on top of Private hours: the founder is told (never blocks the claim)
   await alertCohortOverPrivate(
     clerkUserId,

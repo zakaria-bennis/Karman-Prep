@@ -115,6 +115,28 @@ describe("a parent pays for the seat", () => {
     expect(welcomeFamily).toHaveBeenCalledOnce();
   });
 
+  it("a second checkout paid for the same seat is a duplicate the founder is told to refund", async () => {
+    expect(await pay()).toBe("paid");
+    // the same checkout again (Stripe's resend, or the payment page) is just "already"
+    expect(await pay()).toBe("already");
+    expect(tellFounder).not.toHaveBeenCalledWith(
+      expect.stringContaining("REFUND"),
+      expect.anything()
+    );
+    const second = await settleReservation({
+      id: "cs_test_2",
+      metadata: { reservationId: SEAT },
+      customer: "cus_1",
+      amount_total: 9500,
+    });
+    expect(second).toBe("duplicate");
+    expect(seat().stripe_checkout_session_id).toBe("cs_test_1");
+    expect(tellFounder).toHaveBeenCalledWith(
+      expect.stringContaining("REFUND"),
+      expect.arrayContaining([expect.stringContaining("cs_test_2")])
+    );
+  });
+
   it("the student takes the seat and the plan; the parent only waits for an answer", async () => {
     await pay();
     expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
@@ -129,6 +151,18 @@ describe("a parent pays for the seat", () => {
       "Maya",
     ]);
     expect((await claimsToAnswer("kid", db(), now)).map((c) => c.name)).toEqual(["Sam Doe"]);
+  });
+
+  it("a claim whose plan could not be written gets its plan when the link is opened again", async () => {
+    await pay();
+    recordPurchaseGrant.mockRejectedValueOnce(new Error("Plan grant could not be saved"));
+    await expect(claimReservation(CLAIM, "c-kid")).rejects.toThrow();
+    expect(seat().clerk_user_id).toBe("c-kid");
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(recordPurchaseGrant).toHaveBeenCalledTimes(2);
+    expect(recordPurchaseGrant).toHaveBeenLastCalledWith(
+      expect.objectContaining({ userId: "c-kid", planId: "cohort", checkoutSessionId: "cs_test_1" })
+    );
   });
 
   it("the student's yes connects the parent", async () => {

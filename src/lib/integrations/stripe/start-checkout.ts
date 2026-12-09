@@ -133,7 +133,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // The seat's payment page expires as its SAT day starts in Central, like a package's (sale-window.ts).
   let seatExpiresAt: number | undefined;
   if (spec.planId === "cohort") {
-    const { data: seat } =
+    const { data: seat, error: seatError } =
       me && parsed.data.cohortId
         ? await supabase
             .from("cohort_members")
@@ -144,7 +144,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
             .eq("user_id", me.id)
             .is("left_at", null)
             .maybeSingle()
-        : { data: null };
+        : { data: null, error: null };
+    // a read that failed is not "no seat": a family already placed would be told to apply first
+    if (seatError) throw new Error(`Cohort seat could not be read: ${seatError.message}`);
     if (!seat) {
       return {
         ok: false,

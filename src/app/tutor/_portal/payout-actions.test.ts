@@ -132,6 +132,43 @@ describe("actionRequestPayout", () => {
     expect(back.eqs).toContainEqual(["payout_request_id", "req-1"]);
   });
 
+  it("a transfer Stripe refused puts the sessions back to be requested again", async () => {
+    stripe.transferToConnectedAccount.mockRejectedValueOnce(
+      Object.assign(new Error("No such destination"), { type: "StripeInvalidRequestError" })
+    );
+    await expect(actionRequestPayout("standard")).rejects.toThrow("transfer_failed");
+    expect(stripe.transferToConnectedAccount).toHaveBeenCalledTimes(1);
+    expect(
+      db.updates.some((u) => u.table === "sessions" && u.row.payout_status === "pending")
+    ).toBe(true);
+  });
+
+  it("a timeout asks Stripe again with the same key, so a hidden transfer is found, not doubled", async () => {
+    stripe.transferToConnectedAccount.mockRejectedValueOnce(
+      Object.assign(new Error("timed out"), { type: "StripeConnectionError" })
+    );
+    const r = await actionRequestPayout("standard");
+    expect(r.gross_amount).toBe(100);
+    const keys = stripe.transferToConnectedAccount.mock.calls.map(
+      (c) => (c as unknown as [{ idempotencyKey: string }])[0].idempotencyKey
+    );
+    expect(keys).toEqual(["tutor-transfer-req-1", "tutor-transfer-req-1"]);
+  });
+
+  it("still unclear after asking again: the sessions stay claimed and the request is failed", async () => {
+    const lost = Object.assign(new Error("timed out"), { type: "StripeConnectionError" });
+    stripe.transferToConnectedAccount.mockRejectedValueOnce(lost).mockRejectedValueOnce(lost);
+    await expect(actionRequestPayout("standard")).rejects.toThrow("transfer_unclear");
+    // never back to pending, where a new request would transfer them a second time
+    expect(
+      db.updates.some((u) => u.table === "sessions" && u.row.payout_status === "pending")
+    ).toBe(false);
+    expect(db.updates.some((u) => u.table === "payout_requests" && u.row.status === "failed")).toBe(
+      true
+    );
+    expect(stripe.createPayoutFromConnectedAccount).not.toHaveBeenCalled();
+  });
+
   it("pays once, with idempotency keys from the request", async () => {
     const r = await actionRequestPayout("standard");
     expect(r.gross_amount).toBe(100);

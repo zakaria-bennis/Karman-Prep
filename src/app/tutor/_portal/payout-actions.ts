@@ -150,9 +150,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   }
 
   // 7. Transfer platform → connected account (gross dollars).
-  let transferId: string;
-  try {
-    transferId = await transferToConnectedAccount({
+  const transfer = () =>
+    transferToConnectedAccount({
       amount: gross,
       connectedAccountId: caller.stripe_connect_account_id as string,
       description: `KarmanPrep tutor earnings: ${eligible.length} session${eligible.length === 1 ? "" : "s"}`,
@@ -162,9 +161,26 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
       },
       idempotencyKey: `tutor-transfer-${requestId}`,
     });
+  let transferId: string;
+  try {
+    // a timeout or dropped connection may hide a transfer Stripe made: asked again with the same
+    // key, Stripe answers with that transfer instead of making a second
+    transferId = await transfer().catch((err) => {
+      if (stripeRefused(err)) throw err;
+      return transfer();
+    });
   } catch (err) {
-    await rollback(supabase, requestId, sessionIds, err);
-    throw new Error(`transfer_failed: ${errMessage(err)}`);
+    if (stripeRefused(err)) {
+      await rollback(supabase, requestId, sessionIds, err);
+      throw new Error(`transfer_failed: ${errMessage(err)}`);
+    }
+    // still unclear whether money moved: the sessions stay claimed by this request, so no new
+    // request can pay them a second time, and the admin settles it from the failed request
+    await supabase
+      .from("payout_requests")
+      .update({ status: "failed", notes: `transfer_unclear: ${errMessage(err)}` })
+      .eq("id", requestId);
+    throw new Error(`transfer_unclear: ${errMessage(err)}`);
   }
 
   // 8. Payout from connected account → bank or debit card (net dollars
@@ -265,6 +281,24 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
 // ──────────────────────────────────────────────────────────
 // Helpers
 // ──────────────────────────────────────────────────────────
+/** Stripe answered and refused the request, so nothing was made (a bad request, a missing
+ *  permission, too many requests). A timeout, a dropped connection or a Stripe server error leaves
+ *  it unknown. */
+function stripeRefused(err: unknown): boolean {
+  const type = (err as { type?: unknown } | null)?.type;
+  return (
+    typeof type === "string" &&
+    [
+      "StripeCardError",
+      "StripeInvalidRequestError",
+      "StripePermissionError",
+      "StripeAuthenticationError",
+      "StripeRateLimitError",
+      "StripeIdempotencyError",
+    ].includes(type)
+  );
+}
+
 async function rollback(
   supabase: ReturnType<typeof createAdminClient>,
   requestId: string,

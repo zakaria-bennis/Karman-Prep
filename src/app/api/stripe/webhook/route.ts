@@ -200,7 +200,12 @@ export const POST = withWebhookInstrumentation(
             // "already" too: the payment page marks the seat paid the moment the card goes through,
             // usually before this message arrives, and the schedule is made only here. Making it
             // twice is safe (one schedule per checkout, installment-schedule.ts).
-            if (outcome !== "missing" && session.metadata.term === "installments") {
+            // never for a "duplicate": a second payment for a seat already paid makes no second
+            // schedule; the founder is told to refund it (settleReservation)
+            if (
+              (outcome === "paid" || outcome === "already") &&
+              session.metadata.term === "installments"
+            ) {
               const scheduleId = await scheduleCohortInstallments(session);
               console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
             }
