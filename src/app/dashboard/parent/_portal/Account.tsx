@@ -181,6 +181,13 @@ function Students() {
               if (sure !== c.id) return setSure(c.id);
               start(async () => {
                 const r = await disconnectStudentAction(c.id).catch(failed);
+                // the address no longer names the child just disconnected, so the page that
+                // follows does not say they aren't connected
+                if (r.ok) {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("child");
+                  window.history.replaceState(null, "", url);
+                }
                 say(r.text, r.ok);
                 setSure(null);
                 refresh();

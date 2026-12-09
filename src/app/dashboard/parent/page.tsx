@@ -24,5 +24,7 @@ export default async function ParentPortalPage({
   const child =
     linked ?? (asked && ctx.isAdmin ? await requireChild(ctx, asked) : (ctx.children[0] ?? null));
   const data = await loadParentView(ctx, child, { page, day });
-  return <Portal data={data} asked={page ?? null} />;
+  // the asked child is no longer connected (an old email link): the page says so, once
+  const gone = !!asked && !linked && !ctx.isAdmin;
+  return <Portal data={data} asked={page ?? null} gone={gone} />;
 }

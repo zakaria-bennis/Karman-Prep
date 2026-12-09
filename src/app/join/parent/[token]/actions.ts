@@ -32,10 +32,16 @@ export async function claimParentInviteAction(formData: FormData) {
     .select("id")
     .eq("clerk_id", clerkId)
     .maybeSingle();
-  if (me && (await viewInvite({ token }, me.id as string)).outcome === "self")
-    redirect(`${page}?error=self`);
+  if (me) {
+    const { outcome } = await viewInvite({ token }, me.id as string);
+    if (outcome === "self") redirect(`${page}?error=self`);
+    // taken, used, expired or already yours: the account is left as it is, and the page says why
+    // (a new account never becomes a parent with no student)
+    if (outcome !== "claimed") redirect(page);
+  }
   const parent = await becomeParent(clerkId);
   if (!parent.ok) redirect(`${page}?error=role`);
+  // a claim that still loses the race reads "Someone else opened this link" on the page
   await claimInvite({ token }, parent.userId);
   redirect(page);
 }

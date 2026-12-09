@@ -43,7 +43,8 @@ export default async function JoinParentPage({
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
   // a new adult comes here straight from sign-up, before any page has made their account's record:
   // without it the invite read "This link doesn't work" and could never be claimed
-  if (!isImpersonating) await ensureUserRow(clerkId);
+  // (only for a well-formed link: a made-up address makes no record)
+  if (valid && !isImpersonating) await ensureUserRow(clerkId);
   const { data: me } = await untypedAdmin()
     .from("users")
     .select("id, first_name, email")

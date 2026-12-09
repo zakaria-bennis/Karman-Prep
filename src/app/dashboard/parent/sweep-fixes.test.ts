@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   becomeParent: vi.fn(async () => ({ ok: true, userId: "u1" })),
   claimInvite: vi.fn(),
   viewInvite: vi.fn(async () => ({ outcome: "missing", studentFirstName: null })),
+  me: null as { id: string } | null,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -43,7 +44,7 @@ vi.mock("@/lib/parent/account", () => ({ becomeParent: h.becomeParent }));
 vi.mock("@/lib/parent/invites", () => ({ claimInvite: h.claimInvite, viewInvite: h.viewInvite }));
 vi.mock("@/lib/school/db", () => ({
   untypedAdmin: () => ({
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: h.me }) }) }) }),
   }),
 }));
 
@@ -58,6 +59,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.ctx = { isAdmin: false, children: [] };
   h.effective = { clerkId: "user_a", isImpersonating: false };
+  h.me = null;
+  h.viewInvite.mockResolvedValue({ outcome: "missing", studentFirstName: null });
 });
 
 describe("the parent portal's open child", () => {
@@ -84,6 +87,17 @@ describe("the parent portal's open child", () => {
     expect(await open(B.id)).toBe(B);
   });
 
+  it("says so when the asked child is no longer connected, and not when nothing was asked", async () => {
+    h.ctx.children = [A];
+    const { default: Page } = await import("./page");
+    const gone = async (child?: string) =>
+      ((await Page({ searchParams: Promise.resolve({ child }) })) as { props: { gone: boolean } })
+        .props.gone;
+    expect(await gone(B.id)).toBe(true);
+    expect(await gone(A.id)).toBe(false);
+    expect(await gone()).toBe(false);
+  });
+
   it("still checks an admin's support view through requireChild", async () => {
     h.ctx = { isAdmin: true, children: [] };
     h.requireChild.mockResolvedValue(B);
@@ -104,7 +118,38 @@ describe("invites while an admin views as someone", () => {
   });
 });
 
+describe("claiming a parent invite that is no longer open", () => {
+  it.each(["taken", "closed", "missing"])(
+    "leaves the account as it is when the invite reads %s",
+    async (outcome) => {
+      h.me = { id: "u1" };
+      h.viewInvite.mockResolvedValue({ outcome, studentFirstName: null });
+      const { claimParentInviteAction } = await import("@/app/join/parent/[token]/actions");
+      await expect(claimParentInviteAction(form(TOKEN))).rejects.toThrow(
+        `redirect:/join/parent/${TOKEN}`
+      );
+      expect(h.becomeParent).not.toHaveBeenCalled();
+      expect(h.claimInvite).not.toHaveBeenCalled();
+    }
+  );
+
+  it("becomes a parent and claims when the invite is open", async () => {
+    h.me = { id: "u1" };
+    h.viewInvite.mockResolvedValue({ outcome: "claimed", studentFirstName: "Sam" });
+    const { claimParentInviteAction } = await import("@/app/join/parent/[token]/actions");
+    await expect(claimParentInviteAction(form(TOKEN))).rejects.toThrow("redirect:");
+    expect(h.becomeParent).toHaveBeenCalledWith("user_a");
+    expect(h.claimInvite).toHaveBeenCalledWith({ token: TOKEN }, "u1");
+  });
+});
+
 describe("the parent invite page for a new adult", () => {
+  it("makes no record for a made-up address", async () => {
+    const { default: Page } = await import("@/app/join/parent/[token]/page");
+    await Page({ params: Promise.resolve({ token: "nope" }), searchParams: Promise.resolve({}) });
+    expect(h.ensureUserRow).not.toHaveBeenCalled();
+  });
+
   it("makes the account's record before reading it", async () => {
     const { default: Page } = await import("@/app/join/parent/[token]/page");
     await Page({ params: Promise.resolve({ token: TOKEN }), searchParams: Promise.resolve({}) });
