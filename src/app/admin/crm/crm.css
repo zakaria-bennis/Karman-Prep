@@ -1,14 +1,13 @@
 /*
- * The admin CRM (/admin/crm and /admin/crm/[id]) inside the painted shell.
- * Colours are the shell's tokens (--ink, --mute, --line, --card, --accent, --good, --late) and
+ * The admin CRM contact page (/admin/crm/[id]) inside the painted shell. (/admin/crm itself now
+ * sends you to /admin/leads.)
+ * Colors are the shell's tokens (--ink, --mute, --line, --card, --accent, --good, --late) and
  * the staff tokens (--warn, --info, --raised, --sunk, --accent-text), so light and dark follow
- * the device. Each stage keeps one colour everywhere: the funnel, the dots, the board and the
- * contact page's switch. Motion: rows rise in, the funnel bars grow, cards glide between
- * columns (framer-motion), and the stage switch's pill springs across. All of it stops under
+ * the device. Each stage keeps one color everywhere: the dots and the stage switch. Motion: the
+ * page rises in, chips pop, and the stage switch's pill springs across. All of it stops under
  * reduced motion and the "Reduce motion" setting (data-kp-still, see portal.css).
  */
 
-.crm-wrap,
 .crm-detail {
   --crm-lead: var(--mute);
   --crm-talking: var(--info, #1a5ea0);
@@ -55,98 +54,8 @@
   font-size: 0.85rem;
   margin: 6px 0 0;
 }
-.crm-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--crm-c);
-  flex: none;
-}
 
-/* ---------- the funnel: one tile per stage, as wide as its share ---------- */
-.crm-funnel {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-@keyframes crm-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-.crm-total {
-  margin: -6px 0 0;
-  color: var(--mute);
-  font-size: 0.85rem;
-}
-.crm-total .kp-num {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-/* ---------- view switch and filters ---------- */
-.crm-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-.crm-views {
-  position: relative;
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--sunk);
-  border: 1px solid var(--line);
-}
-.crm-views a {
-  position: relative;
-  z-index: 1;
-  padding: 6px 16px;
-  color: var(--mute);
-  text-decoration: none;
-  font-size: 0.9rem;
-  text-align: center;
-}
-.crm-views a[aria-current="page"] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.crm-views-pill {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
-  animation: crm-pill-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-.crm-views-pill[data-at="board"] {
-  left: 50%;
-  animation-name: crm-pill-in-right;
-}
-@keyframes crm-pill-in {
-  from {
-    transform: translateX(60%);
-  }
-}
-@keyframes crm-pill-in-right {
-  from {
-    transform: translateX(-60%);
-  }
-}
-.crm-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: 1 1 420px;
-  min-width: 0;
-}
-.crm-filter,
+/* ---------- fields ---------- */
 .crm-field {
   display: flex;
   flex-direction: column;
@@ -155,11 +64,6 @@
   color: var(--mute);
   min-width: 0;
 }
-.crm-search {
-  flex: 1 1 180px;
-}
-.crm-filter select,
-.crm-filter input,
 .crm-field select,
 .crm-inline input,
 .crm-compose textarea {
@@ -173,40 +77,14 @@
   min-width: 0;
   max-width: 100%;
 }
-.crm-filter select:focus-visible,
-.crm-filter input:focus-visible,
 .crm-field select:focus-visible,
 .crm-inline input:focus-visible,
 .crm-compose textarea:focus-visible {
   outline: 2px solid var(--accent-text, var(--accent));
   outline-offset: 1px;
 }
-.crm-count {
-  margin: 0;
-  color: var(--mute);
-  font-size: 0.85rem;
-}
-.crm-empty {
-  padding: 28px 16px;
-  text-align: center;
-  color: var(--mute);
-  border: 1px dashed var(--line);
-  border-radius: var(--crm-r);
-}
 
-/* ---------- list ---------- */
-.crm-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.crm-list > li {
-  animation: crm-rise 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  animation-delay: calc(var(--i, 0) * 28ms);
-}
+/* ---------- chips ---------- */
 @keyframes crm-rise {
   from {
     opacity: 0;
@@ -254,72 +132,6 @@
     transform: scale(0.6);
     opacity: 0;
   }
-}
-
-/* ---------- pipeline board ---------- */
-.crm-board {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  align-items: start;
-}
-@media (max-width: 900px) {
-  .crm-board {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 560px) {
-  .crm-board {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.crm-col {
-  min-width: 0;
-  min-height: 140px;
-  padding: 10px;
-  border-radius: var(--crm-r);
-  background: var(--sunk);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--crm-c);
-  transition:
-    background 0.2s,
-    box-shadow 0.2s,
-    transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-.crm-col[data-over] {
-  background: color-mix(in srgb, var(--crm-c) 14%, transparent);
-  box-shadow: inset 0 0 0 2px var(--crm-c);
-  transform: scale(1.01);
-}
-.crm-col-h {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.crm-col-h h3 {
-  margin: 0;
-  font-size: 0.95rem;
-  flex: 1;
-}
-.crm-col-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.crm-col-empty {
-  margin: 18px 0;
-  text-align: center;
-  color: var(--mute);
-  font-size: 0.82rem;
-}
-.crm-col-more {
-  display: block;
-  margin-top: 8px;
-  font-size: 0.85rem;
 }
 
 /* ---------- contact page ---------- */
@@ -643,7 +455,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crm-wrap *,
   .crm-detail * {
     animation: none !important;
     transition: none !important;
