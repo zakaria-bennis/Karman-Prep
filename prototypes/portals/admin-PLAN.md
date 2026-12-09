@@ -50,14 +50,14 @@ action from anywhere.
   tonight also keep the alert's words so Today can list them. The ledger logic of the old revenue
   page moves to `src/lib/admin/money/` with its tests.
 - People: `users`, `parent_student_links`, `cohort_members`, `plan_grants`, `subscriptions`,
-  `tester_plans`, `bookings`, `official_sat_scores`, `score_reports`, quiz activity.
+  `tester_plans`, `bookings`, `score_reports`, quiz activity.
 - Classes: `cohorts`, `cohort_members`, `attendance_logs`, `sessions`, `cohort_waitlist`.
 - Private: `bookings`, `plan_grants` (private packages), `private_hour_purchases`, tutors in `users`.
 - Schools: `schools`, `school_seats`, `school_classes`, the school requests in `marketing_leads`.
 - Questions: `question_skills72` with `quiz_questions` (read only), `flagged_questions` (student
   reports), `generated_question_reports`, and a new `generated_question_reviews` table (migration
   `20261130400000`, written, not applied anywhere but the local database).
-- Claims: `scholarship_claims`, `score_reports`, `official_sat_scores`.
+- Claims: `scholarship_claims`, `score_reports`.
 - Settings: `admin_switches`, `tester_plans`.
 
 ## What makes it the best

@@ -8,7 +8,7 @@ import { appUrl } from "@/lib/billing-portal/stripe";
 import { untypedAdmin } from "@/lib/school/db";
 import { loadLinks } from "./daily-email-cron";
 import { readAlertPrefs } from "./messages";
-import { esc } from "./recap";
+import { esc } from "./esc";
 import { runParentAlerts, type AlertDeps, type AlertRunResult } from "./alerts-run";
 import { loadChildWeek } from "./server";
 
