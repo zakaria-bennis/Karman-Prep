@@ -174,13 +174,16 @@ export const GAP_AT = 0.35;
 export const GAP_STEP = 5;
 
 /** The reserve welcome flow (components/site/reserve/RegistrationFlight.tsx) has the same two moments, at
- *  its steps 0 (hello) and 3 (gap line), and drifts on by RESERVE_DRIFT while each step is on screen. Each
- *  moment drifts into the point measured above, so it reads all the way; the questions keep RESERVE_LEG. */
+ *  its steps 0 (hello) and 3 (gap line), and drifts on by RESERVE_DRIFT while each step is on screen, so a
+ *  moment must read from where it arrives to where it stops. Its hello drifts 0.13 to 0.17 (the light film's
+ *  sky is too grey before 0.12, the dark film's turns bright at 0.19); its gap line drifts into GAP_AT. The
+ *  questions after keep RESERVE_LEG. Measured 2026-12-09, PR 469. */
 export const RESERVE_LEG = 0.065;
 export const RESERVE_DRIFT = 0.04;
+export const RESERVE_HELLO_FROM = 0.13;
 const RESERVE_GAP_STEP = 3;
 export function reserveBaseAt(step: number): number {
-  const hello = HELLO_AT - RESERVE_DRIFT;
+  const hello = RESERVE_HELLO_FROM;
   const gap = GAP_AT - RESERVE_DRIFT;
   if (step <= 0) return hello;
   if (step <= RESERVE_GAP_STEP) return hello + ((gap - hello) * step) / RESERVE_GAP_STEP;

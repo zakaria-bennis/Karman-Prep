@@ -229,10 +229,28 @@ dark and light, desktop and phone: the weakest headline is 3.8 to 1 (hello, ligh
 and 16 light, and no line is under its bar. `tests/unit/footage/onboarding-rest.test.ts` holds these readings
 and fails if a moment is moved to a point with no reading.
 
-**Reserve welcome (/dev/registration, the same flow with a placeholder reservation).** In light mode its
-first screen's headline ("The seat is reserved. I'm Karman…") reads 2.6 to 1 at rest (desktop) and 2.6 to 2.9
-(phone), under the bar. It passes from 0.13. Dark mode passes at rest (14.5). Not changed in this PR: it needs
-the same treatment, measured per step.
+**Reserve welcome (/dev/registration, the same flow with a placeholder reservation).** It has the same two
+moments (step 0 hello, step 3 gap line) and drifts 0.04 further while each step is on screen, so each must read
+from arrival to rest. Swept every 0.01 with the ink the page gives: the hello reads in the dark film up to 0.18
+and fails from 0.19 (2.6 to 1 on a phone at 0.2); in the light film it fails below 0.11 (2.9 to 1) and passes
+from 0.12. It now drifts 0.13 to 0.17: worst 14.5 dark and 3.09 light (desktop), 19.7 dark and 3.16 light
+(phone). The gap line drifts 0.31 to 0.35: 5.5 on arrival and 3.5 at rest in the dark film (desktop). Not
+measured: the reserve gap line in the light film and on a phone (the sign-up's gap line at the same points
+reads 3.7 on arrival and 16 at rest in the light film).
+
+**How light mode was set for each reading.** The website (sign-up, reserve) takes light or dark from its own
+switch (`karman-site-theme`), or the system setting when there is none; the scripts set the switch and the
+browser's colour scheme together. The portal readings used the portal's own Display switch on a seed student,
+and the quiz used `/dev/glass-tints?night=0`. From the fourth round, every reading records the page's mode
+attribute, the film shown and the words' ink, and none was mixed. The second-round "Challenge" label reading
+(1.7 to 1.9) was not repeated with that record; the portal worker reads 5.3 or better in true light mode, so
+treat mine as unconfirmed.
+
+**Quiz graph, tick label "2" on a light phone:** not a finding. Both "2" labels there have opacity 0 (hidden on
+purpose), so the script measured invisible text.
+
+**Navigation log:** every page navigation was logged with its time in the fourth round. Only the script's own
+reloads appeared; no redirect to /onboarding or elsewhere.
 
 **Safari's bar (iPhone 17 simulator, /privacy).** The film stays still when the bar hides: a strip of the
 picture at the left edge matches at the same screen position before and after (difference 0.3 to 2.9 of 255
