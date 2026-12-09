@@ -20,6 +20,7 @@ import {
 import styles from "./chat.module.css";
 import { timeOfDay } from "./progressStats";
 import { MESSAGE_MAX } from "@/lib/chat/shared";
+import { daysBetween } from "@/lib/dates/calendar-days";
 
 const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id));
 export const gist = (m: Msg) =>
@@ -40,9 +41,8 @@ export function Face({ who, size = 28 }: { who: string; size?: number }) {
 
 const stamp = (at: number) => {
   const d = new Date(at);
-  const days = Math.floor(
-    (new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000
-  );
+  // calendar days, not 24-hour steps: a day the clocks change is 23 or 25 hours long
+  const days = daysBetween(d, new Date());
   const day =
     days === 0
       ? "Today"
