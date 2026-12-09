@@ -19,6 +19,10 @@ describe("the offline page and its service worker", () => {
     expect(page).not.toMatch(/<link\b|<img\b|src=|@import|url\(/);
   });
 
+  it("keeps the page under its served address, not the .html one Cloudflare redirects", () => {
+    expect(read("sw.js")).toContain('const OFFLINE_URL = "/offline";');
+  });
+
   it("only ever answers page loads", () => {
     expect(read("sw.js")).toContain('if (event.request.mode !== "navigate") return;');
   });
