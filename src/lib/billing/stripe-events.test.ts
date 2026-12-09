@@ -144,7 +144,7 @@ describe("a sale", () => {
         metadata: { userId: "user_1", planId: "cohort", cohort_id: "cohort_1" },
         ...over,
       });
-    const LATE = "Late: landed after the SAT date.";
+    const LATE = "Late: landed on or after the SAT date.";
     afterEach(() => {
       vi.useRealTimers();
       db.cohort = null;
@@ -155,6 +155,20 @@ describe("a sale", () => {
       vi.useFakeTimers({ now: new Date("2027-03-13T06:30:00Z"), toFake: ["Date"] }); // 00:30 CST
       await alertCheckoutSale(seat(), true);
       expect(alerts.sent[0].lines).toContain(LATE);
+    });
+
+    it("judges by when the money landed, not by when the alert runs", async () => {
+      db.cohort = { sat_date: "2027-03-13" };
+      // the alert runs on the SAT day (a retried webhook), but the money landed the evening before
+      vi.useFakeTimers({ now: new Date("2027-03-13T18:00:00Z"), toFake: ["Date"] });
+      const evening = Date.parse("2027-03-13T05:30:00Z") / 1000; // 23:30 CST
+      await alertCheckoutSale(seat({ id: "a" }), true, evening);
+      // and the other way: landed at 00:30 on the SAT day, the alert run the day before cannot be
+      vi.setSystemTime(new Date("2027-03-14T12:00:00Z"));
+      const sat = Date.parse("2027-03-13T06:30:00Z") / 1000; // 00:30 CST
+      await alertCheckoutSale(seat({ id: "b" }), true, sat);
+      expect(alerts.sent[0].lines).not.toContain(LATE);
+      expect(alerts.sent[1].lines).toContain(LATE);
     });
 
     it("says nothing of lateness the evening before, by card, or with no SAT on the class", async () => {

@@ -16,6 +16,8 @@ import "server-only";
  *    - not when the package gives no access yet (the SAT date on the profile has passed: a purchase
  *      counts until the SAT, purchase-access.ts), nor when its SAT day has begun in Central (the
  *      package would count only until noon UTC the next day); the founder is told instead.
+ *    A plan kept because its SAT date had passed ends once a later date is saved (endKeptPlans), from
+ *    the save itself or, if Stripe refused then, from the student's next portal load.
  *    Plans are found in our records and in Stripe (a Pro whose record has not arrived yet).
  *    Stripe's cancel ends the plan now and by default neither refunds nor credits the unused part of
  *    the month (no `prorate`, no `invoice_now`). A cancel Stripe refuses throws, so the webhook is
@@ -43,6 +45,8 @@ const BILLING = ["active", "trialing", "past_due", "unpaid", "incomplete"];
 const PAID_ONLY = {} as const;
 /** The record that a checkout's cancel has run (webhook_events, unique per source and key). */
 const DONE_SOURCE = "package-plan-end";
+/** The record that a checkout's package kept Practice or Pro because it gave no access yet. */
+const KEPT_SOURCE = "package-plan-kept";
 
 const db = () => createAdminClient();
 
@@ -165,17 +169,38 @@ async function alreadyRan(checkoutId: string): Promise<boolean> {
 }
 
 async function markRan(checkoutId: string, ended: string[]) {
+  await record(DONE_SOURCE, checkoutId, "plan-ended", { ended });
+}
+
+/** Whether this checkout's package kept Practice or Pro (endReplacedPlans, "Pro kept"). */
+async function wasKept(checkoutId: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from("webhook_events")
+    .select("id")
+    .eq("source", KEPT_SOURCE)
+    .eq("external_event_id", checkoutId)
+    .limit(1);
+  if (error) throw new Error(`the kept record could not be read: ${error.message}`);
+  return (data ?? []).length > 0;
+}
+
+async function record(
+  source: string,
+  checkoutId: string,
+  kind: string,
+  payload: Record<string, string | string[]>
+) {
   const { error } = await db().from("webhook_events").insert({
-    source: DONE_SOURCE,
+    source,
     external_event_id: checkoutId,
-    event_type: "plan-ended",
-    raw_payload: { ended },
+    event_type: kind,
+    raw_payload: payload,
     processed: true,
     processed_at: new Date().toISOString(),
   });
   // a second writer (the page and the webhook at once) is fine
   if (error && error.code !== "23505")
-    throw new Error(`could not record the cancel: ${error.message}`);
+    throw new Error(`could not record ${kind}: ${error.message}`);
 }
 
 /** The grant this checkout wrote, still in force. */
@@ -226,7 +251,8 @@ async function settle(
   paidId: string,
   paidAt: number,
   rows: Billing[],
-  leftKey: string
+  leftKey: string,
+  from: From = "webhook"
 ): Promise<string[]> {
   const ended: string[] = [];
   const left: Billing[] = [];
@@ -260,6 +286,9 @@ async function settle(
         if (!now || !ENDED.has(now)) {
           const why = error instanceof Error ? error.message : String(error);
           console.error(`[package] could not cancel ${row.stripe_subscription_id}: ${why}`);
+          // after a new SAT date no webhook is sent again: endKeptPlans tells the founder what is true
+          if (from === "kept")
+            throw new Error(`Stripe would not cancel ${row.stripe_subscription_id}: ${why}`);
           await alertUntilSent(`plan-cancel:${row.stripe_subscription_id}`, "plan-cancel-failed", {
             subject: "A plan to cancel after a Private purchase",
             lines: [
@@ -287,6 +316,10 @@ async function settle(
   return ended;
 }
 
+/** Who asks for a plan to end: a paid checkout (its webhook or receipt page; a refusal throws so the
+ *  webhook is sent again), or endKeptPlans once a later SAT date is saved (no webhook comes again). */
+type From = "webhook" | "kept";
+
 /**
  * After a package is confirmed paid and its grant written: ends the student's renewing Practice or
  * Pro plan in Stripe, once per checkout. Returns the names of the plans ended (empty when none, or
@@ -294,12 +327,18 @@ async function settle(
  */
 export async function endReplacedPlans(
   studentClerkId: string,
-  paid: PaidPackage
+  paid: PaidPackage,
+  from: From = "webhook"
 ): Promise<string[]> {
   if (await alreadyRan(paid.id)) return [];
   if (!(await grantStands(studentClerkId, paid.id))) return [];
   const payment = await paymentOf(paid.paymentIntent);
-  if (payment.takenBack) return [];
+  if (payment.takenBack) {
+    // a kept plan is retried on each portal load (endKeptPlans): a package refunded or disputed ends
+    // nothing, so it is settled here for good rather than asked of Stripe on every load
+    if (from === "kept") await markRan(paid.id, []);
+    return [];
+  }
   // "after the purchase" is judged against when it was paid (a checkout can wait a day before it is)
   const paidAt = payment.paidAt ?? paid.created;
   const customer = typeof paid.customer === "string" ? paid.customer : (paid.customer?.id ?? null);
@@ -314,17 +353,18 @@ export async function endReplacedPlans(
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
   const sat = await savedSatDate(studentClerkId);
   if (!plan.planIds.includes(paid.planId as PlanId) || (sat !== null && !testDateOpen(sat))) {
+    await record(KEPT_SOURCE, paid.id, "plan-kept", { student: studentClerkId });
     await alertUntilSent(`package-no-access:${paid.id}`, "package-no-access", {
       subject: "Private bought, but it gives no access yet: Pro kept",
       lines: [
         "A student bought Private hours, but the package does not count yet (most likely the SAT date on their profile has passed).",
-        "Their Practice or Pro plan was NOT cancelled, so they lose nothing. It stays until a later SAT date is set, then ends by itself.",
+        "Their Practice or Pro plan was NOT cancelled, so they lose nothing. It stays until a later SAT date is set, then ends by itself (when the date is saved, or else the next time they open the portal).",
         `Checkout ${paid.id}. Student ${studentClerkId}. Saved SAT date ${sat ?? "none"}.`,
       ],
     });
     return [];
   }
-  const ended = await settle(paid.id, paidAt, rows, `package-plan-left:${paid.id}`);
+  const ended = await settle(paid.id, paidAt, rows, `package-plan-left:${paid.id}`, from);
   await markRan(paid.id, ended);
   if (ended.length && paid.paymentIntent) {
     // said on the receipt page too, now that it is true (the emailed receipt went out at payment);
@@ -340,14 +380,15 @@ export async function endReplacedPlans(
 }
 
 /**
- * The student has just saved a later SAT date (founder ruling via review, 2026-12-08). A package paid
- * once its SAT date was no longer sold kept Practice or Pro (endReplacedPlans, "Pro kept"); it counts
- * again from now, so the plan ends here, in the same server path that saves the date, not later when
- * a receipt is reopened or a webhook retried. Each checkout runs once (markRan), so a retry after
- * this does nothing. Returns the names of the plans ended. Throws when Stripe refuses a cancel (the
- * founder is told by settle()).
+ * A package paid once its SAT date was no longer sold kept Practice or Pro (endReplacedPlans, "Pro
+ * kept"). Once a later SAT date is saved it counts again, so that plan ends: from the save itself
+ * (save-sat-date.ts), and on each portal load until it has (review of PR 477, 2026-12-08). Cheap when
+ * there is nothing to do: one read of the student's packages; Stripe is asked only for a checkout that
+ * kept a plan, has not ended it, and counts now. Each checkout is tried on its own, and ends once
+ * (markRan). A failure is not thrown: the founder is told, once per student and checkout, and it is
+ * tried again on the next load. Returns the names of the plans ended.
  */
-export async function endPlansOnNewDate(studentClerkId: string): Promise<string[]> {
+export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
   const { data, error } = await db()
     .from("plan_grants")
     .select("plan_id, source_ref")
@@ -357,26 +398,58 @@ export async function endPlansOnNewDate(studentClerkId: string): Promise<string[
     .is("revoked_at", null)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`the packages could not be read: ${error.message}`);
+  const grants = ((data ?? []) as { plan_id: string; source_ref: string | null }[]).filter((g) =>
+    g.source_ref?.startsWith("cs_")
+  ) as { plan_id: string; source_ref: string }[];
+  if (!grants.length) return [];
   const ended: string[] = [];
-  for (const g of (data ?? []) as { plan_id: string; source_ref: string | null }[]) {
-    if (!g.source_ref?.startsWith("cs_") || (await alreadyRan(g.source_ref))) continue;
-    const session = await stripe.checkout.sessions.retrieve(g.source_ref).catch((e: unknown) => {
-      if (stripeMissing(e)) return null;
-      throw e;
-    });
-    if (!session) continue;
-    ended.push(
-      ...(await endReplacedPlans(studentClerkId, {
-        id: session.id,
-        created: session.created,
-        planId: g.plan_id,
-        paymentIntent: session.payment_intent,
-        customer: session.customer,
-        buyerId: session.metadata?.buyerId ?? null,
-      }))
-    );
+  let counts: Promise<PlanId[] | null> | null = null;
+  for (const g of grants) {
+    try {
+      if (!(await wasKept(g.source_ref)) || (await alreadyRan(g.source_ref))) continue;
+      // only once the package counts (a later SAT date saved): until then nothing is asked of Stripe
+      counts ??= countingPlans(studentClerkId);
+      if (!(await counts)?.includes(g.plan_id as PlanId)) continue;
+      const session = await stripe.checkout.sessions.retrieve(g.source_ref).catch((e: unknown) => {
+        if (stripeMissing(e)) return null;
+        throw e;
+      });
+      if (!session) continue;
+      ended.push(
+        ...(await endReplacedPlans(
+          studentClerkId,
+          {
+            id: session.id,
+            created: session.created,
+            planId: g.plan_id,
+            paymentIntent: session.payment_intent,
+            customer: session.customer,
+            buyerId: session.metadata?.buyerId ?? null,
+          },
+          "kept"
+        ))
+      );
+    } catch (failure) {
+      const why = failure instanceof Error ? failure.message : String(failure);
+      console.error(`[package] a kept plan did not end (${g.source_ref}): ${why}`);
+      await alertUntilSent(`plan-end-retry:${studentClerkId}:${g.source_ref}`, "plan-end-retry", {
+        subject: "A kept Pro plan could not be ended automatically",
+        lines: [
+          "A student who paid for Private after their SAT date had passed kept their Practice or Pro plan. They have now set a later SAT date, so Private counts again and that plan should end, but it could not be ended automatically.",
+          "It will be tried again the next time the student opens their portal. To end it now by hand: in Stripe, open the student's Practice or Pro subscription and cancel it immediately, with no refund (Private includes everything in it).",
+          `Checkout ${g.source_ref}. Student ${studentClerkId}. ${why}`,
+        ],
+      }).catch(() => {});
+    }
   }
   return ended;
+}
+
+/** The plans the student holds that count now, or null while the saved SAT date has passed. */
+async function countingPlans(studentClerkId: string): Promise<PlanId[] | null> {
+  const sat = await savedSatDate(studentClerkId);
+  if (sat !== null && !testDateOpen(sat)) return null;
+  return (await getPlan(studentClerkId, undefined, undefined, PAID_ONLY)).planIds;
 }
 
 /** The student's first name, for a line said to a parent. */

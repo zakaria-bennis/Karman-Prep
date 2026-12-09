@@ -53,7 +53,7 @@ describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)",
   const SENTENCE =
     "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
   /** A signed-in student refused a seat: the plan they really hold (the seat was never bought). */
-  const holding = (planId: "free" | "practice" | "pro") => {
+  const holding = (planId: "free" | "practice" | "pro", hoursOffered = false) => {
     q.real = { planId, schedule: null };
     vi.mocked(actionPlanState).mockResolvedValue({
       ok: true,
@@ -64,7 +64,7 @@ describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)",
       hasBilling: planId !== "free",
       renewing: planId !== "free",
       testing: false,
-      hoursOffered: false,
+      hoursOffered,
       hoursNotice: null,
       receipts: [],
     } as never);
@@ -89,6 +89,25 @@ describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)",
       expect(screen.getAllByText(SENTENCE)).toHaveLength(1);
     }
   );
+
+  it("with Private hours offered too: one call, the Plan card's, about the next cohort", async () => {
+    holding("pro", true);
+    q.search = "said=cohort-ended";
+    pane("practice");
+    await screen.findAllByRole("link", { name: "Buy" });
+    const calls = screen.getAllByRole("link", { name: "Book a call" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveAttribute("href", "/call");
+    cleanup();
+    // without the sentence, the hours keep their own call
+    q.search = "";
+    pane("practice");
+    await screen.findAllByRole("link", { name: "Buy" });
+    expect(screen.getByRole("link", { name: "Book a call" })).toHaveAttribute(
+      "href",
+      "/call?plan=private-10"
+    );
+  });
 
   it("on the design page too", () => {
     q.search = "said=cohort-ended";

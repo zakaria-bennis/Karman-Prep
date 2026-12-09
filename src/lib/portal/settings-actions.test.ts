@@ -11,26 +11,28 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({ clerkClient: vi.fn() }));
 vi.mock("@/lib/onboarding/sat-date-check", () => ({ savedTestDateProblem: async () => null }));
-vi.mock("@/lib/checkout/package-rules", () => ({ endPlansOnNewDate: m.endPlans }));
+vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: m.endPlans }));
 vi.mock("@/lib/billing-portal/stripe", () => ({ appUrl: () => "http://localhost" }));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+const fakeDb = vi.hoisted(() => () => ({
+  from: () => {
+    const q = {
+      select: () => q,
+      eq: () => q,
+      maybeSingle: async () => ({ data: { sat_test_date: m.saved }, error: null }),
+      update: (row: Record<string, unknown>) => ({
+        eq: async () => (m.writes.push(row), { error: null }),
+      }),
+    };
+    return q;
+  },
+}));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
 vi.mock("./own-student", () => ({
   ownStudent: async () => ({ ok: true, student: { id: "uuid-1", clerkId: "user_1" } }),
   viewedStudent: vi.fn(),
   mergePrefs: vi.fn(),
-  portalDb: () => ({
-    from: () => {
-      const q = {
-        select: () => q,
-        eq: () => q,
-        maybeSingle: async () => ({ data: { sat_test_date: m.saved }, error: null }),
-        update: (row: Record<string, unknown>) => ({
-          eq: async () => (m.writes.push(row), { error: null }),
-        }),
-      };
-      return q;
-    },
-  }),
+  portalDb: fakeDb,
 }));
 
 import { actionSaveTest } from "./settings-actions";
@@ -73,10 +75,10 @@ describe("saving the SAT date (review, 2026-12-08)", () => {
     expect(m.endPlans).toHaveBeenCalledExactlyOnceWith("user_1");
   });
 
-  it("keeps the saved date when Stripe refuses the cancel", async () => {
+  it("keeps the saved date when the kept plans cannot be read", async () => {
     vi.setSystemTime(new Date("2027-03-07T18:00:00Z"));
     vi.spyOn(console, "error").mockImplementation(() => {});
-    m.endPlans.mockRejectedValueOnce(new Error("Synthetic Stripe refusal"));
+    m.endPlans.mockRejectedValueOnce(new Error("Synthetic read failure"));
     expect((await actionSaveTest({ testType: "sat", testDate: "2027-05-01" })).ok).toBe(true);
     expect(m.writes).toHaveLength(1);
   });

@@ -244,11 +244,15 @@ export function PlanPane({ plan, onGo }: PaneProps) {
               )}
             </Row>
           ))}
-          <Row name="Talk to us first">
-            <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
-              Book a call
-            </Link>
-          </Row>
+          {/* beside the Cohort sentence, its own call on the Plan card is the one: that call is
+              about the next cohort, not these hours, and one "Book a call" is enough */}
+          {!cohortEnded && (
+            <Row name="Talk to us first">
+              <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
+                Book a call
+              </Link>
+            </Row>
+          )}
         </Group>
       )}
 

@@ -50,7 +50,7 @@ export function saleText(sale: {
       sale.bank
         ? "Paid by bank transfer. The money has arrived."
         : "Paid by card or wallet. The money is in.",
-      ...(sale.late ? ["Late: landed after the SAT date."] : []),
+      ...(sale.late ? ["Late: landed on or after the SAT date."] : []),
       ...(sale.call ? ["Call them to plan the first session."] : []),
       "",
       ...about(sale.buyer),

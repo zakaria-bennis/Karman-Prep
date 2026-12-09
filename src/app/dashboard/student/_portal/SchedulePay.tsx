@@ -382,8 +382,11 @@ export default function Pay({
 
   const shell = typeof document === "undefined" ? null : document.querySelector(".kp-shell");
   if (!shell) return null;
-  // once a payment has gone through ("told"), no way to pay is offered again
-  const hiddenWays = state === "loading" || state === "told" || (!!card && !more) || !oneTap;
+  // once a payment has gone through ("told"), the sheet only says so: no hours to pick, no way to pay
+  // again, and no error left from a change of hours still on its way (Stripe's own fields stay
+  // mounted, hidden)
+  const isTold = state === "told";
+  const hiddenWays = state === "loading" || isTold || (!!card && !more) || !oneTap;
   return createPortal(
     <div className={styles.pay}>
       <div className={styles.shade} ref={shade} onClick={leave} />
@@ -411,82 +414,86 @@ export default function Pay({
         ) : (
           <>
             <h2>Add hours</h2>
-            <div className={styles.quick} role="group" aria-label="How many hours">
-              {QUICK.map((n, i) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={count === n}
-                  data-n={i}
-                  onClick={(e) => {
-                    press(e.currentTarget);
-                    pick(n);
-                  }}
-                >
-                  <b>{n}</b>
-                  <small>{n === 1 ? "hour" : "hours"}</small>
-                </button>
-              ))}
-            </div>
-            <div className={styles.fine}>
-              <div className={styles.stepper}>
-                <button
-                  type="button"
-                  aria-label="One hour fewer"
-                  disabled={count <= 1}
-                  onClick={() => pick(count - 1)}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 12h12" />
-                  </svg>
-                </button>
-                <span aria-live="polite">
-                  {count} {count === 1 ? "hour" : "hours"}
-                </span>
-                <button
-                  type="button"
-                  aria-label="One hour more"
-                  disabled={count >= HOURS_MAX}
-                  onClick={() => pick(count + 1)}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 12h12M12 6v12" />
-                  </svg>
-                </button>
-              </div>
-              <p className={styles.total}>
-                {total.toLocaleString("en-US", {
-                  style: "currency",
-                  currency: "USD",
-                  minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-                })}
-                {saving > 0 && <small>Save {dollars(saving)}</small>}
-              </p>
-            </div>
-            {better && (
-              <button type="button" className={styles.nudge} onClick={() => pick(better)}>
-                {better} hours cost the same. Get {better}
-              </button>
+            {!isTold && (
+              <>
+                <div className={styles.quick} role="group" aria-label="How many hours">
+                  {QUICK.map((n, i) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={count === n}
+                      data-n={i}
+                      onClick={(e) => {
+                        press(e.currentTarget);
+                        pick(n);
+                      }}
+                    >
+                      <b>{n}</b>
+                      <small>{n === 1 ? "hour" : "hours"}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className={styles.fine}>
+                  <div className={styles.stepper}>
+                    <button
+                      type="button"
+                      aria-label="One hour fewer"
+                      disabled={count <= 1}
+                      onClick={() => pick(count - 1)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 12h12" />
+                      </svg>
+                    </button>
+                    <span aria-live="polite">
+                      {count} {count === 1 ? "hour" : "hours"}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="One hour more"
+                      disabled={count >= HOURS_MAX}
+                      onClick={() => pick(count + 1)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 12h12M12 6v12" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p className={styles.total}>
+                    {total.toLocaleString("en-US", {
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+                    })}
+                    {saving > 0 && <small>Save {dollars(saving)}</small>}
+                  </p>
+                </div>
+                {better && (
+                  <button type="button" className={styles.nudge} onClick={() => pick(better)}>
+                    {better} hours cost the same. Get {better}
+                  </button>
+                )}
+              </>
             )}
 
             {state === "loading" && (
               <div className={styles.wait} role="status" aria-label="Loading" />
             )}
-            {card && state !== "loading" && (
+            {card && state !== "loading" && !isTold && (
               <div className={styles.onFile}>
                 <button
                   type="button"
@@ -502,12 +509,12 @@ export default function Pay({
               </div>
             )}
             <div className={styles.express} ref={express} data-off={hiddenWays ? "" : undefined} />
-            {state !== "loading" && !more && (oneTap || card) && (
+            {state !== "loading" && !isTold && !more && (oneTap || card) && (
               <button type="button" className={styles.other} onClick={() => setMore(true)}>
                 More ways to pay
               </button>
             )}
-            <div className={styles.all} hidden={!more}>
+            <div className={styles.all} hidden={!more || isTold}>
               <div ref={fields} />
               <button
                 type="button"
@@ -518,7 +525,7 @@ export default function Pay({
                 {state === "paying" ? "Paying" : `Pay ${dollars(cents)}`}
               </button>
             </div>
-            {bad && (
+            {bad && !isTold && (
               <p className={styles.bad} role="alert">
                 {bad}
               </p>
