@@ -1,0 +1,167 @@
+/* The footage descent's stage (/dev/footage). Dev only. Fixed behind the page; the canvas covers the
+   first-frame picture once its first frame is drawn. */
+.ft-stage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #0b0f1a;
+  pointer-events: none;
+}
+.ft-poster img,
+.ft-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ft-canvas {
+  opacity: 0;
+}
+.ft-canvas[data-on] {
+  opacity: 1;
+}
+
+/* the portal's resting frame, barely moving: a slow drift in, on the compositor (transform only) */
+.ft-stage[data-stay="rest"] .ft-poster img {
+  transform-origin: 38% 62%;
+  animation: ft-drift 70s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+@keyframes ft-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05) translate3d(-0.6%, 0.4%, 0);
+  }
+}
+.ft-stage[data-still] .ft-poster img {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft-stage .ft-poster img {
+    animation: none;
+  }
+}
+
+/* the stand-in portal screen: frosted glass on the resting frame, words in the portal's cream */
+.ft-portal {
+  min-height: 100svh;
+  display: flex;
+  gap: 24px;
+  padding: max(24px, env(safe-area-inset-top)) 24px 24px;
+  color: #f4eee2;
+  font-family: system-ui, sans-serif;
+}
+.ft-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 12px;
+  border-radius: 20px;
+  background: rgb(12 18 38 / 0.55);
+  backdrop-filter: blur(18px);
+  align-self: flex-start;
+}
+.ft-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgb(244 238 226 / 0.16);
+}
+.ft-dot[data-on] {
+  background: #e7cf9a;
+}
+.ft-pane {
+  flex: 1;
+  max-width: 980px;
+}
+.ft-pane h1 {
+  font-size: 40px;
+  margin: 8px 0 20px;
+  letter-spacing: -0.02em;
+}
+.ft-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+.ft-card {
+  padding: 22px;
+  border-radius: 22px;
+  background: rgb(12 18 38 / 0.6);
+  backdrop-filter: blur(18px);
+}
+.ft-card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.ft-card p {
+  margin: 0 0 14px;
+  line-height: 1.5;
+  color: #e3e0ea;
+}
+.ft-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.ft-card li {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgb(244 238 226 / 0.08);
+}
+.ft-card button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #e7cf9a;
+  color: #141a30;
+  touch-action: manipulation;
+}
+@media (max-width: 640px) {
+  .ft-portal {
+    flex-direction: column;
+  }
+  .ft-rail {
+    flex-direction: row;
+  }
+}
+
+/* the portal rests on the valley's last frame; its sky is bright at sunset, so a dusk veil keeps the
+   portal's words readable (measured, scripts/dev/footage-contrast.mjs) */
+.ft-stage[data-stay="rest"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(8 10 20 / 0.62),
+    rgb(8 10 20 / 0.3) 45%,
+    rgb(8 10 20 / 0.4)
+  );
+}
+
+/* ?probe=1: the frame timing, readable in a simulator screenshot */
+.ft-probe {
+  position: fixed;
+  z-index: 300;
+  pointer-events: none;
+  left: 8px;
+  right: 8px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+}

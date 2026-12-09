@@ -1,0 +1,100 @@
+# Filmed descent: first look (2026-12-08)
+
+You picked option 1: real filmed footage that plays as the visitor scrolls. This is the first version. It
+lives only on a test page, `/dev/footage`, which does not exist on the live site.
+
+## What it is
+
+- **Dark mode** opens in space: black sky, the Earth's glowing edge at the foot of the screen. As you
+  scroll, the camera tilts down to the cloud tops, dissolves into a golden sea of cloud at sunrise, sinks
+  through the cloud, and comes out over a river valley with mountains around it, at sunset. The camera
+  tilts up from the river to level as it settles.
+- **Light mode** opens in the upper air at dawn, above the clouds, then goes through white cloud into the
+  same valley.
+- **The portal** (always dark) rests on the valley's last frame, with a slow drift and a dusk veil so the
+  words stay readable. A stand-in portal screen with invented content is drawn on top.
+- **Reduced motion**, or the footer's "Hold the painting still": four still moments instead of motion.
+- Every cut hides inside cloud or haze. No sound.
+
+Test addresses (dev server): `/dev/footage`, `/dev/footage?mode=light`, `/dev/footage?screen=portal`,
+`/dev/footage?still=1`.
+
+## Where the footage comes from
+
+All real film, all free for commercial use, nothing paid. Each Pexels page was checked for an AI label;
+none had one. Full list with links: `public/dev/footage/CREDITS.md`.
+
+1. Space: NASA, ISS 4K camera, 2015 (public domain).
+2. Golden sea of cloud: Pexels, erfan haghighi.
+3. Upper air at dawn: Pexels, abdo alshreef.
+4. Through the cloud: Pexels, Rui Veiga.
+5. The valley: Pexels, Rui Veiga.
+
+Paid footage was not needed, so no prices were gathered.
+
+## Weight and speed (measured)
+
+| Set | Frames | Download |
+| --- | --- | --- |
+| Dark, desktop (1280x720) | 150 | 2.3 MB |
+| Dark, phone (540x960) | 150 | 1.1 MB |
+| Light, desktop | 114 | 1.4 MB |
+| Light, phone | 114 | 0.7 MB |
+
+- A screen downloads only its own set. The frames start only after the page has finished loading.
+- **First frame on screen:** 0.8 to 1.0 s. Measured in Chrome on this Mac, cache off, connection held to
+  10 Mbit/s with 0.1 s delay (a typical phone on 4G), from the local test server.
+- **All frames in:** 5 to 6 s on that same connection. Until then, scrolling shows the nearest frame
+  already in.
+- **Smoothness during an 8-second scroll** (Chrome on this Mac, counting every screen frame slower than
+  20 ms):
+
+| | Footage page | Live home page today |
+| --- | --- | --- |
+| Desktop | 1 to 5 of ~1,020 | 25 of ~1,000 |
+| Phone size | 1 of ~1,020 | 12 of ~1,020 |
+| Desktop, processor slowed 4x | 191 of 923 | 115 of 972 |
+| Phone size, processor slowed 4x | 69 of 997 | 32 of 1,012 |
+
+  At full speed it is smoother than today's live page. With the processor slowed four times (a stand-in
+  for an older phone) it drops more frames than today's page. Drawing a frame takes under 2 ms. One
+  half-second stall appeared once in the first run and did not come back in three more.
+
+## Text contrast (measured on the real pixels)
+
+Same method as before: hide the words, photograph the screen, compare each line with the darkest and
+lightest tenth of the pixels behind it. Nine points down the home page, desktop and phone, dark and light,
+plus the portal. Script: `scripts/dev/footage-contrast.mjs`.
+
+- The headline, the guarantee, the tutors, the receipts and the footer pass.
+- Three real problems were found and fixed: the small print under the phone hero (on the bright Earth),
+  the portal's "Today" heading (on the bright sunset sky), and the light-mode footer on phones.
+- **Still short:** the university name chips on phones, for a moment, as they pass over the Earth's
+  bright edge (dark mode, as low as 2.0 to 1; light mode 3.8 to 1; the live page is 4.2 to 1 there).
+- Other short readings ("What if the score doesn't go up?", the "+290" receipts pills, "Read") show the
+  same numbers on today's live page, so they are not caused by the footage.
+
+## Not verified
+
+- **iPhone simulator:** not run. The simulator asked for your permission and nobody was there to answer.
+  Smoothness numbers above come from Chrome on this Mac, not from an iPhone. A real older phone is the
+  real test.
+- **The live server:** all numbers come from the local test server, which sends larger, unoptimized code
+  than the live site does.
+- **Faint man-made things:** in the valley shot a small distant town and a gravel pit remain faintly
+  visible far away, after cropping out the village. In the light-mode upper air, a few ground lights were
+  cropped out.
+
+## Recordings
+
+Four 15-second scroll-throughs (desktop and phone, dark and light), in the shared notes folder under
+`footage-recordings/`, and in `~/Documents/Karman-Footage/recordings/`.
+
+## Questions (answer by number)
+
+1. Does the space opening feel right, or should it stay in space longer before the clouds?
+2. The sea of cloud has a very bright sun. Keep it, or soften it?
+3. Is the valley right for the ending, knowing a far town is faintly visible? If not, I look for another.
+4. Light mode spends little time in the valley before the footer. Fine, or should the valley last longer?
+5. Go ahead and make this the real home background (behind your yes to merge and deploy), or another round
+   first?
