@@ -99,7 +99,7 @@
 }
 
 /* ---------- Cards: cream, rounded, lifted ---------- */
-:root:not([data-kp-look="painted"]) .kp-shell :is(.kp-card, .kp-expand) {
+:root:not([data-kp-look="painted"]) .kp-shell .kp-card {
   border: 0;
   border-radius: 22px;
   background: var(--card);
@@ -107,9 +107,6 @@
   transition:
     transform 0.6s var(--spring),
     box-shadow 0.4s var(--out);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-expand[data-open] {
-  background: var(--card);
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-card[data-tone="late"] {
   box-shadow:
