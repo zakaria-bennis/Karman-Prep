@@ -17,7 +17,14 @@ function named(name: string, message: string) {
   return Object.assign(new Error(message), { name });
 }
 
+/** The server's answer to "which build?" (skew.ts asks before reloading for a chunk). */
+function serverBuild(build: string) {
+  window.fetch = vi.fn(async () => new Response(JSON.stringify({ build }))) as typeof fetch;
+}
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
 beforeEach(() => {
+  vi.stubEnv("KP_BUILD_ID", "abc1234-old");
   reload.mockReset();
   pageReload.run = reload;
   sessionStorage.clear();
@@ -26,21 +33,33 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanup();
   window.fetch = realFetch;
 });
 
 describe("uncaught errors", () => {
-  it("reload once for a chunk that will not load", () => {
+  it("reload once for a chunk that will not load after a deploy (the server runs another build)", async () => {
     render(<DeploySafety />);
+    serverBuild("def5678-new");
     reject(named("ChunkLoadError", "Failed to load chunk /_next/static/chunks/x.js"));
     window.dispatchEvent(new ErrorEvent("error", { error: new Error("Loading chunk 12 failed.") }));
+    await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("reload for a Server Action the server does not know", () => {
+  it("leave a chunk alone when the server runs this page's own build (a script refused mid page change)", async () => {
+    render(<DeploySafety />);
+    serverBuild("abc1234-old");
+    reject(named("ChunkLoadError", "Failed to load chunk /_next/static/chunks/x.js"));
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("reload for a Server Action the server does not know", async () => {
     render(<DeploySafety />);
     reject(named("UnrecognizedActionError", 'Server Action "7f" was not found on the server.'));
+    await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -52,25 +71,50 @@ describe("uncaught errors", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("never reload while a quiz or exam is on screen", () => {
+  it("never reload while a quiz or exam is on screen", async () => {
     document.body.innerHTML = '<div data-quiz-shell=""></div>';
     render(<DeploySafety />);
+    serverBuild("def5678-new");
     reject(named("ChunkLoadError", "Failed to load chunk /_next/static/chunks/x.js"));
+    await settle();
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("never cancel a redirect under way (sign-in, Stripe's checkout) with a reload", () => {
+  it("never cancel a redirect under way (sign-in, Stripe's checkout) with a reload", async () => {
     render(<DeploySafety />);
     window.dispatchEvent(new Event("beforeunload"));
+    serverBuild("def5678-new");
     reject(named("ChunkLoadError", "Failed to load chunk /_next/static/chunks/x.js"));
+    await settle();
     expect(reload).not.toHaveBeenCalled();
     window.dispatchEvent(new Event("pageshow"));
   });
 
-  it("stop listening once gone", () => {
+  // the bug of 2026-12-08, end to end: a press on a plain link to the portal, then the press's orb
+  // script refused while Safari waits for the portal (no beforeunload yet, no Navigation API here)
+  it("never reload over a link pressed a moment before a chunk failed, even if the server names another build", async () => {
+    render(<DeploySafety />);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<a class="btn" href="/portal"><span>Go to your portal</span></a>'
+    );
+    document
+      .querySelector("a.btn span")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    await settle();
+    serverBuild("def5678-new");
+    reject(named("ChunkLoadError", "Failed to load chunk /_next/static/chunks/orbs.js"));
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("pageshow"));
+  });
+
+  it("stop listening once gone", async () => {
     const { unmount } = render(<DeploySafety />);
     unmount();
+    serverBuild("def5678-new");
     reject(named("ChunkLoadError", "Failed to load chunk /_next/static/chunks/x.js"));
+    await settle();
     expect(reload).not.toHaveBeenCalled();
   });
 });

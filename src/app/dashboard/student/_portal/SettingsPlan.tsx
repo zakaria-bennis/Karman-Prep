@@ -141,6 +141,10 @@ export function PlanPane({ plan, onGo }: PaneProps) {
   const offer =
     choice && choice.planId !== planId && upgrades.includes(choice.planId) ? choice : null;
   const line = state ? planStateLine(state) : null;
+  // the founder's Cohort sentence asks for a call: said first, above the card, and the call is a row
+  // on the card's glass (it reads on any sky), only with that sentence. Every other notice keeps its
+  // place below.
+  const cohortEnded = said === CHECKOUT_NOTICES["cohort-ended"];
 
   return (
     <>
@@ -148,8 +152,16 @@ export function PlanPane({ plan, onGo }: PaneProps) {
       {state?.testAccount !== undefined && (
         <TestAccounts now={state.testAccount} accounts={state.testAccounts ?? []} />
       )}
+      {cohortEnded && <Say tone="problem">{said}</Say>}
       <Group title="Plan">
         <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
+        {cohortEnded && (
+          <Row name="Talk to us first">
+            <Link className={kit.quiet} href="/call">
+              Book a call
+            </Link>
+          </Row>
+        )}
         {left !== null && (
           <Row name={`${hoursText(left)} hours left`}>
             <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
@@ -232,11 +244,15 @@ export function PlanPane({ plan, onGo }: PaneProps) {
               )}
             </Row>
           ))}
-          <Row name="Talk to us first">
-            <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
-              Book a call
-            </Link>
-          </Row>
+          {/* beside the Cohort sentence, its own call on the Plan card is the one: that call is
+              about the next cohort, not these hours, and one "Book a call" is enough */}
+          {!cohortEnded && (
+            <Row name="Talk to us first">
+              <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
+                Book a call
+              </Link>
+            </Row>
+          )}
         </Group>
       )}
 
@@ -244,7 +260,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
       {!said && real && state?.hoursNotice && (
         <Say tone="note">{CHECKOUT_NOTICES[state.hoursNotice]}</Say>
       )}
-      {said && <Say tone="problem">{said}</Say>}
+      {said && !cohortEnded && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
       {state && (state.hasBilling || planId !== "free" || !!state.receipts?.length) && (

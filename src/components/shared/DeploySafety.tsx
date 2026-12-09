@@ -2,8 +2,8 @@
 
 // On every page (app/layout.tsx), for a page left open across a deploy. It reloads the page once
 // (src/lib/deploy/skew.ts has the rules) when:
-//   - an error no screen caught means the page's code is older than the server's (a chunk that will
-//     not load, a Server Action the new build does not have, an answer cut off halfway);
+//   - an error no screen caught means the page's code is older than the server's: a Server Action the
+//     new build does not have, or a chunk that will not load once the server confirms another build;
 //   - the server answers a Server Action call with "not found", even when the page's own code
 //     catches that failure.
 // The error screens (app/error.tsx, app/global-error.tsx) do the same for errors they catch.
@@ -21,10 +21,10 @@ export function DeploySafety() {
     // a redirect under way (sign-in, Stripe's checkout) is noted from the start, so no reload cancels it
     watchPage();
     const onError = (event: ErrorEvent) => {
-      recoverFromSkew(event.error);
+      void recoverFromSkew(event.error);
     };
     const onRejection = (event: PromiseRejectionEvent) => {
-      recoverFromSkew(event.reason);
+      void recoverFromSkew(event.reason);
     };
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
