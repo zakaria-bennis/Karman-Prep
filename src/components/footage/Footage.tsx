@@ -16,9 +16,13 @@
 //     the one frame of the film at that point, and only when it is a different frame. Nothing is ever faded
 //     over anything: every picture on screen is a real frame of the film (founder, 2026-12-09: "very fluid
 //     and not dissolve from one to another"). The film has about as many frames as the footage itself plays
-//     (scripts/dev/footage-build.sh), so a steady scroll plays it like a video. A frame not in yet: the
-//     nearest one that is stays up. The loop stops when the camera arrives. No React state per frame.
-//   - The film runs over the whole page, top to bottom, so it keeps moving behind every section. While the
+//     (scripts/dev/footage-build.sh), so a steady scroll plays it like a video. A frame not decoded yet:
+//     the frame on screen holds (or steps to the nearest decoded one on the way), never a jump to a frame
+//     further off. Frames decode from the camera outwards, ahead of it first. The loop stops when the
+//     camera arrives. No React state per frame.
+//   - The film runs over the whole page, top to bottom, so it keeps moving behind every section. Its first
+//     shot, which moves little, runs by the hero's second screen (FIRST_SHOT in lib/footage/frames.ts),
+//     and the rest of the descent spreads over the page after it. While the
 //     visitor is still, the stage breathes: a slow drift in, on the compositor (transform only).
 //   - Frames download after the page has finished loading, at most six at a time: those just ahead of the
 //     camera, the way it is moving, first; then the rest of the film coarse to fine. With Save-Data on,
@@ -33,14 +37,16 @@ import {
   COUNTS,
   STILLS,
   BRIGHT_FROM,
+  decodeOrder,
+  homeFilmAt,
   keep,
   frameAt,
   frameUrl,
   loadOrder,
   nextFrame,
   nightUrl,
-  nearestLoaded,
   sizeFor,
+  standIn,
   SIZE,
   type Mode,
   type Size,
@@ -138,7 +144,7 @@ export default function Footage({
     // frame number -> the film (generation) its decode belongs to, so an old film's decode finishing late
     // never clears the new film's marker for the same frame
     const decoding = new Map<number, number>();
-    let settled = -1;
+    let settled = Number.NaN; // the camera frame times its heading, last settled
     let target = 0;
     let current = -1;
     // the way the camera is moving (1: down the page, into the valley), so the frames ahead download first
@@ -156,8 +162,8 @@ export default function Footage({
 
     const progress = () => {
       if (drive === "steps") return Math.min(1, Math.max(0, flown));
-      const p = room > 0 ? scrollY / room : 0;
-      return Math.min(1, Math.max(0, p));
+      // the home page runs through the first shot in its first screens (FIRST_SHOT)
+      return homeFilmAt(film, room > 0 ? scrollY / room : 0);
     };
 
     // The canvas takes the stage's size, which is the tallest the screen gets (100lvh), so it does not
@@ -208,7 +214,7 @@ export default function Footage({
             gen !== generation ||
             zoomed() ||
             frames[i] ||
-            !keep(i, camera(), COUNTS[film])
+            !keep(i, camera(), COUNTS[film], heading)
           ) {
             bitmap.close();
             return;
@@ -223,11 +229,13 @@ export default function Footage({
     /** The camera moved to another frame: let go of the pictures now far from it, decode those now near. */
     const settle = () => {
       const at = camera();
-      if (at === settled) return;
-      settled = at;
+      if (at * heading === settled) return;
+      settled = at * heading;
       const count = COUNTS[film];
+      // the camera's own frame first, then outwards, ahead of it first
+      for (const i of decodeOrder(at, count, heading)) decode(i, generation);
       for (let i = 0; i < count; i++) {
-        if (keep(i, at, count)) decode(i, generation);
+        if (keep(i, at, count, heading)) decode(i, generation);
         else if (frames[i]) {
           frames[i]!.close();
           frames[i] = undefined;
@@ -241,14 +249,14 @@ export default function Footage({
       for (const bitmap of frames) bitmap?.close();
       frames = [];
       files = [];
-      settled = -1;
+      settled = Number.NaN;
       shown = -1;
     };
 
     const draw = (pos: number) => {
       settle();
-      let i = Math.round(pos * (COUNTS[film] - 1));
-      if (!frames[i]) i = nearestLoaded(frames, i);
+      // the wanted frame, or else the nearest decoded one on the way to it, or else the one on screen
+      const i = standIn(frames, Math.round(pos * (COUNTS[film] - 1)), shown);
       const a = frames[i];
       if (!a) return;
       if (i !== shown) {
@@ -316,7 +324,7 @@ export default function Footage({
           .then((file) => {
             if (disposed || gen !== generation) return;
             files[i] = file;
-            if (keep(i, camera(), COUNTS[film])) decode(i, gen);
+            if (keep(i, camera(), COUNTS[film], heading)) decode(i, gen);
           })
           .catch(() => {})
           .finally(one);
@@ -371,7 +379,7 @@ export default function Footage({
         wasZoomed = true;
         for (const bitmap of frames) bitmap?.close();
         frames = new Array(COUNTS[film]);
-        settled = -1;
+        settled = Number.NaN;
         return;
       }
       if (!wasZoomed) return onResize();

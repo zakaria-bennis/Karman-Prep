@@ -117,6 +117,11 @@ async function open(
     ...(video ? { recordVideo: { dir: `${OUT}/raw`, size: { width: run.w, height: run.h } } } : {}),
   });
   await context.addInitScript(INSTRUMENT, run.look);
+  // the cookie note already answered ("Essentials only"), as a returning visitor: on a throttled dev server
+  // the note can take longer than a test to hydrate and close, and it is not what this records
+  await context.addCookies([
+    { name: "karman_replay_consent", value: "no", url: baseURL ?? "http://localhost:3000" },
+  ]);
   // reads only, against whatever database the suite uses; the cookie note's answer only sets a cookie
   await context.route("**/*", async (r) => {
     const reads =
@@ -149,9 +154,16 @@ async function throttle(context: BrowserContext, page: Page) {
 
 async function answerCookieNote(page: Page) {
   const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+  // answered already by the cookie set in open(); if it shows anyway, answer it, but never fail a recording
+  // on it
   if (await note.isVisible().catch(() => false)) {
-    await note.getByRole("button", { name: "Essentials only" }).click();
-    await expect(note).toHaveCount(0, { timeout: 30_000 });
+    await note
+      .getByRole("button", { name: "Essentials only" })
+      .click({ timeout: 10_000 })
+      .catch(() => {});
+    await expect(note)
+      .toHaveCount(0, { timeout: 15_000 })
+      .catch(() => {});
   }
 }
 

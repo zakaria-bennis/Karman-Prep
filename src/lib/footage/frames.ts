@@ -102,9 +102,23 @@ export function nearestLoaded(loaded: (unknown | undefined)[], want: number): nu
   return -1;
 }
 
-/** How many frames either side of the camera stay decoded, ready to draw (about half a second of a steady
- *  scroll either way). */
-export const WINDOW = 12;
+/** The frame to draw when the wanted one is not decoded yet: the nearest decoded frame on the way from the
+ *  one on screen to the wanted one, or else the one on screen, held. Never a frame further off: jumping to
+ *  a far key frame and back reads as a flicker, and holding reads as the film catching up. With nothing on
+ *  screen yet, the nearest decoded frame. */
+export function standIn(decoded: (unknown | undefined)[], want: number, shown: number): number {
+  if (decoded[want]) return want;
+  if (shown < 0 || !decoded[shown]) return nearestLoaded(decoded, want);
+  const back = want > shown ? -1 : 1;
+  for (let j = want + back; j !== shown; j += back) if (decoded[j]) return j;
+  return shown;
+}
+
+/** How many frames stay decoded ahead of the camera, the way it is moving (a second of a quick scroll),
+ *  and behind it. WINDOW is the larger of the two. */
+export const AHEAD_KEEP = 20;
+export const BEHIND_KEEP = 8;
+export const WINDOW = AHEAD_KEEP;
 /** Every this many frames (two seconds of film), one stays decoded wherever the camera is, so a fast scroll
  *  always has one near. */
 export const KEY_EVERY = 48;
@@ -114,6 +128,33 @@ export const KEY_EVERY = 48;
  *  when the camera comes near. Decoded, a frame is its full pixels (a desktop frame about 3.7 MB), so
  *  keeping all of them grew Chrome's graphics memory by over 400 MB across one scroll of the home page
  *  (measured 2026-12-09, PR 469 review). */
-export function keep(i: number, at: number, count: number): boolean {
-  return Math.abs(i - at) <= WINDOW || i % KEY_EVERY === 0 || i === count - 1;
+export function keep(i: number, at: number, count: number, heading: 1 | -1 = 1): boolean {
+  const d = (i - at) * heading;
+  return (d >= -BEHIND_KEEP && d <= AHEAD_KEEP) || i % KEY_EVERY === 0 || i === count - 1;
+}
+
+/** The order to decode the frames near the camera in: the camera's own, then outwards, ahead first. */
+export function decodeOrder(at: number, count: number, heading: 1 | -1): number[] {
+  const out: number[] = [];
+  for (let d = 0; d <= AHEAD_KEEP; d++) {
+    const i = at + heading * d;
+    if (i >= 0 && i < count) out.push(i);
+    const j = at - heading * d;
+    if (d > 0 && d <= BEHIND_KEEP && j >= 0 && j < count) out.push(j);
+  }
+  return out;
+}
+
+/** On the home page the film's first shot (space in dark, the upper air in light) runs by the end of the
+ *  hero's second screen, then the rest of the descent spreads over the page. The first shot moves little
+ *  frame to frame, so at an even pace the first screens sat on a near-still picture. The change of pace
+ *  falls on the first join, inside the haze. Fractions of the scroll (page) and of the film (film). */
+export const FIRST_SHOT: Record<Mode, { page: number; film: number }> = {
+  dark: { page: 0.14, film: 0.4 },
+  light: { page: 0.14, film: 0.385 },
+};
+export function homeFilmAt(mode: Mode, page: number): number {
+  const { page: a, film: s } = FIRST_SHOT[mode];
+  const p = Math.min(1, Math.max(0, page));
+  return p <= a ? (p / a) * s : s + ((p - a) / (1 - a)) * (1 - s);
 }

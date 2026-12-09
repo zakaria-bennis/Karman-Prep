@@ -3,7 +3,6 @@ import {
   COUNTS,
   KEY_EVERY,
   STILLS,
-  WINDOW,
   frameAt,
   frameUrl,
   keep,
@@ -12,7 +11,13 @@ import {
   nextFrame,
   AHEAD,
   BEHIND,
+  AHEAD_KEEP,
+  BEHIND_KEEP,
+  FIRST_SHOT,
+  decodeOrder,
+  homeFilmAt,
   sizeFor,
+  standIn,
 } from "@/lib/footage/frames";
 
 describe("the film's download order", () => {
@@ -123,13 +128,72 @@ describe("which decoded frames stay", () => {
   it("keeps the frames near the camera, the key frames and the ends, and lets the rest go", () => {
     const count = 480;
     const kept = Array.from({ length: count }, (_, i) => i).filter((i) => keep(i, 200, count));
-    for (let i = 200 - WINDOW; i <= 200 + WINDOW; i++) expect(kept).toContain(i);
+    for (let i = 200 - BEHIND_KEEP; i <= 200 + AHEAD_KEEP; i++) expect(kept).toContain(i);
     expect(kept).toContain(0);
     expect(kept).toContain(KEY_EVERY * 2);
     expect(kept).toContain(count - 1);
-    expect(kept).not.toContain(200 + WINDOW + 1);
+    expect(kept).not.toContain(200 + AHEAD_KEEP + 1);
+    expect(kept).not.toContain(200 - BEHIND_KEEP - 1);
     expect(kept).not.toContain(40);
     // about a tenth of the film, not all of it
     expect(kept.length).toBeLessThan(count / 8);
+  });
+});
+
+describe("a frame not decoded yet", () => {
+  const decoded = (...at: number[]) => {
+    const d: (true | undefined)[] = [];
+    for (const i of at) d[i] = true;
+    return d;
+  };
+  it("draws the wanted frame when it is decoded", () => {
+    expect(standIn(decoded(10, 30), 30, 10)).toBe(30);
+  });
+  it("steps to the nearest decoded frame on the way from the one on screen", () => {
+    expect(standIn(decoded(10, 14, 20), 30, 10)).toBe(20);
+    expect(standIn(decoded(10, 4, 0), 2, 10)).toBe(4);
+  });
+  it("holds the one on screen rather than jump to a frame further off", () => {
+    // key frames 0 and 48 are decoded; on screen 30, wanted 40: hold 30, never jump to 48
+    expect(standIn(decoded(0, 30, 48), 40, 30)).toBe(30);
+  });
+  it("with nothing on screen yet, takes the nearest decoded frame", () => {
+    expect(standIn(decoded(0, 48), 40, -1)).toBe(48);
+  });
+});
+
+describe("decoding near the camera", () => {
+  it("keeps more frames ahead of the camera than behind it", () => {
+    expect(keep(200 + AHEAD_KEEP, 200, 480, 1)).toBe(true);
+    expect(keep(200 - BEHIND_KEEP - 1, 200, 480, 1)).toBe(false);
+    expect(keep(200 - AHEAD_KEEP, 200, 480, -1)).toBe(true);
+    expect(keep(200 + BEHIND_KEEP + 1, 200, 480, -1)).toBe(false);
+  });
+  it("decodes the camera's own frame first, then outwards, ahead first", () => {
+    expect(decodeOrder(100, 480, 1).slice(0, 5)).toEqual([100, 101, 99, 102, 98]);
+    expect(decodeOrder(100, 480, -1).slice(0, 3)).toEqual([100, 99, 101]);
+    // at the top, going up: nothing ahead, only the frames behind (below) it
+    expect(decodeOrder(0, 480, -1)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+});
+
+describe("the home page's pace", () => {
+  it("runs the first shot by the hero's second screen, then the rest evenly, ending at the end", () => {
+    for (const mode of ["dark", "light"] as const) {
+      const { page, film } = FIRST_SHOT[mode];
+      expect(homeFilmAt(mode, 0)).toBe(0);
+      expect(homeFilmAt(mode, page)).toBeCloseTo(film);
+      expect(homeFilmAt(mode, 1)).toBeCloseTo(1);
+      // the first shot ends at the first join: its own frame count over the film's
+      expect(film).toBeCloseTo(mode === "dark" ? 192 / COUNTS.dark : 125 / COUNTS.light, 2);
+    }
+  });
+  it("never runs backwards", () => {
+    let last = -1;
+    for (let p = 0; p <= 1.0001; p += 0.01) {
+      const f = homeFilmAt("dark", p);
+      expect(f).toBeGreaterThanOrEqual(last);
+      last = f;
+    }
   });
 });
