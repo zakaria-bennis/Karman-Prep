@@ -11,6 +11,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // "Reached" means what a person can do: scroll with the wheel until the control is on screen, and
 // the control is then what is under the pointer at its middle. Pictures go to end-screens/ (the
 // `end-screens` artifact of the E2E workflow).
+//
+// The ending is measured with the style sheets in production's order (productionOrder below): under
+// `next dev` they load in an order that hides the fault, so without that the test passed on the broken
+// code.
 
 const SIZES = [
   { width: 1440, height: 900, name: "laptop-1440x900" },
@@ -95,6 +99,32 @@ async function unreachable(page: Page, scope: Locator) {
   return { count: n, missed };
 }
 
+/** Puts the style sheets in production's order: the portal sheet that sets `.kp-shell { position:
+ *  relative }` last, after the ending's own sheet. `next dev` happens to load it first, which hides the
+ *  fault; a production build loads it after (the bug the founder met on the live site). Every sheet
+ *  holding that rule is moved to the end of the page, so the rule outranks a single class set before
+ *  it. Returns how many sheets were moved. */
+async function productionOrder(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const holds = (rules: CSSRuleList): boolean =>
+      Array.from(rules).some((r) =>
+        r instanceof CSSStyleRule
+          ? r.selectorText.split(",").some((x) => x.trim() === ".kp-shell") &&
+            r.style.position === "relative"
+          : "cssRules" in r && holds((r as CSSGroupingRule).cssRules)
+      );
+    const nodes = Array.from(document.styleSheets).flatMap((sheet) => {
+      try {
+        return holds(sheet.cssRules) && sheet.ownerNode ? [sheet.ownerNode] : [];
+      } catch {
+        return [];
+      }
+    });
+    for (const node of nodes) document.head.appendChild(node);
+    return nodes.length;
+  });
+}
+
 /** Answers questions until the ending is on screen: the first choice, or 7 typed. Three misses end
  *  an endless run; a lucky streak just goes on a little longer. */
 async function playToTheEnd(page: Page) {
@@ -141,6 +171,12 @@ test("an ending's every control can be reached, on four laptops, an iPad and a p
     timeout: 30_000,
   });
   await page.waitForTimeout(1500);
+  // the order a production build loads the sheets in, which is where the ending stopped scrolling
+  expect(
+    await productionOrder(page),
+    "the portal's .kp-shell sheet is found and moved"
+  ).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
 
   const report: Record<string, string[]> = {};
   for (const size of SIZES) {
@@ -152,6 +188,12 @@ test("an ending's every control can be reached, on four laptops, an iPad and a p
     await page.waitForTimeout(200);
     await page.screenshot({ path: `end-screens/ending-top-${size.name}.png` });
     const { count, missed } = await unreachable(page, page.locator("[data-activity]").first());
+    // the ending is its own scrolling page over the quiz, whatever order the sheets came in
+    const position = await frame.evaluate((el) => {
+      const shell = el.closest(".kp-shell");
+      return shell ? getComputedStyle(shell).position : "no shell";
+    });
+    if (position !== "fixed") missed.push(`the ending's frame is position ${position}, not fixed`);
     expect(count, `${size.name}: the ending has its buttons`).toBeGreaterThan(1);
     // and the foot of the ending: nothing below it is cut off
     await page.mouse.wheel(0, 5000);
