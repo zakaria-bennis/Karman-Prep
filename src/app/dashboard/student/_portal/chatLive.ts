@@ -326,7 +326,8 @@ export async function connectLive(): Promise<(() => void) | null> {
       threads,
       peers: peers.map((p) => p.clerkId),
       presence: presence(),
-      paused: !!me.paused || store.get().paused,
+      // the server's answer on each read is the truth: a pause the tutor lifted ends here too
+      paused: !!me.paused,
     });
     begun = true;
 

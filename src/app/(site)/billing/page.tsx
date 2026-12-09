@@ -98,7 +98,13 @@ export default async function BillingPage({
                 live.current_period_end
                   ? `${s["plan renews"]} ${new Date(live.current_period_end).toLocaleDateString(
                       "en-US",
-                      { month: "long", day: "numeric", year: "numeric" }
+                      // the server runs in UTC: name the Central day, the site's one clock
+                      {
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric",
+                        timeZone: "America/Chicago",
+                      }
                     )}.`
                   : ""
               }
