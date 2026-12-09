@@ -1,0 +1,127 @@
+/*
+ * Glass tints in Rewards (RewardsGlass.tsx): six small panes of the quiz's own glass, side by side.
+ * A pane is flat tinted glass and nothing more: no colored edge, no glow. The one that is on is
+ * marked by a small check inside it and the word under it. Every swatch is the same size in every
+ * state, so a press moves nothing.
+ */
+.glass {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tints {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glass .tint {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 4px 8px;
+  border-radius: var(--r-lens);
+  color: inherit;
+  transition:
+    background 0.2s var(--out),
+    transform 0.2s var(--out);
+}
+
+.glass .tint:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.glass .tint:disabled {
+  cursor: default;
+}
+
+/* the pane: the quiz page's glass in this tint, by day and by night, with its ink on it */
+.pane {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--day);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: #1d1a22;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+:global([data-kp-mode="dark"]) .pane {
+  background: var(--night);
+  color: #f6f1e7;
+}
+
+.check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--ink);
+  fill: none;
+  stroke: var(--on-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glass .tint b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.glass .tint small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 18px;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  opacity: 0.82;
+  white-space: nowrap;
+}
+
+/* not enough coins yet: the price fades, the glass itself stays true */
+.glass .tint:disabled small[data-price] {
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  .glass .tint:hover:not(:disabled) {
+    background: var(--hover);
+  }
+}
+
+/* a phone: three across, two rows */
+@media (max-width: 599px) {
+  .tints {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* a narrower desktop lays the box and the passes side by side: the glass runs under both */
+@media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
+  .glass {
+    grid-column: 1 / -1;
+  }
+}

@@ -13,7 +13,7 @@ import { TABLE_MODEL_SPECS, type LogForm, type TableModel } from "./table-models
 import { fitNonlinearTable, snapTinyParameters } from "./table-nonlinear";
 
 export const TABLE_REGRESSION_MESSAGES = {
-  data: "Some of the data has errors.",
+  data: "Fix the cells marked in the table first.",
   logarithmicX: "A log fit needs a positive first column.",
   fit: FIT_ERROR,
 } as const;

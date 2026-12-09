@@ -22,7 +22,7 @@ import {
   url,
 } from "./transfer-helpers";
 
-test("TR-42 answer-choice controls sit after cross-out, always visible at the coarse size on touch screens and shown only on hover or focus within the cluster otherwise", async ({
+test("TR-42 answer-choice controls sit after cross-out; on touch screens only the picked choice shows its control, at the coarse size; otherwise only on hover or focus within the cluster", async ({
   page,
 }, info) => {
   const touch = /ios|android/.test(info.project.name);
@@ -40,7 +40,10 @@ test("TR-42 answer-choice controls sit after cross-out, always visible at the co
         );
       if (touch) {
         await a.scrollIntoViewIfNeeded();
-        expect(await opacity(a)).toBe("1");
+        const row = a.locator("xpath=ancestor::*[@data-calculator-cluster]/..");
+        expect(await opacity(a)).toBe("0");
+        await row.getByRole("radio").first().tap();
+        await expect.poll(() => opacity(a)).toBe("1");
         const b = await box(a.locator("button"));
         expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
         expect((await box(a.locator("[data-transfer-glyph]"))).width).toBe(20);
@@ -79,6 +82,8 @@ test("TR-41 a transfer from an answer choice never selects, changes, crosses out
         "button [data-transfer-control], label [data-transfer-control], [role=radio] [data-transfer-control]"
       )
     ).toHaveCount(0);
+    // on touch the control shows on the picked choice, so the answer is picked first
+    if (touch) await choiceContainer(page, "A").getByRole("radio").first().tap();
     const before = await answerState(page);
     if (touch) await choiceControl(page, "A").tap();
     else {
@@ -91,7 +96,7 @@ test("TR-41 a transfer from an answer choice never selects, changes, crosses out
   }
 });
 
-test("AR-11 at 1024×768 with touch emulation every diagnostic choice control shows without hover and without transitions; the coarse rule never depends on hover", async ({
+test("AR-11 at 1024×768 with touch emulation the picked diagnostic choice shows its control without hover and without transitions; the coarse rule never depends on hover", async ({
   browser,
 }, info) => {
   test.skip(info.project.name !== "calculator-chrome", "Chromium touch emulation");
@@ -105,8 +110,15 @@ test("AR-11 at 1024×768 with touch emulation every diagnostic choice control sh
   expect(await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches)).toBe(true);
   const clusterAnchors = page.locator("[data-calculator-cluster] > [data-transfer-control]");
   await expect(clusterAnchors).toHaveCount(3);
+  const first = clusterAnchors.first();
+  expect(await opacity(first)).toBe("0");
+  await first
+    .locator("xpath=ancestor::*[@data-calculator-cluster]/..")
+    .getByRole("radio")
+    .first()
+    .tap();
+  await expect.poll(() => opacity(first)).toBe("1");
   for (const a of await clusterAnchors.all()) {
-    expect(await opacity(a)).toBe("1");
     expect(await opacity(a.locator(".."))).toBe("1");
     expect(await a.locator("..").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe(
       "0s"

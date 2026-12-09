@@ -11,7 +11,7 @@ import { actionSaveName, actionSaveTest, actionSyncPhoto } from "@/lib/portal/se
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say, Seg } from "./settingsControls";
 import { ScoreReports } from "./SettingsScores";
-import { SAT_DATES, dayName, setSetting, useSettings } from "./settingsStore";
+import { dayName, designSatDates, satChoices, setSetting, useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
@@ -203,20 +203,20 @@ export function Sat() {
   const s = useSettings();
   const real = usePortalData();
   const [said, setSaid] = useState<Said>(null);
-  const listed: readonly string[] = real ? real.satDates : SAT_DATES;
-  /* the date already chosen stays in view even if the list no longer has it */
-  const dates = s.testDate && !listed.includes(s.testDate) ? [s.testDate, ...listed] : listed;
+  const { dates, picked } = satChoices(real ? real.satDates : designSatDates(), s.testDate);
   return (
     <>
       <Group title="Test date">
         <Pick
           label="Test date"
-          value={s.testDate}
+          value={picked}
           options={[
             ...dates.map((day) => ({ value: day, label: dayName(day) })),
             { value: null, label: "Not sure yet" },
           ]}
           onChange={(day) => {
+            // the date already picked: nothing to save (on its own test day the server would refuse it)
+            if (day === picked) return;
             const was = s.testDate;
             setSaid(null);
             setSetting("testDate", day);

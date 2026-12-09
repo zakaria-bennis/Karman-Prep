@@ -36,6 +36,7 @@ import { exactly } from "@/lib/db/exact-email";
 import { bankFailed } from "@/lib/billing/rules";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { cohortEnded, programEnded } from "./cohort-ended";
+import { centralDay } from "@/lib/dates/test-day";
 
 export { programEnded };
 
@@ -93,7 +94,8 @@ async function refunded(sourceRef: string): Promise<boolean> {
 export async function holdsCohort(studentClerkId: string, now = new Date()): Promise<boolean> {
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
   if (plan.planIds.includes("cohort")) return true;
-  const today = now.toISOString().slice(0, 10);
+  // the calendar day in Central, the one clock for dates (src/lib/dates/test-day.ts)
+  const today = centralDay(now);
   const db = createAdminClient();
   const [user, seats, revoked] = await Promise.all([
     db
@@ -168,7 +170,8 @@ async function unclaimedSeat(
   email: string | null,
   now: Date
 ): Promise<boolean> {
-  const today = now.toISOString().slice(0, 10);
+  // the calendar day in Central, the one clock for dates (src/lib/dates/test-day.ts)
+  const today = centralDay(now);
   const db = createAdminClient();
   const since = new Date(now.getTime() - CLEARING_DAYS * DAY).toISOString();
   const held = () =>

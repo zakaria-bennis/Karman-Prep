@@ -78,11 +78,9 @@ const MILESTONES: Record<number, string> = {
 };
 
 /** A greeting for this moment. Without a name the lines still read well ("Morning."). */
-export function pickGreeting(now: Date, name?: string | null, satDate?: Date | null): string {
-  if (satDate) {
-    const left = Math.ceil((satDate.getTime() - now.getTime()) / 864e5);
-    if (MILESTONES[left]) return MILESTONES[left];
-  }
+export function pickGreeting(now: Date, name?: string | null, daysLeft?: number | null): string {
+  // the days to the SAT are Central days (src/lib/dates/test-day.ts daysUntil)
+  if (daysLeft != null && MILESTONES[daysLeft]) return MILESTONES[daysLeft];
   const L = lines(name?.trim() || "there");
   const h = now.getHours();
   const day = now.getDay();

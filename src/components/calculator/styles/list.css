@@ -316,6 +316,7 @@
   height: 26px;
   padding: 0;
   border: none;
+  border-radius: var(--kc-marker-radius);
   background: transparent;
   color: var(--kc-warning);
   cursor: pointer;
@@ -655,7 +656,7 @@
 .kc-toast-action {
   padding: 2px 6px;
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: var(--kc-toast-button-radius);
   color: inherit;
   font: inherit;
   cursor: pointer;

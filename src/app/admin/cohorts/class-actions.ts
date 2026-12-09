@@ -2,6 +2,7 @@
 
 // Classes: make one, mark its setup done, bring an archived one back, add a student by email.
 // Placing and taking out a student are in people/actions.ts. Zod first, then the real admin role.
+import { testDateOpen } from "@/lib/dates/test-day";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
@@ -42,8 +43,8 @@ export async function createClass(input: unknown): Promise<Result> {
   const v = createSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
   return guarded(async () => {
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-    if (v.data.satDate < today) return { ok: false, error: "That SAT date has passed." };
+    // still ahead: after today in Central (src/lib/dates/test-day.ts)
+    if (!testDateOpen(v.data.satDate)) return { ok: false, error: "That SAT date has passed." };
     const { data: official } = await adb()
       .from("sat_dates")
       .select("test_date")

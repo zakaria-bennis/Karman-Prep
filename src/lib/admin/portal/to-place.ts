@@ -25,6 +25,7 @@ import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
 import { bandOf } from "./classes";
 import { adb, fullName } from "./db";
+import { centralDay } from "@/lib/dates/test-day";
 
 export interface ToPlace {
   id: string;
@@ -132,7 +133,8 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
             )
         )
       : [];
-    const today = now.toISOString().slice(0, 10);
+    // the Central day, as the Cohort check counts it (src/lib/dates/test-day.ts)
+    const today = centralDay(now);
     type Cohort = Parameters<typeof cohortEnded>[0] & { tier?: string | null };
     const cohortOf = (m: { cohort: unknown }) =>
       (Array.isArray(m.cohort) ? m.cohort[0] : m.cohort) as Cohort | null;

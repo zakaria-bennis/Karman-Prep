@@ -1441,8 +1441,9 @@ His words are in memory (`feedback_quiz_engine_nov17.md`, "Fourth round"). What 
   or re-lettered at display time first.
 - Before the recording and the hidden mark go live: students are minors, so the privacy policy, the parents and
   the lawyer need to cover it. He has not answered this yet.
-- Still open from earlier rounds: calculator memory per question and per bookmark, easier drawing and erasing,
-  highlighter color switching and notes, endless-mode dots, glass tints as themes, the unclear "like button".
+- Still open from earlier rounds: easier drawing and erasing, highlighter color switching and notes,
+  endless-mode dots, glass tints as themes. (Calculator memory: built 2026-12-01, see "Calculator memory
+  and screens" below. The "like button" was dropped on 2026-11-29.)
 
 ### Fifth round (2026-11-17, night): built, awaiting his verdict
 
@@ -1539,6 +1540,29 @@ leave the calculator unchanged elsewhere).
 - **Calculator browser tests:** the suite's bundled test browser is not installed on this computer. Run it on
   the installed Chrome with a small config that sets `channel: "chrome"` (see the session's result below).
 - **Next:** table cells, sliders, regressions, the statistics screens, error tips, and the add menu's rows.
+
+### Calculator memory and screens (2026-12-01): built, awaiting his verdict
+
+Branch `claude/calculator-memory-screens`. He asked for these on 2026-12-01 ("do all of them except video").
+
+- **Memory.** Every question keeps its own calculator: leave question 3, come back, and its rows, table, sliders
+  and graph window are there; a question's first visit is clean. Kept in the tab (`sessionStorage`), so a
+  reload keeps it too. A **bookmarked** question's calculator is also kept with the bookmark in the browser
+  (`localStorage`, by question id), so it is there in a later quiz and behind a new **Calculator** button in the
+  Mistake Log's question view (shown only when there is kept work). Taking the bookmark off deletes it. Nothing
+  goes to the server; it does not follow the student to another device. Code:
+  `src/components/calculator/host/calculator-memory.ts`, `host/quiz-host.ts`, `src/lib/quiz/saved-calculator.ts`,
+  `_portal/MistakeLogCalculator.tsx`. Spec: AR-58.
+- **This replaces** his 2026-11-17 wording ("until the next question, then starts clean"): going back to a
+  question now finds its work. Say so when showing him.
+- **Screens.** Tables, sliders, regressions, the statistics screens and error tips are on the quiz's glass by
+  the same method as the sixth round (new `--kc-*` hooks in `styles/tokens.css`, set in the quiz's calculator
+  block). Eight vague error messages now say what to do. The error marker has a finger-sized press area. A
+  slider says its value to a screen reader.
+- **Not built:** box plots, histograms, dot plots, `stats()`, `random`, and the chi-square, uniform, Poisson and
+  geometric distributions (spec Phase 3 and 4). The Mistake Log's calculator keeps the calculator's own title
+  bar, for its X; he has not seen it.
+- Pictures and a clip: `prototypes/shots/calculator-2026-12-01/`.
 
 ## Sweep of the student portal, and the More tab (2026-11-17)
 

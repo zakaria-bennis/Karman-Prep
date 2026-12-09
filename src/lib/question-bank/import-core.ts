@@ -288,6 +288,13 @@ export function validateImportRow(
       );
     }
   }
+  // Math is one panel: its setup belongs in question_text, never in a passage field.
+  if (
+    isValidDomain(row.domain) &&
+    subjectFromDomain(row.domain) === "math" &&
+    (row.passage_intro || row.passage || row.passage_a || row.passage_b)
+  )
+    errors.push("math question has a passage: put its setup in question_text");
   if (row.source_version) {
     if (!/^[a-f0-9]{64}$/.test(row.source_version)) errors.push("invalid source_version");
     if (

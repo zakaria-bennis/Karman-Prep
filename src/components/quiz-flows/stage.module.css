@@ -32,6 +32,9 @@
   grid-template-columns: minmax(0, 1fr);
   padding: 72px 12px 12px;
   overflow: hidden auto;
+  /* a control focused with the keyboard is scrolled clear of the edge, so its ring (2px at 3px) is
+     never cut off */
+  scroll-padding-block: 8px;
   background: var(--sky);
   color: var(--ink);
   font-family: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;

@@ -33,14 +33,14 @@ function letter(base: string): string {
  * ('+'); names are not (nCr, m).
  */
 const MESSAGES: Readonly<Record<RowErrorCode, string>> = {
-  syntax: "Can't read this expression.",
+  syntax: "Can't read this. Check for a typo.",
   unsupported: "This notation isn't supported.",
   "point-arity": "Points can have only 2 coordinates.",
   "point-syntax": "Write points like (1, 2).",
   "relation-chain": "Can't mix equations and inequalities in a chain.",
   "relation-side": "'{n}' needs something on both sides.",
   "too-many-nodes": "This row is too long. Split it up.",
-  "too-deep": "This row is nested too deeply.",
+  "too-deep": "Too many layers here. Split it into two rows.",
   "sim-side": "'{n}' needs something on both sides.", // ~ or ∼, as written
   "function-parentheses": "{n} needs parentheses.",
   "argument-parentheses": "Put parentheses around the input of {n}.",
@@ -56,14 +56,14 @@ const MESSAGES: Readonly<Record<RowErrorCode, string>> = {
   cycle: "{n} are defined using each other.", // cycleMessage gives the full text
   "function-cycle": "Functions {n} depend on each other.",
   "recursive-cycle": "Functions {n} depend on each other.",
-  "implicit-variables": "Implicit equations can use only x and y.",
+  "implicit-variables": "This kind of equation can use only x and y.",
   "repeated-parameter": "{n} is used for two inputs.",
   "function-coordinate": "Add {n} as an input, like {k}.",
   "parameter-defined": "{n} is already defined. Use another input name.",
   "equation-required": "Add {n} at the start.",
   "reserved-name": "{n} is built in and can't be redefined.",
   arity: "{n} needs {k} inputs.", // arityMessage gives the full text
-  "point-coordinates": "Too many unknown variables.",
+  "point-coordinates": "Too many unknown letters. Give one a value.",
   "mixed-variables": "Add an equals sign to make an equation.",
   "polar-variable": "{n} only works in polar equations.",
   timeout: "This took too long. Try a smaller range.",
@@ -76,7 +76,7 @@ const MESSAGES: Readonly<Record<RowErrorCode, string>> = {
   "nested-empty-list": "A list can't hold empty lists.",
   "list-too-long": "A list can hold at most 10,000 items.",
   "range-step": "A range must go up in equal steps.",
-  "list-mixed": "A list's items must all be the same type.",
+  "list-mixed": "A list holds one kind of thing, like all numbers.",
   "index-type": "Can't index {n} with {k}.",
   "list-length-free": "Can't plot a list whose length uses {n}.",
   "empty-brackets": "The square brackets are empty.",
@@ -126,7 +126,7 @@ const MESSAGES: Readonly<Record<RowErrorCode, string>> = {
   "operator-after": "'{n}' needs something after it.",
   "operator-before": "'{n}' needs something before it.",
   unmatched: "Missing '{n}' or '{k}'.",
-  "unknown-symbol": "Unknown symbol '{n}'.",
+  "unknown-symbol": "The calculator doesn't know '{n}'. Remove it.",
   "empty-parentheses": "The parentheses are empty.",
   "empty-pipe": "The absolute value bars are empty.",
   "empty-superscript": "The exponent is empty.",
@@ -140,11 +140,11 @@ const MESSAGES: Readonly<Record<RowErrorCode, string>> = {
   "for-ambiguous": "Put parentheses around the 'for' part.",
   "for-list": "After 'for', {n} must be a list, like {n}=[{k}].",
   "mixed-number": "Mixed number {n} is unclear. Use *.",
-  "number-dot": "Unexpected '.' after a number.",
+  "number-dot": "Remove the extra '.' after the number.",
   "point-3d": "3D points can't be plotted.",
   "percent-of": "Use % with 'of', like 25% of 12.",
   "prime-use": "Prime notation can't be used this way.",
-  "prime-arity": "Prime notation works only on functions of one input.",
+  "prime-arity": "Use ' only on a function with one input.",
   "equality-here": "An equation can't go here.",
   "inequality-here": "An inequality can't go here.",
   "prime-superscript": "Can't combine a prime and an exponent.",
@@ -187,7 +187,7 @@ export function rowErrorMessage(code: RowErrorCode, names: string[]): string {
   }
   // x or y in a fit is almost always the data's name typed without its subscript (2026-11-22)
   if (code === "regression-predictor" && (n === "x" || n === "y")) {
-    return `Use the data's name here, like ${n}_1, not ${n}.`;
+    return `Use the data's name here, like ${n}₁, not ${n}.`;
   }
   if (code === "unmatched") return MESSAGES.unmatched.replace("{n}", n).replace("{k}", CLOSERS[n]);
   // PR-24: a trig, hyperbolic, ln or log name on its own reads as an empty call.
@@ -265,7 +265,7 @@ function nameList(names: readonly string[]): string {
  * "k is not defined." and "m and b are not defined." The slider limits and table cells use it too.
  */
 export function tooManyVariables(names: readonly string[]): string {
-  if (names.length === 0) return "Too many unknown variables.";
+  if (names.length === 0) return "Too many unknown letters. Give one a value.";
   return `${nameList(names)} ${names.length === 1 ? "is" : "are"} not defined.`;
 }
 
