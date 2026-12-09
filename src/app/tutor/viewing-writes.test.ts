@@ -18,6 +18,13 @@ const stripe = vi.hoisted(() => ({
 const cal = vi.hoisted(() => ({
   clear: vi.fn(async () => undefined),
   authorize: vi.fn(() => "https://cal.test/authorize"),
+  exchange: vi.fn(async () => ({ access_token: "a", refresh_token: "r", expires_in: 3600 })),
+  store: vi.fn(async () => undefined),
+}));
+const hw = vi.hoisted(() => ({
+  assign: vi.fn(async () => ({ title: "Linear functions" })),
+  cancel: vi.fn(async () => undefined),
+  remove: vi.fn(async () => undefined),
 }));
 const aff = vi.hoisted(() => ({
   regenerate: vi.fn(async () => "NEW1"),
@@ -63,8 +70,16 @@ vi.mock("@/lib/supabase/server", () => ({
 // the Cal.com routes
 vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => "tutor" }));
 vi.mock("@/lib/supabase/queries/bookings", () => ({ getUserUuidByClerkId: async () => "t1" }));
-vi.mock("@/lib/supabase/queries/cal-oauth", () => ({ clearCalConnection: cal.clear }));
-vi.mock("@/lib/integrations/cal/oauth", () => ({ getAuthorizeUrl: cal.authorize }));
+vi.mock("@/lib/supabase/queries/cal-oauth", () => ({
+  clearCalConnection: cal.clear,
+  storeCalConnection: cal.store,
+}));
+vi.mock("@/lib/integrations/cal/oauth", () => ({
+  getAuthorizeUrl: cal.authorize,
+  exchangeCodeForTokens: cal.exchange,
+  listEventTypes: vi.fn(async () => []),
+  pickEventTypeByKeyword: vi.fn(() => null),
+}));
 vi.mock("@/lib/auth/account-read-route", () => ({
   unlessAccountUnread: (run: () => unknown) => run(),
 }));
@@ -82,9 +97,9 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 }));
 vi.mock("@/lib/tutor-affiliate/homework", async (real) => ({
   ...(await real<typeof import("@/lib/tutor-affiliate/homework")>()),
-  assignHomework: vi.fn(),
-  cancelHomework: vi.fn(),
-  removeStudentAndCancelHomework: vi.fn(),
+  assignHomework: hw.assign,
+  cancelHomework: hw.cancel,
+  removeStudentAndCancelHomework: hw.remove,
 }));
 
 import {
@@ -95,7 +110,15 @@ import {
 } from "./_portal/payment-actions";
 import { GET as calStart } from "@/app/api/cal/oauth/start/route";
 import { POST as calDisconnect } from "@/app/api/cal/oauth/disconnect/route";
-import { openBillingPortalAction, regenerateCodeAction } from "./affiliate-actions";
+import { GET as calCallback } from "@/app/api/cal/oauth/callback/route";
+import { NextRequest } from "next/server";
+import {
+  assignHomeworkAction,
+  cancelHomeworkAction,
+  openBillingPortalAction,
+  regenerateCodeAction,
+  removeStudentAction,
+} from "./affiliate-actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -161,5 +184,54 @@ describe("the affiliate actions", () => {
       ok: true,
       url: "https://billing.stripe.test",
     });
+  });
+});
+
+describe("the Cal.com callback", () => {
+  const back = () =>
+    new NextRequest("http://localhost/api/cal/oauth/callback?code=c1&state=s1", {
+      headers: { cookie: "cal_oauth_state=s1" },
+    });
+
+  it("stores nothing while viewing: no code exchange, no tokens saved", async () => {
+    view.viewing = true;
+    const res = await calCallback(back());
+    expect(res.headers.get("location")).toContain("cal_error=viewing");
+    expect(cal.exchange).not.toHaveBeenCalled();
+    expect(cal.store).not.toHaveBeenCalled();
+  });
+
+  it("still stores the connection for a tutor as themself", async () => {
+    await calCallback(back());
+    expect(cal.exchange).toHaveBeenCalledWith("c1");
+    expect(cal.store).toHaveBeenCalled();
+  });
+});
+
+describe("the other three affiliate actions", () => {
+  const student = "11111111-1111-4111-8111-111111111111";
+  const homework = "22222222-2222-4222-8222-222222222222";
+
+  it("say the viewing sentence and act on nothing while viewing", async () => {
+    view.viewing = true;
+    expect(await removeStudentAction({ studentUserId: student })).toEqual({
+      ok: false,
+      error: VIEWING,
+    });
+    expect(
+      await assignHomeworkAction({
+        studentClerkId: "student_clerk",
+        kind: "skill_practice",
+        targetId: "m-linear-functions",
+        dueOn: "2026-12-20",
+        note: null,
+      })
+    ).toEqual({ ok: false, error: VIEWING });
+    expect(
+      await cancelHomeworkAction({ homeworkId: homework, studentClerkId: "student_clerk" })
+    ).toEqual({ ok: false, error: VIEWING });
+    expect(hw.remove).not.toHaveBeenCalled();
+    expect(hw.assign).not.toHaveBeenCalled();
+    expect(hw.cancel).not.toHaveBeenCalled();
   });
 });
