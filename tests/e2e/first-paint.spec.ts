@@ -114,6 +114,11 @@ for (const size of SIZES) {
         const first = await context.newPage();
         await first.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) => route.abort());
         await first.goto(url, { waitUntil: "load", timeout: 90_000 });
+        // the server streams a lazy page into a hidden holder that React's own inline script (not
+        // refused) moves into place: wait until none is left
+        await first.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'), null, {
+          timeout: 30_000,
+        });
         await first.evaluate(() => document.fonts.ready.then(() => true));
         const before = await read(first);
         // what the server's page carries for the other width: the panels a phone does not show, raw
