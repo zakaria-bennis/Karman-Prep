@@ -3,6 +3,8 @@
 // the page is leaving for another page, and a stopped reload is forgotten after RELOAD_SETTLE_MS.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BUILD_ASK_GAP_MS,
+  BUILD_ASK_TIMEOUT_MS,
   BUILD_PATH,
   LEAVING_MS,
   buildChanged,
@@ -208,13 +210,57 @@ describe("a chunk that will not load: reloaded only once the server confirms ano
     serving(null);
     expect(await recoverFromSkew(chunk)).toBe(false);
     vi.restoreAllMocks();
+    forgetReloadState();
     serving("def5678-new", false);
     expect(await recoverFromSkew(chunk)).toBe(false);
     vi.restoreAllMocks();
+    forgetReloadState();
     vi.stubEnv("KP_BUILD_ID", "");
     serving("def5678-new");
     expect(await recoverFromSkew(chunk)).toBe(false);
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("chunk failures arriving together share one question", async () => {
+    const fetchSpy = serving("def5678-new");
+    const all = await Promise.all([recoverFromSkew(chunk), recoverFromSkew(chunk), buildChanged()]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(all[2]).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("a server that does not answer in time is no answer: the question is dropped, nothing reloads", async () => {
+    let aborted = false;
+    vi.spyOn(window, "fetch").mockImplementation(
+      (_input, init) =>
+        new Promise((_, fail) =>
+          init?.signal?.addEventListener("abort", () => {
+            aborted = true;
+            fail(new DOMException("aborted", "AbortError"));
+          })
+        )
+    );
+    const asked = recoverFromSkew(chunk);
+    await vi.advanceTimersByTimeAsync(BUILD_ASK_TIMEOUT_MS);
+    expect(await asked).toBe(false);
+    expect(aborted).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("a rollout that first answers with the old build: a chunk still failing after the gap asks again and reloads", async () => {
+    let fetchSpy = serving("abc1234-old");
+    expect(await recoverFromSkew(chunk)).toBe(false);
+    // the next failure moments later is not asked about again
+    vi.advanceTimersByTime(BUILD_ASK_GAP_MS / 2);
+    expect(await recoverFromSkew(chunk)).toBe(false);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    // the new Worker answers now; past the gap, the next failure asks and the deploy is caught
+    vi.restoreAllMocks();
+    fetchSpy = serving("def5678-new");
+    vi.advanceTimersByTime(BUILD_ASK_GAP_MS / 2);
+    expect(await recoverFromSkew(chunk)).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("a Server Action the server does not know needs no asking", async () => {

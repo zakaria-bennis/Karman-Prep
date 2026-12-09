@@ -211,18 +211,48 @@ export const BUILD_PATH = "/api/build";
 /** This page's build: next.config.mjs's KP_BUILD_ID, written into the page's code when it was built. */
 const pageBuild = () => process.env.KP_BUILD_ID ?? "";
 
+/** How long the server gets to say its build; no answer in time is no answer. */
+export const BUILD_ASK_TIMEOUT_MS = 4_000;
+/** After "the same build" (or no answer), the question is not asked again for this long. A rollout can
+ *  answer from the old Worker for a moment while the new files are already served, so a chunk that
+ *  still fails after this gap asks again and a real deploy is still caught. */
+export const BUILD_ASK_GAP_MS = 10_000;
+
+let buildAsk: Promise<boolean> | null = null;
+let buildSameAt = -Infinity;
+
 /** True only when the server answers with a build other than this page's. No answer, an error, or no
- *  build known on either side: false, so nothing is reloaded on a guess. */
-export async function buildChanged(): Promise<boolean> {
+ *  build known on either side: false, so nothing is reloaded on a guess. Chunk failures that arrive
+ *  together share one question; none is asked within BUILD_ASK_GAP_MS of a "no". */
+export function buildChanged(): Promise<boolean> {
   const mine = pageBuild();
-  if (!mine) return false;
+  if (!mine) return Promise.resolve(false);
+  if (buildAsk) return buildAsk;
+  if (Date.now() - buildSameAt < BUILD_ASK_GAP_MS) return Promise.resolve(false);
+  buildAsk = askBuild(mine).then((changed) => {
+    if (!changed) buildSameAt = Date.now();
+    buildAsk = null;
+    return changed;
+  });
+  return buildAsk;
+}
+
+async function askBuild(mine: string): Promise<boolean> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), BUILD_ASK_TIMEOUT_MS);
   try {
-    const res = await fetch(BUILD_PATH, { cache: "no-store", credentials: "same-origin" });
+    const res = await fetch(BUILD_PATH, {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: stop.signal,
+    });
     if (!res.ok) return false;
     const { build } = (await res.json()) as { build?: unknown };
     return typeof build === "string" && build !== "" && build !== mine;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -248,5 +278,7 @@ export async function recoverFromSkew(error: unknown): Promise<boolean> {
 /** Forget this page's reload and leaving notes (tests only). */
 export function forgetReloadState(): void {
   reloadAskedAt = 0;
+  buildAsk = null;
+  buildSameAt = -Infinity;
   leavingAt = 0;
 }

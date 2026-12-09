@@ -90,6 +90,25 @@ describe("uncaught errors", () => {
     window.dispatchEvent(new Event("pageshow"));
   });
 
+  // the bug of 2026-12-08, end to end: a press on a plain link to the portal, then the press's orb
+  // script refused while Safari waits for the portal (no beforeunload yet, no Navigation API here)
+  it("never reload over a link pressed a moment before a chunk failed, even if the server names another build", async () => {
+    render(<DeploySafety />);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<a class="btn" href="/portal"><span>Go to your portal</span></a>'
+    );
+    document
+      .querySelector("a.btn span")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    await settle();
+    serverBuild("def5678-new");
+    reject(named("ChunkLoadError", "Failed to load chunk /_next/static/chunks/orbs.js"));
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("pageshow"));
+  });
+
   it("stop listening once gone", async () => {
     const { unmount } = render(<DeploySafety />);
     unmount();
