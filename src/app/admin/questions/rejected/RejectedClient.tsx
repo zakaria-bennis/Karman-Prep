@@ -58,9 +58,10 @@ export default function RejectedClient({ rows }: Props) {
         setBanner({ kind: "err", text: "Restore failed — row not found." });
       }
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Restore failed (unknown error).",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPendingId(null);
@@ -88,9 +89,10 @@ export default function RejectedClient({ rows }: Props) {
         setBanner({ kind: "err", text: "Delete failed — row not found." });
       }
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Delete failed (unknown error).",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPendingId(null);
