@@ -13,6 +13,8 @@ import type { ReviewOutcome } from "./review-words";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { getClaimPlan, getPlan } from "@/lib/plans";
+import { programSatDate } from "@/lib/plans/cohort-sat";
+import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { findReservation } from "@/lib/reserve/service";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -56,9 +58,11 @@ export type OwnerResult =
   | { ok: true; owner: Owner }
   | { ok: false; error: "signin" | "plan" | "seat" };
 
-/** Who an upload or a correction is for. With a seat link: that paid seat. Without: the signed-in
- *  student, on a taught plan. An admin previewing a student cannot upload for them. */
-export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
+/** Who an upload or a correction is for. With a seat link: that paid seat, and once its program's SAT
+ *  day is over (the same noon-UTC end as access, purchase-access.ts) only the report after the test
+ *  (afterOnly). Without: the signed-in student, on a taught plan. An admin previewing a student cannot
+ *  upload for them. */
+export async function ownerFor(seat?: string | null, now: Date = new Date()): Promise<OwnerResult> {
   const { userId } = await safeAuth();
   if (seat) {
     const r = await findReservation(seat);
@@ -73,6 +77,8 @@ export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
         lastName: null,
         declaredTotal: r.start_score,
         uploadedBy: userId ?? "seat",
+        // the program's SAT has come: the starting report can no longer be sent or changed from the link
+        ...(isPurchaseAccessOpen(programSatDate(r.program_id), now) ? {} : { afterOnly: true }),
       },
     };
   }

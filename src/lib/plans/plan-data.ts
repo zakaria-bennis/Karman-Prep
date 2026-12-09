@@ -4,6 +4,7 @@
 import type { PlanId } from "@/lib/marketing/offer";
 import type { PlanAccess } from "./access";
 import type { GrantPlanId, PlanEntitlements } from "./catalog";
+import type { CohortSats } from "./cohort-sat";
 import type { TesterPlanId } from "./tester";
 
 export const GRANT_SOURCES = ["purchase", "school", "tutor-affiliate", "admin"] as const;
@@ -57,9 +58,10 @@ export interface PlanDataSource {
   answeredQuestionCount(userId: string): Promise<number>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
-  /** The SAT the user's Cohort ends with (cohort-sat.ts): the latest of their Cohort classes' SATs and
-   *  the programs' of the paid seats behind these Cohort grants' `source_ref`s. Null when none is known. */
-  cohortSatDate(userId: string, sourceRefs: readonly string[]): Promise<string | null>;
+  /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats): their Cohort classes'
+   *  SATs, and the program SAT of the paid seat behind each of these Cohort grants' `source_ref`s.
+   *  Each purchase takes its own (cohortSatFor). */
+  cohortSats(userId: string, sourceRefs: readonly string[]): Promise<CohortSats>;
   /** The plan the user picked with the testing switch (`tester_plans`), or null. */
   testerPlan(userId: string): Promise<TesterPlanId | null>;
   /** Save the user's testing-switch plan. */

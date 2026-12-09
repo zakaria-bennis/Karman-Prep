@@ -42,7 +42,9 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 }));
 vi.mock("@/lib/plans", () => ({
   getPlan: async () => ({ planIds: m.planIds }),
-  supabasePlanDataSource: () => ({ cohortSatDate: async () => m.cohortSat }),
+  supabasePlanDataSource: () => ({
+    cohortSats: async () => ({ classDays: m.cohortSat ? [m.cohortSat] : [], seatDays: {} }),
+  }),
 }));
 const alert = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: alert }));
@@ -456,6 +458,25 @@ describe("a paused Cohort with its own SAT ahead", () => {
         source: "purchase",
         source_ref: "cs_seat",
         revoked_at: "2026-10-20T00:00:00Z",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+});
+
+describe("a paused Cohort bought again after an old class's SAT (review of the admin's To place change)", () => {
+  it("is dated by the saved date, not by last fall's class", async () => {
+    // last fall's class (left_at never set) is the only cohort SAT known; the new purchase came after it
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-06-05" }];
+    m.cohortSat = "2026-11-07";
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        starts_at: "2026-11-09T15:00:00Z",
+        revoked_at: "2026-11-20T00:00:00Z",
       },
     ];
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);

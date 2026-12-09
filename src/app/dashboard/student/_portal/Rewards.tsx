@@ -59,6 +59,7 @@ import {
 import { nextPrize } from "@/lib/portal/box-order";
 import { MULTIPLIER_CAP, MULTIPLIER_STEP } from "@/lib/coins/multiplier";
 import { useStill } from "@/lib/painting/useStill";
+import { NOT_SAVED } from "./saveMark";
 
 const PAGES = ["Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
@@ -108,7 +109,12 @@ export default function Rewards({
       return;
     }
     const wait = window.setTimeout(
-      () => void actionWear({ face: getEquipped().face, outfit: outfit as Record<string, string> }),
+      () =>
+        void actionWear({ face: getEquipped().face, outfit: outfit as Record<string, string> })
+          .then((r) => r.ok)
+          .catch(() => false)
+          // not kept: said once; the next change sends the whole outfit again
+          .then((ok) => ok || window.alert(NOT_SAVED)),
       600
     );
     return () => window.clearTimeout(wait);
