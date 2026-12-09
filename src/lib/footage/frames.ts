@@ -114,6 +114,14 @@ export function standIn(decoded: (unknown | undefined)[], want: number, shown: n
   return shown;
 }
 
+/** The most frames one paint moves the film on by. When the wanted frame is further (it arrived late, or
+ *  the scroll was quick), the film steps toward it this many frames a paint: about ten times the footage's
+ *  own speed at 60 paints a second, read as quick motion rather than a cut (a 48-frame jump was one). */
+export const STEP_MAX = 4;
+export function stepToward(from: number, to: number): number {
+  return Math.abs(to - from) <= STEP_MAX ? to : from + Math.sign(to - from) * STEP_MAX;
+}
+
 /** How many frames stay decoded ahead of the camera, the way it is moving (a second of a quick scroll),
  *  and behind it. WINDOW is the larger of the two. */
 export const AHEAD_KEEP = 20;

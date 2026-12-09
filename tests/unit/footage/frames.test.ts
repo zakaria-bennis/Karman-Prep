@@ -18,6 +18,8 @@ import {
   homeFilmAt,
   sizeFor,
   standIn,
+  stepToward,
+  STEP_MAX,
 } from "@/lib/footage/frames";
 
 describe("the film's download order", () => {
@@ -195,5 +197,13 @@ describe("the home page's pace", () => {
       expect(f).toBeGreaterThanOrEqual(last);
       last = f;
     }
+  });
+});
+
+describe("a late frame", () => {
+  it("is reached in steps of at most STEP_MAX frames a paint, either way", () => {
+    expect(stepToward(10, 12)).toBe(12);
+    expect(stepToward(10, 58)).toBe(10 + STEP_MAX);
+    expect(stepToward(58, 10)).toBe(58 - STEP_MAX);
   });
 });

@@ -16,6 +16,15 @@ const say = (ok, what) => {
   if (!ok) failed++;
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
 };
+/* a colour as 0 to 255 channels and an alpha. Colour-mixed ink comes back from getComputedStyle as
+   "color(srgb r g b / a)" with channels 0 to 1; reading those as 0 to 255 made cream ink near black, and
+   every dark-mode line read about 1 to 1. The page now converts every colour through a canvas first. */
+const rgba = (c) => {
+  const n = c.match(/[\d.]+/g).map(Number);
+  const srgb = c.startsWith("color(");
+  return { rgb: n.slice(0, 3).map((v) => (srgb ? v * 255 : v)), a: n.length > 3 ? n[3] : 1 };
+};
+const measured = [];
 const lum = (r, g, b) => {
   const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
@@ -26,6 +35,7 @@ for (const [size, width, height, mode] of [
   ["desktop", 1440, 900, "dark"],
   ["tablet", 820, 1180, "light"],
   ["phone", 440, 956, "light"],
+  ["tablet", 820, 1180, "dark"],
   ["phone", 390, 844, "dark"],
 ]) {
   const name = `${size} ${mode}`;
@@ -85,10 +95,17 @@ for (const [size, width, height, mode] of [
           if (r.width < 8 || r.top < under || r.bottom > innerHeight) continue;
           out.push({
             text: n.textContent.trim().slice(0, 28),
-            color: cs.color
-              .match(/[\d.]+/g)
-              .slice(0, 3)
-              .map(Number),
+            // the browser itself turns any colour form (rgb, color(srgb …), oklch, colour-mixed) into sRGB
+            color: (() => {
+              const c = document
+                .createElement("canvas")
+                .getContext("2d", { willReadFrequently: true });
+              c.clearRect(0, 0, 1, 1);
+              c.fillStyle = cs.color;
+              c.fillRect(0, 0, 1, 1);
+              const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data;
+              return `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+            })(),
             need: size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5,
             x: Math.max(0, r.left),
             y: r.top,
@@ -118,16 +135,22 @@ for (const [size, width, height, mode] of [
       )
         for (let x = Math.floor(l.x * scale); x < Math.floor((l.x + l.w) * scale); x += 3) {
           const i = (y * info.width + x) * info.channels;
-          ls.push(lum(data[i], data[i + 1], data[i + 2]));
+          ls.push({
+            l: lum(data[i], data[i + 1], data[i + 2]),
+            rgb: [data[i], data[i + 1], data[i + 2]],
+          });
         }
       if (!ls.length) continue;
-      ls.sort((a, b) => a - b);
-      const fg = lum(...l.color);
+      ls.sort((a, b) => a.l - b.l);
+      const ink = rgba(l.color);
       const worst = Math.min(
-        ...[ls[Math.floor(ls.length * 0.1)], ls[Math.floor(ls.length * 0.9)]].map(
-          (bg) => (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
-        )
+        ...[ls[Math.floor(ls.length * 0.1)], ls[Math.floor(ls.length * 0.9)]].map((bg) => {
+          // ink that is partly see-through shows the picture through it
+          const fg = lum(...ink.rgb.map((c, k) => c * ink.a + bg.rgb[k] * (1 - ink.a)));
+          return (Math.max(fg, bg.l) + 0.05) / (Math.min(fg, bg.l) + 0.05);
+        })
       );
+      measured.push([name, sel, +worst.toFixed(2), l.need, l.text]);
       if (worst < l.need) bad.push(`${sel} ${worst.toFixed(2)} < ${l.need}: "${l.text}"`);
     }
   }
@@ -260,5 +283,10 @@ for (const [size, width, height, mode] of [
   await ctx.close();
 }
 await browser.close();
+/* every line's measured contrast, lowest first per page size and section (CONTRAST_OUT, as JSON) */
+if (process.env.CONTRAST_OUT) {
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(process.env.CONTRAST_OUT, JSON.stringify(measured, null, 1));
+}
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);

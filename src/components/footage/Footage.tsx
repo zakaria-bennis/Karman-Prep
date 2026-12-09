@@ -47,6 +47,7 @@ import {
   nightUrl,
   sizeFor,
   standIn,
+  stepToward,
   SIZE,
   type Mode,
   type Size,
@@ -254,22 +255,28 @@ export default function Footage({
       shown = -1;
     };
 
-    const draw = (pos: number) => {
+    /** Draws the frame at `pos`, at most STEP_MAX frames on from the one on screen (unless `jump`): a frame
+     *  that arrives late plays as quick motion toward it, never a cut. True once the wanted frame is up. */
+    const draw = (pos: number, jump = false) => {
       settle();
-      // the wanted frame, or else the nearest decoded one on the way to it, or else the one on screen
-      const i = standIn(frames, Math.round(pos * (COUNTS[film] - 1)), shown);
+      const want = Math.round(pos * (COUNTS[film] - 1));
+      const aim = jump || shown < 0 ? want : stepToward(shown, want);
+      // the frame aimed at, or else the nearest decoded one on the way to it, or else the one on screen
+      const i = standIn(frames, aim, shown);
       const a = frames[i];
-      if (!a) return;
+      if (!a) return false;
       if (i !== shown) {
         cover(a);
         shown = i;
       }
       canvas.dataset.on = "";
+      const arrived = shown === want;
       // the guided forms' words turn dark while the sky behind them is bright (intake.css)
       if (drive === "steps" && ks) {
         const light = film === "light" ? "day" : pos >= BRIGHT_FROM.dark ? "dawn" : "night";
         if (ks.dataset.light !== light) ks.dataset.light = light;
       }
+      return arrived;
     };
 
     const tick = () => {
@@ -284,14 +291,15 @@ export default function Footage({
           const stills = STILLS[film];
           current = stills[Math.min(stills.length - 1, Math.floor(target * stills.length))];
         }
-        draw(current);
+        draw(current, true);
         return;
       }
       if (current < 0) current = target;
       current += (target - current) * 0.22;
       if (Math.abs(target - current) < 0.0004) current = target;
-      draw(current);
-      if (current !== target) raf = requestAnimationFrame(tick);
+      const arrived = draw(current);
+      // keep painting while the camera glides, or while the film is still stepping up to it
+      if (current !== target || !arrived) raf = requestAnimationFrame(tick);
     };
     const wake = () => {
       const to = progress();

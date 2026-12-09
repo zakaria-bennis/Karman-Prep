@@ -115,7 +115,7 @@ jobs:
 
       - name: Measure the words' contrast on the real pixels
         if: always()
-        run: PW_BUNDLED=1 node scripts/dev/home-journey-check.mjs http://localhost:3000 | tee film-evidence/contrast.txt
+        run: PW_BUNDLED=1 CONTRAST_OUT=film-evidence/contrast-lines.json node scripts/dev/home-journey-check.mjs http://localhost:3000 | tee film-evidence/contrast.txt
 
       - name: Upload the film evidence
         if: always()
