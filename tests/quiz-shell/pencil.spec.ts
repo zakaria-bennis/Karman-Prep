@@ -74,7 +74,9 @@ async function penStroke(client: CDPSession, points: Pt[], force = 0.5) {
   await ev("mouseReleased", points.at(-1)!, 0);
 }
 async function touchStroke(client: CDPSession, points: Pt[][]) {
-  const toTouch = (ps: Pt[]) => ps.map((p, id) => ({ x: p.x, y: p.y, id, radiusX: 4, radiusY: 4 }));
+  // an iPhone's light finger: UIKit's radius 20.89, so Safari reports it about 42 px wide
+  const toTouch = (ps: Pt[]) =>
+    ps.map((p, id) => ({ x: p.x, y: p.y, id, radiusX: 20.89, radiusY: 20.89 }));
   await client.send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: toTouch(points[0]),
