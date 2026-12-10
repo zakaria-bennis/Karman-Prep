@@ -1,44 +1,65 @@
 "use client";
 
-// The flashcards (founder's spec, 2026-11-23; built in the portal's own look, 2026-11-29), opened from
-// More practice in the same place as Endless mode (endless.ts). The decks are the bank's vocabulary list
-// (src/lib/vocabulary/flashcards.ts): prefixes, roots, suffixes, whole words and the grammar rules,
-// filterable by a prefix or a root.
-//   Left   the card. A tap (or Space) turns it over; three marks below it: Still learning (it comes back
-//          this session), Later (tomorrow) and Know it (back in 1, 3, 7, 14, then 30 days;
-//          card-review.ts). Keys 1, 2 and 3 do the same.
-//   Right  the decks, each with its size, and the filter.
-// Progress is kept on the device.
-import kit from "@/components/portal-kit/kit.module.css";
+// The flashcards (founder's spec, 2026-11-23; made simple like Quizlet's on 2026-12-10: "It should be very
+// simple"), opened from More practice in the same place as Endless mode (endless.ts). One column on the
+// Library's glass:
+//   Top     one picker of three decks: Word parts, Vocabulary, Grammar (src/lib/vocabulary/flashcards.ts).
+//   Middle  one big card. A tap, a click or Space turns it over (a 3D turn; a soft fade under reduced motion).
+//   Bottom  Back and Next, with "4 / 20" between them. The arrow keys do the same, and on a phone a swipe
+//           left or right does too.
+// Nothing to filter and nothing to mark ("students don't need to mark know it or not yet, just they can go
+// to next or back"). The deck and the place in each deck are kept on the device.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  DECKS,
-  deckCards,
-  filterOptions,
-  type DeckId,
-  type Flashcard,
-  type PartFilter,
-} from "@/lib/vocabulary/flashcards";
-import { loadGrammarDeck, ruleCards } from "@/lib/vocabulary/grammar-deck";
-import {
-  loadReview,
-  mark,
-  saveReview,
-  studyOrder,
-  tally,
-  type Mark,
-  type ReviewState,
-} from "@/lib/vocabulary/card-review";
+import { DECKS, deckCards, type DeckId, type Flashcard } from "@/lib/vocabulary/flashcards";
 import { useStill } from "@/lib/painting/useStill";
-import go from "./play/go.module.css";
 import lib from "./library.module.css";
 import styles from "./flashcards.module.css";
 
+/** Every word on this screen. */
+const COPY = {
+  decks: "Decks",
+  cards: "Cards",
+  back: "Back",
+  next: "Next",
+  again: "Start over",
+  turnOver: "Turn over",
+  turnBack: "Turn back to the front",
+  noPrefix: "None",
+  noRoot: "No clear root",
+} as const;
 const KIND = { prefix: "Prefix", root: "Root", suffix: "Suffix" } as const;
 
-function parseFilter(value: string): PartFilter | undefined {
-  const [kind, ...rest] = value.split(":");
-  return kind === "prefix" || kind === "root" ? { kind, id: rest.join(":") } : undefined;
+/** How far a finger must travel sideways to change the card. */
+const SWIPE = 48;
+
+type Places = Record<DeckId, number>;
+const START: Places = { parts: 0, words: 0, grammar: 0 };
+const KEY = "karman:flashcards:place:v1";
+
+function loadPlace(): { deck: DeckId; at: Places } {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as {
+      deck?: unknown;
+      at?: Partial<Record<DeckId, unknown>>;
+    } | null;
+    const deck = DECKS.find((d) => d.id === v?.deck)?.id ?? "parts";
+    const at = { ...START };
+    for (const d of DECKS) {
+      const n = v?.at?.[d.id];
+      if (typeof n === "number" && Number.isInteger(n) && n >= 0) at[d.id] = n;
+    }
+    return { deck, at };
+  } catch {
+    return { deck: "parts", at: { ...START } };
+  }
+}
+
+function savePlace(deck: DeckId, at: Places) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ deck, at }));
+  } catch {
+    // storage blocked or full: the place lasts for this visit only
+  }
 }
 
 /** An example word with the part's letters in bold, where they show. */
@@ -56,15 +77,7 @@ function Example({ word, part }: { word: string; part: string }) {
 }
 
 function Front({ card }: { card: Flashcard }) {
-  if (card.deck === "grammar")
-    return card.kind === "fix" ? (
-      <div className={styles.say}>
-        <p className={styles.sentence}>{card.front}</p>
-        <p className={styles.quiet}>Fix it</p>
-      </div>
-    ) : (
-      <p className={styles.name}>{card.front}</p>
-    );
+  if (card.deck === "grammar") return <p className={styles.name}>{card.front}</p>;
   return <p className={card.deck === "word" ? styles.word : styles.part}>{card.front}</p>;
 }
 
@@ -72,8 +85,8 @@ function Back({ card }: { card: Flashcard }) {
   if (card.deck === "grammar")
     return (
       <div className={styles.say}>
-        {card.kind === "rule" && <p className={styles.cue}>{card.front}</p>}
-        <p className={styles.meaning}>{card.rule}</p>
+        <p className={styles.cue}>{card.front}</p>
+        <p className={styles.rule}>{card.rule}</p>
         <p className={styles.example}>{card.example}</p>
       </div>
     );
@@ -92,7 +105,7 @@ function Back({ card }: { card: Flashcard }) {
                   <span>{line.meaning}</span>
                 </>
               ) : (
-                <span>{line.kind === "root" ? "No clear root" : "None"}</span>
+                <span>{line.kind === "root" ? COPY.noRoot : COPY.noPrefix}</span>
               )}
             </li>
           ))}
@@ -113,208 +126,176 @@ function Back({ card }: { card: Flashcard }) {
   );
 }
 
+function Arrow({ back }: { back?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+    </svg>
+  );
+}
+
 export function FlashcardsPage() {
   const still = useStill();
-  const [deck, setDeck] = useState<DeckId>("prefix");
-  const [filterValue, setFilterValue] = useState("");
-  const [grammar, setGrammar] = useState(ruleCards);
-  const [review, setReview] = useState<ReviewState>({});
-  const [queue, setQueue] = useState<string[]>([]);
+  const [deck, setDeck] = useState<DeckId>("parts");
+  const [at, setAt] = useState<Places>(START);
   const [flipped, setFlipped] = useState(false);
-  const [all, setAll] = useState(false);
-  const cardRef = useRef<HTMLButtonElement>(null);
+  /* which way the last move went, so the new card comes in from that side */
+  const [from, setFrom] = useState<"next" | "back" | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  /* when the last swipe ended: a click the browser sends right after a swipe is not a tap */
+  const swipedAt = useRef(0);
 
-  useEffect(() => setReview(loadReview()), []);
   useEffect(() => {
-    let live = true;
-    loadGrammarDeck()
-      .then((cards) => live && setGrammar(cards))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
+    const saved = loadPlace();
+    setDeck(saved.deck);
+    setAt(saved.at);
   }, []);
 
-  const cards: Flashcard[] = useMemo(
-    () => (deck === "grammar" ? grammar : deckCards(deck, parseFilter(filterValue))),
-    [deck, filterValue, grammar]
-  );
-  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
-  const sizes = useMemo(() => {
-    const f = parseFilter(filterValue);
-    return Object.fromEntries(
-      DECKS.map((d) => [d.id, d.id === "grammar" ? grammar.length : deckCards(d.id, f).length])
-    ) as Record<DeckId, number>;
-  }, [filterValue, grammar]);
-  const prefixes = useMemo(() => filterOptions("prefix"), []);
-  const roots = useMemo(() => filterOptions("root"), []);
+  const cards = useMemo(() => deckCards(deck), [deck]);
+  const index = Math.min(at[deck], cards.length - 1);
+  const card = cards[index];
+  const last = index >= cards.length - 1;
 
-  /* a new deck, filter or "all" lays out a fresh order; marking only moves through it */
-  useEffect(() => {
-    const now = Date.now();
-    setQueue((all ? cards : studyOrder(cards, review, now)).map((c) => c.id));
-    setFlipped(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- review changes as cards are marked
-  }, [cards, all]);
-
-  const card = queue.length ? byId.get(queue[0]) : undefined;
-  const counts = tally(cards, review);
-
-  const flip = useCallback(() => {
-    if (!card) return;
-    setFlipped((f) => !f);
-  }, [card]);
-
-  const decide = useCallback(
-    (how: Mark) => {
-      if (!card) return;
-      const next = mark(review, card.id, how, Date.now());
-      setReview(next);
-      saveReview(next);
-      setQueue((q) => (how === "learning" ? [...q.slice(1), q[0]] : q.slice(1)));
+  const go = useCallback(
+    (to: number, way: "next" | "back") => {
+      if (to < 0 || to >= cards.length) return;
+      const next = { ...at, [deck]: to };
+      setAt(next);
+      savePlace(deck, next);
       setFlipped(false);
-      cardRef.current?.focus({ preventScroll: true });
+      setFrom(way);
     },
-    [card, review]
+    [at, deck, cards.length]
   );
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "SELECT" || t.tagName === "INPUT" || t.isContentEditable)) return;
-      if (e.key === " " && t?.tagName !== "BUTTON") {
-        e.preventDefault();
-        flip();
-      } else if (e.key === "1") decide("learning");
-      else if (e.key === "2") decide("later");
-      else if (e.key === "3") decide("know");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [flip, decide]);
+  const forward = useCallback(() => go(index + 1, "next"), [go, index]);
+  const backward = useCallback(() => go(index - 1, "back"), [go, index]);
 
   const choose = (next: DeckId) => {
+    if (next === deck) return;
     setDeck(next);
-    setAll(false);
+    setFlipped(false);
+    setFrom(null);
+    savePlace(next, at);
   };
 
-  const known = cards.length ? counts.known / cards.length : 0;
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      return !!t && (t.tagName === "SELECT" || t.tagName === "INPUT" || t.isContentEditable);
+    };
+    /* Space always turns the card, as on Quizlet, even with Back or Next focused: the button's own
+       press (which comes on key up) is held back so Space never moves to another card */
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+      if (e.key === " ") {
+        e.preventDefault();
+        if (!e.repeat) setFlipped((f) => !f);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        forward();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        backward();
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === " " && !typing(e)) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [forward, backward]);
+
+  const progress = cards.length ? (index + 1) / cards.length : 0;
 
   return (
     <div className={`${lib.library} ${styles.page}`}>
-      <section className={`${lib.glass} ${styles.stage}`} aria-label="Card">
-        <header className={styles.top}>
-          <p>
-            <b>{queue.length.toLocaleString("en-US")}</b> to go
-          </p>
-          <p>
-            <b>{counts.known.toLocaleString("en-US")}</b> of {cards.length.toLocaleString("en-US")}{" "}
-            known
-          </p>
-        </header>
-        <div className={styles.bar} aria-hidden="true">
-          <i style={{ transform: `scaleX(${known})` }} />
+      <section
+        className={`${lib.glass} ${styles.stage}`}
+        aria-label={DECKS.find((d) => d.id === deck)?.label}
+      >
+        <div className={styles.decks} role="group" aria-label={COPY.decks}>
+          {DECKS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              aria-pressed={deck === d.id}
+              onClick={() => choose(d.id)}
+            >
+              {d.label}
+            </button>
+          ))}
         </div>
 
-        {card ? (
-          <>
-            <button
-              ref={cardRef}
-              type="button"
-              className={styles.card}
-              data-flipped={flipped ? "" : undefined}
-              data-still={still ? "" : undefined}
-              onClick={flip}
-              aria-label={flipped ? "Turn back to the front" : "Turn over"}
-            >
-              <span className={styles.face} aria-hidden={flipped}>
-                <Front card={card} />
-              </span>
-              <span className={`${styles.face} ${styles.back}`} aria-hidden={!flipped}>
-                <Back card={card} />
-              </span>
-            </button>
-            <div className={styles.marks}>
-              <button
-                type="button"
-                className={`${styles.mark} ${styles.learning}`}
-                onClick={() => decide("learning")}
-              >
-                Still learning
-              </button>
-              <button type="button" className={styles.mark} onClick={() => decide("later")}>
-                Later
-              </button>
-              <button
-                type="button"
-                className={`${go.go} ${styles.know}`}
-                onClick={() => decide("know")}
-              >
-                Know it
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className={styles.done}>
-            <h2>All done for now</h2>
-            <p>Cards you know come back when they are due.</p>
-            <button
-              type="button"
-              className={kit.go}
-              onClick={() => {
-                setAll(true);
-              }}
-            >
-              Go through all {cards.length.toLocaleString("en-US")}
-            </button>
-          </div>
-        )}
-      </section>
+        <div className={styles.bar} aria-hidden="true">
+          <i style={{ transform: `scaleX(${progress})` }} />
+        </div>
 
-      <section className={`${lib.glass} ${styles.decks}`} aria-label="Decks">
-        <h2>Decks</h2>
-        <ul>
-          {DECKS.map((d) => (
-            <li key={d.id}>
-              <button
-                type="button"
-                aria-pressed={deck === d.id}
-                onClick={() => choose(d.id)}
-                disabled={sizes[d.id] === 0}
-              >
-                <span>{d.label}</span>
-                <b>{sizes[d.id].toLocaleString("en-US")}</b>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <label className={styles.filter}>
-          <span>Filter</span>
-          <select
-            value={filterValue}
-            onChange={(e) => {
-              setFilterValue(e.target.value);
-              setAll(false);
-              if (deck === "grammar") setDeck("word");
+        {card && (
+          <button
+            key={`${deck} ${card.id}`}
+            type="button"
+            className={styles.card}
+            data-flipped={flipped ? "" : undefined}
+            data-still={still ? "" : undefined}
+            data-from={from ?? undefined}
+            onClick={() => {
+              if (performance.now() - swipedAt.current < 500) return;
+              setFlipped((f) => !f);
             }}
+            onTouchStart={(e) => {
+              const p = e.touches[0];
+              touch.current = { x: p.clientX, y: p.clientY };
+            }}
+            onTouchEnd={(e) => {
+              const start = touch.current;
+              touch.current = null;
+              const p = e.changedTouches[0];
+              if (!start || !p) return;
+              const dx = p.clientX - start.x;
+              const dy = p.clientY - start.y;
+              if (Math.abs(dx) < SWIPE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+              swipedAt.current = performance.now();
+              if (dx < 0) forward();
+              else backward();
+            }}
+            aria-label={flipped ? COPY.turnBack : COPY.turnOver}
           >
-            <option value="">Everything</option>
-            <optgroup label="Prefixes">
-              {prefixes.map((p) => (
-                <option key={p.id} value={`prefix:${p.id}`}>
-                  {p.part} ({p.meaning})
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Roots">
-              {roots.map((p) => (
-                <option key={p.id} value={`root:${p.id}`}>
-                  {p.part} ({p.meaning})
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
+            <span className={styles.face} aria-hidden={flipped}>
+              <Front card={card} />
+            </span>
+            <span className={`${styles.face} ${styles.back}`} aria-hidden={!flipped}>
+              <Back card={card} />
+            </span>
+          </button>
+        )}
+
+        <nav className={styles.nav} aria-label={COPY.cards}>
+          <button type="button" className={styles.step} onClick={backward} disabled={index <= 0}>
+            <Arrow back />
+            <span>{COPY.back}</span>
+          </button>
+          <p className={styles.count} aria-live="polite">
+            <b>{(index + 1).toLocaleString("en-US")}</b> / {cards.length.toLocaleString("en-US")}
+          </p>
+          {last ? (
+            <button
+              type="button"
+              className={`${styles.step} ${styles.again}`}
+              onClick={() => go(0, "back")}
+            >
+              <span>{COPY.again}</span>
+            </button>
+          ) : (
+            <button type="button" className={`${styles.step} ${styles.forward}`} onClick={forward}>
+              <span>{COPY.next}</span>
+              <Arrow />
+            </button>
+          )}
+        </nav>
       </section>
     </div>
   );
