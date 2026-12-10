@@ -33,7 +33,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 // a first-try failure must never pass unseen on a retry
 test.describe.configure({ retries: 0 });
-test.setTimeout(240_000);
+// every test here is done in about 12 s on main (CI, 2026-12-09); 60 s is the most one may take, and
+// every wait inside has its own shorter limit, so a stuck page fails in seconds with its name
+test.setTimeout(60_000);
 
 const SIZES = [
   { name: "desktop", viewport: { width: 1440, height: 900 }, touch: false },
@@ -148,9 +150,9 @@ async function signedIn(browser: Browser, size: (typeof SIZES)[number]) {
     hasTouch: size.touch,
   });
   const page = await context.newPage();
-  await page.goto("/dev/as?who=dev_seed_student_mid&to=/dashboard/student");
-  // the first build of the portal can take most of a minute under next dev
-  await expect(page).toHaveURL(/\/dashboard\/student/, { timeout: 90_000 });
+  await page.goto("/dev/as?who=dev_seed_student_mid&to=/dashboard/student", { timeout: 30_000 });
+  // a first build of the portal under next dev takes about 20 s on a CI runner
+  await expect(page).toHaveURL(/\/dashboard\/student/, { timeout: 30_000 });
   await page.close();
   return context;
 }
@@ -166,13 +168,15 @@ for (const size of SIZES) {
         // 1. the server's page alone
         const first = await context.newPage();
         await first.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) => route.abort());
-        await first.goto(url, { waitUntil: "load", timeout: 90_000 });
+        await first.goto(url, { waitUntil: "load", timeout: 30_000 });
         // the server streams a lazy page into a hidden holder that React's own inline script (not
         // refused) moves into place: wait until none is left
         await first.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'), null, {
-          timeout: 30_000,
+          timeout: 15_000,
         });
-        await first.evaluate(() => document.fonts.ready.then(() => true));
+        await first.evaluate(() =>
+          Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 3000))])
+        );
         const before = await read(first);
         const headsFirst = await exposedHeads(first);
         // what the server's page carries for the other width: the panels a phone does not show, raw
@@ -228,7 +232,7 @@ for (const size of SIZES) {
             }
           }).observe({ type: "layout-shift", buffered: true });
         });
-        await page.goto(url, { waitUntil: "load", timeout: 90_000 });
+        await page.goto(url, { waitUntil: "load", timeout: 30_000 });
         // the portal's own mark that it knows the screen: the rail's data-rail, the bar's data-placed
         await expect(
           page.locator(
@@ -236,9 +240,11 @@ for (const size of SIZES) {
               ? 'nav[aria-label="Portal"] ul[data-placed]'
               : 'nav[aria-label="Portal"][data-rail]'
           )
-        ).toHaveCount(1, { timeout: 60_000 });
-        await page.waitForLoadState("networkidle").catch(() => {});
-        await page.evaluate(() => document.fonts.ready.then(() => true));
+        ).toHaveCount(1, { timeout: 20_000 });
+        await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
+        await page.evaluate(() =>
+          Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 3000))])
+        );
         // shifts are watched for a moment more once the page is quiet: nothing is pressed meanwhile
         await page.waitForTimeout(1500);
         const shift = await page.evaluate(() => {

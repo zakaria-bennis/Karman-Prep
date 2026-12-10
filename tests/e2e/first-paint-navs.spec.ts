@@ -23,7 +23,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 test.describe.configure({ retries: 0 });
-test.setTimeout(240_000);
+// the student's first-paint tests each take about 12 s on main (CI, 2026-12-09); 60 s is the most one
+// here may take, and every wait inside has its own shorter limit, so a stuck page fails in seconds
+// with its name
+test.setTimeout(60_000);
 
 const SIZES = [
   { name: "desktop", viewport: { width: 1440, height: 900 }, touch: false },
@@ -98,10 +101,10 @@ for (const size of SIZES) {
         hasTouch: size.touch,
       });
       const sign = await context.newPage();
-      await sign.goto(`/dev/as?who=${portal.who}&to=${portal.url}`);
-      // the first build of a portal can take most of a minute under next dev
+      await sign.goto(`/dev/as?who=${portal.who}&to=${portal.url}`, { timeout: 30_000 });
+      // a first build of a portal under next dev takes about 20 s on a CI runner
       await expect(sign).toHaveURL(new RegExp(portal.url.replace(/\//g, "\\/")), {
-        timeout: 90_000,
+        timeout: 30_000,
       });
       await sign.close();
       const name = `${portal.name}-${size.name}`;
@@ -109,11 +112,13 @@ for (const size of SIZES) {
       // 1. the server's page alone
       const first = await context.newPage();
       await first.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) => route.abort());
-      await first.goto(portal.url, { waitUntil: "load", timeout: 90_000 });
+      await first.goto(portal.url, { waitUntil: "load", timeout: 30_000 });
       await first.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'), null, {
-        timeout: 30_000,
+        timeout: 15_000,
       });
-      await first.evaluate(() => document.fonts.ready.then(() => true));
+      await first.evaluate(() =>
+        Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 3000))])
+      );
       const before = await read(first, portal.nav);
       await first.screenshot({ path: `${DIR}/${name}-1-first.png` });
       await first.close();
@@ -150,13 +155,15 @@ for (const size of SIZES) {
           }
         }).observe({ type: "layout-shift", buffered: true });
       });
-      await page.goto(portal.url, { waitUntil: "load", timeout: 90_000 });
+      await page.goto(portal.url, { waitUntil: "load", timeout: 30_000 });
       const nav = `nav[aria-label="${portal.nav}"]`;
       await expect(
         page.locator(size.touch ? `${nav} ul[data-placed]` : `${nav}[data-rail]`)
-      ).toHaveCount(1, { timeout: 60_000 });
-      await page.waitForLoadState("networkidle").catch(() => {});
-      await page.evaluate(() => document.fonts.ready.then(() => true));
+      ).toHaveCount(1, { timeout: 20_000 });
+      await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
+      await page.evaluate(() =>
+        Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 3000))])
+      );
       await page.waitForTimeout(1500);
       const shift = await page.evaluate(() => {
         const w = window as unknown as { __shift: number; __menu: number; __shifts: string[] };

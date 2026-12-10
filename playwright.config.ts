@@ -42,7 +42,9 @@ export default defineConfig({
   // truly broken test burned.
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: "list",
+  // On CI a second reporter prints a line as each test starts, so a run stopped at its time limit still
+  // names the test it was in (tests/reporters/started.ts).
+  reporter: process.env.CI ? [["list"], ["./tests/reporters/started.ts"]] : "list",
   // Every route compiles on its first visit under `next dev`: up to about 20 seconds for the student
   // portal on a CI runner (2026-11-23), and the slowest test took 14 seconds. 90 seconds leaves room
   // for a few first compiles in one test without letting a broken test burn minutes.

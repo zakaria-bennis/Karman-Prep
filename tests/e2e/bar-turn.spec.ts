@@ -20,9 +20,9 @@
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ retries: 0 });
-// one sign-in, one press and 1.5 s of frames: seconds when the portal is already built, at most a
-// first build of it under next dev otherwise. Never minutes
-test.setTimeout(120_000);
+// one sign-in, one press and 1.5 s of frames: seconds. 60 s is the most it may take, and every wait
+// inside has its own shorter limit
+test.setTimeout(60_000);
 
 type Box = { x: number; w: number };
 type Frame = { t: number; more: Box; lens: Box };
@@ -37,13 +37,13 @@ test("the phone bar's pictures turn on the glass's straight path", async ({ brow
     reducedMotion: "no-preference",
   });
   const page = await context.newPage();
-  await page.goto("/dev/as?who=dev_seed_student_stuck&to=/dashboard/student");
-  // the first build of the portal can take most of a minute under next dev
-  await expect(page).toHaveURL(/\/dashboard\/student/, { timeout: 90_000 });
+  await page.goto("/dev/as?who=dev_seed_student_stuck&to=/dashboard/student", { timeout: 30_000 });
+  // a first build of the portal under next dev takes about 20 s on a CI runner
+  await expect(page).toHaveURL(/\/dashboard\/student/, { timeout: 30_000 });
   const bar = page.locator('nav[aria-label="Portal"] ul[data-placed]');
-  await expect(bar).toHaveCount(1, { timeout: 60_000 });
+  await expect(bar).toHaveCount(1, { timeout: 20_000 });
   await expect(bar.getByRole("button", { name: "More" })).toBeVisible();
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
   await page.waitForTimeout(1000);
 
   const run = await page.evaluate(async () => {
