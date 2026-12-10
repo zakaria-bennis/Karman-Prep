@@ -108,11 +108,35 @@ async function signIn(page: Page) {
   );
 }
 
+/** Whether the page still answers: a page whose main thread is stuck takes no resize and no
+ *  press, and Playwright then waits on it until the test's limit (run 48435456344: a resize to
+ *  1440 x 900 waited 223 s on a dark quiz). */
+async function answering(page: Page): Promise<string> {
+  const probe = page
+    .evaluate(() => document.readyState)
+    .then(() => "the page still answers")
+    .catch(() => "the page is gone");
+  const stuck = new Promise<string>((done) =>
+    setTimeout(() => done("the page stopped answering: its main thread is busy"), 3000)
+  );
+  return Promise.race([probe, stuck]);
+}
+
+/** A resize that fails within 20 s, saying whether the page still answers. */
+async function resize(page: Page, width: number, height: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<"late">((done) => (timer = setTimeout(() => done("late"), 20_000)));
+  const done = await Promise.race([page.setViewportSize({ width, height }), late]);
+  clearTimeout(timer);
+  if (done === "late")
+    throw new Error(`the resize to ${width} x ${height} did not finish; ${await answering(page)}`);
+}
+
 /** A Math Endless run opened from the Library at a phone's width (the path quiz-resume.spec.ts
  *  proves), moved on to the first question with answer choices. */
 async function startQuiz(page: Page, look: Look, touch: boolean) {
   await signIn(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await resize(page, 390, 844);
   await page.goto(`/dashboard/student?page=library&night=${look === "dark" ? 1 : 0}`);
   const press = (l: ReturnType<Page["locator"]>) => (touch ? l.tap() : l.click());
   await press(page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first());
@@ -153,7 +177,7 @@ const crossButtons = (page: Page) =>
 /** Under the pointer no bar tool tips or leaves its center: the bookmark grows about a tenth, the
  *  rest keep their size, and the highlighter's line and the pencil's scribble are drawn. */
 async function checkToolMotion(page: Page) {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(page, 1440, 900);
   await page.waitForTimeout(400);
   for (const name of ["Bookmark", "Highlight", "Pencil", "More", "Exit"] as const) {
     const button = page.getByRole("button", { name, exact: true });
@@ -189,16 +213,16 @@ async function checkToolMotion(page: Page) {
   }
 }
 
-for (const look of ["light", "dark"] as const) {
-  test(`cross-out inside each answer, the bookmark's place and the tools' hover, at four sizes (${look})`, async ({
-    browser,
-  }) => {
-    test.setTimeout(300_000);
-    for (const touch of [false, true]) {
+for (const look of ["light", "dark"] as const)
+  for (const touch of [false, true])
+    test(`cross-out inside each answer, the bookmark's place and the tools' hover (${look}, ${touch ? "touch" : "mouse"})`, async ({
+      browser,
+    }) => {
+      test.setTimeout(150_000);
       const { context, page } = await open(browser, look, touch);
       try {
         for (const size of SIZES.filter((s) => s.touch === touch)) {
-          await page.setViewportSize({ width: size.width, height: size.height });
+          await resize(page, size.width, size.height);
           // a window narrowed under a resting pointer leaves it outside, and the quiz then blurs
           // its question (use-guard.ts): the pointer is brought back in before any picture
           if (touch) await page.mouse.move(size.width / 2, size.height - 4);
@@ -279,8 +303,21 @@ for (const look of ["light", "dark"] as const) {
             const at =
               (await radios(page).last().getAttribute("aria-checked")) === "true" ? n2 - 2 : n2 - 1;
             const target = radios(page).nth(at);
+            // On a short phone the answer can sit under the bar at the foot of the screen (run
+            // 48435456344: at 320 x 640 the finger pressed Submit). It is brought to the middle
+            // first, and the point is checked to be the answer itself.
+            await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
+            await page.waitForTimeout(350);
             const targetCross = (await crossButtons(page).nth(at).boundingBox())!;
-            await page.touchscreen.tap(targetCross.x - 24, targetCross.y + targetCross.height / 2);
+            const point = { x: targetCross.x - 24, y: targetCross.y + targetCross.height / 2 };
+            expect(
+              await target.evaluate((el, p) => {
+                const hit = document.elementFromPoint(p.x, p.y);
+                return !!hit && el.contains(hit);
+              }, point),
+              `${size.name}: the finger lands on the answer, not on what covers it`
+            ).toBe(true);
+            await page.touchscreen.tap(point.x, point.y);
             await expect(target).toHaveAttribute("aria-checked", "true");
             await page.waitForTimeout(350);
             // the picked answer shows the calculator pill beside its cross-out, clear of its words
@@ -305,9 +342,7 @@ for (const look of ["light", "dark"] as const) {
       } finally {
         await context.close();
       }
-    }
-  });
-}
+    });
 
 /** A small dot where the pointer is, so the film shows what the pointer rests on. */
 async function showPointer(page: Page) {
@@ -335,7 +370,7 @@ test("a film of the pointer resting on each tool and on an answer, then crossing
     recordVideo: { dir: "quiz-screens/bar-video/", size },
   });
   try {
-    await page.setViewportSize(size);
+    await resize(page, size.width, size.height);
     await page.waitForTimeout(400);
     await showPointer(page);
     const at = async (target: ReturnType<Page["locator"]>) => {
@@ -374,7 +409,7 @@ test("a film of a finger crossing an answer out and bringing it back, on a phone
     recordVideo: { dir: "quiz-screens/bar-video/", size },
   });
   try {
-    await page.setViewportSize(size);
+    await resize(page, size.width, size.height);
     await page.waitForTimeout(400);
     await showPointer(page);
     const second = radios(page).nth(1);
