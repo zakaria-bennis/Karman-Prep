@@ -156,7 +156,11 @@ for (const [size, width, height, mode] of [
       if (worst < l.need) bad.push(`${sel} ${worst.toFixed(2)} < ${l.need}: "${l.text}"`);
     }
   }
-  /* text on its own solid surface: its colour against that surface's, both read through a canvas */
+  /* text on its own solid surface: its colour against that surface's, both read through a canvas. A school
+     lantern is measured this way only once it is fully opaque: it fades in over its first 90 px of rise and
+     out over its last (Lanterns.tsx EDGE, 20 to 32 px a second), and over bright cloud its words cross 3 to 1
+     at about 45% and 4.5 to 1 at about 60%, so they are readable but under 4.5 for about 0.4 to 0.7 s at
+     each end of a trip. At least one lantern must have reached full opacity, or the check fails. */
   const pairs = await page.evaluate(() => {
     const srgb = (css) => {
       const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -164,12 +168,21 @@ for (const [size, width, height, mode] of [
       c.fillRect(0, 0, 1, 1);
       return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     };
-    return [...document.querySelectorAll(".lanterns li > span")].map((el) => ({
-      text: el.textContent.trim().slice(0, 28),
-      ink: srgb(getComputedStyle(el).color),
-      ground: srgb(getComputedStyle(el.closest("li")).backgroundColor),
-    }));
+    const opaque = (li) => {
+      for (let e = li; e && e !== document.body; e = e.parentElement)
+        if (parseFloat(getComputedStyle(e).opacity) < 1) return false;
+      return true;
+    };
+    return [...document.querySelectorAll(".lanterns li > span")]
+      .filter((el) => opaque(el.closest("li")))
+      .map((el) => ({
+        text: el.textContent.trim().slice(0, 28),
+        ink: srgb(getComputedStyle(el).color),
+        ground: srgb(getComputedStyle(el.closest("li")).backgroundColor),
+      }));
   });
+  const lit = await page.locator(".lanterns li").count();
+  if (lit) say(pairs.length > 0, `${name}: a school lantern reached full opacity to be measured`);
   for (const p of pairs) {
     const [a, b] = [lum(...p.ink), lum(...p.ground)];
     const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
