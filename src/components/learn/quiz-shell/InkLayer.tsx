@@ -9,7 +9,7 @@ import { strokesUnder, TwoFingerTap } from "@/lib/quiz/ink/gestures";
 import { nextRoutingState, route, TapClassifier, type PointerKind } from "@/lib/quiz/ink/routing";
 import type { InkPoint } from "@/lib/quiz/ink/types";
 import styles from "./ink.module.css";
-import { createDomLayout, hitTest } from "./dom-anchors";
+import { createDomLayout, hitTest, paneBlock } from "./dom-anchors";
 import { usePencil } from "./pencil-context";
 
 const BASE_WIDTH = 2.5;
@@ -373,7 +373,8 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       if (p.tool === "eraser") return;
       const layout = createDomLayout(el);
       const points = simplifyStroke(capStroke(s.points));
-      const anchored = toAnchored(s.hit, layout, points);
+      // whatever it began on, the stroke stays where it was drawn (at worst, on the pane itself)
+      const anchored = toAnchored(s.hit, layout, points, { kind: "block", blockId: paneBlock(el) });
       strokeSerial = Math.max(strokeSerial + 1, ...p.ink.strokes.map((x) => x.id + 1));
       p.apply({ kind: "add", stroke: { id: strokeSerial, pen: p.pen, ...anchored } });
       if (p.allowPick) {
