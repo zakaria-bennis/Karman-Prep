@@ -217,7 +217,10 @@ export function ExamModule({
         unit="module"
         reviews={{}}
         startedAtMs={startedAtMs}
-        hasCalculator={module.section === "math"}
+        hasCalculator={
+          module.section === "math" &&
+          !(typeof window !== "undefined" && window.location.search.includes("nocalc"))
+        }
         onNavigate={setIndex}
         onSelectAnswer={(id, answer) => {
           const e = entries.current[id];

@@ -160,7 +160,9 @@ export default function MathText({
               }
               dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
             />
-            {calculator && sourceAction(s.latex)}
+            {calculator &&
+              !(typeof window !== "undefined" && window.location.search.includes("noxfer")) &&
+              sourceAction(s.latex)}
           </Fragment>
         );
       }
@@ -170,7 +172,9 @@ export default function MathText({
             className={`my-3 block text-center ${blockClassName}`}
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, true) }}
           />
-          {calculator && sourceAction(s.latex)}
+          {calculator &&
+            !(typeof window !== "undefined" && window.location.search.includes("noxfer")) &&
+            sourceAction(s.latex)}
         </Fragment>
       );
     });

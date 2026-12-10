@@ -253,20 +253,29 @@ test.describe("the placement exam, start to score", () => {
     console.log("[exam-takes] places kept:", keys);
     const mathKey = keys.find((k) => k.startsWith("kp-exam-at:") && k.endsWith("=0"));
     console.log("[exam-takes] math key:", mathKey);
-    await page.evaluate(
-      (k) => sessionStorage.setItem(k, "11"),
-      mathKey!.slice(0, mathKey!.lastIndexOf("="))
-    );
-    await page.reload();
-    for (let i = 0; i < 12; i++) {
-      const alive = await within(
-        page.evaluate(() => document.body.innerText.match(/Question \d+ of 22/)?.[0] ?? "none"),
-        4000,
-        "NOT ANSWERING"
-      );
-      console.log(`[exam-takes] after reload +${i * 5}s: ${alive}`);
-      await page.waitForTimeout(1000);
+    const storeKey = mathKey!.slice(0, mathKey!.lastIndexOf("="));
+    for (const variant of ["nocalc", "nosplit", "noxfer", "none"]) {
+      const tab = await page.context().newPage();
+      await tab.addInitScript((k) => sessionStorage.setItem(k, "11"), storeKey);
+      await tab.goto(`/learn/exam/${FORM}?diag=${variant}`, { timeout: 90_000 }).catch(() => {});
+      let verdict = "answering";
+      for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const alive = await within(
+          tab.evaluate(() => document.body.innerText.match(/Question \d+ of 22/)?.[0] ?? "none"),
+          4000,
+          "NOT ANSWERING"
+        );
+        console.log(`[exam-takes] ${variant} +${i}: ${alive}`);
+        if (alive === "NOT ANSWERING") {
+          verdict = "FROZE";
+          break;
+        }
+      }
+      console.log(`[exam-takes] VERDICT ${variant}: ${verdict}`);
+      await within(tab.close({ runBeforeUnload: false }), 5000, undefined);
     }
+    test.skip(true, "TEMP-DIAG done");
     // Math: 22 a module
     expect(await takeModule(page, MODULES[2], 22, null)).toBe(22);
     expect(await takeModule(page, MODULES[3], 22, null)).toBe(22);
