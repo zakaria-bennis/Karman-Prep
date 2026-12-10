@@ -149,6 +149,17 @@
   box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
+/* by day the words are dark ink, so the violet sits on frosted light glass: the landscape behind the
+   tile (dark trees at the foot of the screen) never shows through to the words. By night the violet
+   is enough on its own. */
+:global([data-kp-mode="light"]) .small {
+  background:
+    linear-gradient(120deg, rgb(122 76 255 / 0.5), rgb(196 70 200 / 0.4)),
+    linear-gradient(rgb(255 251 244 / 0.74), rgb(255 251 244 / 0.74));
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+
 .small p {
   display: grid;
   gap: 2px;
