@@ -60,7 +60,7 @@ Status key: `[ ]` to do, `[x]` done (with date and how it was checked).
 - [ ] Database connection pooling. Handled by Supabase (PostgREST over HTTP and the Supavisor pooler); confirm any direct Postgres connection uses the pooler URL.
 - [ ] Expensive computed results cached (score predictions, skill catalogs, dashboards).
 - [ ] N+1 database queries fixed.
-- [ ] Server-side caching enabled for public pages.
+- [ ] Server-side caching enabled for public pages. Tick when this merges. Checked 2026-12-10: the root layout no longer reads cookies or the visitor's region (the cookie card and the admin's "viewing as" notice are now asked for in the browser, `/api/consent` and `/api/view-as`; the portal layouts still draw the notice on the server), so a production build (`npm run cf:build`) marks /about, /cookies, /for-tutors, /guarantee, /privacy, /refunds, /research, /schools, /terms, /coming-soon, robots.txt and the sitemap as static (○), where before every page was drawn per visit (ƒ). The Worker now serves those pages from its own static assets (`open-next.config.ts`). In the built Worker run locally (`opennextjs-cloudflare preview`), each answered `x-nextjs-cache: HIT` in a median 15 to 29 ms; the site password still stood in front of them (401 without it, 200 with it); `/api/consent` answered a card for Germany and California and none for Texas. Home, the Program, pricing, the FAQ and private tutoring stay per visit on purpose: they change with the date. Building those once and refreshing them on a timer needs an R2 bucket and a queue in Cloudflare (see `open-next.config.ts`).
 - [ ] Lighthouse audit run on mobile for every public page, with results recorded here.
 
 ## Marketing site rebuild (2026-10-26, branch `claude/musing-kare-59cd6e`)
@@ -71,7 +71,7 @@ What the Next.js port of the approved mock covers. Site-wide items above stay op
 - Images: six people photos as WebP in two sizes (800 and 1400 px), lazy below the fold. Films: `preload="none"` except the home film, which starts only while a film window is on screen and never blocks the first paint (its poster is preloaded).
 - Light and dark on every marketing page, with a switch in the header and the phone menu, remembered per visitor. Dark is the default (founder, 2026-10-26), light is one tap away. AA contrast in both modes still needs the calculated check.
 - Every link, redirect and form on the 11 pages clicked through in a browser at 1440 px and 375 px, light and dark; no sideways scroll at 375 px; one H1, a canonical tag, a title and a description per page; JSON-LD for the organisation, the program (Course), the FAQ and the free test (Event).
-- Not done here: a Content Security Policy header, server-side caching (the root layout reads cookies, so every page renders per request), a Cookie Policy page, Lighthouse runs.
+- Not done here: a Content Security Policy header, a Cookie Policy page, Lighthouse runs. Server-side caching for the pages that do not change with the date came later (2026-12-10, Performance above).
 
 ## Payments and public contact details (founder, 2026-11-14)
 

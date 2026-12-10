@@ -87,6 +87,19 @@ test.describe("cookie note", () => {
   });
 });
 
+test.describe("no cookie note where none is needed", () => {
+  // Texas has no opt-in law, so the note stays away and replay follows the site default. The page
+  // itself is built once for everyone; the region is asked for after it loads (/api/consent).
+  test.use({ extraHTTPHeaders: { "cf-ipcountry": "US", "cf-region-code": "TX" } });
+
+  test("a built page shows no note in Texas", async ({ page }) => {
+    const asked = page.waitForResponse((r) => r.url().endsWith("/api/consent") && r.ok());
+    await page.goto("/about");
+    expect(await (await asked).json()).toEqual({ state: "banner_hidden" });
+    await expect(page.getByRole("dialog").filter({ hasText: "Cookie Monster" })).toHaveCount(0);
+  });
+});
+
 test.describe("cookie page", () => {
   test("the choice can be changed later on /cookies", async ({ page, context }) => {
     await page.goto("/cookies");

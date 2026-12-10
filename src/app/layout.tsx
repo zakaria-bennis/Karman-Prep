@@ -3,7 +3,6 @@
 // ============================================================
 
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { karmanClerkAppearance } from "@/lib/clerkAppearance";
@@ -18,13 +17,8 @@ import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import { DeploySafety } from "@/components/shared/DeploySafety";
 import { ConnectionNotice } from "@/components/shared/ConnectionNotice";
 import { OfflineReady } from "@/components/shared/OfflineReady";
-import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
-import ReplayConsentBanner from "@/components/consent/ReplayConsentBanner";
-import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
-import { IMPERSONATE_COOKIE, IMPERSONATE_USER_COOKIE } from "@/lib/supabase/queries/admin";
-import { viewAsFor } from "@/lib/auth/real-admin";
-import { createAdminClient } from "@/lib/supabase/server";
-import { resolveConsentState } from "@/lib/consent/server";
+import ViewAsBannerLater from "@/components/admin/ViewAsBannerLater";
+import ConsentGate from "@/components/consent/ConsentGate";
 import "./globals.css";
 import "./tokens.css";
 import "./no-select.css";
@@ -149,31 +143,12 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // Check for the admin "View as" cookies — if either is set, float
-  // a banner site-wide so the admin can always exit impersonation,
-  // even from inside a portal they don't normally control.
-  const cookieStore = await cookies();
-  // the cookies count only for a real admin (they can be set by hand)
-  const { role: impersonatedRole, userId: impersonatedUserId } = await viewAsFor({
-    role: cookieStore.get(IMPERSONATE_COOKIE)?.value ?? null,
-    userId: cookieStore.get(IMPERSONATE_USER_COOKIE)?.value ?? null,
-  });
-  const consentState = await resolveConsentState();
-
-  let impersonatedUserName: string | null = null;
-  if (impersonatedUserId) {
-    const { data } = await createAdminClient()
-      .from("users")
-      .select("first_name, last_name, email")
-      .eq("id", impersonatedUserId)
-      .maybeSingle();
-    if (data) {
-      const full = [data.first_name, data.last_name].filter(Boolean).join(" ").trim();
-      impersonatedUserName = full || (data.email as string | null) || null;
-    }
-  }
-
+// Reads nothing from the request (no cookies, no headers), so a page that reads nothing either is built
+// once and served the same to everyone: the public pages (launch checklist, "Server-side caching enabled
+// for public pages", 2026-12-10; layout-static.test.ts keeps it so). What differs per visitor is asked in
+// the browser: the cookie card (ConsentGate) and, off the portals, the admin's "view as" notice
+// (ViewAsBannerLater); the portals draw that notice on the server (lib/admin/view-as-areas.ts).
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <ClerkProvider
       {...KARMAN_AUTH_ROUTES}
@@ -231,13 +206,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <OfflineReady />
           <ThemeProvider>
             <ConfirmProvider>
-              {impersonatedRole && (
-                <ImpersonationBanner role={impersonatedRole} userName={impersonatedUserName} />
-              )}
+              <ViewAsBannerLater />
               {children}
               <ThemeToggle floating />
-              <ReplayConsentBanner show={consentState === "banner_show"} />
-              <AnalyticsTracker siteDefault={consentState === "banner_hidden"} />
+              <ConsentGate />
             </ConfirmProvider>
           </ThemeProvider>
         </body>
