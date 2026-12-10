@@ -303,9 +303,11 @@ for (const size of SIZES) {
         }
         expect.soft(exposed, `${name}: buttons exposed in the menu`).toEqual(after.nav);
         if (size.touch) {
-          // of these, only Rewards has pages behind a pager on a phone (this student's Progress is
-          // its first-week page, with no pager)
-          expect.soft(after.pager, `${name}: phone pager`).toBe(tab === "rewards");
+          // of these, only Rewards always has pages behind a pager on a phone. Progress has them only
+          // once the student has history, and other specs in the same run (the placement exam) give
+          // this student history, so Progress is left out here, as it is from the first-paint checks
+          if (tab !== "progress")
+            expect.soft(after.pager, `${name}: phone pager`).toBe(tab === "rewards");
           const box = before.box;
           expect
             .soft(
