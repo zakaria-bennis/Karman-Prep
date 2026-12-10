@@ -358,8 +358,11 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
           return;
         }
       }
-      if (e.type === "pointercancel") return;
-      if (s.classifier.up(e.timeStamp) === "tap") {
+      const cancelled = e.type === "pointercancel";
+      // The browser can take a finger's stroke over partway (a system swipe, a long press): what
+      // was drawn by then stays. A cancelled press that had not moved yet is nothing.
+      if (cancelled && !s.classifier.moved) return;
+      if (!cancelled && s.classifier.up(e.timeStamp) === "tap") {
         // A tap activates what is underneath. Mouse and finger taps click natively.
         if (s.kind === "pen") {
           const target = document
@@ -369,7 +372,7 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
         }
         return;
       }
-      suppressNextClick();
+      if (!cancelled) suppressNextClick();
       if (p.tool === "eraser") return;
       const layout = createDomLayout(el);
       const points = simplifyStroke(capStroke(s.points));

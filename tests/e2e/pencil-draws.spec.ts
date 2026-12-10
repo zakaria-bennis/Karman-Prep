@@ -95,9 +95,14 @@ async function mouseStroke(page: Page, points: Pt[]) {
   await page.mouse.up();
 }
 
-/** One finger, the way a phone's browser sends it. */
-async function fingerStroke(client: CDPSession, points: Pt[]) {
-  const at = (p: Pt) => [{ x: p.x, y: p.y, id: 0, radiusX: 4, radiusY: 4 }];
+/** UIKit's touch radius for a light and a firm finger on an iPhone. iPhone Safari reports a
+ *  finger as twice this wide (WebKit: PointerEvent width = 2 * radiusX), about 42 and 63 px. */
+const LIGHT_FINGER = 20.89;
+const FIRM_FINGER = 31.34;
+
+/** One finger, the way a phone's browser sends it: an iPhone's light touch unless told. */
+async function fingerStroke(client: CDPSession, points: Pt[], radius = LIGHT_FINGER) {
+  const at = (p: Pt) => [{ x: p.x, y: p.y, id: 0, radiusX: radius, radiusY: radius }];
   await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(points[0]) });
   for (const p of points.slice(1))
     await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(p) });
@@ -220,6 +225,32 @@ test.describe("on a phone", () => {
           (pts) => fingerStroke(client, pts),
           from
         );
+      });
+      // founder, 2026-12-10, on his iPhone: "touch when writing on mobile sometimes just doesn't
+      // register, especially if I write gentler"
+      await step(w, info, "a firm finger, and a slow light one", async () => {
+        await stem(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
+        const box = (await stem(page).boundingBox())!;
+        const from = { x: box.x + 16, y: box.y + Math.min(box.height / 2, 14) };
+        const before = await strokes(page);
+        await fingerStroke(client, zigzag(from), FIRM_FINGER);
+        // slow: 1 px at a time, 40 ms apart
+        const slow = Array.from({ length: 41 }, (_, i) => ({ x: from.x + i, y: from.y + 10 }));
+        const at = (p: Pt) => [
+          { x: p.x, y: p.y, id: 0, radiusX: LIGHT_FINGER, radiusY: LIGHT_FINGER },
+        ];
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: at(slow[0]),
+        });
+        for (const p of slow.slice(1)) {
+          await page.waitForTimeout(40);
+          await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(p) });
+        }
+        await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect
+          .poll(() => strokes(page), { message: "a firm and a slow light finger", timeout: 5000 })
+          .toBe(before + 2);
       });
     } finally {
       await releaseWatch(w);
