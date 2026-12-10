@@ -275,7 +275,7 @@ export default function SitePage({
         <footer className="ft">
           <div className="ft-in">
             <div className="cols">
-              <span className="mark rv" aria-label={SITE.logo}>
+              <span className="mark rv" role="img" aria-label={SITE.logo}>
                 {[...SITE.logo].map((ch, i) => (
                   <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>
                     {ch}

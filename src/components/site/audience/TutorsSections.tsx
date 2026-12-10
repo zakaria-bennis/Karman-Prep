@@ -23,7 +23,7 @@ function tutorCards() {
   const seats = Math.min(SAMPLE_SEATS, TA.maxStudents);
   return [
     <div key="cd" className="au-code">
-      <p className="au-code-big" aria-label={d.code.split("").join(" ")}>
+      <p className="au-code-big" role="img" aria-label={d.code.split("").join(" ")}>
         {[...d.code].map((ch, i) => (
           <span key={i} data-sep={ch === "-" || undefined}>
             {ch}
