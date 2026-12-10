@@ -135,7 +135,11 @@ export function QuestionArea({
                       {passagePane}
                     </div>
                   </div>
-                  <Divider fraction={split} minPx={MIN_PANE} frame={frame} onChange={setSplit} />
+                  {!(
+                    typeof window !== "undefined" && window.location.search.includes("nodivider")
+                  ) && (
+                    <Divider fraction={split} minPx={MIN_PANE} frame={frame} onChange={setSplit} />
+                  )}
                   <div data-quiz-scroll className={styles.scroll}>
                     <div data-quiz-page="right" className={styles.page}>
                       {questionPane}

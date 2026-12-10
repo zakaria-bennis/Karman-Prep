@@ -254,7 +254,7 @@ test.describe("the placement exam, start to score", () => {
     const mathKey = keys.find((k) => k.startsWith("kp-exam-at:") && k.endsWith("=0"));
     console.log("[exam-takes] math key:", mathKey);
     const storeKey = mathKey!.slice(0, mathKey!.lastIndexOf("="));
-    for (const variant of ["noink", "noannot", "noink-noannot", "none"]) {
+    for (const variant of ["nosfl", "nodivider", "nomath", "none"]) {
       const tab = await page.context().newPage();
       await asStudent(tab);
       await tab.setViewportSize({ width: 1440, height: 900 });

@@ -84,6 +84,7 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
 }
 
 function renderKaTeX(latex: string, displayMode: boolean): string {
+  if (typeof window !== "undefined" && window.location.search.includes("nomath")) return latex;
   try {
     return katex.renderToString(latex, {
       throwOnError: false,
