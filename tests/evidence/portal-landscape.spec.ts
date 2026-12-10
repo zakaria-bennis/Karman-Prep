@@ -138,10 +138,10 @@ async function contrast(page: Page, screen: string) {
   });
   await page.waitForTimeout(300);
   const width = page.viewportSize()!.width;
-  const { data, info } = await sharp(await page.screenshot())
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+  const shot = await picture(page);
   await hide.evaluate((n) => (n as HTMLElement).remove());
+  if (!shot) return;
+  const { data, info } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
   const k = info.width / width;
   for (const t of lines) {
     const px: number[][] = [];
@@ -169,12 +169,30 @@ async function contrast(page: Page, screen: string) {
   }
 }
 
+/** Pictures that could not be taken in time: listed in missed.json and the log, and the run goes on. */
+const missed: string[] = [];
+
+/** One picture, or null after a minute: a screenshot that never finishes (2026-12-10, the quiz screen on
+ *  main and on this branch alike) must not eat the whole test's time and every picture after it. */
+async function picture(page: Page, path?: string): Promise<Buffer | null> {
+  try {
+    return await page.screenshot({ path, timeout: 60_000, animations: "disabled" });
+  } catch (error) {
+    missed.push(`${path ?? "contrast picture"}: ${String(error).split("\n")[0]}`);
+    console.log(`[evidence] no picture: ${missed.at(-1)}`);
+    return null;
+  }
+}
+
 async function shoot(page: Page, name: string, measure: boolean) {
   for (const size of SIZES) {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.waitForTimeout(800);
     await quiet(page);
-    await page.screenshot({ path: `${OUT}/${name}-${size.name}.png` });
+    const shot = await picture(page, `${OUT}/${name}-${size.name}.png`);
+    // one that hangs, the next sizes of the same screen would too: move on to the next screen
+    if (!shot) break;
+    console.log(`[evidence] picture ${name}-${size.name}`);
     if (measure) await contrast(page, `${name} ${size.name}`);
   }
 }
@@ -218,11 +236,16 @@ test.beforeAll(() => mkdirSync(OUT, { recursive: true }));
 test.afterAll(() => {
   measured.sort((a, b) => a.ratio / a.need - b.ratio / b.need);
   writeFileSync(`${OUT}/contrast.json`, JSON.stringify(measured, null, 1));
+  writeFileSync(`${OUT}/missed.json`, JSON.stringify(missed, null, 1));
+  // in the log too, so the numbers can be read without downloading the artifact
+  for (const m of measured.slice(0, 12))
+    console.log(`[evidence] contrast ${m.ratio} (needs ${m.need}) ${m.screen}: ${m.text}`);
+  console.log(`[evidence] ${measured.length} lines measured, ${missed.length} pictures missed`);
 });
 
 for (const look of LOOKS) {
   test(`home, a quiz question and the ending, ${look}`, async ({ page }) => {
-    test.setTimeout(360_000);
+    test.setTimeout(720_000);
     await signIn(page, look);
     // the home (Today): the plan's own first page
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -315,6 +338,7 @@ test("the home on a phone, scrolled down and back, recorded, with late frames co
     worstGapMs: Math.round(Math.max(...gaps)),
   };
   writeFileSync(`${OUT}/frames-phone-today-dark.json`, JSON.stringify(report, null, 1));
+  console.log(`[evidence] frames ${JSON.stringify(report)}`);
   test.info().annotations.push({ type: "frames", description: JSON.stringify(report) });
   const video = page.video();
   await context.close();

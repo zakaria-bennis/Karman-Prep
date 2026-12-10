@@ -5,7 +5,7 @@
  * - The mode is read from the page (light or dark). When it changes, the sun sets or rises where the
  *   visitor is, over about a second and a half; the page never moves.
  * - It draws about thirty times a second, stops when the tab is hidden or nobody has touched the page for
- *   a minute, and draws softer by itself on a slow device.
+ *   a minute (a quiz's world: `restAfter` the page last scrolled), and draws softer on a slow device.
  * - Held still (reduced motion, or the footer's button): nothing drifts and the camera does not fly. The
  *   view steps between seven stops down the page and each change is a short fade.
  * - A page may ask for an opening (open): the landscape performs once, over a few seconds, then rests.
@@ -80,6 +80,9 @@ export interface FlightOptions {
    *  page's own landscape holds its last frame, as it does behind a small picture (keep: false). It
    *  holds its own while a small picture is up in front of it (hold.ts). */
   front?: boolean;
+  /** Holds its last frame this long (ms) after the page last scrolled or changed size, instead of a
+   *  minute after any touch (a quiz's world: the graphics chip rests while a question is answered). */
+  restAfter?: number;
   /** The first picture is on the canvas. */
   onReady?: () => void;
   /** The light now on screen, for the page's own colours. */
@@ -215,7 +218,8 @@ export class Flight {
     if (!this.build()) return false;
     const { signal } = this.stop;
     const touch = () => this.wake();
-    for (const type of ["scroll", "pointermove", "pointerdown", "keydown", "resize"] as const)
+    const wakers = ["scroll", "resize", "pointermove", "pointerdown", "keydown"] as const;
+    for (const type of this.o.restAfter ? wakers.slice(0, 2) : wakers)
       addEventListener(type, touch, { passive: true, signal });
     document.addEventListener("visibilitychange", touch, { signal });
     /* carry on once the page is back at its own size, or the picture over it has gone */
@@ -687,6 +691,7 @@ export class Flight {
       else this.draw(this.p, this.night, time, intro);
     }
     const moving = this.turn !== null || this.p !== goal || this.opening !== null;
-    if (moving || now - this.touched < IDLE_MS) this.raf = requestAnimationFrame(this.frame);
+    if (moving || now - this.touched < (this.o.restAfter ?? IDLE_MS))
+      this.raf = requestAnimationFrame(this.frame);
   };
 }
