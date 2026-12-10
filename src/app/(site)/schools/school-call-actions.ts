@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CALL_RULES, nextSchoolDay, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { schoolCallSchema } from "@/lib/marketing/school-call-schema";
+import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type SchoolCallResult =
@@ -30,6 +31,8 @@ export async function submitSchoolCall(input: Record<string, string>): Promise<S
     if (Object.keys(fields).some((k) => !FIELDS.has(k))) return { ok: false, error: "server" };
     return { ok: false, fields };
   }
+  // each request is saved as a lead and a CRM contact: one visitor cannot send a stream of them
+  if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
   const d = parsed.data;
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     console.error("[school-call] the database is not configured; the request was not kept");
