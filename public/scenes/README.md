@@ -47,12 +47,12 @@ sources are kept here so each can be traced (the title is the file's name on Wik
 
 ## Painted twins
 
-Each `*-painted.jpg` is its photograph laid down in soft brush strokes with storybook color: the
+Each `*-painted.webp` is its photograph laid down in soft brush strokes with storybook color: the
 halfway between a photograph and a painting that the founder asked for on 2026-11-17. The card
 shows the painted one; the plain photograph is the backup (`?photo=real` on the Schedule page).
 They are made by `node scripts/dev/paint-scenes.cjs` with the dev server running. Run it again
 after adding a photograph. A place with a photograph of its day and none of its night gets a
-`-night-painted.jpg` made from the day (the same place under moonlight). Nothing here is
+`-night-painted.webp` made from the day (the same place under moonlight). Nothing here is
 AI-generated.
 
 To add a place: put `<place>-<light>.jpg` here (light is sunrise, day, sunset or night), add its
