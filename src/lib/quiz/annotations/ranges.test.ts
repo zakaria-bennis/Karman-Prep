@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { addHighlight, rangesFromSelection } from "./ranges";
+import { addHighlight, rangesFromSelection, selectionTouches, SETTLE_MS } from "./ranges";
 import type { Highlight } from "../workspace";
 
 const hl = (
@@ -59,5 +59,45 @@ describe("rangesFromSelection", () => {
     r.selectNodeContents(document.getElementById("out")!);
     sel.addRange(r);
     expect(rangesFromSelection(document.getElementById("pane")!, sel)).toEqual([]);
+  });
+});
+
+describe("selectionTouches", () => {
+  const select = (node: Node) => {
+    const sel = window.getSelection()!;
+    sel.removeAllRanges();
+    const r = document.createRange();
+    r.selectNodeContents(node);
+    sel.addRange(r);
+    return sel;
+  };
+  it("is true for a selection inside the pane or reaching into it", () => {
+    document.body.innerHTML =
+      '<p id="before">Before</p><div id="pane"><p data-ink-block="a">Hello</p></div>';
+    const pane = document.getElementById("pane")!;
+    expect(selectionTouches(pane, select(pane.querySelector("p")!))).toBe(true);
+    const sel = window.getSelection()!;
+    const r = document.createRange();
+    r.setStart(document.getElementById("before")!.firstChild!, 2);
+    r.setEnd(pane.querySelector("p")!.firstChild!, 3);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    expect(selectionTouches(pane, sel)).toBe(true);
+  });
+  it("is false for nothing selected, or a selection elsewhere", () => {
+    document.body.innerHTML = '<div id="pane"><p>Hello</p></div><p id="out">Elsewhere</p>';
+    const pane = document.getElementById("pane")!;
+    expect(selectionTouches(pane, null)).toBe(false);
+    expect(selectionTouches(pane, select(document.getElementById("out")!))).toBe(false);
+    const sel = window.getSelection()!;
+    sel.collapse(pane.querySelector("p")!.firstChild!, 1);
+    expect(selectionTouches(pane, sel)).toBe(false);
+  });
+});
+
+describe("SETTLE_MS", () => {
+  it("a finger's selection rests long enough to be grown before it is highlighted", () => {
+    expect(SETTLE_MS.pointer).toBeLessThan(100);
+    expect(SETTLE_MS.touch).toBeGreaterThanOrEqual(400);
   });
 });

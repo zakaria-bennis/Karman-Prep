@@ -1322,6 +1322,15 @@
   display: flex;
   flex-direction: column;
 }
+/* The portal turns text selection off everywhere (founder, 2026-11-16). With the highlighter on,
+   the words that can be highlighted can be selected again, only to be highlighted: AnnotationLayer
+   refuses a copy, a cut or a drag of them and lets the selection go once the highlight is made. The
+   phone's long-press callout stays off. */
+.shell[data-highlighter="true"]:not([data-pencil="true"]) [data-ink-block] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: none;
+}
 /* With the pencil on, dragging draws instead of selecting text. */
 .shell[data-pencil="true"] [data-quiz-pane] {
   -webkit-user-select: none;

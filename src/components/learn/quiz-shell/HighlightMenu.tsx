@@ -4,7 +4,7 @@
 // pressing anywhere else puts the pane away. (Founder, 2026-11-17: removing a highlight and
 // adding a note to one "must be very easy".)
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { HighlightColor } from "@/lib/quiz/workspace";
 import shell from "./quiz-shell.module.css";
 import styles from "./annotate.module.css";
@@ -15,6 +15,8 @@ import { SPRING, useShellMotion } from "./motion";
 const COLORS: HighlightColor[] = [1, 2, 3];
 /** The pane's width with a note open, for keeping it inside the page. */
 export const MENU_WIDTH = 292;
+/** The pane's height with its one row (colours, Note, Remove): 44 px buttons and 5 px of glass. */
+export const MENU_HEIGHT = 54;
 
 export function HighlightMenu({
   id,
@@ -27,7 +29,7 @@ export function HighlightMenu({
   id: number;
   left: number;
   top: number;
-  /** Phones: under the highlight, clear of the system's own menu above a selection. */
+  /** Under the whole block of text, when there is no room above the highlight (AnnotationLayer). */
   below: boolean;
   /** Opened from the keyboard: focus goes into the pane. */
   byKey: boolean;
@@ -40,6 +42,18 @@ export function HighlightMenu({
   const wantFocus = useRef(false);
   const highlight = ctx?.highlights.find((h) => h.id === id);
   const [noting, setNoting] = useState(!!highlight?.note);
+  // The pane stays on the page's card of glass, which is drawn --pane-gap in from the pane's edges:
+  // its real width (the row of colours, Note and Remove, or the note's box) is measured once it is
+  // there, and the pane moves left as far as it must.
+  const [x, setX] = useState(left);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const pane = el?.offsetParent;
+    if (!el || !(pane instanceof HTMLElement)) return setX(left);
+    const gap = parseFloat(getComputedStyle(pane).getPropertyValue("--pane-gap")) || 0;
+    const most = pane.clientWidth - gap - 4 - el.offsetWidth;
+    setX(Math.max(gap + 4, Math.min(left, most)));
+  }, [left, noting]);
 
   useEffect(() => {
     if (byKey) box.current?.querySelector<HTMLElement>("[aria-checked='true']")?.focus();
@@ -65,7 +79,7 @@ export function HighlightMenu({
       aria-label="Highlight"
       data-highlight-menu=""
       className={`${styles.menu} ${shell.glass}`}
-      style={{ left, top }}
+      style={{ left: x, top }}
       data-placement={below ? "below" : "above"}
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: below ? -6 : 6, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
