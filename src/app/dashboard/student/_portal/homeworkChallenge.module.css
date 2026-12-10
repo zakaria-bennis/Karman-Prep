@@ -246,6 +246,19 @@
   transition: visibility 0s linear 0.2s;
 }
 
+/* Pinched bigger (data-pinched, use-pinched.ts), as the quiz is (quiz-shell/pinched.css): no blur over
+   the page, and under a quiz no city at all. The quiz then lies over it as one solid color, so nothing
+   that shows changes, and Safari keeps no layer of the city at the zoomed size: with it there, a
+   pinched challenge reloaded the founder's iPhone tab (2026-12-10). It comes back on zooming out. */
+.screen[data-pinched] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.screen[data-going][data-pinched] .card {
+  display: none;
+}
+
 /* Reduce motion, from the device or from Settings: presses and fades finish at once (DESIGN.md 11) */
 @media (prefers-reduced-motion: reduce) {
   .card *,
