@@ -11,6 +11,10 @@ import { expect, test, type Page } from "@playwright/test";
 // an exam form needs 98; the write is shown by the founder's own sitting, whose seconds are stored
 // (scripts/dev/progress-real-check.ts reads them back). This proves the read, end to end.
 //
+// The student is this test's own, made here and used by no other test, the way the founder was a
+// brand-new student. The shared seed student also plays a Math Endless run (end-screens.spec.ts) on
+// the same day, and those answers once made this page read 10 questions where this test wrote 5.
+//
 // It writes only to CI's throwaway database: it runs only when CI is set AND the database's host is
 // localhost or 127.0.0.1 (e2e.yml's local stack). It takes away every row it wrote, by its own keys.
 
@@ -18,7 +22,9 @@ test.describe.configure({ retries: 0 });
 
 const DB = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const STUDENT = "dev_seed_student_mid";
+/** An invented student of this test's own (none of the shared seed accounts). */
+const STUDENT = "e2e_progress_exam_student";
+const SUBSCRIPTION = "sub_e2e_progress_exam";
 const FORM = 97;
 /** The seed's four invented fixture questions (scripts/seed-dev.mjs). */
 const FIXTURES = [1, 2, 3, 4].map((n) => `0de00000-0000-4000-8000-${String(n).padStart(12, "0")}`);
@@ -55,6 +61,43 @@ let challengeDay: string | null = null;
 async function seed() {
   const now = Date.now();
   const iso = (msAgo: number) => new Date(now - msAgo).toISOString();
+  const aMonthAgo = iso(30 * 86_400_000);
+  // the student, shaped like the seed's own Pro student (scripts/seed-dev.mjs) and welcomed already,
+  // so the portal opens on its pages
+  const [user] = (await (
+    await rest("users?on_conflict=clerk_id", {
+      method: "POST",
+      headers: { Prefer: "return=representation,resolution=merge-duplicates" },
+      body: JSON.stringify({
+        clerk_id: STUDENT,
+        email: "e2e-progress-exam@karman.local",
+        first_name: "Exam",
+        last_name: "Student",
+        role: "student",
+        onboarding_completed_at: aMonthAgo,
+        goal_sat_score: 1450,
+      }),
+    })
+  ).json()) as { id: string }[];
+  await rest("subscriptions?on_conflict=stripe_subscription_id", {
+    method: "POST",
+    headers: { Prefer: "return=minimal,resolution=merge-duplicates" },
+    body: JSON.stringify({
+      user_id: STUDENT,
+      stripe_subscription_id: SUBSCRIPTION,
+      stripe_customer_id: "cus_e2e_progress_exam",
+      status: "active",
+      plan_id: "pro",
+      billing_term: "month",
+      current_period_end: new Date(now + 30 * 86_400_000).toISOString(),
+      created_at: aMonthAgo,
+    }),
+  });
+  await rest("student_settings?on_conflict=user_id", {
+    method: "POST",
+    headers: { Prefer: "return=minimal,resolution=merge-duplicates" },
+    body: JSON.stringify({ user_id: user.id, welcomed_at: aMonthAgo }),
+  });
   const forms = (await (
     await rest(`exam_forms?form=eq.${FORM}&select=form`, { method: "GET" })
   ).json()) as unknown[];
@@ -160,9 +203,13 @@ async function clear() {
   // its answers go with it (on delete cascade)
   if (sitting) await rest(`exam_sittings?id=eq.${sitting}`, { method: "DELETE" });
   if (madeForm) await rest(`exam_forms?form=eq.${FORM}`, { method: "DELETE" });
+  await rest(`subscriptions?stripe_subscription_id=eq.${SUBSCRIPTION}`, { method: "DELETE" });
+  // its settings go with it (on delete cascade). A row the portal wrote for the student on its own
+  // can hold the account in place; on CI's throwaway database it is then simply left.
+  await rest(`users?clerk_id=eq.${STUDENT}`, { method: "DELETE" }).catch(() => undefined);
 }
 
-async function asSeedStudent(page: Page) {
+async function asStudent(page: Page) {
   await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
     route.continue({
       headers: { ...route.request().headers(), "x-dev-as": STUDENT },
@@ -195,7 +242,7 @@ test.describe("Progress after an exam and the challenge", () => {
 
   test("every number counts the exam's answers and time and the challenge's", async ({ page }) => {
     test.setTimeout(120_000);
-    await asSeedStudent(page);
+    await asStudent(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard/student?page=progress");
     await expect(page.getByRole("heading", { name: "Progress", level: 1 })).toBeVisible({
