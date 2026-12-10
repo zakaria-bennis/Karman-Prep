@@ -72,8 +72,12 @@ export function QuestionArea({
   const passagePane = passage && (
     <div data-quiz-pane="passage" className={styles.pane}>
       <div className={styles.passageText}>{passage}</div>
-      <AnnotationLayer />
-      <InkLayer pane="passage" />
+      {!(typeof window !== "undefined" && window.location.search.includes("noannot")) && (
+        <AnnotationLayer />
+      )}
+      {!(typeof window !== "undefined" && window.location.search.includes("noink")) && (
+        <InkLayer pane="passage" />
+      )}
     </div>
   );
   const questionPane = (
@@ -81,8 +85,12 @@ export function QuestionArea({
       <div data-quiz-column className={styles.column}>
         {question}
       </div>
-      <AnnotationLayer />
-      <InkLayer pane="question" />
+      {!(typeof window !== "undefined" && window.location.search.includes("noannot")) && (
+        <AnnotationLayer />
+      )}
+      {!(typeof window !== "undefined" && window.location.search.includes("noink")) && (
+        <InkLayer pane="question" />
+      )}
     </div>
   );
 
