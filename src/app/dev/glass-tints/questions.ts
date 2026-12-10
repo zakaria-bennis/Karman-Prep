@@ -5,7 +5,16 @@ import { FIGURE_SPEC_VERSION, type FigureSpec } from "@/lib/figures/engine/spec"
 import { curve } from "@/lib/generator/math/core/figures";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 
-export const GLASS_QUESTION_KEYS = ["graph", "typed", "reading"] as const;
+export const GLASS_QUESTION_KEYS = [
+  "graph",
+  "typed",
+  "reading",
+  "d1",
+  "d2",
+  "d3",
+  "d4",
+  "d5",
+] as const;
 export type GlassQuestionKey = (typeof GLASS_QUESTION_KEYS)[number];
 
 export type GlassQuestion = {
@@ -153,7 +162,41 @@ const reading: GlassQuestion = {
   ),
 };
 
-export const GLASS_QUESTIONS: Record<GlassQuestionKey, GlassQuestion> = { graph, typed, reading };
+// TEMP-DIAG (to be reverted): stems to find which one stops the page
+const DIAG_STEMS: Record<string, [string, "math" | "reading"]> = {
+  d1: [
+    "$$p(x) = x^3 + ax^2 + bx + c$$\nThe function $p$ is defined by the given equation, where $a$, $b$, and $c$ are integer constants. The zeros of the function are $-7$, $-4$, and $-3$. What is the value of $c$?",
+    "math",
+  ],
+  d2: [
+    "$$p(x) = x^3 + 2x^2 + 3x + 4$$\nThe function $p$ is defined by the given equation. What is the value of $p(1)$?",
+    "math",
+  ],
+  d3: [
+    "$$p(x) = x^3 + ax^2 + bx + c$$\nThe function $p$ is defined by the given equation, where $a$, $b$, and $c$ are integer constants. The zeros of the function are $-7$, $-4$, and $-3$. What is the value of $c$?",
+    "reading",
+  ],
+  d4: ["$$f(x) = ax + b$$\nIn the given function, $a$ and $b$ are constants. What is $b$?", "math"],
+  d5: ["The function $f$ is defined by $f(x) = 3x + 2$. What is the value of $f(4)$?", "math"],
+};
+const DIAG = Object.fromEntries(
+  Object.entries(DIAG_STEMS).map(([k, [text, subject]]) => [
+    k,
+    {
+      question: question(`glass-tints-${k}`, subject, text, ["$84$", "$61$", "$14$", "$-84$"]),
+      correct: "A",
+      wrong: "B",
+      explanation: "TEMP",
+    },
+  ])
+) as Record<"d1" | "d2" | "d3" | "d4" | "d5", GlassQuestion>;
+
+export const GLASS_QUESTIONS: Record<GlassQuestionKey, GlassQuestion> = {
+  graph,
+  typed,
+  reading,
+  ...DIAG,
+};
 
 /** The review after answering: right, or the wrong answer a student might give. */
 export function reviewFor(sample: GlassQuestion, right: boolean): StudentQuizReview {
