@@ -20,6 +20,7 @@ import {
   standIn,
   stepToward,
   nextShown,
+  stepsFor,
   STEP_MAX,
 } from "@/lib/footage/frames";
 
@@ -236,5 +237,13 @@ describe("the inlined first picture", () => {
     expect(PLACEHOLDER_CUT).toBe(manifest.cut);
     for (const m of ["dark", "light"] as const)
       expect(PLACEHOLDER_FRAME[m]).toBe(frameAt(m, homeFilmAt(m, 0)));
+  });
+});
+
+describe("the step cap over time", () => {
+  it("is STEP_MAX a sixtieth of a second, whatever the paint rate", () => {
+    expect(stepsFor(1000 / 60)).toBe(STEP_MAX);
+    expect(stepsFor(125)).toBe(Math.round(STEP_MAX * 7.5));
+    expect(stepsFor(1)).toBe(1);
   });
 });

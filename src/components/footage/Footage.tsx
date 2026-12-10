@@ -1,6 +1,5 @@
 "use client";
 
-import { preload } from "react-dom";
 import { PLACEHOLDER } from "@/lib/footage/placeholders";
 
 // The filmed descent behind the site and the portals (founder, 2026-12-08: real footage played as the
@@ -50,6 +49,7 @@ import {
   nightUrl,
   sizeFor,
   nextShown,
+  stepsFor,
   SIZE,
   type Mode,
   type Size,
@@ -261,10 +261,15 @@ export default function Footage({
 
     /** Draws the frame at `pos`, at most STEP_MAX frames on from the one on screen (unless `jump`): a frame
      *  that arrives late plays as quick motion toward it, never a cut. True once the wanted frame is up. */
+    let painted = 0;
     const draw = (pos: number, jump = false) => {
       settle();
       const want = Math.round(pos * (COUNTS[film] - 1));
-      const i = nextShown(frames, want, shown, jump);
+      // how far the film may move this paint: STEP_MAX per sixtieth of a second since the last one
+      const now = performance.now();
+      const max = stepsFor(painted ? Math.min(250, now - painted) : 1000 / 60);
+      painted = now;
+      const i = nextShown(frames, want, shown, jump, max);
       const a = frames[i];
       if (!a) return false;
       if (i !== shown) {
@@ -459,20 +464,6 @@ export default function Footage({
         ? frameAt(m, HELLO_AT)
         : frameAt(m, homeFilmAt(m, 0));
   const home = stay === "journey" && drive === "scroll";
-  // the full first picture asked for first, before the scripts and fonts it would otherwise queue behind
-  // (a CSS background is found only once the stylesheet is in); the site opens in dark mode
-  if (home) {
-    preload(frameUrl("dark", "phone", first("dark")), {
-      as: "image",
-      fetchPriority: "high",
-      media: TALL,
-    });
-    preload(frameUrl("dark", "desktop", first("dark")), {
-      as: "image",
-      fetchPriority: "high",
-      media: `not all and ${TALL}`,
-    });
-  }
   const pictures = {
     "--ft-dark-wide": url("dark", "desktop", first("dark")),
     "--ft-dark-tall": url("dark", "phone", first("dark")),
@@ -504,6 +495,26 @@ export default function Footage({
       data-backdrop=""
       aria-hidden="true"
     >
+      {/* the full first picture asked for first, before the scripts and fonts it would otherwise queue
+          behind (a CSS background is found only once the stylesheet is in); the site opens in dark mode */}
+      {home && (
+        <>
+          <link
+            rel="preload"
+            as="image"
+            href={frameUrl("dark", "phone", first("dark"))}
+            media={TALL}
+            fetchPriority="high"
+          />
+          <link
+            rel="preload"
+            as="image"
+            href={frameUrl("dark", "desktop", first("dark"))}
+            media={`not all and ${TALL}`}
+            fetchPriority="high"
+          />
+        </>
+      )}
       <div className={styles.poster} />
       {stay === "journey" && <canvas ref={canvasRef} className={styles.canvas} />}
     </div>

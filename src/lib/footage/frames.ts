@@ -118,9 +118,12 @@ export function standIn(decoded: (unknown | undefined)[], want: number, shown: n
  *  the scroll was quick), the film steps toward it this many frames a paint: about ten times the footage's
  *  own speed at 60 paints a second, read as quick motion rather than a cut (a 48-frame jump was one). */
 export const STEP_MAX = 4;
-export function stepToward(from: number, to: number): number {
-  return Math.abs(to - from) <= STEP_MAX ? to : from + Math.sign(to - from) * STEP_MAX;
+export function stepToward(from: number, to: number, max = STEP_MAX): number {
+  return Math.abs(to - from) <= max ? to : from + Math.sign(to - from) * max;
 }
+/** STEP_MAX is per sixtieth of a second: a device that paints less often moves the film as fast, in fewer,
+ *  larger steps (a phone painting 8 times a second fell behind at 4 a paint). */
+export const stepsFor = (ms: number) => Math.max(1, Math.round((STEP_MAX * ms) / (1000 / 60)));
 
 /** The frame to draw this paint: on toward `want` by at most STEP_MAX frames while decoded frames lie that
  *  way; when none within reach is decoded, the best stand-in on the way to `want` (so the film never sticks
@@ -129,10 +132,11 @@ export function nextShown(
   decoded: (unknown | undefined)[],
   want: number,
   shown: number,
-  jump = false
+  jump = false,
+  max = STEP_MAX
 ): number {
   if (jump || shown < 0 || !decoded[shown]) return standIn(decoded, want, shown);
-  const aim = stepToward(shown, want);
+  const aim = stepToward(shown, want, max);
   const i = standIn(decoded, aim, shown);
   return i === shown && aim !== want ? standIn(decoded, want, shown) : i;
 }

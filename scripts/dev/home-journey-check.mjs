@@ -77,7 +77,9 @@ for (const [size, width, height, mode] of [
         if (!n.textContent.trim() || !el.offsetParent) continue;
         /* text on its own solid surface is checked by colour pair below, not by the painting */
         /* the phone's screen is a picture of Messages in Apple's own colours, and it pans */
-        if (el.closest(".btn, .claim-pill, .chat-q, .txt, .sr, [hidden]")) continue;
+        /* (the school lanterns too: they fade in and drift, so a photograph catches them half see-through
+           over the film; their words are checked against their own surface below) */
+        if (el.closest(".btn, .claim-pill, .chat-q, .txt, .sr, .lanterns, [hidden]")) continue;
         /* a cloud fading in at the bottom of its sky, or out at the top, is not yet meant to be read */
         const cloud = el.closest(".cloud");
         if (cloud) {
@@ -153,6 +155,26 @@ for (const [size, width, height, mode] of [
       measured.push([name, sel, +worst.toFixed(2), l.need, l.text]);
       if (worst < l.need) bad.push(`${sel} ${worst.toFixed(2)} < ${l.need}: "${l.text}"`);
     }
+  }
+  /* text on its own solid surface: its colour against that surface's, both read through a canvas */
+  const pairs = await page.evaluate(() => {
+    const srgb = (css) => {
+      const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      c.fillStyle = css;
+      c.fillRect(0, 0, 1, 1);
+      return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    return [...document.querySelectorAll(".lanterns li > span")].map((el) => ({
+      text: el.textContent.trim().slice(0, 28),
+      ink: srgb(getComputedStyle(el).color),
+      ground: srgb(getComputedStyle(el.closest("li")).backgroundColor),
+    }));
+  });
+  for (const p of pairs) {
+    const [a, b] = [lum(...p.ink), lum(...p.ground)];
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    measured.push([name, ".lanterns", +ratio.toFixed(2), 4.5, p.text]);
+    if (ratio < 4.5) bad.push(`.lanterns ${ratio.toFixed(2)} < 4.5: "${p.text}"`);
   }
   say(
     bad.length === 0,
