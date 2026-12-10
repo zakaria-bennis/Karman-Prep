@@ -161,6 +161,21 @@ for (const [size, width, height, mode] of [
      out over its last (Lanterns.tsx EDGE, 20 to 32 px a second), and over bright cloud its words cross 3 to 1
      at about 45% and 4.5 to 1 at about 60%, so they are readable but under 4.5 for about 0.4 to 0.7 s at
      each end of a trip. At least one lantern must have reached full opacity, or the check fails. */
+  // the lanterns' own section in view, until one of them has finished fading in (they rise 20 to 32 px a
+  // second, so one is fully lit within a few seconds)
+  await page.evaluate(() => document.querySelector("#proof")?.scrollIntoView({ block: "center" }));
+  await page
+    .waitForFunction(
+      () =>
+        [...document.querySelectorAll(".lanterns li")].some((li) => {
+          for (let e = li; e && e !== document.body; e = e.parentElement)
+            if (parseFloat(getComputedStyle(e).opacity) < 1) return false;
+          return true;
+        }),
+      null,
+      { timeout: 15000 }
+    )
+    .catch(() => {});
   const pairs = await page.evaluate(() => {
     const srgb = (css) => {
       const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
