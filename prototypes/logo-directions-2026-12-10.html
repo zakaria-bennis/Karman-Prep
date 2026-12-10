@@ -1,0 +1,668 @@
+<!doctype html>
+<!-- Built by build.py from this template. Edit this file and marks.py, then run build.py. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Karman logo directions, 10 Dec 2026</title>
+    <style>
+      @font-face {
+        font-family: "Hanken Grotesk";
+        src: url("../src/app/fonts/web/hanken-grotesk-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "Young Serif";
+        src: url("../src/app/fonts/web/young-serif-latin-400-normal.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("../src/app/fonts/web/fraunces-latin-wght-italic.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: italic;
+      }
+      @font-face {
+        font-family: "Atkinson";
+        src: url("../src/app/fonts/web/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Atkinson";
+        src: url("../src/app/fonts/web/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+        font-weight: 700;
+      }
+
+      :root {
+        --page: #efe9dd;
+        --text: #1e2328;
+        --muted: #59606a;
+        --light: #f7f2e8;
+        --dark: #111a22;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font: 18px/1.55 "Atkinson", system-ui, sans-serif;
+        overflow-x: hidden;
+      }
+      main {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 48px 24px 96px;
+      }
+      h1 {
+        font: 600 40px/1.15 "Hanken Grotesk", sans-serif;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+      }
+      .intro {
+        max-width: 760px;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      .jump {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 20px 0 8px;
+      }
+      .jump a {
+        color: var(--text);
+        text-decoration: none;
+        border: 1.5px solid #c9c0ae;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+      section.dir {
+        margin-top: 72px;
+        padding-top: 32px;
+        border-top: 2px solid #d8cfbd;
+      }
+      .dir-head {
+        display: flex;
+        gap: 18px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .dir-head .letter {
+        font: 700 22px "Hanken Grotesk", sans-serif;
+        background: var(--text);
+        color: var(--page);
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        transform: translateY(6px);
+      }
+      .dir-head h2 {
+        font: 600 34px/1.15 "Hanken Grotesk", sans-serif;
+        margin: 0;
+      }
+      .idea {
+        font-size: 22px;
+        margin: 10px 0 4px;
+        max-width: 860px;
+      }
+      .why {
+        color: var(--muted);
+        margin: 0 0 4px;
+        max-width: 860px;
+      }
+      .fonts {
+        color: var(--muted);
+        font-size: 15px;
+        margin: 0;
+      }
+      h3 {
+        font: 700 15px "Atkinson", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin: 36px 0 12px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .tile {
+        border-radius: 22px;
+        padding: 32px;
+        min-height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 40px;
+        flex-wrap: wrap;
+        position: relative;
+      }
+      .tile .cap {
+        position: absolute;
+        left: 18px;
+        top: 12px;
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .t-light {
+        background: var(--light);
+        color: #1e2328;
+      }
+      .t-dark {
+        background: var(--dark);
+        color: #f4eee2;
+      }
+      svg.m {
+        display: block;
+        flex: none;
+      }
+      .big svg.m {
+        width: min(260px, 60vw);
+        height: min(260px, 60vw);
+      }
+
+      /* lockups */
+      .lockup {
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+      }
+      .lockup.stack {
+        flex-direction: column;
+      }
+      .word {
+        color: var(--ink);
+        line-height: 1;
+      }
+      .word .prep {
+        color: var(--ink);
+      }
+
+      /* direction A: wide caps, instrument-label feel */
+      .dir-a .word {
+        font-family: "Hanken Grotesk", sans-serif;
+        font-weight: 640;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .dir-a .word .prep {
+        font-weight: 400;
+        letter-spacing: 0.2em;
+        opacity: 0.72;
+        margin-left: 0.55em;
+      }
+      /* direction B: soft serif, warm */
+      .dir-b .word {
+        font-family: "Young Serif", serif;
+        letter-spacing: -0.01em;
+      }
+      .dir-b .word .prep {
+        font-size: 0.62em;
+        margin-left: 0.4em;
+        color: var(--acc);
+      }
+      /* direction C: calligraphic italic, like a pen */
+      .dir-c .word {
+        font-family: "Fraunces", serif;
+        font-style: italic;
+        font-weight: 560;
+        letter-spacing: -0.01em;
+      }
+      .dir-c .word .prep {
+        font-weight: 380;
+        margin-left: 0.3em;
+        opacity: 0.8;
+      }
+
+      /* colours per direction and theme */
+      .dir-a .t-light,
+      .dir-a .on-light {
+        --ink: #1b2a36;
+        --acc: #c27f1f;
+      }
+      .dir-a .t-dark,
+      .dir-a .on-dark {
+        --ink: #f4eee2;
+        --acc: #f0b85a;
+      }
+      .dir-b .t-light,
+      .dir-b .on-light {
+        --ink: #1f3326;
+        --acc: #5f8f4a;
+      }
+      .dir-b .t-dark,
+      .dir-b .on-dark {
+        --ink: #f4eee2;
+        --acc: #a9cf8c;
+      }
+      .dir-c .t-light,
+      .dir-c .on-light {
+        --ink: #24223a;
+        --acc: #24223a;
+      }
+      .dir-c .t-dark,
+      .dir-c .on-dark {
+        --ink: #f4eee2;
+        --acc: #f4eee2;
+      }
+
+      /* small sizes */
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 28px;
+        flex-wrap: wrap;
+      }
+      .sizes figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        color: inherit;
+      }
+      .sizes figcaption {
+        opacity: 0.65;
+      }
+      .icon {
+        display: block;
+        border-radius: 22%;
+        box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+      }
+      .tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px 8px 12px;
+        border-radius: 10px 10px 0 0;
+        font: 13px system-ui, sans-serif;
+      }
+      .t-light .tab {
+        background: #fff;
+        color: #222;
+        box-shadow: 0 1px 0 #ddd;
+      }
+      .t-dark .tab {
+        background: #2a2f36;
+        color: #e8e8e8;
+      }
+
+      /* in place: home header over the film */
+      .scene {
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        min-height: 300px;
+        background-size: cover;
+        background-position: center;
+      }
+      .scene.home-light {
+        background-image: url("../public/footage/light-desktop/0001.webp");
+      }
+      .scene.home-dark {
+        background-image: url("../public/footage/dark-desktop/0001.webp");
+        background-position: center bottom;
+      }
+      .scene.valley-light {
+        background-image: url("../public/footage/light-desktop/0138.webp");
+      }
+      .scene.valley-dark {
+        background-image: url("../public/footage/dark-desktop/0150.webp");
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 26px;
+        gap: 16px;
+      }
+      .stack-scenes {
+        display: grid;
+        gap: 16px;
+      }
+      .nav {
+        white-space: nowrap;
+        display: flex;
+        gap: 22px;
+        align-items: center;
+        font: 500 16px "Hanken Grotesk", sans-serif;
+      }
+      .on-light .nav {
+        color: #1b2530;
+      }
+      .on-dark .nav {
+        color: #f4eee2;
+      }
+      .nav .cta {
+        padding: 9px 18px;
+        border-radius: 999px;
+        font-weight: 650;
+      }
+      .on-light .nav .cta {
+        background: #1b2530;
+        color: #f7f2e8;
+      }
+      .on-dark .nav .cta {
+        background: #f4eee2;
+        color: #111a22;
+      }
+      .hero-line {
+        position: absolute;
+        left: 26px;
+        bottom: 26px;
+        font: 600 clamp(26px, 4vw, 44px) / 1.1 "Hanken Grotesk", sans-serif;
+        letter-spacing: -0.02em;
+        max-width: 560px;
+      }
+      .on-light .hero-line {
+        color: #14202b;
+      }
+      .on-dark .hero-line {
+        color: #f4eee2;
+      }
+
+      /* portal glass */
+      .portal {
+        display: flex;
+        gap: 16px;
+        padding: 16px;
+        min-height: 400px;
+      }
+      .rail,
+      .glass {
+        backdrop-filter: blur(18px) saturate(1.5);
+        -webkit-backdrop-filter: blur(18px) saturate(1.5);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.22),
+          0 14px 40px rgb(0 0 0 / 0.3);
+      }
+      .on-light .rail,
+      .on-light .glass {
+        background: rgb(247 242 232 / 0.55);
+        color: #1b2530;
+      }
+      .on-dark .rail,
+      .on-dark .glass {
+        background: rgb(17 26 34 / 0.5);
+        color: #f4eee2;
+      }
+      .rail {
+        width: 76px;
+        flex: none;
+        border-radius: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        padding: 16px 0;
+      }
+      .rail .dot {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: currentColor;
+        opacity: 0.18;
+      }
+      .glass {
+        border-radius: 24px;
+        padding: 24px 26px;
+        width: min(420px, 100%);
+        align-self: flex-start;
+      }
+      .glass .hello {
+        font: 600 26px/1.2 "Hanken Grotesk", sans-serif;
+        margin: 22px 0 6px;
+      }
+      .glass .sub {
+        opacity: 0.78;
+        margin: 0 0 18px;
+        font-size: 16px;
+      }
+      .glass .row {
+        border-radius: 16px;
+        padding: 14px 16px;
+        background: rgb(255 255 255 / 0.14);
+        display: flex;
+        justify-content: space-between;
+        font-size: 16px;
+        margin-top: 8px;
+      }
+      .on-light .glass .row {
+        background: rgb(255 255 255 / 0.45);
+      }
+
+      .note {
+        margin-top: 80px;
+        padding: 28px;
+        border-radius: 22px;
+        background: var(--light);
+      }
+      .note h2 {
+        font: 600 26px "Hanken Grotesk", sans-serif;
+        margin: 0 0 8px;
+      }
+      .note ul {
+        margin: 8px 0 0;
+        padding-left: 22px;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          padding: 28px 16px 64px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        .tile {
+          padding: 36px 16px 24px;
+          gap: 28px;
+        }
+        .nav .link {
+          display: none;
+        }
+        .bar {
+          padding: 16px;
+        }
+        .rail {
+          display: none;
+        }
+        .portal {
+          padding: 12px;
+        }
+        .glass {
+          padding: 20px;
+        }
+        .dir-head h2 {
+          font-size: 28px;
+        }
+        .idea {
+          font-size: 19px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="m-a" viewBox="0 0 64 64"><path d="M17.44,33.02 L24.29,31.56 L25.22,31.12 L26.06,30.57 L26.79,29.9 L27.38,29.14 L27.83,28.31 L28.14,27.43 L28.29,26.53 L28.29,25.64 L28.15,24.77 L27.87,23.95 L27.46,23.21 L26.94,22.55 L26.34,22.01 L25.66,21.57 L24.94,21.27 L24.18,21.09 L23.42,21.04 L22.68,21.11 L21.98,21.31 L21.33,21.62 L20.75,22.02 L20.26,22.5 L19.87,23.05 L19.57,23.64 L19.39,24.26 L19.31,24.89 L19.34,25.51 L19.48,26.11 L19.7,26.66 L20.01,27.15 L20.39,27.58 L20.82,27.92 L21.29,28.19 L21.79,28.36 L22.3,28.45 L22.81,28.44 L23.29,28.36 L23.74,28.2 L24.15,27.97 L24.5,27.68 L24.79,27.35 L25.01,26.98 L25.16,26.59 L25.24,26.2 L25.25,25.8 L25.2,25.43 L25.08,25.08 L24.91,24.77 L24.7,24.5 L24.46,24.27 L24.18,24.1 L23.9,23.99 L23.61,23.93 L23.32,23.92 L23.06,23.96 L22.81,24.04 L22.59,24.16 L22.41,24.32 L22.26,24.49 L22.15,24.67 L22.09,24.87 L22.06,25.06 L22.07,25.24 L22.1,25.41" fill="none" stroke="var(--ink)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32.11,30.7 L38.96,32.15 L40.01,32.65 L40.96,33.28 L41.77,34.03 L42.44,34.89 L42.96,35.83 L43.3,36.82 L43.47,37.83 L43.47,38.84 L43.31,39.82 L42.99,40.74 L42.53,41.58 L41.95,42.32 L41.27,42.94 L40.5,43.43 L39.68,43.78 L38.83,43.98 L37.98,44.03 L37.14,43.95 L36.35,43.72 L35.62,43.38 L34.97,42.93 L34.41,42.38 L33.97,41.77 L33.64,41.1 L33.43,40.4 L33.35,39.69 L33.38,38.99 L33.53,38.32 L33.78,37.7 L34.13,37.14 L34.55,36.66 L35.04,36.27 L35.58,35.98 L36.14,35.78 L36.72,35.68 L37.28,35.69 L37.83,35.78 L38.33,35.96 L38.79,36.22 L39.19,36.55 L39.51,36.92 L39.76,37.34 L39.93,37.77 L40.02,38.22 L40.03,38.66 L39.97,39.08 L39.84,39.47 L39.65,39.82 L39.41,40.13 L39.13,40.38 L38.83,40.57 L38.51,40.69 L38.18,40.76 L37.86,40.77 L37.56,40.72 L37.29,40.63 L37.04,40.49 L36.84,40.32 L36.67,40.13 L36.55,39.92 L36.48,39.71 L36.45,39.49 L36.46,39.29 L36.51,39.1" fill="none" stroke="var(--ink)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M47.3,34.18 L54.14,32.73 L55.33,32.16 L56.4,31.46 L57.32,30.61 L58.08,29.64 L58.66,28.58 L59.04,27.46 L59.24,26.32 L59.24,25.18 L59.05,24.07 L58.69,23.03 L58.17,22.09 L57.52,21.25 L56.74,20.56 L55.88,20.01 L54.96,19.62 L54,19.39 L53.04,19.33 L52.1,19.43 L51.2,19.68 L50.38,20.07 L49.65,20.58 L49.02,21.19 L48.52,21.89 L48.15,22.64 L47.92,23.43 L47.83,24.23 L47.87,25.02 L48.03,25.77 L48.32,26.47 L48.71,27.09 L49.19,27.63 L49.74,28.07 L50.34,28.4 L50.97,28.62 L51.62,28.73 L52.26,28.72 L52.87,28.61 L53.44,28.41 L53.95,28.12 L54.39,27.75 L54.76,27.33 L55.03,26.87 L55.22,26.38 L55.32,25.88 L55.33,25.38 L55.26,24.91 L55.12,24.47 L54.9,24.08 L54.64,23.74 L54.33,23.46 L53.98,23.25 L53.62,23.11 L53.26,23.04 L52.91,23.03 L52.57,23.08 L52.26,23.19 L51.99,23.34 L51.76,23.53 L51.58,23.75 L51.45,23.98 L51.37,24.22 L51.34,24.46 L51.35,24.68 L51.41,24.89" fill="none" stroke="var(--ink)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="32.5" r="4.0" fill="var(--acc)"/></symbol>
+<symbol id="m-a-small" viewBox="0 0 64 64"><path d="M22.17,35.16 L30.98,33.29 L32.28,32.67 L33.46,31.91 L34.51,31.01 L35.39,29.98 L36.09,28.86 L36.61,27.66 L36.93,26.42 L37.07,25.17 L37.01,23.93 L36.77,22.74 L36.36,21.62 L35.79,20.6 L35.09,19.68 L34.27,18.9 L33.35,18.27 L32.37,17.79 L31.35,17.47 L30.31,17.31 L29.27,17.32 L28.27,17.48 L27.32,17.79 L26.45,18.22 L25.67,18.78 L25,19.44 L24.45,20.18 L24.02,20.97 L23.73,21.81 L23.58,22.66 L23.55,23.51 L23.66,24.33 L23.89,25.11 L24.22,25.83 L24.66,26.48 L25.17,27.04 L25.76,27.5 L26.39,27.85 L27.05,28.1 L27.73,28.24 L28.4,28.27 L29.06,28.2 L29.67,28.03 L30.24,27.78 L30.75,27.45 L31.19,27.05 L31.55,26.61 L31.82,26.12 L32.02,25.62 L32.12,25.11 L32.15,24.6 L32.09,24.11 L31.97,23.65 L31.78,23.24 L31.53,22.87 L31.24,22.56 L30.91,22.31 L30.57,22.12 L30.21,21.99 L29.85,21.93 L29.5,21.93 L29.17,21.99 L28.87,22.09 L28.61,22.23 L28.38,22.41 L28.2,22.61" fill="none" stroke="var(--ink)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M41.28,28.35 L50.08,30.22 L51.45,30.87 L52.7,31.67 L53.8,32.62 L54.72,33.7 L55.47,34.89 L56.01,36.15 L56.35,37.45 L56.49,38.77 L56.43,40.07 L56.18,41.32 L55.75,42.5 L55.15,43.58 L54.41,44.55 L53.55,45.37 L52.59,46.04 L51.55,46.54 L50.47,46.88 L49.38,47.04 L48.29,47.04 L47.23,46.87 L46.23,46.55 L45.31,46.09 L44.49,45.5 L43.78,44.81 L43.2,44.03 L42.75,43.19 L42.45,42.31 L42.28,41.41 L42.26,40.52 L42.37,39.65 L42.61,38.83 L42.96,38.07 L43.42,37.39 L43.96,36.8 L44.58,36.31 L45.25,35.94 L45.94,35.67 L46.66,35.53 L47.37,35.49 L48.06,35.57 L48.71,35.74 L49.31,36.01 L49.85,36.36 L50.31,36.78 L50.69,37.25 L50.98,37.76 L51.19,38.29 L51.3,38.83 L51.33,39.37 L51.27,39.88 L51.14,40.37 L50.93,40.81 L50.67,41.2 L50.37,41.53 L50.02,41.79 L49.66,41.99 L49.28,42.12 L48.9,42.19 L48.53,42.19 L48.18,42.14 L47.86,42.03 L47.58,41.88 L47.34,41.69 L47.15,41.47" fill="none" stroke="var(--ink)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="32" r="5.5" fill="var(--acc)"/></symbol>
+<symbol id="m-b" viewBox="0 0 64 64"><path d="M18.4,57.2 C18.9,44 19.4,28 20.1,10.6 C20.3,7.4 21.6,5.6 23.2,5.6 C24.8,5.6 26.1,7.4 26.3,10.6 C26.9,28 27.4,44 27.9,57.2 C27.9,59.3 25.8,60.4 23.15,60.4 C20.5,60.4 18.4,59.3 18.4,57.2 Z" fill="var(--ink)"/><path d="M26.8,37.2 C27.7,44.78 38.13,53.72 50.5,57.5 C45.61,44.98 35.18,36.05 26.8,37.2 Z M30.59,40.45 Q37.22,47.58 45.29,53.03 Q38.65,45.91 30.59,40.45 Z" fill="var(--ink)" fill-rule="evenodd"/><path d="M26.2,34.5 C36.99,35.62 49.88,23.74 55.5,7.5 C39.38,12.35 26.48,24.23 26.2,34.5 Z M30.89,30.18 Q40.72,22.62 49.05,13.44 Q39.23,21 30.89,30.18 Z" fill="var(--acc)" fill-rule="evenodd"/></symbol>
+<symbol id="m-b-small" viewBox="0 0 64 64"><path d="M18.4,57.2 C18.9,44 19.4,28 20.1,10.6 C20.3,7.4 21.6,5.6 23.2,5.6 C24.8,5.6 26.1,7.4 26.3,10.6 C26.9,28 27.4,44 27.9,57.2 C27.9,59.3 25.8,60.4 23.15,60.4 C20.5,60.4 18.4,59.3 18.4,57.2 Z" fill="var(--ink)"/><path d="M26.8,37.2 C27.7,44.78 38.13,53.72 50.5,57.5 C45.61,44.98 35.18,36.05 26.8,37.2 Z M30.59,40.45 Q37.22,47.58 45.29,53.03 Q38.65,45.91 30.59,40.45 Z" fill="var(--ink)" fill-rule="evenodd"/><path d="M26.2,34.5 C36.99,35.62 49.88,23.74 55.5,7.5 C39.38,12.35 26.48,24.23 26.2,34.5 Z M30.89,30.18 Q40.72,22.62 49.05,13.44 Q39.23,21 30.89,30.18 Z" fill="var(--acc)" fill-rule="evenodd"/></symbol>
+<symbol id="m-c" viewBox="0 0 64 64"><path d="M53.29,5.57 C53.29,5.57 53.5,7.45 53.64,8.41 C53.79,9.37 54.08,10.45 54.14,11.35 C54.2,12.26 54.03,12.99 54.02,13.84 C54.01,14.69 54.13,15.64 54.07,16.46 C54,17.27 53.83,18 53.65,18.73 C53.47,19.46 53.18,20.11 52.98,20.83 C52.77,21.54 52.7,22.34 52.42,23 C52.15,23.66 51.62,24.23 51.33,24.79 C51.03,25.35 50.66,26.37 50.66,26.37 C50.66,26.37 41.19,25.85 41.19,25.85 C41.19,25.85 48.77,28.4 48.77,28.4 C48.77,28.4 50.36,26.72 50.41,26.7 C50.45,26.68 49.49,27.75 49.03,28.28 C48.57,28.8 48.11,29.33 47.65,29.86 C47.19,30.38 46.74,30.92 46.26,31.43 C45.78,31.94 45.36,32.49 44.77,32.92 C44.17,33.35 43.05,33.79 42.71,34.01 C42.37,34.22 42.71,34.21 42.71,34.21 C42.71,34.21 34.27,34.45 34.27,34.45 C34.27,34.45 39.98,35.64 39.98,35.64 C39.98,35.64 41.02,35.1 40.86,35.24 C40.7,35.39 39.67,36.09 39.04,36.5 C38.41,36.9 37.8,37.32 37.09,37.66 C36.38,38.01 35.55,38.26 34.78,38.57 C34.01,38.87 33.21,39.14 32.48,39.47 C31.75,39.8 31.21,40.27 30.4,40.54 C29.6,40.82 28.31,40.74 27.65,41.12 C26.99,41.5 26.87,42.13 26.44,42.83 C26.01,43.52 25.91,43.94 25.06,45.29 C24.22,46.63 22.76,49.15 21.38,50.92 C20.01,52.69 18.33,54.35 16.8,55.9 C15.27,57.44 12.23,60.19 12.23,60.19 C12.23,60.19 13.67,55.58 14.64,53.63 C15.6,51.68 16.76,50.22 18.03,48.48 C19.3,46.75 21.22,44.45 22.25,43.24 C23.29,42.04 23.73,41.86 24.25,41.23 C24.76,40.6 25.04,40.09 25.34,39.45 C25.65,38.81 25.87,38.11 26.08,37.4 C26.29,36.69 26.46,35.96 26.6,35.2 C26.75,34.45 26.78,33.61 26.94,32.87 C27.1,32.13 27.36,31.46 27.59,30.76 C27.81,30.06 28.07,29.39 28.28,28.69 C28.5,27.98 28.65,27.23 28.88,26.54 C29.12,25.85 29.41,25.2 29.7,24.55 C30,23.91 30.37,23.32 30.65,22.67 C30.93,22.01 31.38,20.62 31.4,20.63 C31.42,20.63 30.77,22.7 30.77,22.7 C30.77,22.7 33.09,27.35 33.09,27.35 C33.09,27.35 31.85,20.08 31.85,20.08 C31.85,20.08 32.09,19.26 32.36,18.75 C32.63,18.23 33.06,17.53 33.48,16.98 C33.9,16.43 34.45,15.96 34.89,15.43 C35.34,14.89 35.69,14.28 36.16,13.76 C36.62,13.24 37.19,12.8 37.71,12.31 C38.22,11.83 38.74,11.34 39.25,10.85 C39.76,10.36 40.18,9.81 40.78,9.39 C41.38,8.96 42.22,8.71 42.86,8.32 C43.51,7.92 44,7.42 44.64,7.02 C45.28,6.63 45.94,6.25 46.7,5.95 C47.47,5.64 48.13,5.26 49.22,5.2 C50.32,5.14 53.29,5.57 53.29,5.57 Z M49.29,8.89 C49.45,9.02 42.1,19.59 38.26,25.11 C34.43,30.63 28.49,39.36 26.27,42.01 C24.04,44.66 23.07,43.96 24.91,41.02 C26.74,38.08 33.21,29.74 37.27,24.39 C41.33,19.03 49.12,8.77 49.29,8.89 Z M18.42,52.23 L13.46,58.59 L17.88,51.84 Z M17.96,51.13 a0.85,0.85 0 1,0 1.7,0 a0.85,0.85 0 1,0 -1.7,0 Z" fill="var(--ink)" fill-rule="evenodd"/></symbol>
+<symbol id="m-c-small" viewBox="0 0 64 64"><path d="M53.29,5.57 C53.29,5.57 53.5,7.45 53.64,8.41 C53.79,9.37 54.08,10.45 54.14,11.35 C54.2,12.26 54.03,12.99 54.02,13.84 C54.01,14.69 54.13,15.64 54.07,16.46 C54,17.27 53.83,18 53.65,18.73 C53.47,19.46 53.18,20.11 52.98,20.83 C52.77,21.54 52.7,22.34 52.42,23 C52.15,23.66 51.62,24.23 51.33,24.79 C51.03,25.35 50.66,26.37 50.66,26.37 C50.66,26.37 41.19,25.85 41.19,25.85 C41.19,25.85 48.77,28.4 48.77,28.4 C48.77,28.4 50.36,26.72 50.41,26.7 C50.45,26.68 49.49,27.75 49.03,28.28 C48.57,28.8 48.11,29.33 47.65,29.86 C47.19,30.38 46.74,30.92 46.26,31.43 C45.78,31.94 45.36,32.49 44.77,32.92 C44.17,33.35 43.05,33.79 42.71,34.01 C42.37,34.22 42.71,34.21 42.71,34.21 C42.71,34.21 34.27,34.45 34.27,34.45 C34.27,34.45 39.98,35.64 39.98,35.64 C39.98,35.64 41.02,35.1 40.86,35.24 C40.7,35.39 39.67,36.09 39.04,36.5 C38.41,36.9 37.8,37.32 37.09,37.66 C36.38,38.01 35.55,38.26 34.78,38.57 C34.01,38.87 33.21,39.14 32.48,39.47 C31.75,39.8 31.21,40.27 30.4,40.54 C29.6,40.82 28.31,40.74 27.65,41.12 C26.99,41.5 26.87,42.13 26.44,42.83 C26.01,43.52 25.91,43.94 25.06,45.29 C24.22,46.63 22.76,49.15 21.38,50.92 C20.01,52.69 18.33,54.35 16.8,55.9 C15.27,57.44 12.23,60.19 12.23,60.19 C12.23,60.19 13.67,55.58 14.64,53.63 C15.6,51.68 16.76,50.22 18.03,48.48 C19.3,46.75 21.22,44.45 22.25,43.24 C23.29,42.04 23.73,41.86 24.25,41.23 C24.76,40.6 25.04,40.09 25.34,39.45 C25.65,38.81 25.87,38.11 26.08,37.4 C26.29,36.69 26.46,35.96 26.6,35.2 C26.75,34.45 26.78,33.61 26.94,32.87 C27.1,32.13 27.36,31.46 27.59,30.76 C27.81,30.06 28.07,29.39 28.28,28.69 C28.5,27.98 28.65,27.23 28.88,26.54 C29.12,25.85 29.41,25.2 29.7,24.55 C30,23.91 30.37,23.32 30.65,22.67 C30.93,22.01 31.38,20.62 31.4,20.63 C31.42,20.63 30.77,22.7 30.77,22.7 C30.77,22.7 33.09,27.35 33.09,27.35 C33.09,27.35 31.85,20.08 31.85,20.08 C31.85,20.08 32.09,19.26 32.36,18.75 C32.63,18.23 33.06,17.53 33.48,16.98 C33.9,16.43 34.45,15.96 34.89,15.43 C35.34,14.89 35.69,14.28 36.16,13.76 C36.62,13.24 37.19,12.8 37.71,12.31 C38.22,11.83 38.74,11.34 39.25,10.85 C39.76,10.36 40.18,9.81 40.78,9.39 C41.38,8.96 42.22,8.71 42.86,8.32 C43.51,7.92 44,7.42 44.64,7.02 C45.28,6.63 45.94,6.25 46.7,5.95 C47.47,5.64 48.13,5.26 49.22,5.2 C50.32,5.14 53.29,5.57 53.29,5.57 Z M49.29,8.89 C49.45,9.02 42.1,19.59 38.26,25.11 C34.43,30.63 28.49,39.36 26.27,42.01 C24.04,44.66 23.07,43.96 24.91,41.02 C26.74,38.08 33.21,29.74 37.27,24.39 C41.33,19.03 49.12,8.77 49.29,8.89 Z M18.42,52.23 L13.46,58.59 L17.88,51.84 Z M17.96,51.13 a0.85,0.85 0 1,0 1.7,0 a0.85,0.85 0 1,0 -1.7,0 Z" fill="var(--ink)" fill-rule="evenodd"/></symbol>
+<symbol id="i-a" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#14212c"/><g transform="translate(6.4 6.4) scale(0.8)"><path d="M22.17,35.16 L30.98,33.29 L32.28,32.67 L33.46,31.91 L34.51,31.01 L35.39,29.98 L36.09,28.86 L36.61,27.66 L36.93,26.42 L37.07,25.17 L37.01,23.93 L36.77,22.74 L36.36,21.62 L35.79,20.6 L35.09,19.68 L34.27,18.9 L33.35,18.27 L32.37,17.79 L31.35,17.47 L30.31,17.31 L29.27,17.32 L28.27,17.48 L27.32,17.79 L26.45,18.22 L25.67,18.78 L25,19.44 L24.45,20.18 L24.02,20.97 L23.73,21.81 L23.58,22.66 L23.55,23.51 L23.66,24.33 L23.89,25.11 L24.22,25.83 L24.66,26.48 L25.17,27.04 L25.76,27.5 L26.39,27.85 L27.05,28.1 L27.73,28.24 L28.4,28.27 L29.06,28.2 L29.67,28.03 L30.24,27.78 L30.75,27.45 L31.19,27.05 L31.55,26.61 L31.82,26.12 L32.02,25.62 L32.12,25.11 L32.15,24.6 L32.09,24.11 L31.97,23.65 L31.78,23.24 L31.53,22.87 L31.24,22.56 L30.91,22.31 L30.57,22.12 L30.21,21.99 L29.85,21.93 L29.5,21.93 L29.17,21.99 L28.87,22.09 L28.61,22.23 L28.38,22.41 L28.2,22.61" fill="none" stroke="#f4eee2" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M41.28,28.35 L50.08,30.22 L51.45,30.87 L52.7,31.67 L53.8,32.62 L54.72,33.7 L55.47,34.89 L56.01,36.15 L56.35,37.45 L56.49,38.77 L56.43,40.07 L56.18,41.32 L55.75,42.5 L55.15,43.58 L54.41,44.55 L53.55,45.37 L52.59,46.04 L51.55,46.54 L50.47,46.88 L49.38,47.04 L48.29,47.04 L47.23,46.87 L46.23,46.55 L45.31,46.09 L44.49,45.5 L43.78,44.81 L43.2,44.03 L42.75,43.19 L42.45,42.31 L42.28,41.41 L42.26,40.52 L42.37,39.65 L42.61,38.83 L42.96,38.07 L43.42,37.39 L43.96,36.8 L44.58,36.31 L45.25,35.94 L45.94,35.67 L46.66,35.53 L47.37,35.49 L48.06,35.57 L48.71,35.74 L49.31,36.01 L49.85,36.36 L50.31,36.78 L50.69,37.25 L50.98,37.76 L51.19,38.29 L51.3,38.83 L51.33,39.37 L51.27,39.88 L51.14,40.37 L50.93,40.81 L50.67,41.2 L50.37,41.53 L50.02,41.79 L49.66,41.99 L49.28,42.12 L48.9,42.19 L48.53,42.19 L48.18,42.14 L47.86,42.03 L47.58,41.88 L47.34,41.69 L47.15,41.47" fill="none" stroke="#f4eee2" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="32" r="5.5" fill="#f0b85a"/></g></symbol>
+<symbol id="i-b" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#f3ecdc"/><g transform="translate(8 7.4) scale(0.75)"><path d="M18.4,57.2 C18.9,44 19.4,28 20.1,10.6 C20.3,7.4 21.6,5.6 23.2,5.6 C24.8,5.6 26.1,7.4 26.3,10.6 C26.9,28 27.4,44 27.9,57.2 C27.9,59.3 25.8,60.4 23.15,60.4 C20.5,60.4 18.4,59.3 18.4,57.2 Z" fill="#1f3326"/><path d="M26.8,37.2 C27.7,44.78 38.13,53.72 50.5,57.5 C45.61,44.98 35.18,36.05 26.8,37.2 Z M30.59,40.45 Q37.22,47.58 45.29,53.03 Q38.65,45.91 30.59,40.45 Z" fill="#1f3326" fill-rule="evenodd"/><path d="M26.2,34.5 C36.99,35.62 49.88,23.74 55.5,7.5 C39.38,12.35 26.48,24.23 26.2,34.5 Z M30.89,30.18 Q40.72,22.62 49.05,13.44 Q39.23,21 30.89,30.18 Z" fill="#5f8f4a" fill-rule="evenodd"/></g></symbol>
+<symbol id="i-c" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2b2744"/><circle cx="34" cy="30" r="19.5" fill="#f1e6cf"/><g transform="translate(7.3 7) scale(0.78)"><path d="M53.29,5.57 C53.29,5.57 53.5,7.45 53.64,8.41 C53.79,9.37 54.08,10.45 54.14,11.35 C54.2,12.26 54.03,12.99 54.02,13.84 C54.01,14.69 54.13,15.64 54.07,16.46 C54,17.27 53.83,18 53.65,18.73 C53.47,19.46 53.18,20.11 52.98,20.83 C52.77,21.54 52.7,22.34 52.42,23 C52.15,23.66 51.62,24.23 51.33,24.79 C51.03,25.35 50.66,26.37 50.66,26.37 C50.66,26.37 41.19,25.85 41.19,25.85 C41.19,25.85 48.77,28.4 48.77,28.4 C48.77,28.4 50.36,26.72 50.41,26.7 C50.45,26.68 49.49,27.75 49.03,28.28 C48.57,28.8 48.11,29.33 47.65,29.86 C47.19,30.38 46.74,30.92 46.26,31.43 C45.78,31.94 45.36,32.49 44.77,32.92 C44.17,33.35 43.05,33.79 42.71,34.01 C42.37,34.22 42.71,34.21 42.71,34.21 C42.71,34.21 34.27,34.45 34.27,34.45 C34.27,34.45 39.98,35.64 39.98,35.64 C39.98,35.64 41.02,35.1 40.86,35.24 C40.7,35.39 39.67,36.09 39.04,36.5 C38.41,36.9 37.8,37.32 37.09,37.66 C36.38,38.01 35.55,38.26 34.78,38.57 C34.01,38.87 33.21,39.14 32.48,39.47 C31.75,39.8 31.21,40.27 30.4,40.54 C29.6,40.82 28.31,40.74 27.65,41.12 C26.99,41.5 26.87,42.13 26.44,42.83 C26.01,43.52 25.91,43.94 25.06,45.29 C24.22,46.63 22.76,49.15 21.38,50.92 C20.01,52.69 18.33,54.35 16.8,55.9 C15.27,57.44 12.23,60.19 12.23,60.19 C12.23,60.19 13.67,55.58 14.64,53.63 C15.6,51.68 16.76,50.22 18.03,48.48 C19.3,46.75 21.22,44.45 22.25,43.24 C23.29,42.04 23.73,41.86 24.25,41.23 C24.76,40.6 25.04,40.09 25.34,39.45 C25.65,38.81 25.87,38.11 26.08,37.4 C26.29,36.69 26.46,35.96 26.6,35.2 C26.75,34.45 26.78,33.61 26.94,32.87 C27.1,32.13 27.36,31.46 27.59,30.76 C27.81,30.06 28.07,29.39 28.28,28.69 C28.5,27.98 28.65,27.23 28.88,26.54 C29.12,25.85 29.41,25.2 29.7,24.55 C30,23.91 30.37,23.32 30.65,22.67 C30.93,22.01 31.38,20.62 31.4,20.63 C31.42,20.63 30.77,22.7 30.77,22.7 C30.77,22.7 33.09,27.35 33.09,27.35 C33.09,27.35 31.85,20.08 31.85,20.08 C31.85,20.08 32.09,19.26 32.36,18.75 C32.63,18.23 33.06,17.53 33.48,16.98 C33.9,16.43 34.45,15.96 34.89,15.43 C35.34,14.89 35.69,14.28 36.16,13.76 C36.62,13.24 37.19,12.8 37.71,12.31 C38.22,11.83 38.74,11.34 39.25,10.85 C39.76,10.36 40.18,9.81 40.78,9.39 C41.38,8.96 42.22,8.71 42.86,8.32 C43.51,7.92 44,7.42 44.64,7.02 C45.28,6.63 45.94,6.25 46.7,5.95 C47.47,5.64 48.13,5.26 49.22,5.2 C50.32,5.14 53.29,5.57 53.29,5.57 Z M49.29,8.89 C49.45,9.02 42.1,19.59 38.26,25.11 C34.43,30.63 28.49,39.36 26.27,42.01 C24.04,44.66 23.07,43.96 24.91,41.02 C26.74,38.08 33.21,29.74 37.27,24.39 C41.33,19.03 49.12,8.77 49.29,8.89 Z M18.42,52.23 L13.46,58.59 L17.88,51.84 Z M17.96,51.13 a0.85,0.85 0 1,0 1.7,0 a0.85,0.85 0 1,0 -1.7,0 Z" fill="#24223a" fill-rule="evenodd"/></g></symbol>
+    </svg>
+    <main>
+      <h1>Karman logo directions</h1>
+      <p class="intro">
+        Three new ideas, 10 Dec 2026. None of them reuse the earlier rounds (no rocket, no stars, no
+        planets, no paper planes, no script signatures, no K on a horizon line). Each direction has a
+        mark, a wordmark, the two together, an app icon, and the logo where it would really sit: the
+        home page header and a portal glass card. Mockups only. The site's logo has not changed.
+      </p>
+      <nav class="jump" aria-label="Directions">
+        <a href="#a">A · Vortex street</a>
+        <a href="#b">B · Sprout K</a>
+        <a href="#c">C · Quill feather</a>
+      </nav>
+      <div id="dirs"></div>
+      <div class="note">
+        <h2>Fonts and drawing</h2>
+        <p class="why">
+          Every mark is drawn by hand as SVG in code (<code>prototypes/logo-directions-2026-12-10/marks.py</code>).
+          No AI images, no paid tools. All three wordmarks use typefaces the site already ships, all
+          under the SIL Open Font Licence:
+        </p>
+        <ul>
+          <li>A: Hanken Grotesk (already used by the portals)</li>
+          <li>B: Young Serif (already used by the home page and portals)</li>
+          <li>C: Fraunces Italic (already used by the program page)</li>
+        </ul>
+        <p class="why">
+          Once a direction is picked, the word would be redrawn letter by letter so it is ours alone,
+          and the mark refined at every size.
+        </p>
+      </div>
+    </main>
+    <script>
+      const DIRS = [
+        {
+          id: "a",
+          name: "Vortex street",
+          idea: "Wind behind an island curls into a row of little whirls. Seen from space it is called a Kármán vortex street, named after the same man as the Kármán line.",
+          why: "Sky, wind and clouds, like the film behind the site, and a real piece of science that carries our name. The gold dot is the student; the whirls are the momentum they leave behind.",
+          fonts: "Wordmark: Hanken Grotesk, wide capitals.",
+        },
+        {
+          id: "b",
+          name: "Sprout K",
+          idea: "A K that grows: a stem, one leaf reaching up and one resting. Karma is effort that comes back, and the effort shows.",
+          why: "A monogram that still reads as K at favicon size, with the second meaning of the name (karma, effort) instead of the sky. Warm and calm, like a seed in a Ghibli film.",
+          fonts: "Wordmark: Young Serif.",
+        },
+        {
+          id: "c",
+          name: "Quill feather",
+          idea: "One feather that is also a pen: the lift that carries you up, and the writing that earns it.",
+          why: "A hand-drawn emblem with a little ink wobble and real feather splits, so it feels drawn rather than built. Flight and study in one object.",
+          fonts: "Wordmark: Fraunces Italic.",
+        },
+      ];
+
+      const mark = (key, size, label = "") =>
+        `<svg class="m" width="${size}" height="${size}" viewBox="0 0 64 64" ${
+          label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'
+        }><use href="#m-${key}"/></svg>`;
+      const icon = (id, size) =>
+        `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+      const word = (px, prep = true) =>
+        `<span class="word" style="font-size:${px}px">Karman${prep ? '<span class="prep">Prep</span>' : ""}</span>`;
+
+      // each mark cropped to its drawing, and its height beside the word (each mark has its own weight)
+      const CROP = { a: [2, 16, 60, 32], b: [16, 3, 42, 60], c: [11, 4, 45, 57.5] };
+      const HEIGHT = { a: 1.0, b: 1.5, c: 1.55 };
+      const cropped = (id, h) => {
+        const [x, y, w, hh] = CROP[id];
+        const wpx = Math.round((h * w) / hh);
+        return `<svg class="m" width="${wpx}" height="${h}" viewBox="${x} ${y} ${w} ${hh}" aria-hidden="true"><use href="#m-${id}" width="64" height="64"/></svg>`;
+      };
+      const lockup = (id, px, stack = false) => {
+        const h = Math.round(px * HEIGHT[id] * (stack ? 1.9 : 1));
+        const gap = Math.round(px * (stack ? 0.45 : 0.42));
+        return `<span class="lockup${stack ? " stack" : ""}" style="gap:${gap}px">${cropped(id, h)}${word(px)}</span>`;
+      };
+
+      const section = (d) => `
+        <section class="dir dir-${d.id}" id="${d.id}">
+          <div class="dir-head"><span class="letter">${d.id.toUpperCase()}</span><h2>${d.name}</h2></div>
+          <p class="idea">${d.idea}</p>
+          <p class="why">${d.why}</p>
+          <p class="fonts">${d.fonts}</p>
+
+          <h3>The mark</h3>
+          <div class="pair big">
+            <div class="tile t-light"><span class="cap">Light</span>${mark(d.id, 260, d.name)}</div>
+            <div class="tile t-dark"><span class="cap">Dark</span>${mark(d.id, 260, d.name)}</div>
+          </div>
+
+          <h3>Wordmark and lockups</h3>
+          <div class="pair">
+            <div class="tile t-light"><span class="cap">Light</span>${word(44)}${lockup(d.id, 34)}${lockup(d.id, 30, true)}</div>
+            <div class="tile t-dark"><span class="cap">Dark</span>${word(44)}${lockup(d.id, 34)}${lockup(d.id, 30, true)}</div>
+          </div>
+
+          <h3>App icon and favicon (real size)</h3>
+          <div class="pair">
+            <div class="tile t-light"><span class="cap">Light</span>
+              <div class="sizes">
+                <figure>${icon(d.id, 180)}<figcaption>180 px</figcaption></figure>
+                <figure>${icon(d.id, 64)}<figcaption>64</figcaption></figure>
+                <figure>${icon(d.id, 32)}<figcaption>32</figcaption></figure>
+                <figure>${mark(d.id + "-small", 32)}<figcaption>32 mark</figcaption></figure>
+                <figure>${mark(d.id + "-small", 16)}<figcaption>16</figcaption></figure>
+              </div>
+              <span class="tab">${icon(d.id, 16)} Karman Prep</span>
+            </div>
+            <div class="tile t-dark"><span class="cap">Dark</span>
+              <div class="sizes">
+                <figure>${icon(d.id, 180)}<figcaption>180 px</figcaption></figure>
+                <figure>${icon(d.id, 64)}<figcaption>64</figcaption></figure>
+                <figure>${icon(d.id, 32)}<figcaption>32</figcaption></figure>
+                <figure>${mark(d.id + "-small", 32)}<figcaption>32 mark</figcaption></figure>
+                <figure>${mark(d.id + "-small", 16)}<figcaption>16</figcaption></figure>
+              </div>
+              <span class="tab">${icon(d.id, 16)} Karman Prep</span>
+            </div>
+          </div>
+
+          <h3>On the home page header</h3>
+          <div class="stack-scenes">
+            ${["light", "dark"]
+              .map(
+                (t) => `<div class="scene home-${t} on-${t}">
+                  <div class="bar">${lockup(d.id, 22)}
+                    <span class="nav"><span class="link">Program</span><span class="link">Pricing</span><span class="link">Sign in</span><span class="cta">Start free</span></span>
+                  </div>
+                  <div class="hero-line">${t === "light" ? "Light mode, upper air" : "Dark mode, from space"}</div>
+                </div>`,
+              )
+              .join("")}
+          </div>
+
+          <h3>On a portal glass card</h3>
+          <div class="pair">
+            ${["light", "dark"]
+              .map(
+                (t) => `<div class="scene valley-${t} on-${t}"><div class="portal">
+                  <div class="rail">${cropped(d.id, d.id === "a" ? 22 : 40)}<span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                  <div class="glass">${lockup(d.id, 20)}
+                    <p class="hello">Good evening</p>
+                    <p class="sub">Sample card to judge the logo on glass.</p>
+                    <div class="row"><span>Your Daily 10</span><span>Start</span></div>
+                    <div class="row"><span>Practice</span><span>Open</span></div>
+                  </div>
+                </div></div>`,
+              )
+              .join("")}
+          </div>
+        </section>`;
+
+      document.getElementById("dirs").innerHTML = DIRS.map(section).join("");
+    </script>
+  </body>
+</html>

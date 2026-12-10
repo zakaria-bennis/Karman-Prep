@@ -1,0 +1,660 @@
+<!doctype html>
+<!-- Built by build.py from this template. Edit this file and marks.py, then run build.py. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Karman logo directions, 10 Dec 2026</title>
+    <style>
+      @font-face {
+        font-family: "Hanken Grotesk";
+        src: url("../src/app/fonts/web/hanken-grotesk-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "Young Serif";
+        src: url("../src/app/fonts/web/young-serif-latin-400-normal.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("../src/app/fonts/web/fraunces-latin-wght-italic.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: italic;
+      }
+      @font-face {
+        font-family: "Atkinson";
+        src: url("../src/app/fonts/web/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Atkinson";
+        src: url("../src/app/fonts/web/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+        font-weight: 700;
+      }
+
+      :root {
+        --page: #efe9dd;
+        --text: #1e2328;
+        --muted: #59606a;
+        --light: #f7f2e8;
+        --dark: #111a22;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font: 18px/1.55 "Atkinson", system-ui, sans-serif;
+        overflow-x: hidden;
+      }
+      main {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 48px 24px 96px;
+      }
+      h1 {
+        font: 600 40px/1.15 "Hanken Grotesk", sans-serif;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+      }
+      .intro {
+        max-width: 760px;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      .jump {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 20px 0 8px;
+      }
+      .jump a {
+        color: var(--text);
+        text-decoration: none;
+        border: 1.5px solid #c9c0ae;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+      section.dir {
+        margin-top: 72px;
+        padding-top: 32px;
+        border-top: 2px solid #d8cfbd;
+      }
+      .dir-head {
+        display: flex;
+        gap: 18px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .dir-head .letter {
+        font: 700 22px "Hanken Grotesk", sans-serif;
+        background: var(--text);
+        color: var(--page);
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        transform: translateY(6px);
+      }
+      .dir-head h2 {
+        font: 600 34px/1.15 "Hanken Grotesk", sans-serif;
+        margin: 0;
+      }
+      .idea {
+        font-size: 22px;
+        margin: 10px 0 4px;
+        max-width: 860px;
+      }
+      .why {
+        color: var(--muted);
+        margin: 0 0 4px;
+        max-width: 860px;
+      }
+      .fonts {
+        color: var(--muted);
+        font-size: 15px;
+        margin: 0;
+      }
+      h3 {
+        font: 700 15px "Atkinson", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin: 36px 0 12px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .tile {
+        border-radius: 22px;
+        padding: 32px;
+        min-height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 40px;
+        flex-wrap: wrap;
+        position: relative;
+      }
+      .tile .cap {
+        position: absolute;
+        left: 18px;
+        top: 12px;
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .t-light {
+        background: var(--light);
+        color: #1e2328;
+      }
+      .t-dark {
+        background: var(--dark);
+        color: #f4eee2;
+      }
+      svg.m {
+        display: block;
+        flex: none;
+      }
+      .big svg.m {
+        width: min(260px, 60vw);
+        height: min(260px, 60vw);
+      }
+
+      /* lockups */
+      .lockup {
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+      }
+      .lockup.stack {
+        flex-direction: column;
+      }
+      .word {
+        color: var(--ink);
+        line-height: 1;
+      }
+      .word .prep {
+        color: var(--ink);
+      }
+
+      /* direction A: wide caps, instrument-label feel */
+      .dir-a .word {
+        font-family: "Hanken Grotesk", sans-serif;
+        font-weight: 640;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .dir-a .word .prep {
+        font-weight: 400;
+        letter-spacing: 0.2em;
+        opacity: 0.72;
+        margin-left: 0.55em;
+      }
+      /* direction B: soft serif, warm */
+      .dir-b .word {
+        font-family: "Young Serif", serif;
+        letter-spacing: -0.01em;
+      }
+      .dir-b .word .prep {
+        font-size: 0.62em;
+        margin-left: 0.4em;
+        color: var(--acc);
+      }
+      /* direction C: calligraphic italic, like a pen */
+      .dir-c .word {
+        font-family: "Fraunces", serif;
+        font-style: italic;
+        font-weight: 560;
+        letter-spacing: -0.01em;
+      }
+      .dir-c .word .prep {
+        font-weight: 380;
+        margin-left: 0.3em;
+        opacity: 0.8;
+      }
+
+      /* colours per direction and theme */
+      .dir-a .t-light,
+      .dir-a .on-light {
+        --ink: #1b2a36;
+        --acc: #c27f1f;
+      }
+      .dir-a .t-dark,
+      .dir-a .on-dark {
+        --ink: #f4eee2;
+        --acc: #f0b85a;
+      }
+      .dir-b .t-light,
+      .dir-b .on-light {
+        --ink: #1f3326;
+        --acc: #5f8f4a;
+      }
+      .dir-b .t-dark,
+      .dir-b .on-dark {
+        --ink: #f4eee2;
+        --acc: #a9cf8c;
+      }
+      .dir-c .t-light,
+      .dir-c .on-light {
+        --ink: #24223a;
+        --acc: #24223a;
+      }
+      .dir-c .t-dark,
+      .dir-c .on-dark {
+        --ink: #f4eee2;
+        --acc: #f4eee2;
+      }
+
+      /* small sizes */
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 28px;
+        flex-wrap: wrap;
+      }
+      .sizes figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        color: inherit;
+      }
+      .sizes figcaption {
+        opacity: 0.65;
+      }
+      .icon {
+        display: block;
+        border-radius: 22%;
+        box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+      }
+      .tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px 8px 12px;
+        border-radius: 10px 10px 0 0;
+        font: 13px system-ui, sans-serif;
+      }
+      .t-light .tab {
+        background: #fff;
+        color: #222;
+        box-shadow: 0 1px 0 #ddd;
+      }
+      .t-dark .tab {
+        background: #2a2f36;
+        color: #e8e8e8;
+      }
+
+      /* in place: home header over the film */
+      .scene {
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        min-height: 300px;
+        background-size: cover;
+        background-position: center;
+      }
+      .scene.home-light {
+        background-image: url("../public/footage/light-desktop/0001.webp");
+      }
+      .scene.home-dark {
+        background-image: url("../public/footage/dark-desktop/0001.webp");
+        background-position: center bottom;
+      }
+      .scene.valley-light {
+        background-image: url("../public/footage/light-desktop/0138.webp");
+      }
+      .scene.valley-dark {
+        background-image: url("../public/footage/dark-desktop/0150.webp");
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 26px;
+        gap: 16px;
+      }
+      .stack-scenes {
+        display: grid;
+        gap: 16px;
+      }
+      .nav {
+        white-space: nowrap;
+        display: flex;
+        gap: 22px;
+        align-items: center;
+        font: 500 16px "Hanken Grotesk", sans-serif;
+      }
+      .on-light .nav {
+        color: #1b2530;
+      }
+      .on-dark .nav {
+        color: #f4eee2;
+      }
+      .nav .cta {
+        padding: 9px 18px;
+        border-radius: 999px;
+        font-weight: 650;
+      }
+      .on-light .nav .cta {
+        background: #1b2530;
+        color: #f7f2e8;
+      }
+      .on-dark .nav .cta {
+        background: #f4eee2;
+        color: #111a22;
+      }
+      .hero-line {
+        position: absolute;
+        left: 26px;
+        bottom: 26px;
+        font: 600 clamp(26px, 4vw, 44px) / 1.1 "Hanken Grotesk", sans-serif;
+        letter-spacing: -0.02em;
+        max-width: 560px;
+      }
+      .on-light .hero-line {
+        color: #14202b;
+      }
+      .on-dark .hero-line {
+        color: #f4eee2;
+      }
+
+      /* portal glass */
+      .portal {
+        display: flex;
+        gap: 16px;
+        padding: 16px;
+        min-height: 400px;
+      }
+      .rail,
+      .glass {
+        backdrop-filter: blur(18px) saturate(1.5);
+        -webkit-backdrop-filter: blur(18px) saturate(1.5);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.22),
+          0 14px 40px rgb(0 0 0 / 0.3);
+      }
+      .on-light .rail,
+      .on-light .glass {
+        background: rgb(247 242 232 / 0.55);
+        color: #1b2530;
+      }
+      .on-dark .rail,
+      .on-dark .glass {
+        background: rgb(17 26 34 / 0.5);
+        color: #f4eee2;
+      }
+      .rail {
+        width: 76px;
+        flex: none;
+        border-radius: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        padding: 16px 0;
+      }
+      .rail .dot {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: currentColor;
+        opacity: 0.18;
+      }
+      .glass {
+        border-radius: 24px;
+        padding: 24px 26px;
+        width: min(420px, 100%);
+        align-self: flex-start;
+      }
+      .glass .hello {
+        font: 600 26px/1.2 "Hanken Grotesk", sans-serif;
+        margin: 22px 0 6px;
+      }
+      .glass .sub {
+        opacity: 0.78;
+        margin: 0 0 18px;
+        font-size: 16px;
+      }
+      .glass .row {
+        border-radius: 16px;
+        padding: 14px 16px;
+        background: rgb(255 255 255 / 0.14);
+        display: flex;
+        justify-content: space-between;
+        font-size: 16px;
+        margin-top: 8px;
+      }
+      .on-light .glass .row {
+        background: rgb(255 255 255 / 0.45);
+      }
+
+      .note {
+        margin-top: 80px;
+        padding: 28px;
+        border-radius: 22px;
+        background: var(--light);
+      }
+      .note h2 {
+        font: 600 26px "Hanken Grotesk", sans-serif;
+        margin: 0 0 8px;
+      }
+      .note ul {
+        margin: 8px 0 0;
+        padding-left: 22px;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          padding: 28px 16px 64px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        .tile {
+          padding: 36px 16px 24px;
+          gap: 28px;
+        }
+        .nav .link {
+          display: none;
+        }
+        .bar {
+          padding: 16px;
+        }
+        .rail {
+          display: none;
+        }
+        .portal {
+          padding: 12px;
+        }
+        .glass {
+          padding: 20px;
+        }
+        .dir-head h2 {
+          font-size: 28px;
+        }
+        .idea {
+          font-size: 19px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <!--DEFS-->
+    </svg>
+    <main>
+      <h1>Karman logo directions</h1>
+      <p class="intro">
+        Three new ideas, 10 Dec 2026. None of them reuse the earlier rounds (no rocket, no stars, no
+        planets, no paper planes, no script signatures, no K on a horizon line). Each direction has a
+        mark, a wordmark, the two together, an app icon, and the logo where it would really sit: the
+        home page header and a portal glass card. Mockups only. The site's logo has not changed.
+      </p>
+      <nav class="jump" aria-label="Directions">
+        <a href="#a">A · Vortex street</a>
+        <a href="#b">B · Sprout K</a>
+        <a href="#c">C · Quill feather</a>
+      </nav>
+      <div id="dirs"></div>
+      <div class="note">
+        <h2>Fonts and drawing</h2>
+        <p class="why">
+          Every mark is drawn by hand as SVG in code (<code>prototypes/logo-directions-2026-12-10/marks.py</code>).
+          No AI images, no paid tools. All three wordmarks use typefaces the site already ships, all
+          under the SIL Open Font Licence:
+        </p>
+        <ul>
+          <li>A: Hanken Grotesk (already used by the portals)</li>
+          <li>B: Young Serif (already used by the home page and portals)</li>
+          <li>C: Fraunces Italic (already used by the program page)</li>
+        </ul>
+        <p class="why">
+          Once a direction is picked, the word would be redrawn letter by letter so it is ours alone,
+          and the mark refined at every size.
+        </p>
+      </div>
+    </main>
+    <script>
+      const DIRS = [
+        {
+          id: "a",
+          name: "Vortex street",
+          idea: "Wind behind an island curls into a row of little whirls. Seen from space it is called a Kármán vortex street, named after the same man as the Kármán line.",
+          why: "Sky, wind and clouds, like the film behind the site, and a real piece of science that carries our name. The gold dot is the student; the whirls are the momentum they leave behind.",
+          fonts: "Wordmark: Hanken Grotesk, wide capitals.",
+        },
+        {
+          id: "b",
+          name: "Sprout K",
+          idea: "A K that grows: a stem, one leaf reaching up and one resting. Karma is effort that comes back, and the effort shows.",
+          why: "A monogram that still reads as K at favicon size, with the second meaning of the name (karma, effort) instead of the sky. Warm and calm, like a seed in a Ghibli film.",
+          fonts: "Wordmark: Young Serif.",
+        },
+        {
+          id: "c",
+          name: "Quill feather",
+          idea: "One feather that is also a pen: the lift that carries you up, and the writing that earns it.",
+          why: "A hand-drawn emblem with a little ink wobble and real feather splits, so it feels drawn rather than built. Flight and study in one object.",
+          fonts: "Wordmark: Fraunces Italic.",
+        },
+      ];
+
+      const mark = (key, size, label = "") =>
+        `<svg class="m" width="${size}" height="${size}" viewBox="0 0 64 64" ${
+          label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'
+        }><use href="#m-${key}"/></svg>`;
+      const icon = (id, size) =>
+        `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+      const word = (px, prep = true) =>
+        `<span class="word" style="font-size:${px}px">Karman${prep ? '<span class="prep">Prep</span>' : ""}</span>`;
+
+      // each mark cropped to its drawing, and its height beside the word (each mark has its own weight)
+      const CROP = { a: [2, 16, 60, 32], b: [16, 3, 42, 60], c: [11, 4, 45, 57.5] };
+      const HEIGHT = { a: 1.0, b: 1.5, c: 1.55 };
+      const cropped = (id, h) => {
+        const [x, y, w, hh] = CROP[id];
+        const wpx = Math.round((h * w) / hh);
+        return `<svg class="m" width="${wpx}" height="${h}" viewBox="${x} ${y} ${w} ${hh}" aria-hidden="true"><use href="#m-${id}" width="64" height="64"/></svg>`;
+      };
+      const lockup = (id, px, stack = false) => {
+        const h = Math.round(px * HEIGHT[id] * (stack ? 1.9 : 1));
+        const gap = Math.round(px * (stack ? 0.45 : 0.42));
+        return `<span class="lockup${stack ? " stack" : ""}" style="gap:${gap}px">${cropped(id, h)}${word(px)}</span>`;
+      };
+
+      const section = (d) => `
+        <section class="dir dir-${d.id}" id="${d.id}">
+          <div class="dir-head"><span class="letter">${d.id.toUpperCase()}</span><h2>${d.name}</h2></div>
+          <p class="idea">${d.idea}</p>
+          <p class="why">${d.why}</p>
+          <p class="fonts">${d.fonts}</p>
+
+          <h3>The mark</h3>
+          <div class="pair big">
+            <div class="tile t-light"><span class="cap">Light</span>${mark(d.id, 260, d.name)}</div>
+            <div class="tile t-dark"><span class="cap">Dark</span>${mark(d.id, 260, d.name)}</div>
+          </div>
+
+          <h3>Wordmark and lockups</h3>
+          <div class="pair">
+            <div class="tile t-light"><span class="cap">Light</span>${word(44)}${lockup(d.id, 34)}${lockup(d.id, 30, true)}</div>
+            <div class="tile t-dark"><span class="cap">Dark</span>${word(44)}${lockup(d.id, 34)}${lockup(d.id, 30, true)}</div>
+          </div>
+
+          <h3>App icon and favicon (real size)</h3>
+          <div class="pair">
+            <div class="tile t-light"><span class="cap">Light</span>
+              <div class="sizes">
+                <figure>${icon(d.id, 180)}<figcaption>180 px</figcaption></figure>
+                <figure>${icon(d.id, 64)}<figcaption>64</figcaption></figure>
+                <figure>${icon(d.id, 32)}<figcaption>32</figcaption></figure>
+                <figure>${mark(d.id + "-small", 32)}<figcaption>32 mark</figcaption></figure>
+                <figure>${mark(d.id + "-small", 16)}<figcaption>16</figcaption></figure>
+              </div>
+              <span class="tab">${icon(d.id, 16)} Karman Prep</span>
+            </div>
+            <div class="tile t-dark"><span class="cap">Dark</span>
+              <div class="sizes">
+                <figure>${icon(d.id, 180)}<figcaption>180 px</figcaption></figure>
+                <figure>${icon(d.id, 64)}<figcaption>64</figcaption></figure>
+                <figure>${icon(d.id, 32)}<figcaption>32</figcaption></figure>
+                <figure>${mark(d.id + "-small", 32)}<figcaption>32 mark</figcaption></figure>
+                <figure>${mark(d.id + "-small", 16)}<figcaption>16</figcaption></figure>
+              </div>
+              <span class="tab">${icon(d.id, 16)} Karman Prep</span>
+            </div>
+          </div>
+
+          <h3>On the home page header</h3>
+          <div class="stack-scenes">
+            ${["light", "dark"]
+              .map(
+                (t) => `<div class="scene home-${t} on-${t}">
+                  <div class="bar">${lockup(d.id, 22)}
+                    <span class="nav"><span class="link">Program</span><span class="link">Pricing</span><span class="link">Sign in</span><span class="cta">Start free</span></span>
+                  </div>
+                  <div class="hero-line">${t === "light" ? "Light mode, upper air" : "Dark mode, from space"}</div>
+                </div>`,
+              )
+              .join("")}
+          </div>
+
+          <h3>On a portal glass card</h3>
+          <div class="pair">
+            ${["light", "dark"]
+              .map(
+                (t) => `<div class="scene valley-${t} on-${t}"><div class="portal">
+                  <div class="rail">${cropped(d.id, d.id === "a" ? 22 : 40)}<span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                  <div class="glass">${lockup(d.id, 20)}
+                    <p class="hello">Good evening</p>
+                    <p class="sub">Sample card to judge the logo on glass.</p>
+                    <div class="row"><span>Your Daily 10</span><span>Start</span></div>
+                    <div class="row"><span>Practice</span><span>Open</span></div>
+                  </div>
+                </div></div>`,
+              )
+              .join("")}
+          </div>
+        </section>`;
+
+      document.getElementById("dirs").innerHTML = DIRS.map(section).join("");
+    </script>
+  </body>
+</html>
