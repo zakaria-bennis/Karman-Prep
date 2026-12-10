@@ -22,11 +22,7 @@ export function panePlan(q: StudentQuizQuestion, layout: QuizLayout): PanePlan {
   if (hasPassage(q)) return { kind: "passage" };
   // Side by side only: stacked on a tablet held upright, the halves left the figure floating and cut
   // the answers off, so there the question stays in one pane as before.
-  if (
-    layout !== "wide" ||
-    (typeof window !== "undefined" && window.location.search.includes("nosplit"))
-  )
-    return { kind: "single" };
+  if (layout !== "wide") return { kind: "single" };
   const figure = drawnFigure(q) !== null;
   if (q.subject === "math") {
     // a figure moves left, with the setup above it; the question stays with the answers

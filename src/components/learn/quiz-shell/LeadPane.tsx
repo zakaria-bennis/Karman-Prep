@@ -27,9 +27,7 @@ export function LeadPane({
       <div data-ink-block="lead" className={styles.stem}>
         <MathText
           text={splitMathStem(q.question_text, { figure: plan.figure })?.lead ?? ""}
-          serializedFunctionLines={
-            !(typeof window !== "undefined" && window.location.search.includes("nosfl"))
-          }
+          serializedFunctionLines
           calculator={calculator}
         />
       </div>

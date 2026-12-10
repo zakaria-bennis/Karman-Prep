@@ -115,7 +115,7 @@ let debug: CDPSession | null = null;
 
 async function watch(page: Page) {
   debug = await page.context().newCDPSession(page);
-  await within(debug.send("Debugger.enable"), 10_000, undefined);
+  await debug.send("Debugger.enable");
 }
 
 /** Gives up on `p` after `ms`, with `late`. */
@@ -193,7 +193,6 @@ async function takeModule(page: Page, title: string, size: number, blank: number
         page.getByRole("button", { name: n + 1 < size ? /^Next$/ : /^Review$/ }),
         `Next after question ${n + 1}`
       );
-      console.log(`[exam-takes] ${title}: question ${n + 1} done at ${new Date().toISOString()}`); // TEMP-DIAG
     });
   }
   await test.step(`${title}: submitted from its check page`, async () => {
@@ -244,57 +243,6 @@ test.describe("the placement exam, start to score", () => {
       await page.getByRole("button", { name: /^Start Math now/ }).click(STEP);
     });
 
-    // TEMP-DIAG: open Math's question 12 straight away (the place kept for the tab), to see if
-    // drawing it alone stops the page
-    await expect(page.getByText("Question 1 of 22").first()).toBeVisible({ timeout: 60_000 });
-    const keys = await page.evaluate(() =>
-      Object.keys(sessionStorage).map((k) => `${k}=${sessionStorage.getItem(k)}`)
-    );
-    console.log("[exam-takes] places kept:", keys);
-    const mathKey = keys.find((k) => k.startsWith("kp-exam-at:") && k.endsWith("=0"));
-    console.log("[exam-takes] math key:", mathKey);
-    const storeKey = mathKey!.slice(0, mathKey!.lastIndexOf("="));
-    for (const variant of ["wrap", "balance", "none"]) {
-      const tab = await page.context().newPage();
-      await asStudent(tab);
-      await tab.setViewportSize({ width: 1440, height: 900 });
-      await tab.addInitScript((k) => sessionStorage.setItem(k, "11"), storeKey);
-      if (variant !== "none")
-        await tab.addInitScript(
-          (v) => {
-            const put = () => {
-              const s = document.createElement("style");
-              s.textContent = `* { text-wrap: ${v} !important; }`;
-              document.head.appendChild(s);
-            };
-            if (document.head) put();
-            else document.addEventListener("DOMContentLoaded", put);
-          },
-          variant === "wrap" ? "wrap" : "balance"
-        );
-      await tab.goto(`/learn/exam/${FORM}?diag=${variant}`, { timeout: 90_000 }).catch(() => {});
-      let verdict = "answering";
-      for (let i = 0; i < 10; i++) {
-        await new Promise((r) => setTimeout(r, 1500));
-        const alive = await within(
-          tab.evaluate(
-            () =>
-              document.body.innerText.match(/Question \d+ of 22/)?.[0] ??
-              `none at ${location.pathname}: ${document.body.innerText.slice(0, 60)}`
-          ),
-          4000,
-          "NOT ANSWERING"
-        );
-        console.log(`[exam-takes] ${variant} +${i}: ${alive}`);
-        if (alive === "NOT ANSWERING") {
-          verdict = "FROZE";
-          break;
-        }
-      }
-      console.log(`[exam-takes] VERDICT ${variant}: ${verdict}`);
-      await within(tab.close({ runBeforeUnload: false }), 5000, undefined);
-    }
-    test.skip(true, "TEMP-DIAG done");
     // Math: 22 a module
     expect(await takeModule(page, MODULES[2], 22, null)).toBe(22);
     expect(await takeModule(page, MODULES[3], 22, null)).toBe(22);

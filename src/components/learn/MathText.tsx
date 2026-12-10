@@ -84,7 +84,6 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
 }
 
 function renderKaTeX(latex: string, displayMode: boolean): string {
-  if (typeof window !== "undefined" && window.location.search.includes("nomath")) return latex;
   try {
     return katex.renderToString(latex, {
       throwOnError: false,
@@ -161,9 +160,7 @@ export default function MathText({
               }
               dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
             />
-            {calculator &&
-              !(typeof window !== "undefined" && window.location.search.includes("noxfer")) &&
-              sourceAction(s.latex)}
+            {calculator && sourceAction(s.latex)}
           </Fragment>
         );
       }
@@ -173,9 +170,7 @@ export default function MathText({
             className={`my-3 block text-center ${blockClassName}`}
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, true) }}
           />
-          {calculator &&
-            !(typeof window !== "undefined" && window.location.search.includes("noxfer")) &&
-            sourceAction(s.latex)}
+          {calculator && sourceAction(s.latex)}
         </Fragment>
       );
     });
