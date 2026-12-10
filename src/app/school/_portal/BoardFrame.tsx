@@ -1,10 +1,10 @@
 "use client";
-// The classroom screen: the filmed valley and nothing else around the content, no menu, set large.
+// The classroom screen: the live landscape and nothing else around the content, no menu, set large.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFootage from "@/components/portal/PortalFootage";
+import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { kitRoot } from "@/components/portal-kit/kit";
@@ -24,7 +24,7 @@ export default function BoardFrame({ back, children }: { back: string; children:
       suppressHydrationWarning
     >
       <KeptModeScript />
-      <PortalFootage />
+      <PortalFlight />
       <main className={`${kitRoot} ${b.main}`}>
         <Link href={back} className={b.exit}>
           Done

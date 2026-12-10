@@ -24,7 +24,7 @@ import Greeting from "./Greeting";
 import { pickGreeting } from "./greetings";
 import { Flame, KarmanWordmark, PortalIcon, type PortalIconName } from "./icons";
 import PaintedBackdrop, { COLORS_KEY, PAINTED_IN_KEY } from "./PaintedBackdrop";
-import PortalFootage from "./PortalFootage";
+import PortalFlight from "./PortalFlight";
 import { daysUntil } from "@/lib/dates/test-day";
 
 export interface PortalNavItem {
@@ -243,7 +243,7 @@ export default function PortalShell({
         Skip to content
       </a>
       {lit ? (
-        <PortalFootage />
+        <PortalFlight />
       ) : choice ? (
         <PaintedBackdrop choice={choice} events={events} />
       ) : (

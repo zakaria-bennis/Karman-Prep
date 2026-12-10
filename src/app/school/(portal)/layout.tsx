@@ -1,4 +1,4 @@
-// Every school page sits in the frame: the filmed valley, the menu and the account. Only members of
+// Every school page sits in the frame: the live landscape, the menu and the account. Only members of
 // a school (its admins and teachers) get in; anyone else goes to their own portal.
 import type { Metadata } from "next";
 import type { ReactNode } from "react";

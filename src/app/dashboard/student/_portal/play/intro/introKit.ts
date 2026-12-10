@@ -5,14 +5,10 @@
 /** The quiz screen (the player's `[data-quiz-shell]`) is a picture on the transition's canvas now:
  *  its glass is hidden and it takes no presses. Its landscape (QuizWorld, when it has one) stays in
  *  view behind the transition, so the world never blinks while the ending's own one is drawn. */
-/** What marks a backdrop: the old painted one (`.kp-backdrop`) or the filmed descent's stage
- *  (`data-backdrop`, components/footage/Footage.tsx). Neither is glass. */
-export const BACKDROP = ".kp-backdrop, [data-backdrop]";
-
 export function takeCard(card: HTMLElement) {
   card.style.pointerEvents = "none";
   for (const child of Array.from(card.children)) {
-    if (child instanceof HTMLElement && !child.matches(BACKDROP) && !child.querySelector(BACKDROP))
+    if (child instanceof HTMLElement && !child.querySelector(".kp-backdrop"))
       child.style.visibility = "hidden";
   }
 }
@@ -36,7 +32,7 @@ export function drawCard(card: HTMLElement, dpr: number, every = false) {
   };
   const paint = (el: Element) => {
     // the landscape is not glass: it stays where it is (takeCard)
-    if (el.matches(BACKDROP)) return;
+    if (el.classList.contains("kp-backdrop")) return;
     const s = getComputedStyle(el);
     if (s.display === "none" || s.opacity === "0") return;
     // a hidden piece paints nothing, though what it holds may show
