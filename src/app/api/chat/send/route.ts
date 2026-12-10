@@ -55,6 +55,7 @@ import {
 } from "@/lib/chat/standing";
 import { deriveClientMsgId } from "@/lib/chat/idempotency";
 import { sendMessageBodySchema } from "../schemas";
+import { withinLimit } from "@/lib/security/rate-limit";
 
 /** Insert a chat_messages row, returning the existing row on a unique
  *  violation. The unique key is (channel_id, client_msg_id) restricted
@@ -120,6 +121,9 @@ async function senderName(
 async function handle(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // every message is checked by a moderation model: one account cannot send a flood of them
+  if (!(await withinLimit("ai", userId)))
+    return NextResponse.json({ error: "Too many messages. Wait a minute." }, { status: 429 });
 
   const parsed = sendMessageBodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
