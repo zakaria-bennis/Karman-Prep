@@ -10,9 +10,8 @@
 //   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
-import { TabSkeleton } from "./TabSkeleton";
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -30,21 +29,17 @@ import "@/components/portal/portal-lit.css";
 import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
-import Library, { DomainPage, LevelPage, type Section } from "./Library";
-import { PortalDataProvider, usePortalData, useSkills, useStudent } from "./portalData";
+import type { Section } from "./Library";
+import { ShellPage } from "./ShellPage";
+import { PortalDataProvider, usePortalData, useSkills } from "./portalData";
 import type { PortalData } from "@/lib/portal/data";
-import Homework from "./Homework";
-import DidntLoad from "./DidntLoad";
 import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
-import { LibraryChallenge } from "./HomeworkChallenge";
-import { StreakSaverAsk } from "./StreakSaverAsk";
-import LibraryHero from "./LibraryHero";
-import { EndlessStart, useEndlessTrail } from "./EndlessStart";
+import { useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
-import { Heading, accountEarly } from "./Heading";
+import { accountEarly } from "./Heading";
 import { hasCohort } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
@@ -52,28 +47,27 @@ import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
-import { useMounted } from "./useMounted";
 import { inView, slots, strip, waits } from "./moreBar";
 import { useBarWidth, useBarLens } from "./useBar";
 import type { StudentKey } from "./Progress";
 import { useSkillLink, type Found } from "./skillLink";
-import { STATS, type StatKey } from "./progressStats";
+import type { StatKey } from "./progressStats";
 import { LEVELS as LEVEL_NAMES } from "./skills72";
-import SkillPage, { type OpenSkill } from "./SkillPage";
+import type { OpenSkill } from "./SkillPage";
 import { LABEL, ON_BAR, PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Me, Unread, useChatPlan } from "./shellBits";
-import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
+import { preloadTabs } from "./lazyTabs";
 import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
 import { Sticker, type StickerName } from "./stickers";
 
-import { OPEN, POP, SLIDE, SLIDE_OVER, STILL, TURN } from "./shellMotion";
+import { OPEN, POP, SLIDE, STILL, TURN } from "./shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
 
@@ -97,10 +91,10 @@ function Shell() {
   );
   const [dark, setDark] = useState(() => startsDark(q.get("night"), real?.prefs));
   /* light or dark is kept with a signed-in student's account, like every other choice */
-  const chooseDark = (next: boolean) => (
-    setDark(next),
-    setSetting("theme", next ? "dark" : "light")
-  );
+  const chooseDark = useCallback((next: boolean) => {
+    setDark(next);
+    setSetting("theme", next ? "dark" : "light");
+  }, []);
   /* a taught plan's way in (Entry.tsx) follows the welcome; nothing else opens over either */
   const [entering, entered] = useEntryAsk(real?.entry ?? null);
   /* a new student's first visit (or the first after paying): the welcome, once */
@@ -111,8 +105,6 @@ function Shell() {
   const railNow = useRailNow();
   const rail = railNow === true;
   const drawRail = railNow !== false;
-  /* the pages that show the student's own days and times wait for the browser (useMounted.ts) */
-  const mounted = useMounted();
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
   /* a Practice student seated in a school class has a Homework tab for their teachers' work */
@@ -146,14 +138,18 @@ function Shell() {
   const inSkill = page === "library" && skill !== null;
   const [domain, setDomain] = useState<string | null>(null);
   const [student, setStudent] = useState<StudentKey>("weeks9");
-  const realOrStandIn = useStudent(student);
   /* the number whose own page is open in Progress, if any */
   const [stat, setStat] = useState<StatKey | null>(null);
   /* what is open inside the Mistake Log on a phone: it names the page and the way back */
   const [trail, setTrail] = useState<Trail | null>(null);
   // until Settings names its open folder, the heading names it from the address (Heading.tsx)
   const early = page === "account" && railNow !== false && !trail;
-  const named = early ? accountEarly(q.get("folder"), plan, hasCohort(real, plan)) : null;
+  const folder = q.get("folder");
+  const cohort = hasCohort(real, plan);
+  const named = useMemo(
+    () => (early ? accountEarly(folder, plan, cohort) : null),
+    [early, folder, plan, cohort]
+  );
   const shownTrail = trail ?? named?.trail ?? null;
   const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
   const endless = useEndlessTrail(setTrail);
@@ -195,19 +191,22 @@ function Shell() {
         : "more";
   const at = Math.max(0, items.indexOf(lit));
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
-  const openSkill = (found: Found) => {
-    dir.current = 1;
-    setPage("library");
-    setSection(found.section);
-    setDomain(found.domain);
-    // the student's own level, not the stand-in the found skill may carry
-    const mine = skills[found.section]
-      .flatMap((d) => d.skills)
-      .find((k) => k.name === found.skill.name);
-    setSkill({ ...(mine ?? found.skill), domain: found.domain });
-    setStat(null);
-    window.scrollTo({ top: 0 });
-  };
+  const openSkill = useCallback(
+    (found: Found) => {
+      dir.current = 1;
+      setPage("library");
+      setSection(found.section);
+      setDomain(found.domain);
+      // the student's own level, not the stand-in the found skill may carry
+      const mine = skills[found.section]
+        .flatMap((d) => d.skills)
+        .find((k) => k.name === found.skill.name);
+      setSkill({ ...(mine ?? found.skill), domain: found.domain });
+      setStat(null);
+      window.scrollTo({ top: 0 });
+    },
+    [skills]
+  );
   useSkillLink(q.get("skill"), openSkill);
 
   useMode(dark, q.get("night") === null);
@@ -293,26 +292,29 @@ function Shell() {
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
-  const go = (item: Page) => {
-    if (item !== page) speedStart("tab_switch");
-    else speedCancel("tab_switch"); // back to the tab shown before the other arrived
-    // a transition: the tab on screen stays until the next one's code has loaded. Without it the
-    // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
-    // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
-    // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
-    // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
-    // a press on the page already shown clears an aim still left from a tap a moment before
-    setAim(item === page ? null : item);
-    startTransition(() => {
-      setAim(null);
-      setPage(item);
-      setViaProgress(false);
-      setSkill(null);
-      setSection(null);
-      setDomain(null);
-      setStat(null);
-    });
-  };
+  const go = useCallback(
+    (item: Page) => {
+      if (item !== page) speedStart("tab_switch");
+      else speedCancel("tab_switch"); // back to the tab shown before the other arrived
+      // a transition: the tab on screen stays until the next one's code has loaded. Without it the
+      // first open of a tab suspended into the Suspense around the whole Shell, and React hid the
+      // portal (display: none) for about 300 ms: the gray flash on a phone (founder, 2026-12-04).
+      // The bar answers the tap at once: the lens, the current mark and the larger icon all go to the
+      // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
+      // a press on the page already shown clears an aim still left from a tap a moment before
+      setAim(item === page ? null : item);
+      startTransition(() => {
+        setAim(null);
+        setPage(item);
+        setViaProgress(false);
+        setSkill(null);
+        setSection(null);
+        setDomain(null);
+        setStat(null);
+      });
+    },
+    [page]
+  );
   /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
      to the item its speed was carrying it to (useBar.ts) */
   const lens = { items, at, nearest, send, turn, go };
@@ -336,6 +338,52 @@ function Shell() {
   // a tab whose read failed says so instead of drawing its empty state (DidntLoad.tsx)
   const area = UNREAD_TABS.find((t) => t === page);
   const unread = !!area && !!real?.unread?.includes(area);
+  /* The page under the menu (ShellPage.tsx) is memoised: give it only values and functions that stay
+     the same while the menu alone changes. */
+  // the Mistake Log has its own picture in the menu (the strip, items above, is drawn from these)
+  const mistakesOnMenu =
+    planMenu.rail.includes("mistakes") || (!drawRail && planMenu.bar.includes("mistakes"));
+  const homeIsLibrary = planMenu.home === "library";
+  const pageArea = (
+    <ShellPage
+      page={page}
+      setPage={setPage}
+      setViaProgress={setViaProgress}
+      skill={skill}
+      setSkill={setSkill}
+      section={section}
+      setSection={setSection}
+      domain={domain}
+      setDomain={setDomain}
+      openDomain={openDomain}
+      openLevel={openLevel}
+      endless={endless}
+      stat={stat}
+      setStat={setStat}
+      shownTrail={shownTrail}
+      setTrail={setTrail}
+      tucked={tucked}
+      inLib={inLib}
+      desk={named?.desk}
+      mistakesOnMenu={mistakesOnMenu}
+      homeIsLibrary={homeIsLibrary}
+      welcome={welcome}
+      entering={entering}
+      intro={intro}
+      examOpen={examOpen}
+      extraTime={extraTime}
+      free={free}
+      plan={plan}
+      student={student}
+      folder={folder}
+      dark={dark}
+      unread={unread}
+      onDark={chooseDark}
+      go={go}
+      openSkill={openSkill}
+      dir={dir}
+    />
+  );
   return (
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell}`}
@@ -468,193 +516,7 @@ function Shell() {
         onClose={() => setMenu(false)}
       />
 
-      <main className={styles.main}>
-        <div className={styles.crumbs}>
-          {page === "library" && (inSkill || section) && !endless && (
-            <button
-              type="button"
-              className={styles.back}
-              onClick={() => {
-                dir.current = -1;
-                if (inSkill) setSkill(null);
-                else if (domain) setDomain(null);
-                else setSection(null);
-              }}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path d="M14.500 6.500L9 12l5.500 5.500" />
-              </svg>
-              {inSkill ? skill.domain : domain ? section : "Library"}
-            </button>
-          )}
-          {inStat || shownTrail || tucked ? (
-            <Heading
-              back={{
-                from: shownTrail?.back ?? "Progress",
-                onBack: () => {
-                  dir.current = -1;
-                  if (shownTrail) shownTrail.go();
-                  else if (tucked) go("progress");
-                  else setStat(null);
-                },
-              }}
-              name={shownTrail?.name ?? (inStat ? STATS[stat].name : LABEL[page])}
-              nameKey={shownTrail?.name ?? (inStat ? stat : page)}
-            />
-          ) : (
-            !(page === "library" && !section) && (
-              <Heading
-                back={null}
-                name={inLib ?? LABEL[page]}
-                nameKey={inLib ?? page}
-                long={page === "library" && (inSkill || section !== null)}
-                desk={named?.desk}
-              />
-            )
-          )}
-          {/* where the phone's five are taken, the Mistake Log is a press away from Progress */}
-          {page === "progress" && !stat && !items.includes("mistakes") && (
-            <button
-              type="button"
-              className={`${styles.back} ${styles.forth}`}
-              onClick={() => {
-                dir.current = 1;
-                startTransition(() => {
-                  setPage("mistakes");
-                  setViaProgress(true);
-                });
-                window.scrollTo({ top: 0 });
-              }}
-            >
-              {LABEL.mistakes}
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-              </svg>
-            </button>
-          )}
-        </div>
-        {!welcome && !entering && <StreakSaverAsk />}
-        {page === "library" && !section && <LibraryHero onPick={setSection} />}
-        {planMenu.home === "library" && page === "library" && !section && !welcome && !entering && (
-          <LibraryChallenge intro={intro} />
-        )}
-        {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
-        {page === "library" && section && (
-          <AnimatePresence mode="wait" initial={false} custom={dir.current}>
-            <motion.div
-              key={endless ? "endless" : skill ? `skill ${skill.name}` : (domain ?? section)}
-              custom={dir.current}
-              variants={SLIDE_OVER}
-              initial={still ? false : "from"}
-              animate="here"
-              exit={still ? undefined : "gone"}
-            >
-              {endless ? (
-                <EndlessStart run={endless} />
-              ) : skill ? (
-                <SkillPage skill={skill} />
-              ) : section && openLevel >= 0 ? (
-                <LevelPage
-                  section={section}
-                  level={openLevel}
-                  onOpen={(next) => {
-                    dir.current = 1;
-                    setSkill(next);
-                    window.scrollTo({ top: 0 });
-                  }}
-                />
-              ) : openDomain ? (
-                <DomainPage
-                  domain={openDomain}
-                  onOpen={(next) => {
-                    dir.current = 1;
-                    setSkill(next);
-                    window.scrollTo({ top: 0 });
-                  }}
-                />
-              ) : (
-                <Library
-                  rail={rail}
-                  section={section}
-                  taught={plan !== "practice"}
-                  pro={real ? real.planId === "pro" : plan === "practice" && !free}
-                  onDomain={(name) => {
-                    dir.current = 1;
-                    setDomain(name);
-                    window.scrollTo({ top: 0 });
-                  }}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        )}
-        {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
-            their code loads, and until the browser has started the page, the tab's own panels stand
-            where it will be (TabSkeleton), so nothing jumps when it arrives */}
-        <Suspense fallback={<TabSkeleton tab={page} />}>
-          {unread && <DidntLoad />}
-          {!unread &&
-            !mounted &&
-            ["progress", "chat", "homework", "mistakes"].includes(page) &&
-            !welcome && <TabSkeleton tab={page} />}
-          {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-          {page === "progress" && mounted && !unread && (
-            <AnimatePresence mode="wait" initial={false} custom={dir.current}>
-              <motion.div
-                key={stat ?? "progress"}
-                custom={dir.current}
-                variants={SLIDE_OVER}
-                initial={still ? false : "from"}
-                animate="here"
-                exit={still ? undefined : "gone"}
-              >
-                <Progress
-                  rail={rail}
-                  student={student}
-                  stat={stat}
-                  onStat={(next) => {
-                    dir.current = 1;
-                    setStat(next);
-                    window.scrollTo({ top: 0 });
-                  }}
-                  extraTime={extraTime}
-                  free={real ? real.planId === "free" : free && plan === "practice"}
-                  onSkill={openSkill}
-                />
-              </motion.div>
-            </AnimatePresence>
-          )}
-          {page === "chat" && plan !== "practice" && mounted && (
-            <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
-          )}
-          {page === "homework" && !welcome && !entering && mounted && (
-            <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
-          )}
-          {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
-          {page === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}
-          {page === "account" && (
-            <Settings
-              rail={railNow}
-              folder={q.get("folder")}
-              plan={plan}
-              dark={dark}
-              onDark={chooseDark}
-              onGo={go}
-              onTrail={setTrail}
-            />
-          )}
-          {page === "mistakes" && mounted && !unread && (
-            <MistakeLog
-              key={student}
-              rail={rail}
-              student={realOrStandIn}
-              flags={plan !== "practice"}
-              onSkill={openSkill}
-              onTrail={setTrail}
-            />
-          )}
-        </Suspense>
-      </main>
+      {pageArea}
 
       <ShellOverlays
         welcome={welcome}
