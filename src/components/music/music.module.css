@@ -91,6 +91,13 @@
   width: 20px;
   height: 20px;
 }
+/* on a phone or a tablet the page scrolls under the corner, so the button stays at the top of the page and
+   scrolls away with it: held fixed, it sat on the Word Line keyboard's P (QA, 2026-12-10) */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .music.portal {
+    position: absolute;
+  }
+}
 :global([data-mode="dark"]) .music.portal {
   color: #fffaf3;
   background: rgba(29, 26, 34, 0.5);
