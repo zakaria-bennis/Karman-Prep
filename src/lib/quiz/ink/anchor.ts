@@ -36,15 +36,26 @@ function frameFor(anchor: InkAnchor, layout: AnchorLayout): Frame | null {
   }
 }
 
-/** Converts pane points into the anchor's own units: viewBox units for figures, em elsewhere. */
+/** Converts pane points into the anchor's own units: viewBox units for figures, em elsewhere.
+ *  A stroke is kept only against something that can be found on screen now: when what the pointer
+ *  started on cannot (a text anchor's character, say), the stroke is attached to that text's block,
+ *  then to `fallback` (the pane itself), so it is never stored against nothing and lost on lift. */
 export function toAnchored(
   hit: AnchorHit,
   layout: AnchorLayout,
-  panePoints: InkPoint[]
+  panePoints: InkPoint[],
+  fallback?: InkAnchor
 ): { anchor: InkAnchor; points: InkPoint[] } {
-  const f = frameFor(hit, layout) ?? { left: 0, top: 0, sx: 1, sy: 1 };
+  const tries: InkAnchor[] = [hit];
+  if (hit.kind === "text") tries.push({ kind: "block", blockId: hit.blockId });
+  if (fallback) tries.push(fallback);
+  const found = tries
+    .map((a) => ({ a, f: frameFor(a, layout) }))
+    .find((t): t is { a: InkAnchor; f: Frame } => t.f !== null);
+  const anchor = found?.a ?? hit;
+  const f = found?.f ?? { left: 0, top: 0, sx: 1, sy: 1 };
   return {
-    anchor: hit,
+    anchor,
     points: panePoints.map((p) => ({
       x: (p.x - f.left) / f.sx,
       y: (p.y - f.top) / f.sy,

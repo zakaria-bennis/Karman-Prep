@@ -74,7 +74,9 @@ async function penStroke(client: CDPSession, points: Pt[], force = 0.5) {
   await ev("mouseReleased", points.at(-1)!, 0);
 }
 async function touchStroke(client: CDPSession, points: Pt[][]) {
-  const toTouch = (ps: Pt[]) => ps.map((p, id) => ({ x: p.x, y: p.y, id, radiusX: 4, radiusY: 4 }));
+  // an iPhone's light finger: UIKit's radius 20.89, so Safari reports it about 42 px wide
+  const toTouch = (ps: Pt[]) =>
+    ps.map((p, id) => ({ x: p.x, y: p.y, id, radiusX: 20.89, radiusY: 20.89 }));
   await client.send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: toTouch(points[0]),
@@ -105,6 +107,33 @@ test.describe("on every browser", () => {
     await page.getByRole("button", { name: "Pencil" }).click();
     await mouseStroke(page, line({ x: w.x, y: w.y + 4 }, { x: w.x + 60, y: w.y + 4 }));
     expect(await strokes(page, "passage")).toBe(1);
+  });
+
+  test("a stroke begun beside a block's last line stays where it was drawn", async ({ page }) => {
+    // the caret there is past the end of the text; such a stroke used to vanish on lift
+    await open(page, "set=instant&q=rw");
+    await page.getByRole("button", { name: "Pencil" }).click();
+    for (const [block, pane] of [
+      ["passage", "passage"],
+      ["stem", "question"],
+    ] as const) {
+      const end = await page
+        .locator(`${CURRENT} [data-ink-block="${block}"]`)
+        .evaluate((el: HTMLElement) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+          const last = lines[lines.length - 1];
+          const room = el.getBoundingClientRect().right - last.right;
+          return { x: last.right + Math.min(12, room / 2), y: last.top + last.height / 2, room };
+        });
+      expect(end.room, `room beside the ${block}'s last line`).toBeGreaterThan(8);
+      const dir = end.room > 100 ? 1 : -1;
+      await mouseStroke(page, line(end, { x: end.x + dir * 80, y: end.y }));
+      expect(await strokes(page, pane), `${block}: kept`).toBe(1);
+      const p = await firstPoint(page, pane);
+      expect(Math.hypot(p.x - end.x, p.y - end.y), `${block}: in place`).toBeLessThan(3);
+    }
   });
 
   test("ink stays on its word after rotating and enlarging the text", async ({ page }) => {

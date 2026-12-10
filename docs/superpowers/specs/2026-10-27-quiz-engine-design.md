@@ -318,12 +318,15 @@ The routing uses Pointer Events. iOS Safari also exposes `Touch.touchType`.
 - **Palm rejection:**
   - Once any `pointerType === "pen"` event is seen, touch pointers never draw.
   - Touches during an active pen stroke are ignored.
-  - Touches with a contact larger than 40 px are ignored for drawing.
+  - Touches with a contact larger than 100 px (a palm) are ignored for drawing. iPhone
+    Safari reports a finger as about 42 px for a light touch and 63 px for a firm one
+    (twice UIKit's touch radius), so a lower limit turns fingers away.
 - **Tap versus stroke:**
   - A pointer that lifts within 250 ms and moves less than 6 CSS px is a tap, not a
     dot. The engine finds the control under the point and activates it (answer
     choice, header buttons, Next).
   - Anything longer or further is a stroke.
+  - A stroke the browser cancels (`pointercancel`) keeps what was drawn up to then.
 - **Hover:** when the pen hovers (a pen `pointermove` with `buttons === 0`, on iPads
   that support Pencil hover), a small dot in the current colour previews where ink
   will land.

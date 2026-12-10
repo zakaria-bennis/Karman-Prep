@@ -17,7 +17,12 @@ export type PointerSample = {
 
 export const TAP_MAX_MS = 250;
 export const TAP_MAX_MOVE_PX = 6;
-export const PALM_MIN_CONTACT_PX = 40;
+/** A contact wider or taller than this is a palm, not a finger. iPhone Safari reports a finger as
+ *  twice UIKit's touch radius (WebKit: PointerEvent width = 2 * radiusX), in steps of about 10 px:
+ *  a light touch is about 42 px and a firm one about 63 px, so a finger must pass well above that.
+ *  A palm reads several hundred. (It was 40, which turned most iPhone fingers away: founder,
+ *  2026-12-10, "touch when writing on mobile sometimes just doesn't register".) */
+export const PALM_MIN_CONTACT_PX = 100;
 
 export function route(state: RoutingState, p: PointerSample): "draw" | "native" {
   if (p.kind === "pen") return "draw";
@@ -38,18 +43,22 @@ export class TapClassifier {
   private x = 0;
   private y = 0;
   private t = 0;
-  private moved = false;
+  private travelled = false;
   down(x: number, y: number, t: number) {
     this.x = x;
     this.y = y;
     this.t = t;
-    this.moved = false;
+    this.travelled = false;
   }
   move(x: number, y: number): "pending" | "stroke" {
-    if (Math.hypot(x - this.x, y - this.y) >= TAP_MAX_MOVE_PX) this.moved = true;
-    return this.moved ? "stroke" : "pending";
+    if (Math.hypot(x - this.x, y - this.y) >= TAP_MAX_MOVE_PX) this.travelled = true;
+    return this.travelled ? "stroke" : "pending";
   }
   up(t: number): "tap" | "stroke" {
-    return !this.moved && t - this.t <= TAP_MAX_MS ? "tap" : "stroke";
+    return !this.travelled && t - this.t <= TAP_MAX_MS ? "tap" : "stroke";
+  }
+  /** Whether the pointer has gone far enough to be drawing, whatever the time. */
+  get moved(): boolean {
+    return this.travelled;
   }
 }
