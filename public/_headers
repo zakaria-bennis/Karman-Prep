@@ -38,6 +38,12 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The music (public/music, scripts/music/make-loops.sh): about 1.2 MB a track, fetched only after the
+# visitor turns music on, so a return visit plays it from the cache
+/music/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The service worker and the offline page it keeps: always asked for again, so a fix reaches every
 # device at its next visit.
 /sw.js

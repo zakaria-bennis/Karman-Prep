@@ -200,7 +200,8 @@ Known faults and gaps:
        per skill joined in order, lines between two Proficient stars light up, rows and stars point
        at each other on hover, and each row has a drop that fills with gold (full shows a star).
      - **Vibration** (`buzz.ts`): a short buzz on choosing. Android only; iPhone browsers ignore it.
-       The site makes no sound (founder, 2026-12-07: every sound and the music were removed).
+       No sound effects (founder, 2026-12-07). Music only behind a speaker button: arrival on the home
+       page, night and day in the student and parent portals, off until pressed (founder, 2026-12-10).
      - **72 skills, a proposal** (`skills72.ts`): 34 Reading and Writing, 38 Math, each with a line on
        what it tests. The approved 39-skill list that the question bank is tagged with
        (`src/data/curriculum/approved-skill-taxonomy.json`) is NOT changed and no question is
@@ -905,7 +906,8 @@ engine and each activity's beginning and end screens. Do not start it until he s
   each side, ears up through it, coat and cravat. He approved it ("looks amazing").
 - **The box** shakes in every direction, at rest and when pressed. On a prize, "Keep for later" is at the
   left in green and "Wear it" at the right, plain.
-- **Night music offer**: removed with every other sound (founder, 2026-12-07: the site is silent).
+- **Night music offer**: removed with every other sound (founder, 2026-12-07). Music came back on
+  2026-12-10 as a speaker button, never as an offer (src/lib/music/player.ts).
 - **Progress**: the day card shows "skills improved" in place of percent correct (a stand-in number). The
   right-and-missed bars on Questions answered are a brighter green and red.
 - **Open**: he asked for AM and PM on the Mistake Log's times, but its "Time" column is how long a
@@ -935,7 +937,7 @@ fuchsia, Math blue, Mixed green), no key, no bar, no done count. Work is shaded 
 glass, as bright by night as by day. The exam leads Saturday as a tall gold card. A day lists only what
 is left; a Completed button at its foot opens done work. Columns are one height on desktop. The phone
 strip shows dots in three fixed rows. (The music banner built that day was removed on 2026-12-07,
-when the site went silent.)
+with every sound.)
 
 **Homework, third version (same day), after his second verdict.** It opens on the **day**: at the left
 Karman in a ring that fills as work is done, the count left, seven bars for the week (press one to go to
@@ -1521,7 +1523,7 @@ leave the calculator unchanged elsewhere).
 - **Left out of Graph Settings in the quiz:** the theme picker and the layout choice
   (`--kc-show-theme/layout: none`).
 - **The calculator makes no sound** (founder, 2026-11-23). Its key sounds and their setting are gone. The
-  rest of the site is silent too (founder, 2026-12-07).
+  portals' music fades out while it is open (2026-12-10).
 - **A row's color circle only shows and hides its line** in the quiz (`--kc-style-menu: 0`, read by
   `styleMenuOff`): no style menu on a click, a long-press or Shift+Enter. The menu's code is kept.
 - **Open question to him:** which "dots" look too striking. The graph's key-point dots are already plain black.

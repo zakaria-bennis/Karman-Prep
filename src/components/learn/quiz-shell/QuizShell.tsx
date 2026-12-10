@@ -32,6 +32,7 @@ import { ShellTools, useShellTools } from "./ShellTools";
 import { Timer } from "./Timer";
 import { BarButton, TopBar } from "./TopBar";
 import { QuizWorld } from "./QuizWorld";
+import { useMusicHush } from "@/components/music/useMusic";
 import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
@@ -52,6 +53,8 @@ export type { QuizShellProps } from "./quiz-shell-props";
 
 export function QuizShell(props: QuizShellProps) {
   const { mode, index, attemptKey } = props;
+  // no music over a question (founder, 2026-12-10: only the home page and the portals play it)
+  useMusicHush();
   // With a seed the questions are drawn with their choices shuffled, re-lettered by place, and
   // their reviews to match (use-shuffle.ts). What the shell keeps and hands back stays in each
   // question's own letters.

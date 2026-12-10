@@ -1,11 +1,9 @@
 "use client";
-
 // The student portal (/dashboard/student, and /dev/shell with made-up students): step 2 of the portal rebuild, the menu, on the filmed valley (PortalFootage).
 // Second version (founder, 2026-11-15): frosted glass, not paper; Karman's own stickers; spring physics;
 // a narrow rail of icons on desktop that opens over the page on hover (2026-12-05, useHoverRail.ts).
 //   ?plan=practice|cohort|private   whose menu to show
-//   ?night=0                        light mode (dark is the default for now: the founder looks at
-//                                   it that way, 2026-11-16)
+//   ?night=0                        light mode (dark is the default: the founder looks at it that way, 2026-11-16)
 //   ?demo=0                         hide the demo switches (for pictures)
 //   ?open=1                         hold the desktop rail open (for pictures)
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
@@ -17,6 +15,7 @@ import { Suspense, startTransition, useEffect, useRef, useState, type CSSPropert
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalFootage from "@/components/portal/PortalFootage";
+import PortalMusic from "@/components/music/PortalMusic";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
 import Library, { DomainPage, LevelPage, type Section } from "./Library";
@@ -234,6 +233,7 @@ function Shell() {
       }
     >
       <PortalFootage />
+      <PortalMusic dark={dark} />
 
       <StudentNav
         railNow={railNow}
