@@ -1,0 +1,60 @@
+/* How each tool in the quiz bar answers the pointer (founder, 2026-12-09: no rotation, nothing
+   knocked off center, just enough to say "I can be pressed"). Each tool says it its own way, in
+   the language of what it does; the icon itself never leaves its place:
+     Bookmark      a small enlargement (filled when on, as it always was)
+     Exit          the glass lights; the sign does not move
+     More          its three lines draw in again, left to right, top line first
+     Highlight     a highlighter line is drawn under the marker, left to right
+     Pencil        a small scribble is drawn under the pencil
+   Only under a mouse (a finger has no hover), and none of it under reduced motion. */
+
+.hover {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* the drawn parts (pathLength 1): the More lines at rest are whole; the highlighter's fresh line
+   and the pencil's scribble are not there until the pointer comes */
+.hover :global([data-draw="fresh"]),
+.hover :global([data-draw="scribble"]) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hover[data-hover="grow"] svg {
+    transition: transform 160ms var(--ease-out);
+  }
+  .hover[data-hover="grow"]:not(:disabled):hover svg {
+    transform: scale(1.1);
+  }
+
+  .hover[data-hover="lines"]:not(:disabled):hover :global([data-draw="line"]) {
+    animation: draw 200ms var(--ease-out) both;
+  }
+  .hover[data-hover="lines"]:not(:disabled):hover :global([data-draw="line"]:nth-child(2)) {
+    animation-delay: 60ms;
+  }
+  .hover[data-hover="lines"]:not(:disabled):hover :global([data-draw="line"]:nth-child(3)) {
+    animation-delay: 120ms;
+  }
+
+  .hover :global([data-draw="fresh"]),
+  .hover :global([data-draw="scribble"]) {
+    transition: stroke-dashoffset 280ms var(--ease-out);
+  }
+  .hover:not(:disabled):hover :global([data-draw="fresh"]),
+  .hover:not(:disabled):hover :global([data-draw="scribble"]) {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}

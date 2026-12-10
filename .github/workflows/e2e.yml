@@ -150,7 +150,7 @@ jobs:
           retention-days: 7
 
       - name: Upload the quiz tool pictures
-        # tests/e2e/quiz-highlighter.spec.ts: a made highlight and its menu, night and day
+        # tests/e2e/quiz-*.spec.ts: pictures and videos of the quiz's tools (pencil, highlighter, quiz bar)
         if: always()
         uses: actions/upload-artifact@v4
         with:

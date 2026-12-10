@@ -19,7 +19,8 @@ export type QuestionContentProps = {
   ws: QuestionWorkspace | undefined;
   review: StudentQuizReview | undefined;
   bookmarked: boolean;
-  eliminatorOn: boolean;
+  /** A wide layout: the bookmark is up in the bar, not in the question's header. */
+  bookmarkInBar?: boolean;
   /** Draw the figure in the question pane (math); reading questions draw it with the passage. */
   figureHere: boolean;
   /** Split across two panes, the question pane shows only the question ("ask"); see pane-plan.ts. */
@@ -34,7 +35,6 @@ export type QuestionContentProps = {
   onCross(letter: string): void;
   onToggleReview(): void;
   onToggleBookmark(): void;
-  onToggleEliminator(): void;
 };
 
 export function QuestionContent(p: QuestionContentProps) {
@@ -59,11 +59,9 @@ export function QuestionContent(p: QuestionContentProps) {
         mode={mode}
         markedForReview={!!ws?.markedForReview}
         bookmarked={p.bookmarked}
-        eliminatorOn={p.eliminatorOn}
-        showEliminator={q.answer_format === "multiple_choice" && !locked}
+        bookmarkInBar={!!p.bookmarkInBar}
         onToggleReview={p.onToggleReview}
         onToggleBookmark={p.onToggleBookmark}
-        onToggleEliminator={p.onToggleEliminator}
       />
       {p.figureHere && <FigureSlot q={q} calculator={p.hasCalculator} />}
       {q.subject === "math" ? (
@@ -84,7 +82,6 @@ export function QuestionContent(p: QuestionContentProps) {
         <Choices
           q={q}
           state={choiceState}
-          eliminatorOn={p.eliminatorOn}
           onPick={(letter) => p.onAnswer(letter)}
           onCross={p.onCross}
           pickOffer={p.pickOffer}

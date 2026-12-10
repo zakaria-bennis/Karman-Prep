@@ -49,7 +49,6 @@ describe("answer choices", () => {
     setup();
     const radios = screen.getAllByRole("radio");
     fireEvent.click(radios[1]);
-    fireEvent.click(screen.getByRole("button", { name: "Answer eliminator" }));
     fireEvent.click(screen.getByRole("button", { name: "Cross out choice B" }));
     expect(radios[1]).toHaveAttribute("aria-checked", "false");
     // jsdom cannot compute names through KaTeX; real-browser name checks live in Playwright.
@@ -57,6 +56,41 @@ describe("answer choices", () => {
     expect(screen.getByRole("button", { name: "Submit" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Restore choice B" }));
     expect(within(radios[1]).queryByText(", crossed out")).toBeNull();
+  });
+
+  it("every choice has its own cross-out button, and pressing it never picks the answer", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "Answer eliminator" })).toBeNull();
+    const radios = screen.getAllByRole("radio");
+    const crossA = screen.getByRole("button", { name: "Cross out choice A" });
+    expect(crossA).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(crossA);
+    expect(radios[0]).toHaveAttribute("aria-checked", "false");
+    expect(radios[0]).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Restore choice A" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("X crosses out the answer the keyboard is on, and brings it back", () => {
+    setup();
+    const radios = screen.getAllByRole("radio");
+    const crossC = screen.getByRole("button", { name: "Cross out choice C" });
+    crossC.focus();
+    fireEvent.keyDown(window, { key: "x" });
+    expect(within(radios[2]).getByText(", crossed out")).toBeTruthy();
+    screen.getByRole("button", { name: "Restore choice C" }).focus();
+    fireEvent.keyDown(window, { key: "x" });
+    expect(within(radios[2]).queryByText(", crossed out")).toBeNull();
+  });
+
+  it("a locked question has no cross-out buttons", () => {
+    setup({
+      mode: modeFor("review", { hasTutor: false }),
+      reviews: { math: { ...FIXTURE[1].key, isCorrect: false, studentAnswer: "A" } },
+    });
+    expect(screen.queryByRole("button", { name: /^Cross out choice/ })).toBeNull();
   });
 
   it("locked mode disables choices and marks the correct one", () => {
@@ -98,6 +132,33 @@ describe("question header", () => {
       "aria-pressed",
       "false"
     );
+  });
+  it("on a computer the bookmark is in the bar beside Highlight; on a phone, by the question", () => {
+    const size = (w: number, h: number) => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: h });
+    };
+    try {
+      size(1440, 900);
+      const wide = setup();
+      const bar = screen.getByRole("toolbar", { name: "Tools" });
+      const names = within(bar)
+        .getAllByRole("button")
+        .map((b) => b.textContent?.trim());
+      expect(names.indexOf("Bookmark")).toBe(names.indexOf("Highlight") - 1);
+      expect(screen.getAllByRole("button", { name: "Bookmark" })).toHaveLength(1);
+      wide.unmount();
+      size(390, 844);
+      setup();
+      expect(
+        within(screen.getByRole("toolbar", { name: "Tools" })).queryByRole("button", {
+          name: "Bookmark",
+        })
+      ).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Bookmark" })).toHaveLength(1);
+    } finally {
+      size(1024, 768);
+    }
   });
   it("admin preview cannot bookmark", () => {
     setup({ mode: modeFor("preview", { hasTutor: false }) });

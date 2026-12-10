@@ -17,7 +17,7 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
     title: "Answer",
     items: [
       { keys: ["A", "B", "C", "D"], does: "Pick an answer" },
-      { keys: ["X"], does: "Answer eliminator on or off" },
+      { keys: ["X"], does: "Cross out the answer in focus, or bring it back" },
       { keys: ["Enter"], does: "Submit, then Next" },
       { keys: ["←", "→"], does: "Back and Next" },
     ],
@@ -119,6 +119,7 @@ export function MoreMenu({
       <BarButton
         icon={<MoreIcon />}
         word="More"
+        hover="lines"
         active={active}
         aria-expanded={open}
         onClick={() => {

@@ -1384,29 +1384,8 @@
   background: color-mix(in srgb, var(--quiz-accent) 14%, var(--quiz-panel));
 }
 
-/* A tool's drawing answers the pointer: it lifts and tips a little under a mouse, and dips when
-   pressed (which is all a finger gets). */
-.barButton svg,
-.tool svg {
-  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@media (hover: hover) and (pointer: fine) {
-  .barButton:not(:disabled):hover svg,
-  .tool:not(:disabled):hover svg {
-    transform: translateY(-2px) rotate(-7deg) scale(1.1);
-  }
-}
-.barButton:not(:disabled):active svg,
-.tool:not(:disabled):active svg {
-  transform: translateY(1px) rotate(6deg) scale(0.92);
-  transition-duration: 90ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  .barButton svg,
-  .tool svg {
-    transition: none;
-  }
-}
+/* How each tool's drawing answers the pointer is in tool-motion.module.css (no tipping, nothing
+   moved off its center). */
 
 /* Phones: ten dots, Back and the button share one row, so each is a little smaller. */
 .compact .primary {

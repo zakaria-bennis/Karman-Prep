@@ -1,13 +1,13 @@
 "use client";
-// The tools at the right of the top bar: the calculator's slot, Highlight, Pencil, Reference (Math
-// only) and More. One tool at a time (founder, 2026-11-17): the hook below puts the others away
-// when one is picked up.
+// The tools at the right of the top bar: the calculator's slot, the bookmark (on a computer and an
+// iPad on its side; founder, 2026-12-09), Highlight, Pencil, Reference (Math only) and More. One tool
+// at a time (founder, 2026-11-17): the hook below puts the others away when one is picked up.
 import { rangesFromSelection } from "@/lib/quiz/annotations/ranges";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import styles from "./quiz-shell.module.css";
 import { CALC_SLOT_ID } from "./CalculatorSlot";
-import { HighlightIcon, PenIcon, ReferenceIcon } from "./icons";
+import { BookmarkIcon, HighlightIcon, PenIcon, ReferenceIcon } from "./icons";
 import { MoreMenu } from "./MoreMenu";
 import type { ShellDialog } from "./ShellDialogs";
 import { BarButton } from "./TopBar";
@@ -89,6 +89,7 @@ export function ShellTools({
   mode,
   math,
   dialog,
+  bookmarkHere,
   moreOpen,
   setMoreOpen,
   onShortcuts,
@@ -102,6 +103,8 @@ export function ShellTools({
   mode: QuizMode;
   math: boolean;
   dialog: ShellDialog;
+  /** The bookmark sits in the bar, beside Highlight (a wide layout); else in the question's header. */
+  bookmarkHere: boolean;
   moreOpen: boolean;
   setMoreOpen(open: boolean): void;
   onShortcuts(): void;
@@ -113,9 +116,19 @@ export function ShellTools({
   return (
     <>
       <span id={CALC_SLOT_ID} className={styles.slot} />
+      {bookmarkHere && mode.canBookmark && (
+        <BarButton
+          icon={<BookmarkIcon state={s.saved[q.id] ? "on" : "off"} />}
+          word="Bookmark"
+          hover="grow"
+          aria-pressed={!!s.saved[q.id]}
+          onClick={tools.toggleBookmark}
+        />
+      )}
       <BarButton
         icon={<HighlightIcon />}
         word="Highlight"
+        hover="draw"
         aria-pressed={s.highlighterOn}
         active={s.highlighterOn}
         // Keeps the selection: pressing a button would otherwise clear it first.
@@ -125,6 +138,7 @@ export function ShellTools({
       <BarButton
         icon={<PenIcon state={s.pencilOn ? "on" : "off"} tip={`var(--quiz-pen-${s.pen})`} />}
         word="Pencil"
+        hover="draw"
         aria-pressed={s.pencilOn}
         active={s.pencilOn}
         onClick={tools.togglePencil}

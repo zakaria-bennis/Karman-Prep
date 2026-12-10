@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import styles from "./quiz-shell.module.css";
+import motionStyles from "./tool-motion.module.css";
 
 /** One bar tool: an icon over its word, a 48px target and a springy press (spec: Bars). The
  * word is the button's name, so screen readers and tests read the same thing people see. */
@@ -13,14 +14,18 @@ export const BarButton = forwardRef<
     flow?: "row";
     /** The tool in use: the bar's one lens slides to it. */
     active?: boolean;
+    /** How the drawing answers the pointer (tool-motion.module.css): it grows a little, its lines
+     *  draw in, a line is drawn under it, or it stays still while the glass lights. */
+    hover?: "grow" | "lines" | "draw" | "still";
   }
->(function BarButton({ icon, word, flow, active, className, ...rest }, ref) {
+>(function BarButton({ icon, word, flow, active, hover = "still", className, ...rest }, ref) {
   return (
     <button
       ref={ref}
       type="button"
       data-flow={flow}
-      className={`${styles.barButton} ${className ?? ""}`}
+      data-hover={hover}
+      className={`${styles.barButton} ${motionStyles.hover} ${className ?? ""}`}
       {...rest}
     >
       {active && (
