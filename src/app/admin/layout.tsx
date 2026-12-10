@@ -9,6 +9,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { badgesOf, loadWaiting } from "@/lib/admin/portal/waiting";
 import AdminPortal from "./_portal/AdminPortal";
+import ViewAsBanner from "@/components/admin/ViewAsBanner";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { userId } = await safeAuth();
@@ -22,9 +23,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (me?.role !== "admin") redirect("/dashboard/student");
 
   const badges = badgesOf(await loadWaiting());
+  // the "view as" notice outside the portal's frame, so it is fixed to the screen, not to the frame
   return (
-    <AdminPortal name={me.first_name ?? null} email={me.email ?? null} badges={badges}>
-      {children}
-    </AdminPortal>
+    <>
+      <ViewAsBanner />
+      <AdminPortal name={me.first_name ?? null} email={me.email ?? null} badges={badges}>
+        {children}
+      </AdminPortal>
+    </>
   );
 }

@@ -7,6 +7,7 @@
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { redirect } from "next/navigation";
+import ViewAsBanner from "@/components/admin/ViewAsBanner";
 
 export default async function ParentDashboardLayout({ children }: { children: React.ReactNode }) {
   const { userId: realUserId } = await safeAuth();
@@ -18,5 +19,10 @@ export default async function ParentDashboardLayout({ children }: { children: Re
     redirect("/dashboard/student");
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <ViewAsBanner />
+      {children}
+    </>
+  );
 }

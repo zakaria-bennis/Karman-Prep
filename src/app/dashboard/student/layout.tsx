@@ -16,6 +16,7 @@ import { accountRow, signedInStudent } from "@/lib/student/account";
 import { getPlan } from "@/lib/plans/resolve";
 import { isTesterPlan } from "@/lib/plans/tester";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
+import ViewAsBanner from "@/components/admin/ViewAsBanner";
 
 // The portal fills the whole screen of a phone, under the status bar and round the home line, so
 // that its bottom bar can keep clear of them itself (env(safe-area-inset-bottom)).
@@ -50,7 +51,12 @@ export default async function StudentDashboardLayout({ children }: { children: R
   // already have their own admin account and the target's onboarding
   // state shouldn't redirect THEM through onboarding.
   if (isImpersonating) {
-    return <>{children}</>;
+    return (
+      <>
+        <ViewAsBanner />
+        {children}
+      </>
+    );
   }
 
   // No row yet (first-time visitor before sync-user fires) — let
@@ -65,5 +71,11 @@ export default async function StudentDashboardLayout({ children }: { children: R
       redirect("/onboarding/questionnaire");
   }
 
-  return <>{children}</>;
+  // the admin's "view as" notice: a real admin may also look with the role cookie alone
+  return (
+    <>
+      <ViewAsBanner />
+      {children}
+    </>
+  );
 }

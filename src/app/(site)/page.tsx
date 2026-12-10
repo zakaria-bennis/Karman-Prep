@@ -21,6 +21,12 @@ import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 
+/* Drawn on every visit: the next cohort's answer below changes when a cohort's registration closes. Built
+   once, it would keep a closed cohort until the next deploy. A `revalidate` that ends before each close
+   (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants) needs a writable page cache, which
+   the Worker does not have yet (open-next.config.ts). */
+export const dynamic = "force-dynamic";
+
 export const metadata = pageMeta(
   ROUTES.home,
   "Karman Prep: SAT prep with a score guarantee",
@@ -67,11 +73,8 @@ export default function HomePage() {
   const how = section(6);
   const doubts = section(13);
   /* the next cohort's answer: the one true when this page is drawn, and the ones after it, picked in the
-     browser when asked. Today every page is drawn per visit, because the root layout reads cookies
-     (src/app/layout.tsx, the admin View-as check and the consent state). If that read ever leaves the root
-     layout, this page turns static and its server-drawn answer (what no-script visitors and crawlers see)
-     freezes at build time: give it `force-dynamic`, or a `revalidate` that ends before each close
-     (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants). */
+     browser when asked. The server-drawn answer is what no-script visitors and crawlers see, so the page
+     is drawn per visit (`dynamic` above), never once at build time, when it would freeze. */
   const asks = pairs(doubts.asks);
   const cohortAnswers = nextCohortAnswers(new Date());
   const cohortQuestion = nextCohortQuestion(asks);

@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// Page views, time on page and tracked clicks, on every page (mounted once in the root layout).
+// Page views, time on page and tracked clicks, on every page (mounted once, by ConsentGate).
 //
 // Time on page counts only while the tab is visible and someone has touched the page in the
 // last few minutes, in 5-second steps; it is sent as `page_time` when the page changes, the
