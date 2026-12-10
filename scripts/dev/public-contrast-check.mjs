@@ -60,7 +60,9 @@ function findLines({ withHeader }) {
   };
   const hd = document.querySelector(".hd");
   const hdBox = hd?.getBoundingClientRect();
-  const below = hdBox && hdBox.bottom > 0 ? hdBox.bottom + 24 : 0;
+  // the bar's wash fades out over 118px below it, hiding words on their way out under the bar (painted.css
+  // .hd::before); at the very top of a page it is not there yet
+  const below = hdBox && hdBox.bottom > 0 && scrollY > 0 ? hdBox.bottom + 118 : 0;
   const root = document.getElementById("ks") ?? document.body;
   const lines = [];
   // the text and which of its boxes each line is, to see after the photographs whether it moved
@@ -115,6 +117,19 @@ function findLines({ withHeader }) {
         weight,
         need: size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5,
         css: cs.color,
+        // what paints behind the words, nearest first: each ancestor with a fill, its opacity
+        under: (() => {
+          const out = [];
+          for (let a = el; a && out.length < 4; a = a.parentElement) {
+            const t = getComputedStyle(a);
+            const fill = t.backgroundColor !== "rgba(0, 0, 0, 0)" || t.backgroundImage !== "none";
+            if (fill || +t.opacity < 1)
+              out.push(
+                `${a.tagName.toLowerCase()}${a.classList[0] ? "." + a.classList[0] : ""}${fill ? ` ${t.backgroundColor}${t.backgroundImage !== "none" ? " +image" : ""}` : ""}${+t.opacity < 1 ? ` op ${(+t.opacity).toFixed(2)}` : ""}`
+              );
+          }
+          return out.join(" < ");
+        })(),
         x: r.left,
         y: r.top,
         w: r.width,
@@ -300,7 +315,7 @@ async function check(path, mode, sizeName) {
       if (!had || r.worst < had.worst) byLine.set(key, { ...r, at: y, shot: res.seen });
     }
     // overlap each screen with the last, so a line cut by the edge is whole on one of them
-    y += Math.max(200, h - Math.max(hdBottom, 0) - 24 - 80);
+    y += Math.max(200, h - Math.max(hdBottom, 0) - 118 - 80);
     if (screens > 60) break;
   }
   const all = [...byLine.values()].sort((a, b) => a.worst / a.need - b.worst / b.need);
@@ -400,7 +415,13 @@ if (failing.length) {
       md.push(
         `| ${r.page} | ${r.mode} | ${r.size === "desk" ? 1440 : 390} | ${f.worst} | ${f.need} | ${f.size}px ${f.weight} | ${f.text.replaceAll("|", "/")} | ${f.fg} on ${f.bg}${f.steady ? "" : " (read from the first photograph)"} | \`${f.where}\` |`
       );
-  md.push("");
+  md.push("", "<details><summary>What paints behind each line under AA</summary>", "");
+  for (const r of failing)
+    for (const f of r.fails)
+      md.push(
+        `- ${r.page} ${r.mode} ${r.size} "${f.text.slice(0, 30)}": ${f.under || "nothing (the film)"}`
+      );
+  md.push("", "</details>", "");
 }
 const odd = results.filter((r) => r.error || r.film === false || r.sideways > 0 || r.gradient);
 for (const r of odd)
