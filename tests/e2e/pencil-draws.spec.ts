@@ -11,8 +11,7 @@ import { answering, keepEvidence, releaseWatch, step, watchPage } from "./suppor
 // The desktop test also draws after each thing a student may do (each check is soft, so every case
 // is tried): the pencil turned on; E (the eraser) and P twice; a scroll; a window resize; the
 // highlighter then the pencil; the page left and come back to (the quiz blurs meanwhile,
-// use-guard.ts); the calculator opened, dragged over the question and closed; Escape and P; the
-// next question.
+// use-guard.ts); the calculator opened and closed; Escape and P; the next question.
 // It runs on a Math Endless run from the Library: the same quiz screen (QuizShell, InkLayer) the
 // exam uses. The exam page itself is not covered: CI has no seeded exam (a form needs 98 to 147
 // questions; CI's seed has 40 invented Math questions, scripts/dev/seed-practice-math.ts).
@@ -300,30 +299,41 @@ test("the pencil draws after each thing a student may do in a quiz", async ({ pa
       await draws(page, "the page left and come back to");
     });
 
-    await run("the calculator opened, dragged over the question and closed", async () => {
-      await page.locator("[data-quiz-shell] [data-calculator-trigger]").first().click();
-      const bar = page.locator("[data-calculator-titlebar]").first();
-      await expect(bar).toBeVisible({ timeout: 15_000 });
+    await run("the calculator opened and closed", async () => {
+      const trigger = page.locator("[data-quiz-shell] [data-calculator-trigger]").first();
+      await trigger.click();
+      // in the quiz the calculator docks on the left with no title bar (quiz-shell.module.css)
+      const win = page.locator("[data-calculator-window]").first();
+      await expect(win).toBeVisible({ timeout: 15_000 });
       // opening the calculator puts the pencil away (one tool at a time)
       await expect
         .soft(tool(page, "Pencil"), "the calculator puts the pencil away")
         .not.toHaveAttribute("aria-pressed", "true");
-      const from = (await bar.boundingBox())!;
-      const to = (await stem(page).boundingBox())!;
-      await page.mouse.move(from.x + 40, from.y + from.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(to.x + to.width / 2, to.y + 10, { steps: 12 });
-      await page.mouse.up();
-      await page.getByRole("button", { name: "Close calculator" }).click();
-      await expect(bar).toHaveCount(0);
+      // nothing inside it is pressed: a press there can leave the calculator's own keypad open,
+      // and the next Escape then closes that (the calculator's Escape layers) instead of the pencil
+      await trigger.click();
+      // a closed calculator stays mounted, hidden (CalculatorScope)
+      await expect(win).toBeHidden({ timeout: 10_000 });
       await tool(page, "Pencil").click();
       await expect(tool(page, "Pencil")).toHaveAttribute("aria-pressed", "true");
-      await draws(page, "the calculator opened, dragged over the question and closed");
+      await draws(page, "the calculator opened and closed");
     });
 
     await run("Escape, then P", async () => {
-      await page.mouse.move(700, 880);
+      const top = (await page.locator("[data-quiz-bar='top']").boundingBox())!;
+      await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2);
       await page.keyboard.press("Escape");
+      // After the pencil has drawn over the question's maths, the first Escape can be taken by its
+      // Transfer to Calculator control (TransferControl.tsx, which hides its tip first), so a
+      // second press is allowed and noted in the report.
+      if ((await tool(page, "Pencil").getAttribute("aria-pressed")) === "true") {
+        info.annotations.push({
+          type: "note",
+          description:
+            "Escape: the first press went to Transfer to Calculator; a second put the pencil away",
+        });
+        await page.keyboard.press("Escape");
+      }
       await expect(tool(page, "Pencil")).not.toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("p");
       await expect(tool(page, "Pencil")).toHaveAttribute("aria-pressed", "true");
