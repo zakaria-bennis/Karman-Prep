@@ -217,14 +217,24 @@ async function playToTheEnd(page: Page) {
   const ending = page.getByRole("region", { name: "Answers" });
   for (let q = 0; q < 40; q++) {
     if (await ending.isVisible()) return;
-    const choices = page.getByRole("radiogroup", { name: "Answer choices" });
-    const typed = page.locator("#quiz-numeric-answer");
-    await expect(choices.or(typed).or(ending).first()).toBeVisible({ timeout: 30_000 });
+    // While one question slides out and the next slides in, both are on the page: the one
+    // already answered is disabled, so only an enabled choice or box is the current question.
+    const choice = page
+      .getByRole("radiogroup", { name: "Answer choices" })
+      .getByRole("radio", { disabled: false })
+      .first();
+    const typed = page.locator("#quiz-numeric-answer:enabled").first();
+    await expect(choice.or(typed).or(ending).first()).toBeVisible({ timeout: 30_000 });
     if (await ending.isVisible()) return;
-    if (await choices.isVisible()) await choices.getByRole("radio").first().click();
+    if (await choice.isVisible()) await choice.click();
     else await typed.fill("7");
-    await page.getByRole("button", { name: "Submit", exact: true }).click();
-    const next = page.getByRole("button", { name: /^(Next|Finish|Review)$/ });
+    await page
+      .getByRole("button", { name: "Submit", exact: true, disabled: false })
+      .first()
+      .click();
+    const next = page
+      .getByRole("button", { name: /^(Next|Finish|Review)$/, disabled: false })
+      .first();
     await expect(next.or(ending).first()).toBeVisible({ timeout: 30_000 });
     if (await ending.isVisible()) return;
     await next.click();
