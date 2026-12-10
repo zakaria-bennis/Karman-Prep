@@ -154,7 +154,7 @@ QuizShell (mode, questions, callbacks)
 │   ├── PassagePane   passage blocks (R&W); absent for most math
 │   ├── Divider       draggable on the wide layout
 │   └── QuestionPane
-│       ├── QuestionHeader   number · Mark for review (end mode) · Bookmark · Ask my tutor · Eliminator toggle
+│       ├── QuestionHeader   number · Mark for review (end mode) · Bookmark (phone, iPad upright)
 │       ├── Stem             MathText, tables
 │       ├── FigureSlot       figure engine output (see contract)
 │       ├── Choices          text / math / table / figure choices, or numeric entry
@@ -424,12 +424,21 @@ choice's letter badge, a chip reading "Pick C?" springs out beside the choice.
   - A square's accessible name carries all of its states.
   - The navigator doubles as the end-of-section check page in end mode.
 - **Question header.** In order: the question number box, Mark for review (end mode
-  only), Bookmark, Ask my tutor (only if `showTutorFlag`), and the eliminator
-  toggle ("ABC" with a strike, drawn by us).
-- **Eliminator.**
-  - When the toggle is on, each choice shows a cross-out button set at least 8 px
-    away from the choice.
-  - A crossed-out choice is struck and dimmed, and a second press restores it.
+  only) and, on a phone or an iPad upright, Bookmark. On a computer and an iPad on its
+  side the Bookmark sits in the top bar, beside Highlight (founder, 2026-12-09). Ask my
+  tutor is in the More menu.
+- **Cross-out (founder, 2026-12-09; replaces the "ABC" eliminator toggle).**
+  - Every multiple-choice answer has its own small cross-out button at its right
+    edge, beside the calculator chip. It is a separate button, so it never picks the
+    answer.
+  - Under a mouse it slides out while the pointer is on the choice or the keyboard is
+    in it, and stays out once the choice is crossed out. Under a finger it is always
+    there: the same small rounded square, 44 px to press, at the choice's right edge
+    (the same place on every answer), with the calculator pill to its left on the picked
+    answer. On a phone the pill is its icon alone. The choice keeps room for both, so the
+    words wrap before them and nothing moves.
+  - A crossed-out choice is grayed, and a second press restores it. X does the same
+    for the choice the keyboard is on.
   - Crossing out the selected choice clears the selection, as in Bluebook.
 - **Highlights and notes.**
   - With the pencil off, selecting text in the passage or stem opens a menu: three
@@ -574,7 +583,7 @@ still.
 | Bookmark        | The ribbon drops with a small overshoot and settles. Removing it lifts the ribbon. |
 | Ask my tutor    | The hand rises and waves once.                                                     |
 | Mark for review | The marker flips in.                                                               |
-| Eliminator      | The strike draws across the choice left to right. Undo retracts it.                |
+| Cross-out       | The button slides out of the choice under the pointer; the choice grays at once.   |
 | Pencil toggle   | The cap slides off the pen icon on, and snaps back on off.                         |
 | Pen colours     | The five colours spring out in an arc, and the chosen colour fills the pen tip.    |
 | Desktop cursor  | A small nib that tilts with the direction of movement.                             |
@@ -746,7 +755,7 @@ the diagnostic, full tests) or locked mode.
 - **Component tests** for each part:
   - Grading, clock and locked behaviour in each mode.
   - Marker visibility rules (`showTutorFlag`, Mark for review in end mode only).
-  - Eliminator rules, keyboard shortcuts, navigator states and the check page.
+  - Cross-out rules, keyboard shortcuts, navigator states and the check page.
 - **Browser tests** (Playwright, in the existing quiz test setup):
   - The four layouts at 390x844, 820x1180, 1180x820 and 1440x900, plus a narrow
     700 px laptop window.
