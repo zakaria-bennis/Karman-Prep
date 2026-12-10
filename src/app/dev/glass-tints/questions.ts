@@ -1,11 +1,20 @@
-// Three made-up questions for /dev/glass-tints, written for this page and not from the bank (the
+// Made-up questions for /dev/glass-tints, written for this page and not from the bank (the
 // repository is public, so pictures of the quiz show only these): a Math question with a graph in
-// it, a Math question answered by typing, and a Reading and Writing question with a passage.
+// it, a Math question answered by typing, a Reading and Writing question with a passage, and the
+// exam figure samples (figure-questions.ts).
 import { FIGURE_SPEC_VERSION, type FigureSpec } from "@/lib/figures/engine/spec";
 import { curve } from "@/lib/generator/math/core/figures";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import { FIGURE_ANSWERS, FIGURE_SAMPLES } from "./figure-questions";
 
-export const GLASS_QUESTION_KEYS = ["graph", "typed", "reading"] as const;
+export const GLASS_QUESTION_KEYS = [
+  "graph",
+  "typed",
+  "reading",
+  "triangle",
+  "triangle-traced",
+  "histograms",
+] as const;
 export type GlassQuestionKey = (typeof GLASS_QUESTION_KEYS)[number];
 
 export type GlassQuestion = {
@@ -153,7 +162,24 @@ const reading: GlassQuestion = {
   ),
 };
 
-export const GLASS_QUESTIONS: Record<GlassQuestionKey, GlassQuestion> = { graph, typed, reading };
+/** The exam figure samples (figure-questions.ts) as quiz questions. */
+const figureSample = (key: keyof typeof FIGURE_SAMPLES): GlassQuestion => {
+  const s = FIGURE_SAMPLES[key];
+  return {
+    question: question(`exam-figures-${key}`, "math", s.text, s.choices, { figure_spec: s.spec }),
+    ...FIGURE_ANSWERS[key],
+    explanation: s.why,
+  };
+};
+
+export const GLASS_QUESTIONS: Record<GlassQuestionKey, GlassQuestion> = {
+  graph,
+  typed,
+  reading,
+  triangle: figureSample("triangle"),
+  "triangle-traced": figureSample("triangle-traced"),
+  histograms: figureSample("histograms"),
+};
 
 /** The review after answering: right, or the wrong answer a student might give. */
 export function reviewFor(sample: GlassQuestion, right: boolean): StudentQuizReview {
