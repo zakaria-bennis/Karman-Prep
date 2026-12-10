@@ -23,6 +23,9 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
       "/school",
       "/learn",
       "/dev/shell",
+      // the quiz sample page is the portal's quiz, which has its own switch in More; the floating one
+      // sat on the cross-out button (QA, 2026-12-10)
+      "/dev/exam-panes",
     ].some((prefix) => pathname === prefix || pathname?.startsWith(prefix + "/")) ||
     // the marketing pages draw their own light and dark switch in their header
     [...SITE_PAGES, "/onboarding"].includes((pathname ?? "") as (typeof SITE_PAGES)[number]);
