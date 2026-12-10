@@ -61,7 +61,8 @@ export default defineConfig({
       name: "e2e",
       testDir: "./tests/e2e",
       // PW_CHANNEL=chrome runs the suite in the installed Google Chrome when Playwright's own
-      // Chromium is not downloaded (a laptop); CI installs Playwright's Chromium and leaves it unset.
+      // Chromium is not downloaded (a laptop). CI sets PW_CHANNEL=chromium, the newer headless Chrome,
+      // because the default headless shell froze on quiz pages that real Chrome renders (2026-12-10).
       use: {
         ...devices["Desktop Chrome"],
         ...STILL,
