@@ -208,7 +208,6 @@ function Shell() {
     setStat(null);
     window.scrollTo({ top: 0 });
   };
-  const [world] = useState(() => ({}));
   useSkillLink(q.get("skill"), openSkill);
 
   useMode(dark, q.get("night") === null);
@@ -345,7 +344,7 @@ function Shell() {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
-      <PortalFlight world={world} />
+      <PortalFlight world={{}} />
 
       <motion.nav
         className={styles.nav}
