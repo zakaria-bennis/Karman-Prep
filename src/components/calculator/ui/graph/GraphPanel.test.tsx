@@ -462,3 +462,34 @@ it("SETTINGS-7, SETTINGS-20 a locked viewport drops Zoom and Home and ignores ke
   await run(() => engine.setMathBounds(DEFAULT));
   expectViewport(engine.getSnapshot().viewport, DEFAULT);
 });
+
+it("G-5 a finger's drag pans though the surface it landed on loses its capture to the panel", async () => {
+  await mountSized();
+  const touch = { pointerId: 7, button: 0, pointerType: "touch" };
+  await run(() => fireEvent.pointerDown(graph(), { ...touch, clientX: 200, clientY: 150 }));
+  // A touch browser captures the finger to the surface first; the panel taking it over makes the
+  // surface lose it. That bubbles to the panel and must not end the press.
+  await run(() => fireEvent.lostPointerCapture(graph(), touch));
+  await run(() => fireEvent.pointerMove(panel(), { ...touch, clientX: 280, clientY: 150 }));
+  await nextFrame();
+  // 80 px of an 800 px wide view of 20 units: 2 units left
+  expectViewport(engine.getSnapshot().viewport, vp(-12, 8, -7.5, 7.5));
+  // The panel's own capture ending does end it.
+  await run(() => fireEvent.lostPointerCapture(panel(), touch));
+  await run(() => fireEvent.pointerMove(panel(), { ...touch, clientX: 360, clientY: 150 }));
+  await nextFrame();
+  expectViewport(engine.getSnapshot().viewport, vp(-12, 8, -7.5, 7.5));
+});
+
+it("G-5 a touch on the paper is the graph's alone; on a control it keeps its tap", async () => {
+  await mountSized();
+  const touches = [{ identifier: 1, target: graph(), clientX: 200, clientY: 150 }];
+  const on = (el: HTMLElement, type: "touchStart" | "touchMove") => {
+    const event = createEvent[type](el, { touches, cancelable: true });
+    fireEvent(el, event);
+    return event.defaultPrevented;
+  };
+  expect(on(graph(), "touchStart")).toBe(true);
+  expect(on(graph(), "touchMove")).toBe(true);
+  expect(on(button("Zoom in"), "touchStart")).toBe(false);
+});
