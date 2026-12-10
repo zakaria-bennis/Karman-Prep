@@ -256,13 +256,19 @@ test.describe("the placement exam, start to score", () => {
     const storeKey = mathKey!.slice(0, mathKey!.lastIndexOf("="));
     for (const variant of ["nocalc", "nosplit", "noxfer", "none"]) {
       const tab = await page.context().newPage();
+      await asStudent(tab);
+      await tab.setViewportSize({ width: 1440, height: 900 });
       await tab.addInitScript((k) => sessionStorage.setItem(k, "11"), storeKey);
       await tab.goto(`/learn/exam/${FORM}?diag=${variant}`, { timeout: 90_000 }).catch(() => {});
       let verdict = "answering";
       for (let i = 0; i < 10; i++) {
         await new Promise((r) => setTimeout(r, 1500));
         const alive = await within(
-          tab.evaluate(() => document.body.innerText.match(/Question \d+ of 22/)?.[0] ?? "none"),
+          tab.evaluate(
+            () =>
+              document.body.innerText.match(/Question \d+ of 22/)?.[0] ??
+              `none at ${location.pathname}: ${document.body.innerText.slice(0, 60)}`
+          ),
           4000,
           "NOT ANSWERING"
         );
