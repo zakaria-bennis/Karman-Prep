@@ -5,6 +5,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { formItemsFrom } from "./form-items";
 import {
   ACCOMMODATION,
   sittingPlanSchema,
@@ -12,6 +13,7 @@ import {
   type ModuleKey,
   type SittingPlan,
 } from "./plan";
+import type { FormItemRow } from "./rebuild";
 import type { ExamResult } from "./result";
 import { validTimeZone } from "./window";
 
@@ -19,28 +21,6 @@ import { validTimeZone } from "./window";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 export type FormRecord = { form: number; level: "standard" | "hard"; items: FormItems };
-
-type ItemRow = {
-  form: number;
-  section: "reading" | "math";
-  module: "module1" | "easier" | "harder";
-  position: number;
-  question_id: string;
-  trial: boolean;
-};
-
-const emptyItems = (): FormItems => ({
-  reading: {
-    module1: { questionIds: [], trialIds: [] },
-    easier: { questionIds: [], trialIds: [] },
-    harder: { questionIds: [], trialIds: [] },
-  },
-  math: {
-    module1: { questionIds: [], trialIds: [] },
-    easier: { questionIds: [], trialIds: [] },
-    harder: { questionIds: [], trialIds: [] },
-  },
-});
 
 export async function loadForm(form: number): Promise<FormRecord | null> {
   const [{ data: head, error: headError }, { data: items, error: itemError }] = await Promise.all([
@@ -53,13 +33,11 @@ export async function loadForm(form: number): Promise<FormRecord | null> {
   ]);
   if (headError || itemError) throw new Error("Exam form could not be loaded");
   if (!head) return null;
-  const out = emptyItems();
-  for (const row of (items ?? []) as ItemRow[]) {
-    const slot = out[row.section][row.module];
-    slot.questionIds.push(row.question_id);
-    if (row.trial) slot.trialIds.push(row.question_id);
-  }
-  return { form: head.form as number, level: head.level as "standard" | "hard", items: out };
+  return {
+    form: head.form as number,
+    level: head.level as "standard" | "hard",
+    items: formItemsFrom((items ?? []) as FormItemRow[]),
+  };
 }
 
 /** When the exam was last built or rebuilt: a start compares it before and after, so a sitting never
