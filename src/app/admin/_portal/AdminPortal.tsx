@@ -20,6 +20,7 @@ import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShel
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useStill } from "@/lib/painting/useStill";
+import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 // the kit before anything that loads the admin styles, so they come after its glass and tokens
 import { glass, kitRoot } from "@/components/portal-kit/kit";
 import { ADMIN_MENU, PHONE_BAR, isWorkshop, placeOf, titleOf, type AdminPlace } from "./nav";
@@ -49,8 +50,9 @@ export default function AdminPortal({
   const title = titleOf(pathname);
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, chooseDark] = useKeptMode();
-  // the rail is drawn once the screen is known (useRailNow)
-  const rail = useRailNow() === true;
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
+  const railNow = useRailNow();
+  const rail = railNow === true;
   const [account, setAccount] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
@@ -59,14 +61,18 @@ export default function AdminPortal({
   const { signOut, leaving } = useSignOut();
 
   /* the items the menu shows: every place on the rail; four and More on the phone */
-  const items: Array<AdminPlace | "more"> = rail
-    ? ADMIN_MENU.map((m) => m.place)
-    : [...PHONE_BAR, "more"];
-  const lit: AdminPlace | "more" = items.includes(here) ? here : "more";
-  const at = Math.max(0, items.indexOf(lit));
+  const formOf = (form: NavForm) => {
+    const items: Array<AdminPlace | "more"> =
+      form === "rail" ? ADMIN_MENU.map((m) => m.place) : [...PHONE_BAR, "more"];
+    const lit: AdminPlace | "more" = items.includes(here) ? here : "more";
+    return { items, lit, at: Math.max(0, items.indexOf(lit)) };
+  };
+  // the form the scripts drive: the rail, also while the screen is not known
+  const { items, at } = formOf(railNow === false ? "bar" : "rail");
 
   /* the lens: lit glass under the current item, moved by a spring */
   const list = useRef<HTMLUListElement>(null);
+  const barList = useRef<HTMLUListElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const w = useMotionValue(64);
@@ -74,14 +80,14 @@ export default function AdminPortal({
   const placed = useRef(false);
   const [barW, setBarW] = useState(0);
   useLayoutEffect(() => {
-    const el = list.current;
-    if (!el) return;
+    const el = barList.current;
+    if (!el || railNow !== false) return;
     const read = () => setBarW(el.clientWidth);
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [rail]);
+  }, [railNow]);
   const cellW = barW / Math.max(1, items.length);
   const send = useCallback(
     (i: number) => {
@@ -100,7 +106,9 @@ export default function AdminPortal({
     },
     [rail, cellW, still, x, y, w]
   );
-  useLayoutEffect(() => send(at), [at, send]);
+  useLayoutEffect(() => {
+    if (railNow !== null) send(at); // never slid from the rail's place to the bar's
+  }, [at, send, railNow]);
 
   /* Cmd K (or Ctrl K) opens the command bar from anywhere; Escape closes what is open */
   useEffect(() => {
@@ -152,62 +160,77 @@ export default function AdminPortal({
         {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
       >
-        <ul ref={list} className={shell.items}>
-          <motion.li
-            className={shell.lens}
-            style={rail ? { x: 0, y, width: "100%" } : { x: left, y: 0, width: w }}
-            aria-hidden="true"
-          />
-          {items.map((item, i) => {
-            const count = item === "more" ? moreBadge : (badges[item] ?? 0);
-            const inner = (
-              <>
-                <span className={shell.art}>
-                  <AdminIcon place={item} />
-                  {count > 0 && (
-                    <span className={fr.navBadge} aria-hidden="true">
-                      {count > 99 ? "99+" : count}
-                    </span>
-                  )}
-                </span>
-                <span className={shell.word} data-word>
-                  {label(item)}
-                  {count > 0 && <span className={ui.srOnly}>, {count} waiting</span>}
-                </span>
-              </>
-            );
-            return (
+        {formsFor(railNow).map((form) => {
+          const onBar = form === "bar";
+          const { items, lit, at } = formOf(form);
+          const n = items.length;
+          // the bar's lens is placed by CSS until the bar has measured itself
+          const early = onBar ? !(railNow === false && barW > 0) : railNow === null;
+          return (
+            <ul
+              key={form}
+              ref={onBar ? barList : list}
+              className={shell.items}
+              data-form={form}
+              data-placed={(onBar && railNow === false) || undefined}
+            >
               <motion.li
-                key={rail ? item : `bar ${item}`}
-                data-item
-                initial={false}
-                animate={rail ? undefined : { x: cellW * i, width: cellW }}
-                transition={STILL}
-              >
-                {item === "more" ? (
-                  <button
-                    type="button"
-                    className={shell.item}
-                    aria-expanded={more}
-                    aria-current={lit === "more" ? "page" : undefined}
-                    onClick={() => setMore((m) => !m)}
+                className={shell.lens}
+                style={lensAt(form, at, n, early, { y, left, w })}
+                aria-hidden="true"
+              />
+              {items.map((item, i) => {
+                const count = item === "more" ? moreBadge : (badges[item] ?? 0);
+                const inner = (
+                  <>
+                    <span className={shell.art}>
+                      <AdminIcon place={item} />
+                      {count > 0 && (
+                        <span className={fr.navBadge} aria-hidden="true">
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </span>
+                    <span className={shell.word} data-word>
+                      {label(item)}
+                      {count > 0 && <span className={ui.srOnly}>, {count} waiting</span>}
+                    </span>
+                  </>
+                );
+                return (
+                  <motion.li
+                    key={`${form} ${item}`}
+                    data-item
+                    initial={false}
+                    animate={onBar ? cellCss(i, n) : undefined}
+                    transition={STILL}
                   >
-                    {inner}
-                  </button>
-                ) : (
-                  <Link
-                    href={hrefOf(item)}
-                    className={shell.item}
-                    aria-current={item === here ? "page" : undefined}
-                  >
-                    {inner}
-                  </Link>
-                )}
-              </motion.li>
-            );
-          })}
-        </ul>
-        {rail && (
+                    {item === "more" ? (
+                      <button
+                        type="button"
+                        className={shell.item}
+                        aria-expanded={more}
+                        aria-current={lit === "more" ? "page" : undefined}
+                        onClick={() => setMore((m) => !m)}
+                      >
+                        {inner}
+                      </button>
+                    ) : (
+                      <Link
+                        href={hrefOf(item)}
+                        className={shell.item}
+                        aria-current={item === here ? "page" : undefined}
+                      >
+                        {inner}
+                      </Link>
+                    )}
+                  </motion.li>
+                );
+              })}
+            </ul>
+          );
+        })}
+        {railNow !== false && (
           <button
             type="button"
             className={shell.who}
@@ -309,7 +332,9 @@ export default function AdminPortal({
           >
             <SearchGlyph />
             <span className={fr.findWord}>Find</span>
-            {rail && <kbd className={fr.kbd}>⌘K</kbd>}
+            {/* in the page whatever the screen, shown only beside the rail (frame.module.css), so the
+                button never changes width once the screen is known */}
+            <kbd className={fr.kbd}>⌘K</kbd>
           </button>
         </div>
         {isWorkshop(pathname) ? (

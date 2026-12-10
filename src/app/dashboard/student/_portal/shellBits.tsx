@@ -1,6 +1,6 @@
 // Small pieces of the portal's frame, kept out of page.tsx.
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useId, useLayoutEffect } from "react";
 import { chat, presenceNow, useChat, waiting } from "./chatStore";
 import type { Plan } from "./plans";
 import { useSettings } from "./settingsStore";
@@ -11,6 +11,8 @@ import styles from "./shell.module.css";
  *  sky and a figure, its head at the circle's middle (never the fox). */
 export function Me() {
   const { photo } = useSettings();
+  // its own id: the picture is drawn more than once in a page (the bar, the rail's profile)
+  const sky = `kp-me-sky-${useId().replace(/:/g, "")}`;
   if (photo)
     return (
       <svg viewBox="0 0 34 34" width="34" height="34">
@@ -20,13 +22,13 @@ export function Me() {
   return (
     <svg viewBox="0 0 34 34" width="34" height="34">
       <defs>
-        <linearGradient id="kp-me-sky" x1="0.2" y1="0" x2="0.5" y2="1">
+        <linearGradient id={sky} x1="0.2" y1="0" x2="0.5" y2="1">
           <stop offset="0" stopColor="#9a86ea" />
           <stop offset="0.6" stopColor="#8a8fe6" />
           <stop offset="1" stopColor="#62c4e8" />
         </linearGradient>
       </defs>
-      <rect width="34" height="34" fill="url(#kp-me-sky)" />
+      <rect width="34" height="34" fill={`url(#${sky})`} />
       <circle cx="17" cy="15.500" r="5.600" fill="#3b3a6e" fillOpacity="0.88" />
       <path
         d="M5 35c0-7.200 5.200-10.600 12-10.600S29 27.800 29 35Z"

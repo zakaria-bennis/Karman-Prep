@@ -29,6 +29,7 @@ import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
+import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
@@ -99,8 +100,9 @@ function Shell({ data }: { data: TutorData }) {
   const router = useRouter();
   const still = useStill();
   const menu = MENUS[data.kind];
-  // the rail is drawn once the screen is known (useRailNow)
-  const rail = useRailNow() === true;
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
+  const railNow = useRailNow();
+  const rail = railNow === true;
   // light or dark: the one choice this browser keeps for every screen, dark when none (founder,
   // 2026-11-18); a picture's ?night= look wins and is not kept
   const night = q.get("night");
@@ -135,23 +137,30 @@ function Shell({ data }: { data: TutorData }) {
     [router, q, menu.home]
   );
 
-  const items: readonly TutorPage[] = rail ? menu.rail : menu.bar;
   const lit: TutorPage = student || klass ? "students" : page;
-  // a page the phone's bar has no picture for (Pay) lights the profile picture it is reached from
-  const found = items.indexOf(lit);
-  const at = found >= 0 ? found : items.indexOf("account");
+  /** One form of the menu: its items, and the lit one's place in them. A page the phone's bar has no
+   *  picture for (Pay) lights the profile picture it is reached from. */
+  const formOf = (form: NavForm) => {
+    const items: readonly TutorPage[] = form === "rail" ? menu.rail : menu.bar;
+    const found = items.indexOf(lit);
+    return { items, at: found >= 0 ? found : items.indexOf("account") };
+  };
+  // the form the scripts drive: the rail, also while the screen is not known
+  const { items, at } = formOf(railNow === false ? "bar" : "rail");
 
   /* the lens: the lit glass under the current item, moved by a spring */
   const list = useRef<HTMLUListElement>(null);
+  const barList = useRef<HTMLUListElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const w = useMotionValue(64);
   const left = useTransform([x, w], ([c, width]: number[]) => c - width / 2);
   const placed = useRef(false);
-  const barW = useBarWidth(list, rail);
+  const barW = useBarWidth(barList, railNow !== false);
+  const count = items.length;
   const send = useCallback(
     (i: number) => {
-      const slot = barW / items.length;
+      const slot = barW / count;
       const to = rail
         ? (() => {
             const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[i];
@@ -164,11 +173,11 @@ function Shell({ data }: { data: TutorData }) {
       animate(w, to.w, how);
       placed.current = true;
     },
-    [barW, items.length, rail, still, x, y, w]
+    [barW, count, rail, still, x, y, w]
   );
   useLayoutEffect(() => {
-    if (at >= 0) send(at);
-  }, [at, send]);
+    if (at >= 0 && railNow !== null) send(at); // never slid from the rail's place to the bar's
+  }, [at, send, railNow]);
   useEffect(() => {
     placed.current = false;
   }, [rail]);
@@ -230,54 +239,67 @@ function Shell({ data }: { data: TutorData }) {
         {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
       >
-        <ul ref={list} className={styles.items}>
-          <motion.li
-            className={styles.lens}
-            data-off={at < 0 || undefined}
-            style={rail ? { x: 0, y, width: "100%" } : { x: left, y: 0, width: w }}
-            aria-hidden="true"
-          />
-          {items.map((item, i) => (
-            <motion.li
-              key={`${rail ? "rail" : "bar"} ${item}`}
-              data-item
-              initial={false}
-              animate={
-                rail ? undefined : { x: (barW / items.length) * i, width: barW / items.length }
-              }
-              transition={STILL}
+        {formsFor(railNow).map((form) => {
+          const onBar = form === "bar";
+          const { items, at } = formOf(form);
+          const n = items.length;
+          // the bar's lens is placed by CSS until the bar has measured itself
+          const early = onBar ? !(railNow === false && barW > 0) : railNow === null;
+          return (
+            <ul
+              key={form}
+              ref={onBar ? barList : list}
+              className={styles.items}
+              data-form={form}
+              data-placed={(onBar && railNow === false) || undefined}
             >
-              <motion.button
-                type="button"
-                className={styles.item}
-                aria-current={i === at ? "page" : undefined}
-                aria-label={LABEL[item]}
-                whileTap={{ scale: still ? 1 : 0.9 }}
-                transition={POP}
-                onClick={() => {
-                  go({ page: item });
-                }}
-              >
-                <motion.span
-                  className={styles.art}
-                  animate={{ scale: i === at ? 1.12 : 1 }}
-                  transition={still ? STILL : POP}
+              <motion.li
+                className={styles.lens}
+                data-off={at < 0 || undefined}
+                style={lensAt(form, at, n, early, { y, left, w })}
+                aria-hidden="true"
+              />
+              {items.map((item, i) => (
+                <motion.li
+                  key={`${form} ${item}`}
+                  data-item
+                  initial={false}
+                  animate={onBar ? cellCss(i, n) : undefined}
+                  transition={STILL}
                 >
-                  {item === "account" ? (
-                    <span className={styles.mine}>
-                      <Initial name={data.first} />
+                  <motion.button
+                    type="button"
+                    className={styles.item}
+                    aria-current={i === at ? "page" : undefined}
+                    aria-label={LABEL[item]}
+                    whileTap={{ scale: still ? 1 : 0.9 }}
+                    transition={POP}
+                    onClick={() => {
+                      go({ page: item });
+                    }}
+                  >
+                    <motion.span
+                      className={styles.art}
+                      animate={{ scale: i === at ? 1.12 : 1 }}
+                      transition={still ? STILL : POP}
+                    >
+                      {item === "account" ? (
+                        <span className={styles.mine}>
+                          <Initial name={data.first} />
+                        </span>
+                      ) : (
+                        <Mark name={item} />
+                      )}
+                    </motion.span>
+                    <span className={styles.word} data-word>
+                      {item === "account" ? "You" : LABEL[item]}
                     </span>
-                  ) : (
-                    <Mark name={item} />
-                  )}
-                </motion.span>
-                <span className={styles.word} data-word>
-                  {item === "account" ? "You" : LABEL[item]}
-                </span>
-              </motion.button>
-            </motion.li>
-          ))}
-        </ul>
+                  </motion.button>
+                </motion.li>
+              ))}
+            </ul>
+          );
+        })}
         <button
           type="button"
           className={styles.who}

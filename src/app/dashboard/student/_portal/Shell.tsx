@@ -11,20 +11,9 @@
 //   ?face=owl&wear=Top hat,Scarf    dress the student's character (Homework.tsx)
 // Signed in as a student, it shows their own data (page.tsx); signed out, the stand-ins.
 import { TabSkeleton } from "./TabSkeleton";
-import { useHoverRail } from "@/components/portal-kit/useHoverRail";
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useSearchParams } from "next/navigation";
-import {
-  Suspense,
-  startTransition,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { Suspense, startTransition, useEffect, useRef, useState, type CSSProperties } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalFootage from "@/components/portal/PortalFootage";
@@ -53,27 +42,25 @@ import { startsDark } from "@/lib/portal/prefs";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { useMounted } from "./useMounted";
-import { inView, slots, strip, waits } from "./moreBar";
-import { useBarWidth, useBarLens } from "./useBar";
+import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
 import { useSkillLink, type Found } from "./skillLink";
 import { STATS, type StatKey } from "./progressStats";
 import { LEVELS as LEVEL_NAMES } from "./skills72";
 import SkillPage, { type OpenSkill } from "./SkillPage";
-import { LABEL, ON_BAR, PLANS, menuOf, type Page, type Plan } from "./plans";
+import { LABEL, PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
-import { Me, Unread, useChatPlan } from "./shellBits";
+import { useChatPlan } from "./shellBits";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, preloadTabs } from "./lazyTabs";
 import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import type { FaceKind } from "./characters";
-import { Sticker, type StickerName } from "./stickers";
 
-import { OPEN, POP, SLIDE, SLIDE_OVER, STILL, TURN } from "./shellMotion";
+import { SLIDE_OVER } from "./shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
 
@@ -107,7 +94,7 @@ function Shell() {
   const [welcome, setWelcome] = useState(
     () => real !== null && (!real.welcomed || q.get("welcome") === "1")
   );
-  // null until the screen is known: the rail is drawn meanwhile, its lens already on its row
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (StudentNav.tsx)
   const railNow = useRailNow();
   const rail = railNow === true;
   const drawRail = railNow !== false;
@@ -118,12 +105,6 @@ function Shell() {
   /* a Practice student seated in a school class has a Homework tab for their teachers' work */
   const planMenu = menuOf(plan, real?.school ?? false);
   const away = tuckedIn(planMenu);
-  /* with nothing tucked away, More would hold the profile picture alone, so the picture takes
-     More's place and the bar never turns (founder, 2026-11-18) */
-  const bar: readonly Page[] =
-    away.length > 0 ? planMenu.bar : planMenu.bar.map((p) => (p === "more" ? "account" : p));
-  const items: readonly Page[] = drawRail ? planMenu.rail : away.length ? strip(bar, away) : bar;
-  const seen: readonly Page[] = drawRail ? items : away.length ? inView(bar, away, turned) : bar;
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   const [page, setPage] = useState<Page>(() => {
     // Settings is the Account page (older links say ?page=settings)
@@ -185,15 +166,8 @@ function Shell() {
      follows when it is ready */
   const [aim, setAim] = useState<Page | null>(null);
   const want = aim ?? page;
-  /* the lit item: the page, when its picture is in view; if not, where it was opened from */
-  const lit: Page = seen.includes(want)
-    ? want
-    : tucked && seen.includes("progress")
-      ? "progress"
-      : drawRail
-        ? want
-        : "more";
-  const at = Math.max(0, items.indexOf(lit));
+  /* the menu's items as the scripts draw them: the rail's, also while the screen is not known */
+  const { items } = navForm(drawRail ? "rail" : "bar", planMenu, away, turned, want, tucked);
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
   const openSkill = (found: Found) => {
     dir.current = 1;
@@ -212,84 +186,7 @@ function Shell() {
 
   useMode(dark, q.get("night") === null);
 
-  /* ---- the lens: the lit piece of glass under the current item. It is moved by a spring, so a new
-     press, or a finger that grabs it, redirects it from wherever it is. ---- */
-  const list = useRef<HTMLUListElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const w = useMotionValue(64);
-  const left = useTransform([x, w], ([c, width]: number[]) => c - width / 2);
   const [menu, setMenu] = useState(false);
-  const [hover, setHover] = useState<number | null>(null);
-  const [hoverY, setHoverY] = useState(0);
-  const placed = useRef(false);
-  /* the bar's width, and from it where every picture of the strip sits (moreBar.ts) */
-  const barW = useBarWidth(list, drawRail);
-  const first = planMenu.bar.length;
-  const second = away.length > 0 ? away.length + 2 : 1;
-  const places = useMemo(() => slots(first, second, barW, turned), [first, second, barW, turned]);
-  const delays = useMemo(() => waits(first, second, turned), [first, second, turned]);
-  /* the strip moves on its spring only when More turned it; a new width just places it */
-  const [turnedAt, setTurnedAt] = useState(-1);
-  const turning = !still && turnedAt === barW;
-  const turn = () => {
-    setTurnedAt(barW);
-    setTurned(!turned);
-  };
-  const spot = useCallback(
-    (i: number) => {
-      if (!rail) {
-        const s = places[i] ?? { x: 0, w: 64 };
-        return { x: s.x + s.w / 2, y: 0, w: s.w };
-      }
-      const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[i];
-      if (!li) return { x: 0, y: 0, w: 64 };
-      return { x: 0, y: li.offsetTop, w: li.offsetWidth };
-    },
-    [rail, places]
-  );
-  /* what the lens last saw, so it knows a turn of the bar from a new page or a new width */
-  const was = useRef({ turned, barW });
-  const send = useCallback(
-    (i: number, velocity = 0) => {
-      const to = spot(i);
-      const swung = was.current.turned !== turned;
-      if (was.current.barW !== barW) placed.current = false;
-      was.current = { turned, barW };
-      const how =
-        still || !placed.current
-          ? STILL
-          : swung
-            ? { ...TURN, delay: 0.03 }
-            : { ...SLIDE, velocity };
-      animate(x, to.x, how);
-      animate(y, to.y, how);
-      animate(w, to.w, how);
-      placed.current = true;
-    },
-    [spot, still, x, y, w, turned, barW]
-  );
-  useLayoutEffect(() => {
-    if (railNow !== null) send(at); // never slid from the rail's place to the bar's
-  }, [at, send, items, railNow]);
-  useEffect(() => {
-    const again = () => {
-      placed.current = false;
-      send(at);
-    };
-    window.addEventListener("resize", again);
-    return () => window.removeEventListener("resize", again);
-  }, [at, send]);
-
-  const nearest = (px: number) => {
-    const mid = (i: number) => places[i].x + places[i].w / 2;
-    let best = items.indexOf(seen[0]);
-    seen.forEach((item) => {
-      const i = items.indexOf(item);
-      if (Math.abs(mid(i) - px) < Math.abs(mid(best) - px)) best = i;
-    });
-    return best;
-  };
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
@@ -313,11 +210,6 @@ function Shell() {
       setStat(null);
     });
   };
-  /* on the phone's bar the lens can be dragged: it follows the finger, and when let go it is thrown
-     to the item its speed was carrying it to (useBar.ts) */
-  const lens = { items, at, nearest, send, turn, go };
-  const { down, move, up, cancel } = useBarLens(x, railNow === false, lens);
-  const railY = railNow === null ? `calc(${at} * (var(--cell) + 4px))` : y;
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
@@ -327,9 +219,6 @@ function Shell() {
       setPage(menuOf(next, real?.school ?? false).home);
     });
   };
-
-  /* the desktop rail: closed to its icons, open over the page on hover; the account menu keeps it open */
-  const hoverRail = useHoverRail(rail, menu);
 
   useAccountMenu(menu, () => setMenu(false));
 
@@ -346,118 +235,21 @@ function Shell() {
     >
       <PortalFootage />
 
-      <motion.nav
-        className={styles.nav}
-        aria-label="Portal"
-        {...hoverRail.navProps}
-        transition={still ? STILL : OPEN}
-        onPointerLeave={() => {
-          hoverRail.navProps.onPointerLeave();
-          setHover(null);
-        }}
-      >
-        <ul
-          ref={list}
-          className={styles.items}
-          data-places=""
-          data-placed={rail || (railNow === false && barW > 0) || undefined}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={cancel}
-        >
-          {/* a faint piece of glass that follows the pointer from row to row (desktop only) */}
-          <motion.li
-            className={styles.under}
-            aria-hidden="true"
-            initial={false}
-            animate={{ y: hoverY, opacity: rail && hover !== null && hover !== at ? 1 : 0 }}
-            transition={still ? STILL : SLIDE}
-          />
-          <motion.li
-            className={styles.lens}
-            // a page the menu has no picture for (Account, on the desktop) lights nothing
-            data-off={!items.includes(lit) || undefined}
-            style={drawRail ? { x: 0, y: railY, width: "100%" } : { x: left, y: 0, width: w }}
-            aria-hidden="true"
-          />
-          {items.map((item, i) => {
-            const out = !seen.includes(item);
-            const pressed = item === "more" && !drawRail ? turned : undefined;
-            return (
-              <motion.li
-                key={drawRail ? item : `bar ${item}`}
-                data-item
-                data-mid={(!drawRail && !turned && i === 2) || undefined}
-                data-out={out || undefined}
-                aria-hidden={out || undefined}
-                initial={false}
-                animate={
-                  drawRail
-                    ? undefined
-                    : { x: places[i].x, width: places[i].w, opacity: out ? 0 : 1 }
-                }
-                transition={turning ? { ...TURN, delay: delays[i] } : STILL}
-              >
-                <motion.button
-                  type="button"
-                  className={styles.item}
-                  aria-current={item === lit && item !== "more" ? "page" : undefined}
-                  aria-label={LABEL[item]}
-                  aria-expanded={pressed}
-                  tabIndex={out ? -1 : undefined}
-                  whileTap={{ scale: still ? 1 : 0.92 }}
-                  transition={POP}
-                  onClick={() => (item === "more" ? turn() : go(item))}
-                  onPointerEnter={(e) => {
-                    setHover(i);
-                    setHoverY(e.currentTarget.parentElement?.offsetTop ?? 0);
-                  }}
-                >
-                  <motion.span
-                    className={styles.art}
-                    animate={{ scale: item === want ? 1.12 : 1 }}
-                    transition={still ? STILL : POP}
-                  >
-                    {item === "account" ? (
-                      <span className={styles.mine}>
-                        <Me />
-                      </span>
-                    ) : (
-                      <Sticker name={item} />
-                    )}
-                    {(item === "chat" || (item === "more" && !turned && away.includes("chat"))) && (
-                      <Unread />
-                    )}
-                  </motion.span>
-                  <span className={styles.word} data-word>
-                    {drawRail ? LABEL[item] : (ON_BAR[item as StickerName] ?? LABEL[item])}
-                  </span>
-                </motion.button>
-              </motion.li>
-            );
-          })}
-        </ul>
-        <button
-          type="button"
-          className={styles.who}
-          data-account
-          aria-label={`${who}, account`}
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
-          <span className={styles.face} aria-hidden="true">
-            <b>
-              <Me />
-            </b>
-          </span>
-          <span className={styles.word}>
-            {who}
-            <small>{real ? PLAN_NAMES[real.planId] : PLANS[plan].name}</small>
-          </span>
-        </button>
-      </motion.nav>
+      <StudentNav
+        railNow={railNow}
+        menu={planMenu}
+        away={away}
+        turned={turned}
+        setTurned={setTurned}
+        want={want}
+        tucked={tucked}
+        still={still}
+        go={go}
+        open={menu}
+        setOpen={setMenu}
+        who={who}
+        planName={real ? PLAN_NAMES[real.planId] : PLANS[plan].name}
+      />
 
       <AccountMenu
         open={menu && rail}
@@ -574,7 +366,7 @@ function Shell() {
                 />
               ) : (
                 <Library
-                  rail={rail}
+                  rail={railNow}
                   section={section}
                   taught={plan !== "practice"}
                   pro={real ? real.planId === "pro" : plan === "practice" && !free}
