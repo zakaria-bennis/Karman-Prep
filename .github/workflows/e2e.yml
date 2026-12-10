@@ -129,6 +129,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Upload the exam figure pictures
+        # tests/e2e/exam-figures.spec.ts: a not-to-scale triangle and two histograms, before and after
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exam-figures
+          path: exam-figures/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload Playwright report on failure
         # A run stopped at its time limit counts as cancelled, not failed; its traces matter most.
         if: failure() || cancelled()

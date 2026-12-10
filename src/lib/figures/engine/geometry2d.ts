@@ -6,6 +6,7 @@
  * - snap() projects near-collinear points onto their line and near-concyclic
  *   points onto their circle (HOUSE.snapTolerance of the figure's larger
  *   side), and turns near-90° angles marked right_angle into exact ones.
+ * - A figure marked not to scale has its crowded lines spread out (not-to-scale.ts).
  * - The figure is scaled to the box less the margin (and room for labels
  *   and the "not to scale" note), then centered.
  * - Rays and lines are clipped to the box with plane.ts's clipParam and end
@@ -31,6 +32,7 @@ import {
   type GeoScene,
   type Pt,
 } from "./marks";
+import { relayoutNotToScale } from "./not-to-scale";
 import { clipParam } from "./plane";
 import { fmt } from "./plane-axes";
 import type { ScaleOptions, Scene, SceneIssue, SceneItem } from "./scene";
@@ -458,7 +460,10 @@ function pendingLabels(ctx: LabelContext, issues: SceneIssue[]): PendingLabel[] 
 /** The Scene of a `geometry2d` FigureSpec drawn in `box`. */
 export function buildGeometry2d(input: FigureSpec, box: Box, opts: ScaleOptions = {}): Scene {
   const issues: SceneIssue[] = [];
-  const spec = snap(input);
+  // Not to scale: crowded lines are spread out to be read (not-to-scale.ts). A shared scale
+  // (figure choices) compares figures by size, so it keeps the traced layout.
+  const snapped = snap(input);
+  const spec = opts.scale === undefined ? relayoutNotToScale(snapped) : snapped;
   const world = pointsOf(spec);
   const parts = new Map(spec.parts.map((p) => [p.id, p]));
   const description = describe(spec);
