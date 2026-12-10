@@ -17,7 +17,14 @@ const BULLET = /^\s*(?:[•●▪◦·]|[-–*](?=\s))\s*/;
 const LABEL = /^Text\s*[12]$/i;
 // The question itself: it asks something, or tells the student what to choose.
 const PROMPT =
-  /\?\s*$|^(?:Which choice|Which quotation|Which finding|Which statement|What is|What does|What choice|Based on the text|According to the text|The student wants)/i;
+  /\?\s*$|^(?:Which choice|Which quotation|Which finding|Which statement|What is|What does|What choice|Based on the text|According to the text|(?:The|A) student wants)/i;
+
+// A question's first words.
+const OPENER = /^(?:Which|What|Based on|According to|As used in|(?:The|A) student wants)\b/;
+// Where a question run onto the passage's own line starts: a question opener, then text to the
+// end that holds no other sentence and ends with "?".
+const TRAILING_ASK =
+  /(?:^|\s)((?:Which (?:choice|quotation|finding|statement)|What (?:is|does|choice)|Based on the text|According to the text|As used in the text|(?:The|A) student wants)[^?]*\?)\s*$/;
 
 /** One paragraph's lines joined into flowing prose: a break the PDF put mid-sentence becomes a space. */
 export function unwrapProse(text: string): string {
@@ -60,6 +67,33 @@ function blocksOfParagraph(para: string, wholeText: string): StemBlock[] {
     lines.shift();
     if (!lines.length) return out;
   }
+  // The question and its passage stored in one paragraph (2026-12-09): the question is set apart
+  // first, so neither a poem's lines nor a notes list can swallow it.
+  const whole = lines.map((l) => l.trim()).join("\n");
+  if (OPENER.test(whole)) {
+    // asked first, the passage after it ("Which choice ...? The passage ...")
+    const end = whole.search(/\?\s/);
+    if (end > 0 && !/\b(?:Which|What)\b/.test(whole.slice(end + 1)))
+      return [
+        ...out,
+        { kind: "prose", text: unwrapProse(whole.slice(0, end + 1)) },
+        ...blocksOfParagraph(whole.slice(end + 1).trim(), wholeText),
+      ];
+  } else {
+    // asked last, on the passage's own last line or a line of its own
+    const ask = TRAILING_ASK.exec(lines[lines.length - 1]);
+    if (ask) {
+      const rest = [...lines.slice(0, -1), lines[lines.length - 1].slice(0, ask.index)].filter(
+        (l) => l.trim()
+      );
+      if (rest.length)
+        return [
+          ...out,
+          ...blocksOfParagraph(rest.join("\n"), wholeText),
+          { kind: "prose", text: ask[1].trim() },
+        ];
+    }
+  }
   // The intro line ("The following text is from ...") run straight into a poem's lines: apart.
   if (
     lines.length > 2 &&
@@ -99,9 +133,15 @@ function blocksOfParagraph(para: string, wholeText: string): StemBlock[] {
     out.push({ kind: "verse", text: lines.map((l) => l.trimEnd()).join("\n") });
     return out;
   }
-  // A question run onto the passage's last line without a blank line: give it its own block.
+  // A question run onto the passage's last line without a blank line: give it its own block. The
+  // line before it may end a sentence or a blank ("... it therefore seems unlikely that ______"),
+  // which is how a completion passage ends (founder, 2026-12-09: the passage left, the question right).
   const last = lines[lines.length - 1].trim();
-  if (lines.length > 1 && PROMPT.test(last) && /[.!”"’)]$/.test(lines[lines.length - 2].trim())) {
+  if (
+    lines.length > 1 &&
+    PROMPT.test(last) &&
+    /(?:[.!?:”"’)]|_{2,})$/.test(lines[lines.length - 2].trim())
+  ) {
     out.push({ kind: "prose", text: unwrapProse(lines.slice(0, -1).join("\n")) });
     out.push({ kind: "prose", text: last });
     return out;
@@ -152,38 +192,33 @@ export function readingPart(text: string, part: StemPart): StemBlock[] {
   return hasPrompt ? blocks.slice(0, -1) : [];
 }
 
-// About how many characters fill one line of the question column on a wide screen.
-const LINE_CHARS = 85;
-// A setup shorter than this (about two lines) stays with its question when there is no figure.
-const MIN_SETUP_CHARS = 150;
+/** A note in brackets ("(Use 1 mile = 1,609 meters.)") is never the question: it goes with it. */
+const PARENTHETICAL = /^\([\s\S]*\)[.]?$/;
 
-/** A math question's setup and its question, when it runs to three lines or more; null when it
- *  fits in one pane (founder, 2026-11-26: "less than three lines long ... all in one pane"). The
- *  question is the last sentence or line; everything before it is the setup. */
-export function splitMathStem(
-  text: string,
-  { figure = false }: { figure?: boolean } = {}
-): { lead: string; ask: string } | null {
+/** A math question with a figure, split across two panes: its setup (left, above the figure) and
+ *  its question (right, with the answers). The question is the last sentence or line, never a
+ *  note in brackets, which stays with it (founder, 2026-12-09). A math question with no figure is
+ *  one pane (pane-plan.ts) and is never split. Null when there is no setup to move. */
+export function splitMathStem(text: string): { lead: string; ask: string } | null {
   const clean = unwrapMathProse(text.replace(/\r\n?/g, "\n"))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  const lines = clean
-    .split("\n")
-    .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / LINE_CHARS)), 0);
-  // With a figure the setup always joins it on the left; without one, only a long question splits.
-  if (!figure && lines < 3) return null;
-  // the last line break, or the last ". " before a capital, whichever is later
-  const lastBreak = clean.lastIndexOf("\n");
-  let lastSentence = -1;
-  for (const m of clean.matchAll(/[.!?](?:\\\))?\s+(?=[A-Z])/g))
-    lastSentence = m.index + m[0].length;
-  const cut = Math.max(lastBreak + 1, lastSentence);
-  if (cut <= 0) return null;
-  const lead = clean.slice(0, cut).trim();
-  const ask = clean.slice(cut).trim();
-  if (!lead || !ask) return null;
-  // A setup of an equation or two looks lost alone in a pane (founder, 2026-11-26): without a
-  // figure it stays with the question.
-  if (!figure && lead.length < MIN_SETUP_CHARS) return null;
-  return { lead, ask };
+  // every place the question could start: after a line break, or after ". " before a capital
+  const cuts = new Set<number>();
+  for (let i = clean.indexOf("\n"); i >= 0; i = clean.indexOf("\n", i + 1)) cuts.add(i + 1);
+  for (const m of clean.matchAll(/[.!?](?:\\\))?\s+(?=[A-Z(])/g)) cuts.add(m.index + m[0].length);
+  const ordered = [...cuts].sort((a, b) => b - a);
+  for (const cut of ordered) {
+    const lead = clean.slice(0, cut).trim();
+    const ask = clean.slice(cut).trim();
+    if (!lead || !ask) continue;
+    // the part from here on must hold a sentence that is not only notes in brackets
+    const sentences = ask
+      .split(/(?<=[.!?])\s+(?=[A-Z(])|\n+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (sentences.every((x) => PARENTHETICAL.test(x))) continue;
+    return { lead, ask };
+  }
+  return null;
 }

@@ -99,6 +99,59 @@ describe("layoutStem", () => {
     expect(blocks[3]).toEqual({ kind: "prose", text: "New work suggests another." });
   });
 
+  it("splits off a question run straight on after a blank, with no empty line between", () => {
+    const blocks = layoutStem(
+      "Old maps show a river town. Since floods also struck, it seems unlikely that ______\nWhich choice most logically completes the text?"
+    );
+    expect(blocks.map((b) => b.kind)).toEqual(["prose", "prompt"]);
+    expect(blocks[1]).toEqual({
+      kind: "prompt",
+      text: "Which choice most logically completes the text?",
+    });
+  });
+
+  it("sets apart a question stored on the passage's own last line", () => {
+    const blocks = layoutStem(
+      "A potter fired three glazes, and only the last one held. The potter concluded that ______ Which choice most logically completes the text?"
+    );
+    expect(blocks).toEqual([
+      {
+        kind: "prose",
+        text: "A potter fired three glazes, and only the last one held. The potter concluded that ______",
+      },
+      { kind: "prompt", text: "Which choice most logically completes the text?" },
+    ]);
+  });
+
+  it("sets apart a question asked first in the same paragraph as its passage", () => {
+    const parts = readingPart(
+      "Which choice best states the main idea of the text? Owls hunt by sound. Their ears sit at different heights.",
+      "ask"
+    );
+    expect(parts).toEqual([
+      { kind: "prompt", text: "Which choice best states the main idea of the text?" },
+    ]);
+  });
+
+  it("keeps a poem's question out of the poem's lines", () => {
+    const blocks = layoutStem(
+      "The following poem is about rain.\nSoft on the roof\nIt hums all night\nWhich choice best states the main purpose of the text?"
+    );
+    expect(blocks.at(-1)).toEqual({
+      kind: "prompt",
+      text: "Which choice best states the main purpose of the text?",
+    });
+  });
+
+  it("keeps a student's goal with the question", () => {
+    const ask = readingPart(
+      "While researching, a student took these notes:\n- Owls hunt at night.\n- Owls hear well.\n\nA student wants to stress how owls hunt. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      "ask"
+    );
+    expect(ask).toHaveLength(1);
+    expect((ask[0] as { text: string }).text).toMatch(/^A student wants/);
+  });
+
   it("leaves a fill-in-the-blank passage and its question in order", () => {
     const blocks = layoutStem(
       "The shark's temperature is ______ that classification.\n\nWhich choice completes the text with the most logical and precise word or phrase?"
@@ -141,22 +194,42 @@ describe("readingPart", () => {
   });
 });
 
-describe("splitMathStem", () => {
-  it("leaves a short question whole", () => {
-    expect(splitMathStem("If 3x + 5 = 20, what is the value of x?")).toBeNull();
-  });
+describe("splitMathStem (a math question with a figure)", () => {
   it("puts the setup left and the last sentence right", () => {
-    const s =
-      "y = x² − 37x\ny = −\\(\\frac{1}{12}\\)(108x + k)\n\nIn the given system of equations, k is a positive constant. The graphs of the equations in the given system intersect at exactly one point (x, y) in the xy-plane. What is the value of x?";
-    expect(splitMathStem(s)).toEqual({
-      lead: "y = x² − 37x\ny = −\\(\\frac{1}{12}\\)(108x + k)\n\nIn the given system of equations, k is a positive constant. The graphs of the equations in the given system intersect at exactly one point (x, y) in the xy-plane.",
-      ask: "What is the value of x?",
+    expect(
+      splitMathStem("The table shows a club's weekly sign-ups. How many joined in week 3?")
+    ).toEqual({
+      lead: "The table shows a club's weekly sign-ups.",
+      ask: "How many joined in week 3?",
     });
   });
   it("does not cut inside a decimal", () => {
     const s =
-      "A store sells pens for $1.25 each and notebooks for $3.50 each. A customer buys 4 more pens than notebooks and spends $22.75 in all on pens and notebooks together today. How many notebooks did the customer buy?";
-    expect(splitMathStem(s)?.ask).toBe("How many notebooks did the customer buy?");
+      "A shop sells pens for $1.25 each and pads for $3.50 each. A buyer spends $22.75 in all. How many pads did the buyer get?";
+    expect(splitMathStem(s)?.ask).toBe("How many pads did the buyer get?");
+  });
+  it("never picks a note in brackets as the question", () => {
+    const s =
+      "A runner covers 5 laps of a 400-meter track. How many miles does she run? (Use 1 mile = 1,600 meters.)";
+    expect(splitMathStem(s)).toEqual({
+      lead: "A runner covers 5 laps of a 400-meter track.",
+      ask: "How many miles does she run? (Use 1 mile = 1,600 meters.)",
+    });
+  });
+  it("keeps a note on its own line with the question above it", () => {
+    const s =
+      "The graph shows a tank draining.\nWhat is the rate, in liters per minute?\n(Round to the nearest whole number.)";
+    expect(splitMathStem(s)?.ask).toBe(
+      "What is the rate, in liters per minute?\n(Round to the nearest whole number.)"
+    );
+  });
+  it("leaves a lone question whole", () => {
+    expect(splitMathStem("What is the area of the triangle shown?")).toBeNull();
+  });
+  it("closes up a run of blank lines", () => {
+    expect(splitMathStem("A survey of gamers.\n\n\nWhich group is largest?")?.lead).toBe(
+      "A survey of gamers."
+    );
   });
 });
 
@@ -166,28 +239,5 @@ describe("unwrapMathProse equations", () => {
   });
   it("keeps a line that starts with a variable", () => {
     expect(unwrapMathProse("where a is a constant\nb = 4")).toBe("where a is a constant\nb = 4");
-  });
-});
-
-describe("splitMathStem setup rules", () => {
-  const short =
-    "y > 5x − 4\nFor which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?";
-  it("keeps an equation-only setup with its question when there is no figure", () => {
-    expect(splitMathStem(short)).toBeNull();
-  });
-  it("moves the setup left with a figure, however short the question", () => {
-    expect(
-      splitMathStem("The table gives the counts. What is the total?", { figure: true })
-    ).toEqual({
-      lead: "The table gives the counts.",
-      ask: "What is the total?",
-    });
-  });
-  it("closes up a run of blank lines", () => {
-    const s =
-      "A study. The table gives the number of gamers.\n\n\nWhich aspect will prevent the results from being generalized?";
-    expect(splitMathStem(s, { figure: true })?.lead).toBe(
-      "A study. The table gives the number of gamers."
-    );
   });
 });
