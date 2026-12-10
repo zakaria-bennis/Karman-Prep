@@ -2,11 +2,12 @@
 // POST /api/webhooks/zoom — Zoom webhook handler
 //
 // Three things this route does:
-//   1. Handles the URL validation challenge Zoom fires once
+//   1. Verifies the signature on every request, the URL validation
+//      included, using ZOOM_WEBHOOK_SECRET (src/lib/tutor-portal/
+//      zoom-webhook.ts, which the tutor Zoom webhook uses too).
+//   2. Handles the URL validation challenge Zoom fires once
 //      when you save a webhook subscription. Without responding
 //      correctly, Zoom never activates the subscription.
-//   2. Verifies the signature on every other event using
-//      ZOOM_WEBHOOK_SECRET.
 //   3. Dispatches:
 //        meeting.participant_joined → append join to attendance_log
 //        meeting.participant_left   → close interval, accumulate
@@ -15,7 +16,6 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
-import crypto from "node:crypto";
 import type { ZoomWebhookEnvelope } from "@/lib/integrations/zoom/types";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import {
@@ -24,28 +24,9 @@ import {
   recordParticipantJoin,
   recordParticipantLeave,
 } from "@/lib/supabase/queries/attendance";
+import { PLAIN_TOKEN, signatureOk, validationAnswer } from "@/lib/tutor-portal/zoom-webhook";
 
 export const runtime = "nodejs";
-
-function timingSafeStringEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  try {
-    return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-  } catch {
-    return false;
-  }
-}
-
-function verifyZoomSignature(
-  rawBody: string,
-  timestamp: string,
-  signatureHeader: string,
-  secret: string
-): boolean {
-  const message = `v0:${timestamp}:${rawBody}`;
-  const expected = "v0=" + crypto.createHmac("sha256", secret).update(message).digest("hex");
-  return timingSafeStringEqual(expected, signatureHeader);
-}
 
 export const POST = withWebhookInstrumentation("zoom", async (req: Request) => {
   const secret = process.env.ZOOM_WEBHOOK_SECRET;
@@ -55,6 +36,19 @@ export const POST = withWebhookInstrumentation("zoom", async (req: Request) => {
   }
 
   const raw = await req.text();
+
+  // 1. Every request is checked against its signature first, the URL validation included, and one
+  //    older than five minutes is refused. (Before 2026-12-10 the validation was answered unsigned:
+  //    asked to "validate" the text "v0:<time>:<body>", the route handed back a valid signature for
+  //    a forged event.)
+  const signed = signatureOk({
+    secret,
+    signature: req.headers.get("x-zm-signature"),
+    timestamp: req.headers.get("x-zm-request-timestamp"),
+    body: raw,
+  });
+  if (!signed) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+
   let event: ZoomWebhookEnvelope;
   try {
     event = JSON.parse(raw) as ZoomWebhookEnvelope;
@@ -62,24 +56,13 @@ export const POST = withWebhookInstrumentation("zoom", async (req: Request) => {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  // 1. URL validation challenge — answer with HMAC of plainToken.
+  // 2. URL validation challenge: answer with the HMAC of a plain token only.
   if (event.event === "endpoint.url_validation") {
     const plainToken = event.payload?.plainToken;
-    if (!plainToken) {
-      return NextResponse.json({ error: "Missing plainToken" }, { status: 400 });
+    if (typeof plainToken !== "string" || !PLAIN_TOKEN.test(plainToken)) {
+      return NextResponse.json({ error: "Bad plainToken" }, { status: 400 });
     }
-    const encryptedToken = crypto.createHmac("sha256", secret).update(plainToken).digest("hex");
-    return NextResponse.json({ plainToken, encryptedToken });
-  }
-
-  // 2. Signature verification for everything else.
-  const ts = req.headers.get("x-zm-request-timestamp");
-  const sig = req.headers.get("x-zm-signature");
-  if (!ts || !sig) {
-    return NextResponse.json({ error: "Missing signature headers" }, { status: 401 });
-  }
-  if (!verifyZoomSignature(raw, ts, sig, secret)) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    return NextResponse.json(validationAnswer(plainToken, secret));
   }
 
   // 3. Dispatch.

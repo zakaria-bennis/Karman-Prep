@@ -14,6 +14,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { withinLimit } from "@/lib/security/rate-limit";
+import { bytesAreType } from "@/lib/uploads/image-bytes";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
@@ -39,6 +41,9 @@ function extFor(mime: string): string {
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // every photo is checked by a moderation model
+  if (!(await withinLimit("ai", userId)))
+    return NextResponse.json({ error: "Too many photos. Wait a minute." }, { status: 429 });
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "Expected multipart/form-data" }, { status: 400 });
@@ -63,6 +68,12 @@ export async function POST(req: NextRequest) {
   const ext = extFor(file.type);
   const objectPath = `${userId}/${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (!bytesAreType(buffer, file.type)) {
+    return NextResponse.json(
+      { error: "That file isn't the image it says it is." },
+      { status: 400 }
+    );
+  }
 
   const supa = createAdminClient();
   const { error: upErr } = await supa.storage.from("chat-media").upload(objectPath, buffer, {
