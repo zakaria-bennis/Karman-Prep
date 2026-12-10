@@ -244,6 +244,29 @@ test.describe("the placement exam, start to score", () => {
       await page.getByRole("button", { name: /^Start Math now/ }).click(STEP);
     });
 
+    // TEMP-DIAG: open Math's question 12 straight away (the place kept for the tab), to see if
+    // drawing it alone stops the page
+    await expect(page.getByText("Question 1 of 22").first()).toBeVisible({ timeout: 60_000 });
+    const keys = await page.evaluate(() =>
+      Object.keys(sessionStorage).map((k) => `${k}=${sessionStorage.getItem(k)}`)
+    );
+    console.log("[exam-takes] places kept:", keys);
+    const mathKey = keys.find((k) => k.startsWith("kp-exam-at:") && k.endsWith("=0"));
+    console.log("[exam-takes] math key:", mathKey);
+    await page.evaluate(
+      (k) => sessionStorage.setItem(k, "11"),
+      mathKey!.slice(0, mathKey!.lastIndexOf("="))
+    );
+    await page.reload();
+    for (let i = 0; i < 12; i++) {
+      const alive = await within(
+        page.evaluate(() => document.body.innerText.match(/Question \d+ of 22/)?.[0] ?? "none"),
+        4000,
+        "NOT ANSWERING"
+      );
+      console.log(`[exam-takes] after reload +${i * 5}s: ${alive}`);
+      await page.waitForTimeout(1000);
+    }
     // Math: 22 a module
     expect(await takeModule(page, MODULES[2], 22, null)).toBe(22);
     expect(await takeModule(page, MODULES[3], 22, null)).toBe(22);
