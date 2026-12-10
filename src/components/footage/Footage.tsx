@@ -1,12 +1,12 @@
 "use client";
 
-// The filmed descent behind the site and the portals (founder, 2026-12-08: real footage played as the
+// The filmed descent behind the site (founder, 2026-12-08: real footage played as the
 // visitor scrolls; approved 2026-12-09). Space in dark mode, the upper air in light mode, down through the
 // cloud into a valley at sunset. Cut into frames (lib/footage/frames.ts) and drawn on one canvas.
 //
 //   journey  the home page: the whole descent, flown by scrolling, or by the page itself (`drive="steps"`:
 //            the guided forms send `karman:fly` with a number from 0 to 1 as each answer goes in).
-//   rest     every other page and the portals: the valley's last frame, drifting slowly in. No canvas,
+//   rest     every other page: the valley's last frame, drifting slowly in. No canvas,
 //            no script: a picture on the compositor.
 //
 // How it stays smooth and light (Emil Kowalski's animation-performance and mobile-native rules):
@@ -22,7 +22,7 @@
 //   - Reduced motion, or the page's own "hold still" setting: no easing. A scrolled page jumps between four
 //     still moments; a guided form shows the exact point it rests at. The rest frame stops drifting.
 import { useEffect, useRef, type CSSProperties } from "react";
-import { behind, onLayers, onZoom, show, zoomed, type Layer } from "@/lib/flight/hold";
+import { behind, onLayers, onZoom, zoomed } from "@/lib/flight/hold";
 import {
   COUNTS,
   STILLS,
@@ -31,7 +31,6 @@ import {
   frameAt,
   frameUrl,
   loadOrder,
-  nightUrl,
   nearestLoaded,
   sizeFor,
   SIZE,
@@ -52,24 +51,15 @@ export default function Footage({
   drive = "scroll",
   isStill,
   stillEvent,
-  veil = false,
-  layer = "page",
 }: {
-  /** A fixed mode; "site": follow the website's own switch (`data-mode` on #ks); "portal": follow the
-   *  portal's (`data-kp-mode` on the root). */
-  mode: Mode | "site" | "portal";
+  /** A fixed mode, or "site": follow the website's own switch (`data-mode` on #ks). */
+  mode: Mode | "site";
   stay: "journey" | "rest";
   drive?: "scroll" | "steps";
   /** Whether motion is held still (reduced motion is always checked too). */
   isStill: () => boolean;
   /** The event, on document or window, that says the hold-still setting changed. */
   stillEvent: string;
-  /** A veil over the rest frame, so words in a dense page stay readable on it: dusk in dark mode, a
-   *  pale haze in light mode. */
-  veil?: boolean;
-  /** Where this stage sits among the moving pictures (lib/flight/hold.ts): the page's own, or a quiz's
-   *  stage in front of the portal's. A covered stage stops drifting. */
-  layer?: Layer;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const still = useRef(isStill);
@@ -85,13 +75,12 @@ export default function Footage({
     const stage = stageRef.current;
     if (!stage) return;
     const stop = new AbortController();
-    const gone = layer === "front" ? show(stage, "front") : () => {};
     const sync = () => {
       // pinched: the drift stops outright (data-zoomed), the setting measured in a quiz pinched to 5x;
       // covered: it pauses where it is (data-held), so it carries on without a jump
       if (zoomed()) stage.dataset.zoomed = "";
       else delete stage.dataset.zoomed;
-      if (behind(layer)) stage.dataset.held = "";
+      if (behind("page")) stage.dataset.held = "";
       else delete stage.dataset.held;
     };
     sync();
@@ -100,9 +89,8 @@ export default function Footage({
     return () => {
       stop.abort();
       unlisten();
-      gone();
     };
-  }, [layer]);
+  }, []);
 
   useEffect(() => {
     if (stay === "rest") return;
@@ -114,15 +102,7 @@ export default function Footage({
     if (!canvas || !ctx) return;
     const ks = document.getElementById("ks");
     const modeNow = (): Mode =>
-      mode === "site"
-        ? ks?.dataset.mode === "light"
-          ? "light"
-          : "dark"
-        : mode === "portal"
-          ? document.documentElement.dataset.kpMode === "light"
-            ? "light"
-            : "dark"
-          : mode;
+      mode === "site" ? (ks?.dataset.mode === "light" ? "light" : "dark") : mode;
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const held = () => reduce.matches || still.current();
@@ -400,11 +380,6 @@ export default function Footage({
     const watch = new MutationObserver(onMode);
     if (mode === "site" && ks)
       watch.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
-    if (mode === "portal")
-      watch.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["data-kp-mode"],
-      });
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -426,11 +401,6 @@ export default function Footage({
     "--ft-dark-tall": url("dark", "phone", first("dark")),
     "--ft-light-wide": url("light", "desktop", first("light")),
     "--ft-light-tall": url("light", "phone", first("light")),
-    // the dark portals rest at night (footage.module.css)
-    ...(mode === "portal" && {
-      "--ft-night-wide": `url("${nightUrl("desktop")}")`,
-      "--ft-night-tall": `url("${nightUrl("phone")}")`,
-    }),
   } as CSSProperties;
 
   return (
@@ -440,7 +410,6 @@ export default function Footage({
       style={pictures}
       data-stay={stay}
       data-mode={mode}
-      data-veil={veil || undefined}
       data-backdrop=""
       aria-hidden="true"
     >

@@ -1,7 +1,7 @@
 "use client";
 /*
  * The school portal's frame, on the student portal's own materials (its shell.module.css and
- * springs): the filmed valley behind, a slim glass rail at the left on a desktop that opens under the
+ * springs): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
  * pointer, a bar of pictures at the bottom of a phone, and the account menu (light or dark, sign out).
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
@@ -22,7 +22,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFootage from "@/components/portal/PortalFootage";
+import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -167,7 +167,7 @@ export default function Frame({
           data-school-frame
         >
           <KeptModeScript />
-          <PortalFootage />
+          <PortalFlight />
           <motion.nav
             className={shell.nav}
             aria-label="School portal"
