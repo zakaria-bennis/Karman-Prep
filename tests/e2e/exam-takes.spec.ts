@@ -115,7 +115,7 @@ let debug: CDPSession | null = null;
 
 async function watch(page: Page) {
   debug = await page.context().newCDPSession(page);
-  await debug.send("Debugger.enable");
+  await within(debug.send("Debugger.enable"), 10_000, undefined);
 }
 
 /** Gives up on `p` after `ms`, with `late`. */
@@ -193,6 +193,7 @@ async function takeModule(page: Page, title: string, size: number, blank: number
         page.getByRole("button", { name: n + 1 < size ? /^Next$/ : /^Review$/ }),
         `Next after question ${n + 1}`
       );
+      console.log(`[exam-takes] ${title}: question ${n + 1} done at ${new Date().toISOString()}`); // TEMP-DIAG
     });
   }
   await test.step(`${title}: submitted from its check page`, async () => {

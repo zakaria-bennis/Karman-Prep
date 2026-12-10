@@ -107,7 +107,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: npm run test:e2e
+        run: npx playwright test --project=e2e tests/e2e/exam-takes.spec.ts # TEMP-DIAG: revert
 
       - name: Upload the portal background pictures
         # tests/e2e/portal-night-screens.spec.ts: the student home's resting background, night and day
