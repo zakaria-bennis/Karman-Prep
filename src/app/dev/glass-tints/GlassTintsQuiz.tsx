@@ -5,7 +5,7 @@
 // The portal's stylesheet comes first, as it does in the portal (Shell.tsx loads it before the quiz),
 // so the quiz's own rules win where the two meet.
 import "@/components/portal/portal.css";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { portalFontVars } from "@/components/portal/fonts";
@@ -36,10 +36,33 @@ export default function GlassTintsQuiz({
   useGlassTint(tint, { [tintPassKey(tint)]: 1 });
   // the quiz keeps its own clock, so it is drawn in the browser only, as a student's quiz is
   const mounted = useMounted();
+  const [at, setAt] = useState(0); // TEMP-DIAG
   if (!mounted) return null;
   const sample = GLASS_QUESTIONS[question];
   const q = sample.question;
   const math = q.subject === "math";
+  // TEMP-DIAG: a d* stem comes second, after the graph question, in a timed run, so Next moves to it
+  if (question.startsWith("d")) {
+    const list = [GLASS_QUESTIONS.graph.question, q];
+    return (
+      <div className={`kp-shell ${portalFontVars}`}>
+        <QuizShell
+          mode={modeFor("timed", { baseSeconds: 1800, hasTutor: false })}
+          questions={list}
+          total={list.length}
+          attemptKey={`diag-${question}`}
+          index={at}
+          section="Math"
+          unit="module"
+          reviews={{}}
+          hasCalculator
+          onNavigate={setAt}
+          onExit={() => {}}
+          onFinish={() => {}}
+        />
+      </div>
+    );
+  }
   return (
     // Inside the portal's own type (kp-shell), as the quiz is when a student opens it there.
     <div className={`kp-shell ${portalFontVars}`}>
