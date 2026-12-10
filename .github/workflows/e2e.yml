@@ -119,6 +119,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Upload the exam pane pictures
+        # tests/e2e/exam-panes.spec.ts: reading, math with and without a figure, the divider at 25, 50, 75
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exam-panes
+          path: exam-panes/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload the end screen pictures
         # tests/e2e/end-screens.spec.ts: an ending and a start page at four laptop sizes, an iPad, a phone
         if: always()

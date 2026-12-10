@@ -24,8 +24,6 @@ export type QuestionContentProps = {
   figureHere: boolean;
   /** Split across two panes, the question pane shows only the question ("ask"); see pane-plan.ts. */
   stemPart?: "all" | "ask";
-  /** The figure sits in the left pane, with the setup above it (pane-plan.ts). */
-  figureLeft?: boolean;
   hasCalculator: boolean;
   pickOffer: string | null;
   /** The explanation is shown beside the question instead (a miss on a wide screen). */
@@ -69,18 +67,7 @@ export function QuestionContent(p: QuestionContentProps) {
       />
       {p.figureHere && <FigureSlot q={q} calculator={p.hasCalculator} />}
       {q.subject === "math" ? (
-        <h2 data-ink-block="stem" className={shell.stem}>
-          <MathText
-            text={
-              p.stemPart === "ask"
-                ? (splitMathStem(q.question_text, { figure: !!p.figureLeft })?.ask ??
-                  unwrapMathProse(q.question_text))
-                : unwrapMathProse(q.question_text)
-            }
-            serializedFunctionLines
-            calculator={p.hasCalculator}
-          />
-        </h2>
+        <MathStem q={q} part={p.stemPart ?? "all"} calculator={p.hasCalculator} />
       ) : (
         <div data-ink-block="stem" className={shell.stemRead}>
           <StemText text={q.question_text} part={p.stemPart ?? "all"} />
@@ -104,6 +91,40 @@ export function QuestionContent(p: QuestionContentProps) {
         />
       )}
       {graded && review && !p.explanationAside && <Explanation q={q} review={review} />}
+    </>
+  );
+}
+
+/** A math question's words. In one pane, a setup long enough to split sits above the question
+ *  with a gap between them (founder, 2026-12-09: "proper margin and line spacing between the
+ *  question and the actual passage"); split across two panes, this is only the question. */
+function MathStem({
+  q,
+  part,
+  calculator,
+}: {
+  q: StudentQuizQuestion;
+  part: "all" | "ask";
+  calculator: boolean;
+}) {
+  const split = splitMathStem(q.question_text);
+  const line = (text: string) => (
+    <MathText text={text} serializedFunctionLines calculator={calculator} />
+  );
+  if (part === "ask" || !split)
+    return (
+      <h2 data-ink-block="stem" className={shell.stem}>
+        {line(part === "ask" && split ? split.ask : unwrapMathProse(q.question_text))}
+      </h2>
+    );
+  return (
+    <>
+      <div data-ink-block="stem-setup" className={`${shell.stem} ${shell.stemSetup}`}>
+        {line(split.lead)}
+      </div>
+      <h2 data-ink-block="stem" className={shell.stem}>
+        {line(split.ask)}
+      </h2>
     </>
   );
 }
