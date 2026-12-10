@@ -22,7 +22,7 @@ const runs = Number(arg("runs", "1"));
 const slug = (p) => (p === "/" ? "home" : p.slice(1).replaceAll("/", "-"));
 mkdirSync(out, { recursive: true });
 
-function lighthouse(path, file) {
+function lighthouse(path, file, retried = false) {
   const res = spawnSync(
     process.env.LIGHTHOUSE ?? "lighthouse",
     [
@@ -38,8 +38,23 @@ function lighthouse(path, file) {
     ],
     { stdio: "inherit" }
   );
-  if (res.status !== 0) throw new Error(`lighthouse exited ${res.status} on ${path}`);
+  if (res.status !== 0) {
+    // a trace can fail to record once (NO_NAVSTART); one more try
+    if (!retried) return lighthouse(path, file, true);
+    throw new Error(`lighthouse exited ${res.status} on ${path}`);
+  }
   return JSON.parse(readFileSync(`${file}.report.json`, "utf8"));
+}
+
+/** The first element a report's details name (an LCP insight nests it a level or two down). */
+function firstNode(d, depth = 0) {
+  if (!d || typeof d !== "object" || depth > 5) return null;
+  if (d.type === "node" && (d.snippet || d.selector)) return d;
+  for (const v of Object.values(d)) {
+    const n = firstNode(v, depth + 1);
+    if (n) return n;
+  }
+  return null;
 }
 
 const rows = [];
@@ -64,9 +79,28 @@ for (const path of pages) {
         .filter((r) => lhr.audits[r.id].score < 1)
         .map((r) => r.id)
     );
-    const lcpEl =
-      lhr.audits["largest-contentful-paint-element"]?.details?.items?.[0]?.items?.[0]?.node
-        ?.snippet;
+    const lcpEl = Object.entries(lhr.audits)
+      .filter(([id]) => /largest-contentful-paint-element|lcp/.test(id))
+      .map(([, a]) => firstNode(a.details))
+      .find(Boolean);
+    // what each audit that did not pass points at: elements, or the console's messages
+    const why = Object.fromEntries(
+      misses.map((id) => [
+        id,
+        (lhr.audits[id].details?.items ?? [])
+          .slice(0, 4)
+          .map((it) =>
+            String(
+              it.node?.selector ??
+                it.node?.snippet ??
+                it.description ??
+                it.source?.url ??
+                it.url ??
+                ""
+            ).slice(0, 140)
+          ),
+      ])
+    );
     rows.push({
       page: path,
       landed: new URL(lhr.finalDisplayedUrl).pathname,
@@ -80,7 +114,8 @@ for (const path of pages) {
       tbt: num("total-blocking-time"),
       si: num("speed-index"),
       misses,
-      lcpEl: lcpEl?.slice(0, 120) ?? null,
+      lcpEl: lcpEl ? `${lcpEl.selector ?? ""} ${lcpEl.snippet ?? ""}`.slice(0, 160) : null,
+      why,
       warning: lhr.runtimeError?.message ?? null,
       runs: tries.map((t) => Math.round(t.lhr.categories.performance.score * 100)),
     });
@@ -105,6 +140,29 @@ const md = [
   "",
   ...rows.filter((r) => r.lcpEl).map((r) => `- ${r.page} LCP element: \`${r.lcpEl}\``),
   "",
+  "#### What the audits that did not pass point at",
+  "",
+  ...[
+    ...new Set(
+      rows.flatMap((r) =>
+        Object.entries(r.why ?? {}).map(
+          ([id, items]) => `${id}: ${items.join(" ; ") || "(no items)"}`
+        )
+      )
+    ),
+  ].map(
+    (line) =>
+      `- ${line.replaceAll("|", "/")} (${rows
+        .filter((r) =>
+          Object.entries(r.why ?? {}).some(
+            ([id, items]) => `${id}: ${items.join(" ; ") || "(no items)"}` === line
+          )
+        )
+        .map((r) => r.page)
+        .join(", ")})`
+  ),
+  "",
 ];
 writeFileSync(`${out}/lighthouse.json`, JSON.stringify(rows, null, 2));
 writeFileSync(`${out}/lighthouse.md`, md.join("\n") + "\n");
+console.log(`\n${md.join("\n")}\n`);

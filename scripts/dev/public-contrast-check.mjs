@@ -114,8 +114,10 @@ function findLines({ withHeader }) {
 async function measureScreen(page, w, withHeader) {
   const { lines, gradient } = await page.evaluate(findLines, { withHeader });
   const seen = await page.screenshot({ type: "png" });
+  const shown = await sharp(seen).raw().toBuffer();
   const hide = await page.addStyleTag({
-    content: `#ks *,body *{transition:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;-webkit-text-stroke:0!important;caret-color:transparent!important;${halo ? "" : "text-shadow:none!important;"}} svg text{fill:transparent!important} .flock,.fireflies{visibility:hidden!important}`,
+    // the letters only: `color` stays, so a pill or line painted in currentColor stays in the photograph
+    content: `#ks *,body *{transition:none!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;-webkit-text-stroke:0!important;caret-color:transparent!important;${halo ? "" : "text-shadow:none!important;"}} svg text{fill:transparent!important} .flock,.fireflies{visibility:hidden!important}`,
   });
   await page.waitForTimeout(250);
   const { data, info } = await sharp(await page.screenshot({ type: "png" }))
@@ -124,8 +126,10 @@ async function measureScreen(page, w, withHeader) {
   await hide.evaluate((n) => n.remove());
   const scale = info.width / w;
   const rows = [];
+  let notDrawn = 0;
   for (const l of lines) {
     const px = [];
+    let drawn = 0;
     for (
       let y = Math.floor((l.y + l.h * 0.24) * scale);
       y < Math.floor((l.y + l.h * 0.82) * scale);
@@ -134,19 +138,25 @@ async function measureScreen(page, w, withHeader) {
       for (let x = Math.floor(l.x * scale); x < Math.floor((l.x + l.w) * scale); x += 3) {
         const i = (y * info.width + x) * info.channels;
         px.push([data[i], data[i + 1], data[i + 2]]);
+        drawn = Math.max(drawn, ...[0, 1, 2].map((k) => Math.abs(shown[i + k] - data[i + k])));
       }
-    if (!px.length) continue;
+    // the words left no mark on the screen (clipped by a parent, still below their reveal): not showing
+    if (!px.length || drawn < 24) {
+      notDrawn++;
+      continue;
+    }
     px.sort((a, b) => lum(...a) - lum(...b));
-    const worst = Math.min(
-      ...[px[Math.floor(px.length * 0.1)], px[Math.floor(px.length * 0.9)]].map((bg) => {
+    const hex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+    const [worst, bg] = [px[Math.floor(px.length * 0.1)], px[Math.floor(px.length * 0.9)]]
+      .map((bg) => {
         // a see-through colour, or a faded parent, mixes the words with what is behind them
         const fg = l.color.map((c, k) => c * l.alpha + bg[k] * (1 - l.alpha));
-        return ratio(lum(...fg), lum(...bg));
+        return [ratio(lum(...fg), lum(...bg)), bg];
       })
-    );
-    rows.push({ ...l, worst: +worst.toFixed(2) });
+      .sort((a, b) => a[0] - b[0])[0];
+    rows.push({ ...l, worst: +worst.toFixed(2), fg: hex(l.color), bg: hex(bg) });
   }
-  return { rows, gradient, seen };
+  return { rows, gradient, notDrawn, seen };
 }
 
 async function check(path, mode, sizeName) {
@@ -193,6 +203,7 @@ async function check(path, mode, sizeName) {
   const byLine = new Map();
   let lines = 0;
   let gradient = 0;
+  let notDrawn = 0;
   let screens = 0;
   const crops = [];
   for (let y = 0, last = false; !last; screens++) {
@@ -212,6 +223,7 @@ async function check(path, mode, sizeName) {
     const res = await measureScreen(page, w, y === 0);
     lines += res.rows.length;
     gradient = Math.max(gradient, res.gradient);
+    notDrawn += res.notDrawn;
     for (const r of res.rows) {
       const key = `${r.where}|${r.text}`;
       const had = byLine.get(key);
@@ -252,6 +264,7 @@ async function check(path, mode, sizeName) {
     lines,
     distinct: all.length,
     gradient,
+    notDrawn,
     worst: all[0] ? clean(all[0]) : null,
     fails: fails.map(clean),
   };
@@ -308,13 +321,13 @@ if (failing.length) {
   md.push(
     "#### Lines under AA",
     "",
-    "| Page | Mode | Width | Ratio | Needs | Size | Text | Element |"
+    "| Page | Mode | Width | Ratio | Needs | Size | Text | Colour on | Element |"
   );
-  md.push("|---|---|---|---|---|---|---|---|");
+  md.push("|---|---|---|---|---|---|---|---|---|");
   for (const r of failing)
     for (const f of r.fails)
       md.push(
-        `| ${r.page} | ${r.mode} | ${r.size === "desk" ? 1440 : 390} | ${f.worst} | ${f.need} | ${f.size}px ${f.weight} | ${f.text.replaceAll("|", "/")} | \`${f.where}\` |`
+        `| ${r.page} | ${r.mode} | ${r.size === "desk" ? 1440 : 390} | ${f.worst} | ${f.need} | ${f.size}px ${f.weight} | ${f.text.replaceAll("|", "/")} | ${f.fg} on ${f.bg} | \`${f.where}\` |`
       );
   md.push("");
 }
@@ -332,4 +345,5 @@ for (const r of odd)
   );
 writeFileSync(`${out}/contrast.json`, JSON.stringify(results, null, 2));
 writeFileSync(`${out}/contrast.md`, md.join("\n") + "\n");
+console.log(`\n${md.join("\n")}\n`);
 console.log(`\n${failing.length} of ${results.length} page views have lines under AA`);
