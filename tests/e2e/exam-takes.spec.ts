@@ -254,11 +254,24 @@ test.describe("the placement exam, start to score", () => {
     const mathKey = keys.find((k) => k.startsWith("kp-exam-at:") && k.endsWith("=0"));
     console.log("[exam-takes] math key:", mathKey);
     const storeKey = mathKey!.slice(0, mathKey!.lastIndexOf("="));
-    for (const variant of ["nosfl", "nodivider", "nomath", "none"]) {
+    for (const variant of ["wrap", "balance", "none"]) {
       const tab = await page.context().newPage();
       await asStudent(tab);
       await tab.setViewportSize({ width: 1440, height: 900 });
       await tab.addInitScript((k) => sessionStorage.setItem(k, "11"), storeKey);
+      if (variant !== "none")
+        await tab.addInitScript(
+          (v) => {
+            const put = () => {
+              const s = document.createElement("style");
+              s.textContent = `* { text-wrap: ${v} !important; }`;
+              document.head.appendChild(s);
+            };
+            if (document.head) put();
+            else document.addEventListener("DOMContentLoaded", put);
+          },
+          variant === "wrap" ? "wrap" : "balance"
+        );
       await tab.goto(`/learn/exam/${FORM}?diag=${variant}`, { timeout: 90_000 }).catch(() => {});
       let verdict = "answering";
       for (let i = 0; i < 10; i++) {
