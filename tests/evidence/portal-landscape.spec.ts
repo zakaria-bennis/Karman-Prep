@@ -1,5 +1,5 @@
 // Evidence for the portals' background (portal-evidence.yml, on demand and on this PR): the student's
-// home (Today), a quiz question and a quiz's ending, in dark and in light, at a laptop (1440x900), an
+// home (Today) and a quiz question, in dark and in light, at a laptop (1440x900), an
 // iPad on its side (1180x820) and a phone (390x844); the words' contrast measured on the real pixels;
 // a phone recording of the home scrolled down and back; and how many screen frames came late during
 // that scroll. Run on this branch (the live landscape, PortalFlight) and on main (the film's still
@@ -12,7 +12,10 @@
 //
 // An exam question is not here: an exam needs a real exam form, which a fresh CI database does not
 // have and which must never be photographed in this public repository. An exam's module is the same
-// quiz screen on the same QuizWorld (ExamModule.tsx), so the quiz question stands for it.
+// quiz screen on the same QuizWorld (ExamModule.tsx), so the quiz question stands for it. A quiz's
+// ending is not played to either: with the landscape drawn in software, forty questions outlast the
+// runner and once crashed its browser (2026-12-10). The ending sits on the same QuizWorld, and the
+// E2E suite plays quizzes to their ending (end-screens.spec.ts).
 //
 // Every picture is saved before anything is checked, and the checks are soft.
 import { expect, test, type Page } from "@playwright/test";
@@ -213,36 +216,6 @@ async function startEndless(page: Page) {
   await start.click();
 }
 
-async function playToTheEnd(page: Page) {
-  const ending = page.getByRole("region", { name: "Answers" });
-  for (let q = 0; q < 40; q++) {
-    if (await ending.isVisible()) return;
-    // While one question slides out and the next slides in, both are on the page: the one
-    // already answered has disabled choices or a read-only box, so only an enabled choice or a
-    // writable box is the current question.
-    const choice = page
-      .getByRole("radiogroup", { name: "Answer choices" })
-      .getByRole("radio", { disabled: false })
-      .first();
-    const typed = page.locator("#quiz-numeric-answer:enabled:not([readonly])").first();
-    await expect(choice.or(typed).or(ending).first()).toBeVisible({ timeout: 60_000 });
-    if (await ending.isVisible()) return;
-    if (await choice.isVisible()) await choice.click();
-    else await typed.fill("7");
-    await page
-      .getByRole("button", { name: "Submit", exact: true, disabled: false })
-      .first()
-      .click();
-    const next = page
-      .getByRole("button", { name: /^(Next|Finish|Review)$/, disabled: false })
-      .first();
-    await expect(next.or(ending).first()).toBeVisible({ timeout: 60_000 });
-    if (await ending.isVisible()) return;
-    await next.click();
-  }
-  throw new Error("no ending after 40 questions");
-}
-
 test.beforeAll(() => mkdirSync(OUT, { recursive: true }));
 test.afterAll(() => {
   measured.sort((a, b) => a.ratio / a.need - b.ratio / b.need);
@@ -255,8 +228,8 @@ test.afterAll(() => {
 });
 
 for (const look of LOOKS) {
-  test(`home, a quiz question and the ending, ${look}`, async ({ page }) => {
-    test.setTimeout(900_000);
+  test(`home and a quiz question, ${look}`, async ({ page }) => {
+    test.setTimeout(600_000);
     await signIn(page, look);
     // the home (Today): the plan's own first page
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -273,14 +246,6 @@ for (const look of LOOKS) {
     ).toBeVisible({ timeout: 60_000 });
     await backgroundIn(page);
     await shoot(page, `quiz-${look}`, true);
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await playToTheEnd(page);
-    await expect(page.getByRole("button", { name: /Review/ }).first()).toBeVisible({
-      timeout: 30_000,
-    });
-    await page.waitForTimeout(2500);
-    await shoot(page, `ending-${look}`, false);
 
     const fails = measured.filter((m) => m.screen.includes(look) && m.ratio < m.need);
     // A report, not a gate: the measure reads every word's box, so words on their own chip or
