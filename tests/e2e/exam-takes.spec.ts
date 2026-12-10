@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type CDPSession, type Locator, type Page } from "@playwright/test";
 
 // The placement exam taken from its start page to its score, the way a student takes it: every module
 // answered question by question (one left blank), each module submitted from its "Check your work"
@@ -109,40 +109,52 @@ async function asStudent(page: Page) {
   );
 }
 
-/** Where a page that stopped answering is stuck: its main thread is paused through the browser's
- *  debugger and the top of its stack is read. "the page still answers" when it is not stuck. */
+/** The browser's debugger on the exam's page, switched on before the exam starts: a page whose main
+ *  thread is stuck cannot switch it on any more. */
+let debug: CDPSession | null = null;
+
+async function watch(page: Page) {
+  debug = await page.context().newCDPSession(page);
+  await debug.send("Debugger.enable");
+}
+
+/** Gives up on `p` after `ms`, with `late`. */
+function within<T>(p: Promise<T>, ms: number, late: T): Promise<T> {
+  return Promise.race([p, new Promise<T>((done) => setTimeout(() => done(late), ms))]);
+}
+
+/** Where a page that stopped answering is stuck: its main thread is paused through the debugger and
+ *  the top of its stack is read. "the page still answers" when it is not stuck. */
 async function stuckAt(page: Page): Promise<string> {
-  const answers = await Promise.race([
+  const answers = await within(
     page.evaluate(() => true).catch(() => false),
-    new Promise<false>((done) => setTimeout(() => done(false), 3000)),
-  ]);
+    3000,
+    false
+  );
   if (answers) return "the page still answers";
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    const paused = new Promise<string>((done) => {
-      cdp.once("Debugger.paused", (e) =>
-        done(
-          e.callFrames
-            .slice(0, 15)
-            .map((f) => {
-              const file = f.url.split("/").pop();
-              return `  ${f.functionName || "(anonymous)"} ${file}:${f.location.lineNumber + 1}`;
-            })
-            .join("\n")
-        )
-      );
-      setTimeout(() => done("  (the page did not pause)"), 10_000);
-    });
-    await cdp.send("Debugger.enable");
-    await cdp.send("Debugger.pause");
-    const where = await paused;
-    await cdp.send("Debugger.resume").catch(() => undefined);
-    return `the page stopped answering; its main thread is busy in:\n${where}`;
-  } catch (e) {
-    return `the page stopped answering (the debugger could not say where: ${String(e)})`;
-  } finally {
-    await cdp.detach().catch(() => undefined);
-  }
+  if (!debug) return "the page stopped answering";
+  const cdp = debug;
+  const paused = new Promise<string>((done) =>
+    cdp.once("Debugger.paused", (e) =>
+      done(
+        e.callFrames
+          .slice(0, 20)
+          .map((f) => {
+            const file = f.url.split("/").pop();
+            return `  ${f.functionName || "(anonymous)"} ${file}:${f.location.lineNumber + 1}`;
+          })
+          .join("\n")
+      )
+    )
+  );
+  void cdp.send("Debugger.pause").catch(() => undefined);
+  const where = await within(
+    paused,
+    10_000,
+    "  (it did not pause: the page is stuck outside script)"
+  );
+  void cdp.send("Debugger.resume").catch(() => undefined);
+  return `the page stopped answering; its main thread is busy in:\n${where}`;
 }
 
 /** A press that gives up in seconds and, when the page stopped answering, says where it is stuck. */
@@ -206,6 +218,7 @@ test.describe("the placement exam, start to score", () => {
   }) => {
     test.setTimeout(420_000);
     await asStudent(page);
+    await watch(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/learn/exam/${FORM}`);
     // the start page lists the four modules (a form that cannot be read sends the student away)
