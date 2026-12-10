@@ -2,8 +2,8 @@
 // photographs looked "too real"; he asked for a halfway between a photograph and a painting).
 //
 // For each photograph in public/scenes it writes a painted twin beside it (lake-day.jpg ->
-// lake-day-painted.jpg). The painting is made on the graphics card, once, here, so the site only
-// ever loads a finished picture:
+// lake-day-painted.webp; WebP since 2026-12-10, about half the size of the JPEG it replaced). The
+// painting is made on the graphics card, once, here, so the site only ever loads a finished picture:
 //   brush     each point takes its color from the calmest wedges of a round brush around it (a
 //             generalized Kuwahara filter), which lays the photo down in flat, soft-edged strokes
 //             the way paint does, and keeps edges where they are
@@ -12,7 +12,7 @@
 //   paper     a faint grain
 // Run it with the dev server up:   node scripts/dev/paint-scenes.cjs
 // A place with a photograph of its day and none of its night (<place>-day.jpg, no
-// <place>-night.jpg) also gets <place>-night-painted.jpg, made from the day: the same place
+// <place>-night.jpg) also gets <place>-night-painted.webp, made from the day: the same place
 // under moonlight. --only lake paints just the files that begin with "lake".
 // Options:  --brush 6 (stroke size in pixels)  --passes 2 (times the brush goes over it)
 // --keep 0.1 (how much of the photo's fine detail shows through)  --color 1.35 (richness)
@@ -118,20 +118,18 @@ void main(){
   const only = process.argv.includes("--only")
     ? process.argv[process.argv.indexOf("--only") + 1]
     : "";
-  const files = fs
-    .readdirSync(DIR)
-    .filter((f) => /\.jpg$/.test(f) && !/-painted\.jpg$/.test(f) && f.startsWith(only));
+  const files = fs.readdirSync(DIR).filter((f) => /\.jpg$/.test(f) && f.startsWith(only));
   // every photograph is painted; and a place with no photograph of its night gets one made from
   // its day
   const jobs = files.map((file) => ({
     file,
-    out: file.replace(/\.jpg$/, "-painted.jpg"),
+    out: file.replace(/\.jpg$/, "-painted.webp"),
     dusk: 0,
   }));
   for (const file of files) {
     const day = /^(.+)-day\.jpg$/.exec(file);
     if (day && !fs.existsSync(path.join(DIR, day[1] + "-night.jpg")))
-      jobs.push({ file, out: day[1] + "-night-painted.jpg", dusk: 1 });
+      jobs.push({ file, out: day[1] + "-night-painted.webp", dusk: 1 });
   }
   const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal"] });
   const page = await browser.newPage();
@@ -193,7 +191,7 @@ void main(){
           if (pass < passes - 1)
             gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, canvas.width, canvas.height, 0);
         }
-        return canvas.toDataURL("image/jpeg", 0.86);
+        return canvas.toDataURL("image/webp", 0.82);
       },
       { src: "/scenes/" + file, frag: FRAG, keep: KEEP, color: COLOR, passes: PASSES, dusk }
     );
