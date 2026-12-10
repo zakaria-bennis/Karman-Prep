@@ -71,10 +71,12 @@ const STACK = "my-4 flex flex-col gap-4";
 /** Two graphs: two equal columns, with the stack's gap between them. */
 const PAIR = "my-4 grid grid-cols-2 items-start gap-4";
 /**
- * The least width of one graph of a pair, in px: a chart's default box (600) at half, less a
- * little, so a chart keeps its house font (fitBox lays it out at its own width below 480).
+ * The least width of one graph of a pair, in px. A chart is laid out at its own width below 480
+ * (fitBox), so its house font is its size on screen at any width; at 200 a histogram still keeps
+ * a label on every tick. An iPad held sideways gives the left pane's figure about 460 px, two
+ * columns of about 222 (a minimum of 240 stacked them there).
  */
-export const PAIR_MIN_WIDTH = 240;
+export const PAIR_MIN_WIDTH = 200;
 /** The gap between the two graphs of a pair (gap-4), counted in the room they need. */
 const PAIR_GAP = 16;
 

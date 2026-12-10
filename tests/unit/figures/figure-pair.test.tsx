@@ -96,17 +96,31 @@ describe("two graphs side by side", () => {
     expect(HOUSE.font).toBeGreaterThanOrEqual(HOUSE.minFontOnScreen);
   });
 
-  it("each half-width histogram keeps every label, apart and inside", () => {
-    for (const spec of [SET_A, SET_B]) {
-      const box = pairBox(spec, 292);
-      expect(box.width).toBe(292);
-      expect(checkSpec(spec, [], box).filter((i) => i.code !== "missing_label")).toEqual([]);
-      const texts = buildScene(spec, box).items.flatMap((i) => (i.t === "text" ? [i.text] : []));
-      // A label on every y tick (0 to 10 by 2) and every bin, the axis names and the title.
-      for (const t of ["0", "2", "4", "6", "8", "10", "1", "5", "Number of pets", "Frequency"])
-        expect(texts).toContain(t);
-      expect(texts).toContain(spec.title);
-    }
+  it("on an iPad held sideways the two histograms share a row too", async () => {
+    // the left pane's figure box at 1180 px wide, less the pane's and the figure's padding
+    const layout = observeWidth(460);
+    const { container } = render(
+      <SpecFigure spec={[SET_A, SET_B]} alt="Two histograms" maxHeightClass="" />
+    );
+    await act(async () => {});
+    await act(async () => layout.resize());
+    expect(container.querySelector("[data-figure-stack]")!.getAttribute("data-figure-stack")).toBe(
+      "pair"
+    );
+  });
+
+  it("each half-width histogram keeps every label, apart and inside, down to the least width", () => {
+    for (const spec of [SET_A, SET_B])
+      for (const width of [292, PAIR_MIN_WIDTH]) {
+        const box = pairBox(spec, width);
+        expect(box.width).toBe(width);
+        expect(checkSpec(spec, [], box).filter((i) => i.code !== "missing_label")).toEqual([]);
+        const texts = buildScene(spec, box).items.flatMap((i) => (i.t === "text" ? [i.text] : []));
+        // A label on every y tick (0 to 10 by 2) and every bin, the axis names and the title.
+        for (const t of ["0", "2", "4", "6", "8", "10", "1", "5", "Number of pets", "Frequency"])
+          expect(texts).toContain(t);
+        expect(texts).toContain(spec.title);
+      }
   });
 
   it("on a phone the two histograms stack, each the full width", async () => {
