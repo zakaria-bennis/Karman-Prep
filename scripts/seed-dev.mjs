@@ -324,6 +324,13 @@ async function main() {
       stdio: "inherit",
       env: process.env,
     });
+    // One whole full-length exam (form 99) of invented questions, so the exam opens in CI
+    // (scripts/dev/seed-exam.ts).
+    execFileSync("npx", ["tsx", "scripts/dev/seed-exam.ts"], {
+      cwd: resolve(here, ".."),
+      stdio: "inherit",
+      env: process.env,
+    });
   } else {
     log(`· dev-fixture practice questions skipped: ${SEED_HOST || "this database"} is not local`);
   }
