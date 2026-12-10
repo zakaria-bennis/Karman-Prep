@@ -63,6 +63,8 @@ function findLines({ withHeader }) {
   const below = hdBox && hdBox.bottom > 0 ? hdBox.bottom + 24 : 0;
   const root = document.getElementById("ks") ?? document.body;
   const lines = [];
+  // the text and which of its boxes each line is, to see after the photographs whether it moved
+  const nodes = (window.__kpLines = []);
   let gradient = 0;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -73,6 +75,16 @@ function findLines({ withHeader }) {
     if (inHeader && !withHeader) continue;
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden") continue;
+    // turned words (a ribbon across a corner): their upright box takes in what is beside them
+    let turned = false;
+    for (let a = el; a && !turned; a = a.parentElement) {
+      const t = getComputedStyle(a);
+      const m = t.transform.match(/^matrix\(([^,]+), ([^,]+)/);
+      turned =
+        (t.rotate !== "none" && parseFloat(t.rotate) % 360 !== 0) ||
+        (!!m && Math.abs(+m[2]) > 0.02);
+    }
+    if (turned) continue;
     let op = 1;
     for (let a = el; a; a = a.parentElement) op *= +getComputedStyle(a).opacity;
     // faded out by a parent (a closed menu, a reveal not yet run, another slide): not showing
@@ -86,13 +98,14 @@ function findLines({ withHeader }) {
     const weight = +cs.fontWeight;
     const range = document.createRange();
     range.selectNodeContents(n);
-    for (const r of range.getClientRects()) {
+    for (const [ri, r] of [...range.getClientRects()].entries()) {
       if (r.width < 6 || r.height < 6) continue;
       if (r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight) continue;
       if (r.top < (inHeader ? 0 : below)) continue;
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       // covered at its middle by something else (a card sliding over, the menu sheet)
       if (!top || !(top === el || el.contains(top) || top.contains(el))) continue;
+      nodes.push([n, ri]);
       lines.push({
         text: n.textContent.trim().replace(/\s+/g, " ").slice(0, 48),
         where: path(el),
@@ -101,6 +114,7 @@ function findLines({ withHeader }) {
         size,
         weight,
         need: size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5,
+        css: cs.color,
         x: r.left,
         y: r.top,
         w: r.width,
@@ -111,7 +125,22 @@ function findLines({ withHeader }) {
   return { lines, gradient };
 }
 
+/** Where each line found by findLines sits now. */
+function whereNow() {
+  return window.__kpLines.map(([n, ri]) => {
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getClientRects()[ri];
+    return r ? [r.left, r.top, getComputedStyle(n.parentElement).color] : [NaN, NaN, ""];
+  });
+}
+
 async function measureScreen(page, w, withHeader) {
+  // CSS animations hold still while the screen is read and photographed twice
+  const freeze = await page.addStyleTag({
+    content: "*,*::before,*::after{animation-play-state:paused!important}",
+  });
+  await page.waitForTimeout(60);
   const { lines, gradient } = await page.evaluate(findLines, { withHeader });
   const seen = await page.screenshot({ type: "png" });
   const shown = await sharp(seen).raw().toBuffer();
@@ -123,13 +152,27 @@ async function measureScreen(page, w, withHeader) {
   const { data, info } = await sharp(await page.screenshot({ type: "png" }))
     .raw()
     .toBuffer({ resolveWithObject: true });
+  const after = await page.evaluate(whereNow);
   await hide.evaluate((n) => n.remove());
+  await freeze.evaluate((n) => n.remove());
   const scale = info.width / w;
   const rows = [];
   let notDrawn = 0;
-  for (const l of lines) {
+  let moved = 0;
+  for (const [k, l] of lines.entries()) {
+    // moved by script between the readings (a panning phone screen, a carousel): not measurable here
+    // (or its colour changed: a demo pressing a button)
+    if (
+      !(Math.abs(after[k][0] - l.x) <= 2 && Math.abs(after[k][1] - l.y) <= 2) ||
+      after[k][2] !== l.css
+    ) {
+      moved++;
+      continue;
+    }
     const px = [];
+    const was = [];
     let drawn = 0;
+    let changed = 0;
     for (
       let y = Math.floor((l.y + l.h * 0.24) * scale);
       y < Math.floor((l.y + l.h * 0.82) * scale);
@@ -138,25 +181,47 @@ async function measureScreen(page, w, withHeader) {
       for (let x = Math.floor(l.x * scale); x < Math.floor((l.x + l.w) * scale); x += 3) {
         const i = (y * info.width + x) * info.channels;
         px.push([data[i], data[i + 1], data[i + 2]]);
-        drawn = Math.max(drawn, ...[0, 1, 2].map((k) => Math.abs(shown[i + k] - data[i + k])));
+        was.push([shown[i], shown[i + 1], shown[i + 2]]);
+        const diff = Math.max(...[0, 1, 2].map((c) => Math.abs(shown[i + c] - data[i + c])));
+        drawn = Math.max(drawn, diff);
+        if (diff > 24) changed++;
       }
     // the words left no mark on the screen (clipped by a parent, still below their reveal): not showing
     if (!px.length || drawn < 24) {
       notDrawn++;
       continue;
     }
-    px.sort((a, b) => lum(...a) - lum(...b));
+    // Letters cover well under two thirds of their band. When hiding them changed more than that, the
+    // screen itself changed between the photographs: read the background from the first photograph
+    // instead, as the pixels far from the words' own colour.
+    const steady = changed / px.length < 0.65;
+    let bgs = px;
+    if (!steady) {
+      bgs = was.filter((c) => Math.hypot(...c.map((v, j) => v - l.color[j])) > 90);
+      if (bgs.length < 8) {
+        notDrawn++;
+        continue;
+      }
+    }
+    bgs.sort((a, b) => lum(...a) - lum(...b));
     const hex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
-    const [worst, bg] = [px[Math.floor(px.length * 0.1)], px[Math.floor(px.length * 0.9)]]
+    const [worst, bg] = [bgs[Math.floor(bgs.length * 0.1)], bgs[Math.floor(bgs.length * 0.9)]]
       .map((bg) => {
         // a see-through colour, or a faded parent, mixes the words with what is behind them
         const fg = l.color.map((c, k) => c * l.alpha + bg[k] * (1 - l.alpha));
         return [ratio(lum(...fg), lum(...bg)), bg];
       })
       .sort((a, b) => a[0] - b[0])[0];
-    rows.push({ ...l, worst: +worst.toFixed(2), fg: hex(l.color), bg: hex(bg) });
+    rows.push({
+      ...l,
+      worst: +worst.toFixed(2),
+      fg: hex(l.color),
+      bg: hex(bg),
+      steady,
+      cover: +(changed / px.length).toFixed(2),
+    });
   }
-  return { rows, gradient, notDrawn, seen };
+  return { rows, gradient, notDrawn, moved, seen };
 }
 
 async function check(path, mode, sizeName) {
@@ -192,10 +257,13 @@ async function check(path, mode, sizeName) {
       await page.waitForTimeout(5000);
     }
   }
-  const film = await page
-    .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 20000 })
-    .then(() => true)
-    .catch(() => false);
+  // the home page flies the film on a canvas; every other page rests on the valley's last frame (a poster)
+  const film = (await page.locator("[data-backdrop] canvas").count())
+    ? await page
+        .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 20000 })
+        .then(() => true)
+        .catch(() => false)
+    : (await page.locator("[data-backdrop]").count()) > 0;
   await page.waitForTimeout(2500);
   const landed = new URL(page.url()).pathname;
   const shown = await page.evaluate(() => document.getElementById("ks")?.dataset.mode ?? null);
@@ -204,6 +272,7 @@ async function check(path, mode, sizeName) {
   let lines = 0;
   let gradient = 0;
   let notDrawn = 0;
+  let moved = 0;
   let screens = 0;
   const crops = [];
   for (let y = 0, last = false; !last; screens++) {
@@ -224,6 +293,7 @@ async function check(path, mode, sizeName) {
     lines += res.rows.length;
     gradient = Math.max(gradient, res.gradient);
     notDrawn += res.notDrawn;
+    moved += res.moved;
     for (const r of res.rows) {
       const key = `${r.where}|${r.text}`;
       const had = byLine.get(key);
@@ -251,7 +321,7 @@ async function check(path, mode, sizeName) {
     f.crop = file;
   }
   await ctx.close();
-  const clean = ({ shot: _shot, x: _x, y: _y, w: _w, h: _h, ...r }) => r;
+  const clean = ({ shot: _shot, x: _x, y: _y, w: _w, h: _h, css: _css, ...r }) => r;
   return {
     page: path,
     landed,
@@ -265,6 +335,7 @@ async function check(path, mode, sizeName) {
     distinct: all.length,
     gradient,
     notDrawn,
+    moved,
     worst: all[0] ? clean(all[0]) : null,
     fails: fails.map(clean),
   };
@@ -281,7 +352,7 @@ await Promise.all(
         const r = await check(...job);
         results.push(r);
         console.log(
-          `${r.fails.length ? "FAIL" : "ok  "} ${job.join(" ")}: worst ${r.worst?.worst ?? "-"} (need ${r.worst?.need ?? "-"}), ${r.fails.length} under AA, ${r.distinct} lines`
+          `${r.fails.length ? "FAIL" : "ok  "} ${job.join(" ")}: worst ${r.worst?.worst ?? "-"} (need ${r.worst?.need ?? "-"}), ${r.fails.length} under AA, ${r.distinct} lines (${r.moved} moving, ${r.notDrawn} not drawn)`
         );
       } catch (e) {
         results.push({ page: job[0], mode: job[1], size: job[2], error: String(e).slice(0, 300) });
@@ -327,7 +398,7 @@ if (failing.length) {
   for (const r of failing)
     for (const f of r.fails)
       md.push(
-        `| ${r.page} | ${r.mode} | ${r.size === "desk" ? 1440 : 390} | ${f.worst} | ${f.need} | ${f.size}px ${f.weight} | ${f.text.replaceAll("|", "/")} | ${f.fg} on ${f.bg} | \`${f.where}\` |`
+        `| ${r.page} | ${r.mode} | ${r.size === "desk" ? 1440 : 390} | ${f.worst} | ${f.need} | ${f.size}px ${f.weight} | ${f.text.replaceAll("|", "/")} | ${f.fg} on ${f.bg}${f.steady ? "" : " (read from the first photograph)"} | \`${f.where}\` |`
       );
   md.push("");
 }
@@ -336,7 +407,7 @@ for (const r of odd)
   md.push(
     `- ${r.page} ${r.mode} ${r.size}: ${[
       r.error && `error: ${r.error}`,
-      r.film === false && "the film never drew",
+      r.film === false && "the background film never drew",
       r.sideways > 0 && `${r.sideways}px sideways scroll`,
       r.gradient && `${r.gradient} gradient-painted lines not measured`,
     ]

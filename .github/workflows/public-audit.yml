@@ -3,7 +3,8 @@
 # public page (SITE_PAGES in src/components/site/routes.ts), against a
 # production build (`next build` + `next start`) on the runner.
 #
-#   1. Lighthouse 13.6.0, mobile preset (its default), one run a page:
+#   1. Lighthouse 13.6.0, mobile preset (its default), three runs a page
+#      (the middle one is kept):
 #      scripts/dev/public-lighthouse.mjs.
 #   2. Contrast on the real pixels, light and dark, at 390 and 1440:
 #      scripts/dev/public-contrast-check.mjs.
@@ -14,7 +15,7 @@
 #
 # Off the normal PR path: it runs only on a PR that changes the audit
 # itself, or by hand (Actions > Public audit > Run workflow), which is how
-# to re-measure main. Run time: about 20 minutes.
+# to re-measure main. Run time: about 25 minutes.
 #
 # What this build is not: the Cloudflare Worker. It has CI's placeholder
 # keys, so Clerk's script cannot load (one console error on every page) and
@@ -95,7 +96,7 @@ jobs:
           exit 1
 
       - name: Lighthouse, mobile, every public page
-        run: node scripts/dev/public-lighthouse.mjs --out public-audit/lighthouse
+        run: node scripts/dev/public-lighthouse.mjs --out public-audit/lighthouse --runs 3
 
       - name: Contrast on the real pixels, light and dark, 390 and 1440
         run: node scripts/dev/public-contrast-check.mjs --out public-audit/contrast
