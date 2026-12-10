@@ -24,6 +24,11 @@
   padding: calc(var(--pad, 12px) + 6px);
 }
 
+/* inside a pane that is glass already: no second pane, and its own padding stands in for ours */
+.bare {
+  padding: 0;
+}
+
 /* the ring's place in Homework's side panel (the ring is 168 across, drawn smaller on a phone) */
 .ring {
   width: 148px;

@@ -1,7 +1,9 @@
 // ============================================================
 // Onboarding page: the guided intake. It can be taken before an account exists.
-// Wraps the client component in Suspense for useSearchParams.
-// Upcoming SAT dates come from the sat_dates table.
+// The landscape is drawn at once; the intake itself waits for what the server reads (the SAT dates from
+// the sat_dates table, who is signed in), and until then the welcome's own places stand empty
+// (IntakeWaiting), so nothing moves when it arrives (launch checklist, "Skeleton loaders on every
+// loading state", 2026-12-10). The same Suspense covers the intake's useSearchParams.
 // ============================================================
 
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
@@ -16,6 +18,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import OnboardingClient from "./OnboardingClient";
+import { IntakeWaiting } from "./IntakeWaiting";
 import { callWords } from "@/components/site/private/PrivateSections";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
@@ -27,6 +30,32 @@ export default async function OnboardingPage({
 }: {
   searchParams: Promise<{ as?: string }>;
 }) {
+  const signedIn = await safeAuth()
+    .then((a) => Boolean(a.userId))
+    .catch(() => false);
+  // A new account lands here after sign-up. If this browser opened a parent's invite first and the
+  // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
+  // Asked before anything is drawn, so it is a real redirect.
+  if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
+  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
+  // the portals' endless world, so the exam it leads to carries on in the same landscape.
+  return (
+    <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
+      <Suspense fallback={<IntakeWaiting />}>
+        <Intake searchParams={searchParams} signedIn={signedIn} />
+      </Suspense>
+    </SitePage>
+  );
+}
+
+/** The intake, once the server has read the SAT dates and who this is. */
+async function Intake({
+  searchParams,
+  signedIn,
+}: {
+  searchParams: Promise<{ as?: string }>;
+  signedIn: boolean;
+}) {
   const { as } = await searchParams;
   const now = Date.now();
   const today = centralDay(now);
@@ -36,12 +65,6 @@ export default async function OnboardingPage({
     .gte("test_date", today)
     .order("test_date", { ascending: true })
     .limit(10);
-  const signedIn = await safeAuth()
-    .then((a) => Boolean(a.userId))
-    .catch(() => false);
-  // A new account lands here after sign-up. If this browser opened a parent's invite first and the
-  // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
-  if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
   // College Board's own list fills any gap in the table (September 2027 was missing from it)
   const satDates = upcomingSatDates(
     ((data ?? []) as { test_date: string }[]).map((r) => r.test_date),
@@ -91,13 +114,5 @@ export default async function OnboardingPage({
         }
       : null,
   };
-  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
-  // the portals' endless world, so the exam it leads to carries on in the same landscape.
-  return (
-    <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
-      <Suspense fallback={null}>
-        <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} call={call} />
-      </Suspense>
-    </SitePage>
-  );
+  return <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} call={call} />;
 }
