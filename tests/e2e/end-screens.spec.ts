@@ -50,12 +50,14 @@ async function toStartPage(page: Page) {
   await signIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/student?page=library&night=0");
-  await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  // each press waits at most 30 s (a cold dev server may still be building the next screen)
+  const WAY = { timeout: 30_000 };
+  await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click(WAY);
+  await page.getByRole("button", { name: "Practice", exact: true }).click(WAY);
   await page
     .getByRole("button", { name: /^Endless/ })
     .first()
-    .click();
+    .click(WAY);
   const start = page.getByRole("button", { name: /^Start endless/ }).first();
   await expect(start).toBeVisible({ timeout: 60_000 });
   await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
@@ -134,6 +136,31 @@ async function productionOrder(page: Page): Promise<number> {
   });
 }
 
+/** A step of the run (a press, a typed answer) gets a few seconds, not the test's three minutes. */
+const STEP = { timeout: 15_000 };
+
+/** Whether the page still answers: a page whose main thread is stuck takes no press at all, and
+ *  Playwright then waits on the press (as on PR 596's branch, run 48435233635, attempt 1). */
+async function answering(page: Page): Promise<string> {
+  const probe = page
+    .evaluate(() => document.readyState)
+    .then(() => "the page still answers")
+    .catch(() => "the page is gone");
+  const stuck = new Promise<string>((done) =>
+    setTimeout(() => done("the page stopped answering: its main thread is busy"), 3000)
+  );
+  return Promise.race([probe, stuck]);
+}
+
+/** A press that fails within a step's time, saying whether the page still answers. */
+async function press(page: Page, target: Locator, what: string) {
+  try {
+    await target.click(STEP);
+  } catch (e) {
+    throw new Error(`${what} did not take the press; ${await answering(page)}`, { cause: e });
+  }
+}
+
 /** Answers questions until the ending is on screen: the first choice, or 7 typed. Three misses end
  *  an endless run; a lucky streak just goes on a little longer. */
 async function playToTheEnd(page: Page) {
@@ -144,13 +171,20 @@ async function playToTheEnd(page: Page) {
     const typed = page.locator("#quiz-numeric-answer");
     await expect(choices.or(typed).or(ending).first()).toBeVisible({ timeout: 30_000 });
     if (await ending.isVisible()) return ending;
-    if (await choices.isVisible()) await choices.getByRole("radio").first().click();
-    else await typed.fill("7");
-    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    if (await choices.isVisible())
+      await press(page, choices.getByRole("radio").first(), `question ${q + 1}'s first answer`);
+    else await typed.fill("7", STEP);
+    await press(page, page.getByRole("button", { name: "Submit", exact: true }), "Submit");
     const next = page.getByRole("button", { name: /^(Next|Finish|Review)$/ });
     await expect(next.or(ending).first()).toBeVisible({ timeout: 30_000 });
     if (await ending.isVisible()) return ending;
-    await next.click();
+    // a miss holds Next for three seconds while it fills (useMissHold); then it takes a press
+    await expect(next, "Next is let go after a miss's hold").not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+      { timeout: 10_000 }
+    );
+    await press(page, next, `Next after question ${q + 1}`);
   }
   throw new Error("no ending after 40 questions");
 }
@@ -171,7 +205,7 @@ test("an ending's every control can be reached, on four laptops, an iPad and a p
   expect(startMissed, "the start button can be reached").toEqual([]);
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await start.click();
+  await press(page, start, "Start endless");
   const ending = await playToTheEnd(page);
   const frame = page.locator("[data-activity]").first();
   await expect(frame).toBeVisible();

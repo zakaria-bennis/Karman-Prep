@@ -68,6 +68,20 @@ async function exposedHeads(page: Page) {
 }
 
 async function read(page: Page): Promise<Look> {
+  // the menu's entrance (shell.module.css "settle": it rises 6px out of opacity 0 in 0.22 s) runs
+  // with or without scripts: the menu is read once it is done, or a read on its first frame finds it
+  // see-through and 6px low. Never waited on for more than 3 s: an animation that never ends must not
+  // hold the suite
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        (document.querySelector('nav[aria-label="Portal"]')?.getAnimations() ?? []).map(
+          (a) => a.finished
+        )
+      ).catch(() => undefined),
+      new Promise((done) => setTimeout(done, 3000)),
+    ])
+  );
   return page.evaluate(() => {
     const shows = (el: Element) =>
       el.checkVisibility({ visibilityProperty: true }) &&
