@@ -351,3 +351,13 @@
     animation: none !important;
   }
 }
+
+/* Pinched bigger (data-zoomed, use-pinched.ts): nothing moves, and nothing is kept on a layer of its
+   own. The four strips are each 7 to 13 screens wide and slide forever; Safari keeps each on its own
+   layer and paints it again at the zoomed size as it moves, which on the founder's iPhone reloaded the
+   tab during the challenge (2026-12-10). Stopped outright, as the portal's picture is
+   (footage.module.css): the small jump back on zooming out is the price. */
+.flight[data-zoomed] * {
+  animation: none !important;
+  will-change: auto;
+}
