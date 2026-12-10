@@ -42,12 +42,26 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
   event.respondWith(
     (async () => {
+      // the page asked for early, while this worker woke: if that failed, the page is asked for itself
       try {
         const early = await event.preloadResponse;
         if (early) return early;
+      } catch {
+        /* a failed preload says nothing about the network: the plain request below decides */
+      }
+      try {
         return await fetch(event.request);
       } catch (error) {
-        // only a request that never reached a server lands here: a server's own error page is passed on
+        // only a request that never reached a server lands here: a server's own error page is passed on.
+        // While the device still says it is online, one more try first (a dropped connection, a reset
+        // during a deploy), so a single failure never shows the offline page to someone online.
+        if (self.navigator.onLine !== false) {
+          try {
+            return await fetch(event.request);
+          } catch {
+            /* still nothing: the offline page */
+          }
+        }
         const kept = await caches.match(OFFLINE_URL);
         if (kept) return kept;
         throw error;
