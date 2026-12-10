@@ -1,0 +1,100 @@
+/* The speaker button. Each place gives it its spot and its glass (the site's corner, the portals'
+   corner); here are only its size, its press and its waves. */
+.music {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease;
+}
+.music:active {
+  transform: scale(0.92);
+}
+.music:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.music svg {
+  width: 22px;
+  height: 22px;
+}
+/* while a track sounds, the waves breathe slowly */
+.music[data-playing] .waves {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music {
+    transition: none;
+  }
+  .music[data-playing] .waves {
+    animation: none;
+  }
+}
+
+/* On the home page: frosted like the light and dark switch (film.css, .ks .theme) and stacked just above
+   it in the bottom right corner. */
+.music.site {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 46px + 10px);
+  z-index: 110;
+  width: 46px;
+  height: 46px;
+  color: #1d1a22;
+  background: rgba(255, 250, 243, 0.78);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(29, 26, 34, 0.2),
+    0 6px 18px rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:global(.ks[data-mode="dark"]) .music.site {
+  color: #fffaf3;
+  background: rgba(29, 26, 34, 0.66);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 250, 243, 0.3),
+    0 6px 18px rgba(0, 0, 0, 0.3);
+}
+/* on a phone the cookie note fills the bottom of the screen: the button waits with the switch */
+@media (max-width: 480px) {
+  :global(body:has(.kc)) .music.site {
+    visibility: hidden;
+  }
+}
+
+/* In the student and parent portals: a small round piece of the portal's glass in the top right corner. */
+.music.portal {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  color: #1d1a22;
+  background: rgba(255, 250, 243, 0.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(29, 26, 34, 0.16),
+    0 4px 14px rgba(0, 0, 0, 0.12);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.music.portal svg {
+  width: 20px;
+  height: 20px;
+}
+:global([data-mode="dark"]) .music.portal {
+  color: #fffaf3;
+  background: rgba(29, 26, 34, 0.5);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 250, 243, 0.24),
+    0 4px 14px rgba(0, 0, 0, 0.3);
+}

@@ -42,6 +42,7 @@ import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, type Opened, type Opening } from "./openActivity";
 import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
 import { RunPlay } from "./RunPlay";
+import { useMusicHush } from "@/components/music/useMusic";
 import type { PlayRequest } from "./usePlay";
 import shellStyles from "../shell.module.css";
 import styles from "./play.module.css";
@@ -143,6 +144,8 @@ export function PlayLayer({
   /** `finished`: the activity reached its ending before it was closed. */
   onClose(finished: boolean): void;
 }) {
+  // the portal's music fades out while an activity covers it, from its start page to its ending
+  useMusicHush();
   const router = useRouter();
   const portal = usePortalData();
   // whose Daily 10 read Start may take (play/dailyMix.ts); read when the activity opens

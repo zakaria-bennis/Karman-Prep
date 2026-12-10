@@ -64,8 +64,10 @@ one beside them. His list of what goes in and what stays out is in the memory no
 - **Really works today:** light or dark, text size (the pages are drawn larger with CSS `zoom`; the
   menu keeps its size), Transparency (it sets `--frost-k`), Reduce motion (the site's own switch in
   `src/lib/painting/motion.ts`), extra time (Progress's pacing goal reads it).
-- **The site is silent** (founder, 2026-12-07): every sound effect, the night music, the music banner
-  and the Sound folder were removed.
+- **No sound effects** (founder, 2026-12-07): every sound effect, the music banner and the Sound folder
+  were removed. **Music** came back on 2026-12-10 ("Go with that"): arrival on the home page, night (dark)
+  and day (light) in the student and parent portals, off for every visitor until they press the speaker
+  button, and silent in every quiz, exam and the calculator (src/lib/music/player.ts, public/music).
 - **Kept in this browser only** (`settingsStore.ts`, key `kp-settings`), until the portal reads a real
   student: everything else. Stand-ins: the email, sign-in methods, card, receipts, hours left, and
   the four SAT dates (check them against the College Board).
