@@ -759,8 +759,8 @@
 .ks .pl-price span {
   font-size: 15.5px;
   font-weight: 600;
-  /* 0.82 read 4.0:1 on the blue card (measured 2026-12-10) */
-  opacity: 0.9;
+  /* 0.82 read 4.0:1 and 0.9 read 4.4:1 on the blue card; 0.95 clears 4.5:1 (measured 2026-12-10) */
+  opacity: 0.95;
 }
 .ks .pl-lead {
   margin: 4px 0 2px;

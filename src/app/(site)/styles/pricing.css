@@ -10,7 +10,8 @@
    One rule to a line; never run Prettier on this. */
 .ks .pz {
   --a: #2449b8;
-  --glass: rgba(255, 253, 248, 0.3);
+  /* 0.3 let the painting through enough that the plan lists read 3.9 to 4.4:1; 0.4 gives 5:1 (measured 2026-12-10) */
+  --glass: rgba(255, 253, 248, 0.4);
   --edge: rgba(255, 255, 255, 0.7);
 }
 .ks.lit[data-mode="dark"] .pz {
