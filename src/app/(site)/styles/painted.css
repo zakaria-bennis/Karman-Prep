@@ -588,7 +588,11 @@
 .ks .claim .w {
   overflow: visible;
 }
-.ks .claim .w > span {
+/* film.css lifts every word of a page's first section from a line below (ks-rise, at 0,3,3). Here the
+   words are not clipped, so a lifted word would sit over the line under it, as it did on a second visit
+   in the same tab (2026-12-09). This rule matches it (0,3,3) and comes later, so the claim's words stay
+   put; claim-go's own entrance (0,4,2) still wins over both. */
+.ks main > section.claim .w > span {
   transform: none;
   transition: none;
   animation: none;
