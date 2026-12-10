@@ -1,25 +1,12 @@
 "use client";
 
-// The flashcards on /learn/daily, in the look this card already had: decks of prefixes, roots, suffixes,
-// whole words and grammar rules (src/lib/vocabulary/flashcards.ts), with a filter by prefix or root.
-// Marking a card known or still learning (src/lib/vocabulary/card-review.ts) waits on the founder's mockup.
-import { useEffect, useMemo, useState } from "react";
-import {
-  DECKS,
-  deckCards,
-  filterOptions,
-  type DeckId,
-  type Flashcard,
-  type PartFilter,
-} from "@/lib/vocabulary/flashcards";
-import { loadGrammarDeck, ruleCards } from "@/lib/vocabulary/grammar-deck";
+// The flashcards on /learn/daily, in the look this card already had: the same three decks as the portal's
+// (src/lib/vocabulary/flashcards.ts): word parts, vocabulary and grammar rules, with nothing to filter
+// (founder, 2026-12-10: "It should be very simple"). Flip a card, then Previous or Next.
+import { useMemo, useState } from "react";
+import { DECKS, deckCards, type DeckId, type Flashcard } from "@/lib/vocabulary/flashcards";
 
 const PART_LABEL = { prefix: "prefix", root: "root", suffix: "suffix" } as const;
-
-function parseFilter(value: string): PartFilter | undefined {
-  const [kind, ...rest] = value.split(":");
-  return kind === "prefix" || kind === "root" ? { kind, id: rest.join(":") } : undefined;
-}
 
 function Back({ card }: { card: Flashcard }) {
   if (card.deck === "word")
@@ -55,37 +42,14 @@ function Back({ card }: { card: Flashcard }) {
 }
 
 export default function Flashcards() {
-  const [deck, setDeck] = useState<DeckId>("prefix");
-  const [filterValue, setFilterValue] = useState("");
+  const [deck, setDeck] = useState<DeckId>("parts");
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [grammar, setGrammar] = useState(ruleCards);
-
-  useEffect(() => {
-    if (deck !== "grammar") return;
-    let live = true;
-    loadGrammarDeck().then((cards) => live && setGrammar(cards));
-    return () => {
-      live = false;
-    };
-  }, [deck]);
-
-  const cards: Flashcard[] = useMemo(
-    () => (deck === "grammar" ? grammar : deckCards(deck, parseFilter(filterValue))),
-    [deck, filterValue, grammar]
-  );
+  const cards: Flashcard[] = useMemo(() => deckCards(deck), [deck]);
   const card: Flashcard | undefined = cards[Math.min(index, cards.length - 1)];
-  const prefixes = useMemo(() => filterOptions("prefix"), []);
-  const roots = useMemo(() => filterOptions("root"), []);
 
   function chooseDeck(next: DeckId) {
     setDeck(next);
-    setIndex(0);
-    setFlipped(false);
-  }
-
-  function chooseFilter(value: string) {
-    setFilterValue(value);
     setIndex(0);
     setFlipped(false);
   }
@@ -96,7 +60,7 @@ export default function Flashcards() {
   }
 
   const label = DECKS.find((item) => item.id === deck)?.label;
-  const frontLabel = deck === "word" ? "Word" : deck === "grammar" ? "Rule" : "Word part";
+  const frontLabel = deck === "words" ? "Word" : deck === "grammar" ? "Rule" : "Word part";
 
   return (
     <section
@@ -122,32 +86,6 @@ export default function Flashcards() {
           </button>
         ))}
       </div>
-      {deck !== "grammar" && (
-        <label className="mt-4 flex flex-col gap-2 text-sm text-taupe">
-          Filter
-          <select
-            value={filterValue}
-            onChange={(event) => chooseFilter(event.target.value)}
-            className="min-h-11 rounded-lg border border-bronze bg-night px-3 py-2 text-ivory"
-          >
-            <option value="">Everything</option>
-            <optgroup label="Prefixes">
-              {prefixes.map((p) => (
-                <option key={p.id} value={`prefix:${p.id}`}>
-                  {p.part} ({p.meaning})
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Roots">
-              {roots.map((p) => (
-                <option key={p.id} value={`root:${p.id}`}>
-                  {p.part} ({p.meaning})
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-      )}
       <p className="mt-6 text-sm text-taupe" aria-live="polite">
         {label}, {cards.length === 0 ? "none" : `${index + 1} of ${cards.length}`}
       </p>
@@ -167,7 +105,7 @@ export default function Flashcards() {
               <Back card={card} />
             ) : card.deck === "grammar" ? (
               <span className="font-atkinson text-xl leading-relaxed text-ivory sm:text-2xl">
-                {card.kind === "fix" ? `Fix it: ${card.front}` : card.front}
+                {card.front}
               </span>
             ) : (
               <span className="font-plex-serif text-4xl text-ivory sm:text-5xl">{card.front}</span>

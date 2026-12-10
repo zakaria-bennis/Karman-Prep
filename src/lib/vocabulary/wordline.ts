@@ -1,8 +1,10 @@
-// What Wordline needs from the vocabulary list (founder's spec, 2026-11-23): Wordle rules on words from the
-// bank's vocabulary questions; on the third guess the player unlocks one hint of their choice, root, prefix
-// or suffix. The hint fills in (or tells) those letters and says what the part means. A word without that part
-// says so ("out of luck"), and the hint is used up. The screen is
-// src/app/dashboard/student/_portal/Wordline.tsx.
+// What Wordline needs from the vocabulary list. Founder's spec (2026-11-23), settled on 2026-12-10: one daily
+// puzzle, the same word for everyone that day, then a new one tomorrow ("It's one daily puzzle"). Wordle rules
+// on words from the bank's vocabulary questions; on the third guess the player unlocks one hint of their
+// choice, root, prefix or suffix. The hint fills in (or tells) those letters and says what the part means. A
+// word without that part says so ("out of luck"), and the hint is used up ("if there's no prefix, their hint
+// is used up"). The screen is src/app/dashboard/student/_portal/Wordline.tsx.
+import { MAX_GUESSES } from "./daily-word";
 import { WORDS, usesOf, type PartKind, type VocabWord } from "./word-list";
 
 /** The guess on which the hint unlocks: once two guesses are in, the player may take it before the
@@ -14,16 +16,6 @@ export function hintOpen(guessesMade: number): boolean {
   return guessesMade >= HINT_UNLOCKS_ON_GUESS - 1;
 }
 
-/** A word to ask, other than the ones already asked when there are others left. */
-export function pickAnswer(
-  asked: ReadonlySet<string>,
-  random: () => number = Math.random
-): VocabWord {
-  const all = wordlineAnswers();
-  const fresh = all.filter((w) => !asked.has(w.word));
-  const pool = fresh.length ? fresh : all;
-  return pool[Math.floor(random() * pool.length)];
-}
 export const WORDLINE_MIN = 5;
 export const WORDLINE_MAX = 9;
 
@@ -33,6 +25,81 @@ export function wordlineAnswers(): VocabWord[] {
   return WORDS.filter(
     (w) => /^[a-z]+$/.test(w.word) && w.word.length >= WORDLINE_MIN && w.word.length <= WORDLINE_MAX
   );
+}
+
+/** The calendar day on the player's own clock, as YYYY-MM-DD: the puzzle changes at their midnight. */
+export function localDay(now: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+function stableHash(value: string): number {
+  let hash = 2166136261;
+  for (const c of value) {
+    hash ^= c.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** The first day of the daily puzzle; every word comes once before the order repeats. */
+const FIRST_DAY = Date.UTC(2026, 11, 10);
+let order: VocabWord[] | null = null;
+
+/** The day's word: the same for every player on that date. */
+export function dailyAnswer(day: string): VocabWord {
+  const at = Date.parse(`${day}T00:00:00.000Z`);
+  if (!Number.isFinite(at)) throw new Error("Invalid puzzle day");
+  order ??= wordlineAnswers().sort(
+    (a, b) =>
+      stableHash(`wordline:${a.word}`) - stableHash(`wordline:${b.word}`) ||
+      a.word.localeCompare(b.word)
+  );
+  const n = Math.floor((at - FIRST_DAY) / 86_400_000);
+  return order[((n % order.length) + order.length) % order.length];
+}
+
+/** One day's game, kept on the device so the puzzle is played once. */
+export interface WordlineDay {
+  day: string;
+  guesses: string[];
+  /** The kind of hint taken, or null. */
+  hint: PartKind | null;
+}
+
+const KEY = "karman:wordline:v1";
+
+/** The saved game for this day, or a fresh one when there is none, it is another day's, or it is broken. */
+export function restoreDay(raw: string | null, day: string): WordlineDay {
+  const fresh: WordlineDay = { day, guesses: [], hint: null };
+  try {
+    const v = raw ? (JSON.parse(raw) as Partial<WordlineDay>) : null;
+    if (!v || v.day !== day || !Array.isArray(v.guesses)) return fresh;
+    const length = dailyAnswer(day).word.length;
+    const shape = new RegExp(`^[a-z]{${length}}$`);
+    if (v.guesses.length > MAX_GUESSES || !v.guesses.every((g) => shape.test(String(g))))
+      return fresh;
+    const hint = v.hint === "prefix" || v.hint === "root" || v.hint === "suffix" ? v.hint : null;
+    return { day, guesses: v.guesses.map(String), hint };
+  } catch {
+    return fresh;
+  }
+}
+
+export function loadDay(day: string): WordlineDay {
+  try {
+    return restoreDay(localStorage.getItem(KEY), day);
+  } catch {
+    return restoreDay(null, day);
+  }
+}
+
+export function saveDay(game: WordlineDay): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(game));
+  } catch {
+    // storage blocked or full: the game lasts for this visit only
+  }
 }
 
 export type WordlineHint =
