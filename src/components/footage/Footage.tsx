@@ -1,5 +1,8 @@
 "use client";
 
+import { preload } from "react-dom";
+import { PLACEHOLDER } from "@/lib/footage/placeholders";
+
 // The filmed descent behind the site and the portals (founder, 2026-12-08: real footage played as the
 // visitor scrolls; approved 2026-12-09). Space in dark mode, the upper air in light mode, down through the
 // cloud into a valley at sunset. Cut into frames (lib/footage/frames.ts) and drawn on one canvas.
@@ -54,6 +57,8 @@ import {
 import { HELLO_AT } from "@/app/onboarding/_steps/shared";
 import styles from "./footage.module.css";
 
+/** A phone held upright: the stylesheet's own test for the tall pictures (footage.module.css). */
+const TALL = "(orientation: portrait) and (max-width: 699px)";
 const url = (mode: Mode, size: Size, i: number) => `url("${frameUrl(mode, size, i)}")`;
 
 export default function Footage({
@@ -453,11 +458,34 @@ export default function Footage({
       : drive === "steps"
         ? frameAt(m, HELLO_AT)
         : frameAt(m, homeFilmAt(m, 0));
+  const home = stay === "journey" && drive === "scroll";
+  // the full first picture asked for first, before the scripts and fonts it would otherwise queue behind
+  // (a CSS background is found only once the stylesheet is in); the site opens in dark mode
+  if (home) {
+    preload(frameUrl("dark", "phone", first("dark")), {
+      as: "image",
+      fetchPriority: "high",
+      media: TALL,
+    });
+    preload(frameUrl("dark", "desktop", first("dark")), {
+      as: "image",
+      fetchPriority: "high",
+      media: `not all and ${TALL}`,
+    });
+  }
   const pictures = {
     "--ft-dark-wide": url("dark", "desktop", first("dark")),
     "--ft-dark-tall": url("dark", "phone", first("dark")),
     "--ft-light-wide": url("light", "desktop", first("light")),
     "--ft-light-tall": url("light", "phone", first("light")),
+    // the home page: the same first frame a few dozen pixels wide, inlined, under the full one, so the
+    // hero shows Earth at first paint before the poster arrives (lib/footage/placeholders.ts)
+    ...(home && {
+      "--ft-dark-wide-lo": `url("${PLACEHOLDER.dark.desktop}")`,
+      "--ft-dark-tall-lo": `url("${PLACEHOLDER.dark.phone}")`,
+      "--ft-light-wide-lo": `url("${PLACEHOLDER.light.desktop}")`,
+      "--ft-light-tall-lo": `url("${PLACEHOLDER.light.phone}")`,
+    }),
     // the dark portals rest at night (footage.module.css)
     ...(mode === "portal" && {
       "--ft-night-wide": `url("${nightUrl("desktop")}")`,

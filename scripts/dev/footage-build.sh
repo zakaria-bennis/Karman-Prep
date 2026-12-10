@@ -169,3 +169,5 @@ done
 printf '{"cut":"%s","dark":%d,"light":%d,"width":{"desktop":1280,"phone":540},"height":{"desktop":720,"phone":960}}\n' \
   "$CUT" "$(ls "$OUT/$CUT/dark-desktop" | wc -l)" "$(ls "$OUT/$CUT/light-desktop" | wc -l)" > "$OUT/manifest.json"
 cat "$OUT/manifest.json"
+# and the home page's tiny inlined first picture, from the new frames
+node scripts/dev/footage-placeholders.mjs

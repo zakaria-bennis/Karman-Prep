@@ -792,6 +792,20 @@ html.claim-go .ks .claim .keep {
     transparent
   );
 }
+/* the receipts' rows are one tall block: a round pool thins out at its first and last rows, so this one is
+   even all the way through and only its edges fade (a mask, no edge to see) */
+.ks.page-home .rcp-list::after {
+  inset: -1em -1.6em;
+  background: color-mix(in srgb, var(--mist) 72%, transparent);
+  -webkit-mask:
+    linear-gradient(to right, transparent, #000 1.6em, #000 calc(100% - 1.6em), transparent),
+    linear-gradient(to bottom, transparent, #000 1em, #000 calc(100% - 1em), transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(to right, transparent, #000 1.6em, #000 calc(100% - 1.6em), transparent),
+    linear-gradient(to bottom, transparent, #000 1em, #000 calc(100% - 1em), transparent);
+  mask-composite: intersect;
+}
 .ks .sect .inner {
   position: relative;
   width: min(1240px, 100%);

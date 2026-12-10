@@ -110,7 +110,8 @@ async function open(
   const context = await browser.newContext({
     baseURL,
     viewport: { width: run.w, height: run.h },
-    deviceScaleFactor: run.touch ? 3 : 1,
+    // FILM_DPR: a diagnosis run at another pixel density (film-evidence.yml, prod job)
+    deviceScaleFactor: run.touch ? Number(process.env.FILM_DPR || 3) : 1,
     isMobile: run.touch,
     hasTouch: run.touch,
     colorScheme: run.look,
@@ -118,6 +119,15 @@ async function open(
     ...(video ? { recordVideo: { dir: `${OUT}/raw`, size: { width: run.w, height: run.h } } } : {}),
   });
   await context.addInitScript(INSTRUMENT, run.look);
+  // FILM_NO_GLASS: a diagnosis run with the page's frosted glass and blurs switched off, to tell their
+  // painting cost from the film's (film-evidence.yml, prod job; never in a recording shown as the site)
+  if (process.env.FILM_NO_GLASS)
+    await context.addInitScript(() => {
+      const s = document.createElement("style");
+      s.textContent =
+        "*:not(canvas),*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}";
+      document.addEventListener("DOMContentLoaded", () => document.head.append(s));
+    });
   // the cookie note already answered ("Essentials only"), as a returning visitor: on a throttled dev server
   // the note can take longer than a test to hydrate and close, and it is not what this records
   await context.addCookies([
@@ -352,7 +362,12 @@ for (const net of ["fast", "lte"] as Net[])
       const size = run.w <= 700 ? "phone" : "desktop";
       const summary = summarise(film, run.look, size, load, scrollStart);
       const engine = webkit() ? "webkit" : "chromium";
-      numbers[`${engine}-${run.name}-${net}`] = { ...summary, posterSec };
+      // the first paint (the inlined first picture shows from it on the home page)
+      const firstPaintSec = await page.evaluate(() => {
+        const p = performance.getEntriesByName("first-contentful-paint")[0];
+        return p ? +(p.startTime / 1000).toFixed(2) : null;
+      });
+      numbers[`${engine}-${run.name}-${net}`] = { ...summary, posterSec, firstPaintSec };
       console.log(`FILM ${engine} ${run.name} ${net} ${JSON.stringify(summary)}`);
       writeFileSync(`${OUT}/draws-${engine}-${run.name}-${net}.json`, JSON.stringify(film));
       const video = page.video();

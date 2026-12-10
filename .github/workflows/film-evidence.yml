@@ -36,6 +36,9 @@ on:
       prod:
         description: "The home page from a production build, WebKit phone dark, fast and LTE: no, also, only"
         default: "no"
+      variants:
+        description: "Production-build recordings to make: 3x (as a phone), 1x (one pixel density), noglass (glass and blur off), space-separated"
+        default: "3x"
 
 concurrency:
   group: film-evidence-${{ github.ref }}
@@ -221,10 +224,23 @@ jobs:
           for i in $(seq 1 60); do curl -sf -o /dev/null --max-time 30 http://localhost:3000/ && break; sleep 2; done
           curl -s --max-time 30 http://localhost:3000/ > film-evidence/home.html
           grep -q 'id="ks"' film-evidence/home.html || { echo "the home page did not render signed out"; head -c 2000 film-evidence/home.html; tail -40 film-evidence/server.log; exit 1; }
-      - name: Record the film (WebKit, phone, dark)
+      - name: Record the film (WebKit, phone, dark), once per variant
         env:
           CI: ""
-        run: npx playwright test tests/e2e/film-motion-evidence.spec.ts --project=e2e-webkit --workers=1 --reporter=line --grep "phone-dark"
+          VARIANTS: ${{ inputs.variants || '3x' }}
+        run: |
+          for v in $VARIANTS; do
+            case $v in
+              3x) export FILM_DPR=3; unset FILM_NO_GLASS ;;
+              1x) export FILM_DPR=1; unset FILM_NO_GLASS ;;
+              noglass) export FILM_DPR=3 FILM_NO_GLASS=1 ;;
+              *) echo "unknown variant $v"; exit 1 ;;
+            esac
+            npx playwright test tests/e2e/film-motion-evidence.spec.ts --project=e2e-webkit --workers=1 --reporter=line --grep "phone-dark" || true
+            mkdir -p "film-evidence/$v"
+            for f in film-evidence/*; do case $f in film-evidence/home.html|film-evidence/server.log|film-evidence/3x|film-evidence/1x|film-evidence/noglass) ;; *) mv "$f" "film-evidence/$v/" ;; esac; done
+          done
+          ls -R film-evidence | head -40
       - name: Upload the production-build evidence
         if: always()
         uses: actions/upload-artifact@v4

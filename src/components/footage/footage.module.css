@@ -14,18 +14,25 @@
   background: #0b0f1a;
   --ft-wide: var(--ft-dark-wide);
   --ft-tall: var(--ft-dark-tall);
+  /* the home page's tiny inlined first frame, under the full one until it arrives (Footage.tsx) */
+  --ft-wide-lo: var(--ft-dark-wide-lo, none);
+  --ft-tall-lo: var(--ft-dark-tall-lo, none);
 }
 /* the dark portals rest at night: the valley's last frame graded as moonlight (scripts/dev/footage-night.mjs;
    founder, 2026-12-09: "Dark mode actually looks like night, and light mode is day") */
 .stage[data-mode="portal"] {
   --ft-wide: var(--ft-night-wide);
   --ft-tall: var(--ft-night-tall);
+  --ft-wide-lo: none;
+  --ft-tall-lo: none;
 }
 .stage[data-mode="light"],
 :global(.ks[data-mode="light"]) .stage[data-mode="site"],
 :global(:root[data-kp-mode="light"]) .stage[data-mode="portal"] {
   --ft-wide: var(--ft-light-wide);
   --ft-tall: var(--ft-light-tall);
+  --ft-wide-lo: var(--ft-light-wide-lo, none);
+  --ft-tall-lo: var(--ft-light-tall-lo, none);
   background: #cbdcec;
 }
 
@@ -38,12 +45,14 @@
   display: block;
 }
 .poster {
-  background: var(--ft-wide) center / cover no-repeat;
+  background:
+    var(--ft-wide) center / cover no-repeat,
+    var(--ft-wide-lo) center / cover no-repeat;
 }
 /* a phone held upright (PHONE_MAX in lib/footage/frames.ts) */
 @media (orientation: portrait) and (max-width: 699px) {
   .poster {
-    background-image: var(--ft-tall);
+    background-image: var(--ft-tall), var(--ft-tall-lo);
   }
 }
 .canvas {

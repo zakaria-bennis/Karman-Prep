@@ -227,3 +227,14 @@ describe("the frame drawn next", () => {
     expect(nextShown(decoded(0, 1, 2, 150), 150, 0, true)).toBe(150);
   });
 });
+
+describe("the inlined first picture", () => {
+  it("is the home film's first frame, from this cut", async () => {
+    const { PLACEHOLDER_FRAME, PLACEHOLDER_CUT } =
+      await import("../../../src/lib/footage/placeholders");
+    const manifest = (await import("../../../public/footage/manifest.json")).default;
+    expect(PLACEHOLDER_CUT).toBe(manifest.cut);
+    for (const m of ["dark", "light"] as const)
+      expect(PLACEHOLDER_FRAME[m]).toBe(frameAt(m, homeFilmAt(m, 0)));
+  });
+});
