@@ -3,6 +3,9 @@
 // (the calculator full screen). Founder, 2026-12-09: he could not pan during an exam. The graph's
 // own page (graph.spec.ts) has tested the drag since phase 1; nothing tested it inside the quiz's
 // shell, with its guard, its pen and highlighter layers and its glass around the calculator.
+// Chromium is the only browser here that sends a real finger; what Safari on an iPhone does on top
+// (its own scroll, loupe and zoom gestures, capturing the finger to the surface first) is covered
+// by the touch checks below and by the unit tests in GraphPanel.test.tsx.
 
 import { expect, test, type Page } from "@playwright/test";
 import { frame, openCalculator, rowItem, trigger } from "./quiz-helpers";
@@ -82,7 +85,7 @@ for (const [name, width, height] of [
       test.skip(info.project.name !== "calculator-chrome", "touch is sent through Chromium");
       await page.goto("/?flow=diagnostic");
       await trigger(page).tap();
-      await expect(rowItem(page)).toBeVisible();
+      await expect(rowItem(page)).toBeVisible({ timeout: 20_000 }); // the first open loads it
       await expect(frame(page)).not.toHaveAttribute("data-entering");
       const box = (await layers(page).boundingBox())!;
       const before = await view(page);
@@ -93,9 +96,21 @@ for (const [name, width, height] of [
           type: type as "touchStart",
           touchPoints: at === null ? [] : [{ x: at[0], y: at[1], id: 1 }],
         });
+      // Every touch on the paper reaches the page cancelled, so Safari's own gestures (a scroll,
+      // the long-press loupe, a double-tap zoom) can never take the finger off the graph.
+      await page.evaluate(() => {
+        const seen = new Set<string>();
+        (window as unknown as { __touches: Set<string> }).__touches = seen;
+        for (const type of ["touchstart", "touchmove"])
+          window.addEventListener(type, (e) => seen.add(`${type} ${e.defaultPrevented}`));
+      });
       await touch("touchStart", [x, y]);
       for (let step = 1; step <= 8; step++) await touch("touchMove", [x + step * 10, y + step * 5]);
       await expectPanned(page, panned(before, 80, 40));
+      const touches = await page.evaluate(() => [
+        ...(window as unknown as { __touches: Set<string> }).__touches,
+      ]);
+      expect(touches.sort()).toEqual(["touchmove true", "touchstart true"]);
       await touch("touchEnd", null);
       await expectPanned(page, panned(before, 80, 40));
       // a finger held still for half a second, then dragged
