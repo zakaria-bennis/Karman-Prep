@@ -18,14 +18,42 @@ export function charOffsetIn(block: Element, node: Node, offset: number): number
   return total;
 }
 
-function locateChar(block: Element, offset: number): { node: Text; at: number } | null {
+/** Where one character of a text node is drawn, or null when it takes no room (whitespace the
+ *  browser collapsed away). */
+function charBox(node: Text, at: number): DOMRect | null {
+  const range = document.createRange();
+  range.setStart(node, at);
+  range.setEnd(node, Math.min(at + 1, node.length));
+  const r = range.getClientRects()[0] ?? range.getBoundingClientRect();
+  return r.width || r.height ? r : null;
+}
+
+/** The box a character offset is drawn at, and which of its edges the offset is. The offset just
+ *  past the block's last character (where the browser puts the caret for a point beside or under
+ *  the last line) is the right edge of the last character drawn. Without it a stroke begun there
+ *  was stored against a character that could never be found, and vanished as the pointer lifted. */
+function locateChar(
+  block: Element,
+  offset: number
+): { node: Text; box: DOMRect; edge: "left" | "right" } | null {
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
   let total = 0;
   for (let t = walker.nextNode() as Text | null; t; t = walker.nextNode() as Text | null) {
     const len = t.textContent?.length ?? 0;
-    if (offset < total + len) return { node: t, at: offset - total };
+    if (offset < total + len) {
+      const box = charBox(t, offset - total);
+      return box && { node: t, box, edge: "left" };
+    }
     total += len;
+    nodes.push(t);
   }
+  if (offset !== total) return null;
+  for (let i = nodes.length - 1; i >= 0; i--)
+    for (let at = nodes[i].length - 1; at >= 0; at--) {
+      const box = charBox(nodes[i], at);
+      if (box) return { node: nodes[i], box, edge: "right" };
+    }
   return null;
 }
 
@@ -53,14 +81,10 @@ export function createDomLayout(pane: HTMLElement): AnchorLayout {
       const block = find(`[data-ink-block="${CSS.escape(blockId)}"]`);
       const hit = block && locateChar(block, offset);
       if (!hit) return null;
-      const range = document.createRange();
-      range.setStart(hit.node, hit.at);
-      range.setEnd(hit.node, Math.min(hit.at + 1, hit.node.length));
-      const r = range.getClientRects()[0] ?? range.getBoundingClientRect();
       const o = origin();
       return {
-        left: r.left - o.left,
-        top: r.top - o.top,
+        left: hit.box[hit.edge] - o.left,
+        top: hit.box.top - o.top,
         em: px(hit.node.parentElement ?? block!),
       };
     },
