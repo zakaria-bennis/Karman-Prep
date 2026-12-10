@@ -208,7 +208,12 @@ for (const look of ["light", "dark"] as const) {
         el.appendChild(p);
       }, PASSAGE);
       await page.getByRole("button", { name: "Highlight", exact: true }).click();
-      const card = (await pane(page).boundingBox())!;
+      // the card of glass is drawn --pane-gap in from the pane's edges (quiz-shell.module.css)
+      const paneBox = (await pane(page).boundingBox())!;
+      const gap = await pane(page).evaluate(
+        (el) => parseFloat(getComputedStyle(el).getPropertyValue("--pane-gap")) || 0
+      );
+      const card = { x: paneBox.x + gap, width: paneBox.width - 2 * gap };
       const bar = (await page.locator("[data-quiz-bar='top']").boundingBox())!;
 
       let made = 0;
