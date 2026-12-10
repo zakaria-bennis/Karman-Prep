@@ -1,26 +1,19 @@
-// The flashcard decks (founder's spec, 2026-11-23): prefixes, roots and suffixes (front the part, back its
-// meaning and example words), whole words (front the word, back its meaning and breakdown), filterable by a
-// prefix or a root, and the grammar rules (src/lib/vocabulary/grammar-deck.ts). Pure data: the portal's screen is
-// src/app/dashboard/student/_portal/Flashcards.tsx (the older one on /learn/daily is
-// src/components/vocabulary/Flashcards.tsx).
-import {
-  PARTS,
-  WORDS,
-  findPart,
-  usesOf,
-  wordsUsing,
-  type PartKind,
-  type VocabWord,
-  type WordPart,
-} from "./word-list";
+// The flashcard decks (founder's spec, 2026-11-23; made simple on 2026-12-10: "It should be very simple"):
+// three decks and nothing to filter.
+//   Word parts   every prefix, root and suffix: front the part, back its meaning and example words
+//   Vocabulary   every list word: front the word, back its meaning and breakdown
+//   Grammar      the grammar rules (src/data/vocabulary/grammar-rules.ts): front the rule's name, back the
+//                rule and a sentence that follows it
+// Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx (the older one on
+// /learn/daily is src/components/vocabulary/Flashcards.tsx).
+import { GRAMMAR_RULES } from "@/data/vocabulary/grammar-rules";
+import { PARTS, WORDS, usesOf, type PartKind, type VocabWord, type WordPart } from "./word-list";
 
-export type DeckId = PartKind | "word" | "grammar";
+export type DeckId = "parts" | "words" | "grammar";
 
 export const DECKS: readonly { id: DeckId; label: string }[] = [
-  { id: "prefix", label: "Prefixes" },
-  { id: "root", label: "Roots" },
-  { id: "suffix", label: "Suffixes" },
-  { id: "word", label: "Words" },
+  { id: "parts", label: "Word parts" },
+  { id: "words", label: "Vocabulary" },
   { id: "grammar", label: "Grammar" },
 ];
 
@@ -62,14 +55,12 @@ export interface WordCard {
 export interface GrammarCard {
   id: string;
   deck: "grammar";
-  /** A rule's name, or a sentence to fix. */
+  /** The rule's name. */
   front: string;
-  /** The rule in one plain sentence. */
+  /** The rule in plain words. */
   rule: string;
-  /** A sentence that follows the rule (for a sentence to fix, the fixed sentence). */
+  /** A sentence that follows the rule. */
   example: string;
-  skillId: string;
-  kind: "rule" | "fix";
 }
 
 export type Flashcard = PartCard | WordCard | GrammarCard;
@@ -137,27 +128,19 @@ export function wordCard(word: VocabWord): WordCard {
   };
 }
 
-/** A filter for the decks: one prefix or one root. */
-export interface PartFilter {
-  kind: "prefix" | "root";
-  id: string;
+export function ruleCards(): GrammarCard[] {
+  return GRAMMAR_RULES.map((r) => ({
+    id: `grammar:${r.id}`,
+    deck: "grammar",
+    front: r.name,
+    rule: r.rule,
+    example: r.example,
+  }));
 }
 
-/** The prefixes and roots worth filtering by: those at least `min` list words use, most used first. */
-export function filterOptions(kind: PartFilter["kind"], min = 2): WordPart[] {
-  return PARTS[kind]
-    .filter((p) => p.count >= min)
-    .sort((a, b) => b.count - a.count || a.part.localeCompare(b.part));
-}
-
-/** The cards of a part or word deck. With a filter, the word deck holds only the words that use that
- *  part, and the part decks hold only the parts those words use. */
-export function deckCards(deck: Exclude<DeckId, "grammar">, filter?: PartFilter): Flashcard[] {
-  const filterPart = filter ? findPart(filter.kind, filter.id) : undefined;
-  if (filter && !filterPart) return [];
-  const words = filterPart ? wordsUsing(filterPart) : WORDS;
-  if (deck === "word") return words.map(wordCard);
-  if (!filterPart) return PARTS[deck].map(partCard);
-  const used = new Set(words.flatMap((w) => usesOf(w, deck).map((u) => u.part)));
-  return PARTS[deck].filter((p) => used.has(p)).map(partCard);
+/** The cards of one deck, in order: prefixes, then roots, then suffixes; words A to Z; rules by topic. */
+export function deckCards(deck: DeckId): Flashcard[] {
+  if (deck === "grammar") return ruleCards();
+  if (deck === "words") return WORDS.map(wordCard);
+  return [...PARTS.prefix, ...PARTS.root, ...PARTS.suffix].map(partCard);
 }

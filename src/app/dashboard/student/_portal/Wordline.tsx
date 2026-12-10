@@ -1,13 +1,15 @@
 "use client";
 
 // Word Line (founder's spec, 2026-11-23; built in the portal's own look, 2026-11-29), opened from More
-// practice in the same place as Endless mode (endless.ts). Wordle's rules on a word from the bank's
-// vocabulary questions (src/lib/vocabulary/wordline.ts): six guesses, green for the right letter in the
-// right place, yellow for a letter elsewhere in the word.
+// practice in the same place as Endless mode (endless.ts). One daily puzzle (founder, 2026-12-10): the same
+// word for everyone that day, kept on the device so it is played once, then a new word tomorrow. Wordle's
+// rules on a word from the bank's vocabulary questions (src/lib/vocabulary/wordline.ts): six guesses, green
+// for the right letter in the right place, yellow for a letter elsewhere in the word.
 //   Left   the board, the hint and the keyboard. Once two guesses are in, the player may take one hint of
 //          their choice: prefix, root or suffix. It fills in those letters and says what the part means;
 //          a word without that part says so ("out of luck") and the hint is spent.
-//   Right  the rules while playing; at the end, the word, its meaning, its parts and Next word.
+//   Right  the rules while playing; at the end, the word, its meaning, its parts and when the next one
+//          comes.
 // Guesses are checked against the same word lists as the daily word game (public/vocabulary/).
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
@@ -19,8 +21,15 @@ import {
 } from "@/lib/vocabulary/daily-word";
 import { breakdownOf } from "@/lib/vocabulary/flashcards";
 import { findWord, type PartKind, type VocabWord } from "@/lib/vocabulary/word-list";
-import { hintOpen, pickAnswer, wordlineHint, type WordlineHint } from "@/lib/vocabulary/wordline";
-import go from "./play/go.module.css";
+import {
+  dailyAnswer,
+  hintOpen,
+  loadDay,
+  localDay,
+  saveDay,
+  wordlineHint,
+  type WordlineDay,
+} from "@/lib/vocabulary/wordline";
 import lib from "./library.module.css";
 import { buzz } from "./buzz";
 import styles from "./wordline.module.css";
@@ -77,16 +86,28 @@ function Tile({
 }
 
 export function WordlinePage() {
-  const [asked, setAsked] = useState<Set<string>>(() => new Set());
-  const [answer, setAnswer] = useState<VocabWord | null>(null);
-  const [guesses, setGuesses] = useState<string[]>([]);
+  /* today's game, read from the device once the page is in the browser */
+  const [game, setGame] = useState<WordlineDay | null>(null);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [shake, setShake] = useState(0);
-  const [hint, setHint] = useState<WordlineHint | null>(null);
   const side = useRef<HTMLElement>(null);
 
-  useEffect(() => setAnswer(pickAnswer(new Set())), []);
+  useEffect(() => setGame(loadDay(localDay(new Date()))), []);
+  const answer: VocabWord | null = useMemo(() => (game ? dailyAnswer(game.day) : null), [game]);
+  const guesses = useMemo(() => game?.guesses ?? [], [game]);
+  const hint = useMemo(
+    () => (answer && game?.hint ? wordlineHint(answer, game.hint) : null),
+    [answer, game]
+  );
+  const update = useCallback((change: Partial<WordlineDay>) => {
+    setGame((g) => {
+      if (!g) return g;
+      const next = { ...g, ...change };
+      saveDay(next);
+      return next;
+    });
+  }, []);
   const word = answer?.word ?? "";
   const length = word.length || 5;
   const list = useWordList(word.length);
@@ -94,7 +115,7 @@ export function WordlinePage() {
   const won = guesses.includes(word);
   const over = won || guesses.length >= MAX_GUESSES;
   /* on a phone the answer sits under the keyboard: bring it up when the game ends, down to its Next
-     word button, which must clear the bar along the bottom (wordline.module.css, .next) */
+     line about tomorrow's word, which must clear the bar along the bottom (wordline.module.css, .next) */
   useEffect(() => {
     if (!over || window.innerWidth >= 960) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -110,16 +131,6 @@ export function WordlinePage() {
     if (hint?.found && hint.letters) hint.positions.forEach((p, i) => m.set(p, hint.letters![i]));
     return m;
   }, [hint]);
-
-  const next = () => {
-    const nowAsked = new Set(asked).add(word);
-    setAsked(nowAsked);
-    setAnswer(pickAnswer(nowAsked));
-    setGuesses([]);
-    setDraft("");
-    setNote("");
-    setHint(null);
-  };
 
   const press = useCallback(
     (key: string) => {
@@ -146,8 +157,7 @@ export function WordlinePage() {
           buzz();
           return;
         }
-        const all = [...guesses, draft];
-        setGuesses(all);
+        update({ guesses: [...guesses, draft] });
         setDraft("");
         setNote("");
         return;
@@ -162,7 +172,7 @@ export function WordlinePage() {
         setNote("");
       }
     },
-    [answer, over, draft, length, list, word, guesses]
+    [answer, over, draft, length, list, word, guesses, update]
   );
 
   useEffect(() => {
@@ -183,9 +193,8 @@ export function WordlinePage() {
 
   const take = (kind: PartKind) => {
     if (!answer || hint || !hintOpen(guesses.length) || over) return;
-    const h = wordlineHint(answer, kind);
-    if (!h.found) buzz(30);
-    setHint(h);
+    if (!wordlineHint(answer, kind).found) buzz(30);
+    update({ hint: kind });
   };
 
   if (!answer) return <div className={`${lib.library} ${styles.page}`} />;
@@ -347,9 +356,9 @@ export function WordlinePage() {
                 </li>
               ))}
             </ul>
-            <button type="button" className={`${go.go} ${styles.next}`} data-next onClick={next}>
-              Next word
-            </button>
+            <p className={styles.next} data-next>
+              New word tomorrow
+            </p>
           </>
         ) : (
           <>

@@ -364,12 +364,14 @@
 }
 
 /* the portal clears every button's fill (shell.module.css); the one green button takes it back */
+/* one daily puzzle: the last line says when the next word comes */
 .page .next {
   margin-top: 6px;
+  padding: 8px 0;
+  font-weight: 650;
+  opacity: 0.8;
   /* when it is scrolled into view on a phone it stops above the portal's bottom bar */
   scroll-margin-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 16px);
-  background: var(--go);
-  color: var(--on-go);
 }
 
 @media (min-width: 960px) and (hover: hover) {
