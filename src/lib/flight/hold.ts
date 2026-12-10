@@ -1,5 +1,6 @@
 /*
- * When a moving picture (the filmed descent's stage, a start page's window, the Library's sky) holds still.
+ * When a moving picture (the portals' landscape, the site's filmed descent, a start page's window, the
+ * Library's sky) holds still.
  *
  * - Zoomed: the visitor has pinched the page bigger. Safari then paints the page again at the larger
  *   size, and its graphics memory roughly doubles (measured in the iOS Simulator, 2026-12-04: 169 MB of
@@ -11,7 +12,7 @@
  * - Behind: something lies in front of a picture, so it stops moving where nobody can see it, and the
  *   graphics card composites one moving picture at a time. Three layers:
  *     small  a small picture in a start page (the Daily 10's and Endless's window). Never held.
- *     front  a quiz's own stage over the portal's (QuizWorld). Held while a small picture is up.
+ *     front  a quiz's own landscape over the portal's (QuizWorld). Held while a small picture is up.
  *     page   the page's own stage. Held while anything is in front of it: a small picture, a front
  *            stage, or a full-screen cover (the Library's sky).
  */

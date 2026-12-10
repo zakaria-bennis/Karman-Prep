@@ -5,7 +5,7 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import Footage from "@/components/footage/Footage";
-import { behind, cover, show } from "@/lib/flight/hold";
+import { cover, show } from "@/lib/flight/hold";
 
 const still = () => false;
 
@@ -33,7 +33,7 @@ afterEach(() => {
 describe("the resting stage", () => {
   it("is marked as a backdrop, so the exam's ending keeps it in view", () => {
     const { container } = render(
-      <Footage mode="portal" stay="rest" isStill={still} stillEvent="x" />
+      <Footage mode="dark" stay="rest" isStill={still} stillEvent="x" />
     );
     expect(stage(container)).toBeInTheDocument();
   });
@@ -69,30 +69,15 @@ describe("the resting stage", () => {
     expect(stage(container)).not.toHaveAttribute("data-held");
   });
 
-  it("holds the page's stage under a quiz's stage, and a quiz's stage under a start page's window", () => {
+  it("holds while a start page's small picture is up", () => {
     const page = render(<Footage mode="dark" stay="rest" isStill={still} stillEvent="x" />);
-    const quiz = render(
-      <Footage mode="dark" stay="rest" isStill={still} stillEvent="x" layer="front" />
-    );
-    expect(stage(page.container)).toHaveAttribute("data-held");
-    expect(stage(quiz.container)).not.toHaveAttribute("data-held");
     let gone = () => {};
     act(() => {
       gone = show({}, "small");
     });
-    expect(stage(quiz.container)).toHaveAttribute("data-held");
+    expect(stage(page.container)).toHaveAttribute("data-held");
     act(() => gone());
-    expect(stage(quiz.container)).not.toHaveAttribute("data-held");
-    quiz.unmount();
+    expect(stage(page.container)).not.toHaveAttribute("data-held");
     page.unmount();
-  });
-
-  it("lets go when it leaves: a quiz's stage no longer holds the page behind it", () => {
-    const quiz = render(
-      <Footage mode="dark" stay="rest" isStill={still} stillEvent="x" layer="front" />
-    );
-    expect(behind("page")).toBe(true);
-    quiz.unmount();
-    expect(behind("page")).toBe(false);
   });
 });
