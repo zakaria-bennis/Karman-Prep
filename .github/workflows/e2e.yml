@@ -107,11 +107,6 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
-        # The newer headless Chrome (channel "chromium") renders like the Chrome students use. The
-        # older "headless shell" Playwright picks by default froze on quiz pages that real Chrome,
-        # headed Chromium and this channel all render (founder's Mac, 2026-12-10).
-        env:
-          PW_CHANNEL: chromium
         run: npm run test:e2e
 
       - name: Upload the portal background pictures
