@@ -54,7 +54,7 @@ Status key: `[ ]` to do, `[x]` done (with date and how it was checked).
 - [ ] Large lists paginated (question bank, admin tables, chat history).
 - [ ] Unused dependencies removed.
 - [ ] Non-critical scripts deferred (analytics, chat widgets, video).
-- [ ] Skeleton loaders on every loading state (also design rule 29).
+- [ ] Skeleton loaders on every loading state (also design rule 29). Tick when this merges, and once the parent and tutor frames in #618 are in too. Checked 2026-12-10, screen by screen in the code: the 49 admin pages had no loading frame and showed the page before, or nothing, while the server read them. Now `src/app/admin/loading.tsx` draws the student portal's own loading panels (`TabSkeleton`) under the admin's title and Find, one tall pane of glass on a rebuilt page and the rows alone inside a workshop page's pane. Onboarding drew nothing until every read was done; now the landscape draws at once and the welcome's own places stand empty until the intake arrives (`IntakeWaiting.tsx`). The questionnaire has its own frame (`questionnaire/loading.tsx`). Each has a unit test; not yet looked at in a browser (no browser on the build machine), so the founder or the next session should open each once on a phone and a desktop.
 - [ ] Load balancer. Handled by Cloudflare Workers: requests are spread across Cloudflare's network automatically, so no separate load balancer is needed.
 - [ ] API payloads compressed (gzip or brotli; Cloudflare does this by default, confirm).
 - [ ] Database connection pooling. Handled by Supabase (PostgREST over HTTP and the Supavisor pooler); confirm any direct Postgres connection uses the pooler URL.

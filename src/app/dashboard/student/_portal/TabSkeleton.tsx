@@ -9,8 +9,15 @@ import s from "./tabSkeleton.module.css";
 const rows = (heights: number[]) =>
   heights.map((h, i) => <i key={i} className={s.bar} style={{ height: h }} />);
 
-/** `tab` picks the layout: Homework's side panel and day; any other tab one tall panel of rows. */
+/** `tab` picks the layout: Homework's side panel and day; "sheet" the rows alone, for a page that sits
+ *  inside a pane of glass already (the admin's workshop pages); any other tab one tall panel of rows. */
 export function TabSkeleton({ tab }: { tab: string }) {
+  if (tab === "sheet")
+    return (
+      <div className={`${lib.library} ${s.tall} ${s.bare}`} role="status" aria-label="Loading">
+        {rows([28, 44, 44, 44, 44, 44, 44])}
+      </div>
+    );
   if (tab === "homework")
     return (
       <div className={`${lib.library} ${hw.homework}`} role="status" aria-label="Loading">
