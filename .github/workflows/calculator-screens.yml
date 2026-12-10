@@ -56,6 +56,12 @@ jobs:
           npx playwright test --config=playwright.calculator.config.ts
           --project=calculator-chrome quiz-loading.spec.ts quiz-fresh-question.spec.ts
 
+      - name: The graph pans under a drag inside the quiz (G-5)
+        if: always()
+        run: >
+          npx playwright test --config=playwright.calculator.config.ts
+          --project=calculator-chrome quiz-pan.spec.ts
+
       - name: Keypad pictures and measurements
         if: always()
         run: >
