@@ -9,7 +9,7 @@
 //           left or right does too.
 // Nothing to filter and nothing to mark ("students don't need to mark know it or not yet, just they can go
 // to next or back"). The deck and the place in each deck are kept on the device.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { DECKS, deckCards, type DeckId, type Flashcard } from "@/lib/vocabulary/flashcards";
 import { useStill } from "@/lib/painting/useStill";
 import lib from "./library.module.css";
@@ -144,6 +144,8 @@ export function FlashcardsPage() {
   const touch = useRef<{ x: number; y: number } | null>(null);
   /* when the last swipe ended: a click the browser sends right after a swipe is not a tap */
   const swipedAt = useRef(0);
+  /* the card's name is the face that shows, then what a press does: a label alone hid the words */
+  const ids = useId();
 
   useEffect(() => {
     const saved = loadPlace();
@@ -262,13 +264,20 @@ export function FlashcardsPage() {
               if (dx < 0) forward();
               else backward();
             }}
-            aria-label={flipped ? COPY.turnBack : COPY.turnOver}
+            aria-labelledby={`${ids}${flipped ? "back" : "front"} ${ids}do`}
           >
-            <span className={styles.face} aria-hidden={flipped}>
+            <span id={`${ids}front`} className={styles.face} aria-hidden={flipped}>
               <Front card={card} />
             </span>
-            <span className={`${styles.face} ${styles.back}`} aria-hidden={!flipped}>
+            <span
+              id={`${ids}back`}
+              className={`${styles.face} ${styles.back}`}
+              aria-hidden={!flipped}
+            >
               <Back card={card} />
+            </span>
+            <span id={`${ids}do`} hidden>
+              {flipped ? COPY.turnBack : COPY.turnOver}
             </span>
           </button>
         )}

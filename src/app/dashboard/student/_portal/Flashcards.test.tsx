@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { deckCards, type GrammarCard } from "@/lib/vocabulary/flashcards";
 import { FlashcardsPage } from "./Flashcards";
 
-const card = () => screen.getByRole("button", { name: /^Turn/ });
+const card = () => screen.getByRole("button", { name: /Turn (over|back to the front)$/ });
 
 describe("the portal's flashcards", () => {
   beforeEach(() => localStorage.clear());
@@ -23,11 +23,15 @@ describe("the portal's flashcards", () => {
     render(<FlashcardsPage />);
     const total = deckCards("parts").length.toLocaleString("en-US");
     expect(screen.getByText(`/ ${total}`, { exact: false })).toBeInTheDocument();
-    expect(card()).toHaveAccessibleName("Turn over");
+    expect(card()).toHaveAccessibleName(/Turn over$/);
+    // a screen reader hears the card's own words, not only what a press does
+    const first = deckCards("parts")[0];
+    expect(card()).toHaveAccessibleName(`${first.front} Turn over`);
     fireEvent.click(card());
-    expect(card()).toHaveAccessibleName("Turn back to the front");
+    expect(card()).toHaveAccessibleName(/Turn back to the front$/);
+    expect(card().getAttribute("aria-labelledby")).toContain("back");
     fireEvent.keyDown(window, { key: " " });
-    expect(card()).toHaveAccessibleName("Turn over");
+    expect(card()).toHaveAccessibleName(/Turn over$/);
 
     expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -44,7 +48,7 @@ describe("the portal's flashcards", () => {
     fireEvent.touchStart(card(), { touches: [{ clientX: 300, clientY: 200 }] });
     fireEvent.touchEnd(card(), { changedTouches: [{ clientX: 120, clientY: 210 }] });
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(card()).toHaveAccessibleName("Turn over");
+    expect(card()).toHaveAccessibleName(/Turn over$/);
   });
 
   it("shows the grammar rules, front the name and back the rule", () => {
