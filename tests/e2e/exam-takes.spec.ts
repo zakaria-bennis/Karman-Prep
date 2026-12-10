@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 // The placement exam taken from its start page to its score, the way a student takes it: every module
 // answered question by question (one left blank), each module submitted from its "Check your work"
 // page, the break between sections ended early, and the ending reached. The exam is CI's invented
-// placement exam (scripts/dev/seed-exam.ts: 98 invented questions, built by the real exam build in
-// the real order and mix). Until that seed, CI had no exam and the exam had no end-to-end coverage.
+// placement exam (scripts/dev/seed-exam.ts: 147 invented questions, 98 of them in one sitting, built
+// by the real exam build in the real order and mix). Until that seed, CI had no exam and the exam had no end-to-end coverage.
 //
 // The student is this test's own, made here, so no other test's sittings get in its way (a sitting
 // can be taken once). It writes only to CI's throwaway database: it runs only when CI is set AND the
@@ -19,6 +19,9 @@ const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const STUDENT = "e2e_exam_takes_student";
 const SUBSCRIPTION = "sub_e2e_exam_takes";
 const FORM = 99;
+/** Every press and every typed answer gives up after this, so a stuck step fails in seconds with its
+ *  name instead of running out the clock (a press waits forever by default). */
+const STEP = { timeout: 15_000 };
 const MODULES = [
   "Section 1, Module 1: Reading and Writing",
   "Section 1, Module 2: Reading and Writing",
@@ -112,26 +115,30 @@ async function takeModule(page: Page, title: string, size: number, blank: number
   await expect(page.getByText(title).first()).toBeVisible({ timeout: 60_000 });
   let answered = 0;
   for (let n = 0; n < size; n++) {
-    await expect(page.getByText(`Question ${n + 1} of ${size}`).first()).toBeVisible({
-      timeout: 30_000,
+    await test.step(`${title}: question ${n + 1} of ${size}`, async () => {
+      await expect(page.getByText(`Question ${n + 1} of ${size}`).first()).toBeVisible({
+        timeout: 30_000,
+      });
+      const choices = page.getByRole("radiogroup", { name: "Answer choices" });
+      const typed = page.locator("#quiz-numeric-answer");
+      // the question that is leaving stays on screen for a moment beside the new one: wait until
+      // only one answer area is left, so an answer never lands on the question that is leaving
+      await expect(choices.or(typed)).toHaveCount(1, { timeout: 30_000 });
+      await expect(choices.or(typed)).toBeVisible({ timeout: 30_000 });
+      if (n !== blank) {
+        if (await choices.isVisible()) await choices.getByRole("radio").first().click(STEP);
+        else await typed.fill("1", STEP);
+        answered++;
+      }
+      await page.getByRole("button", { name: n + 1 < size ? /^Next$/ : /^Review$/ }).click(STEP);
     });
-    const choices = page.getByRole("radiogroup", { name: "Answer choices" });
-    const typed = page.locator("#quiz-numeric-answer");
-    // the question that is leaving stays on screen for a moment beside the new one: wait until only
-    // one answer area is left, so an answer never lands on the question that is leaving
-    await expect(choices.or(typed)).toHaveCount(1, { timeout: 30_000 });
-    await expect(choices.or(typed)).toBeVisible({ timeout: 30_000 });
-    if (n !== blank) {
-      if (await choices.isVisible()) await choices.getByRole("radio").first().click();
-      else await typed.fill("1");
-      answered++;
-    }
-    await page.getByRole("button", { name: n + 1 < size ? /^Next$/ : /^Review$/ }).click();
   }
-  await expect(page.getByRole("heading", { name: "Check your work" })).toBeVisible({
-    timeout: 15_000,
+  await test.step(`${title}: submitted from its check page`, async () => {
+    await expect(page.getByRole("heading", { name: "Check your work" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.getByRole("button", { name: /^Submit module/ }).click(STEP);
   });
-  await page.getByRole("button", { name: /^Submit module/ }).click();
   return answered;
 }
 
@@ -147,7 +154,7 @@ test.describe("the placement exam, start to score", () => {
   test("every module is answered and submitted, the break ends early, the score shows", async ({
     page,
   }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(420_000);
     await asStudent(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/learn/exam/${FORM}`);
@@ -160,16 +167,18 @@ test.describe("the placement exam, start to score", () => {
       "Math, Module 2",
     ])
       await expect(page.getByText(name).first()).toBeVisible({ timeout: 60_000 });
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await page.getByRole("button", { name: /^Start/ }).click();
+    await page.getByRole("button", { name: /^Continue/ }).click(STEP);
+    await page.getByRole("button", { name: /^Start/ }).click(STEP);
 
     // Reading and Writing: 27 a module, one left blank in the first
     expect(await takeModule(page, MODULES[0], 27, 3)).toBe(26);
     expect(await takeModule(page, MODULES[1], 27, null)).toBe(27);
 
     // the break, ended early
-    await expect(page.getByRole("heading", { name: "Break" })).toBeVisible({ timeout: 60_000 });
-    await page.getByRole("button", { name: /^Start Math now/ }).click();
+    await test.step("the break, ended early", async () => {
+      await expect(page.getByRole("heading", { name: "Break" })).toBeVisible({ timeout: 60_000 });
+      await page.getByRole("button", { name: /^Start Math now/ }).click(STEP);
+    });
 
     // Math: 22 a module
     expect(await takeModule(page, MODULES[2], 22, null)).toBe(22);
