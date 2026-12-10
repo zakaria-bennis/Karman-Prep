@@ -14,18 +14,25 @@
   background: #0b0f1a;
   --ft-wide: var(--ft-dark-wide);
   --ft-tall: var(--ft-dark-tall);
+  /* the home page's tiny inlined first frame, under the full one until it arrives (Footage.tsx) */
+  --ft-wide-lo: var(--ft-dark-wide-lo, none);
+  --ft-tall-lo: var(--ft-dark-tall-lo, none);
 }
 /* the dark portals rest at night: the valley's last frame graded as moonlight (scripts/dev/footage-night.mjs;
    founder, 2026-12-09: "Dark mode actually looks like night, and light mode is day") */
 .stage[data-mode="portal"] {
   --ft-wide: var(--ft-night-wide);
   --ft-tall: var(--ft-night-tall);
+  --ft-wide-lo: none;
+  --ft-tall-lo: none;
 }
 .stage[data-mode="light"],
 :global(.ks[data-mode="light"]) .stage[data-mode="site"],
 :global(:root[data-kp-mode="light"]) .stage[data-mode="portal"] {
   --ft-wide: var(--ft-light-wide);
   --ft-tall: var(--ft-light-tall);
+  --ft-wide-lo: var(--ft-light-wide-lo, none);
+  --ft-tall-lo: var(--ft-light-tall-lo, none);
   background: #cbdcec;
 }
 
@@ -38,12 +45,14 @@
   display: block;
 }
 .poster {
-  background: var(--ft-wide) center / cover no-repeat;
+  background:
+    var(--ft-wide) center / cover no-repeat,
+    var(--ft-wide-lo) center / cover no-repeat;
 }
 /* a phone held upright (PHONE_MAX in lib/footage/frames.ts) */
 @media (orientation: portrait) and (max-width: 699px) {
   .poster {
-    background-image: var(--ft-tall);
+    background-image: var(--ft-tall), var(--ft-tall-lo);
   }
 }
 .canvas {
@@ -66,23 +75,44 @@
     transform: scale(1.05) translate3d(-0.6%, 0.4%, 0);
   }
 }
+/* the home page's film, between scrolls: the stage breathes, a slow drift in and out, so the picture is never
+   quite still while the visitor reads (founder, 2026-12-09: "dynamic, drawing to the eye"). Transform only,
+   on the compositor; the frames themselves are drawn only when the scroll moves the camera. */
+.stage[data-stay="journey"] .poster,
+.stage[data-stay="journey"] .canvas {
+  transform-origin: 50% 58%;
+  animation: breathe 14s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+@keyframes breathe {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.07) translate3d(0.8%, -0.6%, 0);
+  }
+}
 /* held still: reduced motion, the site footer's "Hold the painting still" (.still-motion), or the
    portal's Settings, Reduce motion (data-kp-still) */
 :global(.ks.still-motion) .stage .poster,
-:global(:root[data-kp-still]) .stage .poster {
+:global(.ks.still-motion) .stage .canvas,
+:global(:root[data-kp-still]) .stage .poster,
+:global(:root[data-kp-still]) .stage .canvas {
   animation: none;
 }
 /* pinched bigger (data-zoomed): the drift stops outright, so Safari does not keep a moving layer at five
    times its size (measured in a quiz, 2026-12-09); the small jump back to 1x is the price */
-.stage[data-zoomed] .poster {
+.stage[data-zoomed] .poster,
+.stage[data-zoomed] .canvas {
   animation: none;
 }
 /* something in front of the stage (data-held, lib/flight/hold.ts): paused where it is, with no jump */
-.stage[data-held] .poster {
+.stage[data-held] .poster,
+.stage[data-held] .canvas {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .stage .poster {
+  .stage .poster,
+  .stage .canvas {
     animation: none;
   }
 }

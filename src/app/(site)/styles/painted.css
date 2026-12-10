@@ -753,6 +753,59 @@ html.claim-go .ks .claim .keep {
   -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
   mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
 }
+/* dark mode: the night mist at half strength, so the film moving behind each section still shows through
+   (founder, 2026-12-09: "not really present on the website-heavy part"). Light mode keeps two thirds: at
+   half, five lines fell under 4.5 to 1 on the real pixels (film evidence run 48417178680,
+   scripts/dev/home-journey-check.mjs). */
+.ks[data-mode="dark"] .sect > .mist {
+  background: color-mix(in srgb, var(--mist) 50%, transparent);
+}
+/* Home: a soft, edgeless pool of the section's own mist behind only the lines that fell under 4.5 to 1 on
+   the moving film (film evidence run 48431481957, scripts/dev/home-journey-check.mjs): the hero's fine
+   print and its guarantee link, the universities paragraph, the receipts' rows, the tutor caption, and
+   the sections' text links. The film shows everywhere else. No edge, no box: a radial fade to nothing. */
+.ks.page-home .claim .fine,
+.ks.page-home .claim .more,
+.ks.page-home .proof .lede,
+.ks.page-home .sect .lk {
+  position: relative;
+  isolation: isolate;
+}
+.ks.page-home .arc-title,
+.ks.page-home .rcp-list {
+  isolation: isolate;
+}
+.ks.page-home .claim .fine::after,
+.ks.page-home .claim .more::after,
+.ks.page-home .proof .lede::after,
+.ks.page-home .sect .lk::after,
+.ks.page-home .arc-title::after,
+.ks.page-home .rcp-list::after {
+  content: "";
+  position: absolute;
+  inset: -1.4em -2.2em;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--mist) 72%, transparent) 55%,
+    transparent
+  );
+}
+/* the receipts' rows are one tall block: a round pool thins out at its first and last rows, so this one is
+   even all the way through and only its edges fade (a mask, no edge to see) */
+.ks.page-home .rcp-list::after {
+  inset: -1em -1.6em;
+  background: color-mix(in srgb, var(--mist) 72%, transparent);
+  -webkit-mask:
+    linear-gradient(to right, transparent, #000 1.6em, #000 calc(100% - 1.6em), transparent),
+    linear-gradient(to bottom, transparent, #000 1em, #000 calc(100% - 1em), transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(to right, transparent, #000 1.6em, #000 calc(100% - 1.6em), transparent),
+    linear-gradient(to bottom, transparent, #000 1em, #000 calc(100% - 1em), transparent);
+  mask-composite: intersect;
+}
 .ks .sect .inner {
   position: relative;
   width: min(1240px, 100%);

@@ -6,10 +6,14 @@
 //
 //   node scripts/dev/footage-night.mjs
 //
-// Writes public/footage/night-desktop.webp and public/footage/night-phone.webp from frame 150 of
-// public/footage/dark-desktop and dark-phone. The portals' veil stays a plain gradient in
+// Writes public/footage/night-desktop.webp and public/footage/night-phone.webp from the last frame of the
+// dark film's desktop and phone sets (public/footage/manifest.json says which cut and how many frames). The portals' veil stays a plain gradient in
 // components/footage/footage.module.css.
+import { readFileSync } from "node:fs";
 import sharp from "sharp";
+
+const manifest = JSON.parse(readFileSync("public/footage/manifest.json", "utf8"));
+const LAST = String(manifest.dark).padStart(4, "0");
 
 const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -19,7 +23,7 @@ const SUN_OUT = 0.45;
 const MOON = { desktop: [0.42, 0.5, 0.72], phone: [0.56, 0.64, 0.9] };
 
 for (const shape of ["desktop", "phone"]) {
-  const from = `public/footage/dark-${shape}/0150.webp`;
+  const from = `public/footage/${manifest.cut}/dark-${shape}/${LAST}.webp`;
   const { data, info } = await sharp(from)
     .removeAlpha()
     .raw()
