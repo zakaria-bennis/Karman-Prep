@@ -1,5 +1,5 @@
 "use client";
-// Where an activity begins and ends (founder, 2026-11-18): the portal's filmed valley with one
+// Where an activity begins and ends (founder, 2026-11-18): the portal's live landscape with one
 // piece of frosted glass on it, the same world the questions sit on. It replaces the old painted
 // portal shell (FlowFrame) one activity at a time; the skill set is the first.
 import Link from "next/link";

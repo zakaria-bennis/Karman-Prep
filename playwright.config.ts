@@ -17,14 +17,19 @@ import { defineConfig, devices } from "@playwright/test";
 // CI: .github/workflows/e2e.yml, against a fresh local Supabase stack.
 // ============================================================
 
-// A CI machine has no graphics card, so Chromium draws WebGL in software, under frosted glass: when every
-// portal page drew a WebGL landscape (until 2026-12-09) the suite went from one minute to past its 20-minute
-// limit. The background is now filmed frames on a canvas (components/footage), but the Library's sky and the
-// exam's last-question transitions are still WebGL, so it stays off; those keep their plain fallback, and
-// reduced motion holds the rest of the page still. No test here checks the motion;
-// scripts/dev/motion-sheet.mjs watches it.
+// A CI machine has no graphics card, so Chromium draws WebGL in software, under frosted glass: with every
+// portal page drawing its WebGL landscape (PortalFlight) the suite went from one minute to past its
+// 20-minute limit. So the E2E suite runs with WebGL off: the landscape, the Library's sky and the exam's
+// last-question transitions keep their plain fallback, and reduced motion holds the rest of the page still.
+// No test here checks the motion; scripts/dev/motion-sheet.mjs watches it. The `evidence` project below
+// (tests/evidence, run by portal-evidence.yml) turns WebGL on, in software, to photograph the landscape.
 const STILL = { reducedMotion: "reduce" } as const;
 const NO_WEBGL = { launchOptions: { args: ["--disable-webgl", "--disable-webgl2"] } };
+const SOFTWARE_WEBGL = {
+  launchOptions: {
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+  },
+};
 
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
@@ -68,6 +73,12 @@ export default defineConfig({
         ...NO_WEBGL,
         ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
       },
+    },
+    // Pictures and frame counts of the portals' landscape, with WebGL on (portal-evidence.yml).
+    {
+      name: "evidence",
+      testDir: "./tests/evidence",
+      use: { ...devices["Desktop Chrome"], ...SOFTWARE_WEBGL },
     },
     {
       name: "visual",
