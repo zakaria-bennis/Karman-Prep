@@ -49,7 +49,7 @@ Status key: `[ ]` to do, `[x]` done (with date and how it was checked).
 - [ ] CDN. Handled by Cloudflare Workers: static assets are served from Cloudflare's edge. Confirm cache headers.
 - [ ] JS and CSS minified (Next.js production build; confirm in the built output).
 - [ ] Database indexes on every column used for filtering, joining or sorting.
-- [ ] Unnecessary React re-renders removed on the heavy screens (question bank, quiz, dashboards).
+- [ ] Unnecessary React re-renders removed on the heavy screens (question bank, quiz, dashboards). Tick when this merges. Checked 2026-12-10 by counting draws in tests that run with `npm test`. Student portal: moving the pointer down the desktop menu, opening and closing it, and the account menu drew the page under the menu 7, 6 and 6 times; now 0 (`ShellPage.tsx` is memoised; `shellRenders.test.tsx`). Question bank review reader: typing a 24-letter note drew the whole quiz screen 25 times; now 0 (`reviewRenders.test.tsx`). Findings table (`/admin/questions/inspect`): 3 ticks in 300 rows drew 900 rows; now 3 (`inspectorRenders.test.tsx`). Import triage (`/admin/questions/review`): 2 ticks and 1 opening in 60 cards drew 180 cards; now 3, and the card no longer reorders the question's own choices while drawing (`reviewCardRenders.test.tsx`). The quiz screen itself, the pencil layer and the calculator were left alone (other work is changing them).
 - [ ] Input handlers debounced (search, filters, autosave).
 - [ ] Large lists paginated (question bank, admin tables, chat history).
 - [ ] Unused dependencies removed.
