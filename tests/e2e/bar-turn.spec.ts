@@ -20,7 +20,9 @@
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ retries: 0 });
-test.setTimeout(240_000);
+// one sign-in, one press and 1.5 s of frames: seconds when the portal is already built, at most a
+// first build of it under next dev otherwise. Never minutes
+test.setTimeout(120_000);
 
 type Box = { x: number; w: number };
 type Frame = { t: number; more: Box; lens: Box };
@@ -57,7 +59,9 @@ test("the phone bar's pictures turn on the glass's straight path", async ({ brow
     const frames: { t: number; more: Box; lens: Box }[] = [];
     press.click();
     const t0 = performance.now();
+    // frames for 1.5 s; a page that draws no frames (hidden) still ends after 3 s
     await new Promise<void>((done) => {
+      setTimeout(done, 3000);
       const tick = () => {
         frames.push({ t: Math.round(performance.now() - t0), more: box(more), lens: box(lens) });
         if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
