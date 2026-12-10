@@ -112,13 +112,15 @@ async function takeModule(page: Page, title: string, size: number, blank: number
   await expect(page.getByText(title).first()).toBeVisible({ timeout: 60_000 });
   let answered = 0;
   for (let n = 0; n < size; n++) {
-    // the counter moves first, so an answer never lands on the question that is leaving
     await expect(page.getByText(`Question ${n + 1} of ${size}`).first()).toBeVisible({
       timeout: 30_000,
     });
     const choices = page.getByRole("radiogroup", { name: "Answer choices" });
     const typed = page.locator("#quiz-numeric-answer");
-    await expect(choices.or(typed).first()).toBeVisible({ timeout: 30_000 });
+    // the question that is leaving stays on screen for a moment beside the new one: wait until only
+    // one answer area is left, so an answer never lands on the question that is leaving
+    await expect(choices.or(typed)).toHaveCount(1, { timeout: 30_000 });
+    await expect(choices.or(typed)).toBeVisible({ timeout: 30_000 });
     if (n !== blank) {
       if (await choices.isVisible()) await choices.getByRole("radio").first().click();
       else await typed.fill("1");
