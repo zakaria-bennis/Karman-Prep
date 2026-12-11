@@ -10,6 +10,7 @@ import AccountSpot from "./AccountSpot";
 import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
+import HomeValley from "./home/HomeValley";
 import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
 
@@ -263,10 +264,11 @@ export default function SitePage({
         </div>
       )}
       {lit && footage ? (
-        <SiteFootage
-          stay={kind === "home" || drive === "steps" ? "journey" : "rest"}
-          drive={drive}
-        />
+        kind === "home" ? (
+          <HomeValley />
+        ) : (
+          <SiteFootage stay={drive === "steps" ? "journey" : "rest"} drive={drive} />
+        )
       ) : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>
