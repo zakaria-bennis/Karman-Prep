@@ -581,10 +581,10 @@
   gap: 14px 30px;
 }
 /* the order of arrival, once per visit: the headline is there in the morning haze and comes into focus word
-   by word, the number's shape slams down, then the sentence, the button and the small print. A script in
-   page.tsx (CLAIM_BOOT) puts claim-wait on <html> before the words are drawn and swaps it for claim-go when
-   the typefaces are in. Without scripts, on a later visit, or under reduced motion, everything is simply
-   there. */
+   by word, the number's shape slams down, then the sentence, the button and the small print. The intro's
+   script (components/site/home/intro/boot.ts) puts claim-wait on <html> before the words are drawn and
+   swaps it for claim-go as the intro hands the page over. Without scripts, on a later visit, when the intro
+   is skipped, or under reduced motion, everything is simply there. */
 .ks .claim .w {
   overflow: visible;
 }

@@ -3,6 +3,7 @@ import Doubts from "@/components/site/home/Doubts";
 import { nextCohortAnswers, nextCohortQuestion, withNextCohort } from "@/lib/marketing/next-cohort";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
+import HomeIntro from "@/components/site/home/intro/HomeIntro";
 import { HeadWords, nums } from "@/components/site/home/Head";
 import Lanterns from "@/components/site/home/Lanterns";
 import Receipts from "@/components/site/home/Receipts";
@@ -10,6 +11,7 @@ import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
 import TutorArc from "@/components/site/home/TutorArc";
 import SitePage from "@/components/site/SitePage";
+import SiteMusic from "@/components/music/SiteMusic";
 import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
 import { Arrow, Btn, TextLink } from "@/components/site/parts";
@@ -35,10 +37,6 @@ const ORG = {
   email: CONTACT.general,
   description: section(1).text,
 };
-
-/* The opening plays once per visit: hide the words before they are drawn, then let them arrive when the
-   typefaces are in (painted.css, claim-wait and claim-go). Three seconds is the longest it will wait. */
-const CLAIM_BOOT = `try{var d=document.documentElement,k="karman:claim-seen";if(sessionStorage.getItem(k)!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("claim-wait");var go=function(){if(d.classList.contains("claim-wait")){d.classList.replace("claim-wait","claim-go");try{sessionStorage.setItem(k,"1")}catch(e){}}};document.fonts.ready.then(function(){setTimeout(go,150)});setTimeout(go,3000)}}catch(e){}`;
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
 function splitClaim(headline: string): [string, string, string] {
@@ -78,10 +76,11 @@ export default function HomePage() {
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
-    <SitePage kind="home" className={litFonts}>
+    <SitePage kind="home" className={litFonts} opening={<HomeIntro />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORG)} />
-      {/* a visitor who has already watched the headline arrive this visit sees it at once */}
-      <script dangerouslySetInnerHTML={{ __html: CLAIM_BOOT }} />
+      {/* the arrival theme: on by default and soft, from the visitor's first tap; the speaker button turns
+          it off (founder, 2026-12-11) */}
+      <SiteMusic />
 
       {/* 1. The claim */}
       <section className="claim" id="claim">

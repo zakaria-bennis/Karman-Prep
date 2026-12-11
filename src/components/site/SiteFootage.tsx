@@ -1,9 +1,9 @@
 "use client";
 
-// The background of the home page and of every page in its world: the filmed descent (Footage.tsx). The
-// home page flies all of it as the visitor scrolls, from space (or the upper air in light mode) down
-// through the cloud into the valley; every other page rests in the valley (founder, 2026-12-09). The
-// guided forms fly it themselves, one answer at a time (`drive="steps"`). It follows the page's light or
+// The background of every page in the home page's world but the home page itself: the filmed descent
+// (Footage.tsx). Each page rests in the valley (founder, 2026-12-09); the guided forms fly it themselves,
+// one answer at a time (`drive="steps"`). The home page flies its drawn valley instead (home/HomeValley.tsx,
+// founder, 2026-12-11). It follows the page's light or
 // dark switch. Reduced motion, or the footer's "Hold the painting still", holds it on still moments.
 import { useEffect } from "react";
 import Footage from "@/components/footage/Footage";

@@ -1,0 +1,32 @@
+/* The home page's drawn valley (HomeValley.tsx), fixed behind the page. */
+.stage {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* the plain sky until the landscape is drawn (and where a browser cannot draw it) */
+  background: linear-gradient(#9db8d6, #efe2d2);
+}
+:global(.ks[data-mode="dark"]) .stage {
+  background: linear-gradient(#060a16, #24345a);
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.stage[data-painted] .canvas {
+  opacity: 1;
+}
+/* held still: each step down the page is a short fade (engine.ts sets data-swap) */
+.stage[data-painted] .canvas[data-swap] {
+  opacity: 0;
+  transition-duration: 0.24s;
+}

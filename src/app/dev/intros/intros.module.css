@@ -1,0 +1,40 @@
+/* /dev/intros: the list of concepts. */
+.index {
+  min-height: 100vh;
+  padding: 32px 16px;
+  background: #10141f;
+  color: #f4efe6;
+  font:
+    18px/1.5 system-ui,
+    sans-serif;
+}
+.index main {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.index h1 {
+  font-size: 30px;
+  margin: 0 0 8px;
+}
+.index ul {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+}
+.index li {
+  padding: 20px 0;
+  border-top: 1px solid rgba(244, 239, 230, 0.2);
+}
+.index li p {
+  margin: 6px 0 14px;
+}
+.index a {
+  display: inline-block;
+  margin-right: 12px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #f4efe6;
+  color: #10141f;
+  font-weight: 600;
+  text-decoration: none;
+}
