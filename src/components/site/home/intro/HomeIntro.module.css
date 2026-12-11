@@ -1,0 +1,676 @@
+/* The home page's intro (HomeIntro.tsx): a cover over the whole page that plays once per visit, then fades
+   into the valley's own opening. Everything here is drawn in CSS and SVG and moves by transform and opacity
+   only. The classes on <html> come from boot.ts: intro-on (cover up), intro-play (pictures moving),
+   intro-out (the hand-off), intro-skip (skipped). Without them, and without scripts, the cover is never
+   shown. data-intro-pick on <html> chooses the concept: "a" First light, "b" Ink and wash.
+   Every picture runs on one clock, --T, the same length as INTRO_MS in boot.ts. */
+.veil {
+  display: none;
+  --T: 3.8s;
+  --swing: cubic-bezier(0.45, 0, 0.25, 1);
+  /* the colour both concepts end on: the mist the valley's opening starts in */
+  --mist: #efe7de;
+  --pill-ink: #fffaf3;
+  --pill-bg: rgba(24, 21, 32, 0.74);
+}
+:global(.ks[data-mode="dark"]) .veil {
+  --mist: #1f2947;
+}
+:global(html.intro-on) .veil {
+  display: block;
+  position: fixed;
+  inset: 0;
+  /* over the header, the menu and the corner buttons; under the "Skip to content" link */
+  z-index: 150;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0a0f20;
+}
+:global(html.intro-out) .veil {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.1s ease-in-out;
+}
+:global(html.intro-skip) .veil {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s linear;
+}
+.art {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+:global(html[data-intro-pick="a"]) .a,
+:global(html[data-intro-pick="b"]) .b {
+  display: block;
+}
+.art > * {
+  position: absolute;
+}
+.fogInk {
+  flood-color: var(--mist);
+}
+
+/* ---------- the two buttons: Skip in the top corner, sound under the name ---------- */
+.veil .pill {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font:
+    600 16px/1 var(--font-hanken),
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.01em;
+  color: var(--pill-ink);
+  background: var(--pill-bg);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 250, 243, 0.26);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease;
+}
+.veil .pill:active {
+  transform: scale(0.95);
+}
+.veil .pill.pill:focus-visible {
+  outline: 2px solid #fffaf3;
+  outline-offset: 3px;
+}
+.skip {
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+}
+.sound {
+  left: 50%;
+  bottom: max(13%, calc(env(safe-area-inset-bottom) + 72px));
+  translate: -50% 0;
+  white-space: nowrap;
+  opacity: 0;
+}
+/* it can do nothing until the page's scripts are in, so it waits unseen until then */
+.sound:not([data-ready]) {
+  visibility: hidden;
+}
+:global(html.intro-play) .sound {
+  animation: soundIn 0.5s ease 0.25s both;
+}
+@keyframes soundIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.sound svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+/* ============ Concept A, "First light": night above the clouds, a line of light on the horizon, the sky
+   warms, the name comes into focus, and the cloud rises until the whole screen is mist. In dark mode the
+   light is the moon's and the sky stays night. ============ */
+.a {
+  --a-word: #24182e;
+  --a-halo: rgba(255, 238, 206, 0.7);
+  --a-stars-late: 0;
+  --d1: #5b6aa8;
+  --d2: #a58fbe;
+  --d3: #f0a888;
+  --d4: #f8d3a2;
+  --d5: #fcecd6;
+  --sun-core: rgba(255, 246, 220, 0.98);
+  --sun-mid: rgba(255, 216, 156, 0.7);
+  --sun-far: rgba(255, 176, 120, 0.22);
+  --ray: rgba(255, 214, 160, 0.9);
+  background: linear-gradient(180deg, #060a18 0%, #121a36 58%, #262b50 100%);
+}
+:global(.ks[data-mode="dark"]) .a {
+  --a-word: #f3efe6;
+  --a-halo: rgba(150, 170, 240, 0.5);
+  --a-stars-late: 0.8;
+  --d1: #070c1c;
+  --d2: #111b3c;
+  --d3: #25345f;
+  --d4: #37477a;
+  --d5: #46568a;
+  --sun-core: rgba(228, 234, 255, 0.8);
+  --sun-mid: rgba(170, 188, 244, 0.34);
+  --sun-far: rgba(120, 142, 214, 0.12);
+  --ray: rgba(190, 206, 255, 0.85);
+}
+.aStars {
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow:
+    33.1vw 11vh 0 0px rgba(255, 255, 255, 0.55),
+    80.8vw 8vh 0 0.8px rgba(255, 255, 255, 0.55),
+    89.3vw 14.4vh 0 0px rgba(255, 255, 255, 1),
+    42.1vw 15.8vh 0 0.8px rgba(255, 255, 255, 1),
+    7.7vw 33vh 0 0px rgba(255, 255, 255, 0.55),
+    57.4vw 24vh 0 0px rgba(255, 255, 255, 0.55),
+    55.4vw 10.1vh 0 0.5px rgba(255, 255, 255, 0.7),
+    53.9vw 33.3vh 0 0.8px rgba(255, 255, 255, 0.7),
+    11.9vw 33.3vh 0 0px rgba(255, 255, 255, 0.85),
+    11.4vw 40.7vh 0 0.8px rgba(255, 255, 255, 0.55),
+    61.4vw 29.3vh 0 0.8px rgba(255, 255, 255, 1),
+    76.6vw 27.7vh 0 0.5px rgba(255, 255, 255, 0.85),
+    30.8vw 45.1vh 0 0px rgba(255, 255, 255, 0.55),
+    57.1vw 30.8vh 0 0.3px rgba(255, 255, 255, 1),
+    29.6vw 54.9vh 0 0px rgba(255, 255, 255, 1),
+    17.8vw 21.1vh 0 0.5px rgba(255, 255, 255, 1),
+    5.8vw 38.4vh 0 0.8px rgba(255, 255, 255, 0.85),
+    34.7vw 21.6vh 0 0.5px rgba(255, 255, 255, 1),
+    8.6vw 8vh 0 0.3px rgba(255, 255, 255, 1),
+    68.9vw 6.4vh 0 0.3px rgba(255, 255, 255, 1),
+    29.3vw 23.4vh 0 0.3px rgba(255, 255, 255, 0.55),
+    92.3vw 21.8vh 0 0.8px rgba(255, 255, 255, 0.55);
+}
+.aStars + .aStars {
+  box-shadow:
+    49.4vw 13.7vh 0 0.3px rgba(255, 255, 255, 0.7),
+    72.9vw 22.5vh 0 0.5px rgba(255, 255, 255, 0.55),
+    18vw 22.7vh 0 0.3px rgba(255, 255, 255, 0.7),
+    80.7vw 45.3vh 0 0.3px rgba(255, 255, 255, 1),
+    96.7vw 36.5vh 0 0.5px rgba(255, 255, 255, 0.7),
+    16.5vw 11.6vh 0 0px rgba(255, 255, 255, 0.7),
+    3.2vw 43.7vh 0 0px rgba(255, 255, 255, 0.85),
+    29.1vw 10.1vh 0 0.8px rgba(255, 255, 255, 0.85),
+    60.5vw 18.6vh 0 0px rgba(255, 255, 255, 0.55),
+    45.8vw 45.7vh 0 0.8px rgba(255, 255, 255, 1),
+    40.2vw 22.3vh 0 0.5px rgba(255, 255, 255, 1),
+    8vw 6.3vh 0 0px rgba(255, 255, 255, 1),
+    17.6vw 19.7vh 0 0px rgba(255, 255, 255, 0.55),
+    2vw 10.4vh 0 0px rgba(255, 255, 255, 0.85),
+    60.9vw 6.4vh 0 0px rgba(255, 255, 255, 1),
+    16.3vw 15.4vh 0 0.3px rgba(255, 255, 255, 0.85),
+    47.5vw 8.7vh 0 0.5px rgba(255, 255, 255, 1),
+    48.1vw 18.3vh 0 0px rgba(255, 255, 255, 0.55);
+}
+:global(html.intro-play) .aStars {
+  animation: aStars var(--T) linear both;
+}
+:global(html.intro-play) .aStars + .aStars {
+  animation-name: aStarsB;
+}
+@keyframes aStars {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.95;
+  }
+  16% {
+    opacity: 0.6;
+  }
+  26% {
+    opacity: 0.9;
+  }
+  44% {
+    opacity: var(--a-stars-late);
+  }
+  100% {
+    opacity: var(--a-stars-late);
+  }
+}
+@keyframes aStarsB {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.7;
+  }
+  14% {
+    opacity: 1;
+  }
+  24% {
+    opacity: 0.55;
+  }
+  44% {
+    opacity: var(--a-stars-late);
+  }
+  100% {
+    opacity: var(--a-stars-late);
+  }
+}
+.aDawn {
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    var(--d1) 0%,
+    var(--d2) 36%,
+    var(--d3) 60%,
+    var(--d4) 76%,
+    var(--d5) 100%
+  );
+}
+:global(html.intro-play) .aDawn {
+  animation: aDawn var(--T) var(--swing) both;
+}
+@keyframes aDawn {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  36%,
+  100% {
+    opacity: 1;
+  }
+}
+/* the sun (or the moon): a soft disc of light that comes up to the horizon line and rests on it */
+.aSun {
+  left: 50%;
+  top: 60%;
+  width: 150vmin;
+  height: 150vmin;
+  margin: -75vmin 0 0 -75vmin;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translateY(14%) scale(0.6);
+  background: radial-gradient(
+    closest-side,
+    var(--sun-core) 0%,
+    var(--sun-mid) 13%,
+    var(--sun-far) 40%,
+    transparent 72%
+  );
+}
+:global(html.intro-play) .aSun {
+  animation: aSun var(--T) var(--swing) both;
+}
+@keyframes aSun {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(14%) scale(0.6);
+  }
+  48% {
+    opacity: 1;
+    transform: translateY(1%) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-2%) scale(1.06);
+  }
+}
+/* the first thing to happen: a line of light opens along the horizon */
+.aRay {
+  left: 0;
+  right: 0;
+  top: 60%;
+  height: 2px;
+  margin-top: -1px;
+  opacity: 0;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--ray) 22%,
+    #fff 50%,
+    var(--ray) 78%,
+    transparent
+  );
+  box-shadow: 0 0 26px 5px var(--ray);
+}
+:global(html.intro-play) .aRay {
+  animation: aRay var(--T) var(--swing) both;
+}
+@keyframes aRay {
+  0%,
+  2% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  52%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+/* the name, above the horizon: each letter comes out of the haze into focus, then the cloud takes it */
+.aWord {
+  left: 0;
+  right: 0;
+  top: 40%;
+  margin: 0;
+  translate: 0 -50%;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(64px, 15vw, 210px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--a-word);
+  text-shadow: 0 0 0.5em var(--a-halo);
+}
+:global(html.intro-play) .aWord {
+  animation: aWord var(--T) var(--swing) both;
+}
+@keyframes aWord {
+  0% {
+    opacity: 1;
+    transform: scale(0.965);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+.aWord span {
+  display: inline-block;
+  opacity: 0;
+}
+:global(html.intro-play) .aWord span {
+  animation: aLetter calc(var(--T) * 0.18) cubic-bezier(0.2, 0.7, 0.2, 1)
+    calc(var(--T) * 0.26 + var(--i) * 60ms) both;
+}
+@keyframes aLetter {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+    transform: translateY(0.2em) scale(1.12);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+/* the cloud: two ragged banks lead, a solid bank follows, and by the end the screen is one even mist */
+.aFog {
+  left: -20%;
+  top: 0;
+  width: 140%;
+  height: 100%;
+  transform: translate(0, 106%);
+}
+:global(html.intro-play) .aFog {
+  animation: aFogL var(--T) var(--swing) both;
+}
+:global(html.intro-play) .aFog + .aFog {
+  animation-name: aFogR;
+}
+@keyframes aFogL {
+  0%,
+  46% {
+    transform: translate(0, 106%);
+  }
+  92%,
+  100% {
+    transform: translate(-5%, -8%);
+  }
+}
+@keyframes aFogR {
+  0%,
+  54% {
+    transform: translate(0, 106%);
+  }
+  98%,
+  100% {
+    transform: translate(6%, -4%);
+  }
+}
+.aRise {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 200%;
+  transform: translateY(51%);
+  background: linear-gradient(180deg, transparent 0%, var(--mist) 42%, var(--mist) 100%);
+}
+:global(html.intro-play) .aRise {
+  animation: rise var(--T) var(--swing) both;
+}
+@keyframes rise {
+  0%,
+  52% {
+    transform: translateY(51%);
+  }
+  96%,
+  100% {
+    transform: translateY(-50%);
+  }
+}
+.mist {
+  inset: 0;
+  opacity: 0;
+  background: var(--mist);
+}
+:global(html.intro-play) .mist {
+  animation: mist var(--T) linear both;
+}
+@keyframes mist {
+  0%,
+  80% {
+    opacity: 0;
+  }
+  97%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ============ Concept B, "Ink and wash": a sheet of paper, three washes of watercolour bloom on it, the
+   name is written in ink over them, then the washes flood the sheet and it clears into mist. In dark mode
+   the paper is night blue and the ink is pale. ============ */
+.b {
+  --b-ink: #1d1a22;
+  --w1: rgba(126, 164, 205, 0.6);
+  --w1-rim: rgba(88, 132, 184, 0.75);
+  --w2: rgba(231, 164, 144, 0.58);
+  --w2-rim: rgba(206, 124, 108, 0.7);
+  --w3: rgba(241, 204, 128, 0.62);
+  --w3-rim: rgba(218, 170, 84, 0.72);
+  background: #f4ecdf;
+}
+:global(.ks[data-mode="dark"]) .b {
+  --b-ink: #f6f0e4;
+  --w1: rgba(64, 92, 168, 0.6);
+  --w1-rim: rgba(96, 126, 204, 0.6);
+  --w2: rgba(112, 84, 150, 0.52);
+  --w2-rim: rgba(146, 112, 186, 0.52);
+  --w3: rgba(196, 164, 104, 0.3);
+  --w3-rim: rgba(220, 188, 124, 0.36);
+  background: #121930;
+}
+.bGrain {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* a wash: an uneven pool of colour with the darker rim that pigment leaves where water dries */
+.bWash {
+  left: 50%;
+  top: 46%;
+  opacity: 0;
+  filter: blur(1.8vmin);
+  will-change: transform, opacity;
+}
+.bWash1 {
+  width: 78vmin;
+  height: 58vmin;
+  margin: -40vmin 0 0 -58vmin;
+  border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%;
+  background: var(--w1);
+  box-shadow: inset 0 0 3.2vmin 0.5vmin var(--w1-rim);
+}
+.bWash2 {
+  width: 66vmin;
+  height: 54vmin;
+  margin: -22vmin 0 0 -6vmin;
+  border-radius: 44% 56% 48% 52% / 58% 42% 58% 42%;
+  background: var(--w2);
+  box-shadow: inset 0 0 3.2vmin 0.5vmin var(--w2-rim);
+}
+.bWash3 {
+  width: 60vmin;
+  height: 40vmin;
+  margin: 2vmin 0 0 -34vmin;
+  border-radius: 52% 48% 40% 60% / 46% 54% 46% 54%;
+  background: var(--w3);
+  box-shadow: inset 0 0 3.2vmin 0.5vmin var(--w3-rim);
+}
+:global(html.intro-play) .bWash {
+  animation: bWash var(--T) var(--swing) both;
+}
+:global(html.intro-play) .bWash2 {
+  animation-name: bWash2;
+}
+:global(html.intro-play) .bWash3 {
+  animation-name: bWash3;
+}
+@keyframes bWash {
+  0%,
+  2% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-14deg);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.07) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(4.2) rotate(8deg);
+  }
+}
+@keyframes bWash2 {
+  0%,
+  9% {
+    opacity: 0;
+    transform: scale(0.2) rotate(16deg);
+  }
+  36% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.06) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(4.2) rotate(-8deg);
+  }
+}
+@keyframes bWash3 {
+  0%,
+  16% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-8deg);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.06) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(4.6) rotate(5deg);
+  }
+}
+/* the name, written: the outline of each letter is drawn, then the ink fills it */
+.bWord {
+  left: 50%;
+  top: 46%;
+  width: min(88vw, 980px);
+  height: auto;
+  aspect-ratio: 640 / 180;
+  translate: -50% -50%;
+  overflow: visible;
+}
+.bWord text {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: 132px;
+  fill: var(--b-ink);
+  fill-opacity: 0;
+  stroke: var(--b-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+}
+:global(html.intro-play) .bWord {
+  animation: bWordGo var(--T) var(--swing) both;
+}
+:global(html.intro-play) .bWord text {
+  animation: bInk var(--T) var(--swing) both;
+}
+@keyframes bWordGo {
+  0%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+@keyframes bInk {
+  0%,
+  8% {
+    stroke-dashoffset: 1000;
+    fill-opacity: 0;
+  }
+  38% {
+    fill-opacity: 0;
+  }
+  46% {
+    stroke-dashoffset: 0;
+  }
+  52%,
+  100% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+
+/* on a phone held upright the name is as wide as the screen allows */
+@media (max-width: 520px) {
+  .aWord {
+    font-size: 21vw;
+  }
+  .bWord {
+    width: 94vw;
+  }
+}

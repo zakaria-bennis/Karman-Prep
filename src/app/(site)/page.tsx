@@ -3,6 +3,7 @@ import Doubts from "@/components/site/home/Doubts";
 import { nextCohortAnswers, nextCohortQuestion, withNextCohort } from "@/lib/marketing/next-cohort";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
+import HomeIntro from "@/components/site/home/intro/HomeIntro";
 import { HeadWords, nums } from "@/components/site/home/Head";
 import Lanterns from "@/components/site/home/Lanterns";
 import Receipts from "@/components/site/home/Receipts";
@@ -36,15 +37,6 @@ const ORG = {
   email: CONTACT.general,
   description: section(1).text,
 };
-
-/* The opening plays once per visit: hide the words before they are drawn, then let them arrive when the
-   headline's typeface is in (painted.css, claim-wait and claim-go). Three seconds is the longest it will
-   wait. It asks for the headline's own face (--font-young-serif, set on the page's .ks): document.fonts.ready
-   alone is already settled when this runs, before any word asks for a face, so the words used to arrive in
-   the stand-in face and jump when the real one came, about 3 s in on a phone (2026-12-09). Only the first
-   family is asked for: the variable also names the "Fallback" face, a local() font that fails where the
-   device lacks it (Linux, most Android), and one failure ends the whole load at once (QA, 2026-12-10). */
-const CLAIM_BOOT = `try{var d=document.documentElement,k="karman:claim-seen";if(sessionStorage.getItem(k)!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("claim-wait");var go=function(){if(d.classList.contains("claim-wait")){d.classList.replace("claim-wait","claim-go");try{sessionStorage.setItem(k,"1")}catch(e){}}},s=document.currentScript,ks=s&&s.closest(".ks"),face=ks?getComputedStyle(ks).getPropertyValue("--font-young-serif").split(",")[0].trim():"";(face?document.fonts.load("1em "+face):document.fonts.ready).then(function(){setTimeout(go,150)},go);setTimeout(go,3000)}}catch(e){}`;
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
 function splitClaim(headline: string): [string, string, string] {
@@ -84,11 +76,10 @@ export default function HomePage() {
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
-    <SitePage kind="home" className={litFonts}>
+    <SitePage kind="home" className={litFonts} opening={<HomeIntro />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORG)} />
-      {/* a visitor who has already watched the headline arrive this visit sees it at once */}
-      <script dangerouslySetInnerHTML={{ __html: CLAIM_BOOT }} />
-      {/* the arrival theme, off until the visitor presses the speaker button (founder, 2026-12-10) */}
+      {/* the arrival theme: on by default and soft, from the visitor's first tap; the speaker button turns
+          it off (founder, 2026-12-11) */}
       <SiteMusic />
 
       {/* 1. The claim */}

@@ -36,7 +36,7 @@ async function toGapLine(page: Page, film: "dark" | "light") {
   );
   await page.addInitScript((m) => {
     try {
-      sessionStorage.setItem("karman:claim-seen", "1");
+      sessionStorage.setItem("karman:intro-seen", "1");
       localStorage.setItem("karman-site-theme", m);
     } catch {
       // storage blocked: the page falls back to the colour scheme set below

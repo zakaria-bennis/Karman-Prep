@@ -1,6 +1,7 @@
 "use client";
-// The speaker button: music off (the start for every visitor) or on. One press turns it on and, being a
-// press, lets the browser play; the choice is kept in this browser (src/lib/music/player.ts).
+// The speaker button: music on (the start for every visitor, though nothing sounds before their first
+// tap) or off. A press turns it off, or on again, and, being a press, lets the browser play; the choice is
+// kept in this browser (src/lib/music/player.ts).
 import { toggle } from "@/lib/music/player";
 import { useMusicState } from "./useMusic";
 import styles from "./music.module.css";
