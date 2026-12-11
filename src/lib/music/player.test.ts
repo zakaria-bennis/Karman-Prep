@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FADE,
+  FIRST_FADE,
   LEVEL,
   MUSIC_KEY,
   ask,
@@ -56,22 +57,24 @@ class FakeContext {
       to: 0,
       cancelScheduledValues() {},
       setValueAtTime() {},
-      linearRampToValueAtTime(v: number) {
+      secs: 0,
+      linearRampToValueAtTime(v: number, at: number) {
         param.to = v;
+        param.secs = at;
       },
     };
     return { gain: param, connect() {} };
   }
   createMediaElementSource(el: FakeAudio) {
     return {
-      connect(g: { gain: { to: number } }) {
+      connect(g: { gain: { to: number; secs: number } }) {
         gains.set(el, g.gain);
       },
     };
   }
 }
 
-const gains = new Map<FakeAudio, { to: number }>();
+const gains = new Map<FakeAudio, { to: number; secs: number }>();
 const track = (name: string) => FakeAudio.made.find((a) => a.src.includes(`/${name}.`));
 const level = (name: string) => {
   const a = track(name);
@@ -86,6 +89,8 @@ beforeEach(() => {
   gains.clear();
   hiddenTab = false;
   localStorage.clear();
+  // most cases start from a visitor who turned the music off; the default is tested on its own
+  localStorage.setItem(MUSIC_KEY, "off");
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal("AudioContext", FakeContext);
   Object.defineProperty(document, "visibilityState", {
@@ -101,11 +106,39 @@ afterEach(() => {
 });
 
 describe("music player", () => {
-  it("starts muted and fetches nothing until the speaker is pressed", () => {
+  it("is on by default, but fetches nothing until the first tap, then fades in slowly and quietly", () => {
+    localStorage.clear();
     ask("arrival");
-    expect(getState()).toEqual({ on: false, playing: false });
+    expect(getState()).toEqual({ on: true, playing: false });
     expect(FakeAudio.made).toHaveLength(0);
     expect(FakeContext.made).toBe(0);
+    window.dispatchEvent(new Event("click"));
+    expect(track("arrival")?.paused).toBe(false);
+    expect(getState()).toEqual({ on: true, playing: true });
+    expect(level("arrival")).toBe(LEVEL);
+    expect(LEVEL).toBeLessThanOrEqual(0.35);
+    const a = track("arrival");
+    expect(a && gains.get(a)?.secs).toBe(FIRST_FADE);
+  });
+
+  it("stays silent for a visitor who saves data until they press the speaker", () => {
+    localStorage.clear();
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      value: { saveData: true },
+    });
+    ask("arrival");
+    window.dispatchEvent(new Event("click"));
+    expect(getState()).toEqual({ on: false, playing: false });
+    expect(FakeAudio.made).toHaveLength(0);
+    Reflect.deleteProperty(navigator, "connection");
+  });
+
+  it("stays off for a visitor who turned it off", () => {
+    ask("arrival");
+    window.dispatchEvent(new Event("click"));
+    expect(getState()).toEqual({ on: false, playing: false });
+    expect(FakeAudio.made).toHaveLength(0);
   });
 
   it("plays the asked track after the press, fading in, and keeps the choice", () => {

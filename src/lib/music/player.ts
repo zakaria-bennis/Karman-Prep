@@ -2,9 +2,11 @@
 //   arrival  the home page's opening
 //   night    the student and parent portals in dark mode
 //   day      the same portals in light mode
-// It starts muted for every visitor. Nothing is fetched and nothing plays until a tap: the speaker
-// button's own press, or, for a visitor who turned music on before, their first tap or key on the page
-// (browsers allow sound only after one). The choice is kept in this browser (KEY).
+// It is on for every visitor unless they turned it off (founder, 2026-12-11: "i want audio by default but
+// not too loud to be shocking"). Browsers allow sound only after a tap, so nothing is fetched and nothing
+// plays until the visitor's first tap or key on the page; then it fades in slowly (FIRST_FADE) to a quiet
+// LEVEL. The speaker button turns it off, and that choice is kept in this browser (MUSIC_KEY). A visitor
+// who saves data hears nothing until they press the speaker button themselves.
 // Only one track sounds at a time: a new one fades in over FADE seconds while the old one fades out, so
 // a light/dark switch crossfades. The music fades out while the tab is hidden, while a quiz, an exam or
 // the calculator is open (hush), and when the page that asked for it closes.
@@ -12,12 +14,15 @@
 
 export type Track = "arrival" | "day" | "night";
 
-/** This browser's choice: "on" or "off" (absent: off). */
+/** This browser's choice: "on" or "off" (absent: on). */
 export const MUSIC_KEY = "karman-music";
 /** Seconds a track takes to fade in or out. */
 export const FADE = 1;
-/** How loud the music sits under the page (the files are levelled to about -18 LUFS). */
-export const LEVEL = 0.5;
+/** Seconds the first sound of a visit takes to fade in, so it never startles. */
+export const FIRST_FADE = 3.5;
+/** How loud the music sits under the page (the files are levelled to about -18 LUFS): quiet, a bed
+ *  under the page rather than a soundtrack over it. */
+export const LEVEL = 0.32;
 
 type Voice = {
   el: HTMLAudioElement;
@@ -40,6 +45,8 @@ const UNLOCK = ["click", "keydown", "touchend"] as const;
 
 let on = false;
 let unlocked = false;
+/** Nothing has sounded yet this visit: the next fade in is the slow first one. */
+let first = true;
 let armed = false;
 let wanted: { track: Track; id: number; family: Track[] } | null = null;
 let hushes = 0;
@@ -50,11 +57,13 @@ const voices = new Map<Track, Voice>();
 const listeners = new Set<() => void>();
 let state: MusicState = { on: false, playing: false };
 
-function readChoice(): boolean {
+/** The kept choice, or null when this browser has never chosen. */
+function readChoice(): boolean | null {
   try {
-    return localStorage.getItem(MUSIC_KEY) === "on";
+    const kept = localStorage.getItem(MUSIC_KEY);
+    return kept === "on" ? true : kept === "off" ? false : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -111,8 +120,8 @@ function voice(track: Track): Voice {
   return v;
 }
 
-/** Moves a voice's loudness to `to` over FADE seconds. */
-function ramp(v: Voice, to: number) {
+/** Moves a voice's loudness to `to` over `secs` seconds. */
+function ramp(v: Voice, to: number, secs = FADE) {
   v.stop?.();
   v.stop = null;
   if (v.gain && ctx) {
@@ -120,14 +129,14 @@ function ramp(v: Voice, to: number) {
     const now = ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(to, now + FADE);
+    g.linearRampToValueAtTime(to, now + secs);
     return;
   }
   // no Web Audio: step the element's own volume (desktop browsers honour it)
   const from = v.el.volume;
   const t0 = Date.now();
   const timer = setInterval(() => {
-    const k = Math.min(1, (Date.now() - t0) / (FADE * 1000));
+    const k = Math.min(1, (Date.now() - t0) / (secs * 1000));
     v.el.volume = from + (to - from) * k;
     if (k === 1) clearInterval(timer);
   }, 50);
@@ -194,7 +203,8 @@ function sync() {
     v.pause = null;
     if (!v.playing) {
       v.playing = true;
-      ramp(v, LEVEL);
+      ramp(v, LEVEL, first ? FIRST_FADE : FADE);
+      first = false;
       const p = v.el.play();
       // refused (no tap yet, or the file failed): silent again, and the button says so
       if (p)
@@ -242,11 +252,11 @@ function onStorage(e: StorageEvent) {
 function start() {
   if (started || typeof window === "undefined") return;
   started = true;
-  on = readChoice();
+  const kept = readChoice();
   // a visitor who saves data is never played to without pressing the button itself
   const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (on && !saveData) arm();
-  else if (on) on = false;
+  on = kept ?? !saveData;
+  if (on) arm();
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("storage", onStorage);
   publish();
@@ -279,7 +289,7 @@ export function hush(): () => void {
   };
 }
 
-/** The intro's "Turn on sound": call it from the press itself. It only ever turns the music on, so a
+/** The intro's "Play with sound": call it from the press itself. It only ever turns the music on, so a
  *  second press never silences it (the speaker button does that). */
 export function turnOn() {
   start();
@@ -332,6 +342,7 @@ export function resetForTests() {
   }
   on = false;
   unlocked = false;
+  first = true;
   wanted = null;
   hushes = 0;
   ctx = null;

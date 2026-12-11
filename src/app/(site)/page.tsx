@@ -78,8 +78,8 @@ export default function HomePage() {
   return (
     <SitePage kind="home" className={litFonts} opening={<HomeIntro />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORG)} />
-      {/* the arrival theme, off until the visitor presses the intro's "Turn on sound" or the speaker button
-          (founder, 2026-12-10) */}
+      {/* the arrival theme: on by default and soft, from the visitor's first tap; the speaker button turns
+          it off (founder, 2026-12-11) */}
       <SiteMusic />
 
       {/* 1. The claim */}

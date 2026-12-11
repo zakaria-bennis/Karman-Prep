@@ -1,10 +1,12 @@
 "use client";
-// The intro's "Turn on sound": one press starts the arrival theme (the browser allows sound only from a
-// press) and starts the intro's pictures again, so the music and the picture begin together. It only ever
-// turns the music on; afterwards the speaker button in the corner shows the same state and turns it off
-// (SiteMusic.tsx). The intro's own script leaves a press here alone (data-intro-keep, boot.ts).
+// The intro's sound button. Music is on by default (player.ts), but a browser plays nothing before the
+// visitor's first tap, and any other tap skips the intro. So while nothing sounds yet it says "Play with
+// sound": one press starts the arrival theme, fading in softly, and starts the intro's pictures again so the
+// music and the picture begin together. Once it plays, the same button mutes it. The speaker button in the
+// corner shows the same state afterwards (SiteMusic.tsx). The intro's own script leaves a press here alone
+// (data-intro-keep, boot.ts).
 import { useSyncExternalStore } from "react";
-import { getState, turnOn } from "@/lib/music/player";
+import { getState, toggle, turnOn } from "@/lib/music/player";
 import { useMusicState } from "@/components/music/useMusic";
 
 const never = () => () => {};
@@ -15,9 +17,9 @@ export default function IntroSound({
   labelOn,
 }: {
   className: string;
-  /** What it says while the music is off. */
+  /** What it says while nothing sounds yet (it then starts the music). */
   labelOff: string;
-  /** What it says once the music plays. */
+  /** What it says while the music plays (it then mutes it). */
   labelOn: string;
 }) {
   const { playing } = useMusicState();
@@ -35,9 +37,9 @@ export default function IntroSound({
       data-ready={ready || undefined}
       aria-pressed={playing}
       onClick={() => {
-        const already = getState().playing;
+        if (getState().playing) return toggle();
         turnOn();
-        if (!already) document.dispatchEvent(new Event("karman:intro-replay"));
+        document.dispatchEvent(new Event("karman:intro-replay"));
       }}
     >
       <svg

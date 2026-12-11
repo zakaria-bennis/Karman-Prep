@@ -1,7 +1,8 @@
 // The home page's intro (founder, 2026-12-11: "an insane looking intro to the actual homepage"): a cover
 // over the whole page that plays for a few seconds, once per visit, then fades into the drawn valley's own
 // opening, where the sun climbs as the mist drains (HomeValley.tsx) and the headline arrives (painted.css,
-// claim-go). Its music is the arrival theme, off until the visitor presses "Turn on sound" (IntroSound).
+// claim-go). Its music is the arrival theme, on by default and soft; it starts with the visitor's first tap, or
+// from "Play with sound" (IntroSound).
 //
 // Two concepts are here for the founder to choose between at /dev/intros; the home page plays A:
 //   a  First light: night above the clouds, a line of light on the horizon, the sky warms, the name comes
