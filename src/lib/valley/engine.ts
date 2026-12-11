@@ -13,11 +13,11 @@
  * - Held still (reduced motion, or the footer's button): nothing drifts and the camera does not fly. The
  *   view steps between seven stops down the page and each change is a short fade.
  * - It draws softer by itself on a slow device, stops when the tab is hidden, and holds its last frame
- *   while the page is pinched bigger (hold.ts).
+ *   while the page is pinched bigger (lib/flight/hold.ts).
  */
-import { behind, onLayers, onZoom, show, zoomed } from "./hold";
+import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
 import { FRAG, VERT } from "./shader";
-import { makeProgram, type Made } from "./gl";
+import { makeProgram, type Made } from "@/lib/flight/gl";
 
 export type FlightLight = "dawn" | "day" | "sunset" | "night";
 

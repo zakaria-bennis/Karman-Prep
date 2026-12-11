@@ -1,7 +1,7 @@
 "use client";
 
 // The home page's background: the drawn valley it flew before the filmed descent, a little cleaner
-// (lib/flight; founder, 2026-12-11: "the version prior to changing to the space one"), flown as the page
+// (lib/valley; founder, 2026-12-11: "the version prior to changing to the space one"), flown as the page
 // scrolls from above the clouds, down through them and along the valley to the sea. Every other page keeps
 // the film (SiteFootage). It follows the page's light or dark switch (data-mode on #ks) and the footer's
 // "Hold the painting still"; reduced motion holds it still. The engine loads in its own chunk after the page
@@ -32,7 +32,7 @@ export default function HomeValley() {
     mark();
     let gone = false;
     let dispose: (() => void) | null = null;
-    void import("@/lib/flight/engine").then(({ Flight }) => {
+    void import("@/lib/valley/engine").then(({ Flight }) => {
       if (gone) return;
       const flight = new Flight(el, {
         still,
