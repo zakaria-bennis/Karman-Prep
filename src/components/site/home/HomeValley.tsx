@@ -44,12 +44,11 @@ export default function HomeValley() {
         },
       });
       if (!flight.start()) return;
-      // the page's opening asks for it with data-intro: the sun climbs as the mist drains, and the page is
-      // told the moment it begins so its headline can arrive in step (HeroLab.tsx)
+      // the page's intro asks for it with data-intro as it hands over (intro/boot.ts): the sun climbs as
+      // the mist drains
       const open = () => {
         if (!ks.dataset.intro) return;
         flight.open();
-        document.dispatchEvent(new Event("karman:opened"));
       };
       open();
       const wake = () => {

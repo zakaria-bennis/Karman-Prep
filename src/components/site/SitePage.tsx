@@ -186,7 +186,11 @@ export default function SitePage({
   noTheme = false,
   drive = "scroll",
   className = "",
+  opening,
 }: {
+  /** The home page's intro (home/intro/HomeIntro.tsx): drawn first, so it covers the page from the first
+   *  paint and its buttons come first for a keyboard. */
+  opening?: ReactNode;
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
@@ -216,6 +220,7 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
+      {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
       </noscript>

@@ -279,17 +279,27 @@ export function hush(): () => void {
   };
 }
 
+/** The intro's "Turn on sound": call it from the press itself. It only ever turns the music on, so a
+ *  second press never silences it (the speaker button does that). */
+export function turnOn() {
+  start();
+  if (!on) {
+    on = true;
+    keepChoice(true);
+  }
+  disarm();
+  unlocked = true;
+  sync();
+  prime();
+}
+
 /** The speaker button: call it from the press itself, so the browser lets the music start. */
 export function toggle() {
   start();
-  on = !on;
-  keepChoice(on);
-  if (on) {
-    disarm();
-    unlocked = true;
-  }
+  if (!on) return turnOn();
+  on = false;
+  keepChoice(false);
   sync();
-  if (on) prime();
 }
 
 export function subscribe(listener: () => void): () => void {

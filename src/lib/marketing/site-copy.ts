@@ -592,6 +592,9 @@ dark mode: Dark mode
 light mode: Light mode
 music off: Play music
 music on: Turn the music off
+intro skip: Skip
+intro sound: Turn on sound
+intro sound on: Sound is on
 not found title: Umm... where are we?
 not found text: This page does not exist.
 not found home: Go to the home page

@@ -10,6 +10,7 @@ import {
   resetForTests,
   sourceFor,
   toggle,
+  turnOn,
 } from "./player";
 
 /** A stand-in audio element: records play and pause, and which file it was given. */
@@ -127,6 +128,16 @@ describe("music player", () => {
     expect(track("night")?.paused).toBe(true);
     expect(localStorage.getItem(MUSIC_KEY)).toBe("off");
     expect(getState()).toEqual({ on: false, playing: false });
+  });
+
+  it("the intro's press turns it on, and a second press leaves it on", () => {
+    ask("arrival");
+    turnOn();
+    expect(getState()).toEqual({ on: true, playing: true });
+    expect(localStorage.getItem(MUSIC_KEY)).toBe("on");
+    turnOn();
+    expect(getState()).toEqual({ on: true, playing: true });
+    expect(FakeAudio.made).toHaveLength(1);
   });
 
   it("crossfades on a light and dark switch, and never leaves two tracks playing", () => {
