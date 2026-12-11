@@ -211,12 +211,13 @@
 }
 
 /* on the Library's home, the small card waits in the top corner, over the picture */
+/* the portal's speaker button (PortalMusic) holds the top right corner, so the card waits beside it */
 .corner {
   position: fixed;
   top: 20px;
-  right: 20px;
+  right: 64px;
   z-index: 6;
-  width: min(300px, calc(100vw - 40px));
+  width: min(300px, calc(100vw - 84px));
 }
 
 @media (max-width: 700px) {

@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { CalculatorScope, CalculatorTrigger } from "@/components/calculator/CalculatorScope";
 import { hasSavedCalculator } from "@/lib/quiz/saved-calculator";
 import { makeQuestionKey } from "@/components/calculator/question-key";
+import { useMusicHush } from "@/components/music/useMusic";
 import quiz from "@/components/learn/quiz-shell/quiz-shell.module.css";
 import styles from "./mistakeLogCalculator.module.css";
 
@@ -31,6 +32,8 @@ export function SavedCalculator({
 }) {
   const [kept, setKept] = useState(false);
   const [open, setOpen] = useState(false);
+  // the calculator makes no sound and has none around it (founder, 2026-11-24)
+  useMusicHush(open);
   useEffect(() => {
     setOpen(false);
     setKept(!!questionId && bookmarked && hasSavedCalculator(questionId));
