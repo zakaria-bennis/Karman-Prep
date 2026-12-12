@@ -75,7 +75,12 @@ async function shot(ctx, name, path, { full = true, wait = 5000 } = {}) {
     await page.waitForTimeout(wait);
     log.push(`${name}: at ${page.url()}`);
     writeFileSync(`${out}/${name}.txt`, await page.evaluate(() => document.body.innerText));
-    await page.screenshot({ path: `${out}/${name}.png`, fullPage: full });
+    await page.screenshot({
+      path: `${out}/${name}.jpg`,
+      fullPage: full,
+      type: "jpeg",
+      quality: 72,
+    });
   } catch (e) {
     log.push(`${name}: FAILED ${String(e).slice(0, 300)}`);
   }

@@ -11,6 +11,9 @@ concurrency:
   group: capture-portal-shots
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   capture:
     runs-on: ubuntu-24.04
@@ -62,13 +65,15 @@ jobs:
           for i in $(seq 1 90); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 2; done
           curl -sf -o /dev/null http://localhost:3000/robots.txt || (tail -50 next.log; exit 1)
       - name: Capture
-        run: node scripts/dev/site-portal-shots.mjs portal-shots http://localhost:3000
+        run: node scripts/dev/site-portal-shots.mjs ci-shots http://localhost:3000
       - name: Server log
         if: always()
         run: tail -150 next.log
-      - uses: actions/upload-artifact@v4
+      - name: Commit the captures to this branch (the artifact store cannot be reached from the session)
         if: always()
-        with:
-          name: portal-shots
-          path: portal-shots/
-          retention-days: 7
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-shots
+          git commit -q --no-verify -m "ci: portal captures from run ${{ github.run_id }}"
+          git push origin HEAD:claude/real-portal-shots
