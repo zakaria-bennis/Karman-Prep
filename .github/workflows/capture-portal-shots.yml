@@ -1,0 +1,74 @@
+# TEMPORARY: captures the real portal screens for the marketing site on a CI machine (the only place
+# with a browser and a local Supabase right now). Removed before this branch is reviewed.
+name: Capture portal shots
+
+on:
+  push:
+    branches: [claude/real-portal-shots]
+  workflow_dispatch:
+
+concurrency:
+  group: capture-portal-shots
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - run: npm install --no-audit --no-fund
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+      - name: Seed the fake demo accounts (every role)
+        run: |
+          docker ps --format '{{.Names}}'
+          KARMAN_LOCAL_STACK=. node scripts/overnight/seed-personas.mjs
+          for f in supabase/seeds/overnight/*.sql; do
+            echo "· $f"
+            docker exec -i -e PGPASSWORD=postgres supabase_db_karman-local \
+              psql -X -q -v ON_ERROR_STOP=1 -U postgres -h 127.0.0.1 -d postgres -f - < "$f" \
+              || echo "::warning::seed file $f failed"
+          done
+          docker exec -i -e PGPASSWORD=postgres supabase_db_karman-local \
+            psql -X -q -U postgres -h 127.0.0.1 -d postgres -c "notify pgrst, 'reload schema'"
+      - name: Install Playwright browsers (Chromium only)
+        run: npx playwright install --with-deps chromium
+      - name: Start the dev server
+        env:
+          DEV_IMPERSONATE_CLERK_ID: dev_seed_admin
+        run: |
+          npx next dev -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 2; done
+          curl -sf -o /dev/null http://localhost:3000/robots.txt || (tail -50 next.log; exit 1)
+      - name: Capture
+        run: node scripts/dev/site-portal-shots.mjs portal-shots http://localhost:3000
+      - name: Server log
+        if: always()
+        run: tail -150 next.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-shots
+          path: portal-shots/
+          retention-days: 7
