@@ -1,0 +1,32 @@
+Today
+Classes
+Homework
+School
+T
+School
+Teachers
+People
+2
+T
+Thomas Wright (you)
+Admin. 1 class. thomas.wright@karman.local
+E
+Elena Park
+Teacher. 1 class. elena.park@karman.local
+Make admin
+Remove
+Invite
+Email
+Teacher
+Admin
+
+Teachers see and run their own classes.
+
+Invite
+Invited
+1
+new.teacher@karman.local
+Teacher. Invited today
+Cancel
+
+They sign in at karmanprep.com/school with that email.
