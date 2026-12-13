@@ -195,19 +195,10 @@ price: ${$(MP.price)}
 
 ## 23 Program: the portal
 headline: And you see what the tutor sees.
-titles: Homework | Skills | Score | Practice | Notes
-captions: What was assigned, and what's been done. | Every skill, and the level your student has reached. | One predicted score, updated as they work. | How long they practiced, day by day. | A few sentences from their tutor, every day.
-homework: Daily 10 = 6 of 7 days | Flashcards = 40 of 40 cards | Strategy check = Passed | Time trial = Due Friday
-skills: Linear equations = Proficient | Words in context = Understanding | Comma rules = Learning | Ratios and rates = Learning | Inference = Understanding
-score start: Started at
-score now: Predicted today
-score goal: Promised
-days: M | T | W | T | F | S | S
-time: this week
-note: Good focus in class today. Two misses on punctuation, both the same comma rule, so I've added a short set on it. Pacing is better: the math module was done with four minutes to spare.
-note from: Zeeshawn, tutor
-student: Amira
-initials: A
+portal: The Karman parent portal
+titles: Home | Progress | Day | Chat | Schedule
+captions: The week at a glance: practice, predicted score, skills and the tutor. | The predicted score, and how it has moved since the first test. | Any day: what they practiced, and the tutor's note. | Write to the tutor, and read what they write back. | Every class and session, and a way to move one.
+sample: A sample family. Every name and number here is made up.
 
 ## 24 Program: the promise
 headline: A promise with two sides.
@@ -497,23 +488,9 @@ family: A family pays ${$(PP.monthly)} a month for the same plan. Your students 
 
 ## 141 Schools: the school view
 headline: And you see every class at once.
-titles: Classes | Join code | Roster | Homework | Your plan
-captions: Every class, its code, and how many students have joined. | One code per class. Students type it, or tap the link. | Each student's progress, domain by domain. | What you assigned, and how many have done it. | What it costs, and when.
-classes: Period 2 SAT Prep = 4KQ7RM = 28 | Period 4 SAT Prep = 9TXH3P = 31 | Junior seminar = M6CZ2W = 24 | After-school club = R8DJ5N = 12
-students: students
-code label: Code
-code help: Share the link, or students type the code when they join.
-copy code: Copy code
-copy link: Copy link
-roster title: Period 2 SAT Prep
-roster: Maya = 72 | Diego = 64 | Priya = 58 | Sam = 81 | Noor = 47
-homework: Linear equations = Due Friday = 22 | Words in context = Due Monday = 9 | Full practice test = Due next week = 3
-done: done
-plan title: Free for the first year
-plan text: Then ${$(SCHOOL.pricePerStudentPerYear)} per student a year. Each student has a ${PP.name} plan of their own.
-seats: Students with a seat
-school: Your school
-initials: YS
+portal: The Karman school view
+titles: Today | Classes | Overview | Homework | Teachers
+captions: Who practiced this week, and who needs a nudge. | Every class, its teacher, and how many practiced. | The whole school at once, class by class. | What you assigned, and how many have done it. | Every teacher, and the classes they run.
 sample: A sample school. Every name and number here is made up.
 
 ## 142 Tutors: the sum
@@ -526,19 +503,9 @@ note: One price, ${$(TA.monthly)} a month, for up to ${TA.maxStudents} students 
 
 ## 143 Tutors: the dashboard
 headline: Your whole roster, on one screen.
-titles: Your code | Students | Assign | Skills
-captions: Share one code. Everyone who joins lands on your roster. | Everyone on your code, with progress at a glance. | Practice for one student at a time. | Every skill, for every student, as they work.
-code: TUTR-8KQ2
-code help: Students tap your link, or type the code in Settings.
-seats: seats used
-left: left
-roster: Maya = 72 = Today | Diego = 64 = Today | Priya = 58 = Yesterday | Sam = 81 = Monday
-assign title: Sent to
-assign: Comma rules = Maya | Linear equations = Diego | Inference = Priya | Full practice test = Sam
-skills student: Diego
-skills: Linear equations = Proficient | Words in context = Understanding | Comma rules = Learning | Ratios and rates = Learning | Inference = Understanding
-tutor: You
-initials: Y
+portal: The Karman tutor dashboard
+titles: Your code | Students | Plan | Skills
+captions: Share one code. Everyone who joins lands on your roster. | Everyone on your code, with their predicted score and their week. | One student's plan: the last exam, what they miss, what to teach. | Every skill, for one student, as they work.
 sample: A sample roster. Every name and number here is made up.
 
 ## 144 Tutors: teach for us

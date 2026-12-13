@@ -70,8 +70,7 @@
   color: color-mix(in srgb, var(--cream-night) 86%, #8e8aa6);
 }
 /* the night cards: the lifted blue, a hairline of light at the top edge, and a soft shadow */
-.ks.lit[data-mode="dark"]
-  :is(.pg-start, .pg-bill, .sc, .pd-stack article, .pg-terms, .co-card, .au-report, .au-form) {
+.ks.lit[data-mode="dark"] :is(.pg-start, .pg-bill, .sc, .pg-terms, .co-card, .au-report, .au-form) {
   background: linear-gradient(180deg, rgb(33, 37, 66), var(--card-night) 46%);
   box-shadow:
     inset 0 1px 0 rgba(232, 225, 212, 0.1),
@@ -314,9 +313,7 @@
     :is(
       .pg-small,
       .pg-terms li,
-      .pd-skills li,
       .au-aside,
-      .au-plan p,
       .au-proof li,
       .rs-study p,
       .gq-note,
