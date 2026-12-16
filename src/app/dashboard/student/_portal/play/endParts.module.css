@@ -2,11 +2,19 @@
  * What the three endings share: the portal's page (its margins and glass come from shell.module.css
  * and library.module.css), the coin counter at the top right, the coins' canvas, a level's name.
  */
-.frame {
+/* The ending is its own scrolling page over the quiz: a laptop window at 100% is often shorter than
+   it, and the page behind does not scroll while a quiz is up (PlayLayer). The frame also carries the
+   portal's global .kp-shell class, whose `position: relative` and `overflow-x: clip` (portal.css) won
+   whenever that sheet loaded after this one: the ending then lay in the page, cut off at the window's
+   foot with nothing to scroll, and Review mistakes out of reach (founder, 2026-12-09). Doubled, the
+   class outranks it however the sheets are ordered. */
+.frame.frame {
   position: fixed;
   inset: 0;
   z-index: 70;
+  min-height: 0;
   overflow: hidden auto;
+  overscroll-behavior: contain;
   font-family: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
 }
 

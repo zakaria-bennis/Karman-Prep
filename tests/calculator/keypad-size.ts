@@ -19,6 +19,13 @@ export const KEYPAD: KeypadSize = { key: 36, pitch: 40, space: 6, tray: 169 };
  * calculator is at least 575 px tall (phoneKeyHeight in ui/layout/phone-keypad.ts).
  */
 export const PHONE_KEYPAD: KeypadSize = { key: 49, pitch: 54, space: 8, tray: 228 };
+/** A phone's keypad with keys `key` tall (44 to 49): rows 5 px apart, 8 px above and below. */
+export const phoneKeypad = (key: number): KeypadSize => ({
+  key,
+  pitch: key + 5,
+  space: 8,
+  tray: 4 * key + 32,
+});
 
 export const KEY_HEIGHT = KEYPAD.key;
 /** The tray for keys `key` tall at the usual 4 px gaps and padding. */

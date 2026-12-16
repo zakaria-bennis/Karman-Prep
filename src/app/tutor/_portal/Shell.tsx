@@ -26,7 +26,7 @@ import PortalFootage from "@/components/portal/PortalFootage";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useKeptMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
@@ -99,7 +99,8 @@ function Shell({ data }: { data: TutorData }) {
   const router = useRouter();
   const still = useStill();
   const menu = MENUS[data.kind];
-  const [rail, setRail] = useState(false);
+  // the rail is drawn once the screen is known (useRailNow)
+  const rail = useRailNow() === true;
   // light or dark: the one choice this browser keeps for every screen, dark when none (founder,
   // 2026-11-18); a picture's ?night= look wins and is not kept
   const night = q.get("night");
@@ -108,7 +109,6 @@ function Shell({ data }: { data: TutorData }) {
   const [account, setAccount] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
-  useRail(setRail);
 
   const asked = q.get("page") as TutorPage | null;
   const all: readonly TutorPage[] = [...menu.rail, ...menu.bar];

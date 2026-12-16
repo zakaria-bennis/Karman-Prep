@@ -26,6 +26,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Face } from "./characters";
+import { panel } from "./panels";
 import lib from "./library.module.css";
 import styles from "./rewards.module.css";
 import cast from "./rewardsCast.module.css";
@@ -69,7 +70,8 @@ export default function Rewards({
   rail,
   onTrail,
 }: {
-  rail: boolean;
+  /** the desktop rail; null until the screen is known (panels.ts) */
+  rail: boolean | null;
   /** Tells the page what its title and way back should say while the wardrobe is open. */
   onTrail: (trail: Trail | null) => void;
 }) {
@@ -154,7 +156,8 @@ export default function Rewards({
    *  three kept; on this page, where no time passes, that is one of each (nothing is saved yet). */
   const [held, setHeld] = useState<Record<string, number>>(real?.passes ?? {});
   const [picked, setPicked] = useState(0);
-  const show = (name: (typeof PAGES)[number]) => rail || page === name;
+  const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
+  const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
 
   const streak = useStreak();
   const best = useBestStreak();
@@ -211,15 +214,19 @@ export default function Rewards({
     );
   return (
     <div className={`${lib.library} ${styles.rewards}`}>
-      {!rail && (
+      {rail !== true && (
         <>
           {/* the coins held are always in sight on a phone, whatever page is open */}
-          <p className={styles.purse}>
+          <p className={`${styles.purse} ${lib.onPhone}`}>
             <Coin size={24} />
             <b>{count(coins)}</b>
             <span>{times(multiplier)} multiplier</span>
           </p>
-          <div className={`${lib.pager} ${styles.tabs}`} role="group" aria-label="Page">
+          <div
+            className={`${lib.pager} ${styles.tabs} ${lib.onPhone}`}
+            role="group"
+            aria-label="Page"
+          >
             {PAGES.map((name) => (
               <button
                 key={name}
@@ -246,7 +253,7 @@ export default function Rewards({
       )}
 
       {show("Coins") && (
-        <div className={styles.left}>
+        <div className={styles.left} {...on("Coins")}>
           <section className={`${lib.glass} ${styles.coins}`} aria-label="Coins">
             <h2>Coins</h2>
             {/* a long number is set smaller, so it stays inside the pane */}
@@ -322,36 +329,42 @@ export default function Rewards({
       )}
 
       {(show("Box") || show("Passes")) && (
-        <section className={`${lib.glass} ${styles.middle}`} aria-label="Mystery box and passes">
+        <section
+          className={`${lib.glass} ${styles.middle}`}
+          aria-label="Mystery box and passes"
+          {...on("Box", "Passes")}
+        >
           {show("Box") && (
-            <MysteryBox
-              all={ACCESSORIES.length}
-              coins={coins}
-              outfit={outfit}
-              owned={owned.length}
-              left={ACCESSORIES.length - owned.length}
-              onOpen={() => {
-                const prize = next();
-                setCoins(coins - BOX_PRICE);
-                setOwned([...owned, prize.id]);
-                if (real)
-                  spendReal(
-                    () => actionOpenBox({ prizeId: prize.id }),
-                    () => {
-                      setCoins(coins);
-                      setOwned(owned);
-                    }
-                  );
-                return prize;
-              }}
-              onWear={(prize) => setOutfit({ ...outfit, [prize.slot]: prize.id })}
-              onWardrobe={() => {
-                setWardrobe(true);
-              }}
-            />
+            <div className={lib.panel} {...on("Box")}>
+              <MysteryBox
+                all={ACCESSORIES.length}
+                coins={coins}
+                outfit={outfit}
+                owned={owned.length}
+                left={ACCESSORIES.length - owned.length}
+                onOpen={() => {
+                  const prize = next();
+                  setCoins(coins - BOX_PRICE);
+                  setOwned([...owned, prize.id]);
+                  if (real)
+                    spendReal(
+                      () => actionOpenBox({ prizeId: prize.id }),
+                      () => {
+                        setCoins(coins);
+                        setOwned(owned);
+                      }
+                    );
+                  return prize;
+                }}
+                onWear={(prize) => setOutfit({ ...outfit, [prize.slot]: prize.id })}
+                onWardrobe={() => {
+                  setWardrobe(true);
+                }}
+              />
+            </div>
           )}
           {show("Passes") && (
-            <div className={styles.passes}>
+            <div className={styles.passes} {...on("Passes")}>
               <h3>Passes</h3>
               <ul>
                 {PASSES.map((pass) => {
@@ -399,13 +412,19 @@ export default function Rewards({
             </div>
           )}
           {show("Passes") && (
-            <RewardsGlass coins={coins} onCoins={setCoins} passes={held} real={!!real} />
+            <div className={lib.panel} {...on("Passes")}>
+              <RewardsGlass coins={coins} onCoins={setCoins} passes={held} real={!!real} />
+            </div>
           )}
         </section>
       )}
 
       {show("Characters") && (
-        <section className={`${lib.glass} ${styles.cast} ${cast.cast}`} aria-label="Characters">
+        <section
+          className={`${lib.glass} ${styles.cast} ${cast.cast}`}
+          aria-label="Characters"
+          {...on("Characters")}
+        >
           <header>
             <h2>Characters</h2>
             <p>

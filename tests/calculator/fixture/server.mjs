@@ -16,6 +16,11 @@ const server = await createServer({
   },
   resolve: {
     alias: [
+      // The practice page's preview loader imports this server file (2026-12-04).
+      {
+        find: "@/app/learn/catalog-actions",
+        replacement: path.join(fixture, "catalog-pool-actions.ts"),
+      },
       {
         find: "@/app/learn/catalog-quiz-actions",
         replacement: path.join(fixture, "catalog-actions.ts"),

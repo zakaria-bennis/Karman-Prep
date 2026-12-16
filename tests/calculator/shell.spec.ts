@@ -505,7 +505,7 @@ test("L-16 unfocused rows have no border, fill or box around the math and are se
 test("L-3 the focused row fills its whole gutter in the focused-row colour", async ({ page }) => {
   await openShell(page, `?w=900&h=600&rows=${enc(["y=x", "y=2"])}`);
   await rowField(page, "1").click();
-  const colours = await page.locator("#calc").evaluate((host) => {
+  const want = await page.locator("#calc").evaluate((host) => {
     const root = host.shadowRoot!;
     const bar = getComputedStyle(root.querySelector(".kc-list-panel")!).getPropertyValue(
       "--kc-focus-bar"
@@ -513,12 +513,16 @@ test("L-3 the focused row fills its whole gutter in the focused-row colour", asy
     const probe = document.createElement("span");
     probe.style.color = bar;
     root.append(probe);
-    const want = getComputedStyle(probe).color;
+    const colour = getComputedStyle(probe).color;
     probe.remove();
-    const gutter = (id: string) =>
-      getComputedStyle(root.querySelector(`[data-row-id="${id}"] .kc-row-gutter`)!).backgroundColor;
-    return { want, focused: gutter("1"), other: gutter("2") };
+    return colour;
   });
-  expect(colours.focused).toBe(colours.want);
-  expect(colours.other).not.toBe(colours.want); // EL-20: the grey tab
+  const gutter = (id: string) =>
+    page
+      .locator(`#calc [data-row-id="${id}"] .kc-row-gutter`)
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  // the gutter's colour eases in over 200 ms (list.css), so a reading taken at once is a
+  // blend on its way there: wait for the colour itself
+  await expect.poll(() => gutter("1")).toBe(want);
+  expect(await gutter("2")).not.toBe(want); // EL-20: the grey tab
 });

@@ -1,17 +1,20 @@
 // Pictures and measurements of the keypad (founder, 2026-12-09: taller keys on a phone, 49 px
 // with rows 54 px apart, the size he measured on his own 440 x 956 phone). On the calculator's
 // own test page (the real calculator and its real layout, no question on screen): as a touch
-// phone, in the box the quiz gives the calculator (the screen less 8 px at the sides and bottom
-// and 72 px at the top), on a 440 x 956, a 390 x 844, a 375 x 667 and a 320 x 568 screen, the
-// 123 page and the letters page; then the same two pages with the keys forced back to 36 px, as
-// the "before"; and at 900 px with a mouse, the tray that must never change.
+// phone, in the box the quiz gives the calculator. Measured in the quiz on 2026-12-09, that is
+// the page less 8 px at the sides and bottom and 65 px at the top (a 57 px bar and 8 px).
+// - Whole screens (440 x 956, 390 x 844, 375 x 667, 320 x 568): the 123 page and the letters
+//   page, then the same two with the keys forced back to 36 px, as the "before".
+// - The page Safari or Chrome gives with its bars showing (SAFARI below): the 123 page, to see
+//   which phones get 49, a shorter key, or the usual 36 in real use.
+// - At 900 px with a mouse: the tray that must never change.
 // Everything goes to calculator-screens/, with measurements.json beside the pictures. GitHub's
 // calculator-screens job uploads the folder. Nothing here is retried: every wait is on a real
 // signal.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { KEYPAD, PHONE_KEYPAD, type KeypadSize } from "./keypad-size";
+import { KEYPAD, PHONE_KEYPAD, phoneKeypad, type KeypadSize } from "./keypad-size";
 import { enc, keypadOpen, openShell, rowField } from "./shell-helpers";
 
 const OUT = "calculator-screens";
@@ -105,7 +108,10 @@ async function settled(page: Page, key = "7") {
   return keypad;
 }
 
-// [screen, the keypad it gets]. 320 x 568 leaves the calculator 488 px: even 44 px keys would
+/** What the quiz takes from the page's height: its 57 px top bar, 8 px under it, 8 px below. */
+const QUIZ_TAKES = 73;
+
+// [screen, the keypad it gets]. 320 x 568 leaves the calculator 495 px: even 44 px keys would
 // push the focused row under the keypad there, so it keeps the usual keys.
 for (const [width, height, size] of [
   [440, 956, PHONE_KEYPAD],
@@ -121,7 +127,7 @@ for (const [width, height, size] of [
       page,
     }) => {
       const rows = ["y=x", "y=2x", "y=3x"];
-      await openShell(page, `?rows=${enc(rows)}&w=${width - 16}&h=${height - 80}`);
+      await openShell(page, `?rows=${enc(rows)}&w=${width - 16}&h=${height - QUIZ_TAKES}`);
       await openKeypad(page);
       await rowField(page, "3").tap(); // a touch puts the last row in hand
       await expect.poll(() => keypadOpen(page)).toBe(true);
@@ -132,7 +138,7 @@ for (const [width, height, size] of [
       expect(m.phone).toBe(true);
       expect(m.phoneKeys).toBe(size === PHONE_KEYPAD ? String(size.key) : null);
       expect(m.sidewaysScroll).toBe(false);
-      expect(m.calculator).toMatchObject({ width: width - 16, height: height - 80 });
+      expect(m.calculator).toMatchObject({ width: width - 16, height: height - QUIZ_TAKES });
       expectKeypad(m, size, at);
       // L-14: the focused row is whole, under the toolbar and above the keypad
       expect(m.focusedRow).not.toBeNull();
@@ -161,6 +167,51 @@ for (const [width, height, size] of [
       await expect(keypad.getByRole("button", { name: "7", exact: true })).toBeVisible();
       expect((await keypad.boundingBox())!.height).toBe(KEYPAD.tray);
       await page.screenshot({ path: `${OUT}/before-${at}-123.png` });
+    });
+  });
+}
+
+// The page with the browser's bars showing: [phones, page, the keypad it gets]. Sizes are the
+// test tool's own device list (Playwright's), except the last, which that list does not have
+// with bars: an estimate.
+const SAFARI = [
+  ["iPhone 12, 13, 14", 390, 664, PHONE_KEYPAD],
+  ["iPhone 15", 393, 659, PHONE_KEYPAD],
+  ["iPhone 14 and 15 Pro Max", 430, 740, PHONE_KEYPAD],
+  ["Pixel 7", 412, 839, PHONE_KEYPAD],
+  ["iPhone 12 and 13 Mini", 375, 629, phoneKeypad(46)],
+  ["iPhone SE and iPhone 8 (estimate)", 375, 553, KEYPAD],
+] as const;
+for (const [phones, width, height, size] of SAFARI) {
+  const at = `${width}x${height}`;
+  test.describe(`bars showing ${at}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test(`K-6, L-14 a ${at} page with the browser's bars (${phones}): ${size.key} px keys, the focused row whole above them`, async ({
+      page,
+    }) => {
+      await openShell(
+        page,
+        `?rows=${enc(["y=x", "y=2x", "y=3x"])}&w=${width - 16}&h=${height - QUIZ_TAKES}`
+      );
+      await openKeypad(page);
+      await rowField(page, "3").tap();
+      await expect.poll(() => keypadOpen(page)).toBe(true);
+      await settled(page);
+      const m = await measure(page);
+      measurements[`bars-${at}`] = {
+        phones,
+        ...m,
+        tallestKeyThatKeepsTheFocusedRowWhole: tallestKey(m),
+      };
+      expect(m.phone).toBe(true);
+      expect(m.phoneKeys).toBe(size === KEYPAD ? null : String(size.key));
+      expect(m.sidewaysScroll).toBe(false);
+      expectKeypad(m, size, at);
+      expect(m.focusedRow).not.toBeNull();
+      expect(m.focusedRow!.y).toBeGreaterThanOrEqual(m.toolbar!.y + m.toolbar!.height - 0.5);
+      expect(m.focusedRow!.y + m.focusedRow!.height).toBeLessThanOrEqual(m.tray!.y + 0.5);
+      await page.screenshot({ path: `${OUT}/bars-${at}-123.png` });
     });
   });
 }
