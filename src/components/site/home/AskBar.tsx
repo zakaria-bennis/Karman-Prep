@@ -24,7 +24,9 @@ interface Msg {
   text: string;
 }
 
-const MAX = 500;
+/** The longest question and the most earlier messages sent along (src/lib/site-ask/model.ts). */
+const MAX = 300;
+const HISTORY = 6;
 
 export default function AskBar({
   words,
@@ -62,7 +64,7 @@ export default function AskBar({
     const question = draft.trim();
     if (!question || waiting) return;
     sent.current = true;
-    const history = msgs.slice(-8).map(({ from, text }) => ({ from, text }));
+    const history = msgs.slice(-HISTORY).map(({ from, text }) => ({ from, text }));
     add("visitor", question);
     setDraft("");
     setWaiting(true);
@@ -75,7 +77,7 @@ export default function AskBar({
       });
       const data = (await res.json().catch(() => ({}))) as { reply?: string };
       if (res.ok && data.reply) reply = data.reply;
-      else if (res.status === 429) reply = words.busy;
+      else if (res.status === 429) reply = `${words.busy} ${email}`;
     } catch {
       /* offline or the request failed: the visitor is pointed to a person */
     }

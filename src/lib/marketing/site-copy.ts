@@ -162,7 +162,7 @@ label: Ask Karman a question
 box: Type your question
 send: Send
 typing: Karman is typing
-busy: That's a lot of questions at once. Give it a minute, then ask again.
+busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
 
 ## 14 Receipts

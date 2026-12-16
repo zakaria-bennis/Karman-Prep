@@ -223,7 +223,9 @@ The heading "Go on. Ask us the hard ones." and the question clouds are gone from
 message bar runs across the page (`AskBar.tsx`). A visitor types any question, and the answer comes back
 as a text bubble, written by Claude Haiku 5.5 from Karman's own facts (`src/lib/site-ask`, the facts in
 `src/lib/chat-assistant/facts.ts`). It opens under the heading "FAQ" with one real FAQ question and answer already in the conversation, so it never looks empty; the founder had the line about the automated assistant taken out (2026-12-16). The conversation grows on the page, with no scroll box of its own: a scroll box trapped the wheel. `/api/ask` caps
-questions per visitor an hour and for the whole site a day (`site_ask_log`). The FAQ page still has its
+questions at 3 a minute, 10 an hour and 25 a day per visitor, and 600 a day for the whole site
+(`site_ask_log`). It answers only questions about Karman: no tutoring, homework or general chat
+(founder, 2026-12-16). The FAQ page still has its
 clouds (`Doubts.tsx`); he spoke only of the home page.
 
 ## Phones (11 Nov 2026, founder's list after trying the live site on an iPhone in Safari)

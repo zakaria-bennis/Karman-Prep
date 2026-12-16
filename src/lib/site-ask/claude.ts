@@ -24,7 +24,8 @@ const askClaude: AskSite = async (system, messages) => {
   client ??= new Anthropic({ timeout: 25_000, maxRetries: 1 });
   const response = await client.messages.create({
     model: SITE_ASK_MODEL,
-    max_tokens: 2000,
+    // a reply is a few sentences; the cap keeps a runaway answer from costing more
+    max_tokens: 1200,
     // a short answer from a fixed list of facts: low effort keeps it quick
     output_config: { effort: "low" },
     // the instructions and facts are the same for every visitor, so they are cached
