@@ -105,22 +105,29 @@ function MathStem({
   calculator: boolean;
 }) {
   const split = splitMathStem(q.question_text);
-  const line = (text: string) => (
-    <MathText text={text} serializedFunctionLines calculator={calculator} />
+  const line = (text: string, before?: string) => (
+    <MathText
+      text={text}
+      serializedFunctionLines
+      calculator={calculator}
+      partOf={split && before !== undefined ? { whole: split.whole, before } : undefined}
+    />
   );
   if (part === "ask" || !split)
     return (
       <h2 data-ink-block="stem" className={shell.stem}>
-        {line(part === "ask" && split ? split.ask : unwrapMathProse(q.question_text))}
+        {part === "ask" && split
+          ? line(split.ask, split.lead)
+          : line(unwrapMathProse(q.question_text))}
       </h2>
     );
   return (
     <>
       <div data-ink-block="stem-setup" className={`${shell.stem} ${shell.stemSetup}`}>
-        {line(split.lead)}
+        {line(split.lead, "")}
       </div>
       <h2 data-ink-block="stem" className={shell.stem}>
-        {line(split.ask)}
+        {line(split.ask, split.lead)}
       </h2>
     </>
   );

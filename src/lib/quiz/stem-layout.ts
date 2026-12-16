@@ -195,18 +195,32 @@ export function readingPart(text: string, part: StemPart): StemBlock[] {
 /** A note in brackets ("(Use 1 mile = 1,609 meters.)") is never the question: it goes with it. */
 const PARENTHETICAL = /^\([\s\S]*\)[.]?$/;
 
+/** Math that can run over several lines: never cut inside it. */
+const MATH_SPAN = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g;
+
+/** A line break starts the question only between sentences: the line above is finished, or the next
+ *  one opens with a capitalised word ("the value of\nx + y?" is one sentence). */
+function lineStartsSentence(before: string, after: string): boolean {
+  return /[.!?:)]\s*$/.test(before) || /^\s*[(“"]?(?:[A-Z][a-z]|A\s)/.test(after);
+}
+
 /** A math question with a figure, split across two panes: its setup (left, above the figure) and
  *  its question (right, with the answers). The question is the last sentence or line, never a
  *  note in brackets, which stays with it (founder, 2026-12-09). A math question with no figure is
- *  one pane (pane-plan.ts) and is never split. Null when there is no setup to move. */
-export function splitMathStem(text: string): { lead: string; ask: string } | null {
+ *  one pane (pane-plan.ts): the two parts sit one above the other there. `whole` is the text both
+ *  were cut from, which the calculator reads so the question still knows the setup's functions.
+ *  Null when there is no setup to move. */
+export function splitMathStem(text: string): { lead: string; ask: string; whole: string } | null {
   const clean = unwrapMathProse(text.replace(/\r\n?/g, "\n"))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   // every place the question could start: after a line break, or after ". " before a capital
   const cuts = new Set<number>();
-  for (let i = clean.indexOf("\n"); i >= 0; i = clean.indexOf("\n", i + 1)) cuts.add(i + 1);
+  for (let i = clean.indexOf("\n"); i >= 0; i = clean.indexOf("\n", i + 1))
+    if (lineStartsSentence(clean.slice(0, i), clean.slice(i + 1))) cuts.add(i + 1);
   for (const m of clean.matchAll(/[.!?](?:\\\))?\s+(?=[A-Z(])/g)) cuts.add(m.index + m[0].length);
+  for (const m of clean.matchAll(MATH_SPAN))
+    for (const cut of cuts) if (cut > m.index && cut < m.index + m[0].length) cuts.delete(cut);
   const ordered = [...cuts].sort((a, b) => b - a);
   for (const cut of ordered) {
     const lead = clean.slice(0, cut).trim();
@@ -218,7 +232,7 @@ export function splitMathStem(text: string): { lead: string; ask: string } | nul
       .map((x) => x.trim())
       .filter(Boolean);
     if (sentences.every((x) => PARENTHETICAL.test(x))) continue;
-    return { lead, ask };
+    return { lead, ask, whole: clean };
   }
   return null;
 }

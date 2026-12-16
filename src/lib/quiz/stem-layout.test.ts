@@ -198,7 +198,7 @@ describe("splitMathStem (a math question with a figure)", () => {
   it("puts the setup left and the last sentence right", () => {
     expect(
       splitMathStem("The table shows a club's weekly sign-ups. How many joined in week 3?")
-    ).toEqual({
+    ).toMatchObject({
       lead: "The table shows a club's weekly sign-ups.",
       ask: "How many joined in week 3?",
     });
@@ -211,7 +211,7 @@ describe("splitMathStem (a math question with a figure)", () => {
   it("never picks a note in brackets as the question", () => {
     const s =
       "A runner covers 5 laps of a 400-meter track. How many miles does she run? (Use 1 mile = 1,600 meters.)";
-    expect(splitMathStem(s)).toEqual({
+    expect(splitMathStem(s)).toMatchObject({
       lead: "A runner covers 5 laps of a 400-meter track.",
       ask: "How many miles does she run? (Use 1 mile = 1,600 meters.)",
     });
@@ -222,6 +222,17 @@ describe("splitMathStem (a math question with a figure)", () => {
     expect(splitMathStem(s)?.ask).toBe(
       "What is the rate, in liters per minute?\n(Round to the nearest whole number.)"
     );
+  });
+  it("never cuts inside math that runs over lines", () => {
+    const s = "$$\\begin{aligned} x &= 1 \\\\\nY &= 2\\end{aligned}$$ What is y?";
+    expect(splitMathStem(s)).toBeNull();
+  });
+  it("does not cut a sentence at a stored line break", () => {
+    const s = "The system has one solution (x, y). What is the value of\nx + y?";
+    expect(splitMathStem(s)?.ask).toBe("What is the value of\nx + y?");
+  });
+  it("cuts after an equation on its own line", () => {
+    expect(splitMathStem("f(x) = 3x + 2\nWhat is f(5)?")?.ask).toBe("What is f(5)?");
   });
   it("leaves a lone question whole", () => {
     expect(splitMathStem("What is the area of the triangle shown?")).toBeNull();
