@@ -37,8 +37,13 @@ const ORG = {
 };
 
 /* The opening plays once per visit: hide the words before they are drawn, then let them arrive when the
-   typefaces are in (painted.css, claim-wait and claim-go). Three seconds is the longest it will wait. */
-const CLAIM_BOOT = `try{var d=document.documentElement,k="karman:claim-seen";if(sessionStorage.getItem(k)!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("claim-wait");var go=function(){if(d.classList.contains("claim-wait")){d.classList.replace("claim-wait","claim-go");try{sessionStorage.setItem(k,"1")}catch(e){}}};document.fonts.ready.then(function(){setTimeout(go,150)});setTimeout(go,3000)}}catch(e){}`;
+   headline's typeface is in (painted.css, claim-wait and claim-go). Three seconds is the longest it will
+   wait. It asks for the headline's own face (--font-young-serif, set on the page's .ks): document.fonts.ready
+   alone is already settled when this runs, before any word asks for a face, so the words used to arrive in
+   the stand-in face and jump when the real one came, about 3 s in on a phone (2026-12-09). Only the first
+   family is asked for: the variable also names the "Fallback" face, a local() font that fails where the
+   device lacks it (Linux, most Android), and one failure ends the whole load at once (QA, 2026-12-10). */
+const CLAIM_BOOT = `try{var d=document.documentElement,k="karman:claim-seen";if(sessionStorage.getItem(k)!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("claim-wait");var go=function(){if(d.classList.contains("claim-wait")){d.classList.replace("claim-wait","claim-go");try{sessionStorage.setItem(k,"1")}catch(e){}}},s=document.currentScript,ks=s&&s.closest(".ks"),face=ks?getComputedStyle(ks).getPropertyValue("--font-young-serif").split(",")[0].trim():"";(face?document.fonts.load("1em "+face):document.fonts.ready).then(function(){setTimeout(go,150)},go);setTimeout(go,3000)}}catch(e){}`;
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
 function splitClaim(headline: string): [string, string, string] {

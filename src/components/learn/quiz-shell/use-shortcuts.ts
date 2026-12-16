@@ -14,7 +14,8 @@ export type ShortcutHandlers = {
   highlight?(): void;
   calculator?(): void;
   reference?(): void;
-  eliminator?(): void;
+  /** X: cross out the answer the keyboard is on, or bring it back. */
+  crossOut?(): void;
   /** Enter: Submit, or Next once the answer is checked. */
   submit?(): void;
   textSize?(step: 1 | -1): void;
@@ -61,7 +62,7 @@ export function useShortcuts(handlers: ShortcutHandlers) {
       if (key === "h") return run(h.highlight);
       if (key === "c") return run(h.calculator);
       if (key === "r") return run(h.reference);
-      if (key === "x") return run(h.eliminator);
+      if (key === "x") return run(h.crossOut);
       if (e.key === "?") return run(h.help);
       if (e.key === "+" || e.key === "=") return run(h.textSize && (() => h.textSize!(1)));
       if (e.key === "-") return run(h.textSize && (() => h.textSize!(-1)));
@@ -72,6 +73,9 @@ export function useShortcuts(handlers: ShortcutHandlers) {
           return;
         return run(h.submit);
       }
+      // Shift and an arrow grow a selection (the highlighter takes it when Shift is let go): the
+      // browser's, never Back or Next.
+      if (e.shiftKey && e.key.startsWith("Arrow")) return;
       if (e.key === "ArrowLeft") return run(h.back);
       if (e.key === "ArrowRight") return run(h.next);
     }

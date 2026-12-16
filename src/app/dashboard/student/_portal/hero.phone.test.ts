@@ -37,13 +37,8 @@ describe("the Library chooser on a phone", () => {
     );
   });
 
-  it("with no WebGL lets the portal's own picture show, pale heading in dark mode only", () => {
-    // the night's own ground gives way, so light mode reads as day (PR 469)
-    expect(block).toMatch(/\.hero\[data-plain\]\s*\{\s*background:\s*transparent;/);
-    expect(block).not.toMatch(/\.hero\[data-plain\] \.heading/);
-    expect(css).toMatch(
-      /:global\(\[data-kp-mode="dark"\]\) \.hero\[data-plain\] \.heading\s*\{\s*color:\s*#f6f1e7;/
-    );
+  it("turns the heading pale when there is no WebGL and the stage is the plain night", () => {
+    expect(block).toMatch(/\.hero\[data-plain\] \.heading\s*\{\s*color:\s*#f6f1e7;/);
   });
 
   it("tightens on a short screen, and stacks and scrolls on one too short for two halves", () => {

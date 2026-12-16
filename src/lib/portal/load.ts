@@ -40,6 +40,13 @@ import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
+import {
+  challengeCounted,
+  challengeDaysCentral,
+  examAnswersCounted,
+  type ChallengeRow,
+  type ExamResponseRow,
+} from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72 } from "@/lib/play/server/levels72";
 import { level72 } from "@/lib/skills/level72";
@@ -260,11 +267,11 @@ export function startPortalReads(
       ...all.filter((r) => !SCORED_KINDS.includes(r.kind)).map((r) => ({ ...r, result: null })),
       ...scored,
     ]),
-    challenges: everyRow<{ day: string }>(
+    challenges: everyRow<ChallengeRow>(
       (from, to) =>
         db
           .from("daily_challenge_answers")
-          .select("day")
+          .select("day, is_correct, answered_at, active_ms")
           .eq("student_id", clerkId)
           .order("day", { ascending: true })
           .order("subject", { ascending: true })
@@ -293,13 +300,33 @@ export function startPortalReads(
       lost
     ),
     // The full-length exams (src/lib/exams): each finished one is a scored exam for the prediction.
-    examSittings: rows<{ completed_at: string; form: number; result: ExamResult | null }>(
+    examSittings: rows<{
+      id: string;
+      completed_at: string;
+      form: number;
+      result: ExamResult | null;
+    }>(
       db
         .from("exam_sittings")
-        .select("completed_at, form, result")
+        .select("id, completed_at, form, result")
         .eq("student_id", clerkId)
         .not("completed_at", "is", null)
         .limit(200),
+      lost
+    ),
+    // every answered question of the student's finished exams: they count as questions, time and
+    // pacing on Progress (src/lib/portal/progress-counted.ts), never toward a skill
+    examResponses: everyRow<ExamResponseRow>(
+      (from, to) =>
+        db
+          .from("exam_responses")
+          .select("sitting_id, answer, is_correct, seconds, exam_sittings!inner(student_id)")
+          .eq("exam_sittings.student_id", clerkId)
+          .not("exam_sittings.completed_at", "is", null)
+          .not("answer", "is", null)
+          .order("sitting_id", { ascending: true })
+          .order("question_id", { ascending: true })
+          .range(from, to),
       lost
     ),
     // every skill's questions by level and set; filtered by the student's plan once it is known
@@ -408,6 +435,7 @@ export async function loadPortalData(
     sessions,
     trials,
     examSittings,
+    examResponses,
     reach,
   ] = await Promise.all([
     early.answers,
@@ -420,6 +448,7 @@ export async function loadPortalData(
     early.sessions,
     early.trials,
     early.examSittings,
+    early.examResponses,
     early.reach,
   ]);
   // the questions this student can reach behind each of the 72, from the bank's real tags: never a
@@ -455,6 +484,7 @@ export async function loadPortalData(
   const diagnosticRuns = new Set(
     runs.filter((r) => r.kind === "diagnostic").map((r) => Date.parse(r.completed_at))
   );
+  const examCounted = examAnswersCounted(examResponses, examSittings);
   const exams: ProgressInput["exams"][number][] = [
     ...runs
       .filter((r) => (r.kind === "full-test" || r.kind === "diagnostic") && r.result?.predicted)
@@ -468,6 +498,8 @@ export async function loadPortalData(
       })),
     // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
     ...examSittings.flatMap((x) => {
+      // a sitting whose answers are read counts them one by one (examCounted), not as a total
+      const own = examCounted.answered.has(x.id);
       const r = scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" });
       return r
         ? [
@@ -476,8 +508,8 @@ export async function loadPortalData(
               total: r.total,
               rw: r.reading.score,
               math: r.math.score,
-              right: r.reading.right + r.math.right,
-              asked: r.reading.scored + r.math.scored,
+              ...(own ? {} : { right: r.reading.right + r.math.right }),
+              ...(own ? {} : { asked: r.reading.scored + r.math.scored }),
               form: x.form,
             },
           ]
@@ -493,9 +525,10 @@ export async function loadPortalData(
   const student = buildStudent({
     nowMs,
     answers: every,
+    counted: [...examCounted.counted, ...challengeCounted(challenges)],
     exams,
     dailyDays: daily,
-    challengeDays: [...new Set(challenges.map((c) => c.day))],
+    challengeDays: challengeDaysCentral(challenges),
     sets: [
       ...runs
         .filter((r) => r.kind === "practice-set" || r.kind === "domain-quiz")

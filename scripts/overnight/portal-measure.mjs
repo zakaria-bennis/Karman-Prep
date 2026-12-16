@@ -1,5 +1,4 @@
-// Measures the student Today page: first paint, interactive, background in place (the filmed
-// valley's stage, components/footage), layout shift.
+// Measures the student Today page: first paint, interactive, painting finished, layout shift.
 // Usage: node scripts/overnight/portal-measure.mjs [baseUrl] [path]
 import { chromium } from "playwright";
 const base = process.argv[2] ?? "http://localhost:3130";
@@ -22,7 +21,7 @@ async function run(label, url) {
   await page.goto(base + url, { waitUntil: "load" });
   const loaded = Date.now() - t;
   await page
-    .waitForFunction(() => document.querySelector("[data-backdrop]"), null, {
+    .waitForFunction(() => document.querySelector(".kp-backdrop[data-painted]"), null, {
       timeout: 20000,
     })
     .catch(() => {});
