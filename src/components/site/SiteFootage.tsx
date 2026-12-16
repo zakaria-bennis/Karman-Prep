@@ -6,27 +6,12 @@
 // guided forms fly it themselves, one answer at a time (`drive="steps"`). It follows the page's light or
 // dark switch. Reduced motion, or the footer's "Hold the painting still", holds it on still moments.
 //
-// Lab (2026-12-09): ?bg=descent swaps the film for the endless descent (components/descent), for the founder
-// to judge on the real pages. The choice lasts the visit (sessionStorage); ?bg=film goes back.
-import { useEffect, useState } from "react";
+// Lab: ?bg=descent swaps the film for the endless descent (lab-bg.ts).
+import { useEffect } from "react";
 import Descent from "@/components/descent/Descent";
 import Footage from "@/components/footage/Footage";
+import { useLabBackground } from "./lab-bg";
 import { motionPaused } from "./live/motion";
-
-const BG_KEY = "karman:lab-bg";
-
-/** The lab's choice of background for this visit: the film unless ?bg=descent asked for the descent. */
-function useLabBackground(): "film" | "descent" {
-  const [bg, setBg] = useState<"film" | "descent">("film");
-  useEffect(() => {
-    try {
-      const asked = new URLSearchParams(location.search).get("bg");
-      if (asked === "descent" || asked === "film") sessionStorage.setItem(BG_KEY, asked);
-      if (sessionStorage.getItem(BG_KEY) === "descent") setBg("descent");
-    } catch {}
-  }, []);
-  return bg;
-}
 
 export default function SiteFootage({
   stay,

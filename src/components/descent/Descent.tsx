@@ -17,6 +17,11 @@ const AUTO = 0.05;
 /** Scenes per screen height scrolled. */
 const PER_SCREEN = 0.4;
 
+/** A page may ask the fall to rush for a moment (the home page's opening, NumberOpening.tsx): `speed` extra
+ *  scenes per second, fading away over about `fade` seconds. */
+export type Rush = { speed: number; fade: number };
+export const RUSH_EVENT = "karman:descent-rush";
+
 export default function Descent({ isStill }: { isStill?: () => boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -37,6 +42,8 @@ export default function Descent({ isStill }: { isStill?: () => boolean }) {
     let day = isDay();
     let depth = (window.scrollY / window.innerHeight) * PER_SCREEN;
     let auto = 0;
+    let rush = 0;
+    let fade = 1;
     let last = performance.now();
     let raf = 0;
     const t0 = last;
@@ -44,7 +51,8 @@ export default function Descent({ isStill }: { isStill?: () => boolean }) {
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (!still()) auto += dt * AUTO;
+      if (!still()) auto += dt * (AUTO + rush);
+      rush *= Math.exp(-dt / fade);
       const target = auto + (window.scrollY / window.innerHeight) * PER_SCREEN;
       depth += (target - depth) * (1 - Math.exp(-dt * 3));
       day += (isDay() - day) * (1 - Math.exp(-dt * 2));
@@ -66,7 +74,15 @@ export default function Descent({ isStill }: { isStill?: () => boolean }) {
       kick();
     };
 
+    const onRush = (e: Event) => {
+      const r = (e as CustomEvent<Rush>).detail;
+      rush = r.speed;
+      fade = Math.max(0.1, r.fade);
+      kick();
+    };
+
     kick();
+    document.addEventListener(RUSH_EVENT, onRush);
     const mode = new MutationObserver(kick);
     if (ks) mode.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
     const offZoom = onZoom(kick);
@@ -82,6 +98,7 @@ export default function Descent({ isStill }: { isStill?: () => boolean }) {
       document.removeEventListener("visibilitychange", kick);
       document.removeEventListener("karman:motion", kick);
       reduce.removeEventListener("change", kick);
+      document.removeEventListener(RUSH_EVENT, onRush);
       engine.destroy();
       for (const m of mists) m.style.opacity = "";
     };

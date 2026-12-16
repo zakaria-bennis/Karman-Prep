@@ -104,6 +104,12 @@ headline: Our average student gains ${TR.averageGain} points. Yours doesn't have
 text: We built the SAT prep we wish we'd had: overqualified tutors, a portal that knows exactly what your student gets wrong, and a guarantee with our money on the line.
 button: Start free
 button note: ${FREE.questionLimit} practice questions and a full-length practice test. No card. No catch.
+lab lead: Karman 1:1 students raise their SAT score by
+lab number: +${TR.averageGain}
+lab tail: points, on average.
+lab headline: Yours doesn't have to be average.
+lab text: On our programs we guarantee ${UP_TO.private.toLowerCase()}, or your money back.
+lab source: ${TR.sourceLabel}.
 
 ## 2 Live classes
 headline: ${W(CLASS)} students, so nobody hides in the back row.

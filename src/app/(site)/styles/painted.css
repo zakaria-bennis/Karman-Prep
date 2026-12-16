@@ -4443,3 +4443,26 @@ html.claim-go .ks .claim .keep {
     transition: none;
   }
 }
+
+/* ---------- lab: the number opening (home/NumberOpening.tsx, ?bg=descent only) ---------- */
+/* while the veil is up, the top bar's words sit on it */
+.ks.lit[data-veil] .hd {
+  color: #f6f1e7;
+}
+.ks.lit[data-veil] .hd::before {
+  opacity: 0;
+}
+.ks.lit[data-mode="light"][data-veil] .hd {
+  color: #fff;
+}
+.ks.lit[data-mode="light"][data-veil] .hd .cta {
+  background: #fff;
+  color: #2449b8;
+}
+/* the lab's own opening takes the place of the old one, low on the left */
+.ks[data-lab="number"] .claim {
+  align-items: flex-end;
+}
+.ks[data-lab="number"] .claim > :is(.say, .mist, .flock) {
+  display: none;
+}

@@ -1,0 +1,111 @@
+/* The number opening (NumberOpening.tsx), lab only. Night: deep ink with cream words. Day: the site's blue
+   with white words. */
+.veil {
+  --veil: #070912;
+  --on-veil: #f6f1e7;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+:global(.ks[data-mode="light"]) .veil {
+  --veil: #2449b8;
+  --on-veil: #ffffff;
+}
+.cut {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fill {
+  fill: var(--veil);
+}
+/* the digits stay hidden until the typeface is in, so the cut never jumps */
+.num {
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  opacity: 0;
+}
+.cut[data-on] .num {
+  opacity: 1;
+}
+.rim {
+  fill: none;
+  stroke: var(--on-veil);
+  stroke-opacity: 0.28;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.says {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+  color: var(--on-veil);
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
+  opacity: 0;
+  translate: 0 10px;
+  transition:
+    opacity 0.7s var(--out),
+    translate 0.7s var(--out);
+}
+.says small {
+  display: block;
+  margin-top: 8px;
+  font-weight: 500;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.on {
+  opacity: 1;
+  translate: 0 0;
+}
+.off {
+  opacity: 0;
+  translate: 0 -8px;
+  transition-duration: 0.45s;
+}
+
+.scrim {
+  --shade: rgb(5 7 15 / 0.8);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, var(--shade) 0%, transparent 62%),
+    linear-gradient(to right, var(--shade) 0%, transparent 58%);
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+:global(.ks[data-mode="light"]) .scrim {
+  --shade: rgb(244 241 234 / 0.9);
+}
+.scrim[data-on] {
+  opacity: 1;
+}
+.offer {
+  position: relative;
+  width: min(100%, 40rem);
+}
+.offer > :global(.say) {
+  width: 100%;
+}
+/* until the fly-through ends, the offer waits unseen; the script plays its arrival */
+.offer:not([data-on]) {
+  visibility: hidden;
+}
+.offer :global(h1) {
+  text-wrap: balance;
+}
+@media (max-width: 700px) {
+  .scrim {
+    background: linear-gradient(to top, var(--shade) 0%, var(--shade) 32%, transparent 78%);
+  }
+}

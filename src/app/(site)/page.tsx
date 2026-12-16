@@ -5,6 +5,7 @@ import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
 import { HeadWords, nums } from "@/components/site/home/Head";
 import Lanterns from "@/components/site/home/Lanterns";
+import NumberOpening from "@/components/site/home/NumberOpening";
 import Receipts from "@/components/site/home/Receipts";
 import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
@@ -110,6 +111,28 @@ export default function HomePage() {
           </div>
           <p className="fine">{claim["button note"]}</p>
         </div>
+        {/* lab, ?bg=descent only: the number opening the founder picked (2026-12-16); draws nothing otherwise */}
+        <NumberOpening
+          lead={claim["lab lead"]}
+          number={claim["lab number"]}
+          tail={claim["lab tail"]}
+          source={claim["lab source"]}
+        >
+          <div className="say">
+            <h1>{claim["lab headline"]}</h1>
+            <p className="lede">{nums(claim["lab text"])}</p>
+            <div className="go-row">
+              <Btn label={claim.button} href={ROUTES.signUp} />
+              <a className="more" href={ROUTES.guarantee}>
+                {SITE["guarantee link"]}
+                <Arrow />
+              </a>
+            </div>
+            <p className="fine">
+              {claim["lab source"]} {claim["button note"]}
+            </p>
+          </div>
+        </NumberOpening>
       </section>
 
       {/* 2. The proof */}
