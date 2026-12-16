@@ -56,9 +56,11 @@ jobs:
         run: |
           mkdir -p /tmp/kp-evidence
           cp -r tests/evidence /tmp/kp-evidence/evidence
+          cp -r tests/reporters /tmp/kp-evidence/reporters # the config names one of them
           cp playwright.config.ts /tmp/kp-evidence/
           git checkout --quiet origin/main
           rm -rf tests/evidence && cp -r /tmp/kp-evidence/evidence tests/evidence
+          rm -rf tests/reporters && cp -r /tmp/kp-evidence/reporters tests/reporters
           cp /tmp/kp-evidence/playwright.config.ts playwright.config.ts
           git log -1 --format='main at %h %s'
 
