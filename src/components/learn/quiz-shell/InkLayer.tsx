@@ -397,6 +397,8 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       // Apple Pencil strokes never scroll. A palm that lands while the Pencil is writing does not
       // scroll the pane either (that would smear the stroke). Otherwise fingers scroll natively.
       const stylus = (t: Touch) => (t as Touch & { touchType?: string }).touchType === "stylus";
+      // With the highlighter on, the Pencil selects words: the browser keeps the touch.
+      if (ctxRef.current?.routing.current.highlighting) return;
       if (
         ctxRef.current?.routing.current.activePenId != null ||
         Array.from(e.touches).some(stylus) ||

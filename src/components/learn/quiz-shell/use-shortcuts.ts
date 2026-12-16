@@ -72,6 +72,9 @@ export function useShortcuts(handlers: ShortcutHandlers) {
           return;
         return run(h.submit);
       }
+      // Shift and an arrow grow a selection (the highlighter takes it when Shift is let go): the
+      // browser's, never Back or Next.
+      if (e.shiftKey && e.key.startsWith("Arrow")) return;
       if (e.key === "ArrowLeft") return run(h.back);
       if (e.key === "ArrowRight") return run(h.next);
     }

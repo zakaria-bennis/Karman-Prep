@@ -2,6 +2,8 @@
 export type PointerKind = "pen" | "touch" | "mouse";
 export type RoutingState = {
   pencilOn: boolean;
+  /** The highlighter is on: a pen selects words to highlight, as a finger or a mouse does. */
+  highlighting?: boolean;
   /** Set once any pen has touched the screen this session; fingers never draw after that. */
   penSeen: boolean;
   activePenId: number | null;
@@ -20,7 +22,7 @@ export const TAP_MAX_MOVE_PX = 6;
 export const PALM_MIN_CONTACT_PX = 40;
 
 export function route(state: RoutingState, p: PointerSample): "draw" | "native" {
-  if (p.kind === "pen") return "draw";
+  if (p.kind === "pen") return state.highlighting ? "native" : "draw";
   if (!state.pencilOn) return "native";
   if (p.kind === "mouse") return "draw";
   if (state.penSeen || state.activePenId !== null || state.screenReaderTouch) return "native";

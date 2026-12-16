@@ -27,6 +27,9 @@ describe("route", () => {
     expect(route(base, sample({ kind: "pen" }))).toBe("draw");
     expect(route({ ...base, pencilOn: true }, sample({ kind: "pen" }))).toBe("draw");
   });
+  it("with the highlighter on, a pen selects words instead of drawing", () => {
+    expect(route({ ...base, highlighting: true }, sample({ kind: "pen" }))).toBe("native");
+  });
   it("one finger draws only with the pencil on and no pen seen", () => {
     expect(route(base, sample({}))).toBe("native");
     expect(route({ ...base, pencilOn: true }, sample({}))).toBe("draw");
