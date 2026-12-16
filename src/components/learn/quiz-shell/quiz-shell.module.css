@@ -1,4 +1,4 @@
-/* The quiz shell. It sits on the portal's filmed valley (QuizWorld.tsx), and everything on it
+/* The quiz shell. It sits on the portal's live landscape (QuizWorld.tsx), and everything on it
    is frosted glass: the bars, the question's page, the tools (founder, 2026-11-17: "keep the
    frosted background and drop the opaque colors"). Every colour is a --quiz-* role, set here for
    day and for night; an account theme no longer colours the quiz. */
@@ -883,6 +883,11 @@
   line-height: 1.55;
   white-space: pre-line;
 }
+/* a math setup above its question in one pane: a clear gap, then the question (2026-12-09) */
+.stemSetup {
+  margin-bottom: 1.3em;
+  font-weight: 400;
+}
 
 /* A reading question set like the real test (StemText.tsx): the passage reads as body text, its
    paragraphs apart; the question comes last, a step heavier, with room above it. */
@@ -1246,10 +1251,16 @@
   cursor: col-resize;
   touch-action: none;
 }
-/* A figure in the left pane is drawn large, nine tenths of the pane's width, and the pane's
-   content sits in its middle rather than at its top; a long passage still starts at the top,
-   as it fills the pane (founder, 2026-11-26). A short passage with no figure sits in the middle
-   too, so every left pane places its content the same way (2026-12-03, "consistent"). */
+/* a wider grab area than the gap itself, for a finger or a trackpad */
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 -10px;
+}
+/* A figure in the left pane is drawn large, nine tenths of the pane's width. The left pane's
+   content starts at the top, its first line level with the question's first line on the right
+   (founder, 2026-12-09: "it tries to be centered on the left-hand pane, which should not be the
+   case"); QuestionArea.tsx measures the two lines and sets --lead-drop. */
 /* side padding, not width: a table measures its title from this box less its padding */
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] {
   --figure-max-w: none;
@@ -1276,7 +1287,7 @@
 }
 .wide.split [data-quiz-pane="passage"] > :first-child {
   width: 100%;
-  margin-block: auto;
+  margin-top: var(--lead-drop, 0px);
 }
 .dividerGrip {
   width: 4px;
@@ -1310,6 +1321,15 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
+}
+/* The portal turns text selection off everywhere (founder, 2026-11-16). With the highlighter on,
+   the words that can be highlighted can be selected again, only to be highlighted: AnnotationLayer
+   refuses a copy, a cut or a drag of them and lets the selection go once the highlight is made. The
+   phone's long-press callout stays off. */
+.shell[data-highlighter="true"]:not([data-pencil="true"]) [data-ink-block] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: none;
 }
 /* With the pencil on, dragging draws instead of selecting text. */
 .shell[data-pencil="true"] [data-quiz-pane] {
@@ -1355,29 +1375,8 @@
   background: color-mix(in srgb, var(--quiz-accent) 14%, var(--quiz-panel));
 }
 
-/* A tool's drawing answers the pointer: it lifts and tips a little under a mouse, and dips when
-   pressed (which is all a finger gets). */
-.barButton svg,
-.tool svg {
-  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@media (hover: hover) and (pointer: fine) {
-  .barButton:not(:disabled):hover svg,
-  .tool:not(:disabled):hover svg {
-    transform: translateY(-2px) rotate(-7deg) scale(1.1);
-  }
-}
-.barButton:not(:disabled):active svg,
-.tool:not(:disabled):active svg {
-  transform: translateY(1px) rotate(6deg) scale(0.92);
-  transition-duration: 90ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  .barButton svg,
-  .tool svg {
-    transition: none;
-  }
-}
+/* How each tool's drawing answers the pointer is in tool-motion.module.css (no tipping, nothing
+   moved off its center). */
 
 /* Phones: ten dots, Back and the button share one row, so each is a little smaller. */
 .compact .primary {
@@ -1489,15 +1488,34 @@
   padding-bottom: calc(var(--pane-gap) + 14px);
 }
 
-/* Until the film's first picture is in, the world is a solid floor in the look's own sky, never
-   see-through: the quiz is portaled over the page, and through clear glass the page's cards and Start
-   buttons showed under the questions (founder, 2026-12-07: flicker). */
+/* One continuous world (lib/flight/carry.ts): a page opened from another page of the world shows
+   that page's last picture until its own landscape has drawn, then fades it in over the top. */
+.world,
+.world :global(.kp-backdrop) {
+  background:
+    var(--kp-still, linear-gradient(transparent, transparent)) center / cover no-repeat,
+    var(--bg, var(--quiz-floor));
+}
+/* Until the landscape has drawn, the world is a solid floor in the look's own sky, never see-through:
+   the quiz is portaled over the page, and through clear glass the page's cards and Start buttons showed
+   under the questions, then vanished when the landscape popped in (founder, 2026-12-07: flicker). */
 .world {
   --quiz-floor: #0c1222;
-  background: var(--bg, var(--quiz-floor));
 }
 :global(:root[data-kp-mode="light"]) .world {
   --quiz-floor: #e9e5dd;
+}
+.world :global(.kp-backdrop canvas) {
+  opacity: 0;
+  transition: opacity 0.5s linear;
+}
+.world :global(.kp-backdrop[data-painted] canvas) {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .world :global(.kp-backdrop canvas) {
+    transition: none;
+  }
 }
 
 /* Settings, Reduce motion (data-kp-still, set before the first paint by portal-mode.ts): every

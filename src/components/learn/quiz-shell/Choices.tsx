@@ -17,6 +17,8 @@ import FigureChoices from "../figures/FigureChoices";
 import { useSpecParser } from "../figures/engine-loader";
 import styles from "./pane.module.css";
 import ink from "./ink.module.css";
+import cross from "./cross-out.module.css";
+import { CrossOutIcon } from "./icons";
 import { BOUNCE, useShellMotion } from "./motion";
 import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
@@ -42,18 +44,17 @@ function suffix(letter: string, s: ChoiceState): string {
   return "";
 }
 
-/** Answer choices as one radio group, with the eliminator and calculator Transfer per choice. */
+/** Answer choices as one radio group, with a cross-out button and the calculator Transfer inside
+ *  each choice. */
 export function Choices({
   q,
   state,
-  eliminatorOn,
   onPick,
   onCross,
   pickOffer = null,
 }: {
   q: StudentQuizQuestion;
   state: ChoiceState;
-  eliminatorOn: boolean;
   onPick(letter: string): void;
   onCross(letter: string): void;
   /** A letter the student circled with the pencil: offer it, never pick it (spec: "Pick C?"). */
@@ -96,7 +97,7 @@ export function Choices({
           submitted={!!state.correct}
           correctLetter={state.correct ?? undefined}
           crossed={(letter) => state.crossedOut.includes(letter)}
-          onToggleCrossed={eliminatorOn && !state.locked ? onCross : undefined}
+          onToggleCrossed={state.locked ? undefined : onCross}
           serializedFunctionLines={q.subject === "math"}
         />
       </div>
@@ -118,14 +119,22 @@ export function Choices({
         const isWrong = !!state.correct && selected && !isCorrect;
         const disabled = state.locked;
         const pick = () => !disabled && !crossed && onPick(letter);
-        const crossButton = eliminatorOn && !state.locked && (
+        // Its own button beside the answer, never inside it: crossing out never picks.
+        const crossButton = !state.locked && (
           <button
             type="button"
-            className={styles.cross}
+            className={cross.button}
             aria-label={crossed ? `Restore choice ${letter}` : `Cross out choice ${letter}`}
-            onClick={() => onCross(letter)}
+            aria-pressed={crossed}
+            onClick={(e) => {
+              onCross(letter);
+              // A press by finger or mouse lets go of the focus: it sits in the calculator's
+              // cluster, whose focus would show the calculator pill on a crossed-out answer.
+              // A press from the keyboard (detail 0) keeps it there.
+              if (e.detail > 0) e.currentTarget.blur();
+            }}
           >
-            {crossed ? "Undo" : <s>{letter}</s>}
+            <CrossOutIcon state={crossed ? "on" : "off"} />
           </button>
         );
         if (c.choice_table_data) {
@@ -278,6 +287,8 @@ export function Choices({
               <div
                 className={styles.tools}
                 data-calculator-cluster={hasCalculator ? "" : undefined}
+                // how many tools, so the pill keeps their room before the calculator's loads
+                data-tools={(crossButton ? 1 : 0) + (hasCalculator && q.subject === "math" ? 1 : 0)}
               >
                 {crossButton}
                 {q.subject === "math" && (

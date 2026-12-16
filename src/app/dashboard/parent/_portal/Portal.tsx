@@ -1,7 +1,7 @@
 "use client";
 
 // The parent portal (/dashboard/parent): the student portal's own world, frame and motion, with the
-// parent's pages. The filmed valley is behind; the menu is the same frosted glass (a rail on a
+// parent's pages. The live landscape is behind; the menu is the same frosted glass (a rail on a
 // desktop that opens on hover, a bar of five on a phone) with the lit lens that springs to the page.
 //   ?child=<id>   which student is open (a parent may have several)
 //   ?page=        home | progress | guarantee | chat | schedule | account
@@ -20,7 +20,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFootage from "@/components/portal/PortalFootage";
+import PortalFlight from "@/components/portal/PortalFlight";
 import PortalMusic from "@/components/music/PortalMusic";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
@@ -29,6 +29,7 @@ import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShel
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
+import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
 import { Ctx, type Ask, type ParentPortal } from "./context";
@@ -66,8 +67,9 @@ export default function Portal({
   const [page, setPage] = useState<Page>(() => pageOf(asked, child));
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, setDark] = useKeptMode();
-  // the rail is drawn once the screen is known (useRailNow)
-  const rail = useRailNow() === true;
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
+  const railNow = useRailNow();
+  const rail = railNow === true;
   const [menu, setMenu] = useState(false);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, menu);
@@ -78,7 +80,12 @@ export default function Portal({
 
   // a child switched, or a page a new child does not have: back to a page they have
   // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
-  const items = rail ? railOf(child).filter((p) => p !== "account") : barOf(child);
+  const formOf = (form: NavForm) => {
+    const items = form === "rail" ? railOf(child).filter((p) => p !== "account") : barOf(child);
+    return { items, at: items.indexOf(page) };
+  };
+  // the form the scripts drive: the rail, also while the screen is not known
+  const { items, at } = formOf(railNow === false ? "bar" : "rail");
   useEffect(() => {
     if (!pagesOf(child).includes(page)) setPage("home");
   }, [child, page]);
@@ -145,17 +152,18 @@ export default function Portal({
 
   // ---- the lens: the lit glass under the current item, moved by a spring
   const list = useRef<HTMLUListElement>(null);
+  const barList = useRef<HTMLUListElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const w = useMotionValue(64);
   const placed = useRef(false);
-  // the phone bar's pictures wait unseen until they are placed (data-places opts in to that wait in
-  // shell.module.css), so they never show stacked at the bar's left edge for a frame
-  const [barPlaced, setBarPlaced] = useState(false);
-  const at = items.indexOf(page);
   useLayoutEffect(() => {
+    // until the screen is known the lens is placed by CSS (navForms.ts)
+    if (railNow === null) return;
     const place = () => {
-      const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[at];
+      const li = (rail ? list : barList).current?.querySelectorAll<HTMLLIElement>("li[data-item]")[
+        at
+      ];
       if (!li) return;
       const how = still || !placed.current ? STILL : SLIDE;
       animate(x, rail ? 0 : li.offsetLeft, how);
@@ -163,8 +171,6 @@ export default function Portal({
       animate(w, li.offsetWidth, how);
       placed.current = true;
     };
-    // the bar is laid out once this runs, even on a page with no item of its own (Guarantee)
-    setBarPlaced(true);
     place();
     const again = () => {
       placed.current = false;
@@ -172,7 +178,7 @@ export default function Portal({
     };
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
-  }, [at, rail, still, items.length, x, y, w]);
+  }, [at, rail, railNow, still, items.length, x, y, w]);
 
   // the desktop's account menu closes on Escape or a press outside it
   useEffect(() => {
@@ -204,7 +210,7 @@ export default function Portal({
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
         <KeptModeScript />
-        <PortalFootage />
+        <PortalFlight world={WORLD} />
         <PortalMusic dark={dark} />
 
         <motion.nav
@@ -213,50 +219,63 @@ export default function Portal({
           {...hoverRail.navProps}
           transition={still ? STILL : OPEN}
         >
-          <ul
-            ref={list}
-            className={`${shell.items} ${styles.items}`}
-            data-places=""
-            data-placed={rail || barPlaced || undefined}
-          >
-            <motion.li
-              className={shell.lens}
-              data-off={at < 0 || undefined}
-              aria-hidden="true"
-              style={rail ? { x: 0, y, width: "100%" } : { x, y: 0, width: w }}
-            />
-            {items.map((item) => (
-              <li key={item} data-item>
-                <motion.button
-                  type="button"
-                  className={shell.item}
-                  aria-current={item === page ? "page" : undefined}
-                  aria-label={item === "account" ? `${who}, account` : LABEL[item]}
-                  whileTap={{ scale: still ? 1 : 0.9 }}
-                  transition={POP}
-                  onClick={() => go(item)}
-                >
-                  <motion.span
-                    className={shell.art}
-                    animate={{ scale: item === page ? 1.12 : 1 }}
-                    transition={still ? STILL : POP}
-                  >
-                    {item === "account" ? (
-                      <span className={styles.face} aria-hidden="true">
-                        {who.slice(0, 1).toUpperCase()}
+          {formsFor(railNow).map((form) => {
+            const onBar = form === "bar";
+            const { items, at } = formOf(form);
+            return (
+              <ul
+                key={form}
+                ref={onBar ? barList : list}
+                className={`${shell.items} ${styles.items}`}
+                data-form={form}
+                data-placed={(onBar && railNow === false) || undefined}
+              >
+                <motion.li
+                  className={shell.lens}
+                  data-off={at < 0 || undefined}
+                  aria-hidden="true"
+                  style={
+                    railNow === null
+                      ? earlyLens(form, at, items.length)
+                      : onBar
+                        ? { x, y: 0, width: w }
+                        : { x: 0, y, width: "100%" }
+                  }
+                />
+                {items.map((item) => (
+                  <li key={`${form} ${item}`} data-item>
+                    <motion.button
+                      type="button"
+                      className={shell.item}
+                      aria-current={item === page ? "page" : undefined}
+                      aria-label={item === "account" ? `${who}, account` : LABEL[item]}
+                      whileTap={{ scale: still ? 1 : 0.9 }}
+                      transition={POP}
+                      onClick={() => go(item)}
+                    >
+                      <motion.span
+                        className={shell.art}
+                        animate={{ scale: item === page ? 1.12 : 1 }}
+                        transition={still ? STILL : POP}
+                      >
+                        {item === "account" ? (
+                          <span className={styles.face} aria-hidden="true">
+                            {who.slice(0, 1).toUpperCase()}
+                          </span>
+                        ) : (
+                          <Icon name={item as ParentIcon} />
+                        )}
+                      </motion.span>
+                      <span className={shell.word} data-word>
+                        {LABEL[item]}
                       </span>
-                    ) : (
-                      <Icon name={item as ParentIcon} />
-                    )}
-                  </motion.span>
-                  <span className={shell.word} data-word>
-                    {LABEL[item]}
-                  </span>
-                </motion.button>
-              </li>
-            ))}
-          </ul>
-          {rail && (
+                    </motion.button>
+                  </li>
+                ))}
+              </ul>
+            );
+          })}
+          {railNow !== false && (
             <button
               type="button"
               className={shell.who}
@@ -356,3 +375,6 @@ export default function Portal({
     </Ctx.Provider>
   );
 }
+
+/* the landscape's flight is kept across every page and child of the visit */
+const WORLD = {};
