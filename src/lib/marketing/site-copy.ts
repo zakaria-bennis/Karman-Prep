@@ -467,6 +467,17 @@ headline: Start with a free year. Yes, free.
 text: Tell us about your school and how to reach you. We'll call, set it up and send your students their link.
 button: Book a call about your school
 
+## 105 Schools: partner map
+headline: districts already use Karman.
+text: Across {states} states, from Seattle to Boston. Pick a state and we'll fly you in.
+search: Find your district
+search hint: Type a district's name
+all: All states
+back: Back to the whole map
+one: district
+many: districts
+none: Not on the map yet. Book a call and yours can be next.
+
 ## 111 Tutors: opening
 headline: One code puts up to ${TA.maxStudents} of your students on Karman.
 text: For tutors who sell on marketplaces like Leland, or on their own. ${$(TA.monthly)} a month. Your students redeem your code and get the ${PP.name} plan free while you subscribe. You keep teaching, we keep them practicing, and you see their progress.

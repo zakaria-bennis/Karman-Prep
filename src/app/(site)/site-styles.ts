@@ -11,6 +11,7 @@ import "./styles/foot.css";
 import "./styles/program.css";
 import "./styles/audience.css";
 import "./styles/school-call.css";
+import "./styles/partner-map.css";
 import "./styles/company.css";
 import "./styles/deal.css";
 import "./styles/guarantee.css";
