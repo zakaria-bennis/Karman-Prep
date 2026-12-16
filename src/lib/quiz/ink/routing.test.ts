@@ -40,8 +40,20 @@ describe("route", () => {
   it("after a pen is seen, fingers never draw (palm rejection)", () => {
     expect(route({ ...base, pencilOn: true, penSeen: true }, sample({}))).toBe("native");
   });
-  it("a large contact never draws", () => {
-    expect(route({ ...base, pencilOn: true }, sample({ width: 41 }))).toBe("native");
+  it("a finger draws however lightly or firmly it touches, as an iPhone measures it", () => {
+    // iPhone Safari: width = 2 x UIKit's touch radius, which comes in steps of about 5.2 pt
+    for (const radius of [10.44, 15.66, 20.89, 26.11, 31.34, 36.56, 41.78])
+      expect(
+        route({ ...base, pencilOn: true }, sample({ width: 2 * radius, height: 2 * radius })),
+        `radius ${radius}`
+      ).toBe("draw");
+  });
+  it("no contact size at all still draws", () => {
+    expect(route({ ...base, pencilOn: true }, sample({ width: 0, height: 0 }))).toBe("draw");
+  });
+  it("a palm never draws", () => {
+    expect(route({ ...base, pencilOn: true }, sample({ width: 101 }))).toBe("native");
+    expect(route({ ...base, pencilOn: true }, sample({ width: 480, height: 480 }))).toBe("native");
   });
   it("a touch during an active pen stroke never draws", () => {
     expect(route({ ...base, pencilOn: true, activePenId: 7 }, sample({}))).toBe("native");
