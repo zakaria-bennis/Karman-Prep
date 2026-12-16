@@ -7,18 +7,12 @@ import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
+import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
-
-const hanken = localFont({
-  src: "../../app/fonts/web/hanken-grotesk-latin-wght-normal.woff2",
-  weight: "100 900",
-  variable: "--font-hanken",
-  display: "swap",
-});
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
 const impact = localFont({
