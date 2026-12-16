@@ -348,7 +348,6 @@ const practice = (
       ws={undefined}
       review={review}
       bookmarked={false}
-      eliminatorOn
       figureHere
       hasCalculator
       pickOffer={null}
@@ -356,7 +355,6 @@ const practice = (
       onCross={h.onCross}
       onToggleReview={noop}
       onToggleBookmark={noop}
-      onToggleEliminator={noop}
     />
   </>
 );
@@ -364,7 +362,6 @@ const shellChoices = (q: StudentQuizQuestion) => (
   <Choices
     q={q}
     state={{ answer: null, crossedOut: [], correct: null, locked: false }}
-    eliminatorOn
     onPick={h.onSelect}
     onCross={h.onCross}
   />
@@ -488,7 +485,6 @@ it("AR-11, TR-22 a table choice's control sits in its cluster, and daily math ch
   stubbed(bridgeStub());
   render(<DailyChallenge math={slot} reading={{ state: "empty" }} />);
   fireEvent.click(must(buttons(/^Answer the Math challenge$/)[0]));
-  fireEvent.click(must(buttons(/^Answer eliminator$/)[0]));
   await waitFor(() => expect(namesOf()).toHaveLength(3));
   const clusters = [...document.querySelectorAll<HTMLElement>("[data-calculator-cluster]")];
   expect(clusters).toHaveLength(2);
