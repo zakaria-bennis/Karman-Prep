@@ -15,6 +15,8 @@ const MINE = "11111111-1111-4111-8111-111111111111";
 const THEIRS = "22222222-2222-4222-8222-222222222222";
 const OTHER_USER = "33333333-3333-4333-8333-333333333333";
 const ME = "44444444-4444-4444-8444-444444444444";
+/** A due date a week from today, so the date check passes whenever the tests run (a fixed date went stale). */
+const SOON = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 
 const state = { role: "teacher" as "teacher" | "admin", readOnly: false };
 const ctx = () => ({
@@ -146,7 +148,7 @@ describe("a teacher's class actions refuse other classes", () => {
       classIds: [THEIRS],
       kind: "full_length_test",
       targetId: null,
-      dueOn: "2026-12-10",
+      dueOn: SOON,
     });
     expect(r).toEqual(NOT_FOUND);
     expect(writes).toEqual([]);
@@ -193,7 +195,7 @@ describe("a teacher's class actions refuse other classes", () => {
 
 describe("bad input is refused before any write", () => {
   it("a skill that is not one of the 72, a missing Domain, a date out of range", async () => {
-    const base = { classIds: [MINE], dueOn: "2026-12-10" };
+    const base = { classIds: [MINE], dueOn: SOON };
     expect(
       (await actions.assignWork({ ...base, kind: "skill_practice", targetId: "nope" })).ok
     ).toBe(false);
