@@ -218,7 +218,36 @@ for (const look of ["light", "dark"] as const) {
 
       let made = 0;
       for (const line of ["first", "middle"] as const) {
-        const w = await wordsOn(page, line);
+        let w = await wordsOn(page, line);
+        // A question with a table pushes the line under the foot of a phone's screen (2026-12-16):
+        // it is scrolled to the middle first, as a student would.
+        const room = (await pane(page).boundingBox())!;
+        if (w.bottom > Math.min(room.y + room.height, size.height) - 140) {
+          await stem(page).evaluate(
+            (el, by) => {
+              let box: HTMLElement | null = el as HTMLElement;
+              while (
+                box &&
+                !(
+                  box.scrollHeight > box.clientHeight + 1 &&
+                  /auto|scroll/.test(getComputedStyle(box).overflowY)
+                )
+              )
+                box = box.parentElement;
+              (box ?? document.scrollingElement!).scrollBy({ top: by, behavior: "instant" });
+            },
+            w.y - size.height / 2
+          );
+          await page.waitForTimeout(300);
+          w = await wordsOn(page, line);
+        }
+        expect(
+          await page.evaluate(
+            ({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-ink-block="stem"]'),
+            { x: w.x0 + 1, y: w.y }
+          ),
+          `the ${line} line is on screen, with nothing over it`
+        ).toBe(true);
         if (line === "middle")
           expect(w.lines, "the passage runs to several lines").toBeGreaterThan(4);
         await drag(page, { x: w.x0 + 1, y: w.y }, { x: w.x1 - 1, y: w.y });
