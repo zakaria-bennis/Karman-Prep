@@ -157,11 +157,11 @@ headline: Our tutors are overqualified. That's the point.
 credentials: PhD students = Research by day. Your student's algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
 
 ## 13 Ask
+headline: Got questions? Ask us.
 label: Ask Karman a question
-box: Ask us anything
+box: Type your question
 send: Send
 typing: Karman is typing
-note: Answers are written by Karman's automated assistant, from our own prices, dates and rules.
 busy: That's a lot of questions at once. Give it a minute, then ask again.
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
 

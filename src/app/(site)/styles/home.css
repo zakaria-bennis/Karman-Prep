@@ -47,23 +47,12 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: min(60vh, 620px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  padding: 30px 0 18px;
-  -webkit-mask-image: linear-gradient(transparent, #000 40px);
-  mask-image: linear-gradient(transparent, #000 40px);
-}
-.ks .askbar-view::-webkit-scrollbar {
-  display: none;
+  padding: 6px 0 14px;
+  /* when the box is scrolled into view, the page stops a little short of the bottom edge */
 }
 .ks .askbar-view > * {
   flex: none;
   margin: 0;
-}
-.ks .askbar-view > :first-child {
-  margin-top: auto;
 }
 .ks .askbar-view .chat-q {
   margin: 12px 0 8px;
@@ -73,6 +62,7 @@
   white-space: pre-wrap;
 }
 .ks .askbar-box {
+  scroll-margin-bottom: 24px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -138,13 +128,6 @@
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.ks .askbar-note {
-  margin: 0;
-  padding-inline: 24px;
-  color: inherit;
-  font-size: 13px;
-  opacity: 0.78;
 }
 /* at night: the bar is the dark grey of Karman's bubbles, its words cream */
 .ks.lit[data-mode="dark"] .askbar-box {

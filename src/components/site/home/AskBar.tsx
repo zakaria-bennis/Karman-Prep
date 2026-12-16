@@ -4,6 +4,9 @@
 // A visitor types any question and Karman's automated assistant answers it like a text on a phone:
 // their message in blue on the right, Karman's in grey on the left, with the typing dots between.
 // The answers come from /api/ask (src/lib/site-ask), which answers only from Karman's own facts.
+// It opens on one real question and its answer from the FAQ, so the bar is plainly for asking and never
+// sits empty (founder, 2026-12-16). The conversation grows on the page itself, with no scroll box of its
+// own: a scroll box inside the page caught the wheel and the finger, and the page felt stuck.
 import { useEffect, useRef, useState } from "react";
 
 interface Words {
@@ -11,7 +14,6 @@ interface Words {
   box: string;
   send: string;
   typing: string;
-  note: string;
   busy: string;
   broke: string;
 }
@@ -24,20 +26,32 @@ interface Msg {
 
 const MAX = 500;
 
-export default function AskBar({ words, email }: { words: Words; email: string }) {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+export default function AskBar({
+  words,
+  email,
+  sample,
+}: {
+  words: Words;
+  email: string;
+  /** The question and answer the conversation opens on. */
+  sample: [string, string];
+}) {
+  const [msgs, setMsgs] = useState<Msg[]>(() => [
+    { id: -2, from: "visitor", text: sample[0] },
+    { id: -1, from: "karman", text: sample[1] },
+  ]);
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState(false);
-  const view = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const next = useRef(1);
 
-  /* keep the newest message in view */
+  /* after the visitor sends, keep the newest message and the bar in view; the opening sample moves nothing */
+  const sent = useRef(false);
   useEffect(() => {
-    const el = view.current;
-    if (!el) return;
+    if (!sent.current) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ top: el.scrollHeight, behavior: still ? "auto" : "smooth" });
+    box.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, [msgs, waiting]);
 
   const add = (from: Msg["from"], text: string) =>
@@ -47,6 +61,7 @@ export default function AskBar({ words, email }: { words: Words; email: string }
     e.preventDefault();
     const question = draft.trim();
     if (!question || waiting) return;
+    sent.current = true;
     const history = msgs.slice(-8).map(({ from, text }) => ({ from, text }));
     add("visitor", question);
     setDraft("");
@@ -71,29 +86,21 @@ export default function AskBar({ words, email }: { words: Words; email: string }
 
   return (
     <div className="askbar">
-      {msgs.length > 0 ? (
-        <div
-          className="askbar-view"
-          ref={view}
-          role="log"
-          aria-live="polite"
-          aria-label={words.label}
-        >
-          {msgs.map((m) => (
-            <p key={m.id} className={m.from === "visitor" ? "chat-q" : "chat-a"}>
-              {m.text}
-            </p>
-          ))}
-          {waiting ? (
-            <p className="chat-a chat-dots" aria-label={words.typing}>
-              <i />
-              <i />
-              <i />
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-      <form className="askbar-box" onSubmit={send}>
+      <div className="askbar-view" role="log" aria-live="polite" aria-label={words.label}>
+        {msgs.map((m) => (
+          <p key={m.id} className={m.from === "visitor" ? "chat-q" : "chat-a"}>
+            {m.text}
+          </p>
+        ))}
+        {waiting ? (
+          <p className="chat-a chat-dots" aria-label={words.typing}>
+            <i />
+            <i />
+            <i />
+          </p>
+        ) : null}
+      </div>
+      <form className="askbar-box" ref={box} onSubmit={send}>
         <input
           ref={field}
           type="text"
@@ -111,7 +118,6 @@ export default function AskBar({ words, email }: { words: Words; email: string }
           </svg>
         </button>
       </form>
-      <p className="askbar-note">{words.note}</p>
     </div>
   );
 }

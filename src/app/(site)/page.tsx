@@ -65,6 +65,8 @@ export default function HomePage() {
   }));
   const how = section(6);
   const askWords = section(13);
+  /* the conversation opens on one real question from the FAQ, so the bar never sits empty */
+  const askSample = pairs(section(71).money)[0];
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
@@ -175,16 +177,21 @@ export default function HomePage() {
       </section>
 
       {/* 6. Ask: one message bar across the page, answered like a text */}
-      <section className="sect ask" id="ask" aria-label={askWords.label}>
+      <section className="sect ask" id="ask" aria-labelledby="ask-h">
         <div className="mist" aria-hidden="true" />
+        <div className="inner">
+          <h2 className="rv" id="ask-h">
+            {askWords.headline}
+          </h2>
+        </div>
         <AskBar
           email={CONTACT.general}
+          sample={askSample}
           words={{
             label: askWords.label,
             box: askWords.box,
             send: askWords.send,
             typing: askWords.typing,
-            note: askWords.note,
             busy: askWords.busy,
             broke: askWords.broke,
           }}

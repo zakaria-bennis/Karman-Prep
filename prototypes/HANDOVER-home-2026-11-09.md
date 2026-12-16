@@ -222,7 +222,7 @@ The heading "Go on. Ask us the hard ones." and the question clouds are gone from
 2026-12-16: the heading did not fit the brand, and he wanted no preset questions). In their place one
 message bar runs across the page (`AskBar.tsx`). A visitor types any question, and the answer comes back
 as a text bubble, written by Claude Haiku 5.5 from Karman's own facts (`src/lib/site-ask`, the facts in
-`src/lib/chat-assistant/facts.ts`). A line under the bar says the answers are automated. `/api/ask` caps
+`src/lib/chat-assistant/facts.ts`). It opens under the heading "Got questions? Ask us." with one real FAQ question and answer already in the conversation, so it never looks empty; the founder had the line about the automated assistant taken out (2026-12-16). The conversation grows on the page, with no scroll box of its own: a scroll box trapped the wheel. `/api/ask` caps
 questions per visitor an hour and for the whole site a day (`site_ask_log`). The FAQ page still has its
 clouds (`Doubts.tsx`); he spoke only of the home page.
 

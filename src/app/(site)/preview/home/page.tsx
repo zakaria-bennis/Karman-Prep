@@ -83,6 +83,8 @@ export default function PreviewHomePage() {
   }));
   const how = section(6);
   const askWords = section(13);
+  /* the conversation opens on one real question from the FAQ, so the bar never sits empty */
+  const askSample = pairs(section(71).money)[0];
   const receipts = section(14);
   return (
     <SitePage kind="home" drive="steps" className={`${litFonts} pv`}>
@@ -226,16 +228,21 @@ export default function PreviewHomePage() {
       </section>
 
       {/* 7. Ask: one message bar across the page, answered like a text */}
-      <section className="sect ask" id="ask" aria-label={askWords.label} data-hour="0.95">
+      <section className="sect ask" id="ask" aria-labelledby="ask-h" data-hour="0.95">
         <div className="mist" aria-hidden="true" />
+        <div className="inner">
+          <h2 className="fly" id="ask-h">
+            {askWords.headline}
+          </h2>
+        </div>
         <AskBar
           email={CONTACT.general}
+          sample={askSample}
           words={{
             label: askWords.label,
             box: askWords.box,
             send: askWords.send,
             typing: askWords.typing,
-            note: askWords.note,
             busy: askWords.busy,
             broke: askWords.broke,
           }}
