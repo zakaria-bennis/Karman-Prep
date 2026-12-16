@@ -10,8 +10,9 @@
 // pictures are placed in pixels, as the glass is. So, at every frame of the turn:
 //   - More's left edge is on the straight line from where it was to where it comes to rest, at the
 //     point its own width says the turn has reached (2 px or less off it);
-//   - the glass is as wide as More, so the two have come as far as each other (3 px or less: the two
-//     springs may start a frame apart).
+//   - the glass is as wide as More was, is or will be one frame either side (3 px or less off it): the
+//     two springs may start a frame apart, and on a slow runner one frame is a third of the turn
+//     (2026-12-16: frames 70 ms apart, 6.6 px, where a quicker run read 0).
 // At least one frame must fall mid-turn (a quarter to three quarters of the way), or nothing was
 // watched.
 //
@@ -80,11 +81,14 @@ test("the phone bar's pictures turn on the glass's straight path", async ({ brow
   };
   const end = frames.at(-1)!;
   const grow = end.more.w - start.more.w;
-  const seen = frames.map((f) => {
+  const seen = frames.map((f, i) => {
     // how far the turn has come, by More's own width
     const s = grow ? (f.more.w - start.more.w) / grow : 1;
     const line = start.more.x + s * (end.more.x - start.more.x);
-    return { t: f.t, s, off: f.more.x - line, apart: f.lens.w - f.more.w };
+    // how far the glass is outside the widths More passes through from the frame before to the next
+    const near = frames.slice(Math.max(0, i - 1), i + 2).map((n) => n.more.w);
+    const apart = Math.max(0, Math.min(...near) - f.lens.w, f.lens.w - Math.max(...near));
+    return { t: f.t, s, off: f.more.x - line, apart };
   });
   const mid = seen.filter((f) => f.s >= 0.25 && f.s <= 0.75);
   const worst = (k: "off" | "apart") => Math.max(0, ...seen.map((f) => Math.abs(f[k])));
