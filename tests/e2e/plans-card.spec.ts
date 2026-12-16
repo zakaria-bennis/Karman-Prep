@@ -152,6 +152,18 @@ test("Every plan: the scholarship placard takes Esc first", async ({ page }) => 
   await award.first().click();
   const placard = page.locator(".pz-pop[role=dialog]");
   await expect(placard).toBeVisible();
+  // once it has risen, it is fully shown, and it is what a tap at its middle reaches (nothing in the
+  // card's scrolling part clips or covers it)
+  const seen = await placard.evaluate(async (el) => {
+    const once = document
+      .getAnimations()
+      .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity));
+    await Promise.all(once.map((a) => a.finished.catch(() => null)));
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { opacity: getComputedStyle(el).opacity, reached: !!hit && el.contains(hit) };
+  });
+  expect(seen).toEqual({ opacity: "1", reached: true });
   await page.screenshot({ path: `${OUT}/dark-laptop-1440x900-scholarship.png` });
   await page.keyboard.press("Escape");
   await expect(placard).toBeHidden();
