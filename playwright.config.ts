@@ -50,10 +50,10 @@ export default defineConfig({
   // On CI a second reporter prints a line as each test starts, so a run stopped at its time limit still
   // names the test it was in (tests/reporters/started.ts).
   reporter: process.env.CI ? [["list"], ["./tests/reporters/started.ts"]] : "list",
-  // GitHub stops the E2E job at 20 minutes (e2e.yml) and a stopped job keeps no log and uploads no
-  // pictures or report (PR 603, Dec 9 and 10). Playwright ends the run itself first, at 17 minutes, so
-  // the slow or stuck tests are named, the run fails with its log, and the upload steps still run. The
-  // whole suite takes 10 to 13 minutes on main.
+  // GitHub stops an E2E job at 20 minutes (e2e.yml) and a stopped job keeps no log and uploads no
+  // pictures or report (PR 603, Dec 9 and 10). Playwright ends the run itself first (at 12 minutes in e2e.yml), so
+  // the slow or stuck tests are named, the run fails with its log, and the upload steps still run. CI
+  // runs the suite in three parts; a hard stop at 14 minutes in e2e.yml covers a browser that hangs.
   globalTimeout: process.env.CI ? 17 * 60_000 : 0,
   // Every route compiles on its first visit under `next dev`: up to about 20 seconds for the student
   // portal on a CI runner (2026-11-23), and the slowest test took 14 seconds. 90 seconds leaves room

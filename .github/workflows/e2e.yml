@@ -47,7 +47,13 @@ concurrency:
 
 jobs:
   e2e:
-    name: Playwright E2E
+    # Three parts, each with its own database and server: the suite outgrew one job's 20 minutes
+    # (2026-12-16), and a stuck page now stops one part, not all of them.
+    name: Playwright E2E (${{ matrix.part }} of 3)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     # Pinned: ubuntu-latest began serving 26.04, which this Playwright version has no Chromium build for.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -107,14 +113,16 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: npm run test:e2e
+        # `timeout` ends a run whose browser no longer answers even Playwright's own stop, so the log
+        # names the stuck test and the pictures still upload.
+        run: timeout --signal=INT --kill-after=30s 14m npm run test:e2e -- --global-timeout=720000 --shard=${{ matrix.part }}/3
 
       - name: Upload the portal pictures
         # first-paint, progress-stat-lone and portal-landscape specs write portal-screens/
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: portal-screens
+          name: portal-screens-${{ matrix.part }}
           path: portal-screens/
           if-no-files-found: ignore
           retention-days: 7
@@ -124,7 +132,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exam-panes
+          name: exam-panes-${{ matrix.part }}
           path: exam-panes/
           if-no-files-found: ignore
           retention-days: 7
@@ -134,7 +142,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: end-screens
+          name: end-screens-${{ matrix.part }}
           path: end-screens/
           if-no-files-found: ignore
           retention-days: 7
@@ -144,7 +152,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quiz-screens
+          name: quiz-screens-${{ matrix.part }}
           path: quiz-screens/
           if-no-files-found: ignore
           retention-days: 7
@@ -154,7 +162,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exam-figures
+          name: exam-figures-${{ matrix.part }}
           path: exam-figures/
           if-no-files-found: ignore
           retention-days: 7
@@ -164,7 +172,7 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report/
             test-results/
