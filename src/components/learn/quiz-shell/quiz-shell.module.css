@@ -883,6 +883,11 @@
   line-height: 1.55;
   white-space: pre-line;
 }
+/* a math setup above its question in one pane: a clear gap, then the question (2026-12-09) */
+.stemSetup {
+  margin-bottom: 1.3em;
+  font-weight: 400;
+}
 
 /* A reading question set like the real test (StemText.tsx): the passage reads as body text, its
    paragraphs apart; the question comes last, a step heavier, with room above it. */
@@ -1246,10 +1251,16 @@
   cursor: col-resize;
   touch-action: none;
 }
-/* A figure in the left pane is drawn large, nine tenths of the pane's width, and the pane's
-   content sits in its middle rather than at its top; a long passage still starts at the top,
-   as it fills the pane (founder, 2026-11-26). A short passage with no figure sits in the middle
-   too, so every left pane places its content the same way (2026-12-03, "consistent"). */
+/* a wider grab area than the gap itself, for a finger or a trackpad */
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 -10px;
+}
+/* A figure in the left pane is drawn large, nine tenths of the pane's width. The left pane's
+   content starts at the top, its first line level with the question's first line on the right
+   (founder, 2026-12-09: "it tries to be centered on the left-hand pane, which should not be the
+   case"); QuestionArea.tsx measures the two lines and sets --lead-drop. */
 /* side padding, not width: a table measures its title from this box less its padding */
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] {
   --figure-max-w: none;
@@ -1276,7 +1287,7 @@
 }
 .wide.split [data-quiz-pane="passage"] > :first-child {
   width: 100%;
-  margin-block: auto;
+  margin-top: var(--lead-drop, 0px);
 }
 .dividerGrip {
   width: 4px;

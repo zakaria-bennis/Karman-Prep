@@ -481,7 +481,6 @@ export function QuizShell(props: QuizShellProps) {
                         bookmarkInBar={layout === "wide"}
                         figureHere={plan.kind === "single"}
                         stemPart={plan.kind === "lead" && plan.text ? "ask" : "all"}
-                        figureLeft={plan.kind === "lead" && plan.figure}
                         hasCalculator={!!props.hasCalculator}
                         pickOffer={s.pickOffer}
                         explanationAside={explained}
