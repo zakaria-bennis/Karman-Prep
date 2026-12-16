@@ -586,3 +586,8 @@
     transition: none !important;
   }
 }
+/* the portal's own Settings > Reduce motion (data-kp-still, portal-mode.ts), over the exam's ending */
+:root[data-kp-still] .kp-plans .pz * {
+  animation: none !important;
+  transition: none !important;
+}

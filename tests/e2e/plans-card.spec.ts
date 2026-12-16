@@ -131,8 +131,8 @@ test("Every plan: the scholarship placard takes Esc first", async ({ page }) => 
   await open.click();
   const box = card(page);
   await box.getByRole("tab", { name: /tutor/i }).click();
-  const award = box.locator(".pz-award");
-  // the badge shows while the next cohort's scholarship is open
+  // the badge can be pressed while the picked cohort has a scholarship (otherwise its room is kept)
+  const award = box.locator(".pz-award:not([disabled])");
   test.skip((await award.count()) === 0, "no cohort with a scholarship is open today");
   await award.first().click();
   const placard = page.locator(".pz-pop[role=dialog]");

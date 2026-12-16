@@ -33,25 +33,29 @@ const expand = (sel: string): string[] => {
 interface Decl {
   value: string;
   weight: number;
-  order: number;
+  /** Set by a night rule. */
+  night: boolean;
 }
 
-/** Every declaration the site gives one selector, in light (`.ks`, `.ks.lit`) or dark
- *  (`.ks.lit[data-mode="dark"]`, on top of light), resolved by weight and then order. The reset
- *  (`:where(.ks) *`) weighs nothing. */
+/** Every declaration the site gives one selector, by day (`.ks`, `.ks.lit`) or at night
+ *  (`.ks[data-mode="dark"]`, `.ks.lit[data-mode="dark"]`, on top of the day), resolved by weight and
+ *  then order (the sheets are read in load order). The reset (`:where(.ks) *`) weighs nothing. */
 function siteGives(part: string, media: string, dark: boolean, reset: boolean) {
   const heads = reset
-    ? [{ sel: `:where(.ks)${part}`, weight: 0 }]
+    ? [{ sel: `:where(.ks)${part}`, weight: 0, night: false }]
     : [
-        { sel: `.ks${part}`, weight: 2 },
-        { sel: `.ks.lit${part}`, weight: 3 },
-        ...(dark ? [{ sel: `.ks.lit[data-mode="dark"]${part}`, weight: 4 }] : []),
+        { sel: `.ks${part}`, weight: 2, night: false },
+        { sel: `.ks.lit${part}`, weight: 3, night: false },
+        ...(dark
+          ? [
+              { sel: `.ks[data-mode="dark"]${part}`, weight: 3, night: true },
+              { sel: `.ks.lit[data-mode="dark"]${part}`, weight: 4, night: true },
+            ]
+          : []),
       ];
   const out = new Map<string, Decl>();
-  let order = 0;
   for (const sheet of SHEETS) {
     postcss.parse(read(sheet)).walkRules((r) => {
-      order += 1;
       if (where(r) !== media) return;
       for (const s of r.selectors.flatMap((x) => expand(norm(x)))) {
         const head = heads.find((h) => s === h.sel);
@@ -59,7 +63,7 @@ function siteGives(part: string, media: string, dark: boolean, reset: boolean) {
         r.walkDecls((d) => {
           const was = out.get(d.prop);
           if (!was || head.weight >= was.weight)
-            out.set(d.prop, { value: norm(d.value), weight: head.weight, order });
+            out.set(d.prop, { value: norm(d.value), weight: head.weight, night: head.night });
         });
       }
     });
@@ -79,19 +83,25 @@ function copies() {
     reset: boolean;
     decls: Map<string, string>;
   }[] = [];
+  const unread: string[] = [];
   postcss.parse(first).walkRules((r) => {
     for (const s of r.selectors) {
       const m = norm(s).match(
         /^(:root:not\(\[data-kp-mode="light"\]\) )?(\.kp-plans|:where\(\.kp-plans\))(.*)$/
       );
-      if (!m) continue;
+      if (!m) {
+        // a copy in a form this cannot hold to the site (a day-only one, say) is refused
+        if (r.parent?.type !== "atrule" || (r.parent as AtRule).name !== "keyframes")
+          unread.push(norm(s));
+        continue;
+      }
       const decls = new Map<string, string>();
       r.walkDecls((d) => void decls.set(d.prop, norm(d.value)));
       const reset = m[2].startsWith(":where");
       found.push({ selector: norm(s), part: m[3], media: where(r), dark: !!m[1], reset, decls });
     }
   });
-  return found;
+  return { found, unread };
 }
 
 /** What the portal needs that the site's frame does not set (it sets it elsewhere, or not at all). */
@@ -101,19 +111,39 @@ const OWN = new Set([
   ':root:not([data-kp-mode="light"]) .kp-plans color-scheme',
 ]);
 
-describe("the portal's copy of the site's frame (plan-world.css)", () => {
-  const list = copies();
+/** What the site's frame sets that the cards have no use for, left out of the copy on purpose. */
+const LEFT_OUT = new Set<string>([
+  // the ring that swells once as a page's main button arrives: in the portal the buttons arrive
+  // with the card as it slides in, so five rings at once would only be noise
+  ".kp-plans .btn::before animation",
+]);
 
-  it("finds the copies", () => {
+describe("the portal's copy of the site's frame (plan-world.css)", () => {
+  const { found: list, unread } = copies();
+
+  it("finds the copies, and every one is in a form it can check", () => {
     expect(list.length).toBeGreaterThan(15);
+    expect(unread).toEqual([]);
   });
 
   for (const c of list) {
     it(`${c.media ? `${c.media} ` : ""}${c.selector} matches the site`, () => {
       const site = siteGives(c.part, c.media, c.dark, c.reset);
+      // what the copy sets is what the site ends with
       for (const [prop, value] of c.decls) {
         if (OWN.has(`${c.selector} ${prop}`)) continue;
         expect(site.get(prop)?.value, `${prop} on ${c.part || "the frame"}`).toBe(value);
+      }
+      // and what the site sets there (its night rules only, for a night copy) is in the copy; not for
+      // the frame itself, whose page-wide colours and sizes are the site page's own (the ones the
+      // cards use are shared, in plan-cards.css)
+      for (const [prop, d] of c.part ? site : []) {
+        if (c.dark && !d.night) continue;
+        if (LEFT_OUT.has(`${c.selector} ${prop}`)) continue;
+        expect(
+          c.decls.has(prop),
+          `${prop} on ${c.part || "the frame"}, missing from the copy`
+        ).toBe(true);
       }
     });
   }

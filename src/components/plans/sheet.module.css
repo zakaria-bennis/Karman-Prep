@@ -30,6 +30,16 @@
   --sh-go: #8fe6c3;
   --sh-frost: blur(22px) saturate(1.5) brightness(0.8);
 }
+/* on a site page (the plan-finder) the site's own day or night wins over the portal's saved one,
+   which the page root also carries: the glass then matches the page, and the plans on it */
+:global(.ks[data-mode="light"]) .sheet {
+  --sh-ink: #1d1a22;
+  --sh-soft: #4b4552;
+  --sh-pane: rgb(255 251 244 / 0.74);
+  --sh-tray: rgb(29 26 34 / 0.08);
+  --sh-go: #0a5a43;
+  --sh-frost: blur(22px) saturate(1.6) brightness(1.06);
+}
 .sheet::backdrop {
   background: rgb(10 12 30 / 0.35);
 }

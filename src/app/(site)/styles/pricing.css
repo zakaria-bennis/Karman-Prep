@@ -71,8 +71,7 @@
   font-size: 14px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks .pz-now button,
-  .ks .pz-dates i {
+  .ks .pz-now button {
     transition: none;
   }
 }

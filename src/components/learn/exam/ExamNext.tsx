@@ -170,7 +170,6 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
         <EveryPlan
           plans={student.plans}
           best={rec.planId}
-          owned="free"
           open={plans}
           onClose={() => setPlans(false)}
           portal
