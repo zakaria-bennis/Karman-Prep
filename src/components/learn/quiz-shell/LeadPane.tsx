@@ -21,12 +21,14 @@ export function LeadPane({
 }) {
   const math = q.subject === "math";
   const figure = plan.figure && <FigureSlot q={q} calculator={math && calculator} />;
+  const split = math ? splitMathStem(q.question_text) : null;
   const words =
     plan.text &&
     (math ? (
       <div data-ink-block="lead" className={styles.stem}>
         <MathText
-          text={splitMathStem(q.question_text, { figure: plan.figure })?.lead ?? ""}
+          text={split?.lead ?? ""}
+          partOf={split ? { whole: split.whole, before: "" } : undefined}
           serializedFunctionLines
           calculator={calculator}
         />

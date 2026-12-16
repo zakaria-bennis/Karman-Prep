@@ -28,8 +28,9 @@
  *   - broken_word: a word in a table split over two lines (cells wrap only at spaces);
  *   - overflow: the page scrolling sideways;
  *   - not_drawn: the page drew no figure for the spec (invalid, or a builder threw);
- *   - side_by_side: two figures of one question (a figure_spec list) sharing a row;
- *     a question's figures stack top to bottom, so two tables never read as one.
+ *   - side_by_side: two figures of one question (a figure_spec list) sharing a row,
+ *     unless they are a pair of graphs (SpecFigure's sideBySide); a table never
+ *     shares a row, so two tables never read as one.
  * Before the browser, each spec also runs the engine's own checks in Node
  * (checkSpec: what its builder reports, off-line points, arrowheads, clipping,
  * overlaps, and the labels against `transcribed_labels` when the file has
@@ -264,8 +265,10 @@ function inspect(minText: number): PageFinding[] {
   const tables = [...root.querySelectorAll<HTMLTableElement>("table")];
   if (!figures.length && !tables.length)
     out.push({ code: "not_drawn", detail: "no figure on the page" });
-  // A question's several figures stack: no two share a row.
-  for (const stack of root.querySelectorAll("[data-figure-stack]")) {
+  // A question's several figures stack: no two share a row, unless two graphs sit as a pair.
+  for (const stack of root.querySelectorAll(
+    '[data-figure-stack]:not([data-figure-stack="pair"])'
+  )) {
     const boxes = [...stack.children].map((el) => el.getBoundingClientRect());
     for (let i = 1; i < boxes.length; i++) {
       if (boxes[i].top < boxes[i - 1].bottom - 0.5) {
