@@ -99,6 +99,10 @@ type InputState = {
 
 const pointerOf = (e: PointerEvent): Pointer => (e.pointerType === "mouse" ? "fine" : "coarse");
 
+/** The controls and the coordinate labels (POI-TRACE-14, POI-TRACE-18) handle their own presses. */
+const ownPress = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(`.kc-graph-controls, ${LABEL_SELECTOR}`) !== null;
+
 export function useGraphInput(o: GraphInputOptions): GraphInput {
   const { panel, surface, engine, size, interaction } = o;
   const locked = o.locked === true;
@@ -198,9 +202,7 @@ export function useGraphInput(o: GraphInputOptions): GraphInput {
     const onPointerDown = (e: PointerEvent): void => {
       const view = currentView();
       if (view === null) return;
-      // The controls and the coordinate labels (POI-TRACE-14, POI-TRACE-18) handle their own presses.
-      if (e.target instanceof Element && e.target.closest(`.kc-graph-controls, ${LABEL_SELECTOR}`))
-        return;
+      if (ownPress(e.target)) return;
       if (e.button !== 0) return;
       // POI-LIVE-5: a second finger while one traces neither pinches nor ends the trace.
       if (s.press?.kind === "trace" && s.press.id !== e.pointerId) return;
@@ -273,6 +275,21 @@ export function useGraphInput(o: GraphInputOptions): GraphInput {
       if (s.pointers.size === 0 && surface.current !== null)
         delete surface.current.dataset.dragging;
     };
+    // Only the panel's own capture ending ends a press. lostpointercapture bubbles, and a touch
+    // browser captures a finger to the element it lands on (the surface) before the press reaches
+    // the panel, which then takes the capture over: the surface losing it is not the finger
+    // lifting (founder, 2026-12-09: a drag on an iPhone did not pan).
+    const onLostCapture = (e: PointerEvent): void => {
+      if (e.target === element) onPointerEnd(e);
+    };
+    // A finger on the paper is the graph's alone (G-5). touch-action: none asks the browser for
+    // that; cancelling the touch as well keeps Safari on an iPhone or iPad from taking it over
+    // mid-drag (scrolling the page, the long-press loupe or menu, a double-tap zoom), which would
+    // end the pan with pointercancel. Pointer events still come (they precede touch events). A
+    // touch on the controls or a label keeps its default, so its tap still clicks.
+    const onTouch = (e: TouchEvent): void => {
+      if (e.cancelable && !ownPress(e.target)) e.preventDefault();
+    };
     const onWheel = (e: WheelEvent): void => {
       const view = currentView();
       if (view === null) return;
@@ -288,7 +305,9 @@ export function useGraphInput(o: GraphInputOptions): GraphInput {
     element.addEventListener("pointermove", onPointerMove);
     element.addEventListener("pointerup", onPointerEnd);
     element.addEventListener("pointercancel", onPointerEnd);
-    element.addEventListener("lostpointercapture", onPointerEnd);
+    element.addEventListener("lostpointercapture", onLostCapture);
+    element.addEventListener("touchstart", onTouch, { passive: false });
+    element.addEventListener("touchmove", onTouch, { passive: false });
     element.addEventListener("wheel", onWheel, { passive: false });
     const onLeave = () => latest.current.interaction?.hover(null);
     element.addEventListener("pointerleave", onLeave);
@@ -298,7 +317,9 @@ export function useGraphInput(o: GraphInputOptions): GraphInput {
       element.removeEventListener("pointermove", onPointerMove);
       element.removeEventListener("pointerup", onPointerEnd);
       element.removeEventListener("pointercancel", onPointerEnd);
-      element.removeEventListener("lostpointercapture", onPointerEnd);
+      element.removeEventListener("lostpointercapture", onLostCapture);
+      element.removeEventListener("touchstart", onTouch);
+      element.removeEventListener("touchmove", onTouch);
       element.removeEventListener("wheel", onWheel);
       cancelPending();
       s.pointers.clear();

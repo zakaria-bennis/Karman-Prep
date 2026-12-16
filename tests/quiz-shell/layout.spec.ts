@@ -114,7 +114,7 @@ for (const size of SIZES) {
 
 test.describe("divider", () => {
   test.use({ viewport: { width: 1180, height: 820 } });
-  test("keeps both panes at least 360 px wide", async ({ page }) => {
+  test("holds the passage between a quarter and three quarters of the width", async ({ page }) => {
     await open(page, "rw");
     const divider = page.getByRole("separator", { name: "Resize passage and question" });
     const box = (await divider.boundingBox())!;
@@ -123,8 +123,8 @@ test.describe("divider", () => {
     await page.mouse.move(100, box.y + 50, { steps: 8 });
     await page.mouse.up();
     await page.waitForTimeout(500);
+    await expect(divider).toHaveAttribute("aria-valuenow", "25");
     const passage = (await page.locator('[data-quiz-pane="passage"]').boundingBox())!;
-    expect(passage.width).toBeGreaterThanOrEqual(359);
     await divider.focus();
     await page.keyboard.press("ArrowRight");
     const after = (await page.locator('[data-quiz-pane="passage"]').boundingBox())!;

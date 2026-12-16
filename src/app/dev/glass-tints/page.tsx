@@ -4,6 +4,7 @@
 //   ?tint=frost|blue|rose|green|purple|teal   which glass
 //   ?night=0                                  light mode (dark is the default, as in the portal)
 //   ?q=graph|typed|reading                    a Math question with a graph, a typed answer, a passage
+//   ?q=triangle|triangle-traced|histograms    the exam figure samples (figure-questions.ts)
 //   ?state=open|right|wrong                   unanswered, or answered with the explanation beside it
 //   ?world=city                               the challenge question's thinner glass over its city
 // Production builds return 404.
