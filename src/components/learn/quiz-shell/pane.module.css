@@ -278,7 +278,7 @@
   gap: 4px;
 }
 /* Beside an answer the tools sit inside the pill, at its right (founder, 2026-11-17): the
-   cross-out button, then the calculator chip. The pill keeps their room at all times, so the
+   calculator chip, then the cross-out button at the edge. The pill keeps their room at all times, so the
    words never move when a tool slides out under the pointer. */
 .choiceRow > .tools {
   position: absolute;
@@ -291,7 +291,8 @@
   padding-right: 64px;
 }
 .choiceRow:has(> .tools[data-tools="2"]) > .choice {
-  padding-right: 110px;
+  /* the chip with its word (114), the cross-out (40), the gap (4), the edge (8) and air (12) */
+  padding-right: 178px;
 }
 /* Only the tools take a press: a press between or beside them is a press on the answer. */
 .choiceRow > .tools {
