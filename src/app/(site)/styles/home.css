@@ -93,12 +93,16 @@
   flex: 1;
   min-width: 0;
   border: 0;
-  outline: 0;
   background: transparent;
   color: #000;
   /* 16px or more, so Safari on a phone does not zoom in on the field */
   font: inherit;
   font-size: clamp(17px, 1.4vw, 20px);
+}
+/* the whole bar shows the focus ring (focus-within above), so the field itself draws none */
+.ks .askbar-box input:focus,
+.ks .askbar-box input:focus-visible {
+  outline: none;
 }
 .ks .askbar-box input::placeholder {
   color: #5b5b5f;
@@ -138,9 +142,19 @@
 .ks .askbar-note {
   margin: 0;
   padding-inline: 24px;
-  color: var(--ink);
+  color: inherit;
   font-size: 13px;
-  opacity: 0.75;
+  opacity: 0.78;
+}
+/* at night: the bar is the dark grey of Karman's bubbles, its words cream */
+.ks.lit[data-mode="dark"] .askbar-box {
+  background: #262629;
+}
+.ks.lit[data-mode="dark"] .askbar-box input {
+  color: var(--cream-night);
+}
+.ks.lit[data-mode="dark"] .askbar-box input::placeholder {
+  color: rgba(255, 250, 243, 0.6);
 }
 @media (max-width: 860px) {
   .ks .askbar-view .chat-q,

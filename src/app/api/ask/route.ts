@@ -21,7 +21,9 @@ export async function POST(req: NextRequest) {
     "unknown";
   const allowance = await takeQuestion(await visitorKey(address));
   if (allowance === "busy") return NextResponse.json({ error: "busy" }, { status: 429 });
-  if (allowance === "error") return NextResponse.json({ error: "broke" }, { status: 503 });
+  // the live site never answers uncounted; on a developer's own computer the table may not exist yet
+  if (allowance === "error" && process.env.NODE_ENV === "production")
+    return NextResponse.json({ error: "broke" }, { status: 503 });
 
   const reply = await answerVisitor(parsed.data);
   if (!reply) return NextResponse.json({ error: "broke" }, { status: 502 });
