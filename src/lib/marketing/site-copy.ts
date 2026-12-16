@@ -157,7 +157,7 @@ headline: Our tutors are overqualified. That's the point.
 credentials: PhD students = Research by day. Your student's algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
 
 ## 13 Ask
-headline: Got questions? Ask us.
+headline: FAQ
 label: Ask Karman a question
 box: Type your question
 send: Send
