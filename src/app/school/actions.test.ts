@@ -139,6 +139,8 @@ beforeEach(() => {
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
+/** A due date two weeks from today, so the check on the date always passes and the class check is what refuses. */
+const SOON = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
 
 describe("a teacher's class actions refuse other classes", () => {
   it("assign", async () => {
@@ -146,7 +148,7 @@ describe("a teacher's class actions refuse other classes", () => {
       classIds: [THEIRS],
       kind: "full_length_test",
       targetId: null,
-      dueOn: "2026-12-10",
+      dueOn: SOON,
     });
     expect(r).toEqual(NOT_FOUND);
     expect(writes).toEqual([]);
@@ -193,7 +195,7 @@ describe("a teacher's class actions refuse other classes", () => {
 
 describe("bad input is refused before any write", () => {
   it("a skill that is not one of the 72, a missing Domain, a date out of range", async () => {
-    const base = { classIds: [MINE], dueOn: "2026-12-10" };
+    const base = { classIds: [MINE], dueOn: SOON };
     expect(
       (await actions.assignWork({ ...base, kind: "skill_practice", targetId: "nope" })).ok
     ).toBe(false);
