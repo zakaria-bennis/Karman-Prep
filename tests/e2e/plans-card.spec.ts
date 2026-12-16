@@ -69,6 +69,18 @@ async function toLastStep(page: Page, mode: "dark" | "light") {
 
 const card = (page: Page) => page.getByRole("dialog", { name: "Every plan" });
 
+/** Waits for the card's own slide (and anything else one-off inside it) to end; reports whether the
+ *  page is asked for reduced motion. */
+async function landed(page: Page) {
+  return card(page).evaluate(async (d) => {
+    const once = d
+      .getAnimations({ subtree: true })
+      .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity));
+    await Promise.all(once.map((a) => a.finished.catch(() => null)));
+    return matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+}
+
 for (const size of SIZES) {
   for (const mode of MODES) {
     test(`Every plan: ${size.name}, ${mode}`, async ({ page }) => {
@@ -78,6 +90,8 @@ for (const size of SIZES) {
       const box = card(page);
       await expect(box).toBeVisible();
       await expect(box.locator(".pz-card").first()).toBeVisible();
+      const still = await landed(page);
+      test.info().annotations.push({ type: "reduced motion", description: String(still) });
       // the plan that fits is named, once, on the side that is open
       await expect(box.getByText("Fits you best")).toHaveCount(1);
       // where it sits: against the right edge, or on a phone across the bottom
@@ -106,6 +120,7 @@ for (const size of SIZES) {
       await page.screenshot({ path: `${OUT}/${mode}-${size.name}.png` });
       // the other side, scrolled to its foot inside the card
       await box.getByRole("tab", { selected: false }).click();
+      await landed(page);
       if (read.tall) await box.locator("[class*='body']").evaluate((b) => b.scrollTo(0, 1e6));
       await page.screenshot({ path: `${OUT}/${mode}-${size.name}-other-side.png` });
 
