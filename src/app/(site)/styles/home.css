@@ -1,4 +1,4 @@
-/* The home page's own pieces that are not part of the painted look (painted.css): the second action in the opening. Scoped under .ks. */
+/* The home page's own pieces that are not part of the painted look (painted.css): the second action in the opening, and the question bar. Scoped under .ks. */
 
 /* ---------- the opening's second action: a plain text link beside the one marigold button (rule 35) ---------- */
 .ks .act.two {
@@ -31,4 +31,129 @@
 .ks .btn2:active {
   transform: scale(0.96);
   transition-duration: var(--t-press);
+}
+
+/* ---------- the question bar (AskBar.tsx): one message field across the page, and the conversation above
+   it in the bubbles of a phone's messages (.chat-q and .chat-a, painted.css) ---------- */
+.ks .askbar {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-hanken), system-ui, sans-serif;
+}
+.ks .askbar-view {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(60vh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 30px 0 18px;
+  -webkit-mask-image: linear-gradient(transparent, #000 40px);
+  mask-image: linear-gradient(transparent, #000 40px);
+}
+.ks .askbar-view::-webkit-scrollbar {
+  display: none;
+}
+.ks .askbar-view > * {
+  flex: none;
+  margin: 0;
+}
+.ks .askbar-view > :first-child {
+  margin-top: auto;
+}
+.ks .askbar-view .chat-q {
+  margin: 12px 0 8px;
+  white-space: pre-wrap;
+}
+.ks .askbar-view .chat-a {
+  white-space: pre-wrap;
+}
+.ks .askbar-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  margin: 0;
+  padding: 7px 7px 7px 24px;
+  border-radius: 999px;
+  background: #e9e9eb;
+  box-shadow: 0 14px 30px -22px rgba(29, 26, 34, 0.7);
+  transition: box-shadow 0.2s;
+}
+.ks .askbar-box:focus-within {
+  box-shadow:
+    0 0 0 3px rgba(26, 134, 247, 0.35),
+    0 14px 30px -22px rgba(29, 26, 34, 0.7);
+}
+.ks .askbar-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #000;
+  /* 16px or more, so Safari on a phone does not zoom in on the field */
+  font: inherit;
+  font-size: clamp(17px, 1.4vw, 20px);
+}
+.ks .askbar-box input::placeholder {
+  color: #5b5b5f;
+  opacity: 1;
+}
+.ks .askbar-box button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(#1a86f7, #0a6fe6);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    scale 0.16s ease-out;
+}
+.ks .askbar-box button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ks .askbar-box button:not(:disabled):active {
+  scale: 0.94;
+}
+.ks .askbar-box svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .askbar-note {
+  margin: 0;
+  padding-inline: 24px;
+  color: var(--ink);
+  font-size: 13px;
+  opacity: 0.75;
+}
+@media (max-width: 860px) {
+  .ks .askbar-view .chat-q,
+  .ks .askbar-view .chat-a {
+    max-width: 84%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .askbar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.ks.still-motion .askbar * {
+  animation: none !important;
 }

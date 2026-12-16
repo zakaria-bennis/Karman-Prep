@@ -1,6 +1,5 @@
 import ClaimPill from "@/components/site/home/ClaimPill";
-import Doubts from "@/components/site/home/Doubts";
-import { nextCohortAnswers, nextCohortQuestion, withNextCohort } from "@/lib/marketing/next-cohort";
+import AskBar from "@/components/site/home/AskBar";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
 import { HeadWords, nums } from "@/components/site/home/Head";
@@ -65,16 +64,7 @@ export default function HomePage() {
     ),
   }));
   const how = section(6);
-  const doubts = section(13);
-  /* the next cohort's answer: the one true when this page is drawn, and the ones after it, picked in the
-     browser when asked. Today every page is drawn per visit, because the root layout reads cookies
-     (src/app/layout.tsx, the admin View-as check and the consent state). If that read ever leaves the root
-     layout, this page turns static and its server-drawn answer (what no-script visitors and crawlers see)
-     freezes at build time: give it `force-dynamic`, or a `revalidate` that ends before each close
-     (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants). */
-  const asks = pairs(doubts.asks);
-  const cohortAnswers = nextCohortAnswers(new Date());
-  const cohortQuestion = nextCohortQuestion(asks);
+  const askWords = section(13);
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
@@ -184,27 +174,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Their doubts */}
-      <section className="sect ask" id="ask" aria-labelledby="ask-h">
+      {/* 6. Ask: one message bar across the page, answered like a text */}
+      <section className="sect ask" id="ask" aria-label={askWords.label}>
         <div className="mist" aria-hidden="true" />
-        <div className="inner">
-          <h2 className="rv" id="ask-h">
-            {doubts.headline}
-          </h2>
-          <Doubts
-            items={withNextCohort(asks, cohortAnswers[0].text)}
-            timed={
-              cohortQuestion ? { question: cohortQuestion, answers: cohortAnswers } : undefined
-            }
-            words={{
-              label: doubts.label,
-              box: doubts.box,
-              typing: doubts.typing,
-              delivered: doubts.delivered,
-              read: doubts.read,
-            }}
-          />
-        </div>
+        <AskBar
+          email={CONTACT.general}
+          words={{
+            label: askWords.label,
+            box: askWords.box,
+            send: askWords.send,
+            typing: askWords.typing,
+            note: askWords.note,
+            busy: askWords.busy,
+            broke: askWords.broke,
+          }}
+        />
       </section>
     </SitePage>
   );

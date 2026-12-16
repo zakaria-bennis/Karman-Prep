@@ -7,8 +7,7 @@
 // Every word, link and component is the live home page's; only the opening, the order, the light and the
 // motion are new.
 import type { Metadata } from "next";
-import Doubts from "@/components/site/home/Doubts";
-import { nextCohortAnswers, nextCohortQuestion, withNextCohort } from "@/lib/marketing/next-cohort";
+import AskBar from "@/components/site/home/AskBar";
 import { Signature } from "@/components/site/home/Guarantee";
 import { nums } from "@/components/site/home/Head";
 import Lanterns from "@/components/site/home/Lanterns";
@@ -25,7 +24,7 @@ import SitePage from "@/components/site/SitePage";
 import { pageMeta } from "@/components/site/meta";
 import { Arrow, Btn, TextLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import { TRACK_RECORD } from "@/lib/marketing/offer";
+import { CONTACT, TRACK_RECORD } from "@/lib/marketing/offer";
 import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
@@ -83,16 +82,7 @@ export default function PreviewHomePage() {
     ),
   }));
   const how = section(6);
-  const doubts = section(13);
-  /* the next cohort's answer: the one true when this page is drawn, and the ones after it, picked in the
-     browser when asked. Today every page is drawn per visit, because the root layout reads cookies
-     (src/app/layout.tsx, the admin View-as check and the consent state). If that read ever leaves the root
-     layout, this page turns static and its server-drawn answer (what no-script visitors and crawlers see)
-     freezes at build time: give it `force-dynamic`, or a `revalidate` that ends before each close
-     (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants). */
-  const asks = pairs(doubts.asks);
-  const cohortAnswers = nextCohortAnswers(new Date());
-  const cohortQuestion = nextCohortQuestion(asks);
+  const askWords = section(13);
   const receipts = section(14);
   return (
     <SitePage kind="home" drive="steps" className={`${litFonts} pv`}>
@@ -235,27 +225,21 @@ export default function PreviewHomePage() {
         </div>
       </section>
 
-      {/* 7. Their doubts, after dark */}
-      <section className="sect ask" id="ask" aria-labelledby="ask-h" data-hour="0.95">
+      {/* 7. Ask: one message bar across the page, answered like a text */}
+      <section className="sect ask" id="ask" aria-label={askWords.label} data-hour="0.95">
         <div className="mist" aria-hidden="true" />
-        <div className="inner">
-          <h2 className="fly" id="ask-h">
-            {doubts.headline}
-          </h2>
-          <Doubts
-            items={withNextCohort(asks, cohortAnswers[0].text)}
-            timed={
-              cohortQuestion ? { question: cohortQuestion, answers: cohortAnswers } : undefined
-            }
-            words={{
-              label: doubts.label,
-              box: doubts.box,
-              typing: doubts.typing,
-              delivered: doubts.delivered,
-              read: doubts.read,
-            }}
-          />
-        </div>
+        <AskBar
+          email={CONTACT.general}
+          words={{
+            label: askWords.label,
+            box: askWords.box,
+            send: askWords.send,
+            typing: askWords.typing,
+            note: askWords.note,
+            busy: askWords.busy,
+            broke: askWords.broke,
+          }}
+        />
       </section>
     </SitePage>
   );
