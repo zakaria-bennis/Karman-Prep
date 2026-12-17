@@ -19,7 +19,7 @@ export default function Loading() {
           <i className={`${l.bar} ${l.go}`} />
         </div>
       </main>
-      <LoadingLogo />
+      <LoadingLogo frame="plain" />
     </div>
   );
 }

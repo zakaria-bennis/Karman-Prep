@@ -13,6 +13,18 @@
   background: radial-gradient(farthest-corner at 50% 50%, var(--wash));
   animation: arrive 0.45s cubic-bezier(0.23, 1, 0.32, 1) 0.7s both;
 }
+/* Centered in the room the portal's menu and title leave (the student portal's shell.module.css, which
+   the other portals share): on a phone the title's place at the top (20 px above a 44 px title) and the
+   bar at the foot (a 60 px icon cell in 8 px of glass all round, 12 px or the home line up); with a
+   mouse and room, the rail down the left (72 px wide, 12 px in) */
+.wait[data-frame="portal"] {
+  padding: 64px 0 calc(76px + max(12px, env(safe-area-inset-bottom)));
+}
+@media (min-width: 960px) and (hover: hover) {
+  .wait[data-frame="portal"] {
+    padding: 0 0 0 84px;
+  }
+}
 .wait[data-tone="dark"],
 :global(html[data-kp-mode="dark"]) .wait[data-tone="portal"],
 :global(html.dark) .wait[data-tone="app"] {
