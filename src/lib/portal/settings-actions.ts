@@ -19,6 +19,8 @@ import {
   type StudentClaim,
 } from "@/lib/parent/invites";
 import { formatLinkCode, PARENT_INVITE_LIMITS } from "@/lib/parent/parent-invite-model";
+import { PARENT_PLAN_PROBLEM } from "@/lib/parent/plan-rule";
+import { mayConnectParent } from "@/lib/parent/plan-gate";
 import { connectedParents, disconnectParentStudent } from "@/lib/parent/student-invites";
 import {
   TEST_TYPES,
@@ -149,6 +151,8 @@ export async function actionParentInviteLink(): Promise<
 > {
   const who = await ownStudent();
   if (!who.ok) return who;
+  if (!(await mayConnectParent(who.student.clerkId)))
+    return { ok: false, error: PARENT_PLAN_PROBLEM };
   try {
     const invite = await createInvite(who.student.id);
     if (!invite.ok)
@@ -207,6 +211,8 @@ export async function actionAnswerParentClaim(input: unknown): Promise<{ ok: tru
       await declineInvite(parsed.data.inviteId, who.student.id);
       return { ok: true };
     }
+    // No plan check on a yes (src/lib/parent/plan-rule.ts): the adult may be a parent who paid for
+    // this student's seat, and a lock must never stop a sale.
     const outcome = await confirmInvite(parsed.data.inviteId, who.student.id);
     return outcome === "linked"
       ? { ok: true }

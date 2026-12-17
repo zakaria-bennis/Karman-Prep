@@ -1,5 +1,5 @@
-// Turbopack output parsers for the calculator build checks (AR-32, AR-33, AR-66). Each parser is written against the shapes Next 16.3.8 emits,
-// recorded in scripts/build/__fixtures__/turbopack-16.3.8/ (see its README.md). Any other Next
+// Turbopack output parsers for the calculator build checks (AR-32, AR-33, AR-66). Each parser is written against the shapes Next 16.5.1 emits,
+// recorded in scripts/build/__fixtures__/turbopack-16.5.1/ (see its README.md). Any other Next
 // version fails assertPinnedNext, so a format change is re-captured instead of misread.
 //
 // Importing this module has no side effects.
@@ -7,7 +7,7 @@
 import vm from "node:vm";
 
 /** The Next version whose Turbopack output these parsers read. */
-export const TURBOPACK_FORMAT_NEXT = "16.3.8";
+export const TURBOPACK_FORMAT_NEXT = "16.5.1";
 
 /**
  * Throws unless the installed Next is the version the recorded fixtures came from.
@@ -35,9 +35,10 @@ const ASYNC_LOADER = new RegExp(
 );
 
 // worker-call.txt: new Worker(new URL("./compute.worker.ts", import.meta.url), options) compiles to
-//   e.v(e.r(<helper>).default("static/chunks/turbopack-worker-<hash>.js",["static/chunks/c.js", …]))
+//   a.v(a.r(<helper>).f("static/chunks/turbopack-worker-<hash>.js",["static/chunks/c.js", …]))
+// in a lazy chunk of its own (16.3.8 named the helper's export `default`; 16.5.1 names it `f`).
 const WORKER_CALL = new RegExp(
-  String.raw`\.default\(\s*"(static\/chunks\/turbopack-worker-[\w-]+\.js)"\s*,\s*\[` +
+  String.raw`\.[\w$]+\(\s*"(static\/chunks\/turbopack-worker-[\w-]+\.js)"\s*,\s*\[` +
     STRING_LIST +
     String.raw`\]\s*\)`
 );
@@ -137,5 +138,8 @@ export function eagerFiles(manifestSource, route) {
     for (const file of list) files.add(file.path);
   for (const entry of Object.values(manifest.clientModules ?? {}))
     if (entry.async !== true) for (const file of entry.chunks) files.add(file);
-  return [...new Set([...files].map((file) => file.replace(/^\/_next\//, "")))].sort();
+  // 16.5.1 adds the deployment id to each chunk's address (`?dpl=<id>`); the file is the same
+  return [
+    ...new Set([...files].map((file) => file.replace(/^\/_next\//, "").replace(/\?.*$/, ""))),
+  ].sort();
 }

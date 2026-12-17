@@ -15,7 +15,14 @@ import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover } from "@/lib/flight/hold";
 
-export default function LibraryHero({ onPick }: { onPick: (section: Section) => void }) {
+export default function LibraryHero({
+  onPick,
+  onReady,
+}: {
+  onPick: (section: Section) => void;
+  /** Once the sky is drawn and has faded in: the page that was held under it may go (ShellPage.tsx). */
+  onReady?: () => void;
+}) {
   const still = useStill();
   const DOMAINS = useSkills();
   /* the scene is built once; it reads the levels as they were when it was made */
@@ -31,6 +38,16 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
   const uncover = useRef(() => {});
   const heading = useRef<HTMLHeadingElement>(null);
   const upper = useRef<HTMLSpanElement>(null);
+  const readyCall = useRef(onReady);
+  useEffect(() => {
+    readyCall.current = onReady;
+  });
+  /* the canvas fades in over 0.25 s (hero.module.css); the page under it goes once it has */
+  useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => readyCall.current?.(), 300);
+    return () => window.clearTimeout(t);
+  }, [ready]);
 
   /* on a phone the book stands in the room between the heading and the Reading and Writing sign,
      whatever the screen's height, the text size or a sign that wraps (splitSky.ts room()) */
