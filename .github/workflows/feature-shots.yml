@@ -4,7 +4,7 @@ name: Feature pictures
 on:
   push:
     branches: [claude/duet-pictures, "claude/shots-*"]
-    paths: [scripts/feature-shots.mjs, scripts/t-worth-questions.sql, .github/workflows/feature-shots.yml]
+    paths: [scripts/feature-shots.mjs, scripts/t-studio-replay.mjs, scripts/t-worth-questions.sql, .github/workflows/feature-shots.yml]
 permissions:
   contents: read
 jobs:
@@ -17,9 +17,6 @@ jobs:
       matrix:
         include:
           - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
-          - { set: studio-out, ref: claude/page-studio, db: true, who: dev_seed_student_mid }
-          - { set: studio-out, ref: claude/page-studio, db: true, who: dev_seed_parent }
-          - { set: worth, ref: claude/cheating-signals, db: true, who: dev_seed_tutor_david, worth: true }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
@@ -89,11 +86,36 @@ jobs:
         run: |
           cp tool/scripts/feature-shots.mjs app/feature-shots.mjs
           cd app && timeout 25m node feature-shots.mjs ${{ matrix.set }}
+      - name: Replay the admin's studio calls as a student, a parent and signed out
+        if: matrix.set == 'studio'
+        working-directory: app
+        run: |
+          count() {
+            docker exec supabase_db_karman-local psql -U postgres -tAc "select 'notes='||(select count(*) from page_review_notes)||' messages='||(select count(*) from page_review_messages)||' marks='||(select count(*) from page_review_marks)||' viewas_log='||(select count(*) from admin_view_as_log)"
+          }
+          echo "ROWS after the admin: $(count)"
+          for t in page_review_notes page_review_messages page_review_marks; do
+            echo "ANON READ with rows present $t: $(curl -s "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$t?select=id" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY" | head -c 200)"
+          done
+          for who in dev_seed_student_mid dev_seed_parent signed-out; do
+            pkill -f "next dev" || true
+            sleep 3
+            if [ "$who" = signed-out ]; then
+              env -u DEV_IMPERSONATE_CLERK_ID nohup npx next dev -p 3000 > ../next-$who.log 2>&1 &
+            else
+              DEV_IMPERSONATE_CLERK_ID=$who nohup npx next dev -p 3000 > ../next-$who.log 2>&1 &
+            fi
+            for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:3000/ && break; sleep 3; done
+            curl -s -o /dev/null -w "STUDIO PAGE $who: %{http_code} -> %{redirect_url}\n" http://localhost:3000/studio
+            echo "ROWS before $who: $(count)"
+            node ../tool/scripts/t-studio-replay.mjs shots-out/actions.json $who
+            echo "ROWS after $who: $(count)"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: feature-${{ matrix.set }}-${{ matrix.who }}
           path: |
             app/shots-out/
-            next.log
+            next*.log
           retention-days: 7

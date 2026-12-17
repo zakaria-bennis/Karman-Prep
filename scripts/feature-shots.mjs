@@ -117,9 +117,21 @@ if (set.startsWith("words"))
         }
       );
 
+const captured = [];
 if (set === "studio")
   for (const size of ["desktop", "phone"])
     await run(`studio-${size}`, { size, film: true }, async (page, shot) => {
+      page.on("request", (r) => {
+        const h = r.headers();
+        if (r.method() === "POST" && h["next-action"])
+          captured.push({
+            size,
+            url: r.url(),
+            action: h["next-action"],
+            tree: h["next-router-state-tree"] ?? "",
+            body: r.postData() ?? "",
+          });
+      });
       await go(page, "/studio");
       await wait(10000);
       // open Pricing from the page list (behind the Pages button on a phone)
@@ -139,12 +151,20 @@ if (set === "studio")
         await wait(600);
       }
       const frame = page.frameLocator("iframe").first();
+      // the Pro price is on the Self-study side of Pricing
+      await frame
+        .getByText("Self-study", { exact: true })
+        .first()
+        .click({ force: true })
+        .catch(() => {});
+      await wait(1500);
       await page
         .getByRole("radio", { name: /^Comment/ })
         .first()
         .click();
       await wait(1200);
-      await frame.getByText(/\$\d/).first().click({ force: true });
+      const pro = frame.getByText(/\$69/).first();
+      await ((await pro.count()) ? pro : frame.getByText(/\$\d/).first()).click({ force: true });
       await wait(1500);
       const note = page.getByRole("textbox", { name: "Note" });
       await note.pressSequentially("Make this price bigger.", { delay: 60 });
@@ -177,6 +197,41 @@ if (set === "studio")
           await page.locator("[role=status], [role=alert]").allInnerTexts()
         );
       }
+      if (size !== "desktop") return;
+      // View as: each area's page opens as its sample account ("Match each page"), then yourself
+      for (const [area, label] of [
+        ["student", /^Library/],
+        ["parent", /^Parent home/],
+        ["tutor", /^Tutor home/],
+        ["school", /^School home/],
+      ]) {
+        const row = page.getByRole("button", { name: label }).first();
+        if (!(await row.count())) {
+          console.log("VIEWAS no page row for", area);
+          continue;
+        }
+        await row.click();
+        await wait(9000);
+        const as = await page
+          .locator("select")
+          .first()
+          .evaluate((el) => el.options[el.selectedIndex]?.text);
+        console.log("VIEWAS", area, "->", as);
+        await shot(`as-${area}`);
+      }
+      await page.locator("select").first().selectOption("self");
+      await wait(5000);
+      console.log(
+        "VIEWAS back ->",
+        await page
+          .locator("select")
+          .first()
+          .evaluate((el) => el.options[el.selectedIndex]?.text)
+      );
+      await shot("as-self");
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(OUT + "/actions.json", JSON.stringify(captured, null, 1));
+      console.log("CAPTURED", captured.length, "action calls");
     });
 if (set === "studio-out")
   // a signed-in student or parent (whoever the server runs as) must be turned away from /studio
