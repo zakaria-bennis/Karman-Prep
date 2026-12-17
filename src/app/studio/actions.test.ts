@@ -57,15 +57,15 @@ vi.mock("@/lib/page-studio/access", () => {
     },
     listHelpers: async () => [],
     removeHelper: w("removeHelper", true),
-    helperLiveWords: async () => spy.helperLive,
+    helperUserId: async () => HELPER_ID,
     inviteState: async () => ({ state: "unknown" }),
     claimInvite: w("claimInvite", false),
   };
 });
 vi.mock("@/lib/live-words/store", () => ({
-  undoLive: async (id: string, by: string) => {
-    spy.undone.push([id, by]);
-    return "ok";
+  takeOffAuthorWords: async (author: string, by: string) => {
+    spy.undone.push([author, by]);
+    return spy.helperLive.length;
   },
 }));
 vi.mock("@/lib/live-words/load", () => ({ forgetLiveWords: () => {} }));
@@ -402,10 +402,8 @@ describe("removing a helper", () => {
       ok: true,
       takenOff: 2,
     });
-    expect(spy.undone).toEqual([
-      ["w1", ADMIN_ID],
-      ["w2", ADMIN_ID],
-    ]);
+    // one database step for the helper's account, as the founder
+    expect(spy.undone).toEqual([[HELPER_ID, ADMIN_ID]]);
     // the choice must be made: no default
     expect(await H.actionRemoveHelper({ id: ID })).toMatchObject({ ok: false });
     spy.helperLive = [];

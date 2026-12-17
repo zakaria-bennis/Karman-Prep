@@ -178,13 +178,18 @@ async function liveWordsBy(userIds: string[]): Promise<Map<string, HelperLiveWor
 }
 
 /** The words this helper has live on the site now (the founder's remove step lists them). */
-export async function helperLiveWords(helperId: string): Promise<HelperLiveWord[]> {
+/** The account that claimed a helper's link, or null if nobody has. */
+export async function helperUserId(helperId: string): Promise<string | null> {
   const { data } = await db()
     .from("page_studio_helpers")
     .select("user_id")
     .eq("id", helperId)
     .maybeSingle();
-  const userId = (data as { user_id: string | null } | null)?.user_id;
+  return (data as { user_id: string | null } | null)?.user_id ?? null;
+}
+
+export async function helperLiveWords(helperId: string): Promise<HelperLiveWord[]> {
+  const userId = await helperUserId(helperId);
   if (!userId) return [];
   return (await liveWordsBy([userId])).get(userId) ?? [];
 }

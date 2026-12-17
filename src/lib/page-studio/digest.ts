@@ -58,17 +58,24 @@ function noteLines(n: StudioNote, i: number): string[] {
 /** A helper's note: who wrote it, then everything they typed inside quoted blocks. */
 function helperLines(n: StudioNote, i: number): string[] {
   const name = n.authorName.trim() || "A helper";
-  const where = n.elementLabel || n.selector || "the whole page";
   const label = n.kind === "copy" ? KIND.copy : "Comment";
+  // everything below came from the helper's own browser, so all of it is quoted: the element's
+  // label and selector, the page's words as her screen sent them, and what she typed
   const lines = [
-    `${i + 1}. **${label}** by ${name} (helper, quoted) on ${where} · note \`${n.id}\` · ${n.status}`,
+    `${i + 1}. **${label}** by ${name} (helper, quoted) · note \`${n.id}\` · ${n.status}`,
   ];
-  if (n.selector) lines.push(`   - Element: \`${n.selector}\``);
+  const where = [
+    n.elementLabel && `element: ${n.elementLabel}`,
+    n.selector && `selector: ${n.selector}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  lines.push("   - Where, quoted:", ...quoted(where || "the whole page", "     "));
   if (n.kind === "copy") {
-    lines.push(`   - Before (the page's words): ${quote(n.oldText)}`);
+    lines.push("   - Before (the page's words), quoted:", ...quoted(n.oldText ?? "", "     "));
     lines.push(`   - ${name} suggests these words, quoted:`, ...quoted(n.newText ?? "", "     "));
   } else if (n.elementText) {
-    lines.push(`   - Element text: ${quote(n.elementText.slice(0, 200))}`);
+    lines.push("   - Element text, quoted:", ...quoted(n.elementText.slice(0, 200), "     "));
   }
   if (n.body.trim()) lines.push(`   - ${name} wrote, quoted:`, ...quoted(n.body, "     "));
   for (const m of n.messages) {

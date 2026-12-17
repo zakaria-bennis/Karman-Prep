@@ -179,6 +179,14 @@ export async function undoLive(id: string, by: string): Promise<"ok" | "not_live
   return data === "ok" ? "ok" : "not_live";
 }
 
+/** Takes every change one person has live off the site, in one database step (removing a helper).
+ *  Returns how many changes were undone. */
+export async function takeOffAuthorWords(authorId: string, by: string): Promise<number> {
+  const { data, error } = await db().rpc("take_off_author_words", { p_author: authorId, p_by: by });
+  if (error) throw new Error(`take off failed: ${error.message}`);
+  return typeof data === "number" ? data : 0;
+}
+
 /** The live change of each of these notes (note id -> change id), for the studio's screen. */
 export async function liveForNotes(noteIds: string[]): Promise<Record<string, string>> {
   if (!noteIds.length) return {};

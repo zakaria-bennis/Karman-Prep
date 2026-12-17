@@ -9,7 +9,7 @@
 -- site_word_settings   who can put words live: 'admin' (only the founder, the default) or 'helpers'.
 -- site_word_settings_log  every change to that setting: who, when, and to what.
 --
--- Additive only: three new tables and two functions. Read and written by the server (service role)
+-- Additive only: three new tables and three functions. Read and written by the server (service role)
 -- after a check of the caller; nobody reaches them directly, so row level security is on with no
 -- policies and the functions are for the service role only.
 
@@ -130,12 +130,45 @@ begin
 end;
 $$;
 
+-- Take every change one person has live off the site, in one transaction (removing a helper, "Take
+-- them off"): undo their newest live change, which puts back what it replaced, and repeat until they
+-- have nothing live. What it puts back may be their own earlier words (undone in turn) or someone
+-- else's (kept). A visitor sees the words before or after, never half. Returns how many were undone.
+create or replace function public.take_off_author_words(p_author uuid, p_by uuid) returns integer
+language plpgsql
+set search_path = public
+as $$
+declare
+  next_id uuid;
+  undone integer := 0;
+begin
+  -- every slot this person ever changed, locked for the whole step
+  perform 1 from public.site_word_overrides o
+    where (o.section, o.label, o.item, o.part) in (
+      select section, label, item, part from public.site_word_overrides where author_id = p_author)
+    for update;
+  loop
+    select id into next_id from public.site_word_overrides
+      where author_id = p_author and status = 'live'
+      order by created_at desc, id desc
+      limit 1;
+    exit when next_id is null;
+    perform public.undo_site_words(next_id, p_by);
+    undone := undone + 1;
+    exit when undone >= 10000;
+  end loop;
+  return undone;
+end;
+$$;
+
 revoke all on function public.put_site_words_live(integer, text, integer, integer, text, text, text, uuid, text, uuid)
   from public, anon, authenticated;
 revoke all on function public.undo_site_words(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.put_site_words_live(integer, text, integer, integer, text, text, text, uuid, text, uuid)
   to service_role;
 grant execute on function public.undo_site_words(uuid, uuid) to service_role;
+revoke all on function public.take_off_author_words(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.take_off_author_words(uuid, uuid) to service_role;
 
 comment on table public.site_word_overrides is
   'Live words: word changes put live from the Page Studio, laid over src/lib/marketing/site-copy.ts. History kept. Rules in src/lib/live-words/.';

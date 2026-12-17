@@ -10,7 +10,7 @@ import { ensureUserRow } from "@/lib/auth/ensure-user";
 import {
   claimInvite,
   createInvite,
-  helperLiveWords,
+  helperUserId,
   inviteState,
   listHelpers,
   removeHelper,
@@ -18,7 +18,7 @@ import {
 } from "@/lib/page-studio/access";
 import { inviteSchema, removeHelperSchema } from "@/lib/page-studio/schemas";
 import { forgetLiveWords } from "@/lib/live-words/load";
-import { undoLive } from "@/lib/live-words/store";
+import { takeOffAuthorWords } from "@/lib/live-words/store";
 import { TOKEN_PATTERN, newToken } from "@/lib/page-studio/token";
 import { createAdminClient } from "@/lib/supabase/server";
 import { bad, runAdmin, type Result } from "./run";
@@ -40,26 +40,24 @@ export async function actionListHelpers(): Promise<Result<{ helpers: HelperRow[]
   return runAdmin("list helpers", async () => ({ helpers: await listHelpers() }));
 }
 
-/** Removes a helper; with takeOff, the words they have live come off the site too (each one put
- *  back to what it replaced). Left live, they stay in the founder's list, each with its own undo. */
+/** Removes a helper; with takeOff, every word they have live comes off the site too, in one step,
+ *  until nothing of theirs is live (what was there before comes back). Left live, they stay in the founder's list, each with its own undo. */
 export async function actionRemoveHelper(
   input: unknown
-): Promise<Result<{ removed: boolean; takenOff: number; notTakenOff: number }>> {
+): Promise<Result<{ removed: boolean; takenOff: number }>> {
   const parsed = removeHelperSchema.safeParse(input);
   if (!parsed.success) return bad("Try that again.");
   return runAdmin("remove helper", async (admin) => {
     const removed = await removeHelper(parsed.data.id);
     let takenOff = 0;
-    let notTakenOff = 0;
     if (parsed.data.takeOff) {
-      for (const word of await helperLiveWords(parsed.data.id)) {
-        const done = await undoLive(word.id, admin.userId).catch(() => "failed" as const);
-        if (done === "ok") takenOff += 1;
-        else if (done === "failed") notTakenOff += 1;
-      }
+      // all of it in one database step, until the helper has nothing live anywhere: undoing her
+      // newest change may put back her own earlier words, which come off too
+      const userId = await helperUserId(parsed.data.id);
+      if (userId) takenOff = await takeOffAuthorWords(userId, admin.userId);
       if (takenOff) forgetLiveWords();
     }
-    return { removed, takenOff, notTakenOff };
+    return { removed, takenOff };
   });
 }
 

@@ -78,7 +78,6 @@ export default function HelperList({
         ? list.map((x) => (x.id === h.id ? { ...x, removedAt: new Date().toISOString() } : x))
         : list.filter((x) => x.id !== h.id)
     );
-    if (res.notTakenOff) return say("Removed, but some words didn't come off. Try again below.");
     say(
       takeOff && res.takenOff
         ? `${h.firstName} can't open the studio anymore, and their words are off the site.`
