@@ -16,7 +16,6 @@ import {
   changeOf,
   choices,
   doorOf,
-  expiresAt,
   hours,
   lengthsFor,
   meetingOf,
@@ -69,12 +68,9 @@ describe("hours", () => {
     expect(hours(a).total).toBe(20.5);
   });
 
-  it("run out 12 months after they were bought", () => {
-    const a = fresh();
-    const end = new Date(expiresAt(a)!);
-    const begun = new Date(a.boughtAt!);
-    expect(end.getFullYear()).toBe(begun.getFullYear() + 1);
-    expect(end.getMonth()).toBe(begun.getMonth());
+  // founder, 2026-12-17: nothing expires; the Schedule shows no "Use by" date
+  it("never run out", () => {
+    expect("expiryMonths" in RULES).toBe(false);
   });
 
   it("an extra hour is the price in the offer file, for both packages", () => {
@@ -181,10 +177,6 @@ describe("changing a session", () => {
       cancel: true,
       why: "moved",
     });
-  });
-
-  it("with no known purchase date there is no 'use by' date", () => {
-    expect(expiresAt({ ...fresh(), boughtAt: null })).toBeNull();
   });
 
   it("once it has begun it cannot be changed", () => {

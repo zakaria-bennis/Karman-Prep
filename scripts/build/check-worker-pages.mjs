@@ -12,8 +12,8 @@ import { existsSync, rmSync, writeFileSync } from "node:fs";
 const side = process.argv[2] === "locked" ? "locked" : "open";
 const PORT = 8787;
 const BASE = `http://localhost:${PORT}`;
-const BUILT = ["/about", "/guarantee", "/schools", "/for-tutors", "/terms", "/privacy"];
-const FRESH = ["/", "/pricing", "/program", "/faq", "/private-tutoring"];
+const BUILT = ["/", "/about", "/guarantee", "/schools", "/for-tutors", "/terms", "/privacy"];
+const FRESH = ["/pricing", "/program", "/faq", "/private-tutoring"];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const failures = [];
 const check = (ok, what) => {
@@ -58,7 +58,8 @@ try {
       check(res.status === 200 && cache !== "HIT", `${path} is drawn per visit (${res.status} ${cache})`);
     }
     for (const path of ["/cdn-cgi/_next_cache/about.cache", "/cdn-cgi/_next_cache/"]) {
-      const res = await fetch(BASE + path);
+      // not followed: the sign-in page that an unknown address is sent to is not the cached copy
+      const res = await fetch(BASE + path, { redirect: "manual" });
       check(res.status !== 200, `${path} has no page of its own (${res.status})`);
     }
 

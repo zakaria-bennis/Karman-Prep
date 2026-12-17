@@ -21,7 +21,6 @@ import {
   dateLong,
   doorOf,
   endOf,
-  expiresAt,
   hoursText,
   lengthText,
   meetingOf,
@@ -330,12 +329,7 @@ export function Hours({
           <b>{hoursText(shown)}</b>
           <span>{left === 1 ? "hour left" : "hours left"}</span>
         </p>
-        <p className={hrs.fine}>
-          {expiresAt(account) !== null && (
-            <span>Use by {monthDay(expiresAt(account)!).replace(/ \d+,/, "")}</span>
-          )}
-          {account.pack === "private-10" && <span>60 min a week</span>}
-        </p>
+        <p className={hrs.fine}>{account.pack === "private-10" && <span>60 min a week</span>}</p>
       </div>
       <div
         className={hrs.cells}

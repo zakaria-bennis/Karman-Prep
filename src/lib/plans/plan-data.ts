@@ -62,6 +62,10 @@ export interface PlanDataSource {
    *  SATs, and the program SAT of the paid seat behind each of these Cohort grants' `source_ref`s.
    *  Each purchase takes its own (cohortSatFor). */
   cohortSats(userId: string, sourceRefs: readonly string[]): Promise<CohortSats>;
+  /** Whether any of the user's Private hours are not yet held: bought (every current package plus
+   *  hours bought on the Schedule) less the sessions held, missed or forfeited. A session booked
+   *  and still to come is not held. Absent on a stand-in source: the SAT rule alone. */
+  privateHoursLeft?(userId: string): Promise<boolean>;
   /** The plan the user picked with the testing switch (`tester_plans`), or null. */
   testerPlan(userId: string): Promise<TesterPlanId | null>;
   /** Save the user's testing-switch plan. */

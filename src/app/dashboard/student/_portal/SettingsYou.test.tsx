@@ -1,24 +1,24 @@
 // @vitest-environment jsdom
-// My SAT on the saved date's own test day: the date stays picked, and tapping it again saves nothing
-// (the server would answer that the date has passed). Tapping another date still saves it.
+// My SAT's checklist (part D-5): every SAT date still ahead with a tick box, the nearest ticked one
+// marked Next. Each tick saves the whole list; on its own test day the next date stays ticked and
+// fixed. A failed save puts the ticks back.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const m = vi.hoisted(() => ({
-  save: vi.fn(async (input: { testDate: string | null }) => ({
-    ok: true as const,
-    testType: "sat",
-    testDate: input.testDate,
-    summary: "",
-  })),
+  read: vi.fn(),
+  save: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@clerk/nextjs", () => ({ useClerk: () => ({}), useUser: () => ({ user: null }) }));
 vi.mock("@/lib/portal/settings-actions", () => ({
   actionSaveName: vi.fn(),
-  actionSaveTest: m.save,
   actionSyncPhoto: vi.fn(),
+}));
+vi.mock("@/lib/portal/sat-dates-actions", () => ({
+  actionSatDates: m.read,
+  actionSaveSatDates: m.save,
 }));
 vi.mock("./portalData", () => ({
   usePortalData: () => ({ satDates: ["2026-12-05", "2027-03-06", "2027-05-01"] }),
@@ -33,29 +33,61 @@ vi.mock("./settingsStore", async (real) => ({
 
 import { Sat } from "./SettingsYou";
 
+const box = (name: string) => screen.getByRole("checkbox", { name: new RegExp(name) });
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-12-05T18:00:00Z")); // Dec 5, noon CST: the saved SAT's own day
-  m.save.mockClear();
+  m.read.mockReset();
+  m.save.mockReset();
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
 
-describe("My SAT on the test day", () => {
-  it("shows the saved date picked, and tapping it again sends nothing and says nothing", () => {
+describe("My SAT's dates", () => {
+  it("ticks the chosen dates, marks the nearest Next, and saves the whole list", async () => {
+    vi.setSystemTime(new Date("2026-12-01T18:00:00Z"));
+    m.read.mockResolvedValue({ ok: true, chosen: ["2027-05-01"], next: "2027-05-01" });
+    m.save.mockResolvedValue({
+      ok: true,
+      chosen: ["2027-03-06", "2027-05-01"],
+      next: "2027-03-06",
+    });
     render(<Sat />);
-    const today = screen.getByRole("radio", { name: "December 5, 2026" });
-    expect(today).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(today);
-    expect(m.save).not.toHaveBeenCalled();
-    expect(screen.queryByText(/passed|saved/i)).toBeNull();
+    await waitFor(() => expect((box("May 1, 2027") as HTMLInputElement).checked).toBe(true));
+    expect((box("March 6, 2027") as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(box("March 6, 2027"));
+    await waitFor(() =>
+      expect(m.save).toHaveBeenCalledWith({ dates: ["2027-05-01", "2027-03-06"] })
+    );
+    await waitFor(() =>
+      expect(screen.getByText("Next").closest("label")).toBe(box("March 6").closest("label"))
+    );
   });
 
-  it("tapping another date still saves it", () => {
+  it("keeps the test day's date ticked and fixed, and leaves it out of what is sent", async () => {
+    vi.setSystemTime(new Date("2026-12-05T18:00:00Z")); // Dec 5, noon CST: the saved SAT's own day
+    m.read.mockResolvedValue({ ok: true, chosen: ["2026-12-05"], next: "2026-12-05" });
+    m.save.mockResolvedValue({
+      ok: true,
+      chosen: ["2026-12-05", "2027-03-06"],
+      next: "2026-12-05",
+    });
     render(<Sat />);
-    fireEvent.click(screen.getByRole("radio", { name: "March 6, 2027" }));
-    expect(m.save).toHaveBeenCalledWith({ testType: "sat", testDate: "2027-03-06" });
+    await waitFor(() => expect(box("December 5, 2026")).toBeDisabled());
+    fireEvent.click(box("March 6, 2027"));
+    await waitFor(() => expect(m.save).toHaveBeenCalledWith({ dates: ["2027-03-06"] }));
+  });
+
+  it("puts the ticks back when the save fails, and says why", async () => {
+    vi.setSystemTime(new Date("2026-12-01T18:00:00Z"));
+    m.read.mockResolvedValue({ ok: true, chosen: [], next: null });
+    m.save.mockResolvedValue({ ok: false, error: "That date has passed. Pick another." });
+    render(<Sat />);
+    await waitFor(() => expect(m.read).toHaveBeenCalled());
+    fireEvent.click(box("March 6, 2027"));
+    expect(await screen.findByText("That date has passed. Pick another.")).toBeTruthy();
+    expect((box("March 6, 2027") as HTMLInputElement).checked).toBe(false);
   });
 });
