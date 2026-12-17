@@ -13,9 +13,10 @@ import "server-only";
  *   now (package-rules.ts endKeptPlans). That never fails the save: a plan Stripe will not end is
  *   tried again on the student's next portal load, and the founder is told.
  *
- * It also keeps the date in student_test_dates (migration 20261209120000), where a student will hold
- * several dates (part D). Nothing reads that table yet; a failed write there is logged and never fails
- * the save, and the D-5 migration reconciles the table with users.sat_test_date before anything does.
+ * It also keeps the date in student_test_dates (migration 20261209120000), where a student holds
+ * several dates (part D-5, My SAT; src/lib/student/sat-dates.ts). users.sat_test_date stays "the next
+ * date": with several, the caller passes them all (`chosen`) and the nearest is the one saved here.
+ * A failed write to the table is logged and never fails the save.
  *
  * The browser cannot write the users table itself: UPDATE on public.users is revoked from anon and
  * authenticated (migration 20261005203921), and no INSERT policy exists on it.
@@ -43,10 +44,17 @@ export type SatDateSource = "student" | "onboarding" | "reserve";
  */
 export async function saveSatDate(
   clerkId: string,
-  change: { testType: TestType; testDate: string | null; source: SatDateSource },
+  change: {
+    testType: TestType;
+    testDate: string | null;
+    source: SatDateSource;
+    /** Every date the student holds (My SAT), `testDate` being the nearest. Absent: the one date
+     *  replaces any other. Each one is checked by the caller (sat-dates.ts). */
+    chosen?: readonly string[];
+  },
   also: Record<string, unknown> = {}
 ): Promise<SatDateSave> {
-  const { testType, testDate, source } = change;
+  const { testType, testDate, source, chosen } = change;
   let problem: string | null;
   try {
     problem = await savedTestDateProblem(testType, testDate);
@@ -75,7 +83,7 @@ export async function saveSatDate(
     return { ok: false, why: "write" };
   }
   const userId = ((saved ?? []) as { id?: string }[])[0]?.id ?? null;
-  await keepTestDate(db, userId, testDate, source);
+  await keepTestDate(db, userId, testDate, source, chosen);
   let ended: string[] = [];
   if (testDate && testDateOpen(testDate))
     ended = await endKeptPlans(clerkId).catch((e: unknown) => {
@@ -87,8 +95,9 @@ export async function saveSatDate(
 
 /**
  * Makes the student's live rows in student_test_dates match the date just saved: any other live date
- * is marked removed (each account holds one date until part D's My SAT), and the saved one is added if
- * it is not there. `id` is the account the save updated (null: it matched none). added_by and
+ * is marked removed, and the saved one is added if it is not there. With `chosen` (My SAT, several
+ * dates) the live rows match that list instead, and a date whose test day has passed is left as it
+ * is: it was the student's, and is never listed or chosen again. `id` is the account the save updated (null: it matched none). added_by and
  * removed_by name who acted: the student for their own choice, nobody for the cohort's date set at a
  * claim. Never throws: a failure is logged and the D-5 reconcile repairs it.
  */
@@ -96,7 +105,8 @@ export async function keepTestDate(
   db: ReturnType<typeof untypedAdmin>,
   id: string | null,
   testDate: string | null,
-  source: SatDateSource
+  source: SatDateSource,
+  chosen?: readonly string[]
 ): Promise<void> {
   try {
     if (!id) throw new Error("no account");
@@ -108,17 +118,21 @@ export async function keepTestDate(
       .is("removed_at", null);
     if (liveError) throw liveError;
     const rows = (live ?? []) as { id: string; test_date: string }[];
-    const gone = rows.filter((r) => r.test_date !== testDate).map((r) => r.id);
+    const keep = chosen ? new Set(chosen) : new Set(testDate ? [testDate] : []);
+    const gone = rows
+      .filter((r) => !keep.has(r.test_date) && (!chosen || testDateOpen(r.test_date)))
+      .map((r) => r.id);
     if (gone.length) {
       const { error } = await table()
         .update({ removed_at: new Date().toISOString(), removed_by: actor })
         .in("id", gone);
       if (error) throw error;
     }
-    if (testDate && !rows.some((r) => r.test_date === testDate)) {
+    for (const day of keep) {
+      if (rows.some((r) => r.test_date === day)) continue;
       const { error } = await table().insert({
         user_id: id,
-        test_date: testDate,
+        test_date: day,
         source,
         added_by: actor,
       });
