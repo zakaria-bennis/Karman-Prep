@@ -14,9 +14,13 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorCaller: vi.fn(),
   mayTeach: vi.fn(),
+  teachable: vi.fn(),
   leadsClass: vi.fn(),
 }));
-vi.mock("@/lib/integrity/load", () => ({ loadDishonesty: vi.fn(async () => null) }));
+vi.mock("@/lib/integrity/saved", () => ({
+  loadDishonesty: vi.fn(async () => null),
+  rosterFlags: vi.fn(async () => []),
+}));
 const sw = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/integrity/switch", () => ({
   get DISHONESTY_CHECK_ON() {
@@ -24,8 +28,14 @@ vi.mock("@/lib/integrity/switch", () => ({
   },
 }));
 
-import { leadsClass, mayTeach, tutorCaller, type TutorCaller } from "@/lib/tutor-portal/access";
-import { loadDishonesty } from "@/lib/integrity/load";
+import {
+  leadsClass,
+  mayTeach,
+  teachable,
+  tutorCaller,
+  type TutorCaller,
+} from "@/lib/tutor-portal/access";
+import { loadDishonesty, rosterFlags } from "@/lib/integrity/saved";
 import {
   actionDishonesty,
   actionDishonestyRoster,
@@ -76,6 +86,7 @@ describe("possible academic dishonesty", () => {
     expect((await actionDismissDishonesty({ clerkId: "s1", through: 1 })).ok).toBe(false);
     expect(tutorCaller).not.toHaveBeenCalled();
     expect(loadDishonesty).not.toHaveBeenCalled();
+    expect(rosterFlags).not.toHaveBeenCalled();
     expect(writes.insert).not.toHaveBeenCalled();
   });
 
@@ -100,34 +111,18 @@ describe("possible academic dishonesty", () => {
     expect(loadDishonesty).toHaveBeenLastCalledWith("s1", { classmates: true, viewer: me });
   });
 
-  it("marks on the roster only the tutor's own students, never comparing classmates", async () => {
-    vi.mocked(mayTeach).mockImplementation(async (_c, id) => id !== "not-mine");
-    vi.mocked(loadDishonesty).mockImplementation(async (id) => (id === "s1" ? card : null));
-    expect(await actionDishonestyRoster({ clerkIds: ["s1", "s2", "not-mine"] })).toEqual({
+  it("marks on the roster only the tutor's own students, from saved results alone", async () => {
+    vi.mocked(teachable).mockImplementation(async (_c, ids) =>
+      ids.filter((id) => id !== "not-mine")
+    );
+    vi.mocked(rosterFlags).mockResolvedValue(["s1"]);
+    expect(await actionDishonestyRoster({ clerkIds: ["s1", "s2", "not-mine", "s1"] })).toEqual({
       ok: true,
       value: ["s1"],
     });
-    expect(loadDishonesty).toHaveBeenCalledTimes(2);
-    expect(loadDishonesty).toHaveBeenCalledWith("s1", { classmates: false, viewer: me });
+    expect(rosterFlags).toHaveBeenCalledWith(["s1", "s2"], me);
+    expect(loadDishonesty).not.toHaveBeenCalled();
     expect((await actionDishonestyRoster({ clerkIds: Array(61).fill("s") })).ok).toBe(false);
-  });
-
-  it("checks a few roster students at once, keeping the roster's order", async () => {
-    vi.mocked(mayTeach).mockResolvedValue(true);
-    let open = 0;
-    let most = 0;
-    vi.mocked(loadDishonesty).mockImplementation(async (id) => {
-      most = Math.max(most, ++open);
-      await new Promise((r) => setTimeout(r, Number(id.slice(1)) % 3));
-      open--;
-      return Number(id.slice(1)) % 2 === 0 ? card : null;
-    });
-    const ids = Array.from({ length: 10 }, (_, i) => `s${i}`);
-    expect(await actionDishonestyRoster({ clerkIds: ids })).toEqual({
-      ok: true,
-      value: ["s0", "s2", "s4", "s6", "s8"],
-    });
-    expect(most).toBe(4);
   });
 
   it("keeps a dismissal for the student's tutor only, and not while viewing as them", async () => {
@@ -165,6 +160,7 @@ describe("possible academic dishonesty", () => {
     expect(await actionDishonestyRoster({ clerkIds: ["s1"] })).toEqual({ ok: true, value: [] });
     expect((await actionDismissDishonesty({ clerkId: "s1", through: 5 })).ok).toBe(false);
     expect(loadDishonesty).not.toHaveBeenCalled();
+    expect(rosterFlags).not.toHaveBeenCalled();
     expect(writes.insert).not.toHaveBeenCalled();
   });
 

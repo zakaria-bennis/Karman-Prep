@@ -1,22 +1,22 @@
 // Server only. Reads one student's recorded answers and hands them to the bar for telling a tutor
 // (verdict.ts). It reads what is already kept (quiz_runs, quiz_run_responses,
 // quiz_response_signals, exam_sittings, exam_responses, live session times, the extra time setting)
-// and writes nothing. The caller has checked that the tutor may see this student; classmates are
-// compared only when `classmates` is true (the tutor leads the student's class).
+// and writes nothing; saved.ts keeps the result. The caller has checked that the tutor may see this
+// student; classmates are compared only when `classmates` is true (the tutor leads the class).
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { skill72 } from "@/lib/skills/ids72";
 import { chunks } from "@/lib/tutor-portal/paged";
-import { RULES, readingFloorMs, type Answer, type Device, type Shown } from "./signals";
+import { FAMILY, RULES, readingFloorMs, type Answer, type Device, type Shown } from "./signals";
 import { readReport, type Report } from "./verdict";
 import { classmateMisses } from "./classmates";
 import { firstMet } from "./met-before";
-import { pages, ReadFailed, rows } from "./reads";
+import { pages, rows } from "./reads";
 import { opening } from "./opening";
 
-const db = () => createAdminClient() as unknown as SupabaseClient;
-const DAY = 86_400_000;
+export const db = () => createAdminClient() as unknown as SupabaseClient;
+export const DAY = 86_400_000;
 /** Twice the 30 days shown, so each set can be compared with what came before it. */
 const READ_DAYS = RULES.showDays * 2;
 // Released official tests: the bank records only "original" or "generated" (origin), not which
@@ -104,30 +104,36 @@ export interface Viewer {
   admin: boolean;
 }
 
-type Dismissal = {
+export type Dismissal = {
   through: string;
   dismissed_by: string | null;
   dismissed_at: string;
   users: { first_name: string | null; last_name: string | null } | null;
 };
 
-type Opts = { classmates: boolean; viewer: Viewer; nowMs?: number };
-
-/** The card for one student, or null. Any read that fails or comes back cut stops the check: that
- *  student gets no alert this time (reads.ts), and the next look tries again. */
-export async function loadDishonesty(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
-  try {
-    return await check(clerkId, opts);
-  } catch (e) {
-    if (!(e instanceof ReadFailed)) throw e;
-    console.warn("[integrity] no alert this time, a read failed:", e.message);
-    return null;
-  }
+/** One check's result. Whether the bar is met, and when, does not depend on classmates (they only
+ *  support), so a result made without them is the same verdict. */
+export interface Outcome {
+  flagged: boolean;
+  /** The newest evidence behind a flag, ms; 0 when not flagged. */
+  latest: number;
+  /** The kinds and questions behind a flag, never a classmate. */
+  evidence: { kind: string; questions: string[] }[];
+  /** For the card: only when `card` was asked for and the bar is met. */
+  card: Omit<Dishonesty, "dismissed"> | null;
+  dismissals: Dismissal[];
 }
 
-async function check(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
-  const d = db();
-  const nowMs = opts.nowMs ?? Date.now();
+type Opts = { classmates: boolean; card: boolean; nowMs: number };
+
+/** The whole check for one student, or null when there is no such student. Throws ReadFailed when
+ *  any read fails or comes back cut (reads.ts); the caller keeps no alert and saves nothing. */
+export async function check(
+  d: SupabaseClient,
+  clerkId: string,
+  opts: Opts
+): Promise<Outcome | null> {
+  const nowMs = opts.nowMs;
   const since = new Date(nowMs - READ_DAYS * DAY).toISOString();
 
   const me = (
@@ -217,7 +223,14 @@ async function check(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
       ),
     ]
   );
-  if (runAnswers.length === 0) return null;
+  const none: Outcome = {
+    flagged: false,
+    latest: 0,
+    evidence: [],
+    card: null,
+    dismissals: dismissal,
+  };
+  if (runAnswers.length === 0) return none;
 
   const classes = cohorts.length
     ? await rows<{ scheduled_start: string; scheduled_end: string }>(
@@ -345,26 +358,19 @@ async function check(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
   const report = readReport(answers, misses, nowMs, {
     extraTime: typeof extra === "number" && extra > 1,
   });
-  if (!report.flagged) return null;
-  const through = Math.max(
-    0,
-    ...dismissal
-      .filter((x) => x.dismissed_by === opts.viewer.userId)
-      .map((x) => Date.parse(x.through))
-  );
-  if (report.latest <= through) return null;
-  const dismissed = opts.viewer.admin
-    ? dismissal.slice(0, 3).map((x) => ({
-        by:
-          [
-            x.users?.first_name,
-            x.users?.last_name?.trim() ? `${x.users.last_name.trim()[0]}.` : null,
-          ]
-            .filter(Boolean)
-            .join(" ") || "A tutor",
-        at: Date.parse(x.dismissed_at),
-      }))
-    : [];
+  if (!report.flagged) return none;
+  const main = report.findings.filter((f) => FAMILY[f.kind] !== null);
+  const flagged: Outcome = {
+    flagged: true,
+    latest: report.latest,
+    evidence: main.map((f) => ({
+      kind: f.kind,
+      questions: [...new Set(f.shown.map((x) => x.questionId))].slice(0, 40),
+    })),
+    card: null,
+    dismissals: dismissal,
+  };
+  if (!opts.card) return flagged;
 
   // the questions themselves, opening words only, for "See the questions"
   const findings = report.findings.map((f) => ({ ...f, shown: f.shown.slice(0, 40) }));
@@ -376,12 +382,45 @@ async function check(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
   for (const [id, t] of texts) openings.set(id, t);
   const open = (s: Shown): Shown => ({ ...s, opening: openings.get(s.questionId)?.opening });
   return {
-    name: [me.first_name, me.last_name].filter(Boolean).join(" ") || "This student",
-    lines: report.lines,
-    findings: findings.map((f) => ({ ...f, shown: f.shown.map(open) })),
-    latest: report.latest,
-    dismissed,
+    ...flagged,
+    card: {
+      name: [me.first_name, me.last_name].filter(Boolean).join(" ") || "This student",
+      lines: report.lines,
+      findings: findings.map((f) => ({ ...f, shown: f.shown.map(open) })),
+      latest: report.latest,
+    },
   };
+}
+
+/** The card as this viewer sees it: hidden by their own "Not an issue" until newer evidence; an
+ *  admin is told who dismissed it and when. */
+export function forViewer(out: Outcome, viewer: Viewer): Dishonesty | null {
+  if (!out.flagged || !out.card) return null;
+  if (out.latest <= dismissedThrough(out.dismissals, viewer.userId)) return null;
+  const dismissed = viewer.admin
+    ? out.dismissals.slice(0, 3).map((x) => ({
+        by:
+          [
+            x.users?.first_name,
+            x.users?.last_name?.trim() ? `${x.users.last_name.trim()[0]}.` : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || "A tutor",
+        at: Date.parse(x.dismissed_at),
+      }))
+    : [];
+  return { ...out.card, dismissed };
+}
+
+/** The newest evidence this person has said "Not an issue" to, ms. */
+export function dismissedThrough(
+  list: readonly { through: string; dismissed_by: string | null }[],
+  userId: string
+): number {
+  return Math.max(
+    0,
+    ...list.filter((x) => x.dismissed_by === userId).map((x) => Date.parse(x.through))
+  );
 }
 
 /** Word counts and the first words of each question. */

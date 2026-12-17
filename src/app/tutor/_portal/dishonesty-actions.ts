@@ -8,8 +8,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { leadsClass, mayTeach, tutorCaller, type TutorCaller } from "@/lib/tutor-portal/access";
-import { loadDishonesty, type Dishonesty } from "@/lib/integrity/load";
+import {
+  leadsClass,
+  mayTeach,
+  teachable,
+  tutorCaller,
+  type TutorCaller,
+} from "@/lib/tutor-portal/access";
+import type { Dishonesty } from "@/lib/integrity/load";
+import { loadDishonesty, rosterFlags } from "@/lib/integrity/saved";
 import { DISHONESTY_CHECK_ON } from "@/lib/integrity/switch";
 import type { Done } from "./actions";
 
@@ -22,8 +29,6 @@ const clerkId = z.string().trim().min(1).max(128);
 const uuid = z.string().uuid();
 /** The roster asks about this many students at most. */
 const ROSTER_MAX = 60;
-/** Students checked at once on the roster (a Worker opens six connections at a time). */
-const ROSTER_GROUP = 4;
 
 /** The card for one student, or null when there is nothing to tell. Classmates are compared only
  *  for a tutor who leads the student's class (or an admin). */
@@ -43,8 +48,8 @@ export async function actionDishonesty(input: {
   return { ok: true, value: await loadDishonesty(id, { classmates, viewer: viewer(caller) }) };
 }
 
-/** Which of these students would show the card, for the roster. Classmates are not compared
- *  here, so the roster never names one; the card does, for the class's own tutor. */
+/** Which of these students the roster marks, from their saved results. Classmates are never
+ *  named on the roster; the card names one only for the class's own tutor. */
 export async function actionDishonestyRoster(input: {
   clerkIds: string[];
 }): Promise<Done<string[]>> {
@@ -54,23 +59,9 @@ export async function actionDishonestyRoster(input: {
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   if (!SEES_ALERT.has(caller.role)) return { ok: true, value: [] };
-  // a few students at once, not one after another: each check waits on several reads in turn
-  const ids = [...new Set(parsed.data.clerkIds)];
-  const flagged: string[] = [];
-  for (let i = 0; i < ids.length; i += ROSTER_GROUP) {
-    const shown = await Promise.all(
-      ids
-        .slice(i, i + ROSTER_GROUP)
-        .map(async (id) =>
-          (await mayTeach(caller, id)) &&
-          (await loadDishonesty(id, { classmates: false, viewer: viewer(caller) }))
-            ? id
-            : null
-        )
-    );
-    for (const id of shown) if (id) flagged.push(id);
-  }
-  return { ok: true, value: flagged };
+  // saved results only (src/lib/integrity/saved.ts): the roster never runs the check
+  const ids = await teachable(caller, [...new Set(parsed.data.clerkIds)]);
+  return { ok: true, value: await rosterFlags(ids, viewer(caller)) };
 }
 
 /** "Not an issue": the card stays away for this person only, until evidence newer than `through`

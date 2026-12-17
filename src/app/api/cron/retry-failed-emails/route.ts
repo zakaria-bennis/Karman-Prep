@@ -37,6 +37,7 @@ import { withCronInstrumentation } from "@/lib/observability/cron";
 import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
 import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
+import { runIntegrityJobNow } from "@/lib/integrity/job";
 
 export const runtime = "nodejs";
 
@@ -50,8 +51,9 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
 
   // Never throws; a dry run unless DAILY_PARENT_EMAIL=on.
   await runDailyParentEmailsNow();
-  // Never throw: a dry run unless PARENT_ALERTS=on; off unless MESSAGE_ASSISTANT=on.
-  await Promise.all([runParentAlertsNow(), runAssistantSweepNow()]);
+  // Never throw: a dry run unless PARENT_ALERTS=on; off unless MESSAGE_ASSISTANT=on; the
+  // dishonesty results only from 07:00 to 09:00 UTC, and not at all while its switch is off.
+  await Promise.all([runParentAlertsNow(), runAssistantSweepNow(), runIntegrityJobNow()]);
 
   const pending = await listPendingFailedEmails(BATCH_SIZE);
   if (pending.length === 0) {

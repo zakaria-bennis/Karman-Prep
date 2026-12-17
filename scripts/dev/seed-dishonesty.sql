@@ -33,6 +33,7 @@ BEGIN
   UPDATE public.users SET first_name = 'Sofia', last_name = 'Reyes' WHERE clerk_id = sofia;
   DELETE FROM public.quiz_runs WHERE id IN (r_old, r_base, r_fast, r_away);
   DELETE FROM public.integrity_dismissals WHERE student_id = sofia;
+  DELETE FROM public.integrity_results WHERE student_id = sofia;
 
   -- questions she has never met
   SELECT array_agg(id) INTO qs FROM (

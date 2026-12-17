@@ -76,6 +76,12 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "attempt_id",
     remote: "id",
   },
+  "integrity_results.integrity_dismissals": {
+    table: "integrity_dismissals",
+    many: true,
+    local: "student_id",
+    remote: "student_id",
+  },
   "integrity_dismissals.users": {
     table: "users",
     many: false,

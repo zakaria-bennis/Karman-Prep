@@ -36,8 +36,27 @@ The rule is `verdict()` in `src/lib/integrity/verdict.ts`; every number is in `R
   dismissed comes in. Another tutor and every admin still see it, and an admin's card says who
   pressed **Not an issue** and when (`integrity_dismissals`, one row a dismissal, never
   overwritten).
-- On the Students roster the student's row says **Possible dishonesty**. The roster checks four
-  students at a time.
+- On the Students roster the student's row says **Possible dishonesty**. The roster never runs the
+  check: it reads each student's saved result, all in one query.
+
+## Saved results
+
+Each student has one saved result (`integrity_results`): flagged or not, the kinds and questions
+behind a flag, the newest evidence, the newest answer it saw, the rule version and when it was made.
+
+- **Made** when a tutor or admin opens the student and answers came in since (or the result was
+  flagged, as the card needs its questions), and by a nightly job: every 2 minutes from 07:00 to
+  09:00 UTC, on the existing 2-minute cron, at most 6 checks and 15 seconds a run. The job looks
+  only at students with a set or exam started in the last two days, skips anyone looked at in the
+  last 20 hours, and only notes the time for students with no new answers. It keeps no state of its
+  own, so a run cut short is picked up by the next.
+- **Shows nothing** when it is older than the 30 days shown, when its newest evidence is, or when
+  the rules have changed since it was made (`RULE_VERSION` in `saved.ts`, raised with every rule
+  change).
+- **A failed check** saves nothing and shows nothing; a result is written whole, in one go, only
+  after its check has finished.
+- **"Not an issue"** works on it per person, as on the card.
+- **While the switch is off** the job does nothing, and nothing is read or saved.
 
 Every read the check makes fails closed (`reads.ts`): a read that fails, or comes back cut at the
 database's 1,000 rows, means no alert for that student this time, never "nothing found", since a lost
@@ -154,12 +173,16 @@ It can never be foolproof.
 - `src/app/tutor/_portal/dishonesty-actions.ts`: checks the tutor teaches the student; classmates are
   compared only for the tutor who leads the class.
 - `src/app/tutor/_portal/Dishonesty.tsx`: the card and "See the questions".
-- `supabase/migrations/20261217060000_integrity_dismissals.sql`: "Not an issue", one row a
-  dismissal; a trigger refuses any change to a row.
+- `src/lib/integrity/saved.ts`: one saved result per student; the card, the roster and "Not an
+  issue" work on it. `job.ts`: the nightly job that keeps it fresh.
+- `supabase/migrations/20261217060000_integrity.sql`: `integrity_results` (one saved result a
+  student) and `integrity_dismissals` ("Not an issue", one row a dismissal; a trigger refuses any
+  change to a row).
 - `scripts/dev/seed-dishonesty.sql`: made-up answers that meet the bar, for a local or CI database.
 
 ## For the privacy policy
 
-No new field is recorded. The policy still owes the cover for what `quiz_response_signals` already
+No new field is recorded about what a student does; the saved results are drawn from what is
+already kept. The policy still owes the cover for what `quiz_response_signals` already
 keeps, and should say that a student's tutor may be told of patterns drawn from it, including, for a
 class, that two classmates gave the same wrong answers.
