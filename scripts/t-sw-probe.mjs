@@ -27,8 +27,10 @@ function startProxy() {
         res.writeHead(500, { "content-type": "text/html" });
         return res.end("<title>server error 500</title><h1>boom from the server</h1>");
       }
+      // Cloudflare serves public/offline.html at /offline; next start only at /offline.html
+      const path = req.url === "/offline" ? "/offline.html" : req.url;
       const up = http.request(
-        { port: UPSTREAM, path: req.url, method: req.method, headers: req.headers },
+        { port: UPSTREAM, path, method: req.method, headers: req.headers },
         (r) => {
           res.writeHead(r.statusCode ?? 502, r.headers);
           r.pipe(res);
