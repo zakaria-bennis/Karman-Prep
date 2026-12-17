@@ -413,6 +413,46 @@ if (set === "claimpd") {
       }
     });
 }
+
+/* the same five pages, the same fixed stops, on any ref: totals compare between main (the film) and the valley */
+if (set.startsWith("cmp")) {
+  const PAGES = ["/schools", "/for-tutors", "/program", "/pricing", "/private-tutoring"];
+  const STOPS = { desktop: [0, 800, 1600, 2400, 3200, 4000], phone: [0, 760, 1520, 2280, 3040, 3800, 4560] };
+  await warm(PAGES);
+  let total = 0;
+  for (const path of PAGES)
+    for (const [size, dark] of [
+      ["desktop", false],
+      ["desktop", true],
+      ["phone", false],
+      ["phone", true],
+    ]) {
+      const key = `${path} ${size} ${dark ? "dark" : "light"}`;
+      const bad = [];
+      await run(`${set}${path.replace(/\W/g, "-")}-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+        await go(page, path);
+        await page.waitForSelector("[data-backdrop][data-painted], [data-backdrop] canvas[data-on]", { timeout: 40000 }).catch(() => {});
+        await wait(3000);
+        const H = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+        for (const y of STOPS[size]) {
+          if (y > H + 10) break;
+          await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
+          await wait(1200);
+          await page.evaluate(() => {
+            const ks = document.getElementById("ks");
+            if (window.__flight && ks) window.__flight(0.03, ks.dataset.mode === "dark" ? 1 : 0);
+          });
+          await wait(400);
+          await shot(`y${y}`);
+          for (const r of await measure(page, "#main", size)) if (r.ratio < r.need) bad.push({ y, ...r });
+        }
+      });
+      total += bad.length;
+      say(`-- ${key}: ${bad.length} under`);
+      for (const b of bad) say(`     ${b.ratio} < ${b.need} @${b.y}: "${b.text}"`);
+    }
+  say(`== ${set} total under: ${total}`);
+}
 if (set === "ask") {
   /* the robot answers for Claude: a clearly sample reply, taken from the FAQ (no call is made) */
   const SAMPLE =
