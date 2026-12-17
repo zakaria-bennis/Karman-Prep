@@ -123,12 +123,9 @@ export async function rollNextSatDate(
 ): Promise<{ chosen: string[]; next: string | null }> {
   const { chosen, next, saved } = await readSatDates(userId, now);
   if (next && saved !== next && (!saved || savedTestDatePassed(saved, now))) {
-    const r = await saveSatDate(clerkId, {
-      testType: "sat",
-      testDate: next,
-      source: "student",
-      chosen: chosen.filter((d) => testDateOpen(d, now)),
-    });
+    // a one-date save: it adds and moves "next", and removes no date, so a save made at the same
+    // moment is never lost (save-sat-date.ts)
+    const r = await saveSatDate(clerkId, { testType: "sat", testDate: next, source: "student" });
     if (!r.ok) console.error("[sat-dates] the next date did not move on:", r.why);
   }
   return { chosen, next };

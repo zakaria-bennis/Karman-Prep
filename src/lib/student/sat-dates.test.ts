@@ -63,11 +63,11 @@ describe("the nightly roll", () => {
     ];
     expect(await rollPassedSatDates(DEC_6)).toBe(1);
     expect(m.saveSatDate).toHaveBeenCalledOnce();
+    // (h) a one-date save: it adds and moves next, and removes no date
     expect(m.saveSatDate).toHaveBeenCalledWith("user_done", {
       testType: "sat",
       testDate: "2027-03-06",
       source: "student",
-      chosen: ["2027-03-06"],
     });
   });
 });
@@ -118,7 +118,6 @@ describe("the next date moves on", () => {
       testType: "sat",
       testDate: "2027-03-06",
       source: "student",
-      chosen: ["2027-03-06"],
     });
   });
 

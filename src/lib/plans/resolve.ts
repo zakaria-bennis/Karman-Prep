@@ -17,6 +17,7 @@ import {
   type SubscriptionPlanId,
 } from "./catalog";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
+import { testDateOpen } from "@/lib/dates/test-day";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
   testerPlanInputSchema,
@@ -364,9 +365,10 @@ export async function grantPlan(
  * saved date when it is paid becomes the grant's expiry, so a later date ticked
  * or rolled into place afterwards (My SAT holds several, sat-dates.ts) never
  * extends it. An earlier date still ends it sooner (resolvePlan takes the
- * earlier). With no date yet, or one whose SAT day was already over when the
- * payment landed (a bank payment that cleared late), there is no expiry and the
- * package follows the next saved date, as before (founder, 2026-12-08).
+ * earlier). With no date yet, or one whose SAT day had already begun in Central
+ * when the payment landed (a bank payment that cleared late), there is no expiry
+ * here: the package follows the next saved date (founder, 2026-12-08) and is
+ * tied to it once that date is saved (tie-purchases.ts).
  */
 export async function recordPurchaseGrant(
   input: PurchaseGrantInput,
@@ -400,7 +402,9 @@ async function soldForDay(
 ): Promise<string | null> {
   try {
     const day = await source.satTestDate(userId);
-    return day && isPurchaseAccessOpen(day, paidAt) ? purchaseAccessEndsAt(day) : null;
+    // the sale rule (package-rules.ts): from midnight Central as the SAT day starts, a payment is
+    // for the next SAT, so it is left untied and follows the next saved date
+    return day && testDateOpen(day, paidAt) ? purchaseAccessEndsAt(day) : null;
   } catch (e) {
     console.error("[plans] SAT date for a purchase not read:", e instanceof Error ? e.message : e);
     return null;

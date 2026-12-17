@@ -375,6 +375,16 @@ describe("purchase grants", () => {
     expect(late.grant.expiresAt).toBeNull();
   });
 
+  it("(e) a payment on the SAT day itself is for the next SAT, as the sale rule says: left untied", async () => {
+    // 6 am Central on the Nov 8 SAT day: the sale for Nov 8 closed at midnight Central
+    const onTheDay = await recordPurchaseGrant(
+      { userId: STUDENT, planId: "private-10", checkoutSessionId: "cs_test_9" },
+      fakeSource({ satTestDate: "2026-11-08" }).source,
+      NOW
+    );
+    expect(onTheDay.grant.expiresAt).toBeNull();
+  });
+
   it.each(["pro", "practice", "free", "platinum", ""])(
     "refuses plan id %j for a purchase",
     async (planId) => {

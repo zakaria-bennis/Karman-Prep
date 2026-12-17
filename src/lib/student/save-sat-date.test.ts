@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => fakeDb() }));
 vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: async () => [] }));
+const tie = vi.hoisted(() => vi.fn(async () => [] as string[]));
+vi.mock("@/lib/plans/tie-purchases", () => ({ tieOpenPurchases: tie }));
 vi.mock("@/lib/onboarding/sat-date-check", () => ({ savedTestDateProblem: async () => null }));
 
 import { keepTestDate, saveSatDate } from "./save-sat-date";
@@ -241,6 +243,38 @@ describe("saveSatDate", () => {
       await saveSatDate("user_a", { testType: "sat", testDate: "2027-03-13", source: "student" });
       expect(live().sort()).toEqual(["2027-03-13", "2027-06-05"]);
       expect(m.saved).toBe("2027-03-13");
+    });
+
+    it("(i) a PSAT date replaces the list, as before", async () => {
+      holds("2027-03-13", "2027-06-05");
+      await saveSatDate("user_a", {
+        testType: "psat",
+        testDate: "2027-10-14",
+        source: "onboarding",
+      });
+      expect(live()).toEqual(["2027-10-14"]);
+    });
+
+    it("(h) an add-only save removes no date, even one it was not given (a save at the same moment)", async () => {
+      holds("2027-03-13", "2027-08-28");
+      await keepTestDate(
+        fakeDb(),
+        USER,
+        "2027-03-13",
+        "student",
+        ["2027-03-13", "2027-06-05"],
+        true
+      );
+      expect(live().sort()).toEqual(["2027-03-13", "2027-06-05", "2027-08-28"]);
+    });
+
+    it("(f) a date still ahead ties packages with no end to that SAT; no date ties nothing", async () => {
+      holds("2027-03-13");
+      await saveSatDate("user_a", { testType: "sat", testDate: "2027-06-05", source: "student" });
+      expect(tie).toHaveBeenCalledWith("user_a", "2027-03-13");
+      tie.mockClear();
+      await saveSatDate("user_a", { testType: "sat", testDate: null, source: "student" });
+      expect(tie).not.toHaveBeenCalled();
     });
 
     it("only 'not sure yet' clears the list", async () => {
