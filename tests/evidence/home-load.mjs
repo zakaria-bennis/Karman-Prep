@@ -1,5 +1,5 @@
 // How fast the home page loads, measured on a production build (`next build` and `next start`) by
-// logo-motion-evidence.yml, on this branch and on the branch it goes into: the HTML's size, raw and
+// home-load.yml, on this branch and on the branch it goes into: the HTML's size, raw and
 // gzipped, and Largest Contentful Paint (median of five loads) on a phone with its CPU slowed four times
 // and on a laptop, for a first visit (the intro plays) and a return visit (it does not).
 // Usage: node tests/evidence/home-load.mjs <base url> <output json>
