@@ -7,12 +7,13 @@ import { CONTACT } from "@/lib/marketing/offer";
 export const CHECKOUT_NOTICES = {
   /** Founder, 2026-12-02: "Cohort students cannot buy one-on-one hours." */
   "cohort-hours": "Private hours aren't offered with the Cohort.",
-  /** A package counts until the SAT date on the profile (src/lib/plans/purchase-access.ts). */
+  /** A package is sold for an SAT still ahead (founder, 2026-12-08). Its hours never end with the
+   *  SAT (founder, 2026-12-17), so this says nothing about them ending. */
   "sat-date":
-    "Private hours count until the SAT, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.",
+    "Packages are sold for an SAT that's still ahead, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.",
   /** The same, said to a parent: the student sets the SAT date in their own My SAT. */
   "sat-date-parent":
-    "Private hours count until the SAT, and your student's SAT date has passed. Ask them to set the next SAT date in My SAT first.",
+    "Packages are sold for an SAT that's still ahead, and your student's SAT date has passed. Ask them to set the next SAT date in My SAT first.",
   /** An admin looking at a family's portal: a package would land on the admin's own account. */
   "admin-view": "Packages are bought from the family's own account.",
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */

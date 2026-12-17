@@ -80,6 +80,12 @@ const earlier = (a: string | null, b: string | null) =>
  * grant also counts only until its SAT day is over (purchase-access.ts): for a
  * Cohort, its own cohort's SAT when one is known that had not come when it was
  * bought (cohort-sat.ts, cohortSatFor), otherwise the user's saved SAT date.
+ *
+ * Except Private hours: they never end with an SAT while any of them are not yet
+ * held (founder, 2026-12-17: "we should never just take out users' hours just
+ * because their SAT day ended ... they're going to get what they paid for").
+ * `privateHoursLeft` says so. A revoked or refunded-and-revoked package still
+ * ends (isGrantCurrent), and so does one whose own expiry has come.
  */
 export function resolvePlan(input: {
   userId: string;
@@ -90,6 +96,9 @@ export function resolvePlan(input: {
   /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats); absent when none is
    *  known. Each Cohort purchase takes its own (cohortSatFor). */
   cohortSats?: CohortSats;
+  /** True when some of the student's Private hours are not yet held (unbooked, or booked for a
+   *  session still to come): their packages then outlast the SAT. Absent or false: the SAT rule. */
+  privateHoursLeft?: boolean;
   now?: Date;
 }): ResolvedPlan {
   const { userId, subscriptions, grants, satTestDate } = input;
@@ -125,12 +134,17 @@ export function resolvePlan(input: {
     // seat's, and a class's still on sale when it was bought (an earlier cohort never dates it)
     const satDay =
       (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant) : null) ?? satTestDate;
-    if (purchase && !isPurchaseAccessOpen(satDay, now)) continue;
+    const satOver = purchase && !isPurchaseAccessOpen(satDay, now);
+    const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
+    if (satOver && !forHours) continue;
     sources.push({
       kind: grant.source,
       planId: grant.planId,
       id: grant.id,
-      endsAt: purchase ? earlier(grant.expiresAt, purchaseAccessEndsAt(satDay)) : grant.expiresAt,
+      endsAt:
+        purchase && !forHours
+          ? earlier(grant.expiresAt, purchaseAccessEndsAt(satDay))
+          : grant.expiresAt,
       ...(sponsor ? { sponsorUserId: sponsor } : {}),
     });
   }
@@ -261,14 +275,35 @@ export async function getPlan(
     current.some((grant) => grant.source === "purchase") ? source.satTestDate(id) : null,
     cohortRefs.length ? source.cohortSats(id, cohortRefs) : NO_COHORT_SATS,
   ]);
+  // asked only once a Private package's SAT is over: whether its hours outlast it
+  const privateHoursLeft =
+    current.some((g) => g.source === "purchase" && isPrivatePlan(g.planId)) &&
+    !isPurchaseAccessOpen(satTestDate, now)
+      ? await hoursLeftOf(id, source)
+      : undefined;
   return resolvePlan({
     userId: id,
     subscriptions: [...own, ...sponsors],
     grants,
     satTestDate,
     cohortSats,
+    privateHoursLeft,
     now,
   });
+}
+
+const isPrivatePlan = (planId: string) => planId === "private-10" || planId === "private-20";
+
+/** Whether the student's Private hours are not all held. A failed read keeps the package open: what
+ *  was paid for is never taken away on a moment's fault. */
+async function hoursLeftOf(id: string, source: PlanDataSource): Promise<boolean | undefined> {
+  if (!source.privateHoursLeft) return undefined;
+  try {
+    return await source.privateHoursLeft(id);
+  } catch (e) {
+    console.error("[plans] Private hours could not be read; the package stays open:", e);
+    return true;
+  }
 }
 
 /** The testing switch is off: the site lock is off, so every plan is the one actually held. */
@@ -356,9 +391,12 @@ export async function grantPlan(
 
 /**
  * The Stripe webhook's call after a one-time payment (cohort, private-10,
- * private-20). Idempotent on the checkout session id. The grant has no
- * expiry: `getPlan` keeps it open until its SAT day is over (the Cohort's own
- * SAT, or the student's saved date for Private hours).
+ * private-20). Idempotent on the checkout session id. `getPlan` keeps it open
+ * until its SAT day is over: the Cohort's own SAT, or the student's saved date
+ * for Private hours.
+ *
+ * A Private package never ends with an SAT while any of its hours are not yet
+ * held (resolvePlan).
  */
 export async function recordPurchaseGrant(
   input: PurchaseGrantInput,

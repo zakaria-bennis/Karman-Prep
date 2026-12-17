@@ -68,6 +68,11 @@ export function hoursLedger(account: {
   return { total, used, booked, left: Math.max(0, total - used - booked) };
 }
 
+/** Some hours are not yet held: unbooked, or booked for a session still to come. While so, a Private
+ *  package outlasts its SAT (founder, 2026-12-17; plans/resolve.ts). */
+export const hoursNotHeld = (hours: { total: number; used: number }): boolean =>
+  hours.total - hours.used > 1e-6;
+
 /** A bookings row as the hours count it. A session still "scheduled" after its end was held (its
  *  hours are used); a canceled one whose credit was forfeited counts as used too. */
 export function stateOfBooking(

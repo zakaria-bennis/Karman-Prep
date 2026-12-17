@@ -74,7 +74,7 @@ describe("a paid package ends the renewing plan", () => {
     expect(m.cancel).not.toHaveBeenCalled();
   });
 
-  it("HIGH 2: keeps Pro when the package gives no access (the SAT date has passed), and tells the founder", async () => {
+  it("HIGH 2: keeps Pro when the package does not count on the account, and tells the founder", async () => {
     m.planIds = ["pro"]; // the grant is written but does not count
     expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
@@ -85,37 +85,29 @@ describe("a paid package ends the renewing plan", () => {
     );
   });
 
-  it("keeps Pro for a bank payment that lands on the SAT day itself, though the package still counts that day", async () => {
-    // sent Mar 3, arrives Mar 6 08:00 UTC (02:00 Central) for the Mar 6 SAT: the package counts only
-    // until noon UTC Mar 7, so cancelling Pro would leave the student on Free a day later
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2027-03-06T08:00:00Z"));
-    try {
-      m.users[0].sat_test_date = "2027-03-06";
-      m.charge = { ...m.charge, created: Date.parse("2027-03-03T15:00:00Z") / 1000 };
-      expect(m.planIds).toContain("private-10"); // getPlan still counts it
-      expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
-      expect(m.cancel).not.toHaveBeenCalled();
-      expect(m.updates).toEqual([]);
-      expect(m.alert).toHaveBeenCalledTimes(1);
-      expect(m.alert).toHaveBeenCalledWith(
-        "package-no-access:cs_paid",
-        "package-no-access",
-        expect.objectContaining({
-          subject: expect.stringContaining("Pro kept"),
-          lines: expect.arrayContaining([
-            "Checkout cs_paid. Student user_1. Saved SAT date 2027-03-06.",
-          ]),
-        })
-      );
-      // the day before, the same payment ends Pro as usual
-      vi.setSystemTime(new Date("2027-03-05T18:00:00Z"));
-      m.alert.mockClear();
-      expect(await endReplacedPlans(STUDENT, PAID)).toEqual(["Pro"]);
-    } finally {
-      vi.useRealTimers();
+  // founder, 2026-12-17: its hours never end with the SAT, so a late package is an ordinary one
+  it.each([
+    ["on the SAT day itself", "2027-03-06T08:00:00Z"],
+    ["after the SAT has passed", "2027-03-10T15:00:00Z"],
+  ])(
+    "a bank payment that lands %s ends Pro like any package: never paid twice",
+    async (_, when) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(when));
+      try {
+        m.users[0].sat_test_date = "2027-03-06";
+        m.charge = { ...m.charge, created: Date.parse("2027-03-03T15:00:00Z") / 1000 };
+        expect(await endReplacedPlans(STUDENT, PAID)).toEqual(["Pro"]);
+        expect(m.alert).not.toHaveBeenCalledWith(
+          "package-no-access:cs_paid",
+          expect.anything(),
+          expect.anything()
+        );
+      } finally {
+        vi.useRealTimers();
+      }
     }
-  });
+  );
 
   it("MEDIUM 5: a subscription Stripe does not know is marked ended, with no retry loop", async () => {
     m.subs = [pro("sub_unknown")];

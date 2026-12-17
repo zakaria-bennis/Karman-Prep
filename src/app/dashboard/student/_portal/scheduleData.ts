@@ -1,7 +1,7 @@
 // Schedule: the rules, and stand-in sessions to show them with (founder, 2026-11-16; his answers are
 // in the project's notes). Only Private 10 and Private 20 students have this tab.
 //   Hours     Time is counted in hours, not sessions. A session is 60, 90 or 120 minutes; Private 10
-//             books 60 minutes a week at most. Hours run out 12 months after they were bought.
+//             books 60 minutes a week at most.
 //   Booking   At least 24 hours ahead and at most 4 weeks ahead, always with the student's own tutor,
 //             one session at a time (a repeating weekly booking was taken out, 2026-11-17: he
 //             fears double bookings).
@@ -50,7 +50,6 @@ export const RULES = {
   joinMinutes: 5,
   graceMinutes: 10,
   movesAMonth: BOOKING.movesAMonth,
-  expiryMonths: 12,
   recordingMonths: 6,
   tutorMissMinutes: 30,
   hourPrice: GUARANTEE.private.extraSessionPrice,
@@ -86,9 +85,8 @@ export interface Session {
 }
 export interface Account {
   pack: Pack;
-  /** Hours bought in all, and when the package began (null until a real purchase date is known). */
+  /** Hours bought in all. */
   bought: number;
-  boughtAt: number | null;
   /** Minutes given back on top (the tutor missed a session). */
   bonusMinutes: number;
   /** The one free change inside 24 hours. */
@@ -115,13 +113,6 @@ export const weekStart = (t: number) => {
 
 /** The same count the booking endpoints make (src/lib/bookings/rules.ts). */
 export const hours = (account: Account) => hoursLedger(account);
-
-export const expiresAt = (account: Account): number | null => {
-  if (account.boughtAt === null) return null;
-  const d = new Date(account.boughtAt);
-  d.setMonth(d.getMonth() + RULES.expiryMonths);
-  return d.getTime();
-};
 
 /** "7.5" or "7": hours never need more than a half. */
 export const hoursText = (n: number) => String(Math.round(n * 2) / 2);
@@ -565,7 +556,6 @@ export function standIn(
   const account: Account = {
     pack,
     bought: hoursIn(pack),
-    boughtAt: on(at(-27, 12)),
     bonusMinutes: 0,
     latePass: true,
     moves: [on(at(-6, 12))],

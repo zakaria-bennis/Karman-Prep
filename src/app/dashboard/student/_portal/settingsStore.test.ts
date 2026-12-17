@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, dayName, designSatDates, frostOf, satChoices } from "./settingsStore";
+import { clock, dayName, designSatDates, frostOf, satChecklist } from "./settingsStore";
 
 describe("settings", () => {
   it("keeps the portal's own frost at the default see-through setting", () => {
@@ -19,40 +19,36 @@ describe("settings", () => {
     expect(dayName("2026-12-05")).toBe("December 5, 2026");
   });
 
-  describe("the Test date picker", () => {
+  describe("My SAT's checklist of dates", () => {
     const listed = ["2026-12-05", "2027-03-06", "2027-05-01"];
-    it("keeps a saved date through the day before, until midnight Central", () => {
+    it("ticks every chosen date and marks the nearest Next, until its day is over", () => {
       // Dec 4, noon CST, and Dec 4, 23:30 CST
       for (const iso of ["2026-12-04T18:00:00Z", "2026-12-05T05:30:00Z"]) {
-        const c = satChoices(listed, "2026-12-05", new Date(iso));
-        expect(c.picked).toBe("2026-12-05");
+        const c = satChecklist(listed, ["2027-05-01", "2026-12-05"], new Date(iso));
         expect(c.dates).toEqual(listed);
+        expect([...c.ticked].sort()).toEqual(["2026-12-05", "2027-05-01"]);
+        expect(c.next).toBe("2026-12-05");
+        expect(c.fixed.size).toBe(0);
       }
     });
 
-    it("keeps it picked on the test day itself, as the saved value, not a new choice", () => {
+    it("keeps it ticked and fixed on the test day itself, never offered new", () => {
       // Dec 5, 00:30 CST and 23:30 CST
       for (const iso of ["2026-12-05T06:30:00Z", "2026-12-06T05:30:00Z"]) {
-        const c = satChoices(listed, "2026-12-05", new Date(iso));
-        expect(c.picked).toBe("2026-12-05");
-        expect(c.dates).toEqual(listed);
-        // with nothing saved, the test day is not offered
-        expect(satChoices(listed, null, new Date(iso)).dates).toEqual(["2027-03-06", "2027-05-01"]);
+        const c = satChecklist(listed, ["2026-12-05", "2027-05-01"], new Date(iso));
+        expect(c.next).toBe("2026-12-05");
+        expect([...c.fixed]).toEqual(["2026-12-05"]);
+        expect(satChecklist(listed, [], new Date(iso)).dates).toEqual(["2027-03-06", "2027-05-01"]);
       }
     });
 
-    it("leaves it out from the next Central day, with nothing picked", () => {
+    it("leaves a passed date out from the next Central day, and the following one is Next", () => {
       // Dec 6, 00:30 CST, then Dec 8
       for (const iso of ["2026-12-06T06:30:00Z", "2026-12-08T18:00:00Z"]) {
-        const c = satChoices(listed, "2026-12-05", new Date(iso));
-        expect(c.picked).toBeNull();
+        const c = satChecklist(listed, ["2026-12-05", "2027-05-01"], new Date(iso));
         expect(c.dates).toEqual(["2027-03-06", "2027-05-01"]);
+        expect(c.next).toBe("2027-05-01");
       }
-    });
-
-    it("keeps a saved date still ahead in view when the list lacks it", () => {
-      const c = satChoices(["2027-05-01"], "2027-03-06", new Date("2026-12-08T18:00:00Z"));
-      expect(c.dates).toEqual(["2027-03-06", "2027-05-01"]);
     });
 
     it("lists College Board's dates still ahead on the design page, never a guessed one", () => {

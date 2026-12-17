@@ -406,8 +406,12 @@ test.describe("a phone (touch)", () => {
       send("pointerdown");
       send("pointercancel");
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      // the question's own words: a math label or the hidden "Transfer to Calculator" cannot be selected
+      const own = (n: Text) =>
+        !n.parentElement?.closest(".katex, [data-transfer-control], button") &&
+        /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(n.data);
       let t = walker.nextNode() as Text | null;
-      while (t && !/[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(t.data)) t = walker.nextNode() as Text | null;
+      while (t && !own(t)) t = walker.nextNode() as Text | null;
       if (!t) return null;
       const m = /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.exec(t.data)!;
       const sel = window.getSelection()!;

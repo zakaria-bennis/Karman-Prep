@@ -9,7 +9,7 @@ import { stillChosen } from "@/lib/painting/motion";
 import type { PortalData } from "@/lib/portal/data";
 import { isPrefKey, readPhoto, readPrefs, type PrefKey, type Prefs } from "@/lib/portal/prefs";
 import { usePortalData } from "./portalData";
-import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
+import { nearestTestDate, savedTestDate, testDateOpen } from "@/lib/dates/test-day";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 export type Settings = Prefs & {
@@ -216,18 +216,25 @@ export function clock(minutes: number): string {
  *  signed-in student chooses from the real list (the `sat_dates` table, PortalData.satDates). */
 export const designSatDates = (now: Date | number = Date.now()) => upcomingSatDates([], now);
 
-/** What the Test date picker lists and shows picked. New choices are only dates still ahead (after
- *  today in Central). The saved date stays picked, and in view, through its own test day; from the
- *  next Central day it is left out and nothing shows picked ("Not sure yet"), so the student chooses
- *  their next one (src/lib/dates/test-day.ts). */
-export function satChoices(
+/** What My SAT's checklist lists (part D-5): College Board's dates still ahead (after today in
+ *  Central), each ticked when chosen, and the nearest chosen one marked "Next". A chosen date stays
+ *  in view, ticked and fixed, through its own test day; from the next Central day it is left out and
+ *  the following chosen date is next (src/lib/dates/test-day.ts). */
+export function satChecklist(
   listed: readonly string[],
-  saved: string | null,
+  chosen: readonly string[],
   now: Date | number = Date.now()
-): { dates: string[]; picked: string | null } {
+): { dates: string[]; ticked: Set<string>; next: string | null; fixed: Set<string> } {
   const open = listed.filter((d) => testDateOpen(d, now));
-  const picked = savedTestDate(saved, now);
-  return { dates: picked && !open.includes(picked) ? [picked, ...open] : open, picked };
+  const mine = chosen.map((d) => savedTestDate(d, now)).filter((d): d is string => d !== null);
+  const dates = [...new Set([...open, ...mine])].sort();
+  return {
+    dates,
+    ticked: new Set(mine),
+    next: nearestTestDate(mine, now),
+    // on its test day a date can no longer be saved, so it cannot be unticked either
+    fixed: new Set(mine.filter((d) => !testDateOpen(d, now))),
+  };
 }
 
 export function dayName(day: string): string {
