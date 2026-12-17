@@ -22,7 +22,7 @@ import {
 } from "@/data/partners/us-states";
 import CountUp from "@/components/site/CountUp";
 import type { CopySection } from "@/lib/marketing/site-copy";
-import { box, fitBox, lerpBox, pathBox, type Box } from "./partner-map-geo";
+import { box, fitBox, lerpBox, pathBox, roomAbove, type Box } from "./partner-map-geo";
 
 const W = US_VIEWBOX.w;
 const H = US_VIEWBOX.h;
@@ -62,8 +62,12 @@ const TOUR = [...DOTS].sort((a, b) => a.turn - b.turn);
 /** Where the map flies for a state: around its districts, or the whole state when it has one. */
 function stateView(code: string): Box {
   const ds = DOTS.filter((d) => d.state === code);
-  if (ds.length < 2) return fitBox(pathBox(US_STATES[code]), W / H, 0.2, 60);
-  return fitBox(box(ds.map((d) => [d.x, d.y])), W / H, 0.28, 22);
+  const to =
+    ds.length < 2
+      ? fitBox(pathBox(US_STATES[code]), W / H, 0.2, 60)
+      : fitBox(box(ds.map((d) => [d.x, d.y])), W / H, 0.28, 22);
+  // On a phone the "Back" button takes the top quarter of the small map: no dot may land under it.
+  return window.matchMedia("(max-width: 560px)").matches ? roomAbove(to, 0.2) : to;
 }
 
 const reduced = () =>

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { section } from "@/lib/marketing/site-copy";
 import PartnerMap from "./PartnerMap";
+import { roomAbove } from "./partner-map-geo";
 
 it("draws all 65 partner districts on the map and lists every partner state", () => {
   const html = renderToStaticMarkup(<PartnerMap w={section(105)} />);
@@ -20,4 +21,12 @@ it("draws all 65 partner districts on the map and lists every partner state", ()
     expect(Number(y)).toBeGreaterThan(0);
     expect(Number(y)).toBeLessThan(600);
   }
+});
+
+it("leaves the top of a phone's map clear for the Back button, and squashes nothing", () => {
+  const to = roomAbove({ x: 10, y: 20, w: 160, h: 100 }, 0.2);
+  expect(to.h).toBe(125);
+  expect(to.w / to.h).toBeCloseTo(1.6);
+  expect(to.y + to.h).toBe(120); // the same bottom edge: all the new room is above
+  expect(to.x + to.w / 2).toBe(90); // still centered
 });

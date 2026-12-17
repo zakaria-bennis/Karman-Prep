@@ -46,3 +46,10 @@ export function lerpBox(a: Box, b: Box, t: number): Box {
   const cy = a.y + a.h / 2 + (b.y + b.h / 2 - (a.y + a.h / 2)) * t;
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
+
+/** `b` zoomed out just enough to leave `share` of the frame's height empty above what it showed. */
+export function roomAbove(b: Box, share: number): Box {
+  const h = b.h / (1 - share);
+  const w = h * (b.w / b.h);
+  return { x: b.x + b.w / 2 - w / 2, y: b.y + b.h - h, w, h };
+}

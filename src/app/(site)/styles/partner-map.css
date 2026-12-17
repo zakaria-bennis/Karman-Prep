@@ -178,8 +178,16 @@
   font-weight: 600;
   opacity: 0.72;
 }
-/* on a phone the map is small: the name sits along its bottom edge instead of over the dots */
+/* on a phone the map is small: the name has a strip of its own under it, so it never covers the dot it names */
 @media (max-width: 560px) {
+  .ks .pm-stage {
+    aspect-ratio: auto;
+    padding-bottom: 64px;
+  }
+  .ks .pm-map {
+    height: auto;
+    aspect-ratio: 960 / 600;
+  }
   .ks .pm-tip,
   .ks .pm-tip[data-below],
   .ks .pm-tip[data-side] {
@@ -196,12 +204,6 @@
   }
   .ks .pm-tip b {
     font-size: 14px;
-  }
-  .ks .pm-back {
-    top: 8px;
-    left: 8px;
-    min-height: 34px;
-    font-size: 13px;
   }
 }
 @keyframes pm-tip {
