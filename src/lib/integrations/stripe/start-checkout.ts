@@ -81,6 +81,13 @@ async function emailFor(userId: string): Promise<string | null> {
   return data?.email ?? null;
 }
 
+/** The account's full name for the Stripe customer (and so the receipt), when it has one. */
+const nameOf = (me: { first_name?: string | null; last_name?: string | null } | null) =>
+  [me?.first_name, me?.last_name]
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .join(" ") || null;
+
 /** Where leaving a checkout without paying lands: back where the plan was picked. A tutor's own
  *  billing page or the For tutors page for the tutor plan, the package picker for a private package,
  *  a student's Plan and billing in the portal, and the Pricing page for everyone else. */
@@ -128,7 +135,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   // Who is buying. A brand-new account may have no record yet (role null).
-  const meQuery = supabase.from("users").select("id, role").eq("clerk_id", userId).maybeSingle();
+  const meQuery = supabase
+    .from("users")
+    .select("id, role, first_name, last_name")
+    .eq("clerk_id", userId)
+    .maybeSingle();
   const [email, { data: subs, error: subsError }, { data: me }] = await Promise.all([
     emailFor(userId),
     subsQuery,
@@ -254,7 +265,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
 
   const customerId =
     subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id ??
-    (await getOrCreateCustomer(userId, email, customerSearch)).id;
+    (await getOrCreateCustomer(userId, email, customerSearch, nameOf(me))).id;
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const plan = spec.planId;

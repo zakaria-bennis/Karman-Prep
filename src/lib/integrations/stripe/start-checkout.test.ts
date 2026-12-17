@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  me: null as null | { id: string; role: string },
+  me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
   subs: [] as { stripe_customer_id: string | null; status: string }[],
   /** The parent's connected students (parent_student_links joined to users). */
   links: [] as { student: { id: string; clerk_id: string } }[],
@@ -480,5 +480,25 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
 
   it("still needs a place held after a call", async () => {
     expect(await buy()).toMatchObject({ ok: false, status: 403 });
+  });
+});
+
+describe("the Stripe customer", () => {
+  // billing test, 2026-12-17: receipts were billed to an email with no name
+  it("is given the account's name, so the receipt is billed to a person", async () => {
+    db.me = { id: "u1", role: "student", first_name: "Mari", last_name: " Lopez " };
+    await startCheckout("user_1", PRACTICE);
+    expect(client.getOrCreateCustomer).toHaveBeenCalledWith(
+      "user_1",
+      "mari@example.com",
+      expect.anything(),
+      "Mari Lopez"
+    );
+  });
+
+  it("is given no name when the account has none", async () => {
+    db.me = { id: "u1", role: "student" };
+    await startCheckout("user_1", PRACTICE);
+    expect(client.getOrCreateCustomer.mock.calls[0][3]).toBeNull();
   });
 });

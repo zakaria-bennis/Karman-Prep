@@ -17,6 +17,8 @@ import {
   formatPrice,
 } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
+import { HOURS_KIND } from "@/lib/schedule/hours-shared";
+import { hoursStillPaid } from "@/lib/bookings/rules";
 import { testDateOpen } from "@/lib/dates/test-day";
 import {
   bankFailedText,
@@ -264,6 +266,7 @@ export async function onRefund(charge: Stripe.Charge) {
   if (!piId) return;
   const pi = await stripe.paymentIntents.retrieve(piId);
   const meta = pi.metadata ?? {};
+  if (meta.kind === HOURS_KIND) return onHoursRefund(charge, piId, meta.userId ?? null);
   let paidFor: PaidFor;
   let what: string;
   let userId: string | null = meta.userId ?? null;
@@ -320,6 +323,43 @@ export async function onRefund(charge: Stripe.Charge) {
       refunded: money(charge.amount_refunded),
       buyer,
       removed: action !== "keep",
+    })
+  );
+}
+
+/** Extra hours bought on the Schedule, refunded in full or in part: only the hours still paid for
+ *  count from now on (bookings/state.ts), and the founder is told. Keeps Stripe's running total, so a
+ *  second refund or a repeated event lands on the same number. Throws when it cannot be kept, so the
+ *  webhook is retried. */
+async function onHoursRefund(charge: Stripe.Charge, piId: string, userId: string | null) {
+  const { data, error } = await createAdminClient()
+    .from("private_hour_purchases")
+    .update({ refunded_cents: charge.amount_refunded })
+    .eq("stripe_payment_intent_id", piId)
+    .select("hours, amount_cents");
+  if (error) throw new Error(`the hours refund could not be kept: ${error.message}`);
+  const row = (data ?? [])[0] as { hours: number; amount_cents: number } | undefined;
+  const left = row
+    ? hoursStillPaid({
+        hours: row.hours,
+        amountCents: row.amount_cents,
+        refundedCents: charge.amount_refunded,
+      })
+    : null;
+  const buyer = await buyerOf(userId, charge.billing_details?.phone ?? null);
+  await alertOnce(
+    `refund:${charge.id}:${charge.amount_refunded}`,
+    "refund",
+    refundText({
+      what: "Private hours",
+      paid: money(charge.amount),
+      refunded: money(charge.amount_refunded),
+      buyer,
+      removed: left === 0,
+      effect:
+        left === null
+          ? "No record of these hours was found, so nothing changed on the account. Check Admin, Private."
+          : `${left} of ${row!.hours} hours still count on the account.`,
     })
   );
 }

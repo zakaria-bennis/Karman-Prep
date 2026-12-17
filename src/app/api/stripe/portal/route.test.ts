@@ -13,7 +13,7 @@ const m = vi.hoisted(() => ({
   stripeUpdate: vi.fn(),
   portalSession: vi.fn(),
 }));
-vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: "synthetic" }) }));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "synthetic" }) }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     subscriptions: { update: m.stripeUpdate },

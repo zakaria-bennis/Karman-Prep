@@ -68,6 +68,14 @@ export function hoursLedger(account: {
   return { total, used, booked, left: Math.max(0, total - used - booked) };
 }
 
+/** The hours a purchase still pays for after a refund: all of them with none, none after a full
+ *  refund, and the share left after a partial one (to a hundredth of an hour). */
+export function hoursStillPaid(p: { hours: number; amountCents: number; refundedCents: number }) {
+  if (p.refundedCents <= 0) return p.hours;
+  if (p.amountCents <= 0 || p.refundedCents >= p.amountCents) return 0;
+  return Math.round(p.hours * ((p.amountCents - p.refundedCents) / p.amountCents) * 100) / 100;
+}
+
 /** Some hours are not yet held: unbooked, or booked for a session still to come. While so, a Private
  *  package outlasts its SAT (founder, 2026-12-17; plans/resolve.ts). */
 export const hoursNotHeld = (hours: { total: number; used: number }): boolean =>

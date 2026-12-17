@@ -28,10 +28,6 @@ import { getPlan } from "@/lib/plans";
 /** Said when a payment for hours cannot be opened (the Schedule sheet's own words). */
 const CANNOT_OPEN = "The payment could not be opened.";
 
-/** A payment for hours made after the SAT day began: the first sentence of the sheet's own "paid, not
- *  settled" line (SchedulePay.tsx). The words for what happens next wait for the founder. */
-const PAID_LATE = "Your payment went through.";
-
 const shut = () => NextResponse.json({ error: "Buying hours is not open yet." }, { status: 503 });
 
 export async function POST(req: NextRequest) {
@@ -127,13 +123,10 @@ export async function GET(req: NextRequest) {
   try {
     const paid = await hoursPaid(intentId, userId);
     if (paid && "pending" in paid) return NextResponse.json({ paid: false, pending: true });
-    // said on the sheet instead of the celebration: refused (a Cohort seat), or paid after the SAT
-    // day began, when the hours wait for the next SAT date: the payment is confirmed in the sheet's
-    // own words, and nothing says the hours were added
+    // said on the sheet instead of the celebration: refused (a Cohort seat). Hours paid after the SAT
+    // day began count at once like any others (founder, 2026-12-17)
     if (paid && "refused" in paid)
       return NextResponse.json({ paid: false, said: CHECKOUT_NOTICES[paid.refused] });
-    if (paid && "late" in paid)
-      return NextResponse.json({ paid: false, late: true, said: PAID_LATE });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });
   } catch (error) {
     console.error("[api/schedule/hours] could not read a payment:", error);

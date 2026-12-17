@@ -13,11 +13,10 @@ import "server-only";
  *    - only a plan that started before the payment; one started after it is left running and the
  *      founder is told (it bills beside Private);
  *    - not when the grant is revoked or the payment refunded or disputed;
- *    - not when the package gives no access yet (the SAT date on the profile has passed: a purchase
- *      counts until the SAT, purchase-access.ts), nor when its SAT day has begun in Central (the
- *      package would count only until noon UTC the next day); the founder is told instead.
- *    A plan kept because its SAT date had passed ends once a later date is saved (endKeptPlans), from
- *    the save itself or, if Stripe refused then, from the student's next portal load.
+ *    - not when the package does not count on the account yet; the founder is told instead, and a
+ *      plan kept that way ends once the package counts (endKeptPlans), at the student's next portal
+ *      load. A package paid after its SAT counts at once: hours never end with an SAT (founder,
+ *      2026-12-17).
  *    Plans are found in our records and in Stripe (a Pro whose record has not arrived yet).
  *    Stripe's cancel ends the plan now and by default neither refunds nor credits the unused part of
  *    the month (no `prorate`, no `invoice_now`). A cancel Stripe refuses throws, so the webhook is

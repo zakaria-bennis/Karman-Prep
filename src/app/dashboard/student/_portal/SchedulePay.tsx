@@ -178,18 +178,10 @@ export default function Pay({
     const body = (res?.ok ? await res.json().catch(() => ({})) : {}) as {
       paid?: boolean;
       hours?: number;
-      /** What the server says instead of "hours added": a refusal, or set the next SAT date. */
+      /** What the server says instead of "hours added": a refusal. */
       said?: string;
       pending?: boolean;
-      /** Paid after the SAT day began: the payment stands, no hours are added. */
-      late?: boolean;
     };
-    if (body.late && body.said) {
-      // this payment is used: a second "Add hours" in this tab makes a new one
-      ready = null;
-      setState("told");
-      return setTold(body.said);
-    }
     if (body.said) {
       setState("ready");
       return setBad(body.said);

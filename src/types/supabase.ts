@@ -1753,6 +1753,7 @@ export type Database = {
           created_at: string;
           hours: number;
           id: string;
+          refunded_cents: number;
           stripe_payment_intent_id: string;
           user_id: string;
         };
@@ -1761,6 +1762,7 @@ export type Database = {
           created_at?: string;
           hours: number;
           id?: string;
+          refunded_cents?: number;
           stripe_payment_intent_id: string;
           user_id: string;
         };
@@ -1769,6 +1771,7 @@ export type Database = {
           created_at?: string;
           hours?: number;
           id?: string;
+          refunded_cents?: number;
           stripe_payment_intent_id?: string;
           user_id?: string;
         };

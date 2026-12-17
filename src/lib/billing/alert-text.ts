@@ -114,14 +114,17 @@ export function refundText(input: {
   buyer: Buyer;
   /** What the refund did: taken back, or kept (a partial refund, an installment). */
   removed: boolean;
+  /** Said instead of what happened to the plan (extra hours: how many still count). */
+  effect?: string;
 }): AlertText {
   return {
     subject: `Refund: ${input.what}, ${input.refunded}, ${who(input.buyer)}`,
     lines: [
       `${input.refunded} of ${input.paid} was refunded for ${input.what}.`,
-      input.removed
-        ? "That is the whole payment, so the plan was taken back."
-        : "That is not the whole payment, so the plan was kept. Change it in Admin, Plans if you mean to.",
+      input.effect ??
+        (input.removed
+          ? "That is the whole payment, so the plan was taken back."
+          : "That is not the whole payment, so the plan was kept. Change it in Admin, Plans if you mean to."),
       "",
       ...about(input.buyer),
     ],

@@ -2,14 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-// The Private hours sheet once a payment has gone through but adds no hours here (paid after the
-// SAT day began, or still settling): it says so, and offers nothing to pick or pay (review of PR
-// 477, 2026-12-08).
-// the words the student reads, exactly: the route's late answer (asserted in
-// api/schedule/hours/route.test.ts) and the sheet's own line for a payment still settling
-const LATE = "Your payment went through.";
+// The Private hours sheet once a payment has gone through but its hours are not here yet (still
+// settling): it says so, and offers nothing to pick or pay (review of PR 477, 2026-12-08). Hours
+// paid after the SAT day count at once like any others (founder, 2026-12-17).
+// the words the student reads, exactly: the sheet's own line for a payment still settling
 const SETTLING = "Your payment went through. Your hours will show here in a few minutes.";
-let answer: Record<string, unknown> = { paid: false, late: true, said: LATE };
+let answer: Record<string, unknown> = { paid: false, pending: true };
 /** The status the amount update (PATCH) and the paid check (GET) answer with. */
 let patchStatus = 200;
 let checkStatus = 200;
@@ -58,7 +56,7 @@ import Pay from "./SchedulePay";
 const calls: { method: string; url: string; body?: string }[] = [];
 const confirmed = vi.fn();
 beforeEach(() => {
-  answer = { paid: false, late: true, said: LATE };
+  answer = { paid: false, pending: true };
   patchStatus = 200;
   checkStatus = 200;
   patchGate = null;
@@ -111,7 +109,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the hours sheet once a late payment has gone through", () => {
+describe("the hours sheet once a payment has gone through but is still settling", () => {
   async function payThenTold() {
     render(<Pay onPaid={() => {}} onClose={() => {}} />);
     const payCard = await screen.findByRole("button", { name: /^Pay \$/ });
@@ -127,8 +125,8 @@ describe("the hours sheet once a late payment has gone through", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("says so, and shows no hour picker, no way to pay and no error", async () => {
-    expect((await payThenTold()).textContent).toBe(LATE);
+  it("shows no hour picker, no way to pay and no error", async () => {
+    expect((await payThenTold()).textContent).toBe(SETTLING);
     expect(screen.queryByRole("group", { name: "How many hours" })).toBeNull();
     expect(screen.queryByRole("button", { name: /hour (fewer|more)/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Pay/ })).toBeNull();

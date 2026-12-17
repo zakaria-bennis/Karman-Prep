@@ -9,6 +9,7 @@ import {
   countedMoves,
   hoursLedger,
   hoursNotHeld,
+  hoursStillPaid,
   inWindow,
   isLate,
   latePassLeft,
@@ -433,5 +434,15 @@ describe("what a refusal says", () => {
       expect(message).not.toMatch(/[–—]/);
     }
     expect(CALENDAR_LENGTH).toBe("Your tutor's calendar takes 60-minute sessions for now.");
+  });
+});
+
+describe("hours still paid for after a refund", () => {
+  it("all with none, none in full, the share left in part", () => {
+    const p = { hours: 2, amountCents: 29900 };
+    expect(hoursStillPaid({ ...p, refundedCents: 0 })).toBe(2);
+    expect(hoursStillPaid({ ...p, refundedCents: 29900 })).toBe(0);
+    expect(hoursStillPaid({ ...p, refundedCents: 14950 })).toBe(1);
+    expect(hoursStillPaid({ hours: 3, amountCents: 44850, refundedCents: 10000 })).toBe(2.33);
   });
 });

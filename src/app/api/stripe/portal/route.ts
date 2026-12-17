@@ -6,7 +6,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { safeAuth } from "@/lib/auth/dev-auth";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalConfiguration } from "@/lib/billing-portal/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -14,7 +14,7 @@ import { pickSubscription } from "@/lib/billing/subscription-pick";
 
 export async function POST() {
   try {
-    const { userId } = await auth();
+    const { userId } = await safeAuth();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

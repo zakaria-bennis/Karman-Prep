@@ -3,6 +3,7 @@
 // ============================================================
 
 import Stripe from "stripe";
+import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { type CohortPayment } from "./cohort-installments";
 import {
   cohortInstallmentSpecs,
@@ -133,7 +134,11 @@ export async function createCheckoutSession({
       mode: "payment",
       payment_method_types: [...CARD_METHODS],
       line_items: [{ price: deposit.id, quantity: 1 }],
-      payment_intent_data: { setup_future_usage: "off_session", metadata },
+      payment_intent_data: {
+        setup_future_usage: "off_session",
+        description: `${PLAN_NAMES.cohort}, deposit`,
+        metadata,
+      },
       success_url: successUrl,
       cancel_url: cancelUrl,
       metadata,
@@ -169,7 +174,10 @@ export async function createCheckoutSession({
     // should be charged in one press). Asked of cards only, so the pay-later ways stay offered.
     payment_method_options: { card: { setup_future_usage: "on_session" } },
     // The admin scholarship payout refunds the cohort price by cohort_id.
-    payment_intent_data: { metadata: { userId, planId: spec.planId, ...cohort } },
+    payment_intent_data: {
+      description: PLAN_NAMES[spec.planId],
+      metadata: { userId, planId: spec.planId, ...cohort },
+    },
   });
 }
 
@@ -237,6 +245,7 @@ export async function createReservationCheckoutSession({
       payment_intent_data: {
         setup_future_usage: "off_session",
         receipt_email: receiptEmail,
+        description: `${PLAN_NAMES.cohort}, deposit`,
         metadata,
       },
     });
@@ -249,7 +258,7 @@ export async function createReservationCheckoutSession({
     mode: "payment",
     allow_promotion_codes: true,
     line_items: [{ price: price.id, quantity: 1 }],
-    payment_intent_data: { receipt_email: receiptEmail, metadata },
+    payment_intent_data: { receipt_email: receiptEmail, description: PLAN_NAMES.cohort, metadata },
   });
 }
 
@@ -334,6 +343,7 @@ export async function createPlanPaySession({
     payment_method_options: { card: { setup_future_usage: "on_session" } },
     payment_intent_data: {
       ...(receiptEmail ? { receipt_email: receiptEmail } : {}),
+      description: PLAN_NAMES[spec.planId],
       metadata: { userId, planId: spec.planId, ...(buyerId ? { buyerId } : {}) },
     },
   });
@@ -390,18 +400,26 @@ export async function findCustomer(userId: string): Promise<Stripe.Customer | nu
 }
 
 /**
- * Creates or retrieves a Stripe customer for the given Clerk user.
+ * Creates or retrieves a Stripe customer for the given Clerk user. The account's name goes on it,
+ * so receipts and invoices are billed to a person, not only an email (billing test, 2026-12-17); an
+ * existing customer with no name is given it.
  */
 export async function getOrCreateCustomer(
   userId: string,
   email: string,
-  found: Promise<Stripe.Customer | null> = findCustomer(userId)
+  found: Promise<Stripe.Customer | null> = findCustomer(userId),
+  name?: string | null
 ) {
   const existing = await found;
-  if (existing) return existing;
+  if (existing) {
+    if (name && !existing.name)
+      return stripe.customers.update(existing.id, { name }).catch(() => existing);
+    return existing;
+  }
 
   return stripe.customers.create({
     email,
+    ...(name ? { name } : {}),
     metadata: { userId },
   });
 }
