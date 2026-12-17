@@ -9,6 +9,7 @@ import { CONTACT, PRACTICE_PLAN as PP, TUTOR_AFFILIATE_PLAN as TA } from "@/lib/
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Moves, TickCard } from "./bits";
 import Roster from "@/components/site/portals/Roster";
+import { WALL } from "@/components/site/portals/sample";
 import TutorMath from "./TutorMath";
 
 export default function TutorsSections({ start }: { start: string }) {
@@ -62,7 +63,7 @@ export default function TutorsSections({ start }: { start: string }) {
         <div className="pg-in rv">
           <Roster
             kind="tutor"
-            count={20}
+            count={WALL}
             seed={7}
             groups={list(dash.groups)}
             showAll={dash["show all"]}

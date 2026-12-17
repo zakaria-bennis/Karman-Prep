@@ -3,15 +3,18 @@
 // Every student at a glance (founder, 2026-12-17, mockup 1): the website's picture of the school and
 // tutor portals, built as part of the page. A row of figures that also filter, then a wall of small
 // pieces of glass, one a student: the name, a two-week practice line in the parent line's language
-// (the ground is a day with no practice; green when this week is ahead of last week at this time of
-// day, red when behind), and what the portal itself says about them. The words are the portals' own:
-// the school's groups (On track, Stuck, Quiet: needOf, bits.tsx STATUS) and the tutor's roster
-// (Predicted, Last on, On track or Quiet: rules.ts SLIP_WORDS). Every student is made up (sample.ts).
+// (the ground is a day with no practice), and what the portal itself says about them. The small line
+// takes the color of that word, so a tile never says one thing in words and another in color: green
+// on track, red stuck, grey quiet (coordinator, 2026-12-17). The words are the portals' own: the
+// school's groups (On track, Stuck, Quiet: needOf, bits.tsx STATUS) and the tutor's roster
+// (Predicted, On track or Quiet: rules.ts SLIP_WORDS). The tutor's roster lists the last day in a
+// column headed "Last on"; a tile has no columns, so it says it as the school does ("Practiced
+// today"). Every student is made up (sample.ts).
 // While the wall is in view, now and then a student who has not practiced today starts, and the wall
 // takes it in; under reduced motion, or with the painting held still, it stays as it is. On a phone
 // the wall shows its first twelve until asked for all.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { practice, rosterOf, weekTrend, type RosterStudent } from "./sample";
+import { practice, rosterOf, type RosterStudent } from "./sample";
 
 const still = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -40,6 +43,11 @@ const need = (s: RosterStudent) => (s.stuck ? "Stuck" : s.since > 7 ? "Quiet" : 
  *  not load the portal's rules and prices. */
 export const TUTOR_QUIET = "Quiet";
 const slip = (s: RosterStudent) => (s.since > 5 ? TUTOR_QUIET : "On track");
+
+/** The small line's color, from the tile's word: green on track, grey quiet, red for the rest (stuck,
+ *  or a tutor's slipping). */
+export const toneOf = (word: string) =>
+  word === "On track" ? "up" : word === "Quiet" ? "rest" : "down";
 
 const FILTERS: Record<Kind, Filter[]> = {
   school: [
@@ -192,7 +200,6 @@ export default function Roster({
       </div>
       <ul className="kpw-wall" data-cut={cut || undefined}>
         {list.map((s) => {
-          const tr = weekTrend(s);
           const word = kind === "school" ? need(s) : slip(s);
           return (
             <li
@@ -201,7 +208,7 @@ export default function Roster({
               hidden={!place.has(s.id)}
               data-later={(place.get(s.id) ?? 0) >= 12 || undefined}
               data-lit={lit === s.id || undefined}
-              data-way={word !== "On track" && s.since > 5 ? "rest" : tr >= 0 ? "up" : "down"}
+              data-way={toneOf(word)}
               onAnimationEnd={() => setLit(null)}
             >
               <p className="kpw-t1">
@@ -218,21 +225,15 @@ export default function Roster({
               </p>
               <Mini s={s} />
               <p className="kpw-t3">
-                {kind === "school" ? (
-                  <span>
-                    {s.stuck ?? (
-                      <>
-                        {/* a phone's tile has room for the day alone, as the tutor's roster writes it */}
-                        <span className="kpw-long">Practiced {agoIn(s.since)}</span>
-                        <span className="kpw-short">{ago(s.since)}</span>
-                      </>
-                    )}
-                  </span>
-                ) : (
-                  <span>
-                    <small>Last on</small> {ago(s.since)}
-                  </span>
-                )}
+                <span>
+                  {(kind === "school" && s.stuck) || (
+                    <>
+                      {/* a phone's tile has room for the day alone, as the tutor's roster writes it */}
+                      <span className="kpw-long">Practiced {agoIn(s.since)}</span>
+                      <span className="kpw-short">{ago(s.since)}</span>
+                    </>
+                  )}
+                </span>
                 {kind === "tutor" ? (
                   <span className="kpw-pill" data-tone={word}>
                     {word}

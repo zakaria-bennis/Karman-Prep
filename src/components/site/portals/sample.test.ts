@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { studyModel, studyRead } from "@/app/dashboard/parent/_portal/studyLine";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
-import { TUTOR_QUIET } from "./Roster";
-import { parentStudent, practice, rosterOf, skillsOn, weekTrend } from "./sample";
+import { TUTOR_QUIET, toneOf } from "./Roster";
+import { WALL, parentStudent, practice, rosterOf, skillsOn } from "./sample";
 
 // The website's portal pictures are drawn from made-up students, but every figure on them must be one
 // the real portals could show (founder, 2026-12-17): these hold the sums to that.
@@ -39,11 +39,11 @@ describe("the parent's sample student", () => {
 });
 
 describe("the sample rosters", () => {
-  const school = rosterOf(36, ["Period 2", "Period 4", "Period 6"], 3);
-  const tutor = rosterOf(20, ["Class", "Private", "Class"], 7);
+  const school = rosterOf(WALL, ["Period 2", "Period 4", "Period 6"], 3);
+  const tutor = rosterOf(WALL, ["Class", "Private", "Class"], 7);
 
   it("are the same every time, with names not repeated", () => {
-    expect(rosterOf(36, ["Period 2", "Period 4", "Period 6"], 3)).toEqual(school);
+    expect(rosterOf(WALL, ["Period 2", "Period 4", "Period 6"], 3)).toEqual(school);
     for (const list of [school, tutor])
       expect(new Set(list.map((s) => s.name)).size).toBe(list.length);
   });
@@ -62,7 +62,7 @@ describe("the sample rosters", () => {
       expect(s.predicted).toBeGreaterThanOrEqual(400);
       expect(s.predicted).toBeLessThanOrEqual(1600);
     }
-    expect(school.filter((s) => s.since > 7).length).toBe(4);
+    expect(school.filter((s) => s.since > 7).length).toBe(3);
   });
 
   it("start today's practice without changing the days before", () => {
@@ -71,10 +71,21 @@ describe("the sample rosters", () => {
     expect(after.since).toBe(0);
     expect(after.days.slice(0, 13)).toEqual(s.days.slice(0, 13));
     expect(after.days[13]).toBe(12);
-    expect(weekTrend(after)).toBe(weekTrend(s) + 12);
+    expect(after.byNow[13]).toBe(12);
   });
 });
 
 it("calls a quiet student what the tutor portal calls one", () => {
   expect(TUTOR_QUIET).toBe(SLIP_WORDS.quiet);
+});
+
+it("colors a tile's line by its word, never against it", () => {
+  expect(toneOf("On track")).toBe("up");
+  expect(toneOf("Stuck")).toBe("down");
+  expect(toneOf("Quiet")).toBe("rest");
+  expect(toneOf(TUTOR_QUIET)).toBe("rest");
+});
+
+it("fills every row of the wall: five across, three, and two", () => {
+  for (const across of [5, 3, 2]) expect(WALL % across).toBe(0);
 });

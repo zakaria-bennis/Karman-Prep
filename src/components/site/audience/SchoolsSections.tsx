@@ -6,6 +6,7 @@
 // that card. Words: site-copy.ts sections 101 to 105, 140 and 141.
 import { Arrow, Btn } from "@/components/site/parts";
 import Roster from "@/components/site/portals/Roster";
+import { WALL } from "@/components/site/portals/sample";
 import { PARTNER_TOTAL } from "@/data/partners/partner-districts";
 import { SCHOOL_PLAN as SCHOOL } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
@@ -77,7 +78,7 @@ export default function SchoolsSections() {
         <div className="pg-in rv">
           <Roster
             kind="school"
-            count={36}
+            count={WALL}
             seed={3}
             groups={list(view.groups)}
             showAll={view["show all"]}

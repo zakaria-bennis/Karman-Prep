@@ -4,7 +4,6 @@
 // portal keeps it (progressData.ts), the parent's practice line (studyLine.ts), the tutor's "Quiet"
 // (QUIET_DAYS in lib/tutor-portal/rules.ts) and the school's "Quiet" (needOf in lib/school/insights.ts).
 import type { DayLog, Student } from "@/app/dashboard/student/_portal/progressData";
-import { compare, daysOf } from "@/app/dashboard/parent/_portal/studyDays";
 
 /** The same "random" number every time for the same place and purpose. */
 const noise = (n: number, k: number) => {
@@ -173,6 +172,10 @@ export interface RosterStudent {
   predicted: number;
 }
 
+/** Students on each wall: five across on a laptop, three on a tablet, two on a phone, so every row
+ *  is full (coordinator, 2026-12-17; portals.css .kpw-wall). */
+export const WALL = 30;
+
 /** A roster of `count` students over `groups`, the same every time for the same `seed`. Every ninth
  *  student has not practiced for over a week, so reads as quiet in both portals. */
 export function rosterOf(count: number, groups: readonly string[], seed: number): RosterStudent[] {
@@ -225,23 +228,4 @@ export function practice(s: RosterStudent, minutes: number): RosterStudent {
   byNow[13] = days[13];
   questions[13] += Math.max(1, Math.round(minutes * 0.8));
   return { ...s, days, byNow, questions, since: 0 };
-}
-
-/** This week against last week at this time of day, in minutes: the parent line's own sum. */
-export function weekTrend(s: RosterStudent): number {
-  const log: DayLog[] = s.days.map((minutes, day) => ({
-    day,
-    questions: s.questions[day],
-    correct: 0,
-    minutes,
-    byNow: s.byNow[day],
-    daily10: false,
-    exam: 0,
-    pace: 0,
-    sets: 0,
-    fives: 0,
-    challenge: false,
-  }));
-  const { now, before } = compare(daysOf({ log, days: 13 }), 7);
-  return now - (before ?? 0);
 }
