@@ -14,8 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: home, ref: claude/home-intro, mode: prod }
-          - { set: map, ref: claude/sweet-newton-8ucdbi, mode: prod }
+          - { set: signin, ref: claude/portal-fit-and-sign-in, mode: prod }
+          - { set: signin-now, ref: main, mode: prod }
     env:
       NEXT_PUBLIC_APP_URL: https://karmanprep.com
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co

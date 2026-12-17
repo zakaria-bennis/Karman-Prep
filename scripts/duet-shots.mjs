@@ -127,6 +127,23 @@ if (set === "decks" || set === "map") {
         await v.saveAs(`${OUT}/film-${tag}.webm`);
       });
 }
+if (set.startsWith("signin")) {
+  for (const [size, dark, tag] of runs)
+    await step(`film ${tag}`, async () => {
+      const { ctx, page } = await open(size, dark, true);
+      await page.goto(B + "/about", { waitUntil: "load" });
+      await wait(2500);
+      await page.evaluate(() => {
+        window.name = String(Date.now());
+      });
+      await page.goto(B + "/auth/sign-in", { waitUntil: "commit" });
+      await wait(6000);
+      await shot(page, `signin-${tag}`);
+      const v = page.video();
+      await ctx.close();
+      await v.saveAs(`${OUT}/film-${tag}.webm`);
+    });
+}
 if (set === "words") {
   for (const [size, dark, tag] of runs)
     for (const name of ["Flashcards", "Wordline"])
