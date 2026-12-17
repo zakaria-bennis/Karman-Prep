@@ -17,6 +17,11 @@
   touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 
+/* until its sky is drawn the hero is see-through, and the page held under it takes the taps */
+.hero:not([data-ready]) {
+  pointer-events: none;
+}
+
 :global([data-kp-mode="dark"]) .hero {
   --gold: #ffd56a;
   --gold-glow: rgb(255 213 106 / 0.6);
