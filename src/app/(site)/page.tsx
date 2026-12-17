@@ -62,8 +62,8 @@ export default function HomePage() {
   }));
   const how = section(6);
   const askWords = section(13);
-  /* the conversation opens on one real question from the FAQ, so the bar never sits empty */
-  const askSample = pairs(section(71).money)[0];
+  /* the conversation opens on a parent's real situation and its answer, so the bar never sits empty */
+  const askSample = pairs(askWords.opener)[0];
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (

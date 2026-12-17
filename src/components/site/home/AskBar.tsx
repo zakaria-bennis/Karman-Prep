@@ -4,8 +4,8 @@
 // A visitor types any question and Karman's automated assistant answers it like a text on a phone:
 // their message in blue on the right, Karman's in grey on the left, with the typing dots between.
 // The answers come from /api/ask (src/lib/site-ask), which answers only from Karman's own facts.
-// It opens on one real question and its answer from the FAQ, so the bar is plainly for asking and never
-// sits empty (founder, 2026-12-16). The conversation grows on the page itself, with no scroll box of its
+// It opens on a parent's real question and its answer (site-copy.ts, "opener"), so the bar is plainly
+// for asking and never sits empty (founder, 2026-12-16 and 12-17). The conversation grows on the page itself, with no scroll box of its
 // own: a scroll box inside the page caught the wheel and the finger, and the page felt stuck.
 import { useEffect, useRef, useState } from "react";
 

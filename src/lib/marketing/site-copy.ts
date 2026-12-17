@@ -30,6 +30,7 @@ import {
   type GuaranteeTrack,
   guaranteeBandLabel,
   guaranteeMax,
+  guaranteedGain,
   INTAKE,
   MARCH_PROGRAM as MP,
   PLAN_RENEWAL,
@@ -97,6 +98,10 @@ const PRIVATE_BONUS = G.private.packages;
 const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions on ${P10.name} and ${w(PRIVATE_BONUS[P20.id].freeSessions)} on ${P20.name}`;
 /** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
 const UPLOAD_PLACE = "in the portal, under Settings, New scores";
+/* the home page's question bar opens on a parent's real situation (founder, 2026-12-17: "slightly longer",
+   "more intricate"); every number comes from offer.ts, and no date that can pass */
+const OPEN_START = 1150;
+const OPEN_GAIN = guaranteedGain(OPEN_START, "cohort");
 
 export const SITE_COPY = `
 ## 1 Opening
@@ -164,6 +169,7 @@ send: Send
 typing: Karman is typing
 busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
+opener: My daughter got an ${OPEN_START} on her last SAT, and she has swim practice most weeknights. Which plan fits her, and what happens if her score doesn't go up? = The ${w(MP.weeks)}-week cohort: ${w(MP.classesPerWeek)} live classes a week, ${$(MP.price)}, and from ${OPEN_START} we promise +${OPEN_GAIN} points. Half of that or more and you get half the price back, or the next cohort free; under half, all of it back, or the next cohort free. Her side: ${G.minClassesAttended} of the ${MP.totalClasses} classes, all ${w(MP.fullLengthTests)} practice tests, ${G.practicePct}% of the weekly practice, and the SAT the cohort ends on.
 
 ## 14 Receipts
 headline: We keep the receipts.
