@@ -621,18 +621,37 @@
 }
 
 /* ---- an answer said in place ---- */
+/* A line the page says. On its own, between cards, it sits on the cards' own glass, so it reads on
+   any sky in both modes (2026-12-16: a pale strip over the sunset was unreadable). Inside a card it
+   is a soft tray. It is always drawn: the entrance only moves it, never hides it. */
 .say {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   margin: 2px 0 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--tray);
+  padding: 10px 14px;
+  border-radius: var(--r-piece);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 1px var(--glass-shine);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
   animation: say 0.28s var(--out) both;
+}
+
+.rows .say {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tray);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 .say svg {
@@ -645,7 +664,7 @@
   stroke-linejoin: round;
 }
 
-.say[data-tone="done"] {
+.rows .say[data-tone="done"] {
   background: color-mix(in srgb, #23a26d 18%, transparent);
 }
 
@@ -653,7 +672,7 @@
   color: #1d8a5c;
 }
 
-.say[data-tone="problem"] {
+.rows .say[data-tone="problem"] {
   background: color-mix(in srgb, #d63046 16%, transparent);
 }
 
@@ -671,7 +690,6 @@
 
 @keyframes say {
   from {
-    opacity: 0;
     transform: translateY(-4px);
   }
 }

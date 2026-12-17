@@ -276,10 +276,16 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
         </Group>
       )}
 
-      {/* the SAT date has passed: no hours are offered, and checkout's own words say why */}
-      {!said && real && state?.hoursNotice && (
-        <Say tone="note">{CHECKOUT_NOTICES[state.hoursNotice]}</Say>
-      )}
+      {/* the SAT date has passed: no hours are offered, and checkout's own words say why, but only
+          to a student it concerns: one who has bought Private hours (their receipts are listed
+          here) or is on them. A Pro or Practice student who never bought hours is not told why an
+          offer they never asked for is missing (2026-12-16). */}
+      {!said &&
+        real &&
+        state?.hoursNotice &&
+        (!!state.receipts?.length || planId.startsWith("private")) && (
+          <Say tone="note">{CHECKOUT_NOTICES[state.hoursNotice]}</Say>
+        )}
       {said && !cohortEnded && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
