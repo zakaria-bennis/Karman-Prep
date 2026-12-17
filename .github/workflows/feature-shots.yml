@@ -9,13 +9,16 @@ permissions:
   contents: read
 jobs:
   shots:
-    name: ${{ matrix.set }}
+    name: ${{ matrix.set }} ${{ matrix.who }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
+          - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
+          - { set: studio-out, ref: claude/page-studio, db: true, who: dev_seed_student_mid }
+          - { set: studio-out, ref: claude/page-studio, db: true, who: dev_seed_parent }
           - { set: worth, ref: claude/cheating-signals, db: true, who: dev_seed_tutor_david, worth: true }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
@@ -69,6 +72,15 @@ jobs:
           KARMAN_LOCAL_STACK=$PWD node scripts/overnight/seed-personas.mjs
           docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < ../tool/scripts/t-worth-questions.sql
           docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < scripts/dev/seed-worth-a-look.sql
+      - name: Page Studio tables refuse the anon key
+        if: startsWith(matrix.set, 'studio')
+        run: |
+          for t in page_review_notes page_review_messages page_review_marks; do
+            r=$(curl -s -o /tmp/r.txt -w "%{http_code}" "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$t?select=*" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY")
+            echo "ANON READ $t: $r $(head -c 200 /tmp/r.txt)"
+            w=$(curl -s -o /tmp/w.txt -w "%{http_code}" -X POST "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$t" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{}')
+            echo "ANON WRITE $t: $w $(head -c 200 /tmp/w.txt)"
+          done
       - name: Dev server
         if: ${{ !matrix.file }}
         working-directory: app
@@ -80,7 +92,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: feature-${{ matrix.set }}
+          name: feature-${{ matrix.set }}-${{ matrix.who }}
           path: |
             app/shots-out/
             next.log

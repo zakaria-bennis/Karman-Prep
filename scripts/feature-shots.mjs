@@ -121,42 +121,82 @@ if (set === "studio")
   for (const size of ["desktop", "phone"])
     await run(`studio-${size}`, { size, film: true }, async (page, shot) => {
       await go(page, "/studio");
-      await wait(12000);
+      await wait(10000);
+      // open Pricing from the page list (behind the Pages button on a phone)
+      if (size === "phone") await page.getByRole("button", { name: "Pages" }).click();
+      await wait(800);
+      await page
+        .getByRole("button", { name: /Pricing/ })
+        .first()
+        .click();
+      await wait(9000);
       await shot("1");
+      if (size === "phone") {
+        await page.getByRole("button", { name: "Screen size and View as" }).click();
+        await wait(1200);
+        await shot("more");
+        await page.getByRole("button", { name: "Screen size and View as" }).click();
+        await wait(600);
+      }
       const frame = page.frameLocator("iframe").first();
-      // pin a note on the page's main heading and type a real sentence
       await page
         .getByRole("radio", { name: /^Comment/ })
         .first()
         .click();
       await wait(1200);
-      await frame.locator("h1").first().click({ force: true });
+      await frame.getByText(/\$\d/).first().click({ force: true });
       await wait(1500);
       const note = page.getByRole("textbox", { name: "Note" });
-      await note.pressSequentially("Make this heading shorter, one line on a phone.", {
-        delay: 45,
-      });
+      await note.pressSequentially("Make this price bigger.", { delay: 60 });
       await wait(800);
       await shot("note");
       await page.getByRole("button", { name: "Save note" }).click();
       await wait(2500);
       await shot("saved");
-      // retype the heading in place
       await page
         .getByRole("radio", { name: /^Edit words/ })
         .first()
         .click();
       await wait(1200);
-      const h = frame.locator("h1").first();
-      await h.click({ force: true });
+      await frame.locator("h1").first().click({ force: true });
       await wait(800);
       await page.keyboard.press("ControlOrMeta+a");
-      await page.keyboard.type("A calmer way to the SAT", { delay: 60 });
+      await page.keyboard.type("Pick your plan", { delay: 70 });
       await wait(600);
       await page.keyboard.press("Enter");
       await wait(2500);
       await shot("words");
+      // Send to Claude: it either sends or says plainly why not
+      const send = page.getByRole("button", { name: /^Send \d+ to Claude/ });
+      if (await send.count()) {
+        await send.first().click();
+        await wait(3000);
+        await shot("sent");
+        console.log(
+          "SEND TOAST",
+          await page.locator("[role=status], [role=alert]").allInnerTexts()
+        );
+      }
     });
+if (set === "studio-out")
+  // a signed-in student or parent (whoever the server runs as) must be turned away from /studio
+  await run(
+    `studio-out-${process.env.DEV_IMPERSONATE_CLERK_ID}`,
+    { size: "desktop" },
+    async (page, shot) => {
+      const res = await go(page, "/studio");
+      await wait(4000);
+      console.log(
+        "ACCESS",
+        process.env.DEV_IMPERSONATE_CLERK_ID,
+        "status",
+        res?.status(),
+        "landed on",
+        page.url()
+      );
+      await shot("1");
+    }
+  );
 if (set === "worth")
   for (const [size, dark] of [
     ["desktop", false],
