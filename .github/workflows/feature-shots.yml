@@ -17,12 +17,12 @@ jobs:
       matrix:
         include:
           - {
-              set: final,
-              ref: claude/wordline-flashcards-simple,
+              set: dishonesty,
+              ref: claude/cheating-signals,
               db: true,
-              who: dev_seed_student_mid,
+              who: dev_seed_tutor,
+              integrity: true,
             }
-          - { set: libfilm, ref: claude/library-gap, db: true, who: dev_seed_student_mid }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
@@ -64,6 +64,13 @@ jobs:
         if: matrix.db
         working-directory: app
         run: npm run seed:dev
+      - name: Made-up answers that meet the bar, and the switch on in this copy only
+        if: matrix.integrity
+        working-directory: app
+        run: |
+          docker exec -i supabase_db_karman-local psql -v ON_ERROR_STOP=1 -U postgres < scripts/dev/seed-dishonesty.sql
+          sed -i 's/DISHONESTY_CHECK_ON = false/DISHONESTY_CHECK_ON = true/' src/lib/integrity/switch.ts
+          grep -n "DISHONESTY_CHECK_ON" src/lib/integrity/switch.ts
       - name: Dev server
         if: ${{ !matrix.file }}
         working-directory: app

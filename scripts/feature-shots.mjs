@@ -19,7 +19,7 @@ const browser = await chromium.launch({
   channel: "chrome",
   // the films that judge motion run with no WebGL: the portal shows its plain ground and the page
   // runs at full speed (a runner draws WebGL in software, about one frame a second)
-  args: ["final", "libfilm"].includes(set)
+  args: ["final", "libfilm", "dishonesty"].includes(set)
     ? ["--disable-3d-apis"]
     : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
@@ -664,5 +664,54 @@ if (set === "libfilm")
       .click();
     await wait(5000);
   });
+
+/* "Possible academic dishonesty detected": the tutor's card, "See the questions", the roster note and
+   "Not an issue", on a phone and a laptop, light and dark. The sample student is renamed Sofia Reyes
+   and given made-up answers by scripts/dev/seed-dishonesty.sql; the switch is turned on only on the
+   runner's copy. */
+if (set === "dishonesty") {
+  const STUDENT = "dev_seed_student_mid";
+  const TITLE = "Possible academic dishonesty detected";
+  for (const size of ["phone", "desktop"])
+    for (const dark of [false, true]) {
+      const tag = `${size}-${dark ? "dark" : "light"}`;
+      await run(`dishonesty-${tag}`, { size, dark }, async (page, shot) => {
+        await go(page, `/tutor?student=${STUDENT}&night=${dark ? 1 : 0}`);
+        await page.getByRole("heading", { name: TITLE }).waitFor({ timeout: 120000 });
+        await wait(1500);
+        await shot("card");
+        const card = await page.evaluate((t) => {
+          const h = [...document.querySelectorAll("h2")].find((x) => x.textContent === t);
+          return h?.closest("section")?.innerText ?? null;
+        }, TITLE);
+        console.log("CARD", tag, JSON.stringify(card));
+        await page.getByRole("button", { name: "See the questions" }).click();
+        await page.getByRole("dialog").waitFor();
+        await wait(1200);
+        await shot("questions");
+        await page.getByRole("dialog").evaluate((d) => d.scrollTo(0, d.scrollHeight));
+        await wait(600);
+        await shot("questions-end");
+        await page.keyboard.press("Escape");
+        await wait(600);
+        await go(page, `/tutor?page=students&night=${dark ? 1 : 0}`);
+        await page.getByText("Possible dishonesty").first().waitFor({ timeout: 120000 });
+        await wait(1200);
+        await shot("roster");
+      });
+    }
+  await run("dishonesty-dismiss-desktop-light", { size: "desktop" }, async (page, shot) => {
+    await go(page, `/tutor?student=${STUDENT}&night=0`);
+    await page.getByRole("heading", { name: TITLE }).waitFor({ timeout: 120000 });
+    await page.getByRole("button", { name: "Not an issue" }).click();
+    await page.getByRole("heading", { name: TITLE }).waitFor({ state: "detached" });
+    await wait(800);
+    await shot("after");
+    await go(page, `/tutor?student=${STUDENT}&night=0`);
+    await wait(12000);
+    console.log("AFTER RELOAD CARD", await page.getByRole("heading", { name: TITLE }).count());
+    await shot("after-reload");
+  });
+}
 
 await browser.close();
