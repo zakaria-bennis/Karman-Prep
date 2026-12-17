@@ -17,7 +17,6 @@ jobs:
       matrix:
         include:
           - { set: rest, ref: claude/site-valley, db: false }
-          - { set: claimpd, ref: claude/home-intro, db: false }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA

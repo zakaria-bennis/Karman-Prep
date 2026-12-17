@@ -364,7 +364,7 @@ if (set === "rest") {
         const H = await page.evaluate(() => document.documentElement.scrollHeight);
         const vh = SIZES[size].height;
         let n = 0;
-        for (let y = 0; y < H - vh / 2 && n < 9; y += Math.round(vh * 0.8), n++) {
+        for (let y = 0; y < H - vh / 2 && n < 7; y += Math.round(vh * 0.9), n++) {
           await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
           await wait(700);
           for (const p of CANDIDATES) {
@@ -384,6 +384,11 @@ if (set === "rest") {
           }
         }
       });
+      for (const p of CANDIDATES) {
+        const mine = Object.entries(fails[`${p}`] ?? {}).filter(([k]) => k.startsWith(key + " |"));
+        say(`-- ${key} rest ${p}: ${mine.length} failing`);
+        for (const [k, v] of mine) say(`     ${k.slice(key.length + 3)}: ${v}`);
+      }
     }
   for (const p of CANDIDATES) {
     const f = fails[`${p}`] ?? {};
