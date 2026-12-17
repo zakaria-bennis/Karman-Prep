@@ -11,6 +11,7 @@ import { allPages, chunks } from "@/lib/tutor-portal/paged";
 import { RULES, readingFloorMs, type Answer, type Device, type Shown } from "./signals";
 import { readReport, type Report } from "./verdict";
 import { classmateMisses, readMany } from "./classmates";
+import { opening } from "./opening";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const DAY = 86_400_000;
@@ -322,15 +323,9 @@ async function questionTexts(
         .select("id, question_text, passage, passage_a, passage_b, passage_intro")
         .in("id", part)
     )) {
-      // plain words: the math markup ($x$, \frac) reads as noise in a one-line preview
-      const first = (q.passage ?? q.passage_a ?? q.question_text ?? "")
-        .replace(/\$+/g, "")
-        .replace(/\\[a-z]+|[{}]/gi, " ")
-        .trim()
-        .split(/\s+/);
       out.set(q.id, {
         words: wordsIn(q.question_text, q.passage, q.passage_a, q.passage_b, q.passage_intro),
-        opening: first.slice(0, 12).join(" ") + (first.length > 12 ? "..." : ""),
+        opening: opening(q.passage ?? q.passage_a ?? q.question_text ?? ""),
       });
     }
   return out;

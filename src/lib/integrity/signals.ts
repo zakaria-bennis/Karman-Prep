@@ -217,7 +217,9 @@ export interface Finding {
 
 // ── helpers ────────────────────────────────────────────────────────────────────────────────
 
-export const s1 = (ms: number) => `${Math.round(ms / 100) / 10}s`;
+/** Whole seconds, rounded down: "at least 3s to read" and "off the page 37s" stay true, with no
+ *  false precision. */
+const secs = (ms: number) => `${Math.floor(ms / 1000)}s`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const uniq = <T>(xs: T[]) => [...new Set(xs)];
@@ -338,7 +340,7 @@ export function fast(alone: readonly Answer[]): Finding | null {
     `${used.length} hard questions right in under ${under} seconds each`,
     null,
     used,
-    used.map((a) => show(a, `At least ${s1(readingFloorMs(a.words!))} to read`))
+    used.map((a) => show(a, `At least ${secs(readingFloorMs(a.words!))} to read`))
   );
 }
 
@@ -395,7 +397,7 @@ export function away(alone: readonly Answer[]): Finding | null {
     `${right.length} of ${left.length} right after leaving the page, ${pct(all)} otherwise`,
     chance,
     right,
-    left.map((a) => show(a, `Off the page ${s1(a.record!.awayMs)}`))
+    left.map((a) => show(a, `Off the page ${secs(a.record!.awayMs)}`))
   );
 }
 
@@ -415,7 +417,7 @@ export function switched(alone: readonly Answer[]): Finding | null {
     `${fixed.length} wrong answers changed to right after leaving the page`,
     chance,
     fixed,
-    fixed.map((a) => show(a, `Off the page ${s1(a.record!.awayMs)}, then changed`))
+    fixed.map((a) => show(a, `Off the page ${secs(a.record!.awayMs)}, then changed`))
   );
 }
 

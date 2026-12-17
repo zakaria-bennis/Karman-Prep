@@ -28,6 +28,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  /* the button's edge starts on the same line as the title, the name and the evidence */
+  padding: 0 4px;
 }
 
 /* nothing changes size when pressed */
