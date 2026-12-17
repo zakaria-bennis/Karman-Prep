@@ -1,6 +1,7 @@
 # Worker T's probes (never merged): builds a branch on a runner and keeps what the checks need.
 name: T probe
 on:
+  workflow_dispatch:
   push:
     branches: ["claude/shots-t"]
     paths: [.github/workflows/t-probe.yml]
