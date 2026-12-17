@@ -344,7 +344,7 @@ if (set === "valley") {
 
 
 /* where should the subpages rest? the worst pages, measured with the landscape drawn at each candidate place */
-const CANDIDATES = (process.env.REST_CANDIDATES || "0,0.03,0.07").split(",").map(Number);
+const CANDIDATES = (process.env.REST_CANDIDATES || "0.03").split(",").map(Number);
 if (set === "rest") {
   const PAGES = ["/schools", "/for-tutors", "/program", "/pricing", "/private-tutoring"];
   await warm(PAGES);
