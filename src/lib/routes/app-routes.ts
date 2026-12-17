@@ -197,6 +197,8 @@ export const APP_ROUTES: readonly string[] = [
   "/school/teachers",
   "/schools",
   "/sitemap.xml",
+  "/studio",
+  "/studio/join/[token]",
   "/terms",
   "/tutor",
   "/tutor/[...old]",

@@ -9,6 +9,7 @@ const s = vi.hoisted(() => ({
   cookies: new Map<string, string>(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (k: string) => (s.cookies.has(k) ? { value: s.cookies.get(k) } : undefined),

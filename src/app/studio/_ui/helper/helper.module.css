@@ -1,0 +1,1133 @@
+/* The helper screen of the Page Studio (and the invite page). The portal's calm frosted glass over a
+   soft sky, so the page being reviewed is the brightest thing on screen. Flat cards: no colored edge,
+   outline or glow. Tokens follow DESIGN.md (ink, glass, lens, frost, lift; 13/16/20 type; 44 touch). */
+
+.root {
+  --ink: #1d1a22;
+  --soft: rgb(29 26 34 / 0.74);
+  --sky: linear-gradient(180deg, #c4d2e8 0%, #e4e2e2 52%, #efe4d2 100%);
+  --glass: rgb(255 251 244 / 0.66);
+  --glass-edge: rgb(255 255 255 / 0.62);
+  --glass-shine: rgb(255 255 255 / 0.7);
+  --lens: rgb(255 255 255 / 0.42);
+  --lens-edge: rgb(29 26 34 / 0.12);
+  --lens-shade: 0 4px 12px -6px rgb(24 28 58 / 0.3);
+  --hover: rgb(29 26 34 / 0.06);
+  --field: rgb(255 255 255 / 0.72);
+  --lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
+  --frost: blur(16px) saturate(1.6) brightness(1.05);
+  --go: #0a5a43;
+  --on-go: #fffdf8;
+  --warm: #9a5108;
+  --down: #c0392b;
+  --scrim: rgb(20 22 40 / 0.32);
+  /* the frame's own marks (Frame.tsx, studio.module.css): hover outline, picked outline, pins */
+  --blue: #2449b8;
+  --amber: #c98a1a;
+  --line: rgb(29 26 34 / 0.14);
+  --bg: transparent;
+
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--sky);
+  color: var(--ink);
+  font:
+    500 16px/1.3 var(--font-hanken),
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:global(html.dark) .root {
+  --ink: #f6f1e7;
+  --soft: rgb(246 241 231 / 0.76);
+  --sky: linear-gradient(180deg, #0b0d1f 0%, #141729 58%, #1c1e30 100%);
+  --glass: rgb(20 22 42 / 0.7);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-shine: rgb(255 255 255 / 0.18);
+  --lens: rgb(255 255 255 / 0.08);
+  --lens-edge: rgb(255 255 255 / 0.2);
+  --lens-shade: 0 4px 12px -6px rgb(0 0 0 / 0.5);
+  --hover: rgb(255 255 255 / 0.07);
+  --field: rgb(255 255 255 / 0.07);
+  --lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
+  --frost: blur(16px) saturate(1.4) brightness(0.9);
+  --go: #8fe6c3;
+  --on-go: #0d241c;
+  --warm: #ffb054;
+  --down: #ff8d7e;
+  --scrim: rgb(0 0 0 / 0.5);
+  --blue: #8fb1ff;
+  --amber: #e7cf9a;
+  --line: rgb(255 255 255 / 0.16);
+}
+
+.root ::selection {
+  background: color-mix(in srgb, var(--go) 30%, transparent);
+}
+
+.root :focus-visible {
+  outline: var(--ring-w, 2px) solid var(--ink);
+  outline-offset: var(--ring-gap, 2px);
+}
+
+/* :where keeps this at no weight, so a button's own class (.go and the rest) sets its color */
+.root :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+
+.root button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ── Glass ─────────────────────────────────── */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 1px var(--glass-shine);
+}
+
+/* ── Buttons ───────────────────────────────── */
+.go,
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--t-press, 160ms) var(--out, ease-out),
+    filter var(--t-ui, 200ms) ease,
+    background-color var(--t-ui, 200ms) ease;
+}
+.go {
+  background: var(--go);
+  color: var(--on-go);
+}
+.quiet {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+}
+.go:active,
+.quiet:active,
+.iconBtn:active,
+.choice:active,
+.undoBtn:active {
+  transform: scale(0.96);
+}
+.go:disabled,
+.quiet:disabled,
+.iconBtn:disabled,
+.undoBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.go[aria-busy="true"] {
+  cursor: progress;
+  filter: saturate(0.6);
+}
+@media (hover: hover) and (pointer: fine) {
+  .go:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .quiet:hover:not(:disabled),
+  .iconBtn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+}
+
+.iconBtn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  position: relative;
+  transition:
+    transform var(--t-press, 160ms) var(--out, ease-out),
+    background-color var(--t-ui, 200ms) ease;
+}
+.count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--glass-shine);
+  font:
+    700 13px/20px var(--font-hanken),
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+:global(html.dark) .count {
+  color: #14162a;
+}
+
+/* ── The bar ───────────────────────────────── */
+.bar {
+  margin: max(12px, env(safe-area-inset-top)) 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px;
+  border-radius: 16px;
+  position: relative;
+  z-index: 3;
+}
+.where {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 4px 12px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .where:hover {
+    background: var(--hover);
+  }
+}
+.whereTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  min-width: 0;
+}
+.whereTitle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.whereSub {
+  font-size: 13px;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phone or laptop view: a sunk tray with a lens on the choice. */
+.views {
+  display: none;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 22px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+.view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 19px;
+  background: none;
+  color: var(--soft);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui, 200ms) ease,
+    color var(--t-ui, 200ms) ease;
+}
+.view[aria-pressed="true"] {
+  background: var(--lens);
+  color: var(--ink);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+}
+.view svg {
+  width: 20px;
+  height: 20px;
+}
+.listLabel {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .views {
+    display: inline-flex;
+    margin: 0 8px;
+  }
+  .listBtn {
+    width: auto;
+    padding: 0 16px 0 12px;
+    gap: 8px;
+    display: inline-flex;
+    border-radius: 22px;
+  }
+  .listLabel {
+    display: inline;
+    font-weight: 600;
+  }
+  .listBtn .count {
+    position: static;
+  }
+}
+
+/* ── The page ──────────────────────────────── */
+.stageWrap {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Frame.tsx's stage and device, on the sky instead of the detailed view's dark dots */
+.root .stagePlain {
+  background: none;
+  padding: 12px;
+}
+.root .stagePlain > div {
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+
+/* What to do now, over the top of the page while a choice is on. */
+.hint {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 16px;
+  border-radius: 28px;
+  transition:
+    opacity var(--t-enter, 220ms) var(--out, ease-out),
+    transform var(--t-enter, 220ms) var(--out, ease-out);
+}
+@starting-style {
+  .hint {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px);
+  }
+}
+.hintText {
+  font-size: 16px;
+  line-height: 1.3;
+}
+/* the one sentence before she types, where words can't go live from the studio */
+.hintSub {
+  display: block;
+  margin-top: 2px;
+  max-width: 34ch;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--soft);
+}
+/* ── The dock: the two big choices ─────────── */
+.dock {
+  margin: 0 auto max(12px, env(safe-area-inset-bottom));
+  width: min(640px, calc(100% - 24px));
+  display: grid;
+  grid-template-columns: 56px 1fr 1fr;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 20px;
+  position: relative;
+  z-index: 3;
+}
+.choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 64px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--t-press, 160ms) var(--out, ease-out),
+    background-color var(--t-ui, 200ms) ease,
+    color var(--t-ui, 200ms) ease;
+}
+.choice svg {
+  width: 28px;
+  height: 28px;
+}
+.choiceLabel {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.choiceSub {
+  grid-column: 2;
+  font-size: 13px;
+  color: var(--soft);
+}
+.choice[aria-pressed="true"] {
+  background: var(--go);
+  color: var(--on-go);
+  box-shadow: none;
+}
+.choice[aria-pressed="true"] .choiceSub {
+  color: color-mix(in srgb, var(--on-go) 84%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 8%, var(--lens));
+  }
+}
+.undoBtn {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--t-press, 160ms) var(--out, ease-out);
+}
+@media (max-width: 420px) {
+  .choice {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    row-gap: 2px;
+    padding: 8px;
+  }
+  .choiceSub {
+    display: none;
+  }
+}
+/* The phone's keyboard is up: the dock gives the room to what is being typed. */
+.root[data-keyboard] .dock {
+  display: none;
+}
+
+/* ── Panels (a note, your list, pages, more) ─ */
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--kb, 0px);
+  z-index: 5;
+  max-height: min(78dvh, calc(100dvh - var(--kb, 0px) - 72px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  transition:
+    opacity var(--t-enter, 220ms) var(--out, ease-out),
+    transform var(--t-enter, 220ms) var(--out, ease-out);
+}
+@starting-style {
+  .panel {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (min-width: 900px) {
+  .panel {
+    left: auto;
+    right: 12px;
+    top: 80px;
+    bottom: 104px;
+    width: 400px;
+    max-height: none;
+    border-radius: 16px;
+    padding: 16px;
+  }
+  @starting-style {
+    .panel {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panelTitle {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.panelText {
+  margin: 0;
+  color: var(--soft);
+  line-height: 1.5;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  border: 0;
+  background: var(--scrim);
+  cursor: default;
+  transition: opacity var(--t-enter, 220ms) ease;
+}
+@starting-style {
+  .scrim {
+    opacity: 0;
+  }
+}
+@media (min-width: 900px) {
+  .scrim {
+    background: none;
+  }
+}
+
+/* A note being written */
+.about {
+  margin: 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+.about strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.field {
+  width: 100%;
+  min-height: 132px;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+  caret-color: var(--go);
+}
+.field::placeholder {
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+.field:focus-visible {
+  outline: var(--ring-w, 2px) solid var(--ink);
+  outline-offset: 0;
+}
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+.saved svg {
+  width: 18px;
+  height: 18px;
+}
+.savedOk {
+  color: var(--ink);
+}
+.savedOk svg {
+  color: var(--go);
+}
+.savedWait {
+  color: var(--warm);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.row .go {
+  flex: 1;
+}
+@media (min-width: 900px) {
+  .row .go {
+    flex: none;
+  }
+}
+.small {
+  border: 0;
+  background: none;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+/* "Put live": the one filled small button, so it reads as the step that changes the site */
+.smallGo {
+  min-height: 36px;
+  margin: 4px 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--go);
+  color: var(--on-go);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--t-press, 120ms) var(--out, ease-out);
+}
+.smallGo:active {
+  transform: scale(0.96);
+}
+.smallGo:disabled,
+.small:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+.small svg {
+  transition: transform var(--t-ui, 200ms) var(--out, ease-out);
+}
+.small[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-weight: 500;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 2px var(--ink);
+  font-weight: 600;
+}
+
+/* Your list */
+.items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+.itemTop {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--soft);
+}
+.itemTop strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.itemBody {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.before {
+  color: var(--soft);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.after {
+  font-weight: 600;
+}
+.question {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--hover);
+  line-height: 1.5;
+}
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.state {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--soft);
+}
+.stateWait {
+  color: var(--warm);
+}
+.empty {
+  padding: 40px 12px;
+  text-align: center;
+  color: var(--soft);
+  line-height: 1.5;
+}
+.answer {
+  display: grid;
+  gap: 8px;
+}
+.answer .field {
+  min-height: 80px;
+}
+
+/* Pages */
+.area {
+  margin: 8px 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.pageRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.pageRow[aria-current="page"] {
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pageRow:hover:not([aria-current="page"]) {
+    background: var(--hover);
+  }
+}
+.pageRow span:first-child {
+  flex: 1;
+}
+.pageDot {
+  font-size: 13px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* More */
+.group {
+  display: grid;
+  gap: 8px;
+}
+.groupTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+}
+.select option {
+  color: #1d1a22;
+}
+.keys {
+  margin: 0;
+  font-size: 13px;
+  color: var(--soft);
+  line-height: 1.5;
+}
+.keys kbd {
+  font:
+    600 13px/1 var(--font-hanken),
+    system-ui,
+    sans-serif;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+.link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.inviteLink {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.helperCard {
+  display: grid;
+  gap: 8px;
+}
+.confirm {
+  display: grid;
+  gap: 8px;
+  padding: 4px 4px 8px;
+}
+.liveWords {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  font-size: 14px;
+}
+.liveWords li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.liveWords li > span {
+  flex: 1;
+  min-width: 0;
+}
+.liveWords button {
+  flex: none;
+  white-space: nowrap;
+}
+.liveWords s {
+  color: var(--soft);
+}
+.helperRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+.helperRow div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.helperRow span {
+  font-size: 13px;
+  color: var(--soft);
+}
+.input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+  flex: 1;
+  min-width: 0;
+}
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--down);
+}
+
+/* ── Toast ─────────────────────────────────── */
+/* Just above the two big choices, where her eyes already are, clear of the hint at the top. */
+.toast {
+  position: fixed;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  border-radius: 22px;
+  font-size: 16px;
+  line-height: 1.3;
+  transition:
+    opacity var(--t-enter, 220ms) var(--out, ease-out),
+    transform var(--t-enter, 220ms) var(--out, ease-out);
+}
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+}
+/* On a phone a panel rises from the bottom, so a message moves up, clear of it. */
+@media (max-width: 899px) {
+  .root:has(.panel) .toast {
+    bottom: auto;
+    top: calc(max(12px, env(safe-area-inset-top)) + 72px);
+  }
+}
+.toastAction {
+  min-height: 36px;
+  margin-left: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.toast svg {
+  width: 20px;
+  height: 20px;
+  color: var(--go);
+  flex: none;
+}
+
+/* ── Welcome ───────────────────────────────── */
+.welcomeWrap {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--scrim);
+  transition: opacity var(--t-enter, 220ms) ease;
+}
+@starting-style {
+  .welcomeWrap {
+    opacity: 0;
+  }
+}
+.welcome {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 24px;
+}
+.welcomeArt {
+  height: 120px;
+  border-radius: 16px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.welcomeArt svg {
+  width: 100%;
+  height: 100%;
+}
+.step {
+  font-size: 13px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.welcomeTitle {
+  margin: 0;
+  font:
+    400 30px/1.15 var(--font-young-serif),
+    Georgia,
+    serif;
+  text-wrap: balance;
+}
+.welcomeText {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.dots {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+.dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--lens-edge);
+  transition:
+    width var(--t-ui, 200ms) var(--out, ease-out),
+    background-color var(--t-ui, 200ms) ease;
+}
+.dots span[data-on] {
+  width: 20px;
+  background: var(--ink);
+}
+
+/* ── Invite page ───────────────────────────── */
+.joinPage {
+  position: fixed;
+  overflow-y: auto;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  grid-template-rows: none;
+}
+.joinCard {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 24px;
+}
+.joinTitle {
+  margin: 0;
+  font:
+    400 30px/1.15 var(--font-young-serif),
+    Georgia,
+    serif;
+  text-wrap: balance;
+}
+.joinText {
+  margin: 0;
+  line-height: 1.5;
+}
+.joinError {
+  margin: 0;
+  color: var(--down);
+  font-size: 13px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go,
+  .quiet,
+  .iconBtn,
+  .choice,
+  .undoBtn {
+    transition:
+      background-color var(--t-ui, 200ms) ease,
+      color var(--t-ui, 200ms) ease;
+  }
+  .go:active,
+  .quiet:active,
+  .iconBtn:active,
+  .choice:active,
+  .undoBtn:active {
+    transform: none;
+  }
+  .panel,
+  .toast,
+  .hint {
+    transition: opacity var(--t-enter, 220ms) ease;
+  }
+  @starting-style {
+    .panel {
+      transform: none;
+    }
+    .toast,
+    .hint {
+      transform: translateX(-50%);
+    }
+  }
+  .dots span,
+  /* "Put live": the one filled small button, so it reads as the step that changes the site */
+.smallGo {
+    min-height: 36px;
+    margin: 4px 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--go);
+    color: var(--on-go);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform var(--t-press, 120ms) var(--out, ease-out);
+  }
+  .smallGo:active {
+    transform: scale(0.96);
+  }
+  .smallGo:disabled,
+  .small:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
+  .small svg {
+    transition: none;
+  }
+}

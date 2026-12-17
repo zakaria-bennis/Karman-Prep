@@ -90,6 +90,9 @@ describe("validation", () => {
     );
     expect(normalizePath("/admin/students/user_2abcDEF123")).toBe("/admin/students/:id");
     expect(normalizePath("/join/someone@example.com")).toBe("/join/:id");
+    // a Page Studio invite's secret never reaches analytics, short or long
+    expect(normalizePath(`/studio/join/${"aB3_-".repeat(8)}abc?x=1`)).toBe("/studio/join/:id");
+    expect(normalizePath("/studio/join/short")).toBe("/studio/join/:id");
     expect(surfaceOf("/")).toBe("site");
     expect(surfaceOf("/pricing")).toBe("site");
     expect(surfaceOf("/dashboard/student")).toBe("portal");

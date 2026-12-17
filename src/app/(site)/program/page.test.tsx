@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   reserveForm: vi.fn((_: { programs: OpenProgram[] }) => null),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/live-words/load", () => ({ liveWords: async () => {} }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: mocks.auth }));
 vi.mock("@/lib/reserve/buyer", () => ({ reserveProfile: mocks.profile }));
@@ -35,9 +36,9 @@ import { answerAt } from "@/lib/marketing/timed-answer";
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
 
-function visit(at: string) {
+async function visit(at: string) {
   vi.setSystemTime(new Date(at));
-  const html = renderToStaticMarkup(ProgramPage());
+  const html = renderToStaticMarkup(await ProgramPage());
   const ld = JSON.parse(
     html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? "null"
   );
@@ -46,8 +47,8 @@ function visit(at: string) {
 }
 
 describe("the Program page names the cohort still open", () => {
-  it("before December 28 closes: the January cohort, with both later ones", () => {
-    const { html, ld, clock } = visit("2026-12-09T18:00:00Z");
+  it("before December 28 closes: the January cohort, with both later ones", async () => {
+    const { html, ld, clock } = await visit("2026-12-09T18:00:00Z");
     expect(html).toContain("Classes start the week of January 4.");
     expect(html).toContain(
       "Can't start in January? The next cohorts start the weeks of March 1 and April 5."
@@ -56,8 +57,8 @@ describe("the Program page names the cohort still open", () => {
     expect(ld.hasCourseInstance.startDate).toBe("2027-01-04");
   });
 
-  it("on December 29: no clock at zero and no January, the March 1 cohort instead", () => {
-    const { html, ld, clock } = visit("2026-12-29T18:00:00Z");
+  it("on December 29: no clock at zero and no January, the March 1 cohort instead", async () => {
+    const { html, ld, clock } = await visit("2026-12-29T18:00:00Z");
     expect(html).not.toContain("January 4");
     expect(html).toContain("Classes start the week of March 1.");
     expect(html).toContain("Can't start in March? The next cohort starts the week of April 5.");
@@ -73,16 +74,16 @@ describe("the Program page names the cohort still open", () => {
     expect(ld.description).toContain("Classes start the week of March 1.");
   });
 
-  it("once only the April 5 cohort is left: no later line", () => {
-    const { html, ld } = visit("2027-02-23T18:00:00Z");
+  it("once only the April 5 cohort is left: no later line", async () => {
+    const { html, ld } = await visit("2027-02-23T18:00:00Z");
     expect(html).toContain("Classes start the week of April 5.");
     expect(html).not.toContain("Can't start in");
     expect(ld.hasCourseInstance.startDate).toBe("2027-04-05");
   });
 
-  it("after March 29: Reserve's closed words, no clock, no course instance", () => {
+  it("after March 29: Reserve's closed words, no clock, no course instance", async () => {
     // the last cohort's registration closes March 29, 2027, through midnight Central (CDT)
-    const { html, ld, clock } = visit("2027-03-30T05:30:00Z");
+    const { html, ld, clock } = await visit("2027-03-30T05:30:00Z");
     expect(html).toContain("Registration is closed for now.");
     expect(html).toContain("Every cohort has closed its registration.");
     expect(html).toContain('href="/call"');
@@ -112,7 +113,7 @@ it("names the same cohort as Reserve, Pricing, the home page, the FAQ and the as
     "2026-12-29T06:00:00Z", // the first of December 29
     "2027-02-23T18:00:00Z",
   ]) {
-    const { html } = visit(at);
+    const { html } = await visit(at);
     mocks.reserveForm.mockClear();
     renderToStaticMarkup(await ReservePage());
     const sold = mocks.reserveForm.mock.calls[0][0].programs[0];

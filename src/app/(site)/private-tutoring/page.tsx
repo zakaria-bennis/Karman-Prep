@@ -5,6 +5,7 @@ import PrivateSections from "@/components/site/private/PrivateSections";
 import { ROUTES } from "@/components/site/routes";
 import { formatPrice, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { centralDay } from "@/lib/dates/test-day";
+import { liveWords } from "@/lib/live-words/load";
 
 export const metadata = pageMeta(
   ROUTES.private,
@@ -16,7 +17,9 @@ export const metadata = pageMeta(
    demo and the call form always start from today. */
 export const dynamic = "force-dynamic";
 
-export default function PrivatePage() {
+export default async function PrivatePage() {
+  // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
+  await liveWords();
   // today in Central, the site's one clock (src/lib/dates/test-day.ts): the UTC day is already
   // tomorrow from 6 pm Central
   const today = centralDay();
