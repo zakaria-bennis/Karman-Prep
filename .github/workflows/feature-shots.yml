@@ -87,6 +87,7 @@ jobs:
         if: matrix.timing
         working-directory: app
         run: |
+          set -o pipefail
           docker exec -i supabase_db_karman-local psql -v ON_ERROR_STOP=1 -U postgres < ../tool/scripts/dev/seed-roster-timing.sql | tee ../timing.log
           cp ../tool/scripts/dev/roster-timing.mts roster-timing.mts
           NODE_OPTIONS=--conditions=react-server npx tsx roster-timing.mts 2>&1 | tee -a ../timing.log

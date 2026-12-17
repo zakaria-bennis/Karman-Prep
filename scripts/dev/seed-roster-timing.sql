@@ -45,8 +45,9 @@ BEGIN
       END IF;
     END LOOP;
     FOR r IN 0..19 LOOP
-      INSERT INTO public.catalog_practice_sessions (student_id, skill_id, snapshots, started_at)
-      VALUES (sid, 'm-solving-linear-equations', '[{}]', now() - interval '200 days' + r * interval '5 days')
+      INSERT INTO public.catalog_practice_sessions (student_id, skill_id, snapshots, started_at, completed_at)
+      VALUES (sid, 'm-solving-linear-equations', '[{}]', now() - interval '200 days' + r * interval '5 days',
+              now() - interval '200 days' + r * interval '5 days' + interval '20 minutes')
       RETURNING id INTO sess;
       INSERT INTO public.catalog_practice_responses (session_id, ordinal, question_id, student_answer, is_correct, response_time_seconds, answered_at)
       SELECT sess, i, qs[1 + ((r * 10 + i + s * 3) % n)], 'B', true, 60, now() - interval '200 days' + r * interval '5 days'
