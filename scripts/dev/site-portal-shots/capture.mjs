@@ -58,7 +58,9 @@ const SHOTS = {
   ],
 };
 
-const browser = await chromium.launch();
+// No WebGL: the portals then show their own still landscape, the same calm one in every picture. The live one
+// is at a different place and light in each shot, and is too slow to draw in software on a runner.
+const browser = await chromium.launch({ args: ["--disable-3d-apis"] });
 
 async function portal() {
   const dir = "public/site/portal";
