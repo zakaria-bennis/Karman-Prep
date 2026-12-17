@@ -40,10 +40,17 @@
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import { stableHash } from "@/lib/catalog-practice/picker";
-import { assembleSection, type SectionPanel } from "@/lib/sat-engine/assemble";
+import {
+  FORMS,
+  PLACEMENT_SEED,
+  SEED,
+  buildForms,
+  buildPlacementForm,
+  formRows,
+  loweredOf,
+} from "@/lib/exams/build-twenty";
 import { PLACEMENT_FORM } from "@/lib/exams/placement";
-import { PLACEMENT_LOWEST, assemblePlacementSection } from "@/lib/exams/placement-assemble";
+import { PLACEMENT_LOWEST } from "@/lib/exams/placement-assemble";
 import {
   checkModules,
   duplicateProblems,
@@ -53,21 +60,10 @@ import {
   type FormItemRow,
   type ModuleCheck,
 } from "@/lib/exams/rebuild";
-import {
-  MODULE_SHAPE,
-  difficultyCounts,
-  difficultyMix,
-  type FormLevel,
-  type ModuleKind,
-} from "@/lib/sat-engine/blueprint";
-import { moduleSpec } from "@/lib/sat-engine/module-blueprint";
 import type { EngineItem, Section } from "@/lib/sat-engine/params";
 import { attachTypes, familiesOf, loadPool, poolWithMeta, type PoolItem } from "./bank-pool";
 import { commit, readStored, reportHeld, type Stored } from "./forms-store";
 
-const FORMS = 20;
-const SEED = "karman-exams-2026-11-22";
-const LEVELS: FormLevel[] = ["standard", "hard"];
 const OUT = path.join(process.cwd(), "scripts/exams/out");
 const args = process.argv.slice(2);
 /** --write-via-cli: the same write, the swap through the Supabase CLI (no 8-second limit; live). */
@@ -76,198 +72,6 @@ const write = args.includes("--write") || viaCli;
 const poolFile = args.includes("--pool") ? args[args.indexOf("--pool") + 1] : null;
 /** --placement builds one more exam beside the twenty and leaves them as they are (see placement()). */
 const placementOnly = args.includes("--placement");
-
-/**
- * Deals the pool into `count` equal shares. Inside each stratum (section, skill, difficulty, format) the
- * questions are shuffled by seed and dealt in turn, starting where the last stratum stopped, so every
- * share gets the same mix.
- */
-function deal(pool: readonly PoolItem[], count: number): PoolItem[][] {
-  const strata = new Map<string, PoolItem[]>();
-  for (const item of pool) {
-    const key = `${item.section}|${item.skillId}|${item.difficulty}|${item.format}`;
-    strata.set(key, [...(strata.get(key) ?? []), item]);
-  }
-  const shares: PoolItem[][] = Array.from({ length: count }, () => []);
-  let next = 0;
-  for (const key of [...strata.keys()].sort()) {
-    const items = [...strata.get(key)!].sort(
-      (a, b) => stableHash(`${SEED}:deal:${a.id}`) - stableHash(`${SEED}:deal:${b.id}`)
-    );
-    for (const item of items) {
-      shares[next].push(item);
-      next = (next + 1) % count;
-    }
-  }
-  return shares;
-}
-
-type ModuleReport = {
-  size: number;
-  trial: number;
-  shortfall: number;
-  /** Each block's count as dealt (trial questions included), in the module's order. */
-  blocks: Record<string, number>;
-  /** Slots that took another question because a type was too thin (see Fallback in assemble.ts). */
-  fallbacks: { block: string; type: string; from: string }[];
-  /** Blocks whose range was lowered because the pool had too few questions for them. */
-  shrunk: { block: string; available: number }[];
-  difficulty: { target: number[]; got: number[] };
-  meanDifficulty: number;
-  studentProduced: number;
-};
-
-function moduleReport(
-  section: Section,
-  kind: ModuleKind,
-  level: FormLevel,
-  panel: SectionPanel
-): ModuleReport {
-  const module =
-    kind === "module1" ? panel.module1 : kind === "easier" ? panel.easier : panel.harder;
-  const shape = MODULE_SHAPE[section];
-  const operational = module.slots.filter((slot) => !slot.pretest);
-  const got = [0, 0, 0, 0, 0, 0, 0];
-  for (const slot of operational) got[Math.max(1, Math.min(7, slot.item.difficulty)) - 1]++;
-  return {
-    size: module.slots.length,
-    trial: module.slots.length - operational.length,
-    shortfall: module.shortfall,
-    blocks: module.blockCounts,
-    fallbacks: module.fallbacks,
-    shrunk: module.shrunk,
-    difficulty: {
-      target: difficultyCounts(difficultyMix(section, kind, level), shape.size - shape.pretest),
-      got,
-    },
-    meanDifficulty:
-      Math.round(
-        (operational.reduce((sum, slot) => sum + slot.item.difficulty, 0) /
-          Math.max(1, operational.length)) *
-          100
-      ) / 100,
-    studentProduced: module.slots.filter((slot) => slot.item.format === "student-produced").length,
-  };
-}
-
-/**
- * Brings each Math module's typed-answer count inside the measured range (moduleSpec(...).typed, 5 to 7)
- * by swapping a scored question for an unused one of the same skill, difficulty and the other format. Positions stay as they are, so the order holds.
- */
-function balanceFormats(panel: SectionPanel, candidates: readonly PoolItem[], used: Set<string>) {
-  for (const module of [panel.module1, panel.easier, panel.harder]) {
-    const typed = moduleSpec(panel.section, module.kind).typed;
-    if (!typed) continue;
-    const count = () => module.slots.filter((s) => s.item.format === "student-produced").length;
-    for (let guard = 0; guard < 22; guard++) {
-      const n = count();
-      if (n >= typed.min && n <= typed.max) break;
-      const want = n < typed.min ? "student-produced" : "multiple-choice";
-      let swapped = false;
-      for (const slot of module.slots) {
-        if (slot.pretest || slot.item.format === want) continue;
-        const swap = candidates.find(
-          (c) =>
-            c.format === want &&
-            c.skillId === slot.item.skillId &&
-            c.difficulty === slot.item.difficulty &&
-            !used.has(c.family)
-        );
-        if (!swap) continue;
-        used.delete(slot.item.family);
-        used.add(swap.family);
-        slot.item = swap;
-        swapped = true;
-        break;
-      }
-      if (!swapped) break;
-    }
-  }
-}
-
-type BuiltForm = {
-  form: number;
-  level: FormLevel;
-  sections: SectionPanel[];
-  report: Record<string, Record<string, ModuleReport>>;
-};
-
-/** The twenty exams' numbers that `build` names; the others are kept as stored (rebuild.ts). */
-function buildForms(pool: readonly PoolItem[], build: readonly number[]): BuiltForm[] {
-  const shares = deal(pool, FORMS);
-  const used = new Set<string>();
-  const forms: BuiltForm[] = [];
-  for (let index = 0; index < FORMS; index++) {
-    const form = index + 1;
-    if (!build.includes(form)) continue;
-    const level = LEVELS[index % LEVELS.length];
-    const sections = (["reading", "math"] as const).map((section) => {
-      const seed = `${SEED}:${form}`;
-      const attempt = (items: readonly EngineItem[], families: Set<string>) =>
-        assembleSection(items, { section, level, seed, used: families, pretestPool: items });
-      // First from the form's own share; if a module comes up short, again with the questions no
-      // other share holds yet added in.
-      const trial = new Set(used);
-      let panel = attempt(shares[index], trial);
-      const short = [panel.module1, panel.easier, panel.harder].some((m) => m.shortfall > 0);
-      const later = new Set(
-        shares.slice(index + 1).flatMap((share) => share.map((item) => item.id))
-      );
-      const spare = pool.filter((item) => !later.has(item.id));
-      let families = trial;
-      if (short) {
-        families = new Set(used);
-        panel = attempt(spare, families);
-      }
-      balanceFormats(panel, [...shares[index], ...spare], families);
-      for (const family of families) used.add(family);
-      return panel;
-    });
-    const report: BuiltForm["report"] = {};
-    for (const panel of sections) {
-      report[panel.section] = {};
-      for (const kind of ["module1", "easier", "harder"] as const)
-        report[panel.section][kind] = moduleReport(panel.section, kind, level, panel);
-    }
-    forms.push({ form, level, sections, report });
-  }
-  return forms;
-}
-
-function rows(forms: readonly BuiltForm[]) {
-  return forms.flatMap((form) =>
-    form.sections.flatMap((panel) =>
-      (["module1", "easier", "harder"] as const).flatMap((kind) =>
-        (kind === "module1"
-          ? panel.module1
-          : kind === "easier"
-            ? panel.easier
-            : panel.harder
-        ).slots.map((slot, position) => ({
-          form: form.form,
-          section: panel.section,
-          module: kind,
-          position,
-          question_id: slot.item.id,
-          trial: slot.pretest,
-        }))
-      )
-    )
-  );
-}
-
-/** Each module's blocks the build lowered for a thin pool ("form|section|module" to block ids). */
-function loweredOf(forms: readonly BuiltForm[]): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  for (const form of forms)
-    for (const panel of form.sections)
-      for (const module of [panel.module1, panel.easier, panel.harder])
-        out.set(
-          `${form.form}|${panel.section}|${module.kind}`,
-          module.shrunk.map((b) => b.block)
-        );
-  return out;
-}
 
 /** Counts a founder can read: forms, modules, and how many break each rule. */
 function tally(checks: readonly ModuleCheck[]) {
@@ -401,21 +205,10 @@ async function placement(eligible: readonly PoolItem[], pool: readonly PoolItem[
   console.log(
     `placement: ${others.length} questions are in the other exams; ${free.length} are free; rated 4 to 7: ${[4, 5, 6, 7].map(atLevel).join(" ")}`
   );
-  const seed = `${SEED}:placement`;
-  const used = new Set<string>();
-  const sections = (["reading", "math"] as const).map((section) => {
-    const panel = assemblePlacementSection(usable, section, seed, used);
-    balanceFormats(panel, usable, used);
-    return panel;
-  });
-  const report: BuiltForm["report"] = {};
-  for (const panel of sections) {
-    report[panel.section] = {};
-    for (const kind of ["module1", "easier", "harder"] as const)
-      report[panel.section][kind] = moduleReport(panel.section, kind, "hard", panel);
-  }
-  const form: BuiltForm = { form: PLACEMENT_FORM, level: "hard", sections, report };
-  const items = rows([form]);
+  const form = buildPlacementForm(usable);
+  const { sections, report } = form;
+  const seed = PLACEMENT_SEED;
+  const items = formRows([form]);
   // Built for the report even while the placement exam is in use; the write is refused then.
   const verdict = review(
     stored,
@@ -518,7 +311,7 @@ async function main() {
   const kept = stored.items.filter((row) => scope.keep.includes(row.form));
   const keptFamilies = await familiesOf(kept.map((row) => row.question_id));
   const forms = buildForms(withoutKept(eligible, kept, keptFamilies), scope.build);
-  const next = rows(forms);
+  const next = formRows(forms);
   const verdict = review(stored, wanted, scope, next, pool, loweredOf(forms));
   const summary = {
     builtAt: new Date().toISOString(),
