@@ -9,6 +9,7 @@ import type { Viewport } from "@/lib/page-studio/schemas";
 import type { PageMark, StudioAccount, ViewingAs } from "@/lib/page-studio/types";
 import { Close, Laptop, Phone } from "./icons";
 import InviteHelpers from "./InviteHelpers";
+import WhoCanPutLive from "./WhoCanPutLive";
 import styles from "./helper.module.css";
 
 const ROLE: Record<string, string> = {
@@ -29,6 +30,8 @@ interface Props {
   onDark: (dark: boolean) => void;
   mark: PageMark | undefined;
   onMark: ((m: PageMark) => void) | null;
+  /** The founder's "Who can put words live"; null for a helper. */
+  whoCanPutLive: "admin" | "helpers" | null;
   onWelcome: () => void;
   onClose: () => void;
   say: (text: string) => void;
@@ -147,6 +150,7 @@ export default function MorePanel(p: Props) {
         </div>
       )}
 
+      {p.admin && p.whoCanPutLive && <WhoCanPutLive initial={p.whoCanPutLive} say={p.say} />}
       {p.admin && <InviteHelpers say={p.say} />}
 
       <div className={styles.group}>

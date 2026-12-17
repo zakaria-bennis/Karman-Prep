@@ -16,6 +16,11 @@ const t = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: (p: string) => t.revalidated.push(p) }));
 vi.mock("@/lib/live-words/load", () => ({ forgetLiveWords: () => (t.forgot += 1) }));
+// a helper is an account with a live Page Studio invite (src/lib/page-studio/access.ts)
+vi.mock("@/lib/page-studio/access", () => ({
+  activeHelperByUserId: async (id: string) =>
+    id === "a0000000-0000-4000-8000-000000000002" ? { id: "h1" } : null,
+}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.clerk }) }));
 vi.mock("@/lib/supabase/server", () => {
   const uuid = () => `00000000-0000-4000-8000-${String(++t.n).padStart(12, "0")}`;
@@ -124,7 +129,7 @@ beforeEach(() => {
   t.tables = {
     users: [
       { id: ADMIN, clerk_id: "admin_clerk", role: "admin" },
-      { id: HELPER, clerk_id: "helper_clerk", role: "helper" },
+      { id: HELPER, clerk_id: "helper_clerk", role: "student" },
       { id: "c0000000-0000-4000-8000-000000000003", clerk_id: "student_clerk", role: "student" },
     ],
   };
@@ -161,14 +166,33 @@ describe("putWordsLive", () => {
     expect(live()).toEqual([]);
   });
 
-  it("lets a helper put words live once the founder says Helpers too", async () => {
+  it("lets a helper put their own words live once the founder says Helpers too", async () => {
     expect(await setWhoCanPutWordsLive("helpers")).toEqual({ ok: true, value: "helpers" });
     t.clerk = "helper_clerk";
+    // the founder's note is not hers to put live
+    note({ author_id: ADMIN });
+    expect(await putWordsLive(NOTE)).toEqual({
+      status: "locked",
+      reason: "You can put live only the words you changed.",
+    });
+    note({ author_id: HELPER });
     expect(await putWordsLive(NOTE)).toMatchObject({ status: "ok" });
     expect(live()[0].author_id).toBe(HELPER);
     // a helper can't change the setting, or read it
     expect(await setWhoCanPutWordsLive("admin")).toMatchObject({ ok: false });
     expect(await readWhoCanPutWordsLive()).toMatchObject({ ok: false });
+  });
+
+  it("lets a helper undo only the words she put live", async () => {
+    await setWhoCanPutWordsLive("helpers");
+    const mine = await putWordsLive(NOTE); // the founder's change
+    t.clerk = "helper_clerk";
+    if (mine.status !== "ok") throw new Error("not live");
+    expect(await undoWords(mine.overrideId)).toEqual({
+      status: "locked",
+      reason: "You can undo only the words you put live.",
+    });
+    expect(live()).toHaveLength(1);
   });
 
   it("is locked with a plain reason for a locked slot, bad words or a bad id", async () => {

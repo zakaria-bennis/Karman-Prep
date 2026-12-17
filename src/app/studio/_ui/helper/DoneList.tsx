@@ -13,16 +13,14 @@ interface Props {
   notes: LocalNote[];
   waiting: ReadonlySet<string>;
   onShow: (note: LocalNote) => void;
-  onTakeBack: (note: LocalNote) => void;
+  onTakeBack: (note: LocalNote) => void | Promise<void>;
   onAnswered: (note: LocalNote, body: string) => void;
   onClose: () => void;
   say: (text: string) => void;
-  /**
-   * The place for "Put live" on a word change (another piece of work: an overrides table that
-   * changes the words for visitors). It will call putWordsLive(noteId) with the saved note's id
-   * (`note.serverId`). Nothing is shown here until that button is passed in.
-   */
+  /** "Put live" or "Take off the site" on a word change, where words can go live (useLiveWords). */
   wordAction?: (note: LocalNote) => ReactNode;
+  /** Whether a word change is live on the site now. */
+  isLive?: (note: LocalNote) => boolean;
 }
 
 export default function DoneList({
@@ -34,6 +32,7 @@ export default function DoneList({
   onClose,
   say,
   wordAction,
+  isLive,
 }: Props) {
   const titleId = useId();
   const list = [...notes].reverse();
@@ -79,14 +78,16 @@ export default function DoneList({
               )}
               <div className={styles.itemActions}>
                 <span className={`${styles.state} ${waiting.has(n.key) ? styles.stateWait : ""}`}>
-                  {standing(n.status, waiting.has(n.key))}
+                  {isLive?.(n) && !waiting.has(n.key)
+                    ? "Live on the site"
+                    : standing(n.status, waiting.has(n.key))}
                 </span>
                 {n.kind === "copy" && wordAction?.(n)}
                 <button type="button" className={styles.small} onClick={() => onShow(n)}>
                   Show me
                 </button>
                 {(n.status === "sent" || n.status === "question" || n.status === "draft") && (
-                  <button type="button" className={styles.small} onClick={() => onTakeBack(n)}>
+                  <button type="button" className={styles.small} onClick={() => void onTakeBack(n)}>
                     Undo
                   </button>
                 )}

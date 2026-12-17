@@ -27,6 +27,7 @@ import { pageUrl, personaLabel, remember, viewAsFor, viewKey } from "../viewer";
 import Bar from "./Bar";
 import Dock, { type Choice } from "./Dock";
 import DoneList from "./DoneList";
+import { livePage, NEXT_UPDATE, useLiveWords, type ToastAction } from "./useLiveWords";
 import { Check } from "./icons";
 import MorePanel from "./MorePanel";
 import NoteSheet from "./NoteSheet";
@@ -77,6 +78,12 @@ interface Props {
   accounts: StudioAccount[];
   initialViewing: ViewingAs | null;
   samples: Record<SampleKey, string>;
+  /** "Put live" shows: the founder always, a helper while he says "Helpers too". */
+  canPutLive: boolean;
+  /** Saved note id -> its live change, for the notes whose words are live now. */
+  initialLive: Record<string, string>;
+  /** The founder's "Who can put words live" (null for a helper, who doesn't see it). */
+  initialWhoCanPutLive: "admin" | "helpers" | null;
 }
 
 export default function HelperStudio({
@@ -86,6 +93,9 @@ export default function HelperStudio({
   accounts,
   initialViewing,
   samples,
+  canPutLive,
+  initialLive,
+  initialWhoCanPutLive,
 }: Props) {
   const helper = who.kind === "helper";
   const pages = useMemo(() => FLIP_PAGES.filter((p) => !helper || p.area !== "admin"), [helper]);
@@ -103,7 +113,9 @@ export default function HelperStudio({
   const [choice, setChoice] = useState<Choice>("look");
   const [panel, setPanel] = useState<Panel>(null);
   const [draft, setDraft] = useState<LocalNote | null>(null);
-  const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
+  const [toast, setToast] = useState<{ text: string; ok: boolean; action?: ToastAction } | null>(
+    null
+  );
   const [welcome, setWelcome] = useState(false);
   const [dark, setDark] = useState(true);
   const [marks, setMarks] = useState(initialMarks);
@@ -112,10 +124,11 @@ export default function HelperStudio({
   const seen = useRef<Record<string, string>>({});
   const toastTimer = useRef<number | null>(null);
 
-  const say = useCallback((text: string, ok = false) => {
-    setToast({ text, ok });
+  const say = useCallback((text: string, ok = false, action?: ToastAction) => {
+    setToast({ text, ok, action });
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3600);
+    // a toast with a button stays long enough to reach it
+    toastTimer.current = window.setTimeout(() => setToast(null), action ? 10_000 : 3600);
   }, []);
 
   const mine = useHelperNotes(who.userId, initialNotes, (t) => say(t));
@@ -379,6 +392,26 @@ export default function HelperStudio({
     }
   };
 
+  const words = useLiveWords({
+    canPutLive,
+    initialLive,
+    say,
+    showPage: (n) => {
+      setPanel(null);
+      setChoice("look");
+      setPageId(n.pageKey);
+      setSrc(n.pagePath);
+      setLeftSite(false);
+      setReloadKey((k) => k + 1);
+    },
+    frameDoc: () => frameRef.current?.contentDocument ?? null,
+    focus: (n) => {
+      if (n.selector) bridge.focusSelector(n.selector);
+    },
+  });
+  // the sentence she reads before she types, where words can't go live from here
+  const nextUpdate = choice === "words" && !(canPutLive && livePage(page?.path ?? liveUrl));
+
   return (
     <div
       className={`${styles.root} ${hanken.variable} ${youngSerif.variable}`}
@@ -412,6 +445,7 @@ export default function HelperStudio({
                 : bridge.isEditing
                   ? "Type your new words"
                   : "Tap any words to change them"}
+              {nextUpdate && <span className={styles.hintSub}>{NEXT_UPDATE}</span>}
             </span>
             {choice === "note" && (
               <button
@@ -515,7 +549,11 @@ export default function HelperStudio({
           notes={mine.notes}
           waiting={mine.waiting}
           onShow={showNote}
-          onTakeBack={(n) => {
+          isLive={words.isLive}
+          wordAction={words.button}
+          onTakeBack={async (n) => {
+            // words that are live come off the site first
+            if (words.isLive(n) && !(await words.takeOff(n, true))) return;
             mine.takeBack(n.key);
             if (n.kind === "copy") unshow(n.selector);
             say("Taken back. Tap Undo to bring it back.");
@@ -584,6 +622,7 @@ export default function HelperStudio({
                   });
                 }
           }
+          whoCanPutLive={initialWhoCanPutLive}
           onWelcome={() => {
             setPanel(null);
             setWelcome(true);
@@ -597,6 +636,19 @@ export default function HelperStudio({
         <div className={`${styles.toast} ${styles.glass}`} role="status" key={toast.text}>
           {toast.ok && <Check />}
           {toast.text}
+          {toast.action && (
+            <button
+              type="button"
+              className={styles.toastAction}
+              onClick={() => {
+                const run = toast.action?.run;
+                setToast(null);
+                run?.();
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
         </div>
       )}
       {welcome && (

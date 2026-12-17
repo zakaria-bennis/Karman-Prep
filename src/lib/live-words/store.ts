@@ -4,6 +4,7 @@ import "server-only";
 // actions only (src/app/studio/live-words-actions.ts). Visitors' pages read through ./load.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { activeHelperByUserId } from "@/lib/page-studio/access";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { LiveChange, Slot } from "./slots";
 
@@ -40,9 +41,9 @@ export type Caller =
   | { ok: false; reason: string };
 
 /**
- * The signed-in person, if they may put words live: an admin always; a helper (users.role 'helper',
- * the role built on claude/page-studio) only while the setting says "Helpers too". The real role
- * from the database, never the View as lens.
+ * The signed-in person, if they may put words live: an admin always; a helper (an account with a
+ * live Page Studio invite, page_studio_helpers; their users.role stays what it was) only while the
+ * setting says "Helpers too". The real account from the database, never the View as lens.
  */
 export async function wordsCaller(): Promise<Caller> {
   const { userId: clerkId } = await safeAuth();
@@ -54,7 +55,8 @@ export async function wordsCaller(): Promise<Caller> {
     .maybeSingle();
   const me = data as { id: string; role: string } | null;
   if (me?.role === "admin") return { ok: true, userId: me.id, role: "admin" };
-  if (me?.role === "helper") {
+  const helper = me ? await activeHelperByUserId(me.id).catch(() => null) : null;
+  if (me && helper) {
     if ((await whoCanPutLive()) === "helpers") return { ok: true, userId: me.id, role: "helper" };
     return { ok: false, reason: "Only the founder can put words live right now." };
   }
@@ -63,6 +65,7 @@ export async function wordsCaller(): Promise<Caller> {
 
 export interface WordsNote {
   id: string;
+  authorId: string | null;
   kind: string;
   pagePath: string;
   oldText: string | null;
@@ -72,19 +75,27 @@ export interface WordsNote {
 export async function readWordsNote(id: string): Promise<WordsNote | null> {
   const { data, error } = await db()
     .from("page_review_notes")
-    .select("id, kind, page_path, old_text, new_text")
+    .select("id, author_id, kind, page_path, old_text, new_text")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`note read failed: ${error.message}`);
   const r = data as {
     id: string;
+    author_id: string | null;
     kind: string;
     page_path: string;
     old_text: string | null;
     new_text: string | null;
   } | null;
   return r
-    ? { id: r.id, kind: r.kind, pagePath: r.page_path, oldText: r.old_text, newText: r.new_text }
+    ? {
+        id: r.id,
+        authorId: r.author_id ?? null,
+        kind: r.kind,
+        pagePath: r.page_path,
+        oldText: r.old_text,
+        newText: r.new_text,
+      }
     : null;
 }
 
@@ -157,6 +168,35 @@ export async function undoLive(id: string, by: string): Promise<"ok" | "not_live
   const { data, error } = await db().rpc("undo_site_words", { p_id: id, p_by: by });
   if (error) throw new Error(`undo failed: ${error.message}`);
   return data === "ok" ? "ok" : "not_live";
+}
+
+/** The live change of each of these notes (note id -> change id), for the studio's screen. */
+export async function liveForNotes(noteIds: string[]): Promise<Record<string, string>> {
+  if (!noteIds.length) return {};
+  try {
+    const { data, error } = await db()
+      .from("site_word_overrides")
+      .select("id, note_id")
+      .eq("status", "live")
+      .in("note_id", noteIds.slice(0, 500));
+    if (error) return {};
+    const out: Record<string, string> = {};
+    for (const r of (data ?? []) as { id: string; note_id: string | null }[])
+      if (r.note_id) out[r.note_id] = r.id;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Who put a change live, so a helper undoes only their own. */
+export async function changeAuthor(id: string): Promise<string | null> {
+  const { data } = await db()
+    .from("site_word_overrides")
+    .select("author_id")
+    .eq("id", id)
+    .maybeSingle();
+  return (data as { author_id?: string | null } | null)?.author_id ?? null;
 }
 
 /** Where a change to this section shows, so those pages can be refreshed. */

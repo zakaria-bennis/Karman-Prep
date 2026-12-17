@@ -3,6 +3,7 @@
 // open the detailed one with ?view=full. See docs/page-studio.md.
 import { redirect } from "next/navigation";
 import { readViewAs } from "@/lib/admin/impersonation-cookies";
+import { liveForNotes, whoCanPutLive } from "@/lib/live-words/store";
 import { studioUserOrNull } from "@/lib/page-studio/access";
 import { sampleValues } from "@/lib/page-studio/samples";
 import { accountName, listAccounts, listMarks, listNotes } from "@/lib/page-studio/store";
@@ -41,6 +42,12 @@ export default async function StudioPage({
         samples={sampleValues()}
       />
     );
+  // "Put live" shows to the founder always, and to a helper only while he says "Helpers too"
+  // (the actions check again, in src/app/studio/live-words-actions.ts)
+  const [who2, live] = await Promise.all([
+    whoCanPutLive(),
+    liveForNotes(notes.filter((n) => n.kind === "copy").map((n) => n.id)),
+  ]);
   return (
     <HelperStudio
       who={{ kind: who.kind, name: who.name, userId: who.userId }}
@@ -49,6 +56,9 @@ export default async function StudioPage({
       accounts={accounts}
       initialViewing={viewing}
       samples={sampleValues()}
+      canPutLive={who.kind === "admin" || who2 === "helpers"}
+      initialLive={live}
+      initialWhoCanPutLive={who.kind === "admin" ? who2 : null}
     />
   );
 }

@@ -6,7 +6,8 @@
 // claude/page-studio; this is the logic behind its buttons, by this contract only:
 //   putWordsLive(noteId)     -> { status: "ok", overrideId } | locked(reason) | out_of_date(reason)
 //   undoWords(overrideId)    -> the same shape
-// Who may press them: the founder (an admin) always; helpers only while "Who can put words live"
+// Who may press them: the founder (an admin) always; helpers (a live Page Studio invite), on their
+// own notes and changes only, while "Who can put words live"
 // says "Helpers too" (setWhoCanPutWordsLive, admin only).
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/live-words/decide";
 import { forgetLiveWords } from "@/lib/live-words/load";
 import {
+  changeAuthor,
   markOutOfDate,
   pageOfChange,
   putLive,
@@ -56,6 +58,8 @@ export async function putWordsLive(noteId: string): Promise<LiveWordsResult> {
     if (!caller.ok) return locked(caller.reason);
     const note = await readWordsNote(id.data);
     if (!note) return locked("That note wasn't found.");
+    if (caller.role === "helper" && note.authorId !== caller.userId)
+      return locked("You can put live only the words you changed.");
 
     const all = await readLiveChanges();
     const stale = staleChanges(all, WRITTEN_COPY);
@@ -87,6 +91,8 @@ export async function undoWords(overrideId: string): Promise<LiveWordsResult> {
   try {
     const caller = await wordsCaller();
     if (!caller.ok) return locked(caller.reason);
+    if (caller.role === "helper" && (await changeAuthor(id.data)) !== caller.userId)
+      return locked("You can undo only the words you put live.");
     const done = await undoLive(id.data, caller.userId);
     if (done === "not_live")
       return {

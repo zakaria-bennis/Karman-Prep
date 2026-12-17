@@ -348,6 +348,15 @@
   font-size: 16px;
   line-height: 1.3;
 }
+/* the one sentence before she types, where words can't go live from the studio */
+.hintSub {
+  display: block;
+  margin-top: 2px;
+  max-width: 34ch;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--soft);
+}
 /* ── The dock: the two big choices ─────────── */
 .dock {
   margin: 0 auto max(12px, env(safe-area-inset-bottom));
@@ -597,6 +606,28 @@
   align-items: center;
   gap: 4px;
   cursor: pointer;
+}
+/* "Put live": the one filled small button, so it reads as the step that changes the site */
+.smallGo {
+  min-height: 36px;
+  margin: 4px 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--go);
+  color: var(--on-go);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--t-press, 120ms) var(--out, ease-out);
+}
+.smallGo:active {
+  transform: scale(0.96);
+}
+.smallGo:disabled,
+.small:disabled {
+  opacity: 0.5;
+  cursor: progress;
 }
 .small svg {
   transition: transform var(--t-ui, 200ms) var(--out, ease-out);
@@ -866,6 +897,25 @@
     transform: translateX(-50%) translateY(8px);
   }
 }
+/* On a phone a panel rises from the bottom, so a message moves up, clear of it. */
+@media (max-width: 899px) {
+  .root:has(.panel) .toast {
+    bottom: auto;
+    top: calc(max(12px, env(safe-area-inset-top)) + 72px);
+  }
+}
+.toastAction {
+  min-height: 36px;
+  margin-left: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
 .toast svg {
   width: 20px;
   height: 20px;
@@ -1021,6 +1071,28 @@
     }
   }
   .dots span,
+  /* "Put live": the one filled small button, so it reads as the step that changes the site */
+.smallGo {
+    min-height: 36px;
+    margin: 4px 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--go);
+    color: var(--on-go);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform var(--t-press, 120ms) var(--out, ease-out);
+  }
+  .smallGo:active {
+    transform: scale(0.96);
+  }
+  .smallGo:disabled,
+  .small:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
   .small svg {
     transition: none;
   }

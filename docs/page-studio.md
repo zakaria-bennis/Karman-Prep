@@ -72,12 +72,6 @@ access rules are unchanged. The one shared change: the "view as one account" coo
 a live helper when it names a sample account that is not an admin (`helperLens` in
 `src/lib/supabase/queries/admin.ts`); for everyone else it still counts only for an admin.
 
-## Put live (coming)
-
-Another piece of work adds "Put live": changing the words for visitors before Claude's change is
-merged. Its button goes on each word change in What you've done (`wordAction` in
-`src/app/studio/_ui/helper/DoneList.tsx`) and calls `putWordsLive(noteId)` with the saved note's id.
-
 ## The detailed view
 
 The founder's full tool, at `/studio?view=full` (More, "Open the detailed view"). Admins only.
@@ -119,15 +113,23 @@ server code with the service key reads them.
 ## Putting words live
 
 A word change on some marketing pages can go live at once, without waiting for a pull request:
-the Put live button on a word note (the screen is built separately; the logic is
-`putWordsLive` and `undoWords` in `src/app/studio/live-words-actions.ts`). Visitors see the new
-words within about ten seconds, and within a minute at most. Every change is kept, and Undo puts
-back the words that were there before.
+**Put live** on a word change in What you've done (`useLiveWords.tsx` on the simple screen; the
+logic is `putWordsLive` and `undoWords` in `src/app/studio/live-words-actions.ts`). The screen
+then opens the page fresh and waits, up to ten seconds, for it to show the new words, with an
+**Undo** beside them. **Take off the site** on the same change does the same later. Taking back a
+live word change in What you've done takes it off the site first. Visitors see the new words
+within about ten seconds, and within a minute at most. Every change is kept, and Undo puts back
+the words that were there before. Putting words live leaves the note's status alone: it still
+reaches Claude, who makes the change in the code.
 
-- **Who:** the founder. Helpers too, only if "Who can put words live" is set to "Helpers too".
+- **Who:** the founder. Helpers too, only if "Who can put words live" (More, founder only) is set
+  to "Helpers too"; the default is "Only me". A helper puts live and undoes only her own words.
+  The button shows only to someone who may press it.
 - **Where:** the home page, the SAT Program, private tutoring and pricing: the pages drawn on
   every visit. Pages built once (About, Research, Schools, For tutors) and legal pages change
-  through Claude.
+  through Claude. On every other page, Change words says in one sentence, before she types, that
+  Zakaria gets the new words and they show on the site with the next update, and there is no
+  Put live button.
 - **What stays locked, with a one-line reason:** prices, dates and numbers from the offer; the
   guarantee; results and testimonials; anything promising money back or points; the header,
   menu and footer; words that appear twice on a page; words not in `site-copy.ts`.
