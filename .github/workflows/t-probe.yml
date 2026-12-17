@@ -35,8 +35,8 @@ jobs:
         run: |
           mkdir -p keep
           cp -r .open-next/assets/_next/static/chunks keep/chunks
-          find .open-next/server-functions/default/.next/server/app -name 'page_client-reference-manifest.js' -path '*learn*' -o -name 'page_client-reference-manifest.js' -path '*dashboard/student*' | while read f; do mkdir -p keep/manifests/$(dirname "$f"); cp "$f" keep/manifests/"$f"; done
-          ls -R keep/manifests | head -50
+          (cd .open-next/server-functions/default/.next/server/app && find . -name '*client-reference-manifest.js' | tar cf - -T -) | (mkdir -p keep/manifests && tar xf - -C keep/manifests)
+          find keep/manifests -type f | head -80
       - uses: actions/upload-artifact@v4
         if: always()
         with:
