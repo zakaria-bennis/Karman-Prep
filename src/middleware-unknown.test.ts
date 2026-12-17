@@ -135,6 +135,7 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
   expect([...BACKSTOP].sort()).toEqual([
     "admin",
     "api",
+    "apple-icon.png",
     "auth",
     "billing",
     "call",
@@ -145,6 +146,7 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
     "favicon.ico",
     "join",
     "learn",
+    "manifest.webmanifest",
     "onboarding",
     "portal",
     "reserve",

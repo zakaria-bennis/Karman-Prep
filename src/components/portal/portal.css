@@ -170,7 +170,9 @@
 .kp-nav svg {
   flex: none;
 }
-.kp-brand {
+/* the rail's fox icon: on the rail only. On a phone the logo sits in the top corner (.kp-brand-m), so the
+   tab bar does not repeat it (".kp-nav a" would otherwise show it). */
+.kp-nav .kp-brand {
   display: none;
 }
 .kp-badge {
@@ -225,7 +227,7 @@
       0 14px 40px rgb(0 0 0 / 0.35);
     overflow-y: auto;
   }
-  .kp-brand {
+  .kp-nav .kp-brand {
     display: grid;
     place-items: center;
     min-height: 44px;
