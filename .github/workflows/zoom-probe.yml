@@ -1,0 +1,16 @@
+name: Zoom probe
+on:
+  push:
+    branches: [claude/duet-pictures]
+    paths: [scripts/zoom-probe.mjs]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir p && cp scripts/zoom-probe.mjs p/ && cd p && npm init -y >/dev/null && npm i @playwright/test && npx playwright install --with-deps chromium webkit && node zoom-probe.mjs
