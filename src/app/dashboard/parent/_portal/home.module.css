@@ -334,6 +334,13 @@
    it the green and the red) across the page */
 .homeStack .study {
   max-width: none;
+  /* the portal's thicker glass (shell.module.css, the opened rail): its small words sit straight over
+     the painting, and on the thin glass they measured under 4.5 to 1 on the real pixels (2026-12-17) */
+  --glass: rgb(255 251 244 / 0.8);
+}
+
+:global([data-kp-mode="dark"]) .homeStack .study {
+  --glass: rgb(14 16 34 / 0.8);
 }
 
 /* the graph is a little lower than on Progress: three modules wait under it */
@@ -355,8 +362,9 @@
 }
 
 /* the day's own page, in the top left corner (the right one is under the light and dark switch on
-   a laptop) */
-.studyDay {
+   a laptop). Named with its piece: on a touch screen `.portal .more` is position relative, which
+   would push the link out of its place */
+.homeStack .study .studyDay {
   position: absolute;
   top: calc(var(--pad) * 2);
   left: calc(var(--pad) * 2);
@@ -379,6 +387,14 @@
   font-weight: 500;
 }
 
+/* on the narrowest phones the line under the number is one size smaller, so the longest it can say
+   ("+125h 5m vs the 6 months before") stays on one line at 360 wide */
+@media (max-width: 379px) {
+  .homeStack .study [data-way] {
+    font-size: 18px;
+  }
+}
+
 @media (max-width: 599px) {
   .study [role="slider"],
   .studyWait {
@@ -386,9 +402,13 @@
   }
 
   /* on a phone the corner is the light and dark switch's: the link goes under the graph */
-  .studyDay {
-    position: static;
+  .homeStack .study .studyDay {
+    position: relative;
+    top: auto;
+    left: auto;
     order: 1;
     align-self: center;
+    /* the piece's gap (8) and this make the room above the link the same as the room under it */
+    margin-top: 10px;
   }
 }

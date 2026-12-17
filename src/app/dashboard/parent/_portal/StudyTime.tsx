@@ -39,8 +39,8 @@ import styles from "./styles";
 
 /** What the change is set beside, after the signed minutes. */
 const BESIDE: Record<SpanKey, string> = {
-  "1d": "vs yesterday by now",
-  "7d": "vs last week by now",
+  "1d": "vs this time yesterday",
+  "7d": "vs this time last week",
   "2w": "vs the 2 weeks before",
   "1m": "vs the month before",
   "3m": "vs the 3 months before",
@@ -94,11 +94,13 @@ export function StudyTime({ child, onToday }: { child: ChildView; onToday?: () =
   const beside = point
     ? m.weekly
       ? point.day === today
-        ? "vs last week by now"
+        ? "vs this time last week"
         : "vs the week before"
       : point.day === today
-        ? `vs last ${dateOf(student, point.day).toLocaleDateString("en-US", { weekday: "long" })} by now`
-        : `vs the ${dateOf(student, point.day).toLocaleDateString("en-US", { weekday: "long" })} before`
+        ? // the same moment seven days back: "this time last week" says it, and a weekday's name
+          // made the line too long for a 360-wide phone
+          "vs this time last week"
+        : "vs a week earlier"
     : BESIDE[m.span.key];
   // with nothing whole to set it beside, the line says what the number covers, in the ink's color
   const ticker =
