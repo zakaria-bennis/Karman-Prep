@@ -97,6 +97,7 @@ vi.mock("@/lib/supabase/server", () => {
   return { createAdminClient: () => ({ from: query, rpc }) };
 });
 
+import { WRITTEN_COPY } from "@/lib/marketing/site-copy";
 import {
   putWordsLive,
   readWhoCanPutWordsLive,
@@ -107,7 +108,7 @@ import {
 const ADMIN = "a0000000-0000-4000-8000-000000000001";
 const HELPER = "a0000000-0000-4000-8000-000000000002";
 const NOTE = "b0000000-0000-4000-8000-000000000001";
-const HEAD = "Go on. Ask us the hard ones.";
+const HEAD = WRITTEN_COPY.sections[12].headline;
 const live = () => (t.tables.site_word_overrides ?? []).filter((r) => r.status === "live");
 const note = (over: Row = {}) =>
   (t.tables.page_review_notes = [
@@ -116,7 +117,7 @@ const note = (over: Row = {}) =>
       kind: "copy",
       page_path: "/",
       old_text: HEAD,
-      new_text: "Ask us anything.",
+      new_text: "Questions",
       ...over,
     },
   ]);
@@ -143,11 +144,11 @@ describe("putWordsLive", () => {
     expect(r).toMatchObject({ status: "ok" });
     expect(live()).toEqual([
       expect.objectContaining({
-        section: 13,
+        section: 12,
         label: "headline",
         item: -1,
         part: -1,
-        new_text: "Ask us anything.",
+        new_text: "Questions",
         replaced_text: HEAD,
         code_text: HEAD,
         note_id: NOTE,
@@ -218,9 +219,9 @@ describe("putWordsLive", () => {
 
   it("replaces the slot's live change, and is out of date for a note made over the old words", async () => {
     await putWordsLive(NOTE);
-    note({ old_text: "Ask us anything.", new_text: "Ask us the tough ones." });
+    note({ old_text: "Questions", new_text: "Ask us" });
     expect(await putWordsLive(NOTE)).toMatchObject({ status: "ok" });
-    expect(live().map((r) => r.new_text)).toEqual(["Ask us the tough ones."]);
+    expect(live().map((r) => r.new_text)).toEqual(["Ask us"]);
     note({ old_text: HEAD, new_text: "Ask away." });
     expect(await putWordsLive(NOTE)).toMatchObject({ status: "out_of_date" });
   });
@@ -229,7 +230,7 @@ describe("putWordsLive", () => {
     t.tables.site_word_overrides = [
       {
         id: "d0000000-0000-4000-8000-000000000001",
-        section: 13,
+        section: 12,
         label: "headline",
         item: -1,
         part: -1,
@@ -255,7 +256,7 @@ describe("putWordsLive", () => {
 describe("undoWords", () => {
   it("takes a change down and puts back the one it replaced", async () => {
     const first = await putWordsLive(NOTE);
-    note({ old_text: "Ask us anything.", new_text: "Ask us the tough ones." });
+    note({ old_text: "Questions", new_text: "Ask us" });
     const second = await putWordsLive(NOTE);
     if (first.status !== "ok" || second.status !== "ok") throw new Error("not live");
     expect(await undoWords(second.overrideId)).toEqual({

@@ -3,22 +3,23 @@ import { MARKED_COPY, WRITTEN_COPY } from "@/lib/marketing/site-copy";
 import { isWordsNote, pagesShowing, planPutLive, staleChanges } from "./decide";
 import { REASONS, type LiveChange } from "./slots";
 
-const HEAD = "Go on. Ask us the hard ones.";
+/* the home page's tutors headline, as written today: the tests follow the copy */
+const HEAD = WRITTEN_COPY.sections[12].headline;
 const note = (over = {}) => ({
   kind: "words",
   pagePath: "/",
   oldText: HEAD,
-  newText: "Ask us anything.",
+  newText: "Questions",
   ...over,
 });
 const change = (over: Partial<LiveChange> = {}): LiveChange => ({
   id: "00000000-0000-4000-8000-000000000001",
-  section: 13,
+  section: 12,
   label: "headline",
   item: -1,
   part: -1,
   codeText: HEAD,
-  newText: "Ask us anything.",
+  newText: "Questions",
   ...over,
 });
 const plan = (n = note(), live: LiveChange[] = [], stale: LiveChange[] = []) =>
@@ -28,18 +29,18 @@ describe("Put live, decided", () => {
   it("plans a change over the written words", () => {
     expect(plan()).toEqual({
       status: "go",
-      slot: { section: 13, label: "headline", item: -1, part: -1 },
-      newText: "Ask us anything.",
+      slot: { section: 12, label: "headline", item: -1, part: -1 },
+      newText: "Questions",
       replacedText: HEAD,
       codeText: HEAD,
     });
   });
 
   it("plans a change over a live change, keeping the code's words to compare with", () => {
-    const n = note({ oldText: "Ask us anything.", newText: "Ask us the tough ones." });
+    const n = note({ oldText: "Questions", newText: "Ask us" });
     expect(plan(n, [change()])).toMatchObject({
       status: "go",
-      replacedText: "Ask us anything.",
+      replacedText: "Questions",
       codeText: HEAD,
     });
   });
@@ -71,7 +72,7 @@ describe("Put live, decided", () => {
       reason: REASONS.outOfDate,
     });
     // the note was made over a live change that the code has since made out of date
-    const n = note({ oldText: "Ask us anything." });
+    const n = note({ oldText: "Questions" });
     expect(plan(n, [], [change({ codeText: "Older." })])).toEqual({
       status: "out_of_date",
       reason: REASONS.outOfDate,
@@ -85,7 +86,7 @@ describe("Put live, decided", () => {
   });
 
   it("knows every page that draws a section", () => {
-    expect(pagesShowing(13)).toEqual(["/", "/preview/home"]);
+    expect(pagesShowing(12)).toEqual(["/", "/preview/home"]);
     expect(pagesShowing(58)).toEqual(["/pricing", "/billing"]);
     expect(pagesShowing(21)).toEqual(["/program"]);
   });

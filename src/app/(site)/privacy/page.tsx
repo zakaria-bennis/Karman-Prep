@@ -121,6 +121,12 @@ const SECTIONS = [
         purpose: "Error monitoring: captures anonymized crash reports to fix platform bugs",
         link: "https://sentry.io/privacy/",
       },
+      {
+        service: "Anthropic",
+        purpose:
+          "AI: answers questions typed into the question bar on our home page and questions sent to the after-hours assistant in a tutor's chat. It also checks chat messages before they are delivered, reads uploaded SAT score reports, drafts replies our staff review before sending, and writes the summaries and homework picks in a tutor's portal. We do not store the text of questions typed into the question bar.",
+        link: "https://www.anthropic.com/legal/privacy",
+      },
     ],
   },
   {
@@ -189,7 +195,7 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         intro={
           <p>
-            Updated November 2026. Questions:{" "}
+            Updated December 2026. Questions:{" "}
             <a href="mailto:privacy@karmanprep.com">privacy@karmanprep.com</a>
           </p>
         }

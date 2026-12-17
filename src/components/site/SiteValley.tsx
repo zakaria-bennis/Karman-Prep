@@ -1,17 +1,26 @@
 "use client";
 
-// The home page's background: the drawn valley it flew before the filmed descent, a little cleaner
-// (lib/valley; founder, 2026-12-11: "the version prior to changing to the space one"), flown as the page
-// scrolls from above the clouds, down through them and along the valley to the sea. Every other page keeps
-// the film (SiteFootage). It follows the page's light or dark switch (data-mode on #ks) and the footer's
-// "Hold the painting still"; reduced motion holds it still. The engine loads in its own chunk after the page
-// is up, so the words never wait for it. A browser that cannot draw it keeps the plain sky behind.
+// The background of the site: the drawn valley the home page flew before the filmed descent, a little
+// cleaner (lib/valley; founder, 2026-12-11: "the version prior to changing to the space one"). The home page
+// flies it as the page scrolls, from above the clouds, down through them and along the valley to the sea;
+// every other page rests high in the haze (`rest`, founder, 2026-12-16: one world, no space), where only the
+// water, the clouds and the mist move. The guided forms still fly the filmed descent (SiteFootage).
+// It follows the page's light or dark switch (data-mode on #ks) and the footer's "Hold the painting still";
+// reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
+// is pinched bigger (lib/flight/hold.ts). The engine loads in its own chunk after the page is up, so the
+// words never wait for it. A browser that cannot draw it keeps the still sky behind (SiteValley.module.css).
 import { useEffect, useRef, useState } from "react";
 import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
-import { motionPaused } from "../live/motion";
-import styles from "./HomeValley.module.css";
+import { motionPaused } from "./live/motion";
+import styles from "./SiteValley.module.css";
 
-export default function HomeValley() {
+/** Where a page other than home rests on the route: high up, in the pale haze where the home page's
+ *  headline sits, with faint peaks in the mist (dawn light by day, night in dark mode). Measured on the
+ *  picture robot against 0 and 0.07 over Schools, For tutors, Program, Pricing and Private, phone and laptop,
+ *  light and dark: the fewest lines under 4.5 to 1 (2026-12-16). */
+const REST_AT = 0.03;
+
+export default function SiteValley({ rest = false }: { rest?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [painted, setPainted] = useState(false);
 
@@ -37,6 +46,12 @@ export default function HomeValley() {
       document.dispatchEvent(new Event("karman:valley-ready"));
     };
     let dispose: (() => void) | null = null;
+    // a page's opening (HeroLab.tsx) waits for the background to begin; a resting valley is there at once
+    const opened = () => document.dispatchEvent(new Event("karman:opened"));
+    if (rest) {
+      if (ks.dataset.intro) opened();
+      document.addEventListener("karman:intro", opened);
+    }
     void import("@/lib/valley/engine").then(({ Flight }) => {
       if (gone) return;
       const flight = new Flight(el, {
@@ -46,6 +61,7 @@ export default function HomeValley() {
           setPainted(true);
           ready();
         },
+        rest: rest ? REST_AT : undefined,
         onLight: (now) => {
           light = now === "night" ? "night" : "day";
           ks.dataset.light = light;
@@ -55,7 +71,7 @@ export default function HomeValley() {
       // the page's intro asks for it with data-intro as it hands over (intro/boot.ts): the sun climbs as
       // the mist drains
       const open = () => {
-        if (!ks.dataset.intro) return;
+        if (rest || !ks.dataset.intro) return;
         flight.open();
       };
       open();
@@ -78,14 +94,15 @@ export default function HomeValley() {
     }, ready);
     return () => {
       gone = true;
+      document.removeEventListener("karman:intro", opened);
       dispose?.();
       letCanvasGo(el);
     };
-  }, []);
+  }, [rest]);
 
   return (
     <div
-      className={styles.stage}
+      className={rest ? `${styles.stage} ${styles.rest}` : styles.stage}
       data-painted={painted || undefined}
       data-backdrop=""
       aria-hidden="true"

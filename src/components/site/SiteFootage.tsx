@@ -1,10 +1,10 @@
 "use client";
 
-// The background of every page in the home page's world but the home page itself: the filmed descent
-// (Footage.tsx). Each page rests in the valley (founder, 2026-12-09); the guided forms fly it themselves,
-// one answer at a time (`drive="steps"`). The home page flies its drawn valley instead (home/HomeValley.tsx,
-// founder, 2026-12-11). It follows the page's light or
-// dark switch. Reduced motion, or the footer's "Hold the painting still", holds it on still moments.
+// The background of the guided forms (onboarding and the reserve welcome, `drive="steps"`): the filmed
+// descent (Footage.tsx), flown one answer at a time. Their words are placed against the film's own frames
+// (onboarding/_steps/shared.ts). Every other page has the drawn valley (SiteValley.tsx, founder, 2026-12-16).
+// It follows the page's light or dark switch. Reduced motion, or the footer's "Hold the painting still",
+// holds it on still moments.
 import { useEffect } from "react";
 import Footage from "@/components/footage/Footage";
 import { motionPaused } from "./live/motion";

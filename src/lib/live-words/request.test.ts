@@ -18,14 +18,16 @@ import { section, WRITTEN_COPY } from "@/lib/marketing/site-copy";
 import { EMPTY_SNAPSHOT, holdLiveWords, withLiveWords } from "./request";
 import type { LiveChange } from "./slots";
 
+const HEAD = WRITTEN_COPY.sections[12].headline;
+
 const change = (over: Partial<LiveChange> = {}): LiveChange => ({
   id: "00000000-0000-4000-8000-000000000001",
-  section: 13,
+  section: 12,
   label: "headline",
   item: -1,
   part: -1,
-  codeText: WRITTEN_COPY.sections[13].headline,
-  newText: "Ask us anything.",
+  codeText: WRITTEN_COPY.sections[12].headline,
+  newText: "Questions",
   ...over,
 });
 const hold = (...changes: LiveChange[]) =>
@@ -39,16 +41,16 @@ beforeEach(() => holdLiveWords(EMPTY_SNAPSHOT));
 
 describe("section() with live words", () => {
   it("shows the written words when nothing is live", () => {
-    expect(section(13).headline).toBe("Go on. Ask us the hard ones.");
-    expect(section(13)).toBe(WRITTEN_COPY.sections[13]); // the same object, nothing copied
+    expect(section(12).headline).toBe(HEAD);
+    expect(section(12)).toBe(WRITTEN_COPY.sections[12]); // the same object, nothing copied
   });
 
   it("shows a live change in its section, and only there", () => {
     hold(change());
-    expect(section(13).headline).toBe("Ask us anything.");
-    expect(section(13).label).toBe(WRITTEN_COPY.sections[13].label);
-    expect(section(12)).toBe(WRITTEN_COPY.sections[12]);
-    expect(WRITTEN_COPY.sections[13].headline).toBe("Go on. Ask us the hard ones.");
+    expect(section(12).headline).toBe("Questions");
+    expect(section(12).credentials).toBe(WRITTEN_COPY.sections[12].credentials);
+    expect(section(13)).toBe(WRITTEN_COPY.sections[13]);
+    expect(WRITTEN_COPY.sections[12].headline).toBe(HEAD);
   });
 
   it("changes one item of a list and one side of a pair", () => {
@@ -67,7 +69,7 @@ describe("section() with live words", () => {
 
   it("lets the code's words win once they changed after the change was made", () => {
     hold(change({ codeText: "Words the code no longer has." }));
-    expect(section(13).headline).toBe("Go on. Ask us the hard ones.");
+    expect(section(12).headline).toBe(HEAD);
   });
 
   it("never throws: a broken snapshot gives the written words", () => {
@@ -78,6 +80,6 @@ describe("section() with live words", () => {
         },
       } as never,
     });
-    expect(withLiveWords(13, WRITTEN_COPY.sections[13])).toBe(WRITTEN_COPY.sections[13]);
+    expect(withLiveWords(12, WRITTEN_COPY.sections[12])).toBe(WRITTEN_COPY.sections[12]);
   });
 });

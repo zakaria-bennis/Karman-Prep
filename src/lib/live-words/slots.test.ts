@@ -15,17 +15,20 @@ import {
   type LiveChange,
 } from "./slots";
 
+/* the tests follow the written copy: the home page's tutors headline */
+const HEAD = WRITTEN_COPY.sections[12].headline;
+
 const find = (path: string, text: string, live: LiveChange[] = []) =>
   findSlot(path, text, WRITTEN_COPY, MARKED_COPY, live);
 
 const change = (over: Partial<LiveChange>): LiveChange => ({
   id: "00000000-0000-4000-8000-000000000001",
-  section: 13,
+  section: 12,
   label: "headline",
   item: -1,
   part: -1,
-  codeText: "Go on. Ask us the hard ones.",
-  newText: "Ask us anything.",
+  codeText: HEAD,
+  newText: "Questions",
   ...over,
 });
 
@@ -36,7 +39,7 @@ describe("the marked copy", () => {
     expect(MARKED_COPY.sections[1].headline.replace(/[\u0001\u0002]/g, "")).toBe(
       WRITTEN_COPY.sections[1].headline
     );
-    expect(MARKED_COPY.sections[13].headline).toBe(WRITTEN_COPY.sections[13].headline);
+    expect(MARKED_COPY.sections[12].headline).toBe(WRITTEN_COPY.sections[12].headline);
   });
 
   it("locks every slot of a label whose filled value is empty or holds a |, so indexes never slip", () => {
@@ -84,9 +87,9 @@ describe("which pages can change live", () => {
 
 describe("matching a clicked text to its slot", () => {
   it("finds a plain headline, a button, a list item and a side of a pair", () => {
-    expect(find("/", "Go on. Ask us the hard ones.")).toMatchObject({
+    expect(find("/", HEAD)).toMatchObject({
       ok: true,
-      slot: { section: 13, label: "headline", item: -1, part: -1 },
+      slot: { section: 12, label: "headline", item: -1, part: -1 },
     });
     expect(find("/", "Start free")).toMatchObject({
       ok: true,
@@ -103,7 +106,7 @@ describe("matching a clicked text to its slot", () => {
   });
 
   it("folds whitespace before comparing, as the studio does", () => {
-    expect(find("/", "  Go on.\n   Ask us   the hard ones. ")).toMatchObject({ ok: true });
+    expect(find("/", `  ${HEAD.replace(/ /g, "\n   ")} `)).toMatchObject({ ok: true });
   });
 
   it("refuses words that aren't in site-copy.ts", () => {
@@ -164,18 +167,18 @@ describe("matching a clicked text to its slot", () => {
 
   it("matches the words a live change shows, and no longer the words it replaced", () => {
     const live = [change({})];
-    expect(find("/", "Ask us anything.", live)).toMatchObject({
+    expect(find("/", "Questions", live)).toMatchObject({
       ok: true,
-      written: "Go on. Ask us the hard ones.",
-      current: "Ask us anything.",
+      written: HEAD,
+      current: "Questions",
     });
-    expect(find("/", "Go on. Ask us the hard ones.", live)).toEqual({
+    expect(find("/", HEAD, live)).toEqual({
       ok: false,
       reason: REASONS.notInCopy,
     });
     // a change whose code words have moved on shows nothing: the written words are matched
     const stale = [change({ codeText: "Older words." })];
-    expect(find("/", "Go on. Ask us the hard ones.", stale)).toMatchObject({ ok: true });
+    expect(find("/", HEAD, stale)).toMatchObject({ ok: true });
   });
 });
 
@@ -216,15 +219,15 @@ describe("checking new words", () => {
 });
 
 describe("laying live changes over the written words", () => {
-  const written = { headline: "Go on. Ask us the hard ones.", asks: "q1 = a1 | q2 = a2" };
+  const written = { headline: HEAD, asks: "q1 = a1 | q2 = a2" };
 
   it("replaces the slot and keeps everything else", () => {
     const out = applyLive(written, [
       change({}),
       change({ label: "asks", item: 1, part: 1, codeText: "a2", newText: "A two" }),
     ]);
-    expect(out).toEqual({ headline: "Ask us anything.", asks: "q1 = a1 | q2 = A two" });
-    expect(written.headline).toBe("Go on. Ask us the hard ones."); // never mutated
+    expect(out).toEqual({ headline: "Questions", asks: "q1 = a1 | q2 = A two" });
+    expect(written.headline).toBe(HEAD); // never mutated
   });
 
   it("shows the code's words when they changed after the change was made", () => {

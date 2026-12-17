@@ -13,6 +13,8 @@ const side = process.argv[2] === "locked" ? "locked" : "open";
 const PORT = 8787;
 const BASE = `http://localhost:${PORT}`;
 const BUILT = ["/about", "/guarantee", "/schools", "/for-tutors", "/terms", "/privacy"];
+// drawn per visit: the home page, the SAT Program, Pricing and Private tutoring so that words put live
+// from the Page Studio reach the next visitor (src/lib/live-words/slots.ts LIVE_PAGES)
 const FRESH = ["/", "/pricing", "/program", "/faq", "/private-tutoring"];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const failures = [];

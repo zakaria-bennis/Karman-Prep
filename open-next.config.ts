@@ -14,8 +14,8 @@
 // cache is read-only, so it serves no page with a `revalidate`.
 //
 // Future upgrade path (each needs the founder in Cloudflare):
-//   - Pages that change with the date (home, the Program, pricing,
-//     the FAQ, private tutoring) are drawn per visit. To build them
+//   - Pages that change with the date (the Program, pricing, the
+//     FAQ, private tutoring) are drawn per visit. To build them
 //     once and refresh them on a timer (ISR), swap this for the R2
 //     adapter (`r2IncrementalCache`, a bucket bound as
 //     NEXT_INC_CACHE_R2_BUCKET) with a queue (`memoryQueue` and a
