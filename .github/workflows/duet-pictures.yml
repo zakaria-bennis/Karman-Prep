@@ -1,0 +1,67 @@
+# Pictures and films of open pull requests, for the founder to look at. Never merged: it lives on its
+# own branch and runs when that branch is pushed. Invented content only, placeholder keys only.
+name: Duet pictures
+on:
+  push:
+    branches: [claude/duet-pictures]
+jobs:
+  shots:
+    name: ${{ matrix.set }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: home, ref: claude/home-intro, mode: prod }
+          - { set: home-now, ref: main, mode: prod }
+          - { set: decks, ref: claude/real-portal-screens, mode: prod }
+          - { set: map, ref: claude/sweet-newton-8ucdbi, mode: prod }
+          - { set: words, ref: claude/wordline-flashcards-simple, mode: dev }
+          - { set: logos, ref: claude/logo-directions, mode: none }
+    env:
+      NEXT_PUBLIC_APP_URL: https://karmanprep.com
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      SUPABASE_SERVICE_ROLE_KEY: placeholder
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - uses: actions/checkout@v4
+        with: { path: app, ref: "${{ matrix.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: app/.nvmrc }
+      - run: npm install --no-audit --no-fund
+        working-directory: app
+      - name: Build and start
+        if: matrix.mode == 'prod'
+        working-directory: app
+        env:
+          NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsucGxhY2Vob2xkZXIuaW52YWxpZCQ=
+        run: |
+          npm run build
+          nohup npm start -- -p 3000 > ../next.log 2>&1 &
+      - name: Dev server
+        if: matrix.mode == 'dev'
+        working-directory: app
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+          DEV_IMPERSONATE_CLERK_ID: dev_seed_student
+        run: nohup npx next dev -p 3000 > ../next.log 2>&1 &
+      - name: Take them
+        run: |
+          cp tool/scripts/duet-shots.mjs app/duet-shots.mjs
+          cd app && node duet-shots.mjs ${{ matrix.set }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duet-${{ matrix.set }}
+          path: |
+            app/duet-out/
+            next.log
+          retention-days: 7
