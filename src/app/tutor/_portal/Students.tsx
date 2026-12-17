@@ -4,12 +4,13 @@
 // score, what they answered this week, when they were last on, and whether they are slipping. A
 // Karman tutor's classes sit above, each opening its own page. An affiliate tutor sees the code's
 // seats here too, since the roster is their home.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Meter, Pill } from "@/components/portal-kit/kit";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Chev, Empty, Head, Seg } from "./Bits";
+import { actionDishonestyRoster } from "./dishonesty-actions";
 import { Mark } from "./marks";
 import type { Go } from "./go";
 import { Face, ago, dayWord, useTutor } from "./tutorData";
@@ -17,7 +18,16 @@ import t from "./tutor.module.css";
 
 type Filter = "all" | "slipping" | "private" | "cohort";
 
-export function StudentRow({ s, onGo }: { s: RosterStudent; onGo: Go }) {
+export function StudentRow({
+  s,
+  onGo,
+  flagged = false,
+}: {
+  s: RosterStudent;
+  onGo: Go;
+  /** "Possible academic dishonesty" on the student's page (dishonesty-actions.ts). */
+  flagged?: boolean;
+}) {
   const mounted = useMounted();
   const sub =
     s.track === "private"
@@ -51,6 +61,7 @@ export function StudentRow({ s, onGo }: { s: RosterStudent; onGo: Go }) {
           {mounted ? ago(s.lastActive) : ""}
         </span>
         <span className={t.cellEnd}>
+          {flagged && <Pill tone="warn">Possible dishonesty</Pill>}
           {s.flags > 0 && <Pill>{s.flags} flagged</Pill>}
           {s.slip ? (
             <Pill tone="warn">{SLIP_WORDS[s.slip]}</Pill>
@@ -67,6 +78,20 @@ export function StudentRow({ s, onGo }: { s: RosterStudent; onGo: Go }) {
 export default function Students({ onGo }: { onGo: Go }) {
   const data = useTutor();
   const [filter, setFilter] = useState<Filter>("all");
+  // which students' pages show "Possible academic dishonesty detected"; nothing while the switch
+  // is off, while it loads, or when it fails
+  const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
+  const ids = data.students.map((s) => s.clerkId).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    let live = true;
+    actionDishonestyRoster({ clerkIds: ids.split(",").slice(0, 60) })
+      .then((r) => live && r.ok && setFlagged(new Set(r.value)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [ids]);
   const has = (track: RosterStudent["track"]) => data.students.some((s) => s.track === track);
   const options: { id: Filter; name: string }[] = [
     { id: "all", name: "All" },
@@ -168,7 +193,7 @@ export default function Students({ onGo }: { onGo: Go }) {
             </div>
             <ul className={t.rows}>
               {shown.map((s) => (
-                <StudentRow key={s.id} s={s} onGo={onGo} />
+                <StudentRow key={s.id} s={s} onGo={onGo} flagged={flagged.has(s.clerkId)} />
               ))}
             </ul>
           </>

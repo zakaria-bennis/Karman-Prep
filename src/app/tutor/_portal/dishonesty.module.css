@@ -1,0 +1,103 @@
+/* "Possible academic dishonesty detected" on the tutor's student page (Dishonesty.tsx). The same
+   glass as the tiles around it: plain words do the telling, with no alarm color and no edge. */
+.card {
+  gap: 8px;
+}
+
+.name {
+  padding: 0 4px;
+  font: 600 17px/1.3 var(--font-sans);
+}
+
+.lines {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 6px;
+  padding: 0 4px 0 22px;
+  list-style: disc;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* nothing changes size when pressed */
+.actions button:active {
+  transform: none;
+}
+
+/* "See the questions": each finding, then its questions with the times side by side */
+.all {
+  display: grid;
+  gap: 18px;
+}
+
+.all h3 {
+  font: 600 15px/1.35 var(--font-sans);
+  padding: 0 2px;
+}
+
+.all ul {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.q {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-row);
+  background: var(--lens);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.what,
+.times {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+
+.what b {
+  font-weight: 600;
+}
+
+.what span,
+.times span {
+  color: var(--mute);
+  font-weight: 500;
+}
+
+.what q {
+  margin-top: 2px;
+  color: var(--mute);
+  font-style: italic;
+  quotes: "\201C" "\201D";
+  overflow-wrap: anywhere;
+}
+
+.times {
+  justify-items: end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.times b {
+  font-weight: 600;
+}
+
+.times .took {
+  color: inherit;
+  font: 700 18px/1.2 var(--font-sans);
+}

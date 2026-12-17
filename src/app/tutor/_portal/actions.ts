@@ -13,9 +13,6 @@ import { leadsClass, mayTeach, tutorCaller, type TutorCaller } from "@/lib/tutor
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
 import type { StudentView } from "@/lib/tutor-portal/types";
-import { loadSignals } from "@/lib/integrity/load";
-import { WORTH_A_LOOK_ON } from "@/lib/integrity/switch";
-import type { Signal } from "@/lib/integrity/signals";
 
 export type Done<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -44,24 +41,6 @@ export async function actionStudentView(input: { clerkId: string }): Promise<Don
   if (!(await mayTeach(caller, parsed.data.clerkId))) return { ok: false, error: NOT_YOURS };
   const view = await loadStudentView(caller, parsed.data.clerkId);
   return view ? { ok: true, value: view } : { ok: false, error: "That student wasn't found." };
-}
-
-/** "Worth a look" on a student's page: patterns in how they answered, for the tutor only. A
- *  classmate is named only to a tutor who leads the student's class (or an admin). While the switch
- *  is off (src/lib/integrity/switch.ts) nothing is read and the page draws nothing. */
-export async function actionWorthALook(input: {
-  clerkId: string;
-  cohortId: string | null;
-}): Promise<Done<Signal[]>> {
-  if (!WORTH_A_LOOK_ON) return { ok: true, value: [] };
-  const parsed = z.object({ clerkId: clerkIdSchema, cohortId: uuid.nullable() }).safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That student wasn't found." };
-  const caller = await tutorCaller();
-  if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  const { clerkId, cohortId } = parsed.data;
-  if (!(await mayTeach(caller, clerkId))) return { ok: false, error: NOT_YOURS };
-  const classmates = cohortId !== null && (await leadsClass(caller, cohortId));
-  return { ok: true, value: await loadSignals(clerkId, { classmates }) };
 }
 
 export async function actionClassView(input: { cohortId: string }): Promise<Done<ClassView>> {

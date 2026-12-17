@@ -20,7 +20,7 @@ import { HomeworkList } from "./HomeworkList";
 import { Mark } from "./marks";
 import { dateLong, dayIn, useTutor } from "./tutorData";
 import { useStudentView } from "./useStudentView";
-import { WorthALook } from "./WorthALook";
+import { Dishonesty } from "./Dishonesty";
 import t from "./tutor.module.css";
 
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
@@ -182,7 +182,6 @@ function PlanView({
           <HomeworkList rows={v.homework} readOnly={data.readOnly} onChanged={onChanged} />
         )}
       </section>
-      <WorthALook clerkId={v.clerkId} cohortId={v.cohortId} first={v.first} />
     </div>
   );
 }
@@ -243,6 +242,7 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
           </button>
         )}
       </Head>
+      <Dishonesty clerkId={v.clerkId} cohortId={v.cohortId} />
       <Seg label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "plan" ? (
         <PlanView v={v} onGo={onGo} onAssign={setAssign} onChanged={again} onPlan={setEdited} />

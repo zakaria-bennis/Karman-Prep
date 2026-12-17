@@ -1,71 +1,129 @@
-# Worth a look: answer-pattern signals for tutors
+# Possible academic dishonesty detected
 
-Built 2026-12-01. Founder, 2026-11-17: "know with as much information as possible if the student is
-cheating."
+Rebuilt 2026-12-17 from the founder's notes of 2026-12-16: less to read, a plain title, the student's
+name, short evidence, and "a reasonable expectation of cheating before we tell the tutor".
 
-## Off for now
+## The rule
 
-One switch turns it on: `WORTH_A_LOOK_ON` in `src/lib/integrity/switch.ts`. It is off (2026-12-16): to be
-turned on after the first real students. While it is off, the tutor's action reads nothing and the
-student page draws nothing.
+**A tutor is told only when two different kinds of evidence, each one an honest student would show
+less than once in a thousand times, appear across at least two sets or days, or when one kind is so
+strong that chance is out of the question (under one in a million, or answers faster than anyone can
+read) and repeats in three sets on three different days. A rise on hard questions, a second device and
+copying only ever support.**
 
-## Principles
+The rule is `verdict()` in `src/lib/integrity/verdict.ts`; every number is in `RULES` in
+`src/lib/integrity/signals.ts`.
 
-- A signal is evidence for a tutor to look at. It is never proof and never an accusation.
-- No automatic penalty. Nothing here changes a grade, a level, a score, coins or access.
-- Only the student's tutor (and an admin) sees it. Students and parents never do.
-- It records nothing new. Every signal is worked out from what was already kept.
-- **The thresholds are first guesses. They have not been checked against real students.** They are in
-  one place, `RULES` in `src/lib/integrity/signals.ts`.
+## What the tutor sees
 
-## What is recorded today (nothing added by this work)
+- On the student's page, at the top: **Possible academic dishonesty detected**, the student's name,
+  at most three lines of evidence (number first, about ten words each), **See the questions** and
+  **Not an issue**.
+- **See the questions** opens every question behind each line: the set, the day, the question's
+  opening words, right or wrong, and the time taken beside what it is compared with (reading time,
+  time off the page, a classmate's answer, alone or in an exam).
+- **Not an issue** hides the card until evidence newer than what was dismissed comes in
+  (`integrity_dismissals`, one row a student).
+- On the Students roster the student's row says **Possible dishonesty**.
 
-| Where                        | What                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quiz_run_responses`         | The answer, right or wrong, the question's level (1 to 7), the skill, seconds, hint used, when                                                                                                                                                                                                                                                                                                                                      |
-| `quiz_response_signals`      | Per question in a quiz run, reported by the browser: working time, time off the page and how many times it was left, idle time, time to the first action, every choice picked in order, cross-outs, calculator opens and time, time on the explanation, visits, pastes, copies, screenshot keys, developer-tool keys, marked for review, touch or mouse or keys, the screen (width, height, touch, second screen, time zone offset) |
-| `exam_responses`             | Per exam question: the answer, right or wrong, seconds, number of changes, flagged                                                                                                                                                                                                                                                                                                                                                  |
-| `quiz_runs`, `exam_sittings` | Which set or exam, when it began and ended                                                                                                                                                                                                                                                                                                                                                                                          |
+It is for the student's tutor and admins only. Students and parents never see it. Nothing changes a
+grade, a level, a score, coins or access. The switch is off: `DISHONESTY_CHECK_ON` in
+`src/lib/integrity/switch.ts`. While it is off nothing is read or written.
 
-Also in place, and not part of the signals: the question is hidden when the window loses focus
-(`use-guard.ts`), and answers that come too fast are refused (`src/lib/assembler/pace-guard.ts`).
+## The kinds of evidence
 
-Exams keep no browser record, so on an exam only the speed, the rise and the classmate signals can
-appear.
+Counted from the last 30 days; the 30 before are read only for comparison. A hard question is level 5
+to 7, an easy one 1 to 3. "Chance" is how often an honest student would show this much, worked out
+from the student's own answers with room to spare.
 
-## The signals
+| Kind                              | Family    | Found when                                                                                                      |
+| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
+| Faster than reading               | timing    | 3 or more hard questions in one set right in less time than the words take to read at 12 words a second         |
+| One fixed pace                    | timing    | 10 or more answers in one set, 90% within a fifth of the same quick time, 80% right                             |
+| Right after leaving the page      | leaving   | Right far more often after 10 seconds or more off the page than when staying, at the same levels                |
+| Changed to right after leaving    | leaving   | Wrong first choices changed to the right one after leaving, far more often than when staying                    |
+| Hard right, easy wrong            | pattern   | In one skill, hard questions nearly all right while easy ones mostly go wrong                                   |
+| Better alone than watched         | watched   | In one skill, hard questions far better alone than in a timed exam or a live session                            |
+| Same wrong answers as a classmate | classmate | Shared misses with one classmate match far more than that wrong answer's popularity among all students explains |
+| Rise on hard questions            | support   | A set of hard questions nearly all right after 20 mostly wrong                                                  |
+| Two devices in turn               | support   | Twice or more, answers go to a second device and back within minutes                                            |
+| Copies and screenshots, pastes    | support   | 3 or more questions copied or captured in each of two sets, or 3 typed answers pasted in                        |
 
-Sets from the last 30 days can raise a signal. The 30 days before that are read only for comparison.
-A hard question is level 5, 6 or 7.
+Kinds in one family share an innocent cause, so they never count as two. The strong kinds that may
+stand alone (three sets, three days) are faster than reading, both leaving kinds, and the classmate.
 
-| Signal                            | Raised when                                                                                                                                                                                                            | Left out                                                                                                            |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Right faster than reading         | In one set, 3 or more hard questions answered right in less time than their words take to read at 12 words a second (never under 3 seconds), and at least 60% of the hard questions answered that fast were right      | Questions met before; answers with no time kept; a student clicking through at random (right about 25% of the time) |
-| Sudden rise on hard questions     | A set with 6 or more hard questions at 85% right or better, when 45% or fewer of the 20 hard questions just before it were right (at least 12 needed)                                                                  | Questions met before; a slow, steady improvement (it lifts the "before" number)                                     |
-| Away, then right                  | In one set, 2 or more right answers where the time off the page was 20 seconds or more and longer than the time worked on the question                                                                                 | Exams (no record); a single question                                                                                |
-| Pasted answers                    | 2 or more typed answers in the 30 days with something pasted in                                                                                                                                                        | Pastes on multiple-choice questions                                                                                 |
-| Copies and screenshots            | In one set, 3 or more questions with a copy, screenshot keys or developer-tool keys                                                                                                                                    | One or two                                                                                                          |
-| Same wrong answers as a classmate | With one classmate in the same class: 6 or more questions both missed within 48 hours of each other, and 85% or more of them with the same wrong answer                                                                | Right answers (they agree anyway); blank answers; shown only to a tutor who leads that class                        |
-| Two devices in turn               | Three answers in a row, each within 10 minutes of the last, from one device, then a different one, then the first again. Different means a different time zone, or touch against no touch with a different screen size | Moving once from one device to another; a tablet with a keyboard attached; a resized window                         |
+## Innocent causes taken out first
 
-## Dropped, because the data cannot say it honestly
+- **Questions met before**: only the first time a question is met counts.
+- **A hint open**: answers with a hint are left out.
+- **Time trials**: racing on purpose, left out.
+- **A live session going on** (a Private booking or the student's class): those answers are never
+  evidence against the student; they are only the fair comparison for "better alone than watched".
+- **Extra time set in Settings**: the student is not compared with timed work at all.
+- **Dropped connection**: only the browser's own stopwatch is used for speed, never the server's time,
+  which a resent answer can cut short. Answers with no browser record count for nothing but accuracy.
+- **A slow device clock**: only durations are used, never the device's time of day.
+- **Popular wrong answers**: two friends who fall for the same trap are judged against how often all
+  students pick that wrong answer.
+- **Review**: answers to questions already met (the Mistake Log, a redo) are left out as above.
 
-- "Quick answers right after coming back to the tab": only the total time away is kept, not when in the
-  question it happened. The signal says "more time off the page than on it" instead.
-- "The same account signed in at two places": no sign-in or network record is read. The device signal
-  uses only the screen facts already kept with each answer.
-- Any signal about one single question.
+Nothing new is recorded. Everything comes from `quiz_run_responses`, `quiz_response_signals`,
+`exam_responses`, `bookings`, `sessions` and `student_settings`.
+
+## Tested on simulated students
+
+**These are simulations, not real students.** `src/lib/integrity/simulate.ts` writes 60 days of
+answers for each kind of student below; `npx tsx scripts/dev/integrity-sim.ts 5000 1` runs them
+(5,000 months of each honest kind, 1,250 of each cheat).
+
+| Honest students                                 | False alarms per 1,000 student months |
+| ----------------------------------------------- | ------------------------------------- |
+| Typical, fast reader, strong, steady improver   | 0                                     |
+| Distracted, shared family devices, bad wifi     | 0                                     |
+| Nervous in exams, copies notes                  | 0                                     |
+| Careless on easy questions                      | 0.2                                   |
+| Studies with a friend                           | 0.2                                   |
+| All of the above (55,000 months)                | 0.04                                  |
+| Saw the exact questions earlier, outside Karman | 13.4                                  |
+
+| Cheating students                                      | Caught |
+| ------------------------------------------------------ | ------ |
+| Has the answer list                                    | 80%    |
+| Looks answers up in another tab                        | 68%    |
+| Screenshots questions out                              | 44%    |
+| Copies a classmate                                     | 38%    |
+| Cheats now and then (one hard question in four to ten) | 4%     |
+| Asks a phone or a person, never leaves the page        | 0%     |
+
+## What it misses, and where it can be wrong
+
+It can never be foolproof.
+
+- **A student who asks a phone, a person or an AI on another device and never leaves the page** looks
+  like a strong student. Only "better alone than watched" can show it, and that needs exams or live
+  sessions in the same skill, and a second kind besides.
+- **Cheating now and then** stays under every bar on purpose.
+- **A classmate copier who also copies right answers only** shows nothing: right answers agree anyway.
+- **A student shown the exact questions earlier** (on a tutor's screen, in class, from a friend's
+  photo) looks like someone with the answer list. This is the one honest case the simulation flags
+  often. The tutor knows when they showed questions; "Not an issue" is for this.
+- The simulated students behave as written in `simulate.ts`. Real students will do things it does not
+  imagine, so the rates above are a floor on what to expect, not a promise. Check the first real
+  months by hand before trusting it.
 
 ## Where it lives
 
-- `src/lib/integrity/signals.ts`: the rules, pure, tested in `signals.test.ts` with made-up answers.
-- `src/lib/integrity/load.ts`: reads one student's answers (service role, read only).
-- `src/app/tutor/_portal/actions.ts`, `actionWorthALook`: checks the tutor teaches the student.
-- `src/app/tutor/_portal/WorthALook.tsx`: the area on the student's Plan view. Nothing is drawn when
-  there is nothing.
+- `src/lib/integrity/signals.ts`: the kinds, pure. `verdict.ts`: the rule. Tests beside each.
+- `src/lib/integrity/load.ts` and `classmates.ts`: read one student's answers (service role, read
+  only).
+- `src/app/tutor/_portal/dishonesty-actions.ts`: checks the tutor teaches the student; classmates are
+  compared only for the tutor who leads the class.
+- `src/app/tutor/_portal/Dishonesty.tsx`: the card and "See the questions".
+- `supabase/migrations/20261217060000_integrity_dismissals.sql`: "Not an issue".
+- `scripts/dev/seed-dishonesty.sql`: made-up answers that meet the bar, for a local or CI database.
 
 ## For the privacy policy
 
 No new field is recorded. The policy still owes the cover for what `quiz_response_signals` already
-keeps (the list above), and should now also say that a student's tutor may see patterns drawn from
-it, including, for a class, that two classmates gave the same wrong answers.
+keeps, and should say that a student's tutor may be told of patterns drawn from it, including, for a
+class, that two classmates gave the same wrong answers.

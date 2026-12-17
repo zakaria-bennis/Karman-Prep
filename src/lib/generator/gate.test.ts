@@ -26,7 +26,7 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/supabase/queries/quiz/charts.ts": "the admin's chart review",
   "src/lib/supabase/queries/quiz/geometry.ts": "the admin's geometry review",
   "src/lib/integrity/load.ts":
-    "Worth a look: the tutor's read of questions a student already answered; serves nothing",
+    "Possible academic dishonesty: the tutor's read of questions a student already answered; serves nothing",
 };
 const ORIGIN_ONLY =
   "the answered question's origin and generator checks on a history read (variant-source.ts QUESTION_ORIGIN), to file a variant's credit; serves nothing";
