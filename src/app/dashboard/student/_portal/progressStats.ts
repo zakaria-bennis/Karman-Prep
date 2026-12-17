@@ -155,7 +155,7 @@ export function ledger(student: Student, logs: DayLog[]): Record<StatKey, number
         ? Math.round((recent.reduce((n, l) => n + l.correct, 0) / asked) * 100)
         : (out.accuracy[day - 1] ?? 0)
     );
-    // pace is weighted by the answers it was timed on (exam questions have no time)
+    // pace is weighted by the answers it was timed on (old exam runs and diagnostics have no time)
     const timed = recent.reduce((n, l) => n + (l.timed ?? l.questions), 0);
     out.pace.push(
       timed

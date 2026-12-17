@@ -588,7 +588,11 @@
 .ks .claim .w {
   overflow: visible;
 }
-.ks .claim .w > span {
+/* film.css lifts every word of a page's first section from a line below (ks-rise, at 0,3,3). Here the
+   words are not clipped, so a lifted word would sit over the line under it, as it did on a second visit
+   in the same tab (2026-12-09). This rule matches it (0,3,3) and comes later, so the claim's words stay
+   put; claim-go's own entrance (0,4,2) still wins over both. */
+.ks main > section.claim .w > span {
   transform: none;
   transition: none;
   animation: none;
@@ -3186,7 +3190,9 @@ html.claim-go .ks .claim .keep {
 .ks .chat-q {
   align-self: flex-end;
   margin: 14px 0 22px;
-  background: #3cadfb;
+  /* a deeper blue than the phone's own (#3cadfb), so white words read at 4.5:1 (measured 2026-12-10,
+     scripts/dev/public-contrast-check.mjs) */
+  background: #1570e6;
   color: #fff;
   font-weight: 500;
   transform-origin: 100% 100%;
@@ -3218,7 +3224,7 @@ html.claim-go .ks .claim .keep {
   color: var(--ink);
   font-size: 12px;
   font-weight: 600;
-  opacity: 0.72;
+  opacity: 0.8;
   white-space: nowrap;
   animation: chat-fade 0.4s both;
 }
@@ -4205,7 +4211,11 @@ html.claim-go .ks .claim .keep {
   color: #fff;
 }
 .ks.lit[data-mode="dark"] .chat-q {
-  background: #2b97ff;
+  background: #1570e6;
+}
+/* "Read" sits on the dark sky at night: dark ink read 1.3:1 there */
+.ks.lit[data-mode="dark"] .chat-q small {
+  color: var(--cream);
 }
 .ks.lit[data-mode="dark"] .chat-box {
   background: #262629;

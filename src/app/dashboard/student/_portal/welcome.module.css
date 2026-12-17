@@ -33,7 +33,7 @@
   justify-items: center;
   gap: 10px;
   width: min(500px, 100%);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(var(--win-h, 100dvh) - 32px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 26px 24px 24px;

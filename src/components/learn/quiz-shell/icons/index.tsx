@@ -108,29 +108,13 @@ export function ReviewMarkIcon({ state = "off", ...p }: IconProps) {
   );
 }
 
-/** "ABC" with a strike that draws left to right. */
-export function EliminatorIcon({ state = "off", ...p }: IconProps) {
-  const t = useStateTransition();
-  const on = state === "on";
+/** Crossing out an answer (founder, 2026-12-09): an answer's bubble with a line through it, the
+ *  small button inside each choice. Fuller once the choice is crossed out. */
+export function CrossOutIcon({ state = "off", ...p }: IconProps) {
   return (
     <Svg {...p}>
-      <text
-        x="12"
-        y="15.5"
-        textAnchor="middle"
-        fontSize="9"
-        fontWeight="700"
-        fill="currentColor"
-        stroke="none"
-      >
-        ABC
-      </text>
-      <motion.path
-        d="M3 12.5h18"
-        initial={false}
-        animate={{ pathLength: on ? 1 : 0 }}
-        transition={t}
-      />
+      <circle cx="12" cy="12" r="6.5" fill="currentColor" fillOpacity={state === "on" ? 0.22 : 0} />
+      <path d="M3.5 12h17" />
     </Svg>
   );
 }
@@ -157,6 +141,15 @@ export function PenIcon({ state = "off", tip, ...p }: IconProps & { tip?: string
           stroke={tip ?? "currentColor"}
         />
       </motion.g>
+      {/* a small scribble under the point, drawn while the pointer rests on the tool
+          (tool-motion.module.css); not there otherwise */}
+      <path
+        data-draw="scribble"
+        pathLength={1}
+        d="M8 22.3c1.1-1.5 1.9-1.5 2.4 0s1.3 1.5 2.4 0 1.3-1.5 2.4 0 1.3 1.5 2.4 0"
+        stroke={tip ?? "currentColor"}
+        strokeWidth={1.5}
+      />
     </Svg>
   );
 }
@@ -252,10 +245,13 @@ export function HintIcon({ state = "off", ...p }: IconProps) {
   );
 }
 
+/** Three lines, each its own path so they can draw in one after another on hover. */
 export function MoreIcon(p: IconProps) {
   return (
     <Svg {...p}>
-      <path d="M4 7h16M4 12h11M4 17h7" />
+      <path data-draw="line" pathLength={1} d="M4 7h16" />
+      <path data-draw="line" pathLength={1} d="M4 12h11" />
+      <path data-draw="line" pathLength={1} d="M4 17h7" />
     </Svg>
   );
 }
@@ -342,6 +338,15 @@ export function HighlightIcon(p: IconProps) {
       <path d="M8.400 12.400l-2.300 4.300 1.200 1.200 4.300-2.300" />
       <path d="M14.200 6.600l3.200 3.200" />
       <path d="M3.500 20.500h10" strokeWidth={3.4} opacity={0.45} />
+      {/* a fresh stroke laid down over it while the pointer rests on the tool */}
+      <path
+        data-draw="fresh"
+        pathLength={1}
+        d="M3.500 20.500h10"
+        strokeWidth={3.4}
+        strokeLinecap="butt"
+        opacity={0.8}
+      />
     </Svg>
   );
 }

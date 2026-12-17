@@ -1,6 +1,6 @@
 "use client";
 // The frame for a screen around an activity that is not a question (founder, 2026-11-22: "the old
-// look needs to just go"): the quiz's filmed valley (QuizWorld), the way back at the top left, the
+// look needs to just go"): the quiz's live landscape (QuizWorld), the way back at the top left, the
 // screen's name on a small piece of glass, and the content on frosted glass. It replaces the
 // painted portal shell on every such screen; FlowFrame is this frame with the Library as the way
 // back, and a server page can use it directly.

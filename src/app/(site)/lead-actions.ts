@@ -17,6 +17,7 @@ import {
 } from "@/lib/marketing/lead-rules";
 import { CALL_MINUTES, PRIVATE_PACKAGES, type LeadSource } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type LeadResult =
@@ -87,6 +88,8 @@ export async function submitLead(
     if (fields.company) return { ok: true };
     return { ok: false, fields };
   }
+  // each request is saved and emailed to the founder: one visitor cannot send a stream of them
+  if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
   const data = parsed.data as Record<string, string | undefined>;
   const source: LeadSource = "private";
   const details = Object.fromEntries(
