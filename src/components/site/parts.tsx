@@ -1,8 +1,9 @@
-// Small pieces every marketing page shares: the marigold button, icons, the hero line
+// Small pieces every marketing page shares: the marigold button, the drawn iPhone, icons, the hero line
 // that rises word by word.
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { SITE, type CopySection } from "@/lib/marketing/site-copy";
 import { ARROW_SVG, iconSvg, type IconName } from "./live/icons";
+import PhoneFrame from "./PhoneFrame";
 import { ROUTES } from "./routes";
 
 /** Our own constant drawing markup (screens, drawings, icons). Never pass visitor input here. */
@@ -86,6 +87,19 @@ export function Action({
       <Btn label={f.button} href={href} />
       {f["button note"] ? <small>{f["button note"]}</small> : null}
     </div>
+  );
+}
+
+/** The iPhone 17 Pro in Cosmic Orange (PhoneFrame.tsx), showing a drawn screen or its children. */
+export function Phone({ screen, children }: { screen?: string; children?: ReactNode }) {
+  return (
+    <PhoneFrame>
+      {children ? (
+        <div className="scr-host">{children}</div>
+      ) : (
+        <Drawn html={screen ?? ""} className="scr-host" />
+      )}
+    </PhoneFrame>
   );
 }
 

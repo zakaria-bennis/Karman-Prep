@@ -1,19 +1,18 @@
 // The SAT Program page (founder, 2026-11-11): four screens on a desktop, in the home page's design language
 // (big serif headings on the left, on mist, with the picture beside them). 1: the outcome and the
 // starting-score switch. 2: the nine weeks as a score climb with a
-// travelling marker (ScoreClimb.tsx). 3: what the seat is worth at Karman's own prices, beside a turning deck of real parent-portal screens (ShotDeck.tsx). 4: the promise's two
+// travelling marker (ScoreClimb.tsx). 3: what the seat is worth at Karman's own prices, beside a turning deck of parent-portal views (PortalDeck.tsx). 4: the promise's two
 // sides, beside the "start here" box. Words: site-copy.ts, sections 21 to 24, 27 and 29. Only the small
 // interactive pieces run in the browser, and they get their facts and words as props.
 import { Arrow, Btn } from "@/components/site/parts";
-import ShotDeck from "@/components/site/ShotDeck";
-import { shotsOf } from "@/components/site/shots";
 import TimeLeft from "./TimeLeft";
 import ScoreClimb from "./ScoreClimb";
+import PortalDeck from "./PortalDeck";
 import ProgramPromise from "./ProgramPromise";
 import HeroLab from "@/components/site/hero/HeroLab";
 import { ROUTES } from "@/components/site/routes";
-import { GUARANTEE as G, MARCH_PROGRAM as MP } from "@/lib/marketing/offer";
-import { list, pairs, section } from "@/lib/marketing/site-copy";
+import { GUARANTEE as G, guaranteedGain, MARCH_PROGRAM as MP } from "@/lib/marketing/offer";
+import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { endOfCentralDay } from "@/lib/dates/test-day";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { satLabel, type OpenProgram } from "@/lib/reserve/programs";
@@ -27,8 +26,9 @@ function Tick() {
   );
 }
 
-/** The parent portal, as captured (public/site/portal/parent-*.webp): one card per tab in section 23. */
-const PARENT_SHOTS = ["home", "progress", "day", "chat", "schedule"];
+/** The student whose portal the deck shows (founder: a 1370 start), and the cohort's promise for that start. */
+const PARENT_START = 1370;
+const PARENT_GAIN = guaranteedGain(PARENT_START, "cohort") ?? 0;
 
 /** "the week of January 4" (no year); a later cohort is "March 1"; its month is "March". */
 const noYear = (s: string) => s.replace(/, \d{4}$/, "");
@@ -142,11 +142,29 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
           </div>
           <div className="pg-say">
             <h3 className="pg-h3">{portal.headline}</h3>
-            <ShotDeck
-              deck="parent"
-              portal={portal.portal}
-              shots={shotsOf(PARENT_SHOTS, portal)}
-              sample={portal.sample}
+            <PortalDeck
+              w={{
+                titles: list(portal.titles),
+                captions: list(portal.captions),
+                homework: pairs(portal.homework),
+                skills: pairs(portal.skills),
+                score: {
+                  startLabel: portal["score start"],
+                  start: PARENT_START,
+                  nowLabel: portal["score now"],
+                  now: PARENT_START + PARENT_GAIN / 2,
+                  goalLabel: portal["score goal"],
+                  goal: PARENT_START + PARENT_GAIN,
+                },
+                days: list(portal.days),
+                minutes: [35, 20, 45, 30, 25, 60, 15],
+                timeTotal: `3 h 50 min ${portal.time}`,
+                note: portal.note,
+                noteFrom: portal["note from"],
+                brand: SITE.logo,
+                student: portal.student,
+                initials: portal.initials,
+              }}
             />
           </div>
         </div>

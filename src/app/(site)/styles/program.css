@@ -736,7 +736,7 @@
   font-size: clamp(16px, 1.3vw, 19px);
 }
 
-.ks.lit[data-mode="dark"] :is(.pg-start, .pg-bill, .sc) {
+.ks.lit[data-mode="dark"] :is(.pg-start, .pg-bill, .sc, .pd-stack article) {
   --a: #8fb0ff;
   background: var(--card-night);
   color: var(--cream);
@@ -928,7 +928,7 @@
   animation: none;
 }
 
-/* ---------- 3. the portal decks (ShotDeck.tsx): real portal screens; the front card leaves, the next comes up ---------- */
+/* ---------- 3. the parent portal as a turning deck (PortalDeck.tsx): the front card leaves, the next comes up ---------- */
 .ks .pd {
   --a: #2449b8;
   display: grid;
@@ -941,10 +941,13 @@
 .ks .pd-stack article {
   position: absolute;
   inset: 0;
-  display: block;
-  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  padding: 20px 22px 22px;
   border-radius: 26px;
-  background: #eef0ea;
+  background: linear-gradient(170deg, #fffdf8, #f7efe1);
+  color: var(--ink);
   box-shadow:
     0 28px 54px -32px rgba(29, 26, 34, 0.75),
     0 0 0 1px rgba(29, 26, 34, 0.07);
@@ -952,29 +955,6 @@
     transform 0.8s var(--spring),
     opacity 0.5s var(--out);
   transform-origin: 50% 100%;
-}
-/* each card is a capture of the portal, light or dark to follow the site; it fills the card from its top
-   left corner, where the portal's menu and first panels are */
-.ks .pd-stack img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 0 0;
-  pointer-events: none;
-}
-.ks .pd-stack img[data-scheme="dark"],
-.ks[data-mode="dark"] .pd-stack img[data-scheme="light"] {
-  display: none;
-}
-.ks[data-mode="dark"] .pd-stack img[data-scheme="dark"] {
-  display: block;
-}
-.ks[data-mode="dark"] .pd-stack article {
-  background: #15171c;
-}
-.ks .pd .au-deck-foot {
-  margin-top: 4px;
 }
 .ks .pd-stack[role="group"] {
   --dx: 0px;
@@ -1007,6 +987,15 @@
   opacity: 0;
   transform: scale(0.82);
 }
+/* the schools and tutors pages' deck (TurnDeck.tsx) still stacks its cards and keeps its dashes */
+.ks .pd-stack article[data-place="1"] {
+  z-index: 2;
+  transform: translateY(14px) scale(0.955);
+}
+.ks .pd-stack article[data-place="2"] {
+  z-index: 1;
+  transform: translateY(28px) scale(0.91);
+}
 .ks .pd-dots {
   display: flex;
   gap: 0;
@@ -1036,7 +1025,20 @@
   transform: scaleX(1.364);
   background: var(--ink);
 }
-/* the captions share one grid cell (ShotDeck.tsx): only the shown one is visible */
+.ks .pd-stack article:not([data-place="0"]) > :not(h4) {
+  opacity: 0;
+}
+.ks .pd-stack article > :not(h4) {
+  transition: opacity 0.4s var(--out) 0.15s;
+}
+.ks .pd-stack h4 {
+  margin: 0;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(21px, 1.9vw, 26px);
+  line-height: 1.1;
+}
+/* the captions share one grid cell (PortalDeck.tsx, TurnDeck.tsx): only the shown one is visible */
 .ks .pd-caps {
   display: grid;
   margin: 22px 0 0;
@@ -1058,6 +1060,234 @@
     transform: translateY(8px);
   }
 }
+.ks .pd-list,
+.ks .pd-skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.ks .pd-list li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  font-size: 15.5px;
+}
+.ks .pd-list b {
+  font-weight: 800;
+}
+.ks .pd-list span {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.ks .pd-list i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2f8f6b;
+}
+.ks .pd-list svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .pd-list li[data-open] i {
+  background: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.ks .pd-list li[data-open] svg {
+  display: none;
+}
+.ks .pd-list li[data-open] span {
+  color: #b5531a;
+}
+.ks .pd-skills li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) 96px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 15px;
+}
+.ks .pd-skills b {
+  font-weight: 800;
+}
+/* the portal's own bar: 12 tall, squared, a hairline edge, the level green */
+.ks .pd-skills span {
+  height: 12px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #0a4634 60%, transparent);
+  overflow: hidden;
+}
+.ks .pd-skills i {
+  display: block;
+  height: 100%;
+  width: calc(var(--v) * 100%);
+  background: #38a47b;
+  transform-origin: left;
+}
+.ks .pd-stack article[data-place="0"] .pd-skills i {
+  animation: pg-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.25s + var(--i) * 0.09s);
+}
+.ks .pd-skills em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+}
+.ks .pd-score {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.ks.lit .pd-score > .num {
+  font-size: clamp(64px, 6.4vw, 92px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.ks .pd-score > span {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+.ks .pd-track {
+  position: relative;
+  height: 12px;
+  margin: 18px 0 6px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #0a4634 60%, transparent);
+}
+.ks .pd-track i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--v) * 100%);
+  border-radius: 4px 0 0 4px;
+  background: #38a47b;
+  transform-origin: left;
+}
+.ks .pd-stack article[data-place="0"] .pd-track i {
+  animation: pg-grow 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+.ks .pd-track u {
+  position: absolute;
+  left: calc(var(--v) * 100%);
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 4px var(--a),
+    0 6px 10px -6px rgba(29, 26, 34, 0.7);
+}
+.ks .pd-score p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+.ks.lit .pd-score p .num {
+  font-size: 16px;
+  color: var(--ink);
+}
+.ks .pd-time {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+}
+.ks.lit .pd-time > .num {
+  font-size: clamp(22px, 2vw, 28px);
+}
+.ks .pd-time ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  min-height: 150px;
+}
+.ks .pd-time li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  height: 100%;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+.ks .pd-time i {
+  align-self: end;
+  height: calc(var(--v) * 100%);
+  border-radius: 9px 9px 4px 4px;
+  background: linear-gradient(180deg, var(--a), color-mix(in srgb, var(--a) 62%, #fff));
+  transform-origin: bottom;
+}
+.ks .pd-stack article[data-place="0"] .pd-time i {
+  animation: pd-up 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  animation-delay: calc(0.2s + var(--i) * 0.06s);
+}
+@keyframes pd-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+.ks .pd-note {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.ks .pd-note p {
+  margin: 0;
+  font-size: clamp(15.5px, 1.25vw, 17px);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ks .pd-note footer {
+  font-family: var(--font-caveat), cursive;
+  font-size: 27px;
+  line-height: 1;
+}
+.ks.lit[data-mode="dark"] .pd-stack article {
+  background: var(--card-night);
+}
+.ks.lit[data-mode="dark"] .pd-list li {
+  background: rgba(255, 250, 243, 0.08);
+}
+.ks.lit[data-mode="dark"] :is(.pd-list span, .pd-score > span, .pd-score p, .pd-time li) {
+  color: #cdc7d6;
+}
+.ks.lit[data-mode="dark"] .pd-score p .num {
+  color: var(--cream);
+}
+.ks.lit[data-mode="dark"] .pd-list li[data-open] span {
+  color: #f0a36c;
+}
+.ks.lit[data-mode="dark"] .pd-track u {
+  background: var(--card-night);
+}
 .ks.lit[data-mode="dark"] .pd-dots button::before {
   background: rgba(255, 250, 243, 0.3);
 }
@@ -1067,6 +1297,11 @@
 @media (max-width: 560px) {
   .ks .pd-stack {
     height: 340px;
+  }
+  .ks .pd-skills li {
+    grid-template-columns: minmax(0, 1fr) 70px 84px;
+    gap: 8px;
+    font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1144,6 +1379,107 @@
   gap: clamp(18px, 2.2vw, 30px);
   justify-items: stretch;
   text-align: left;
+}
+
+/* ---------- the deck's cards as portal screens: the portal's own top bar on each ---------- */
+.ks .pd-stack article {
+  grid-template-rows: auto 1fr;
+  gap: 14px;
+  padding: 0 0 20px;
+  overflow: hidden;
+}
+.ks .pd-stack article > :not(header) {
+  margin: 0 20px;
+}
+.ks .pd-stack header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: 13px;
+}
+.ks .pd-stack header b {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: 18px;
+}
+.ks .pd-stack header nav {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.ks .pd-stack header span {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.ks .pd-stack header span[data-on] {
+  background: var(--ink);
+  color: var(--cream);
+}
+.ks .pd-stack header em {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-style: normal;
+  font-weight: 800;
+}
+.ks .pd-stack header em i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--a);
+  color: #fff;
+  font-style: normal;
+  font-size: 12px;
+}
+.ks .pd-stack article:not([data-place="0"]) > :not(header) {
+  opacity: 0;
+}
+.ks .pd-stack article > header {
+  opacity: 1 !important;
+}
+.ks .pd-note footer {
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+.ks.lit[data-mode="dark"] .pd-stack header {
+  background: rgba(255, 250, 243, 0.06);
+  border-color: rgba(255, 250, 243, 0.14);
+}
+.ks.lit[data-mode="dark"] .pd-stack header span {
+  color: #cdc7d6;
+}
+.ks.lit[data-mode="dark"] .pd-stack header span[data-on] {
+  background: var(--cream);
+  color: var(--ink);
+}
+.ks.lit[data-mode="dark"] .pd-stack header em i {
+  color: #17151c;
+}
+.ks.lit[data-mode="dark"] .pd-note footer {
+  color: #cdc7d6;
+}
+@media (max-width: 560px) {
+  .ks .pd-stack header {
+    grid-template-columns: auto 1fr;
+  }
+  .ks .pd-stack header nav span:not([data-on]) {
+    display: none;
+  }
+  .ks .pd-stack header em {
+    display: none;
+  }
 }
 
 /* ---------- the countdown as a departure board: dark split cards with a seam across the middle ---------- */

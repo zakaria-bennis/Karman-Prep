@@ -525,7 +525,7 @@ async function main() {
       {
         tutor_user_id: id.david,
         student_user_id: id.private,
-        body: "Strong on linear equations now. Still rushes the last two questions of a module, so we practice pacing.\n\nBoundaries questions improved a lot. Next: quadratic word problems.",
+        body: "Strong on linear equations now. Still rushes the last two questions of a module, so we practise pacing.\n\nBoundaries questions improved a lot. Next: quadratic word problems.",
         created_at: daysAgo(15),
       },
       {
