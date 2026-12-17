@@ -69,8 +69,9 @@ row could be the one that excuses them. Long reads go a page at a time to the en
 
 It is for the student's own Karman tutor and admins only. Outside tutors on the affiliate plan do not
 see it (one line, `SEES_ALERT` in `dishonesty-actions.ts`). Students and parents never see it. Nothing changes a
-grade, a level, a score, coins or access. The switch is off: `DISHONESTY_CHECK_ON` in
-`src/lib/integrity/switch.ts`. While it is off nothing is read or written.
+grade, a level, a score, coins or access. The switch, `DISHONESTY_CHECK_ON` in
+`src/lib/integrity/switch.ts`, is on since 2026-12-17 (the founder's decision), before the first real
+students: check the first real alerts by hand. While it is off nothing is read or written.
 
 ## The kinds of evidence
 
