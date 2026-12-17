@@ -1,0 +1,60 @@
+{
+  "asyncChunkGroups": [
+    [
+      "static/chunks/2sogyghq9mqlw.js",
+      "static/chunks/394971h-t659h.js",
+      "static/chunks/39o5h3m-dhaok.js",
+      "static/chunks/17onsp5kikb8f.js"
+    ]
+  ],
+  "workerCall": {
+    "bootstrap": "static/chunks/turbopack-worker-3u9zil6-2a08n.js",
+    "chunks": [
+      "static/chunks/1eyzam-xit85b.js",
+      "static/chunks/17onsp5kikb8f.js",
+      "static/chunks/turbopack-1eob-_48e8i94.js",
+      "static/chunks/turbopack-3ex2qa6nly1ys.js"
+    ]
+  },
+  "workerUrl": "http://localhost:8787/_next/static/chunks/turbopack-worker-3u9zil6-2a08n.js#params=%5B%5B%22%2F_next%2Fstatic%2Fchunks%2Fturbopack-3ex2qa6nly1ys.js%22%2C%22%2F_next%2Fstatic%2Fchunks%2Fturbopack-1eob-_48e8i94.js%22%2C%22%2F_next%2Fstatic%2Fchunks%2F17onsp5kikb8f.js%22%2C%22%2F_next%2Fstatic%2Fchunks%2F1eyzam-xit85b.js%22%5D%2C%22%22%2C%22%2F_next%2F%22%2Cnull%2Cnull%5D",
+  "eagerFiles": [
+    "static/chunks/02b13rvjzaymt.js",
+    "static/chunks/0_6dpnlk4x4pm.js",
+    "static/chunks/0ccctoq7vtx8d.js",
+    "static/chunks/0chfkchpm5igh.js",
+    "static/chunks/0i7pii-v3ydep.js",
+    "static/chunks/0l0eczs7xikz8.css",
+    "static/chunks/0o_sdiu6x_j-g.js",
+    "static/chunks/0r69xxdg_x9u1.css",
+    "static/chunks/0yiqpy1tqjp-o.css",
+    "static/chunks/1alnez0ckuywq.js",
+    "static/chunks/1brqeyuvqxur0.css",
+    "static/chunks/1eea_5_lepxkd.js",
+    "static/chunks/1f34di0daagim.css",
+    "static/chunks/1jkk_sf24rp4m.css",
+    "static/chunks/1l0j3r5n-raaf.css",
+    "static/chunks/1qfgy4713e753.css",
+    "static/chunks/1qn6e2ss4oook.css",
+    "static/chunks/1rqjhjilodf3b.js",
+    "static/chunks/1t1r7blhynklo.js",
+    "static/chunks/1wukxu1ngahkm.js",
+    "static/chunks/26oksmb8aommu.css",
+    "static/chunks/2jp49z9af79_7.css",
+    "static/chunks/2kei0miwo0e-f.js",
+    "static/chunks/2sm0l2wi0vezt.js",
+    "static/chunks/2uko10jejsm_v.js",
+    "static/chunks/2v152_g0gieya.js",
+    "static/chunks/39e5lw52kt4e_.js",
+    "static/chunks/39gifvm0qnfzv.css",
+    "static/chunks/3_dorb9n_lzcp.js",
+    "static/chunks/3eoyqbdz4lri1.css",
+    "static/chunks/3fz798xw_mbai.js",
+    "static/chunks/3m_t0x28ax1z8.js",
+    "static/chunks/3qu4bujajnjni.js",
+    "static/chunks/3vxvcz6bfqm_a.js",
+    "static/chunks/3wttcmebritcz.js",
+    "static/chunks/3ydol5yqmyq4x.js",
+    "static/chunks/3yhve_lf4zpbb.css"
+  ],
+  "probeChunk": "static/chunks/2kei0miwo0e-f.js"
+}
