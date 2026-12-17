@@ -4,7 +4,13 @@ name: Feature pictures
 on:
   push:
     branches: [claude/duet-pictures, "claude/shots-*"]
-    paths: [scripts/feature-shots.mjs, .github/workflows/feature-shots.yml]
+    paths:
+      [
+        scripts/feature-shots.mjs,
+        scripts/dev/roster-timing.mts,
+        scripts/dev/seed-roster-timing.sql,
+        .github/workflows/feature-shots.yml,
+      ]
 permissions:
   contents: read
 jobs:
