@@ -8,6 +8,7 @@ import { useState } from "react";
 import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Fox } from "@/components/portal/Fox";
 import { Go } from "@/components/quiz-flows/FlowStage";
+import type { PriceProps } from "@/components/site/deal/pricing-data";
 import type { ExamResult } from "@/lib/exams/result";
 import { FREE_PLAN } from "@/lib/marketing/offer";
 import { planSummary, recommendPlan } from "@/lib/onboarding/recommend-plan";
@@ -26,6 +27,9 @@ export interface ExamStudent {
   /** This exam's total is the guarantee's starting score: the placement exam, with no earlier
    *  official start (a score report that counts). Only then are the promised gains shown. */
   setsStart: boolean;
+  /** Every plan, as the Pricing page shows them (worked out on the server), for the "Every plan" card:
+   *  only on the Free plan, where it is offered. */
+  plans: PriceProps | null;
 }
 
 /** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
@@ -162,7 +166,15 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
         </div>
       )}
 
-      <EveryPlan best={rec.planId} open={plans} onClose={() => setPlans(false)} />
+      {student.plans && (
+        <EveryPlan
+          plans={student.plans}
+          best={rec.planId}
+          open={plans}
+          onClose={() => setPlans(false)}
+          portal
+        />
+      )}
     </>
   );
 }

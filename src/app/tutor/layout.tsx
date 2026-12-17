@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
+import ViewAsBanner from "@/components/admin/ViewAsBanner";
 
 export default async function TutorLayout({ children }: { children: React.ReactNode }) {
   const { userId: realUserId } = await safeAuth();
@@ -10,5 +11,10 @@ export default async function TutorLayout({ children }: { children: React.ReactN
   const { clerkId } = await resolveEffectiveClerkId(realUserId);
   const role = await resolveEffectiveRole(clerkId);
   if (role !== "tutor" && role !== "affiliate_tutor" && role !== "admin") redirect("/portal");
-  return <>{children}</>;
+  return (
+    <>
+      <ViewAsBanner />
+      {children}
+    </>
+  );
 }

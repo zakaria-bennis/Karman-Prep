@@ -676,7 +676,11 @@
   display: grid;
   align-content: start;
   gap: 20px;
-  min-height: 100dvh;
+  /* Text size draws the pages larger, and a browser then counts 100dvh that much larger too, so a card
+     as tall as "the window" ran off its foot (founder, 2026-12-16). --win-h is the window's real
+     height in here: every page and pop-up of the portal is sized from it, never from dvh */
+  --win-h: calc(100dvh / var(--text-k, 1));
+  min-height: var(--win-h);
   padding: 0 12px calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
   /* Settings, Text size: the pages are drawn larger or smaller; the menu keeps its size */
   zoom: var(--text-k, 1);

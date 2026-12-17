@@ -578,6 +578,13 @@
 .figure[data-ink-figure] [data-figure-stack] > * {
   align-self: center;
 }
+/* two tables stand side by side, level at the top, and one under the other where they do not fit */
+.figure[data-ink-figure] [data-figure-stack="tables"] {
+  justify-content: center;
+}
+.figure[data-ink-figure] [data-figure-stack="tables"] > * {
+  align-self: flex-start;
+}
 .figure[data-ink-figure] :global(.themed-question-figure:not(.themed-question-table)) {
   width: 100%;
   max-width: var(--figure-max-w);

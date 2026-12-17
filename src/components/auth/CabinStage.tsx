@@ -194,9 +194,9 @@ function Typed({ pool }: { pool: readonly string[] }) {
       const ch = line[i - 1];
       // a breath after a full stop, a shorter one after a comma; quick, so nobody waits on it
       // (founder, 2026-11-18)
-      timer = setTimeout(step, ch === "." ? 170 : ch === "," ? 90 : 16 + Math.random() * 18);
+      timer = setTimeout(step, ch === "." ? 90 : ch === "," ? 50 : 10 + Math.random() * 10);
     };
-    timer = setTimeout(step, 350);
+    timer = setTimeout(step, 60);
     return () => clearTimeout(timer);
   }, [pool]);
 
@@ -210,6 +210,7 @@ function Typed({ pool }: { pool: readonly string[] }) {
           data-idle={text ? undefined : ""}
           data-done={text === full && full ? "" : undefined}
         />
+        <span className="cb-rest">{full.slice(text.length)}</span>
       </span>
     </h1>
   );

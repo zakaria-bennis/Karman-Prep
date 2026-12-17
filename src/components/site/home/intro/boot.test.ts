@@ -26,8 +26,6 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   html.className = "";
-  html.removeAttribute("data-intro-pick");
-  html.removeAttribute("data-intro-force");
   document.body.innerHTML = `<div id="ks"><button data-intro-keep>Sound</button><button id="skip">Skip</button></div>`;
   const add = window.addEventListener.bind(window);
   vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opts) => {
@@ -45,11 +43,10 @@ afterEach(() => {
 });
 
 describe("home intro boot", () => {
-  it("plays on the first visit: cover up, headline waiting, concept A", () => {
+  it("plays on the first visit: cover up, headline waiting", () => {
     boot();
     expect(has("intro-on")).toBe(true);
     expect(has("claim-wait")).toBe(true);
-    expect(html.getAttribute("data-intro-pick")).toBe("a");
     expect(sessionStorage.getItem(INTRO_SEEN)).toBe("1");
     expect(has("intro-play")).toBe(false);
     vi.advanceTimersByTime(INTRO_FONT_WAIT);
@@ -83,15 +80,6 @@ describe("home intro boot", () => {
     sessionStorage.setItem(INTRO_SEEN, "1");
     boot();
     expect(html.className).toBe("");
-  });
-
-  it("plays again on the options page, which forces it", () => {
-    sessionStorage.setItem(INTRO_SEEN, "1");
-    html.setAttribute("data-intro-force", "");
-    html.setAttribute("data-intro-pick", "b");
-    boot();
-    expect(has("intro-on")).toBe(true);
-    expect(html.getAttribute("data-intro-pick")).toBe("b");
   });
 
   it("does not play under reduced motion", () => {
@@ -131,7 +119,7 @@ describe("home intro boot", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(has("intro-skip")).toBe(true);
     vi.runAllTimers();
-    html.setAttribute("data-intro-force", "");
+    sessionStorage.clear();
     boot();
     window.dispatchEvent(new Event("wheel"));
     expect(has("intro-skip")).toBe(true);

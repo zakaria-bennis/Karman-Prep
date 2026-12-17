@@ -4,11 +4,8 @@
 // claim-go). Its music is the arrival theme, on by default and soft; it starts with the visitor's first tap, or
 // from "Play with sound" (IntroSound).
 //
-// Two concepts are here for the founder to choose between at /dev/intros; the home page plays A:
-//   a  First light: night above the clouds, a line of light on the horizon, the sky warms, the name comes
-//      into focus, the cloud rises.
-//   b  Ink and wash: watercolour blooms on paper and the name is written over it in ink.
-// When he has picked, delete the other one here and in HomeIntro.module.css.
+// "First light" (his pick, 2026-12-16): night above the clouds, a line of light on the horizon, the sky
+// warms, the name comes into focus, the cloud rises.
 //
 // This is a server component: the pictures are in the page's own HTML and CSS, hidden unless the script in
 // boot.ts (which also handles once per visit, reduced motion, Skip and the hand-off) puts them up, so the
@@ -58,24 +55,6 @@ export default function HomeIntro() {
           <Fog seed={5} />
           <Fog seed={12} />
           <div className={s.aRise} />
-          <div className={s.mist} />
-        </div>
-        <div className={`${s.art} ${s.b}`} aria-hidden="true">
-          <svg className={s.bGrain}>
-            <filter id="ki-grain" x="0" y="0" width="100%" height="100%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="3" />
-              <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.1 0" />
-            </filter>
-            <rect width="100%" height="100%" filter="url(#ki-grain)" />
-          </svg>
-          <div className={`${s.bWash} ${s.bWash1}`} />
-          <div className={`${s.bWash} ${s.bWash2}`} />
-          <div className={`${s.bWash} ${s.bWash3}`} />
-          <svg className={s.bWord} viewBox="0 0 640 180">
-            <text x="320" y="130" textAnchor="middle">
-              {name}
-            </text>
-          </svg>
           <div className={s.mist} />
         </div>
         <IntroSound

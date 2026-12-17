@@ -249,7 +249,7 @@ export default function Doubts({
         <div className="chat-view" ref={view} role="log" aria-live="polite" tabIndex={0}>
           {msgs.map((m) =>
             m.kind === "typing" ? (
-              <p key={m.id} className="chat-a chat-dots" aria-label={words.typing}>
+              <p key={m.id} className="chat-a chat-dots" role="img" aria-label={words.typing}>
                 <i />
                 <i />
                 <i />

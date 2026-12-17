@@ -177,6 +177,24 @@
     0 0 28px rgb(255 250 240 / 0.65),
     0 2px 44px rgb(255 250 240 / 0.5);
 }
+/* while the intake is read (IntakeWaiting.tsx): soft blocks of the words' colour where the welcome's two
+   lines will be, and the button's place, dimmed as a button that cannot be pressed yet */
+.ks .ob-moment .ob-wait {
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+  width: 100%;
+}
+.ks .ob-wait i {
+  display: block;
+  max-width: 100%;
+  height: 0.9em;
+  border-radius: 10px;
+  background: rgb(var(--k-ivory) / 0.12);
+}
+.ks .ob-go .btn[data-wait] {
+  opacity: 0.5;
+}
 /* the card each question sits on: frosted, following the mode */
 .ks .ob-card {
   padding: clamp(20px, 3vw, 32px);

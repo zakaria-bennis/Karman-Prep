@@ -7,19 +7,13 @@ import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
+import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import HomeValley from "./home/HomeValley";
 import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
-
-const hanken = localFont({
-  src: "../../app/fonts/web/hanken-grotesk-latin-wght-normal.woff2",
-  weight: "100 900",
-  variable: "--font-hanken",
-  display: "swap",
-});
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
 const impact = localFont({
@@ -282,7 +276,7 @@ export default function SitePage({
         <footer className="ft">
           <div className="ft-in">
             <div className="cols">
-              <span className="mark rv" aria-label={SITE.logo}>
+              <span className="mark rv" role="img" aria-label={SITE.logo}>
                 {[...SITE.logo].map((ch, i) => (
                   <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>
                     {ch}
