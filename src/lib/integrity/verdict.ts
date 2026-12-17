@@ -4,8 +4,9 @@
 //   A tutor is told only when two different kinds of evidence, each one an honest student would
 //   show less than once in a thousand months, appear across at least two sets or days, or when one
 //   kind is so strong that chance is out of the question (under one in a million) and repeats in
-//   three sets on three different days; a rise on hard questions, a second device and copying only
-//   ever support.
+//   three sets on three different days. Speed never stands alone, however often it repeats: a
+//   student shown the questions earlier is fast too. A rise on hard questions, a second device and
+//   copying only ever support.
 //
 // Pure. Innocent causes are taken out before any kind is counted: questions met before, hints,
 // time trials, answers during a live session, answers with no browser stopwatch (a dropped
@@ -30,8 +31,9 @@ import {
   type Kind,
 } from "./signals";
 
-/** May stand alone when repeated across three sets on three days. */
-const STRONG: ReadonlySet<Kind> = new Set<Kind>(["fast", "classmate", "away", "switch"]);
+/** May stand alone when repeated across three sets on three days. Never speed (founder,
+ *  2026-12-17): fast answers count only beside a second, different kind of evidence. */
+const STRONG: ReadonlySet<Kind> = new Set<Kind>(["classmate", "away", "switch"]);
 const ALONE = { sets: 3, days: 3 };
 
 export interface Report {

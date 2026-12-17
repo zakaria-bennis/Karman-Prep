@@ -23,10 +23,13 @@ function Row({ s }: { s: Shown }) {
   return (
     <li className={d.q}>
       <span className={d.what}>
+        {/* short enough for one line on a phone: the part and skill go on the line below */}
         <b>
-          {s.set}, {day(s.at)}, {s.part ? `${s.part}, ` : ""}question {s.number}
+          {s.set}, {day(s.at)}, Q{s.number}
         </b>
-        <span>{[s.skill, s.level ? `level ${s.level}` : null].filter(Boolean).join(", ")}</span>
+        <span>
+          {[s.part, s.skill, s.level ? `level ${s.level}` : null].filter(Boolean).join(", ")}
+        </span>
         {s.opening && <q>{s.opening}</q>}
       </span>
       <span className={d.times}>
@@ -61,7 +64,6 @@ export function Dishonesty({ clerkId, cohortId }: { clerkId: string; cohortId: s
     else setError(r?.error ?? "That didn't save. Try again.");
   };
 
-  // the sheet sits beside the card, not in it: the card's glass would hold a fixed sheet inside it
   return (
     <>
       <section className={`${t.glass} ${d.card}`} aria-labelledby="dishonesty">

@@ -77,8 +77,8 @@ describe("faster than reading", () => {
 
   it("finds three hard questions right under reading time, with the reading time beside each", () => {
     const f = fast([...many(3, { ms: 2500 }), ans()]);
-    expect(f?.line).toBe("3 hard questions right faster than anyone can read them");
-    expect(f?.shown[0].compare).toBe("Reading takes 10s");
+    expect(f?.line).toBe("3 hard questions right in under 3 seconds each");
+    expect(f?.shown[0].compare).toBe("At least 10s to read");
   });
 
   it("says nothing about two, easy questions, a guesser, or a time with no browser stopwatch", () => {

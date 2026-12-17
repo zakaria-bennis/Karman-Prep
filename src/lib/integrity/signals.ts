@@ -317,7 +317,8 @@ const finding = (
 
 /** Hard questions answered right in less time than their words take to read. Only the browser's
  *  own stopwatch counts: a server's time can be cut short when a dropped connection resends an
- *  answer. No chance is given: under twelve words a second nobody has read the question. */
+ *  answer. No chance is given: under twelve words a second nobody has read the question. Speed
+ *  never stands alone: a student who saw the questions earlier is fast too (verdict.ts). */
 export function fast(alone: readonly Answer[]): Finding | null {
   const used: Answer[] = [];
   for (const set of bySet(alone)) {
@@ -330,12 +331,14 @@ export function fast(alone: readonly Answer[]): Finding | null {
       used.push(...right);
   }
   if (used.length === 0) return null;
+  // what was measured: the slowest of them, rounded up to a whole second
+  const under = Math.ceil(Math.max(...used.map((a) => a.ms!)) / 1000);
   return finding(
     "fast",
-    `${used.length} hard questions right faster than anyone can read them`,
+    `${used.length} hard questions right in under ${under} seconds each`,
     null,
     used,
-    used.map((a) => show(a, `Reading takes ${s1(readingFloorMs(a.words!))}`))
+    used.map((a) => show(a, `At least ${s1(readingFloorMs(a.words!))} to read`))
   );
 }
 
@@ -612,7 +615,17 @@ export function rise(all: readonly Answer[], alone: readonly Answer[]): Finding 
       `${pct(beforeRight / before.length)} to ${pct(right / mine.length)} right on hard questions`,
       null,
       mine,
-      [...before.map((a) => show(a, "Before")), ...mine.map((a) => show(a, "This set"))]
+      [
+        ...before.map((a) => show(a, "Earlier hard question")),
+        ...mine.map((a) =>
+          show(
+            a,
+            a.record && a.record.awayMs >= RULES.away.awayMs
+              ? "After leaving the page"
+              : "In the set that rose"
+          )
+        ),
+      ]
     );
   }
   return null;

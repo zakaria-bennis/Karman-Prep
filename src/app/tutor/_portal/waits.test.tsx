@@ -95,6 +95,20 @@ describe("a sheet", () => {
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(remove);
   });
+
+  it("is placed on the shell, over the phone's bar, not inside the page", () => {
+    const shell = document.createElement("div");
+    shell.className = "kp-shell";
+    document.body.append(shell);
+    const { container } = render(
+      <Sheet open title="Remove this student?" onClose={() => {}}>
+        <button type="button">Remove</button>
+      </Sheet>
+    );
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+    expect(shell.querySelector("[role='dialog']")).not.toBeNull();
+    shell.remove();
+  });
 });
 
 describe("the calendar pick", () => {

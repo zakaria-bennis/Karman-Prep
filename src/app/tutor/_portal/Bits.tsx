@@ -7,10 +7,12 @@ import {
   useEffect,
   useId,
   useRef,
+  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { Empty as KitEmpty } from "@/components/portal-kit/kit";
+import { createPortal } from "react-dom";
+import { Empty as KitEmpty, kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { Where } from "@/app/dashboard/student/_portal/Where";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -135,7 +137,14 @@ export function Seg<T extends string>({
   );
 }
 
-/** A sheet over the page. Escape or a press outside closes it; focus goes into it and comes back. */
+const never = () => () => {};
+const findShell = () => document.querySelector(".kp-shell");
+const noShell = () => null;
+
+/** A sheet over the page. Escape or a press outside closes it; focus goes into it and comes back.
+ *  Like the student portal's sheets it is placed on the shell itself, not in the page: the page sits
+ *  under the phone's bar of five, so a sheet inside it ran behind the bar. The title and the close
+ *  button stay in view while the rest scrolls. */
 export function Sheet({
   open,
   title,
@@ -149,6 +158,8 @@ export function Sheet({
 }) {
   const still = useStill();
   const box = useRef<HTMLDivElement>(null);
+  // the shell, once on the screen (none while the server draws the page, nor in a lone test)
+  const shell = useSyncExternalStore(never, findShell, noShell);
   // the latest onClose, without re-running the effect: callers pass a new function on every render,
   // which used to pull focus back to the first field each time the page behind redrew
   const close = useRef(onClose);
@@ -194,7 +205,7 @@ export function Sheet({
       back?.focus?.();
     };
   }, [open]);
-  return (
+  const sheet = (
     <AnimatePresence>
       {open && (
         <>
@@ -231,11 +242,13 @@ export function Sheet({
                   </svg>
                 </button>
               </div>
-              {children}
+              {/* the page's own tokens and marks, which the page gives its children in the shell */}
+              <div className={`${kitRoot} ${t.sheetBody}`}>{children}</div>
             </motion.div>
           </motion.div>
         </>
       )}
     </AnimatePresence>
   );
+  return shell ? createPortal(sheet, shell) : sheet;
 }

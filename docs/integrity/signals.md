@@ -7,9 +7,12 @@ name, short evidence, and "a reasonable expectation of cheating before we tell t
 
 **A tutor is told only when two different kinds of evidence, each one an honest student would show
 less than once in a thousand times, appear across at least two sets or days, or when one kind is so
-strong that chance is out of the question (under one in a million, or answers faster than anyone can
-read) and repeats in three sets on three different days. A rise on hard questions, a second device and
-copying only ever support.**
+strong that chance is out of the question (under one in a million) and repeats in three sets on three
+different days. Speed never stands alone, however often it repeats. A rise on hard questions, a second
+device and copying only ever support.**
+
+Speed needs a second kind beside it (founder, 2026-12-17) because a student shown the questions earlier
+is fast for an honest reason.
 
 The rule is `verdict()` in `src/lib/integrity/verdict.ts`; every number is in `RULES` in
 `src/lib/integrity/signals.ts`.
@@ -20,8 +23,9 @@ The rule is `verdict()` in `src/lib/integrity/verdict.ts`; every number is in `R
   at most three lines of evidence (number first, about ten words each), **See the questions** and
   **Not an issue**.
 - **See the questions** opens every question behind each line: the set, the day, the question's
-  opening words, right or wrong, and the time taken beside what it is compared with (reading time,
-  time off the page, a classmate's answer, alone or in an exam).
+  opening words, right or wrong, and the time taken beside what it is compared with, in words ("At
+  least 10s to read", "Off the page 40s", "After leaving the page", "Earlier hard question", a
+  classmate's answer, alone or in an exam).
 - **Not an issue** hides the card until evidence newer than what was dismissed comes in
   (`integrity_dismissals`, one row a student).
 - On the Students roster the student's row says **Possible dishonesty**.
@@ -50,7 +54,9 @@ from the student's own answers with room to spare.
 | Copies and screenshots, pastes    | support   | 3 or more questions copied or captured in each of two sets, or 3 typed answers pasted in                        |
 
 Kinds in one family share an innocent cause, so they never count as two. The strong kinds that may
-stand alone (three sets, three days) are faster than reading, both leaving kinds, and the classmate.
+stand alone (three sets, three days) are both leaving kinds and the classmate. Faster than reading
+never stands alone. On the card it says what was measured, for example "5 hard questions right in
+under 3 seconds each".
 
 ## Innocent causes taken out first
 
@@ -76,24 +82,24 @@ Nothing new is recorded. Everything comes from `quiz_run_responses`, `quiz_respo
 answers for each kind of student below; `npx tsx scripts/dev/integrity-sim.ts 5000 1` runs them
 (5,000 months of each honest kind, 1,250 of each cheat).
 
-| Honest students                                 | False alarms per 1,000 student months |
-| ----------------------------------------------- | ------------------------------------- |
-| Typical, fast reader, strong, steady improver   | 0                                     |
-| Distracted, shared family devices, bad wifi     | 0                                     |
-| Nervous in exams, copies notes                  | 0                                     |
-| Careless on easy questions                      | 0.2                                   |
-| Studies with a friend                           | 0.2                                   |
-| All of the above (55,000 months)                | 0.04                                  |
-| Saw the exact questions earlier, outside Karman | 13.4                                  |
+| Honest students                                 | False alarms per 1,000 student months  |
+| ----------------------------------------------- | -------------------------------------- |
+| Typical, fast reader, strong, steady improver   | 0                                      |
+| Distracted, shared family devices, bad wifi     | 0                                      |
+| Nervous in exams, copies notes                  | 0                                      |
+| Careless on easy questions                      | 0.2                                    |
+| Studies with a friend                           | 0.2                                    |
+| All of the above (55,000 months)                | 0.04                                   |
+| Saw the exact questions earlier, outside Karman | 1.2 (was 13.4 while speed stood alone) |
 
-| Cheating students                                      | Caught |
-| ------------------------------------------------------ | ------ |
-| Has the answer list                                    | 80%    |
-| Looks answers up in another tab                        | 68%    |
-| Screenshots questions out                              | 44%    |
-| Copies a classmate                                     | 38%    |
-| Cheats now and then (one hard question in four to ten) | 4%     |
-| Asks a phone or a person, never leaves the page        | 0%     |
+| Cheating students                                      | Caught                               |
+| ------------------------------------------------------ | ------------------------------------ |
+| Looks answers up in another tab                        | 68%                                  |
+| Screenshots questions out                              | 44%                                  |
+| Copies a classmate                                     | 38%                                  |
+| Has the answer list                                    | 5% (was 80% while speed stood alone) |
+| Cheats now and then (one hard question in four to ten) | 4%                                   |
+| Asks a phone or a person, never leaves the page        | 0%                                   |
 
 ## What it misses, and where it can be wrong
 
@@ -104,9 +110,13 @@ It can never be foolproof.
   sessions in the same skill, and a second kind besides.
 - **Cheating now and then** stays under every bar on purpose.
 - **A classmate copier who also copies right answers only** shows nothing: right answers agree anyway.
+- **A student with the answer list who stays on the page** is fast and nothing else, and speed never
+  stands alone, so most go untold (5% caught, against 80% when speed stood alone). That is the price
+  of not telling on a student who saw the questions earlier.
 - **A student shown the exact questions earlier** (on a tutor's screen, in class, from a friend's
-  photo) looks like someone with the answer list. This is the one honest case the simulation flags
-  often. The tutor knows when they showed questions; "Not an issue" is for this.
+  photo) looks like someone with the answer list. It now needs a second kind besides speed, so it is
+  flagged 1.2 times in 1,000 months, down from 13.4. The tutor knows when they showed questions;
+  "Not an issue" is for this.
 - The simulated students behave as written in `simulate.ts`. Real students will do things it does not
   imagine, so the rates above are a floor on what to expect, not a promise. Check the first real
   months by hand before trusting it.

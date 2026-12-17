@@ -58,8 +58,16 @@ describe("the bar for telling a tutor", () => {
     expect(verdict([f("away", three[0], three[1], 1e-7)]).flagged).toBe(true);
     expect(verdict([f("away", three[0], three[1], 1e-4)]).flagged).toBe(false);
     expect(verdict([f("away", ["a", "b"], ["1", "2"], 1e-9)]).flagged).toBe(false);
-    expect(verdict([f("fast", three[0], three[1], null)]).flagged).toBe(true);
     expect(verdict([f("split", three[0], three[1], 1e-9)]).flagged).toBe(false);
+  });
+
+  it("never tells on speed alone, however often it repeats", () => {
+    const many = Array.from({ length: 9 }, (_, i) => String(i));
+    expect(verdict([f("fast", many, many, null)]).flagged).toBe(false);
+    expect(verdict([f("fast", many, many, null), f("steady", ["x"], ["9"], null)]).flagged).toBe(
+      false
+    );
+    expect(verdict([f("fast", ["a"], ["1"], null), f("away", ["b"], ["2"])]).flagged).toBe(true);
   });
 });
 
@@ -118,7 +126,7 @@ describe("one student", () => {
     const r = readReport(story(), [], NOW, { extraTime: false });
     expect(r.flagged).toBe(true);
     expect(r.lines).toEqual([
-      "5 hard questions right faster than anyone can read them",
+      "5 hard questions right in under 2 seconds each",
       "6 wrong answers changed to right after leaving the page",
       "11 of 11 right after leaving the page, 36% otherwise",
     ]);
@@ -165,6 +173,8 @@ describe("simulated students (simulations, not real students)", () => {
       run(CHEATS, 120, 12).map((t) => [t.profile, t.flagged / t.months])
     );
     expect(cheats["looks answers up in another tab"]).toBeGreaterThan(0.5);
-    expect(cheats["has the answer list"]).toBeGreaterThan(0.5);
+    // speed never stands alone, so a student with the answer list who stays on the page mostly
+    // goes untold: the price of never telling on one who saw the questions earlier
+    expect(cheats["has the answer list"]).toBeLessThan(0.2);
   });
 });

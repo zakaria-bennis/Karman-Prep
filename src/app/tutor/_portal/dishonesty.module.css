@@ -9,12 +9,14 @@
   font: 600 17px/1.3 var(--font-sans);
 }
 
-.lines {
+/* the lines start on the same edge as the title and the name: .card is named too, or the Library's
+   own list rule (no padding at all) wins and the lines sit 4px left of them */
+.card .lines {
   display: grid;
   gap: 6px;
   margin: 4px 0 6px;
-  padding: 0 4px 0 22px;
-  list-style: disc;
+  padding: 0 4px;
+  list-style: none;
   font-size: 15px;
   font-weight: 500;
   line-height: 1.4;
@@ -39,9 +41,10 @@
   gap: 18px;
 }
 
+/* the headings share the sheet title's left edge */
 .all h3 {
   font: 600 15px/1.35 var(--font-sans);
-  padding: 0 2px;
+  padding: 0;
 }
 
 .all ul {
