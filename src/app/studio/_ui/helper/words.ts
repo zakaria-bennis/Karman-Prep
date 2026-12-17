@@ -49,6 +49,16 @@ export function fromServer(n: StudioNote): LocalNote | null {
   };
 }
 
+/** Word changes by the founder's helpers, newest first, each with who made it. */
+export function byOthers(notes: StudioNote[]): { note: LocalNote; by: string }[] {
+  return notes
+    .flatMap((n) => {
+      const note = fromServer({ ...n, clientKey: n.clientKey ?? n.id });
+      return note ? [{ note, by: n.authorName.trim() || "A helper" }] : [];
+    })
+    .reverse();
+}
+
 /** What the server is sent for a note (actionPutNote). */
 export function toPayload(n: LocalNote) {
   return {

@@ -130,7 +130,9 @@ reaches Claude, who makes the change in the code.
 
 - **Who:** the founder. Helpers too, only if "Who can put words live" (More, founder only) is set
   to "Helpers too"; the default is "Only me". A helper puts live and undoes only her own words.
-  The button shows only to someone who may press it.
+  The button shows only to someone who may press it. The founder's What you've done also lists
+  his helpers' word changes under **From your helpers**, each with Put live, so he can put a
+  helper's words live himself.
 - **Where:** the home page, the SAT Program, private tutoring and pricing: the pages drawn on
   every visit. Pages built once (About, Research, Schools, For tutors) and legal pages change
   through Claude. On every other page, Change words says in one sentence, before she types, that

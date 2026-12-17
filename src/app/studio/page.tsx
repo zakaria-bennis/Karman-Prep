@@ -42,16 +42,22 @@ export default async function StudioPage({
         samples={sampleValues()}
       />
     );
+  // The founder also sees his helpers' word changes, to put live himself
+  const fromHelpers =
+    who.kind === "admin"
+      ? (await listNotes()).filter((n) => n.byHelper && n.kind === "copy" && n.status !== "draft")
+      : [];
   // "Put live" shows to the founder always, and to a helper only while he says "Helpers too"
   // (the actions check again, in src/app/studio/live-words-actions.ts)
   const [who2, live] = await Promise.all([
     whoCanPutLive(),
-    liveForNotes(notes.filter((n) => n.kind === "copy").map((n) => n.id)),
+    liveForNotes([...notes, ...fromHelpers].filter((n) => n.kind === "copy").map((n) => n.id)),
   ]);
   return (
     <HelperStudio
       who={{ kind: who.kind, name: who.name, userId: who.userId }}
       initialNotes={notes}
+      helperWords={fromHelpers}
       initialMarks={who.kind === "admin" ? await listMarks() : {}}
       accounts={accounts}
       initialViewing={viewing}

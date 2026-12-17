@@ -34,7 +34,7 @@ import NoteSheet from "./NoteSheet";
 import PagePicker from "./PagePicker";
 import { useHelperNotes } from "./useHelperNotes";
 import Welcome from "./Welcome";
-import { forBridge, type LocalNote } from "./words";
+import { byOthers, forBridge, type LocalNote } from "./words";
 import styles from "./helper.module.css";
 
 type Panel = null | "note" | "done" | "pages" | "more";
@@ -74,6 +74,8 @@ const newKey = () =>
 interface Props {
   who: { kind: "admin" | "helper"; name: string; userId: string };
   initialNotes: StudioNote[];
+  /** The founder only: his helpers' word changes, which he may put live. */
+  helperWords: StudioNote[];
   initialMarks: Record<string, PageMark>;
   accounts: StudioAccount[];
   initialViewing: ViewingAs | null;
@@ -89,6 +91,7 @@ interface Props {
 export default function HelperStudio({
   who,
   initialNotes,
+  helperWords,
   initialMarks,
   accounts,
   initialViewing,
@@ -378,6 +381,7 @@ export default function HelperStudio({
   const index = pages.findIndex((p) => p.id === pageId);
   const area = page ? AREAS.find((a) => a.id === page.area)?.label : null;
   const draftExists = draft ? mine.notes.some((n) => n.key === draft.key) : false;
+  const fromHelpers = useMemo(() => byOthers(helperWords), [helperWords]);
   const showNote = (n: LocalNote) => {
     if (n.kind === "comment") {
       setDraft(n);
@@ -547,6 +551,7 @@ export default function HelperStudio({
       {panel === "done" && (
         <DoneList
           notes={mine.notes}
+          fromHelpers={fromHelpers}
           waiting={mine.waiting}
           onShow={showNote}
           isLive={words.isLive}

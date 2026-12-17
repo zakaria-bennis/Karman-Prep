@@ -11,6 +11,8 @@ import styles from "./helper.module.css";
 
 interface Props {
   notes: LocalNote[];
+  /** The founder only: his helpers' word changes, newest first, to put live or take off. */
+  fromHelpers?: { note: LocalNote; by: string }[];
   waiting: ReadonlySet<string>;
   onShow: (note: LocalNote) => void;
   onTakeBack: (note: LocalNote) => void | Promise<void>;
@@ -25,6 +27,7 @@ interface Props {
 
 export default function DoneList({
   notes,
+  fromHelpers = [],
   waiting,
   onShow,
   onTakeBack,
@@ -48,10 +51,12 @@ export default function DoneList({
         </button>
       </div>
       {list.length === 0 ? (
-        <p className={styles.empty}>
-          Nothing yet. Your notes and changed words will show here, and Zakaria sees each one as
-          soon as you make it.
-        </p>
+        fromHelpers.length > 0 ? null : (
+          <p className={styles.empty}>
+            Nothing yet. Your notes and changed words will show here, and Zakaria sees each one as
+            soon as you make it.
+          </p>
+        )
       ) : (
         <ul className={styles.items}>
           {list.map((n) => (
@@ -95,6 +100,35 @@ export default function DoneList({
             </li>
           ))}
         </ul>
+      )}
+      {fromHelpers.length > 0 && (
+        <>
+          <h3 className={styles.panelTitle}>From your helpers</h3>
+          <ul className={styles.items}>
+            {fromHelpers.map(({ note: n, by }) => (
+              <li key={n.key} className={styles.item}>
+                <div className={styles.itemTop}>
+                  <strong>{pageById(n.pageKey)?.title ?? "A page"}</strong>
+                  <span>{by} changed words</span>
+                </div>
+                <p className={styles.itemBody}>
+                  <span className={styles.before}>{n.oldText}</span>
+                  {" to "}
+                  <span className={styles.after}>{n.newText}</span>
+                </p>
+                <div className={styles.itemActions}>
+                  <span className={styles.state}>
+                    {isLive?.(n) ? "Live on the site" : standing(n.status, false)}
+                  </span>
+                  {wordAction?.(n)}
+                  <button type="button" className={styles.small} onClick={() => onShow(n)}>
+                    Show me
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

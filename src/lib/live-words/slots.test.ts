@@ -97,9 +97,9 @@ describe("matching a clicked text to its slot", () => {
       ok: true,
       slot: { section: 31, label: "second button" },
     });
-    expect(find("/program", "Homework")).toMatchObject({
+    expect(find("/pricing", "A written explanation for every question")).toMatchObject({
       ok: true,
-      slot: { section: 23, label: "titles", item: 0, part: -1 },
+      slot: { section: 58, label: "practice bullets", item: 2, part: -1 },
     });
     expect(find("/", "Research by day. Your student's algebra by night.")).toMatchObject({
       ok: true,
@@ -211,7 +211,8 @@ describe("founder only, and closed to everyone", () => {
     expect(helperLock(slot(12, "credentials", 2, 0), "Published writers", "Writers")).toBe(
       REASONS.founderOnly
     );
-    expect(helperLock(slot(23, "captions", 4), "A few sentences", "Notes")).toBe(
+    expect(helperLock(slot(23, "student"), "Maya", "Ava")).toBe(REASONS.founderOnly);
+    expect(helperLock(slot(23, "sample"), "A sample student.", "Our student.")).toBe(
       REASONS.founderOnly
     );
     // words that say when, how often or how many, written or new
@@ -222,7 +223,7 @@ describe("founder only, and closed to everyone", () => {
       REASONS.founderOnly
     );
     // a sample figure, and the countdown's units
-    expect(helperLock(slot(23, "homework", 1, 1), "40 of 40 cards", "All the cards")).toBe(
+    expect(helperLock(slot(29, "rows", 4, 1), "40 of 40 cards", "All the cards")).toBe(
       REASONS.founderOnly
     );
     expect(helperLock(slot(21, "clock", 0), "days", "weeks")).toBe(REASONS.founderOnly);

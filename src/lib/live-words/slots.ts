@@ -72,7 +72,7 @@ const CLOSED_SLOTS: Record<string, string> = {
  * REASONS.founderOnly; the founder is not.
  *   - whole sections: what the Program is (22), the value table (29) and the Pricing page (58);
  *   - single slots: who the tutors are and what they have done (12), the assistant's promise that a
- *     person replies (13), the countdown's units (21), and what the parent portal shows (23);
+ *     person replies (13), the countdown's units (21), and the parent portal picture with its sample name (23);
  *   - any slot whose words describe a plan's contents, a time or an amount in words, or hold a figure.
  */
 export const FOUNDER_ONLY_SECTIONS = [22, 29, 58];
@@ -82,8 +82,8 @@ const FOUNDER_ONLY_SLOTS = [
   "13|busy|-1|-1",
   "13|broke|-1|-1",
   "21|clock|*|-1", // the countdown's units: "days" made "weeks" would move the deadline
-  "23|headline|-1|-1",
-  "23|captions|*|-1",
+  "23|*|*|*", // the parent portal picture: its headline, its sample student's name, and the line
+  //              that says every name and number in it is made up
 ];
 const PROMISE_WORDS =
   /\b(every|each|daily|weekly|monthly|a (day|week|month)|days|weeks|months|years|hours|minutes|one|two|three|four|five|six|seven|eight|nine|ten|twice|once|first|last|deadline|closes?|renew\w*|billed|due|priority|unlimited|included|includes|scholarship\w*|wins?|seat|reply|replies|person)\b/i;
@@ -92,7 +92,7 @@ const slotMatches = (pattern: string, slot: Slot) => {
   const [section, label, item, part] = pattern.split("|");
   return (
     Number(section) === slot.section &&
-    label === slot.label &&
+    (label === "*" || label === slot.label) &&
     (item === "*" || Number(item) === slot.item) &&
     (part === "*" || Number(part) === slot.part)
   );

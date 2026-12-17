@@ -159,6 +159,41 @@ describe.skipIf(!LOCAL)("helper invite links (local database)", () => {
       (await S.notesSince(sara, new Date(Date.now() - 864e5).toISOString())) >= 0
     );
 
+    // "Take them off": one step until she has nothing live; another person's words underneath return
+    {
+      const L = await import("@/lib/live-words/store");
+      const put = async (text: string, was: string, by: string) =>
+        (
+          await db.rpc("put_site_words_live", {
+            p_section: 12,
+            p_label: "headline",
+            p_item: -1,
+            p_part: -1,
+            p_new_text: text,
+            p_replaced_text: was,
+            p_code_text: "Local written words",
+            p_note_id: null,
+            p_page_path: "/",
+            p_author: by,
+          })
+        ).data as string;
+      const mine = await put("Local founder words", "Local written words", admin);
+      const s1 = await put("Local Sara one", "Local founder words", sara);
+      const s2 = await put("Local Sara two", "Local Sara one", sara);
+      check(
+        "take off: both of her changes undone",
+        (await L.takeOffAuthorWords(sara, admin)) === 2
+      );
+      const { data: rows } = await db
+        .from("site_word_overrides")
+        .select("id, status")
+        .in("id", [mine, s1, s2]);
+      const st = new Map((rows ?? []).map((r) => [r.id as string, r.status as string]));
+      check("take off: the founder's words underneath are live again", st.get(mine) === "live");
+      check("take off: nothing of hers is live", st.get(s1) !== "live" && st.get(s2) !== "live");
+      await db.from("site_word_overrides").delete().in("id", [mine, s1, s2]);
+    }
+
     // tidy: remove what this check made
     await db
       .from("page_studio_helpers")
