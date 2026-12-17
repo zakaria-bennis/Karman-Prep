@@ -42,6 +42,8 @@ import { runIntegrityJobNow } from "@/lib/integrity/job";
 export const runtime = "nodejs";
 
 const BATCH_SIZE = 20;
+/** The most the dishonesty job may hold this request (its own runs stop at 15 seconds). */
+const INTEGRITY_LIMIT_MS = 20_000;
 
 export const POST = withCronInstrumentation("retry-failed-emails", async (req: Request) => {
   const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
@@ -51,14 +53,25 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
 
   // Never throws; a dry run unless DAILY_PARENT_EMAIL=on.
   await runDailyParentEmailsNow();
-  // Never throw: a dry run unless PARENT_ALERTS=on; off unless MESSAGE_ASSISTANT=on; the
-  // dishonesty results only from 07:00 to 09:00 UTC, and not at all while its switch is off.
-  await Promise.all([runParentAlertsNow(), runAssistantSweepNow(), runIntegrityJobNow()]);
+  // Never throw: a dry run unless PARENT_ALERTS=on; off unless MESSAGE_ASSISTANT=on.
+  await Promise.all([runParentAlertsNow(), runAssistantSweepNow()]);
 
+  const counts = await retryFailedEmails();
+  // Last, after the emails, and never longer than its own limit: the dishonesty results, only
+  // from 07:00 to 09:00 UTC and not at all while its switch is off. A database call that never
+  // answers stops waiting here; the emails above are already done.
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    runIntegrityJobNow(),
+    new Promise((done) => (limit = setTimeout(done, INTEGRITY_LIMIT_MS))),
+  ]);
+  clearTimeout(limit);
+  return NextResponse.json(counts);
+});
+
+async function retryFailedEmails() {
   const pending = await listPendingFailedEmails(BATCH_SIZE);
-  if (pending.length === 0) {
-    return NextResponse.json({ processed: 0, succeeded: 0, failed: 0, gaveUp: 0 });
-  }
+  if (pending.length === 0) return { processed: 0, succeeded: 0, failed: 0, gaveUp: 0 };
 
   let succeeded = 0;
   let failed = 0;
@@ -119,10 +132,5 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
     }
   }
 
-  return NextResponse.json({
-    processed: pending.length,
-    succeeded,
-    failed,
-    gaveUp,
-  });
-});
+  return { processed: pending.length, succeeded, failed, gaveUp };
+}

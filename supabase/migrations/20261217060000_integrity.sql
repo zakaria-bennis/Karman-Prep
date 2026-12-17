@@ -8,7 +8,9 @@
 -- One saved result per student, so the roster reads one row a student and never runs the check
 -- (src/lib/integrity/saved.ts). Written whole, in one upsert, only after a check has finished.
 -- `evidence` holds the kinds and question ids behind a flag, never a classmate. A row from an
--- older `rule_version`, or older than the 30 days shown, shows nothing.
+-- older `rule_version`, older than the 30 days shown, or not confirmed by a check in two days,
+-- shows nothing. `look_started_at` is written before each check reads anything: a row whose check
+-- began after it was saved (still running, or failed) shows nothing.
 CREATE TABLE IF NOT EXISTS public.integrity_results (
   student_id text PRIMARY KEY,
   flagged boolean NOT NULL,
@@ -18,6 +20,7 @@ CREATE TABLE IF NOT EXISTS public.integrity_results (
   rule_version smallint NOT NULL,
   computed_at timestamptz NOT NULL,
   checked_at timestamptz NOT NULL,
+  look_started_at timestamptz,
   CHECK (flagged = (latest_at IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS integrity_results_checked_idx

@@ -46,15 +46,20 @@ behind a flag, the newest evidence, the newest answer it saw, the rule version a
 
 - **Made** when a tutor or admin opens the student and answers came in since (or the result was
   flagged, as the card needs its questions), and by a nightly job: every 2 minutes from 07:00 to
-  09:00 UTC, on the existing 2-minute cron, at most 6 checks and 15 seconds a run. The job looks
+  09:00 UTC, on the existing 2-minute cron, after its failed-email retries, at most 6 checks and
+  15 seconds a run; the cron stops waiting for it at 20 seconds, so a database call that never
+  answers cannot hold up the emails. The job looks
   only at students with a set or exam started in the last two days, skips anyone looked at in the
   last 20 hours, and only notes the time for students with no new answers. It keeps no state of its
   own, so a run cut short is picked up by the next.
 - **Shows nothing** when it is older than the 30 days shown, when its newest evidence is, or when
   the rules have changed since it was made (`RULE_VERSION` in `saved.ts`, raised with every rule
-  change).
-- **A failed check** saves nothing and shows nothing; a result is written whole, in one go, only
-  after its check has finished.
+  change), or when no check has confirmed it in two days (the job checks every flagged result
+  again each night).
+- **A failed check** saves nothing and shows nothing. Each check first notes that it begins, before
+  it reads anything, and a result shows only if it was saved after the last check began, so a
+  check that fails needs no second write to hide the old result. If the note itself cannot be
+  written, no check runs. A result is written whole, in one go, only after its check has finished.
 - **"Not an issue"** works on it per person, as on the card.
 - **While the switch is off** the job does nothing, and nothing is read or saved.
 

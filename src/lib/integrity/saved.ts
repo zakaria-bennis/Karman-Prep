@@ -2,8 +2,10 @@
 // row per student in one query and never runs the check (review, 2026-12-17). A result is made when
 // a tutor or admin opens the student and answers came in since, or by the nightly job (job.ts).
 //
-// - A check that fails saves nothing and shows nothing (reads.ts); the row is written whole, in one
-//   upsert, only after the check has finished, and a result saved earlier is set aside.
+// - A check notes that it begins before it reads anything, and a saved result shows nothing until a
+//   check begun since has finished and saved; a check that fails (reads.ts) saves nothing, so the
+//   result stays hidden with no second write. The row is written whole, in one upsert.
+// - A flag shows only if a check confirmed it in the last two days.
 // - A saved result shows nothing once it is older than the 30 days shown, once its newest
 //   evidence is, or once the rules have changed since (RULE_VERSION).
 // - "Not an issue" works on the saved result as on the card: hidden for that person only, until
@@ -28,6 +30,10 @@ import {
 export const RULE_VERSION = 1;
 /** A result not flagged is trusted this long before it is made again on opening the student. */
 const TRUST_MS = DAY;
+/** A flag shows only if a check confirmed it this recently: the nightly job checks every flagged
+ *  result again each night, so a flag nothing has confirmed for two days (a database that keeps
+ *  failing, even at noting a check) goes away on its own. */
+const CONFIRMED_MS = 2 * DAY;
 
 export type Saved = {
   student_id: string;
@@ -37,7 +43,11 @@ export type Saved = {
   rule_version: number;
   computed_at: string;
   checked_at: string;
+  /** When the last check began. A check that has not finished since, or failed, shows nothing. */
+  look_started_at: string | null;
 };
+export const SAVED_COLUMNS =
+  "student_id, flagged, latest_at, newest_seen, rule_version, computed_at, checked_at, look_started_at";
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
 
@@ -48,7 +58,10 @@ export function shows(row: Saved, nowMs: number): boolean {
     row.flagged &&
     row.rule_version === RULE_VERSION &&
     ms(row.computed_at) >= window &&
-    ms(row.latest_at) >= window
+    ms(row.computed_at) >= nowMs - CONFIRMED_MS &&
+    ms(row.latest_at) >= window &&
+    // the last check finished and saved: one begun since, still running or failed, hides it
+    ms(row.look_started_at) <= ms(row.computed_at)
   );
 }
 
@@ -122,17 +135,21 @@ async function save(
   if (error) throw new ReadFailed("saving the result");
 }
 
-/** A check that failed: no alert this time. A result saved earlier is set aside too (marked with
- *  no rule version, so it shows nothing and is made again next time), as it may be the very
- *  result the newer answers would clear. Nothing else of it changes. */
-async function failed(d: SupabaseClient, clerkId: string, e: unknown): Promise<null> {
+/** Notes that a check begins, before it reads anything, so a saved result shows nothing until the
+ *  check has finished and saved (shows). If the note cannot be written the check does not run. A
+ *  student with no saved result has nothing to hide. */
+async function lookBegins(d: SupabaseClient, clerkId: string, nowMs: number): Promise<void> {
+  const { error } = await d
+    .from("integrity_results")
+    .update({ look_started_at: new Date(nowMs).toISOString() })
+    .eq("student_id", clerkId);
+  if (error) throw new ReadFailed("noting the check");
+}
+
+/** A check that failed: no alert this time, and the saved result stays hidden (lookBegins). */
+function failed(e: unknown): null {
   if (!(e instanceof ReadFailed)) throw e;
   console.warn("[integrity] no alert this time, a read failed:", e.message);
-  try {
-    await d.from("integrity_results").update({ rule_version: 0 }).eq("student_id", clerkId);
-  } catch {
-    // shown or not, the next look makes it again
-  }
   return null;
 }
 
@@ -154,12 +171,13 @@ export async function loadDishonesty(
       ms(saved.computed_at) >= nowMs - TRUST_MS
     )
       return null;
+    if (saved) await lookBegins(d, clerkId, nowMs);
     const out = await check(d, clerkId, { classmates: opts.classmates, card: true, nowMs });
     if (!out) return null;
     await save(d, clerkId, out, newest, nowMs);
     return forViewer(out, opts.viewer);
   } catch (e) {
-    return failed(d, clerkId, e);
+    return failed(e);
   }
 }
 
@@ -171,12 +189,13 @@ export async function refresh(
 ): Promise<boolean | null> {
   try {
     const newest = await newestAnswer(d, clerkId);
+    await lookBegins(d, clerkId, nowMs);
     const out = await check(d, clerkId, { classmates: false, card: false, nowMs });
     if (!out) return null;
     await save(d, clerkId, out, newest, nowMs);
     return out.flagged;
   } catch (e) {
-    return failed(d, clerkId, e);
+    return failed(e);
   }
 }
 
@@ -195,9 +214,7 @@ export async function rosterFlags(
       (from, to) =>
         db()
           .from("integrity_results")
-          .select(
-            "student_id, flagged, latest_at, newest_seen, rule_version, computed_at, checked_at, integrity_dismissals(through, dismissed_by)"
-          )
+          .select(`${SAVED_COLUMNS}, integrity_dismissals(through, dismissed_by)`)
           .in("student_id", [...ids])
           .eq("flagged", true)
           .order("student_id")

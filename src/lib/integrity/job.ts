@@ -14,7 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { chunks } from "@/lib/tutor-portal/paged";
 import { DAY, db } from "./load";
 import { pages, rows } from "./reads";
-import { newestAnswer, refresh, RULE_VERSION, type Saved } from "./saved";
+import { newestAnswer, refresh, RULE_VERSION, SAVED_COLUMNS, type Saved } from "./saved";
 import { DISHONESTY_CHECK_ON } from "./switch";
 
 /** 07:00 to 09:00 UTC: night across the Americas; 60 runs of the 2-minute cron. */
@@ -81,12 +81,7 @@ async function run(d: SupabaseClient, nowMs: number) {
   const saved = new Map<string, Saved>();
   for (const part of chunks(ids, 200))
     for (const r of await rows<Saved>(
-      d
-        .from("integrity_results")
-        .select(
-          "student_id, flagged, latest_at, newest_seen, rule_version, computed_at, checked_at"
-        )
-        .in("student_id", part),
+      d.from("integrity_results").select(SAVED_COLUMNS).in("student_id", part),
       "saved results"
     ))
       saved.set(r.student_id, r);

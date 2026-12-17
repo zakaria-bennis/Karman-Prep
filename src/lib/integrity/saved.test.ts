@@ -156,13 +156,35 @@ describe("opening a student", () => {
 });
 
 describe("a check that fails", () => {
-  it("sets an earlier flagged result aside, so the roster shows nothing", async () => {
+  it("leaves an earlier flagged result hidden with no write after the failure", async () => {
     const rows = tables();
     rows.integrity_results = [saved(SOFIA, { newest_seen: iso(NOW - 30 * DAY) })];
-    // the first request after the saved row and the newest answers: the student's own row
-    use(rows, 4);
+    use(rows);
+    expect(await rosterFlags([SOFIA], viewer, NOW)).toEqual([SOFIA]);
+    // requests 0 to 3: the saved row and the newest answers; 4: the check begins; 5: its first read
+    const c = use(rows, 5);
     expect(await open()).toBeNull();
-    expect(rows.integrity_results[0]).toMatchObject({ rule_version: 0, flagged: true });
+    // so a database that also fails every write after that cannot leave it showing
+    expect(c.seen).toHaveLength(6);
+    expect(rows.integrity_results[0]).toMatchObject({ flagged: true, look_started_at: iso(NOW) });
+    expect(await rosterFlags([SOFIA], viewer, NOW)).toEqual([]);
+  });
+
+  it("runs no check when its start cannot be noted; the flag keeps only its two days", async () => {
+    const rows = tables();
+    rows.integrity_results = [saved(SOFIA, { newest_seen: iso(NOW - 30 * DAY) })];
+    const c = use(rows, 4);
+    expect(await open()).toBeNull();
+    expect(c.seen).toHaveLength(5);
+    use(rows);
+    expect(await rosterFlags([SOFIA], viewer, NOW)).toEqual([SOFIA]);
+    expect(await rosterFlags([SOFIA], viewer, NOW + DAY + 1)).toEqual([]);
+  });
+
+  it("drops a flag no check has confirmed for two days", async () => {
+    const rows = tables();
+    rows.integrity_results = [saved(SOFIA, { computed_at: iso(NOW - 2 * DAY - 1) })];
+    use(rows);
     expect(await rosterFlags([SOFIA], viewer, NOW)).toEqual([]);
   });
 });
