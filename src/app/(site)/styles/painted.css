@@ -16,25 +16,21 @@
   inherits: true;
   initial-value: rgb(255, 246, 236);
 }
+/* --ink, --cream, --solid, --on-solid, --go and --glow: plan-cards.css (components/site/deal), shared with
+   the plan cards outside the site */
 .ks.lit {
-  --ink: #1d1a22;
   --ink2: #3a3442;
-  --cream: #fffaf3;
   --paper: #fffaf3;
   --card: #fffaf3;
   --soft: #f1e9dc;
   --line: rgba(29, 26, 34, 0.14);
-  --go: #2449b8;
   --go-edge: #000;
-  --solid: #1d1a22;
-  --on-solid: #fffaf3;
   --accent: var(--go);
   --marigold: var(--go);
   --marigold-hi: #37313f;
   --marigold-ink: #1d1a22;
   --on-mari: #fffaf3;
   --mist: rgb(255, 246, 236);
-  --glow: rgba(255, 190, 140, 0.6);
   color: var(--ink);
   color-scheme: light;
 }
@@ -356,9 +352,8 @@
 /* ---------- type ---------- */
 /* Three heading sizes on every subpage: the page title (h1), the section heading (h2) and the
    heading inside a card or panel. Pages do not set their own. */
-.ks {
-  --h-card: clamp(24px, 2.3vw, 34px);
-}
+/* the card heading's size, --h-card, is in plan-cards.css (components/site/deal), shared with the plan cards
+   outside the site */
 .ks.lit :is(h1, h2) {
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
@@ -580,11 +575,21 @@
   align-items: center;
   gap: 14px 30px;
 }
+/* the small print and the guarantee link sit low, where the valley's rock rises behind them as the page
+   scrolls (measured over the real pixels, 2026-12-16): a soft glow of the mist behind the letters, no box,
+   in either mode (--mist is the night's in dark mode) */
+.ks.lit .claim .say :is(.fine, .more) {
+  text-shadow:
+    0 0 2px var(--mist),
+    0 0 8px var(--mist),
+    0 0 18px color-mix(in srgb, var(--mist) 85%, transparent),
+    0 0 36px color-mix(in srgb, var(--mist) 60%, transparent);
+}
 /* the order of arrival, once per visit: the headline is there in the morning haze and comes into focus word
-   by word, the number's shape slams down, then the sentence, the button and the small print. A script in
-   page.tsx (CLAIM_BOOT) puts claim-wait on <html> before the words are drawn and swaps it for claim-go when
-   the typefaces are in. Without scripts, on a later visit, or under reduced motion, everything is simply
-   there. */
+   by word, the number's shape slams down, then the sentence, the button and the small print. The intro's
+   script (components/site/home/intro/boot.ts) puts claim-wait on <html> before the words are drawn and
+   swaps it for claim-go as the intro hands the page over. Without scripts, on a later visit, when the intro
+   is skipped, or under reduced motion, everything is simply there. */
 .ks .claim .w {
   overflow: visible;
 }

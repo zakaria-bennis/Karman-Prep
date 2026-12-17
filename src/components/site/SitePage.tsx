@@ -7,18 +7,13 @@ import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
+import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
+import HomeValley from "./home/HomeValley";
 import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
-
-const hanken = localFont({
-  src: "../../app/fonts/web/hanken-grotesk-latin-wght-normal.woff2",
-  weight: "100 900",
-  variable: "--font-hanken",
-  display: "swap",
-});
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
 const impact = localFont({
@@ -185,7 +180,11 @@ export default function SitePage({
   noTheme = false,
   drive = "scroll",
   className = "",
+  opening,
 }: {
+  /** The home page's intro (home/intro/HomeIntro.tsx): drawn first, so it covers the page from the first
+   *  paint and its buttons come first for a keyboard. */
+  opening?: ReactNode;
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
@@ -215,6 +214,7 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
+      {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
       </noscript>
@@ -263,10 +263,11 @@ export default function SitePage({
         </div>
       )}
       {lit && footage ? (
-        <SiteFootage
-          stay={kind === "home" || drive === "steps" ? "journey" : "rest"}
-          drive={drive}
-        />
+        kind === "home" ? (
+          <HomeValley />
+        ) : (
+          <SiteFootage stay={drive === "steps" ? "journey" : "rest"} drive={drive} />
+        )
       ) : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>

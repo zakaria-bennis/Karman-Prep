@@ -4,10 +4,12 @@
 //     them (film.css ks-rise beat painted.css), so "Our" sat over "average" and the number's pill over the
 //     next word for about a second;
 //   - on a first visit the words arrived in the stand-in face, then jumped when the headline's face came
-//     in, about 3 s in (page.tsx CLAIM_BOOT waited on document.fonts.ready, already settled).
+//     in, about 3 s in (the opening waited on document.fonts.ready, already settled).
+// Since the home intro (2026-12-11, components/site/home/intro) the headline waits behind it on a first
+// visit and arrives as the intro leaves, about 5 s in, so each visit is watched for 8 s.
 //
 // For a phone (440 x 956, touch) and a laptop (1440 x 900), with motion on, the headline is sampled every
-// 100 ms for 4 s from the moment it is in the page, on a first visit and again after a reload (the same
+// 100 ms for 8 s from the moment it is in the page, on a first visit and again after a reload (the same
 // tab, so the opening does not play twice). Then, all printed before anything is checked:
 //   - once any word shows, no word moves in the page's layout and the headline's height holds (1 px);
 //   - a word that shows (half seen or more) is on its own line, never a line low or high;
@@ -17,14 +19,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
 test.describe.configure({ retries: 0 });
-// a first visit, a reload and 4 s of samples each: about 15 s. Every wait inside has its own limit
+// a first visit, a reload and 8 s of samples each: about 25 s. Every wait inside has its own limit
 test.setTimeout(60_000);
 
 const SIZES = [
   { name: "phone", viewport: { width: 440, height: 956 }, touch: true },
   { name: "laptop", viewport: { width: 1440, height: 900 }, touch: false },
 ] as const;
-const WATCH_MS = 4000;
+const WATCH_MS = 8000;
 
 type Word = {
   text: string;
