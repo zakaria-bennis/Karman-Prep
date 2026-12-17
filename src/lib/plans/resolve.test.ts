@@ -81,6 +81,8 @@ function fakeSource(
     answered?: number;
     satTestDate?: string | null;
     testerPlan?: TesterPlanId | null;
+    /** Whether the student's Private hours are not all held; "fail" when that read fails. */
+    hoursLeft?: boolean | "fail";
   } = {}
 ) {
   const subscriptions = [...(init.subscriptions ?? [])];
@@ -126,6 +128,14 @@ function fakeSource(
     // the Cohort's own SAT: resolve-cohort-sat.test.ts
     cohortSats: async () => ({ classDays: [], seatDays: {} }),
     testerPlan: async () => user.testerPlan,
+    ...(init.hoursLeft === undefined
+      ? {}
+      : {
+          privateHoursLeft: async () => {
+            if (init.hoursLeft === "fail") throw new Error("down");
+            return init.hoursLeft === true;
+          },
+        }),
     async saveTesterPlan(_userId, planId) {
       user.testerPlan = planId;
     },
@@ -450,6 +460,86 @@ describe("purchase access ends with the SAT date", () => {
     const lookup = vi.spyOn(source, "satTestDate");
     expect((await getPlan(STUDENT, source, NOW)).planId).toBe("practice");
     expect(lookup).not.toHaveBeenCalled();
+  });
+});
+
+// founder, 2026-12-17: "we should never just take out users' hours just because their SAT day ended"
+describe("Private hours outlast the SAT while any are not yet held", () => {
+  const pack = (planId: GrantPlanId = "private-10", extra: Partial<PlanGrant> = {}) =>
+    grant(STUDENT, planId, "purchase", extra);
+  const AFTER = new Date("2026-12-20T12:00:00Z"); // two weeks after the Dec 5 SAT
+
+  it("no SAT date at all: open, and the hours are never asked", async () => {
+    const { source } = fakeSource({ grants: [pack()], hoursLeft: false });
+    const asked = vi.spyOn(source, "privateHoursLeft" as never);
+    expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("private-10");
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("SAT passed, no new date, hours left: the package stays, with no end", async () => {
+    const { source } = fakeSource({ grants: [pack()], satTestDate: "2026-12-05", hoursLeft: true });
+    const plan = await getPlan(STUDENT, source, AFTER);
+    expect(plan.planId).toBe("private-10");
+    expect(plan.sources[0]?.endsAt).toBeNull();
+    // weeks later, with nothing run in between (no portal visit, no nightly roll): still open
+    expect((await getPlan(STUDENT, source, new Date("2027-02-01T12:00:00Z"))).planId).toBe(
+      "private-10"
+    );
+  });
+
+  it("SAT passed and every hour held: today's end stands", async () => {
+    const { source } = fakeSource({
+      grants: [pack()],
+      satTestDate: "2026-12-05",
+      hoursLeft: false,
+    });
+    expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("free");
+  });
+
+  it("two packages: both stay while hours are left", async () => {
+    const { source } = fakeSource({
+      grants: [pack("private-10"), pack("private-20")],
+      satTestDate: "2026-12-05",
+      hoursLeft: true,
+    });
+    expect((await getPlan(STUDENT, source, AFTER)).planIds).toEqual(["private-20", "private-10"]);
+  });
+
+  it("a revoked (refunded) package, or one past its own expiry, still ends", async () => {
+    for (const extra of [{ revokedAt: at(-1) }, { expiresAt: "2026-12-10T00:00:00Z" }]) {
+      const { source } = fakeSource({
+        grants: [pack("private-10", extra)],
+        satTestDate: "2026-12-05",
+        hoursLeft: true,
+      });
+      expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("free");
+    }
+  });
+
+  it("when the hours can't be read, the package stays open", async () => {
+    const { source } = fakeSource({
+      grants: [pack()],
+      satTestDate: "2026-12-05",
+      hoursLeft: "fail",
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("private-10");
+  });
+
+  it("a Cohort seat still ends with its SAT, hours or not", async () => {
+    const { source } = fakeSource({
+      grants: [grant(STUDENT, "cohort", "purchase")],
+      satTestDate: "2026-12-05",
+      hoursLeft: true,
+    });
+    expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("free");
+  });
+
+  it("asks about the hours only once the SAT is over", async () => {
+    const { source } = fakeSource({ grants: [pack()], satTestDate: "2027-03-13", hoursLeft: true });
+    const asked = vi.spyOn(source, "privateHoursLeft" as never);
+    expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("private-10");
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 

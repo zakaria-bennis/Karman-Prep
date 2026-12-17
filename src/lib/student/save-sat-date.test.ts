@@ -6,8 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => fakeDb() }));
 vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: async () => [] }));
-const tie = vi.hoisted(() => vi.fn(async () => [] as string[]));
-vi.mock("@/lib/plans/tie-purchases", () => ({ tiePassedSat: tie }));
 vi.mock("@/lib/onboarding/sat-date-check", () => ({ savedTestDateProblem: async () => null }));
 
 import { keepTestDate, saveSatDate } from "./save-sat-date";
@@ -31,6 +29,8 @@ const m = {
   users: [] as string[],
   /** user_a's users.sat_test_date */
   saved: null as string | null,
+  /** Every table read or written. */
+  tables: new Set<string>(),
 };
 
 /** Just the calls saveSatDate and keepTestDate make, on an in-memory users row and
@@ -38,6 +38,7 @@ const m = {
 function fakeDb() {
   return {
     from(table: string) {
+      m.tables.add(table);
       if (table === "users")
         return {
           update: (patch: { sat_test_date?: string | null }) => {
@@ -98,7 +99,7 @@ const live = () => m.rows.filter((r) => r.removed_at === null).map((r) => r.test
 let errors: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
-  tie.mockClear();
+  m.tables = new Set();
   m.rows = [];
   m.fail = null;
   m.dup = false;
@@ -269,22 +270,6 @@ describe("saveSatDate", () => {
       expect(live().sort()).toEqual(["2027-03-13", "2027-06-05", "2027-08-28"]);
     });
 
-    it("a near date ticked, then unticked, leaves every package as it was", async () => {
-      holds("2027-06-05");
-      await saveSatDate("user_a", { testType: "sat", testDate: "2027-03-13", source: "student" });
-      await saveSatDate("user_a", { testType: "sat", testDate: "2027-06-05", source: "student" });
-      expect(tie).not.toHaveBeenCalled();
-    });
-
-    it("a PSAT save ties nothing", async () => {
-      holds("2027-03-13");
-      await saveSatDate("user_a", {
-        testType: "psat",
-        testDate: "2027-10-14",
-        source: "onboarding",
-      });
-      expect(tie).not.toHaveBeenCalled();
-    });
     it("only 'not sure yet' clears the list", async () => {
       holds("2027-03-13", "2027-06-05");
       await saveSatDate("user_a", { testType: "sat", testDate: null, source: "onboarding" });
@@ -293,46 +278,11 @@ describe("saveSatDate", () => {
     });
   });
 
-  describe("a passed date being replaced ends the packages bought for it first", () => {
-    const passed = () => {
-      m.saved = "2026-12-05";
-      m.rows = [];
-    };
-
-    it("December passed, then the roll to March: the packages end at December", async () => {
-      passed();
-      const r = await saveSatDate("user_a", {
-        testType: "sat",
-        testDate: "2027-03-13",
-        source: "student",
-      });
-      expect(r.ok).toBe(true);
-      expect(tie).toHaveBeenCalledWith("user_a", "2026-12-05");
-      expect(m.saved).toBe("2027-03-13");
-    });
-
-    it("weeks after the SAT, a student who never opened the portal: the same, on their first save", async () => {
-      // nothing ran in between; the passed date is still the saved one
-      passed();
-      await saveSatDate("user_a", {
-        testType: "sat",
-        testDate: "2027-05-01",
-        source: "onboarding",
-      });
-      expect(tie).toHaveBeenCalledWith("user_a", "2026-12-05");
-    });
-
-    it("when ending them fails, the date is not replaced: neither half is done", async () => {
-      passed();
-      tie.mockRejectedValueOnce(new Error("down"));
-      const r = await saveSatDate("user_a", {
-        testType: "sat",
-        testDate: "2027-03-13",
-        source: "student",
-      });
-      expect(r).toEqual({ ok: false, why: "write" });
-      expect(m.saved).toBe("2026-12-05");
-      expect(m.users).not.toContain("update");
-    });
+  // founder, 2026-12-17: a package's hours never end because an SAT date passed or moved
+  it("replacing a passed date, or a PSAT save, never touches a package", async () => {
+    m.saved = "2026-12-05";
+    await saveSatDate("user_a", { testType: "sat", testDate: "2027-03-13", source: "student" });
+    await saveSatDate("user_a", { testType: "psat", testDate: "2027-10-14", source: "onboarding" });
+    expect([...m.tables].sort()).toEqual(["student_test_dates", "users"]);
   });
 });

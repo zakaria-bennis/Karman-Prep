@@ -8,8 +8,6 @@ const m = vi.hoisted(() => ({
   updates: [] as Record<string, unknown>[],
   endKept: vi.fn(async (): Promise<string[]> => []),
 }));
-// a passed date replaced first ends the packages bought for it: its own tests are tie-purchases.test.ts
-vi.mock("@/lib/plans/tie-purchases", () => ({ tiePassedSat: async () => [] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: "user_1" }) }));
 vi.mock("@/lib/supabase/queries/bookings", () => ({

@@ -7,8 +7,6 @@ const m = vi.hoisted(() => ({
   endPlans: vi.fn(async (_clerkId: string) => [] as string[]),
 }));
 
-// a passed date replaced first ends the packages bought for it: its own tests are tie-purchases.test.ts
-vi.mock("@/lib/plans/tie-purchases", () => ({ tiePassedSat: async () => [] }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({ clerkClient: vi.fn() }));

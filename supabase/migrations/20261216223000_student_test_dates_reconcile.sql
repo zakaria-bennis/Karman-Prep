@@ -7,7 +7,8 @@
 -- 1. a live row whose date is not the account's saved date (an old date, or one left when the date was
 --    cleared) is marked removed. Marked only, never deleted: the row stays as history;
 -- 2. every saved date that has no live row gets one (D-1's copy, for dates saved since).
--- Changes no column, table or policy.
+-- Changes no column, table or policy, and writes no plan or package row: no SAT date, passed or
+-- moved, ever ends Private hours (founder, 2026-12-17; src/lib/plans/resolve.ts).
 --
 -- SAFE ONLY BEFORE THE NEW CODE IS LIVE. Step 1 assumes every account holds one date. Merging applies
 -- this before the code that lets a student hold several dates is deployed, so none exist yet. Run again

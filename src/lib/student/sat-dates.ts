@@ -18,9 +18,9 @@ import "server-only";
  * Which date decides when a plan ends (2026-12-16):
  * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; the saved date only
  *   when the Cohort's own SAT is not known.
- * - Private hours: the saved next date (purchase-access.ts), but never past the SAT the package was
- *   sold for (its grant's expiry, recordPurchaseGrant in plans/resolve.ts). So ticking a later date,
- *   and the roll onto it, never extends a Private package for free.
+ * - Private hours: never end with an SAT while any of their hours are not yet held (founder,
+ *   2026-12-17: "they're going to get what they paid for"; plans/resolve.ts). Once every hour is held,
+ *   the package ends when the saved next date's SAT day is over (purchase-access.ts).
  */
 import {
   centralDay,

@@ -21,9 +21,8 @@ import "server-only";
  * nearest of them all is saved as next. Only "not sure yet" (null) clears the list, and a PSAT date
  * replaces it, as before.
  *
- * A saved date whose SAT has passed, about to be replaced, first ends every package with no end of
- * its own that started before that SAT (tie-purchases.ts). If that fails, the date is not replaced.
- * Nothing is tied while a date is still ahead, so dates stay freely changeable until their SAT.
+ * A date never ends a Private package while its hours are not all held (founder, 2026-12-17;
+ * plans/resolve.ts), so nothing here touches a package.
  * A failed write to the table is logged and never fails the save.
  *
  * The browser cannot write the users table itself: UPDATE on public.users is revoked from anon and
@@ -32,7 +31,6 @@ import "server-only";
 import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 import { nearestTestDate, savedTestDatePassed, testDateOpen } from "@/lib/dates/test-day";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
-import { tiePassedSat } from "@/lib/plans/tie-purchases";
 import { untypedAdmin } from "@/lib/school/db";
 import type { TestType } from "@/components/student-portal/settings/test-dates";
 
@@ -87,17 +85,6 @@ export async function saveSatDate(
   }
   if (testDate === null && me?.saved && !testDateOpen(me.saved))
     return { ok: false, why: "passed" };
-  // the passed date this save replaces first ends the packages bought for it (tie-purchases.ts); if
-  // that fails, the date is not replaced, so neither half is done
-  const before = me?.saved ?? null;
-  if (before && savedTestDatePassed(before) && before !== testDate) {
-    try {
-      await tiePassedSat(clerkId, before);
-    } catch (e) {
-      console.error("[sat-date] ending packages at the passed SAT failed:", e);
-      return { ok: false, why: "write" };
-    }
-  }
   const { data: saved, error } = await db
     .from("users")
     .update({ ...also, test_type: testType, sat_test_date: testDate })
