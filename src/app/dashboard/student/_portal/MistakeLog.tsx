@@ -22,7 +22,9 @@
 // Escape steps back one level everywhere. Everything here is a stand-in (mistakeLogData.ts).
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
+import { SavedCalculator } from "./MistakeLogCalculator";
 import {
   MODES,
   NO_SIFT,
@@ -33,7 +35,7 @@ import {
   type Asked,
   type Sift,
 } from "./mistakeLogData";
-import { saveMark } from "./saveMark";
+import { NOT_SAVED, saveMark } from "./saveMark";
 import styles from "./mistakeLog.module.css";
 import { Sifts } from "./MistakeLogSift";
 import {
@@ -108,6 +110,8 @@ export default function MistakeLog({
   const [many, setMany] = useState(STEP);
   // bookmarks and flags changed on this page; a real question's are saved as they change
   const [marks, setMarks] = useState<Record<string, Marked>>({});
+  const [calcSlot, setCalcSlot] = useState<HTMLElement | null>(null);
+  const [logPane, setLogPane] = useState<HTMLElement | null>(null);
 
   const sittings = useMemo(
     () =>
@@ -213,7 +217,7 @@ export default function MistakeLog({
   return (
     <div className={`${lib.library} ${styles.mistakes}`} data-open={(rail && open) || undefined}>
       {!deep && (
-        <section className={`${lib.glass} ${styles.log}`} aria-label="Log">
+        <section ref={setLogPane} className={`${lib.glass} ${styles.log}`} aria-label="Log">
           <div className={styles.top}>
             <div className={`${lib.filter} ${styles.lenses}`} role="group" aria-label="Shown">
               {LENSES.map((name) => (
@@ -394,9 +398,19 @@ export default function MistakeLog({
                   flags={flags}
                   named={!rail}
                   ways={ways}
+                  calculator={setCalcSlot}
                   onMark={(next) => {
-                    saveMark(question, marks[question.id] ?? question, next);
-                    setMarks({ ...marks, [question.id]: next });
+                    // a bookmark taken off takes its kept calculator with it
+                    if (!next.bookmarked && question.questionId)
+                      forgetSavedCalculator(question.questionId);
+                    const was = marks[question.id] ?? question;
+                    setMarks((m) => ({ ...m, [question.id]: next }));
+                    // not saved: the mark goes back to what it was, and the page says so
+                    void saveMark(question, was, next).then((kept) => {
+                      if (kept) return;
+                      setMarks((m) => ({ ...m, [question.id]: was }));
+                      window.alert(NOT_SAVED);
+                    });
                   }}
                   onStep={{ before: step(-1), after: step(1) }}
                   onSkill={onSkill}
@@ -438,6 +452,12 @@ export default function MistakeLog({
           </motion.section>
         )}
       </AnimatePresence>
+      <SavedCalculator
+        questionId={question?.questionId}
+        bookmarked={!!question && markOf(question).bookmarked}
+        slot={question ? calcSlot : null}
+        place={rail ? logPane : null}
+      />
     </div>
   );
 }

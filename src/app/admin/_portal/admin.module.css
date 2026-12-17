@@ -135,7 +135,14 @@
   transition: color 0.2s var(--out);
 }
 
-.link:hover {
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    color: var(--ink);
+  }
+}
+
+/* a finger sees the same highlight while it presses (the hover above is for a mouse only) */
+.link:active {
   color: var(--ink);
 }
 
@@ -171,7 +178,13 @@
   transition: background 0.18s var(--out);
 }
 
-.figLink:hover {
+@media (hover: hover) and (pointer: fine) {
+  .figLink:hover {
+    background: var(--hover);
+  }
+}
+
+.figLink:active {
   background: var(--hover);
 }
 
@@ -257,7 +270,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sub > summary:hover {
+@media (hover: hover) and (pointer: fine) {
+  .sub > summary:hover {
+    color: var(--ink);
+  }
+}
+
+.sub > summary:active {
   color: var(--ink);
 }
 
@@ -291,8 +310,15 @@
   transition: background 0.18s var(--out);
 }
 
-a.row:hover,
-button.row:hover {
+@media (hover: hover) and (pointer: fine) {
+  a.row:hover,
+  button.row:hover {
+    background: var(--hover);
+  }
+}
+
+a.row:active,
+button.row:active {
   background: var(--hover);
 }
 
@@ -387,8 +413,10 @@ button.row {
     opacity 0.2s;
 }
 
-.btn.btn:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .btn.btn:hover {
+    background: var(--hover);
+  }
 }
 
 .btn.btn:active {
@@ -401,8 +429,10 @@ button.row {
   color: var(--on-go);
 }
 
-.btn.btn[data-kind="main"]:hover {
-  filter: brightness(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .btn.btn[data-kind="main"]:hover {
+    filter: brightness(1.08);
+  }
 }
 
 .btn.btn[data-kind="danger"] {
@@ -508,8 +538,10 @@ button.row {
   font-variant-numeric: tabular-nums;
 }
 
-.table tr:hover td {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .table tr:hover td {
+    background: var(--hover);
+  }
 }
 
 .table td[data-num],

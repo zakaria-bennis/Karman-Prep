@@ -259,9 +259,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       setBanner({ kind: "ok", text: "Approved." });
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Approve failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPending((p) => ({ ...p, approve: false }));
@@ -277,9 +278,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       setBanner({ kind: "ok", text: `Flagged: "${note.slice(0, 80)}"` });
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Flag failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPending((p) => ({ ...p, flag: false }));
@@ -306,9 +308,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
         setBanner({ kind: "err", text: "Reject failed — row not found." });
       }
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Reject failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPending((p) => ({ ...p, reject: false }));
@@ -330,9 +333,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       clearSelection();
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Bulk approve failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setBulkPending((p) => ({ ...p, approving: false }));
@@ -360,9 +364,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       clearSelection();
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Bulk reject failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setBulkPending((p) => ({ ...p, rejecting: false }));
@@ -572,7 +577,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
         >
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <div className="flex-1">{banner.text}</div>
-          <button onClick={() => setBanner(null)} className="text-xs opacity-70 hover:opacity-100">
+          <button
+            onClick={() => setBanner(null)}
+            className="text-xs opacity-70 hover:opacity-100 active:opacity-100"
+          >
             dismiss
           </button>
         </div>

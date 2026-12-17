@@ -54,7 +54,7 @@ Success means:
 | Transfer to Calculator (owner digest item 3)                                     | D7; appendix C; owner interpretations in section 10.3 items 1 to 5 and 7 to 9                                                                                         |
 | Pop-up or toggle calculator in Math only, hidden in Reading and Writing          | L-4, AR-20, TR-4                                                                                                                                                      |
 | Keyboard-first desktop input, Clear all, Backspace                               | KB-1 to KB-14 (Clear all is KB-5); K-1, K-11                                                                                                                          |
-| Per-question reset; the student's settings carry for the page session            | AR-58, RC-21, S-9, SC-13, TR-70; section 10.3 item 6                                                                                                                  |
+| Per-question calculator, kept for a return; the student's settings carry         | AR-58, RC-21, S-9, SC-13, TR-70; section 10.3 item 6                                                                                                                  |
 | Reliable graphing, tables, regressions and all exam functions                    | G-, POI- (A); FN-, D- (B); CB-2                                                                                                                                       |
 | Easier mobile regression; double-tap `=` for `~`                                 | D-3, K-8; K-7                                                                                                                                                         |
 | Functions categories in the owner's order, Complex before Advanced               | K-4, FN-84; the shipped order is checked at the end of Phase 3 (section 8.2 item 1)                                                                                   |
@@ -373,8 +373,7 @@ force and tested (TR-10).
    choice (TR-55, TR-56).
 6. Owner decision, 2026-10-21 (replacing the 2026-10-16 rule that kept only display size and
    reverse contrast). Each question's calculator starts clean: all math, rows, sliders, tables,
-   the viewport, labels, undo history and the keypad page reset on each new question, including
-   on going back to one. The student's settings carry to the next question for the page session:
+   the viewport, labels, undo history and the keypad page reset on each new question. The student's settings carry to the next question for the page session:
    angle mode, complex mode, grid, polar grid, minor gridlines, arrows, axis numbers, axes shown
    or hidden, text size, keypad shown or hidden, trace, points of interest,
    braille mode and six-key input. The settings that describe one question's graph view (lock
@@ -382,8 +381,9 @@ force and tested (TR-10).
    S-9). This is lead resolution R10 as amended, and every R10 reference in the appendices means
    this wording: hosts key `CalculatorScope` per question, the calculator remounts and calls
    `setBlank()`, and only the open state, the window geometry (kept across reloads, AR-25) and
-   those settings outlive a question. Founder, 2026-11-17: a bookmarked question keeps its own
-   calculator for the rest of the quiz, one kept calculator per bookmarked question (AR-58).
+   those settings outlive a question. Founder, 2026-12-01: each question keeps its own calculator,
+   so going back to a question finds its work again; a bookmarked question's calculator is kept
+   with the bookmark, in the browser, for later visits (AR-58).
 7. Owner-confirmed. Desktop docking and the floating window apply when the viewport is at least
    1024 px wide and more than 500 px tall; otherwise the calculator opens full screen, so phones in
    landscape and desktop windows 500 px tall or less (for example 1280×480) open full screen
@@ -437,8 +437,8 @@ when it stays at or under 400 ms with no overshoot.
 - R10 Each new question gets a fresh calculator: hosts key `CalculatorScope` per question and the
   constructor calls `setBlank()`; as amended by the owner on 2026-10-21 (section 10.3 item 6),
   the student's settings carry for the page session, while all math, rows, sliders, tables, the
-  viewport and the per-question view settings reset (AR-58, RC-21, S-9), except on a bookmarked
-  question, which keeps its own calculator (founder, 2026-11-17).
+  viewport and the per-question view settings reset (AR-58, RC-21, S-9); a question visited
+  again gets its own calculator back (founder, 2026-12-01).
 
 ## 11. Appendices
 

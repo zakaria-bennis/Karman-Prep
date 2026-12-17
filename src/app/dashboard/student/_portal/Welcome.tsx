@@ -19,6 +19,7 @@ import { calm } from "./homeworkMotion";
 import { usePortalData } from "./portalData";
 import { confetti } from "./scheduleMotion";
 import { setSetting } from "./settingsStore";
+import { savedTestDate } from "@/lib/dates/test-day";
 import styles from "./welcome.module.css";
 import { Orb } from "@/components/shared/Orb";
 
@@ -41,12 +42,15 @@ export function oneEachMonth(days: readonly string[]): string[] {
 export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () => void }) {
   const real = usePortalData();
   const root = useRef<HTMLDivElement>(null);
-  const [day, setDay] = useState<string | null>(real?.testDate ?? null);
+  // a saved date is theirs through its test day; from the next Central day it counts as none, so
+  // the question is asked again (founder, 2026-12-08)
+  const [onFile] = useState(() => savedTestDate(real?.testDate ?? null));
+  const [day, setDay] = useState<string | null>(onFile);
   const [unsure, setUnsure] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // the question shows only while the student has no date on file
-  const [ask] = useState(() => !real?.testDate);
+  const [ask] = useState(() => !onFile);
   const dates = oneEachMonth(real?.satDates ?? []).slice(0, 8);
   const asking = ask && dates.length > 0;
   // a phone gets a smaller character, drawn at that size (shrinking the big one let it spill onto the words)

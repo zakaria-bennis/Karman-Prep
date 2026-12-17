@@ -56,8 +56,12 @@ test.describe("admin impersonation", () => {
     await expect(page.getByRole("button", { name: "Library" }).first()).toBeVisible();
 
     // ── 4. Navigate to /learn while still impersonated ─────
-    // The banner is site-wide so it should follow us.
+    // The banner is site-wide so it should follow us. /learn is the Library's old address: its redirect
+    // comes after its loading screen has streamed, so Next sends it as a one-second refresh and a
+    // redirect in the browser. Wait for that to land on the Library before pressing Exit, or the
+    // redirect can overtake Exit's own trip to /admin/people (E2E run 48154142355, first try).
     await page.goto("/learn");
+    await page.waitForURL(/\/dashboard\/student\?page=library/, { waitUntil: "load" });
     await expect(banner).toBeVisible();
     await expect(banner).toContainText("Mid Student");
 

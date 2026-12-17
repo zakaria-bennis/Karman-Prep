@@ -61,3 +61,13 @@
   color: var(--sky);
   font-weight: 600;
 }
+
+/* Reduce motion, from the device: every move finishes at once (DESIGN.md 11) */
+@media (prefers-reduced-motion: reduce) {
+  .cheer,
+  .cheer * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

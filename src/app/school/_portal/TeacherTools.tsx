@@ -1,9 +1,10 @@
 "use client";
 // The admin's tools on Teachers: invite by email, change a role, remove someone, cancel an invite.
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { changeRole, inviteMember, removeMember, revokeInvite } from "../admin-actions";
 import { useAct } from "./useAct";
-import { GO } from "./btn";
+import { GO, QUIET } from "./btn";
 import s from "./school.module.css";
 
 export function InviteForm() {
@@ -120,6 +121,23 @@ export function RevokeInvite({ inviteId }: { inviteId: string }) {
       onClick={() => run(() => revokeInvite({ inviteId }))}
     >
       Cancel
+    </button>
+  );
+}
+
+/** Reads the page again after a part of it could not be read. */
+export function RetryButton() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className={QUIET}
+      aria-busy={pending || undefined}
+      disabled={pending}
+      onClick={() => start(() => router.refresh())}
+    >
+      Try again
     </button>
   );
 }

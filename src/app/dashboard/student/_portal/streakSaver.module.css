@@ -84,7 +84,13 @@
   cursor: pointer;
 }
 
-.later:hover {
+@media (hover: hover) and (pointer: fine) {
+  .later:hover {
+    opacity: 1;
+  }
+}
+
+.later:active {
   opacity: 1;
 }
 

@@ -115,7 +115,7 @@ function DialogShell({
         <button
           onClick={onCancel}
           disabled={pending}
-          className="absolute right-4 top-4 text-taupe hover:text-ivory disabled:opacity-50"
+          className="absolute right-4 top-4 text-taupe hover:text-ivory active:text-ivory disabled:opacity-50"
           aria-label="Cancel"
         >
           <X className="h-5 w-5" />
@@ -131,7 +131,7 @@ function DialogShell({
             type="button"
             onClick={onCancel}
             disabled={pending}
-            className="rounded-lg border border-bronze px-4 py-2 text-sm font-semibold text-ivory hover:bg-surface-raised disabled:opacity-50"
+            className="rounded-lg border border-bronze px-4 py-2 text-sm font-semibold text-ivory hover:bg-surface-raised active:bg-surface-raised disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -143,8 +143,8 @@ function DialogShell({
             className={cn(
               "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50",
               opts.danger
-                ? "bg-error text-ivory hover:bg-error-bright"
-                : "bg-gold text-night hover:bg-gold-bright"
+                ? "bg-error text-ivory hover:bg-error-bright active:bg-error-bright"
+                : "bg-gold text-night hover:bg-gold-bright active:bg-gold-bright"
             )}
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}

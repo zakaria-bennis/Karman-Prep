@@ -123,6 +123,8 @@ function fakeSource(
     },
     answeredQuestionCount: async () => init.answered ?? 0,
     satTestDate: async () => user.satTestDate,
+    // the Cohort's own SAT: resolve-cohort-sat.test.ts
+    cohortSats: async () => ({ classDays: [], seatDays: {} }),
     testerPlan: async () => user.testerPlan,
     async saveTesterPlan(_userId, planId) {
       user.testerPlan = planId;
@@ -397,6 +399,18 @@ describe("purchase access ends with the SAT date", () => {
     // A date already past ends access at once.
     user.satTestDate = "2026-10-03";
     expect(await planAt(source, NOW.toISOString())).toBe("free");
+  });
+
+  it("a package paid after the SAT counts again once the next SAT date is set (founder, 2026-12-08)", async () => {
+    // paid the day after the Dec 5 SAT, with that passed date still on the profile: no access yet
+    const late = grant(STUDENT, "private-10", "purchase", { startsAt: "2026-12-06T15:00:00.000Z" });
+    const { source, user } = fakeSource({ grants: [late], satTestDate: "2026-12-05" });
+    expect(await planAt(source, "2026-12-06T16:00:00Z")).toBe("free");
+    // the student sets the March SAT: the same purchase counts, through that SAT day, then ends
+    user.satTestDate = "2027-03-06";
+    expect(await planAt(source, "2026-12-06T16:00:00Z")).toBe("private-10");
+    expect(await planAt(source, "2027-03-07T11:59:00Z")).toBe("private-10");
+    expect(await planAt(source, "2027-03-07T12:00:00Z")).toBe("free");
   });
 
   it("ends at the grant's own expiry when that comes first", async () => {

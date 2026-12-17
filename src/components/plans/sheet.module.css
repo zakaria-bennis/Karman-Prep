@@ -1,6 +1,6 @@
-/* The pop-up (Sheet.tsx) and every plan in it (EveryPlan.tsx): flat frosted glass over the live
-   landscape, with no edge, stripe or glow. Its own colors, so it reads the same over the plan-finder
-   (the site's `.ks[data-mode]`) and over the exam (`data-kp-mode` on the root). */
+/* The pop-up (Sheet.tsx): flat frosted glass over the live landscape, with no edge, stripe or glow. Its
+   own colors, so it reads the same over the plan-finder (the site's `.ks[data-mode]`) and over the exam
+   (`data-kp-mode` on the root). The slide-over form (data-side) holds the plan cards (EveryPlan.tsx). */
 .sheet {
   --sh-ink: #1d1a22;
   --sh-soft: #4b4552;
@@ -30,19 +30,39 @@
   --sh-go: #8fe6c3;
   --sh-frost: blur(22px) saturate(1.5) brightness(0.8);
 }
+/* on a site page (the plan-finder) the site's own day or night wins over the portal's saved one,
+   which the page root also carries: the glass then matches the page, and the plans on it */
+:global(.ks[data-mode="light"]) .sheet {
+  --sh-ink: #1d1a22;
+  --sh-soft: #4b4552;
+  --sh-pane: rgb(255 251 244 / 0.74);
+  --sh-tray: rgb(29 26 34 / 0.08);
+  --sh-go: #0a5a43;
+  --sh-frost: blur(22px) saturate(1.6) brightness(1.06);
+}
 .sheet::backdrop {
   background: rgb(10 12 30 / 0.35);
 }
 .glass {
+  display: flex;
+  flex-direction: column;
   max-height: calc(100dvh - 24px);
-  overflow: auto;
-  overscroll-behavior: contain;
   padding: clamp(16px, 3vw, 24px);
   border-radius: 24px;
   background: var(--sh-pane);
   -webkit-backdrop-filter: var(--sh-frost);
   backdrop-filter: var(--sh-frost);
-  animation: rise 0.24s ease-out;
+  /* backwards only: at rest the glass has no transform, so nothing inside is pinned to it by one */
+  animation: rise 0.24s ease-out backwards;
+}
+/* the words scroll here, under the heading and its Close; a pop-up inside (position: fixed) sits on
+   the glass, not in the scroll */
+.body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0 calc(-1 * clamp(16px, 3vw, 24px)) calc(-1 * clamp(16px, 3vw, 24px));
+  padding: 0 clamp(16px, 3vw, 24px) clamp(16px, 3vw, 24px);
 }
 @keyframes rise {
   from {
@@ -65,8 +85,7 @@
   line-height: 1.2;
   color: inherit;
 }
-.sheet .close,
-.sheet .go {
+.sheet .close {
   min-height: 48px;
   padding: 0 20px;
   border: 0;
@@ -81,55 +100,90 @@
   justify-content: center;
   cursor: pointer;
 }
-.sheet .close:focus-visible,
-.sheet .go:focus-visible {
+.sheet .close:focus-visible {
   outline: 3px solid var(--sh-go);
   outline-offset: 3px;
 }
 
-/* every plan */
-.sheet .plans {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* ---------- the slide-over card: from the right, the full height of the window, on a laptop or an
+   iPad; from the bottom on a phone. It eases in the way iOS sheets do and leaves the way it came. ---------- */
+.sheet[data-side] {
+  --drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  width: min(560px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
 }
-.sheet .plans li {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 28px 16px 16px;
-  border-radius: 16px;
-  background: var(--sh-tray);
+.sheet[data-side] .glass {
+  height: 100%;
+  max-height: none;
+  padding-top: max(clamp(16px, 3vw, 24px), env(safe-area-inset-top));
+  border-radius: 24px 0 0 24px;
+  animation: from-right 0.42s var(--drawer) backwards;
 }
-.sheet .plans li[data-best] {
-  background: color-mix(in srgb, var(--sh-go) 18%, transparent);
+.sheet[data-side] .body {
+  padding-bottom: max(clamp(16px, 3vw, 24px), env(safe-area-inset-bottom));
 }
-.sheet .plans em {
-  position: absolute;
-  top: 8px;
-  left: 16px;
-  color: var(--sh-go);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 800;
+.sheet[data-side][data-closing] .glass {
+  animation: to-right 0.26s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
-.sheet .plans strong {
-  font-size: 19px;
+.sheet[data-side]::backdrop {
+  animation: dim 0.42s ease-out backwards;
 }
-.sheet .plans li > span {
-  color: var(--sh-soft);
-  font-weight: 600;
+.sheet[data-side][data-closing]::backdrop {
+  animation: dim 0.26s ease-in reverse forwards;
 }
-.sheet .plans .go {
-  margin-top: 8px;
+@media (max-width: 640px) {
+  .sheet[data-side] {
+    width: 100vw;
+    height: fit-content;
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+  }
+  .sheet[data-side] .glass {
+    max-height: calc(100dvh - 24px);
+    padding-top: clamp(16px, 3vw, 24px);
+    border-radius: 24px 24px 0 0;
+    animation-name: from-bottom;
+  }
+  .sheet[data-side][data-closing] .glass {
+    animation-name: to-bottom;
+  }
+}
+@keyframes from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes to-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes from-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes to-bottom {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
 }
 
+:global(:root[data-kp-still]) .glass,
+:global(:root[data-kp-still]) .sheet[data-side]::backdrop {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .glass {
+  .glass,
+  .sheet[data-side] .glass,
+  .sheet[data-side]::backdrop {
     animation: none;
   }
 }

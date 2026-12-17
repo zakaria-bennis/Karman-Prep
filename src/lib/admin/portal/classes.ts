@@ -3,12 +3,14 @@ import "server-only";
  * Classes (cohorts): seats, students placed by score, attendance from the tutor's marks or the live
  * classes' Zoom records, and who is at risk on the guarantee (CLASSES_MAY_MISS in offer.ts).
  */
+import { centralDay } from "@/lib/dates/test-day";
 import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
+import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
 
@@ -101,7 +103,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       name: c.name,
       status: c.status,
       archived: !!c.archived_at,
-      ended: cohortEnded(c, new Date(now).toISOString().slice(0, 10)),
+      ended: cohortEnded(c, centralDay(now)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
       filled: members.filter((m) => m.cohort_id === c.id).length,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
@@ -123,6 +125,8 @@ export interface ClassMember {
   missed: number | null;
   risk: Risk;
   guarantee: GuaranteeStatus | null;
+  /** The start's standing: "unknown" when it could not be read, never shown as no start. */
+  start: ReturnType<typeof startStanding>;
 }
 
 export interface ClassDetail {
@@ -168,28 +172,25 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
     ),
   ]);
   const ids = members.map((m) => m.user_id);
-  const [users, scores, official] = await Promise.all([
+  const [users, scores] = await Promise.all([
     ids.length
       ? rows<{
           id: string;
+          clerk_id: string;
           first_name: string | null;
           last_name: string | null;
           email: string | null;
-        }>(db.from("users").select("id, first_name, last_name, email").in("id", ids))
+        }>(db.from("users").select("id, clerk_id, first_name, last_name, email").in("id", ids))
       : Promise.resolve([]),
     loadScoreHistory(ids, db).catch(
       () => new Map<string, { takenAt: string; low: number; high: number }[]>()
     ),
-    ids.length
-      ? rows<{ student_user_id: string; total: number; test_date: string }>(
-          db
-            .from("official_sat_scores")
-            .select("student_user_id, total, test_date")
-            .in("student_user_id", ids)
-            .order("test_date")
-        )
-      : Promise.resolve([]),
   ]);
+  // the guarantee's official start (placement exam or a score report that counts), never practice
+  const starts = await loadOfficialStarts(
+    db,
+    users.map((u) => u.clerk_id)
+  ).catch(() => null as Map<string, StartState> | null);
   const held = sessions.filter(
     (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
   );
@@ -232,9 +233,6 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
       const history = (scores.get(m.user_id) ?? []).map((s) => ({
         score: predictedScore(s.low, s.high),
       }));
-      const off = official
-        .filter((o) => o.student_user_id === m.user_id)
-        .map((o) => ({ score: o.total }));
       return {
         id: m.user_id,
         name: fullName(u),
@@ -244,7 +242,12 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
         attended,
         missed,
         risk: attendanceRisk(missed),
-        guarantee: guaranteeFor("cohort", off.length ? off : history),
+        guarantee: guaranteeFor(
+          "cohort",
+          (u && starts?.get(u.clerk_id)?.start?.score) ?? null,
+          history.at(-1)?.score ?? null
+        ),
+        start: startStanding(u ? starts?.get(u.clerk_id) : undefined),
       };
     }),
     sessions: sessions.map((s) => ({
@@ -281,13 +284,13 @@ export async function tutorsList(): Promise<Array<{ id: string; name: string }>>
 
 /** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */
 export async function satDatesAhead(now = Date.now()): Promise<string[]> {
-  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
   return (
     await rows<{ test_date: string }>(
       adb()
         .from("sat_dates")
         .select("test_date")
-        .gte("test_date", today)
+        // after today in Central (src/lib/dates/test-day.ts): the test day itself is not offered
+        .gt("test_date", centralDay(now))
         .order("test_date")
         .limit(20)
     )

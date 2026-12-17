@@ -1,5 +1,8 @@
 # Overnight portal builds: the shared brief (2026-11-29 night)
 
+> **2026-12-09:** the live landscape described here (`src/lib/flight/`, `SiteFlight`, `PortalFlight`) is
+> replaced by the filmed descent (`src/components/footage/`, PR 469) and deleted. Take no direction from it.
+
 Four sessions each rebuild one portal from scratch tonight: school, parent, tutor, admin. This page is the
 part of the brief they share. An orchestrator session judges each branch and merges it into
 `claude/overnight-1129`. The founder is asleep. Do not ask him anything: decide, build, and list your calls.

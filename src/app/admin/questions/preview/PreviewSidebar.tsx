@@ -56,7 +56,7 @@ export function PreviewSidebar({
     <aside className="flex h-full min-h-0 min-w-0 flex-col rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_30%,transparent)]">
       {/* ── Header: select-all + count ────────────────────── */}
       <header className="flex items-center gap-2 border-b border-[color:var(--line)] px-3 py-2 text-xs">
-        <label className="inline-flex cursor-pointer items-center gap-1.5 text-[color:var(--mute)] hover:text-[color:var(--ink)]">
+        <label className="inline-flex cursor-pointer items-center gap-1.5 text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]">
           <input
             type="checkbox"
             checked={allSelected}
@@ -76,7 +76,7 @@ export function PreviewSidebar({
         {selectedCount > 0 && (
           <button
             onClick={onClearSelection}
-            className="ml-auto text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+            className="ml-auto text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             disabled={bulkPending.approving || bulkPending.rejecting}
           >
             Clear
@@ -119,7 +119,7 @@ export function PreviewSidebar({
               disabled={bulkPending.approving || bulkPending.rejecting}
               className={cn(
                 "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold disabled:opacity-50",
-                "bg-[color-mix(in_srgb,var(--good)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
+                "bg-[color-mix(in_srgb,var(--good)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
               )}
             >
               {bulkPending.approving ? (
@@ -134,7 +134,7 @@ export function PreviewSidebar({
               disabled={bulkPending.approving || bulkPending.rejecting}
               className={cn(
                 "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold disabled:opacity-50",
-                "bg-[color-mix(in_srgb,var(--late)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--late)_36%,transparent)]"
+                "bg-[color-mix(in_srgb,var(--late)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--late)_36%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_36%,transparent)]"
               )}
             >
               {bulkPending.rejecting ? (
@@ -188,7 +188,7 @@ function SidebarRow({
       <button
         onClick={onClick}
         aria-current={active ? "true" : undefined}
-        className="min-h-11 min-w-0 flex-1 rounded-md text-left hover:bg-[color-mix(in_srgb,var(--raised)_40%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--accent)]"
+        className="min-h-11 min-w-0 flex-1 rounded-md text-left hover:bg-[color-mix(in_srgb,var(--raised)_40%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--accent)] active:bg-[color-mix(in_srgb,var(--raised)_40%,transparent)]"
       >
         <div className="flex items-start gap-2">
           <span className="mt-0.5 w-6 shrink-0 text-right font-mono text-[10px] tabular-nums text-[color:var(--mute)]">

@@ -21,7 +21,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
     >
       <summary
         aria-label="Appearance menu"
-        className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-lg px-3 text-sm text-taupe hover:bg-surface-raised hover:text-ivory [&::-webkit-details-marker]:hidden"
+        className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-lg px-3 text-sm text-taupe hover:bg-surface-raised hover:text-ivory active:bg-surface-raised active:text-ivory [&::-webkit-details-marker]:hidden"
       >
         <Palette className="h-5 w-5 shrink-0" aria-hidden="true" />
         {!compact && "Appearance"}
@@ -35,7 +35,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
             details?.removeAttribute("open");
             details?.querySelector("summary")?.focus();
           }}
-          className="float-right flex h-11 w-11 items-center justify-center rounded-lg text-ivory hover:bg-surface-raised"
+          className="float-right flex h-11 w-11 items-center justify-center rounded-lg text-ivory hover:bg-surface-raised active:bg-surface-raised"
         >
           ×
         </button>

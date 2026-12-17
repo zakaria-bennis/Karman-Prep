@@ -36,9 +36,3 @@ export function keepKnown(patch: Known): void {
     // see above
   }
 }
-
-/** "2027-03-06" as "March": the month a cohort is named by. */
-export function monthName(day: string): string {
-  const [y, m] = day.split("-").map(Number);
-  return y && m ? new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long" }) : "";
-}

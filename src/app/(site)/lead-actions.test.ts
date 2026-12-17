@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ upsert: vi.fn(), error: null as null | { message: string } }));
 const mail = vi.hoisted(() => ({ send: vi.fn(), waitlist: vi.fn() }));
@@ -19,6 +19,9 @@ import { submitLead } from "./lead-actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // the call's time must fall in the picker's window, counted from today
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-09T18:00:00Z"));
   db.error = null;
   mail.send.mockResolvedValue({ data: { id: "1" }, error: null });
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
@@ -26,22 +29,29 @@ beforeEach(() => {
   process.env.ADMIN_NOTIFICATION_EMAIL = "admin@example.com";
   process.env.RESEND_API_KEY = "re_test";
 });
+afterEach(() => vi.useRealTimers());
+
+/** A free-call request as CallForm sends it. */
+const call = (over: Record<string, string> = {}) => ({
+  email: " Parent@Example.com ",
+  name: "Dana",
+  phone: "512 555 0142",
+  slot: "2026-12-10 5:15 pm",
+  zone: "America/Chicago",
+  company: "",
+  ...over,
+});
 
 describe("submitLead", () => {
-  it("records a program application with its answers, under the cohort's source", async () => {
-    const r = await submitLead("apply", {
-      email: " Parent@Example.com ",
-      latest: "1180",
-      target: "1400",
-      date: "March 1",
-      company: "",
-    });
+  it("records a free-call request with its answers, under private tutoring", async () => {
+    const r = await submitLead("call", call());
     expect(r).toEqual({ ok: true });
     expect(db.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         email: "parent@example.com",
-        source: "cohort-may-2027",
-        details: { latest: "1180", target: "1400", startDate: "March 1" },
+        source: "private",
+        name: "Dana",
+        details: { phone: "512 555 0142", slot: "2026-12-10 5:15 pm", zone: "America/Chicago" },
       }),
       { onConflict: "email,source" }
     );
@@ -51,71 +61,55 @@ describe("submitLead", () => {
   });
 
   it("refuses what the screen refuses, field by field, and writes nothing", async () => {
-    const r = await submitLead("apply", {
-      email: "parent@",
-      latest: "1234",
-      target: "",
-      date: "January 4",
-    });
+    const r = await submitLead("call", call({ email: "parent@", name: "", phone: "12" }));
     expect(r.ok).toBe(false);
     expect(Object.keys((r as { fields: object }).fields).sort()).toEqual([
       "email",
-      "latest",
-      "target",
+      "name",
+      "phone",
     ]);
     expect(db.upsert).not.toHaveBeenCalled();
   });
 
   it("only accepts a call time in the form's own shape", async () => {
-    const r = await submitLead("call", {
-      email: "a@b.co",
-      name: "Dana",
-      phone: "512 555 0142",
-      slot: "Tomorrow",
-    });
+    const r = await submitLead("call", call({ slot: "Tomorrow" }));
     expect(r.ok).toBe(false);
     expect(Object.keys((r as { fields: object }).fields)).toEqual(["slot"]);
   });
 
-  it("answers a filled bot trap like a person, and keeps nothing", async () => {
-    const r = await submitLead("apply", {
+  it("takes no other form: the old program application is gone", async () => {
+    const r = await submitLead("apply" as "call", {
       email: "a@b.co",
       latest: "1180",
       target: "1400",
-      date: "March 1",
-      company: "spam inc",
+      date: "January 4",
     });
+    expect(r).toEqual({ ok: false, error: "server" });
+    expect(db.upsert).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("answers a filled bot trap like a person, and keeps nothing", async () => {
+    const r = await submitLead("call", call({ company: "spam inc" }));
     expect(r).toEqual({ ok: true });
     expect(db.upsert).not.toHaveBeenCalled();
   });
 
   it("sends the whole lead to the admin inbox when the database fails, and says received", async () => {
     db.error = { message: "table missing" };
-    const r = await submitLead("apply", {
-      email: "a@b.co",
-      latest: "1180",
-      target: "1400",
-      date: "March 1",
-      company: "",
-    });
+    const r = await submitLead("call", call());
     expect(r).toEqual({ ok: true });
     const sent = mail.send.mock.calls[0][0] as { to: string; text: string };
     expect(sent.to).toBe("admin@example.com");
     expect(sent.text).toContain("only record of this lead");
-    expect(sent.text).toContain("a@b.co");
-    expect(sent.text).toContain("1180");
+    expect(sent.text).toContain("parent@example.com");
+    expect(sent.text).toContain("512 555 0142");
   });
 
   it("says so when both the database and the admin email fail", async () => {
     db.error = { message: "down" };
     mail.send.mockResolvedValue({ data: null, error: { message: "resend down" } });
-    const r = await submitLead("apply", {
-      email: "a@b.co",
-      latest: "1180",
-      target: "1400",
-      date: "March 1",
-      company: "",
-    });
+    const r = await submitLead("call", call());
     expect(r).toEqual({ ok: false, error: "server" });
     expect(mail.waitlist).not.toHaveBeenCalled();
   });

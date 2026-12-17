@@ -119,8 +119,8 @@ describe("RT-30 a table regression's error text", () => {
     expect(fit([1, 2, 3], [])).toBe("Can't regress an empty list against a list of numbers.");
   });
   it("a blank or a cell in error inside the used rows is a data error, even in the last row", () => {
-    expect(fit([1, 2, 3], [2, null, 7])).toBe("Some of the data has errors.");
-    expect(fit([1, 2, "error"], [2, 4, 7])).toBe("Some of the data has errors.");
+    expect(fit([1, 2, 3], [2, null, 7])).toBe("Fix the cells marked in the table first.");
+    expect(fit([1, 2, "error"], [2, 4, 7])).toBe("Fix the cells marked in the table first.");
   });
   it("an undefined value finds no region where the model is defined", () => {
     expect(fit([1, 2, 3], [2, Number.NaN, 7])).toBe("This model isn't defined for this data.");

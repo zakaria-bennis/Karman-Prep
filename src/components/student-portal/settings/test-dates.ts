@@ -2,8 +2,10 @@
  * The student's test and date: SAT or PSAT (founder, 2026-11-07). Shared by the account page and
  * onboarding. SAT dates come from the `sat_dates` table (College Board's US dates); PSAT dates are
  * set by each school, so the student types theirs in. No date means "not registered yet".
- * Pure, so the server actions, the forms and the tests share one rule.
+ * Pure, so the server actions, the forms and the tests share one rule. "Upcoming" is the one clock in
+ * src/lib/dates/test-day.ts: after today in Central, so the test day itself is no longer saved.
  */
+import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 
 export const TEST_TYPES = ["sat", "psat"] as const;
 export type TestType = (typeof TEST_TYPES)[number];
@@ -62,20 +64,22 @@ export function shortTest(type: TestType | null, date: string | null): string | 
 }
 
 /**
- * Why a test and date can't be saved, or null when they can. An SAT date must be one of the
- * upcoming dates in `satDates`; a PSAT date must be today or later, within two years.
+ * Why a test and date can't be saved at `now`, or null when they can. Any date must be after today in
+ * Central; an SAT date must also be one of the dates in `satDates`, and a PSAT date within two years.
  */
 export function testDateProblem(
   type: TestType,
   date: string | null,
-  today: string,
+  now: Date | number,
   satDates: readonly string[]
 ): string | null {
   if (date === null) return null;
   if (!isIsoDay(date)) return "Pick a date.";
-  if (date < today) return "That date has already passed.";
+  if (!testDateOpen(date, now)) return "That date has already passed.";
   if (type === "sat") {
     return satDates.includes(date) ? null : "Pick one of the SAT dates in the list.";
   }
-  return date > addDays(today, MAX_DAYS_AHEAD) ? "Pick a date within the next two years." : null;
+  return date > addDays(centralDay(now), MAX_DAYS_AHEAD)
+    ? "Pick a date within the next two years."
+    : null;
 }

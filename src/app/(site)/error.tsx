@@ -22,7 +22,7 @@ export default function SiteError({
     console.error("[site] page failed:", error.digest ?? error.message);
   }, [error]);
   return (
-    <SitePage kind="lit" route={[0.9, 1]} className={`${litFonts} relit rl-lost`}>
+    <SitePage kind="lit" className={`${litFonts} relit rl-lost`}>
       <section className="lost">
         <div className="lost-in">
           <h1>{SITE["error title"]}</h1>

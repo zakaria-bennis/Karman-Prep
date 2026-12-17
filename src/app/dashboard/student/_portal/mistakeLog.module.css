@@ -153,7 +153,7 @@
   gap: 2px;
   width: 100%;
   max-width: 380px;
-  max-height: min(60dvh, 440px);
+  max-height: min(0.6 * var(--win-h, 100dvh), 440px);
   padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -901,7 +901,7 @@
 
   .log,
   .reading {
-    height: calc(100dvh - 88px);
+    height: calc(var(--win-h, 100dvh) - 88px);
     min-height: 420px;
   }
 

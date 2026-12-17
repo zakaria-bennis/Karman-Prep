@@ -3,7 +3,7 @@
 import gsap from "gsap";
 import { useEffect, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
-import { DAY, TODAY } from "./progressData";
+import { DAY } from "./progressData";
 
 /** Still when the device asks for less motion or the student chose Still in Settings. */
 export const calm = () => typeof window !== "undefined" && prefersStill();
@@ -70,15 +70,12 @@ export const finish = (el: HTMLElement, then: () => void) => {
     .to(li ?? el, { height: 0, marginBottom: -8, duration: 0.18, ease: "power2.inOut" }, "-=0.08");
 };
 
-/** The time on the page's own day (the stand-in "today", at the real time of day), each second. */
+/** The time now, each second. (It was the module's fixed "today" at the real time of day, which
+ *  wrapped back to that same day once a page stayed open past midnight.) */
 export function useClock() {
-  const read = () => {
-    const real = new Date();
-    return TODAY.getTime() + (real.getTime() - new Date(real).setHours(0, 0, 0, 0));
-  };
-  const [now, setNow] = useState(read);
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(read()), 1000);
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   return now;

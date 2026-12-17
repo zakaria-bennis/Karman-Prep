@@ -16,17 +16,15 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { activity } from "./progressData";
 import { ledger } from "./progressStats";
-import { usePortalData, useSkills } from "./portalData";
+import { usePortalData, useSkills, useToday } from "./portalData";
 import { calm } from "./homeworkMotion";
 import Cheer from "./ScheduleCheer";
 import { press, wave } from "./scheduleMotion";
 import {
-  DAY,
   HOUR,
   RECOMMENDED,
   RULES,
   recommendFor,
-  SAT_DAY,
   choices,
   clock,
   dateLong,
@@ -35,6 +33,7 @@ import {
   lengthText,
   lengthsFor,
   skyOf,
+  standInSat,
   weekStart,
   type Account,
   type Length,
@@ -44,6 +43,7 @@ import { hasTutor, isLive, isReal, satDayOf, schedule, tutorFirst } from "./sche
 import { LEVELS } from "./skills72";
 import page from "./schedule.module.css";
 import styles from "./scheduleBook.module.css";
+import { addDays } from "@/lib/dates/calendar-days";
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
@@ -78,7 +78,7 @@ export default function Book({
     return recommendFor(skills, pace);
   }, [real, skills]);
   const [busy, setBusy] = useState(false);
-  const sat = satDayOf(SAT_DAY);
+  const sat = satDayOf(standInSat(useToday().getTime()));
   const [minutes, setMinutes] = useState<Length>(moving?.minutes ?? lengths[0]);
   // the page's clock ticks every second; the open times only need the minute
   const minute = Math.floor(now / 60_000) * 60_000;
@@ -108,9 +108,10 @@ export default function Book({
   const cells = useMemo(() => {
     if (days.length === 0) return [];
     const from = weekStart(days[0].day);
-    const to = weekStart(days[days.length - 1].day) + 6 * DAY;
+    const to = addDays(new Date(weekStart(days[days.length - 1].day)), 6).getTime();
     const out: number[] = [];
-    for (let t = from; t <= to + HOUR; t += DAY) out.push(new Date(t + HOUR).setHours(0, 0, 0, 0));
+    // stepped by calendar days, so each cell is a midnight even across a clock change
+    for (let d = new Date(from); d.getTime() <= to; d = addDays(d, 1)) out.push(d.getTime());
     // a week with no day that can be booked, and no session in it, is left off
     const live = (cell: number) =>
       (days.find((d) => d.day === cell)?.times.length ?? 0) > 0 ||

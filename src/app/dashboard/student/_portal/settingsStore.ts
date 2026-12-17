@@ -9,6 +9,8 @@ import { stillChosen } from "@/lib/painting/motion";
 import type { PortalData } from "@/lib/portal/data";
 import { isPrefKey, readPhoto, readPrefs, type PrefKey, type Prefs } from "@/lib/portal/prefs";
 import { usePortalData } from "./portalData";
+import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 export type Settings = Prefs & {
   /** The SAT sitting as a day ("2026-12-05"), or null for not chosen yet. */
@@ -33,6 +35,7 @@ export const DEFAULTS: Settings = {
   remindDaily: false,
   dailyAt: 960,
   theme: "dark",
+  glass: "frost",
   name: "Maya Okafor",
   photo: null,
 };
@@ -40,6 +43,8 @@ export const DEFAULTS: Settings = {
 const KEY = "kp-settings";
 /** One save, this long after the last change: a slider dragged end to end is one write. */
 const WAIT_MS = 700;
+/** A failed save is tried once more on its own after this long, in case nothing else changes. */
+const RETRY_MS = 4000;
 let now: Settings = DEFAULTS;
 let read = false;
 /** The account whose choices are in `now` (its email), or null on the design page. */
@@ -50,6 +55,18 @@ type Saver = (patch: Partial<Prefs>) => Promise<{ ok: boolean; error?: string }>
 let saver: Saver | null = null;
 let queued: Partial<Record<PrefKey, unknown>> = {};
 let timer: ReturnType<typeof setTimeout> | null = null;
+/** Each save is numbered; a choice remembers the save that last carried it, so a failed earlier
+ *  save never sends its old value over a later one. */
+let sends = 0;
+const lastSent: Partial<Record<PrefKey, number>> = {};
+/** The last save failed: Settings says so until a save goes through. */
+let failed = false;
+const failure = new Set<() => void>();
+const setFailed = (to: boolean) => {
+  if (failed === to) return;
+  failed = to;
+  failure.forEach((tell) => tell());
+};
 
 /** What the account holds, over the defaults: the same on the server and on the first paint. */
 function fromAccount(data: Pick<PortalData, "prefs" | "name" | "testDate">): Settings {
@@ -114,16 +131,36 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 
 /** Sends what is waiting now (the page is being hidden or left). */
 export function flushSettings() {
+  send(false);
+}
+
+function send(retry: boolean) {
   if (timer) clearTimeout(timer);
   timer = null;
   const patch = queued as Partial<Prefs>;
   queued = {};
   if (!saver || Object.keys(patch).length === 0) return;
+  const n = ++sends;
+  const keys = Object.keys(patch) as PrefKey[];
+  for (const key of keys) lastSent[key] = n;
+  const who = account;
+  // a failed save is said on Settings, and what it held goes out again: with the next change, or
+  // once on its own after a short wait. A choice a later save already carried is not sent again.
+  const lost = (why: unknown) => {
+    console.warn("[settings] not saved:", why);
+    if (account !== who) return;
+    const still = keys.filter((key) => lastSent[key] === n && !(key in queued));
+    // everything it held was saved by a later save: nothing is lost
+    if (still.length === 0) return;
+    const back = Object.fromEntries(still.map((key) => [key, patch[key as keyof Prefs]]));
+    queued = { ...back, ...queued };
+    setFailed(true);
+    if (!retry && !timer && Object.keys(queued).length > 0)
+      timer = setTimeout(() => send(true), RETRY_MS);
+  };
   saver(patch)
-    .then((r) => {
-      if (!r.ok) console.warn("[settings] not saved:", r.error);
-    })
-    .catch((e: unknown) => console.warn("[settings] not saved:", e));
+    .then((r) => (r.ok ? setFailed(false) : lost(r.error)))
+    .catch(lost);
 }
 
 /** From now on each change to a choice is also saved with the account (null stops it). */
@@ -138,6 +175,18 @@ const listen = (tell: () => void) => {
 };
 
 export const onSettings = listen;
+
+/** Whether the last save of a choice failed. */
+export function useSettingsFailed(): boolean {
+  return useSyncExternalStore(
+    (tell) => {
+      failure.add(tell);
+      return () => failure.delete(tell);
+    },
+    () => failed,
+    () => false
+  );
+}
 
 export function useSettings(): Settings {
   const real = usePortalData();
@@ -163,9 +212,23 @@ export function clock(minutes: number): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-/** The SAT's weekend sittings, for the design page only: a signed-in student chooses from the real
- *  list (the `sat_dates` table, PortalData.satDates). */
-export const SAT_DATES = ["2026-12-05", "2027-03-13", "2027-05-01", "2027-06-05"] as const;
+/** The SAT dates the design page lists (it has no portal data): College Board's own, still ahead. A
+ *  signed-in student chooses from the real list (the `sat_dates` table, PortalData.satDates). */
+export const designSatDates = (now: Date | number = Date.now()) => upcomingSatDates([], now);
+
+/** What the Test date picker lists and shows picked. New choices are only dates still ahead (after
+ *  today in Central). The saved date stays picked, and in view, through its own test day; from the
+ *  next Central day it is left out and nothing shows picked ("Not sure yet"), so the student chooses
+ *  their next one (src/lib/dates/test-day.ts). */
+export function satChoices(
+  listed: readonly string[],
+  saved: string | null,
+  now: Date | number = Date.now()
+): { dates: string[]; picked: string | null } {
+  const open = listed.filter((d) => testDateOpen(d, now));
+  const picked = savedTestDate(saved, now);
+  return { dates: picked && !open.includes(picked) ? [picked, ...open] : open, picked };
+}
 
 export function dayName(day: string): string {
   const [y, m, d] = day.split("-").map(Number);

@@ -6,11 +6,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { Student } from "./progressData";
 
-const m = vi.hoisted(() => ({ student: null as unknown }));
+const m = vi.hoisted(() => ({ student: null as unknown, portal: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("./portalData", () => ({
   useStudent: () => m.student,
-  usePortalData: () => null,
+  usePortalData: () => m.portal,
+  // today from midnight, as the portal gives it (the page's own day)
+  useToday: () => new Date(new Date().setHours(0, 0, 0, 0)),
 }));
 vi.mock("./ProgressGraph", async (actual) => ({
   ...(await actual<typeof import("./ProgressGraph")>()),
@@ -59,7 +61,10 @@ const show = (student: Student) => {
   );
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  m.portal = null;
+});
 
 describe("the predicted score on a real account", () => {
   it("an exam with only a total: no section numbers read aloud, no section choice", () => {
@@ -94,5 +99,44 @@ describe("the predicted score on a real account", () => {
       screen.getByRole("heading", { name: "Take 2 full-length exams to see your predicted score" })
     ).toBeTruthy();
     expect(screen.queryByTestId("spoken")).toBeNull();
+  });
+});
+
+describe("the days to the SAT", () => {
+  const two = real([
+    { day: 0, score: 1100 },
+    { day: 10, score: 1200 },
+  ]);
+  const badge = () => screen.queryByText(/to your SAT|Your SAT is today/)?.closest("p") ?? null;
+
+  it("counts the days while the SAT is ahead, and says so on the day", () => {
+    show({ ...two, testIn: 1 });
+    expect(badge()?.textContent).toContain("1 day to your SAT");
+    cleanup();
+    show({ ...two, testIn: 0 });
+    expect(badge()?.textContent).toContain("Your SAT is today");
+  });
+
+  it("takes the server's count for a real student, never recounting on the browser's clock", () => {
+    // the server counted 0 (its Central day is the SAT day), whatever this browser's day is
+    m.portal = { testDate: "2027-03-06" };
+    show({ ...two, testIn: 0 });
+    expect(badge()?.textContent).toContain("Your SAT is today");
+    expect(badge()?.textContent).toContain("March 6");
+    cleanup();
+    show({ ...two, testIn: 88 });
+    expect(badge()?.textContent).toContain("88 days to your SAT");
+    m.portal = null;
+  });
+
+  it("shows nothing once the SAT is behind them, never a negative count", () => {
+    show({ ...two, testIn: -1 });
+    expect(badge()).toBeNull();
+    expect(document.body.textContent).not.toMatch(/-\d+ days?/);
+    cleanup();
+    // a real student's saved date that has passed
+    m.portal = { testDate: "2026-12-05" };
+    show({ ...two, testIn: -3 });
+    expect(badge()).toBeNull();
   });
 });

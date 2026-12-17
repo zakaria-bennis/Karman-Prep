@@ -19,9 +19,8 @@
   --marigold-ink: #7a4e06; /* marigold for small words: 5.5:1 even on a panel with black film behind it (scripts/site/card-contrast.mjs) */
   --gutter: clamp(18px, 5vw, 80px);
   --max: 1320px;
-  /* the app's shared curves (src/app/globals.css, DESIGN.md "Motion"): one ease-out, one small overshoot */
-  --ease: var(--out);
-  --spring: var(--bounce);
+  /* the app's shared curves, --ease and --spring (tokens.css, DESIGN.md "Motion"), are named for the site in
+     plan-cards.css (components/site/deal), shared with the plan cards outside the site */
   --r-panel: 4px; /* squared-off corners on every panel and card (founder, 8 November) */
   --tint: 0.92; /* how solid a panel over the film is: every text colour passes AA over pure black or pure white behind it (scripts/site/card-contrast.mjs) */
   --col: 1120px; /* the panels' column, left of centre, so the film shows beside it */

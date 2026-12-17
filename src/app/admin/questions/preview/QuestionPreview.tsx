@@ -75,7 +75,7 @@ export function QuestionPreview({
       >
         <button
           onClick={() => setIsSubmitted(true)}
-          className="rounded-xl bg-[color:var(--accent)] px-8 py-3 text-sm font-semibold text-[color:var(--accent-ink)] underline-offset-4 transition-colors hover:bg-[color:var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ink)]"
+          className="rounded-xl bg-[color:var(--accent)] px-8 py-3 text-sm font-semibold text-[color:var(--accent-ink)] underline-offset-4 transition-colors hover:bg-[color:var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ink)] active:bg-[color:var(--accent)] active:underline"
         >
           Simulate submit
         </button>
@@ -92,13 +92,13 @@ export function QuestionPreview({
           setIsSubmitted(false);
           setSelectedAnswer(null);
         }}
-        className="rounded-xl border border-[color:var(--line)] bg-[color:var(--raised)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--raised)]"
+        className="rounded-xl border border-[color:var(--line)] bg-[color:var(--raised)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
       >
         Reset
       </button>
       <button
         onClick={() => setShowExplanations(true)}
-        className="rounded-xl bg-[color:var(--accent)] px-8 py-3 text-sm font-semibold text-[color:var(--accent-ink)] underline-offset-4 transition-colors hover:bg-[color:var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ink)]"
+        className="rounded-xl bg-[color:var(--accent)] px-8 py-3 text-sm font-semibold text-[color:var(--accent-ink)] underline-offset-4 transition-colors hover:bg-[color:var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ink)] active:bg-[color:var(--accent)] active:underline"
       >
         Show explanations
       </button>
@@ -164,7 +164,7 @@ export function QuestionPreview({
                 "w-full rounded-xl border px-5 py-3.5 text-left transition-all",
                 "flex items-start gap-4",
                 !isSubmitted &&
-                  "cursor-pointer hover:border-[color-mix(in_srgb,var(--info)_40%,transparent)] hover:bg-[color-mix(in_srgb,var(--info)_5%,transparent)]",
+                  "cursor-pointer hover:border-[color-mix(in_srgb,var(--info)_40%,transparent)] hover:bg-[color-mix(in_srgb,var(--info)_5%,transparent)] active:border-[color-mix(in_srgb,var(--info)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--info)_5%,transparent)]",
                 isSelected &&
                   !isSubmitted &&
                   "border-[color-mix(in_srgb,var(--info)_40%,transparent)] bg-[color-mix(in_srgb,var(--info)_10%,transparent)]",
@@ -338,7 +338,7 @@ export function QuestionPreview({
       <div className="mt-6 flex justify-end gap-3 border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] pt-2">
         <button
           onClick={() => setShowExplanations(false)}
-          className="rounded-xl border border-[color:var(--line)] bg-[color:var(--raised)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--raised)]"
+          className="rounded-xl border border-[color:var(--line)] bg-[color:var(--raised)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
         >
           Hide explanations
         </button>

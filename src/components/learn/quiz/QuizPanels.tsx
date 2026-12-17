@@ -114,13 +114,13 @@ export function ExplanationsPanel({
       <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-bronze/60 pt-2">
         <button
           onClick={() => onToggleExplanations(false)}
-          className="rounded-xl border border-bronze bg-surface-raised px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-surface-raised"
+          className="rounded-xl border border-bronze bg-surface-raised px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-surface-raised active:bg-surface-raised"
         >
           Hide explanations
         </button>
         <button
           onClick={onNext}
-          className="rounded-xl bg-ivory px-8 py-3 text-sm font-bold text-night transition-colors hover:bg-ivory/90"
+          className="rounded-xl bg-ivory px-8 py-3 text-sm font-bold text-night transition-colors hover:bg-ivory/90 active:bg-ivory/90"
         >
           {isLast ? "See results →" : "Next question →"}
         </button>

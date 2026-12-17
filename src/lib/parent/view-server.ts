@@ -7,6 +7,8 @@ import "server-only";
  * Callers have checked the parent's link to the child (requireChild).
  */
 import { holdsCohortCached } from "@/lib/checkout/cohort-now";
+import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { hoursOffer } from "@/lib/checkout/sale-window";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -28,7 +30,15 @@ import { claimsWaiting } from "./invites";
 import { connectedParents, listStudentInvites } from "./student-invites";
 import { parentSeats } from "./seats";
 import { sessionsFor, type Child, type ParentContext } from "./server";
-import type { ChatLine, ChildView, ParentView, Payment, SessionView } from "./view";
+import {
+  scoreOf,
+  type ChatLine,
+  type ChildView,
+  type ParentView,
+  type Payment,
+  type SessionView,
+} from "./view";
+import { loadOfficialStart, NO_START, UNKNOWN_START } from "@/lib/guarantee/official-start";
 
 type Db = UntypedAdmin;
 type One<T> = T | T[] | null;
@@ -71,10 +81,17 @@ export async function loadParentView(
       ? quiet(loadDailyReport(me, child, want.day ?? null, now), null, "daily report")
       : null,
   ]);
-  // which children are on the Cohort now: they are not offered Private hours. The same check checkout
-  // refuses with (cohort-now.ts), kept a minute per child; unsure means no offer, as checkout would
-  const cohorts = await Promise.all(
-    ctx.children.map((c) => holdsCohortCached(c.clerkId).catch(() => true))
+  // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
+  // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
+  // with; unsure means no offer, as checkout would
+  const hours = await Promise.all(
+    ctx.children.map(async (c) => {
+      const [cohort, ends] = await Promise.all([
+        holdsCohortCached(c.clerkId).catch(() => true),
+        packageSaleEndsFor(c.clerkId).catch(() => undefined),
+      ]);
+      return hoursOffer(cohort, ends, now);
+    })
   );
   return {
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },
@@ -82,7 +99,7 @@ export async function loadParentView(
       id: c.id,
       firstName: c.firstName,
       name: c.name,
-      cohort: cohorts[i] ?? false,
+      hours: hours[i] ?? "closed",
     })),
     child: childView,
     seats: seats.map((s) => ({
@@ -124,6 +141,18 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
     quiet(attendanceOf(db, child.id), [], "class attendance"),
   ]);
+  const official = isPromisePlan(data.planId as PlanId)
+    ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
+    : NO_START;
+  const start = isPromisePlan(data.planId as PlanId)
+    ? official.unknown
+      ? ("unknown" as const)
+      : official.start
+        ? ("in" as const)
+        : official.inReview
+          ? ("review" as const)
+          : ("none" as const)
+    : null;
   const planId = data.planId as PlanId;
   const guaranteed = isPromisePlan(planId);
   const nowMs = now.getTime();
@@ -179,10 +208,9 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
         firstAt,
         exams: tests,
         due: (homework ?? []).filter((w) => w.from <= 0).map((w) => ({ done: w.state === "done" })),
-        baseline: data.entry ? data.entry.done : null,
+        baseline: start,
       })
     : null;
-  const history = [...s.exams].sort((a, b) => a.day - b.day).map((e) => ({ score: e.score }));
 
   const billing = await quiet(
     billingOf(db, child, planId, ctx.viewer),
@@ -216,7 +244,9 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     tutor: chat.tutor ?? data.schedule?.tutor?.name ?? null,
     chat: chat.lines,
     thread,
-    guarantee: guaranteeFor(planId, history),
+    guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
+    start,
+    startWhy: start === "review" ? official.reviewWhy : null,
     promise,
     billing,
     parents: parents.map((p) => ({ ...p, me: p.id === ctx.viewer.userId })),

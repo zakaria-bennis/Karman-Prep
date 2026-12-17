@@ -32,6 +32,8 @@ import { ShellTools, useShellTools } from "./ShellTools";
 import { Timer } from "./Timer";
 import { BarButton, TopBar } from "./TopBar";
 import { QuizWorld } from "./QuizWorld";
+import { usePinched } from "./use-pinched";
+import "./pinched.css";
 import { Explanation } from "./Explanation";
 import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
@@ -67,7 +69,6 @@ export function QuizShell(props: QuizShellProps) {
   const shuffled = q ? mapFor(q.id) : null;
   const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
   const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
-  const [eliminatorOn, setEliminatorOn] = useState(false);
   const [dialog, setDialog] = useState<ShellDialog>(null);
   const [checking, setChecking] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
@@ -100,6 +101,8 @@ export function QuizShell(props: QuizShellProps) {
   const guarded = !props.loading && mode.grading !== "locked";
   const onGuard = useCallback((event: GuardEvent) => noteRecord({ type: event }), [noteRecord]);
   const masked = useGuard({ enabled: guarded, onEvent: onGuard });
+  // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
+  const pinched = usePinched();
   const mark = useMemo(
     () => (guarded ? traceMark(attemptKey, new Date()) : undefined),
     [guarded, attemptKey]
@@ -234,7 +237,15 @@ export function QuizShell(props: QuizShellProps) {
         .querySelector<HTMLButtonElement>("[data-quiz-shell] [data-calculator-trigger]")
         ?.click(),
     reference: () => q?.subject === "math" && openReference(),
-    eliminator: () => setEliminatorOn((v) => !v),
+    // the answer the keyboard is on is crossed out, or brought back
+    crossOut: () => {
+      const el = document.activeElement?.closest<HTMLElement>(
+        "[data-quiz-shell] [data-ink-choice], [data-quiz-shell] [data-figure-choice]"
+      );
+      const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice;
+      if (!q || !letter || locked) return;
+      s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) });
+    },
     submit: () => {
       if (!q || checking) return;
       const picked = s.workspaces[q.id]?.answer;
@@ -337,6 +348,7 @@ export function QuizShell(props: QuizShellProps) {
           data-masked={masked || undefined}
           data-calc={calcOpen || undefined}
           data-no-world={props.noWorld || undefined}
+          data-pinched={pinched || undefined}
           data-finger-draw={(s.pencilOn && !s.penSeen) || undefined}
           className={`figure-glass ${styles.shell} ${styles[layout]}`}
           style={
@@ -388,6 +400,7 @@ export function QuizShell(props: QuizShellProps) {
                       mode={mode}
                       math={math}
                       dialog={dialog}
+                      bookmarkHere={layout === "wide"}
                       moreOpen={moreOpen}
                       setMoreOpen={setMoreOpen}
                       onShortcuts={() => setDialog("shortcuts")}
@@ -465,10 +478,9 @@ export function QuizShell(props: QuizShellProps) {
                         review={review}
                         generated={props.generated?.[q.id] === true}
                         bookmarked={!!s.saved[q.id]}
-                        eliminatorOn={eliminatorOn}
+                        bookmarkInBar={layout === "wide"}
                         figureHere={plan.kind === "single"}
                         stemPart={plan.kind === "lead" && plan.text ? "ask" : "all"}
-                        figureLeft={plan.kind === "lead" && plan.figure}
                         hasCalculator={!!props.hasCalculator}
                         pickOffer={s.pickOffer}
                         explanationAside={explained}
@@ -480,7 +492,6 @@ export function QuizShell(props: QuizShellProps) {
                           s.act({ type: "toggleReview", allowed: mode.markForReview })
                         }
                         onToggleBookmark={toggleBookmark}
-                        onToggleEliminator={() => setEliminatorOn((v) => !v)}
                       />
                       {props.feedback}
                     </>

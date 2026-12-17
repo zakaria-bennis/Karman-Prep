@@ -505,8 +505,16 @@
   opacity: 0.75;
 }
 
-/* why a message was not sent: the main sign of it, so it is read easily on light and dark glass */
+/* why a message was not sent: the main sign of it. The glass is see-through, so over a bright sky
+   the words alone fall under 4.5:1; they sit on a small, nearly solid pill of their own (measured on
+   the real pixels, light and dark, 390 and 1440). */
 .chat .stopped {
+  display: table;
+  max-width: 86%;
+  margin: 2px 4px 0 auto;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgb(255 253 248 / 0.9);
   color: #a3161f;
   font-size: 13px;
   text-align: right;
@@ -514,6 +522,7 @@
 }
 
 :global([data-kp-mode="dark"]) .chat .stopped {
+  background: rgb(20 20 28 / 0.82);
   color: #ffd0ca;
 }
 
@@ -832,7 +841,7 @@
 @media (min-width: 960px) and (hover: hover) {
   .chat {
     grid-template-columns: 340px minmax(0, 1fr);
-    height: calc(100dvh - 88px);
+    height: calc(var(--win-h, 100dvh) - 88px);
     min-height: 420px;
   }
 
@@ -845,7 +854,7 @@
 @media (max-width: 959px) {
   .chat[data-open] .pane,
   .chat[data-alone] .pane {
-    height: calc(100dvh - 190px - env(safe-area-inset-bottom, 0px));
+    height: calc(var(--win-h, 100dvh) - 190px - env(safe-area-inset-bottom, 0px));
     min-height: 320px;
   }
 

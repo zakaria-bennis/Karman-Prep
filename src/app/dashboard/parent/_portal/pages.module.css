@@ -91,6 +91,17 @@
   box-shadow: none;
 }
 
+/* pressed, the buttons on the photo keep their own look: the glass ones take a stronger white, and
+   Join now a darker mint under its dark label (about 7:1), in both modes */
+/* (.next twice: these must outrank the portal's own pressed glass and main button, dark mode included) */
+.next.next .overActions > :is(a, button):active:not(:disabled) {
+  background: rgb(255 255 255 / 0.3);
+}
+
+.next.next .overActions > :is(a, button)[data-go]:active:not(:disabled) {
+  background: color-mix(in srgb, #8fe6c3 80%, #000);
+}
+
 @keyframes settle {
   from {
     opacity: 0;
@@ -553,5 +564,10 @@
 @media (prefers-reduced-motion: reduce) {
   .fold > summary svg {
     transition: none;
+  }
+
+  /* the next-session card is simply there, without rising into place */
+  .next {
+    animation: none;
   }
 }

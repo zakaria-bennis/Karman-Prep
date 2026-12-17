@@ -1,19 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
-import { openPrograms } from "./programs";
+import { allPrograms, openPrograms } from "./programs";
+import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
 
 describe("the cohorts a family can reserve", () => {
   it("offers the cohorts for the next three SATs, each until a week before its first class", () => {
-    expect(openPrograms("2026-11-13").map((p) => p.id)).toEqual([
-      MARCH_PROGRAM.id,
-      ...NEXT_PROGRAMS.map((p) => p.id),
-    ]);
-    expect(openPrograms("2026-11-13").map((p) => p.month)).toEqual(["March", "May", "June"]);
-    // registration for the first cohort closes one week before it starts
-    expect(openPrograms("2026-12-28").map((p) => p.id)).toContain(MARCH_PROGRAM.id);
-    expect(openPrograms("2026-12-29").map((p) => p.id)).not.toContain(MARCH_PROGRAM.id);
-    expect(openPrograms("2028-01-01")).toEqual([]);
+    const nov = openPrograms(new Date("2026-11-13T18:00:00Z"));
+    expect(nov.map((p) => p.id)).toEqual([MARCH_PROGRAM.id, ...NEXT_PROGRAMS.map((p) => p.id)]);
+    expect(nov.map((p) => p.month)).toEqual(["March", "May", "June"]);
+    expect(openPrograms(new Date("2028-01-01T18:00:00Z"))).toEqual([]);
+  });
+
+  it("keeps registration open through the close day, until midnight Central", () => {
+    const ids = (iso: string) => openPrograms(new Date(iso)).map((p) => p.id);
+    expect(MARCH_PROGRAM.enrollmentClosesLabel).toBe("December 28, 2026");
+    expect(ids("2026-12-27T18:00:00Z")).toContain(MARCH_PROGRAM.id); // Dec 27, noon CST
+    expect(ids("2026-12-29T05:30:00Z")).toContain(MARCH_PROGRAM.id); // Dec 28, 23:30 CST (Dec 29 in UTC)
+    expect(ids("2026-12-29T06:30:00Z")).not.toContain(MARCH_PROGRAM.id); // Dec 29, 00:30 CST
+    expect(ids("2027-01-02T18:00:00Z")).not.toContain(MARCH_PROGRAM.id); // long closed
+  });
+
+  it("names each cohort by its SAT in the same words as before, from a real College Board date", () => {
+    const all = allPrograms();
+    expect(all.map((p) => p.sat)).toEqual(["March 6", "May 1", "June 5"]);
+    expect(all.map((p) => p.closeDay)).toEqual(["2026-12-28", "2027-02-22", "2027-03-29"]);
+    const official = STATIC_SAT_DATES.map((d) => d.test_date);
+    for (const p of all) expect(official, p.id).toContain(p.satDate);
+    // the SAT comes after the first class
+    for (const p of all) expect(p.satDate > p.startDate, p.id).toBe(true);
   });
 });
 

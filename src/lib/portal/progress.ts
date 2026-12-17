@@ -8,7 +8,8 @@
  */
 import type { DayLog, Exam, Student } from "@/app/dashboard/student/_portal/progressData";
 import { activeSeconds } from "@/lib/student/progress";
-import { dayKey } from "@/lib/student/streak";
+import { centralDay, endOfCentralDay } from "@/lib/dates/test-day";
+import { addDayKey } from "@/lib/dates/calendar-days";
 
 export interface ProgressAnswer {
   at: string | number;
@@ -20,7 +21,12 @@ export interface ProgressInput {
   nowMs: number;
   /** Every practice answer, in any order: catalog practice, Daily 10s, sets and domain quizzes. */
   answers: readonly ProgressAnswer[];
-  /** Full-length exams and diagnostics that gave a predicted score. */
+  /** Answers that count toward questions, time and pacing but never move a skill: every answered
+   *  question of a full-length exam (trial items included, blanks never) and every challenge answer.
+   *  Their seconds are taken as given: the caller caps any that need it. */
+  counted?: readonly ProgressAnswer[];
+  /** Full-length exams and diagnostics that gave a predicted score. `right` and `asked` are added to
+   *  the day only for an exam whose answers are not in `counted` (an old run or a diagnostic). */
   exams: readonly {
     at: string;
     total: number;
@@ -54,17 +60,18 @@ export const between = (from: string, to: string) =>
 const time = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
 
 export function buildStudent(input: ProgressInput): Student {
-  const today = dayKey(input.nowMs);
+  const today = centralDay(input.nowMs);
   const answers = [...input.answers].sort((a, b) => time(a.at) - time(b.at));
   const exams = [...input.exams].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const starts = [
-    ...answers.map((a) => dayKey(time(a.at))),
-    ...exams.map((e) => dayKey(e.at)),
+    ...answers.map((a) => centralDay(time(a.at))),
+    ...(input.counted ?? []).map((a) => centralDay(time(a.at))),
+    ...exams.map((e) => centralDay(time(e.at))),
     ...input.dailyDays,
   ].filter((k) => k <= today);
   const first = starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : today;
   const days = Math.max(0, between(first, today));
-  const indexOf = (at: string | number) => between(first, dayKey(time(at)));
+  const indexOf = (at: string | number) => between(first, centralDay(time(at)));
 
   const log: DayLog[] = Array.from({ length: days + 1 }, (_, day) => ({
     day,
@@ -85,6 +92,13 @@ export function buildStudent(input: ProgressInput): Student {
     l.questions++;
     if (a.correct) l.correct++;
     seconds[l.day] += activeSeconds(a.seconds);
+  }
+  for (const a of input.counted ?? []) {
+    const l = log[indexOf(a.at)];
+    if (!l) continue;
+    l.questions++;
+    if (a.correct) l.correct++;
+    seconds[l.day] += Math.max(0, Number.isFinite(a.seconds) ? a.seconds : 0);
   }
   for (const l of log) {
     l.minutes = Math.round(seconds[l.day] / 60);
@@ -119,7 +133,8 @@ export function buildStudent(input: ProgressInput): Student {
   let upTo = 0;
   let count = 0;
   for (const l of log) {
-    const end = Date.parse(`${dayKey(input.nowMs - (days - l.day) * MS_DAY)}T23:59:59Z`);
+    // the last moment of that Central day (not 23:59 UTC, which is still the afternoon in Central)
+    const end = endOfCentralDay(addDayKey(today, l.day - days)).getTime() - 1;
     const before = upTo;
     while (upTo < answers.length && indexOf(answers[upTo].at) <= l.day) upTo++;
     if (upTo > before) count = input.proficientAt(answers.slice(0, upTo), end);
@@ -132,11 +147,15 @@ export function buildStudent(input: ProgressInput): Student {
   return {
     label: "You",
     days,
+    // the day this record counts to, read for this request: the portal dates every day of the log
+    // from it (progressData.ts todayOf), so the server's page and the browser agree
+    today,
     exams: examList,
     // a prediction needs two exams (progressData.ts); until then there is none to show
     now: examList.length >= 2 ? examList[examList.length - 1].score : 0,
     testIn,
-    blank: answers.length === 0 && examList.length === 0 ? true : undefined,
+    blank:
+      answers.length === 0 && !input.counted?.length && examList.length === 0 ? true : undefined,
     log,
   };
 }

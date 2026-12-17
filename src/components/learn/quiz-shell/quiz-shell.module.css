@@ -10,18 +10,20 @@
   --quiz-solid: #f7f2ea;
   --quiz-grid-major: #5a5a5a;
   --quiz-grid-minor: #b5b5b5;
-  --quiz-panel: rgb(255 251 244 / 0.62);
+  /* the page, the top bar and a floating menu take the student's glass tint when one is on
+     (src/lib/portal/glass-tints.ts sets these on the root); with none, the quiz's own frost */
+  --quiz-panel: var(--kp-glass-panel-day, rgb(255 251 244 / 0.62));
   /* a choice, or any small piece, on the page: a lighter lens of the same glass */
   --quiz-lens: rgb(255 255 255 / 0.34);
   /* a menu or a note that floats over the page: glass dense enough to read on */
-  --quiz-sheet: rgb(255 253 249 / 0.84);
+  --quiz-sheet: var(--kp-glass-sheet-day, rgb(255 253 249 / 0.84));
   /* a switch that is on: a quiet green */
   --quiz-switch: #2f8f6c;
   /* the Exit window: red glass, rosy by day and deeper by night */
   --quiz-exit: rgb(232 72 90 / 0.4);
   --quiz-exit-edge: rgb(200 50 70 / 0.6);
   /* the top bar: the same frost, a little more of it */
-  --quiz-bar: rgb(255 251 244 / 0.8);
+  --quiz-bar: var(--kp-glass-bar-day, rgb(255 251 244 / 0.8));
   --quiz-text: #1d1a22;
   --quiz-text-muted: #4b4552;
   --quiz-line: rgb(29 26 34 / 0.2);
@@ -29,7 +31,8 @@
   --quiz-choice-edge: rgb(29 26 34 / 0.6);
   --quiz-accent: #2a4fc4;
   /* a picked answer: a bright blue */
-  --quiz-pick: #0a6cff;
+  /* a picked answer: its letter is white on this blue, 4.9:1 (#0a6cff was 4.4) */
+  --quiz-pick: #0a64f0;
   --quiz-correct: #12834a;
   --quiz-correct-soft: rgb(31 107 69 / 0.16);
   --quiz-wrong: #c9302c;
@@ -71,13 +74,13 @@
     --quiz-solid: #23222d;
     --quiz-grid-major: #bababa;
     --quiz-grid-minor: #666666;
-    --quiz-panel: rgb(14 16 34 / 0.72);
+    --quiz-panel: var(--kp-glass-panel-night, rgb(14 16 34 / 0.72));
     --quiz-lens: rgb(255 255 255 / 0.07);
-    --quiz-sheet: rgb(56 54 64 / 0.78);
+    --quiz-sheet: var(--kp-glass-sheet-night, rgb(56 54 64 / 0.78));
     --quiz-switch: #4aa884;
     --quiz-exit: rgb(214 48 70 / 0.5);
     --quiz-exit-edge: rgb(255 122 138 / 0.55);
-    --quiz-bar: rgb(14 16 34 / 0.84);
+    --quiz-bar: var(--kp-glass-bar-night, rgb(14 16 34 / 0.84));
     --quiz-text: #f6f1e7;
     --quiz-text-muted: #cfc9d8;
     --quiz-line: rgb(255 255 255 / 0.2);
@@ -108,13 +111,13 @@
   --quiz-solid: #23222d;
   --quiz-grid-major: #bababa;
   --quiz-grid-minor: #666666;
-  --quiz-panel: rgb(14 16 34 / 0.72);
+  --quiz-panel: var(--kp-glass-panel-night, rgb(14 16 34 / 0.72));
   --quiz-lens: rgb(255 255 255 / 0.07);
-  --quiz-sheet: rgb(56 54 64 / 0.78);
+  --quiz-sheet: var(--kp-glass-sheet-night, rgb(56 54 64 / 0.78));
   --quiz-switch: #4aa884;
   --quiz-exit: rgb(214 48 70 / 0.5);
   --quiz-exit-edge: rgb(255 122 138 / 0.55);
-  --quiz-bar: rgb(14 16 34 / 0.84);
+  --quiz-bar: var(--kp-glass-bar-night, rgb(14 16 34 / 0.84));
   --quiz-text: #f6f1e7;
   --quiz-text-muted: #cfc9d8;
   --quiz-line: rgb(255 255 255 / 0.2);
@@ -189,6 +192,11 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+}
+/* pinched bigger: no landscape, so Safari's memory stays small (pinched.css says why) */
+.shell[data-pinched] > .world,
+:global([data-flow-stage][data-pinched]) > .world {
+  display: none;
 }
 
 /* Frosted glass: the landscape shows through it, blurred, under a bright top edge. (The
@@ -299,7 +307,7 @@
   font-size: 0.92rem;
   font-weight: 700;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .barButton.exit:not(:disabled):hover {
     background: color-mix(in srgb, var(--quiz-wrong) 30%, var(--quiz-exit));
   }
@@ -486,7 +494,7 @@
   opacity: 0.4;
   cursor: default;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .barButton:not(:disabled):hover {
     background: color-mix(in srgb, var(--quiz-text) 7%, transparent);
   }
@@ -548,7 +556,7 @@
   transform: scale(0.93);
   transition-duration: 90ms;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tools :global([data-calculator-trigger]:hover) {
     background: color-mix(in srgb, var(--quiz-text) 7%, transparent);
   }
@@ -584,7 +592,7 @@
   opacity: 0.45;
   cursor: default;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tool:not(:disabled):hover {
     border-color: var(--quiz-text-muted);
   }
@@ -599,7 +607,8 @@
 
 /* The one button to press: the portal's main button (DESIGN.md 7, the kit's .go; founder 2026-12-05:
    "in line with all the normal buttons"): flat green, 44 tall, a soft brightening under a mouse, a
-   small press, and a state for waiting and for off. */
+   small press, and a state for waiting and for off. Its corners are the quiz's own: the rounded
+   rectangle of Exit and the clock, not a pill (founder, 2026-12-08). */
 .primary {
   position: relative;
   display: inline-flex;
@@ -611,7 +620,7 @@
   padding: 0 16px 0 20px;
   overflow: hidden;
   border: 0;
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--quiz-go);
   color: var(--quiz-on-go);
   font: 600 16px/1 var(--font-sans, var(--font-hanken, system-ui));
@@ -863,6 +872,15 @@
   line-height: 1.7;
   text-wrap: pretty;
 }
+/* Text with drawn math wraps line by line. Chrome's "pretty" wrapping froze the whole page on a
+   Math question whose setup (a function in display math, then a sentence of inline math) sits in
+   the left pane at desktop width: the exam's Math question 12 in CI, and the "interpret the slope"
+   questions in Endless. With math drawn as plain text, or wrapping set to wrap, it did not freeze. */
+.passageText:has(:global(.katex)),
+.stemRead:has(:global(.katex)),
+.prompt:has(:global(.katex)) {
+  text-wrap: wrap;
+}
 /* with the passage above the question on one page, the two start at the same left edge */
 .page[data-quiz-page="one"] .passageText {
   max-width: 44rem;
@@ -873,6 +891,11 @@
   font-weight: 500;
   line-height: 1.55;
   white-space: pre-line;
+}
+/* a math setup above its question in one pane: a clear gap, then the question (2026-12-09) */
+.stemSetup {
+  margin-bottom: 1.3em;
+  font-weight: 400;
 }
 
 /* A reading question set like the real test (StemText.tsx): the passage reads as body text, its
@@ -948,18 +971,20 @@
    see-through as its panels, so the picture moves behind it */
 .shell[data-no-world] {
   /* lighter frost than the landscape's (founder, 2026-11-21: "see the buildings a little bit and
-     some lights"): the buildings and their windows stay readable behind the words */
-  --quiz-panel: rgb(255 251 244 / 0.5);
-  --quiz-sheet: rgb(255 251 244 / 0.5);
-  --quiz-bar: rgb(255 251 244 / 0.62);
+     some lights"): the buildings and their windows stay readable behind the words. By day the city's
+     foot is dark under the challenge's shade, so the glass is thicker then (0.78, was 0.5): thinner,
+     the words fell under 4.5:1, measured on the pixels (scripts/dev/glass-tints-shots.mjs, CITY=1) */
+  --quiz-panel: var(--kp-glass-thin-day, rgb(255 251 244 / 0.78));
+  --quiz-sheet: var(--kp-glass-thin-day, rgb(255 251 244 / 0.78));
+  --quiz-bar: var(--kp-glass-thinbar-day, rgb(255 251 244 / 0.86));
   --quiz-frost: blur(5px) saturate(1.3);
   background: transparent;
 }
 
 :global([data-kp-mode="dark"]) .shell[data-no-world] {
-  --quiz-panel: rgb(14 16 34 / 0.5);
-  --quiz-sheet: rgb(14 16 34 / 0.5);
-  --quiz-bar: rgb(14 16 34 / 0.66);
+  --quiz-panel: var(--kp-glass-thin-night, rgb(14 16 34 / 0.5));
+  --quiz-sheet: var(--kp-glass-thin-night, rgb(14 16 34 / 0.5));
+  --quiz-bar: var(--kp-glass-thinbar-night, rgb(14 16 34 / 0.66));
   --quiz-frost: blur(5px) saturate(1.3) brightness(0.85);
 }
 
@@ -1152,8 +1177,18 @@
   --kc-error-tip-pad: 8px 12px;
   --kc-error-tip-radius: 12px;
   --kc-error-tip-shadow: var(--kc-popover-shadow);
+  --kc-marker-radius: 9px;
+  --kc-marker-hit: 9px;
+  --kc-toast-button-radius: 9px;
 
-  /* Statistics */
+  /* Statistics: the distribution and test screens. Rounder, the wizard's cover a plain dim
+     (the ink is white by night, which washed the graph out), the quiz's own focus ring. */
+  --kc-inf-radius: 12px;
+  --kc-inf-radius-small: 9px;
+  --kc-inf-popover-radius: 14px;
+  --kc-inf-check-radius: 5px;
+  --kc-inf-cover: rgb(0 0 0 / 0.42);
+  --kc-inf-focus: var(--kc-focus-ring);
 
   /* Regressions */
   --kc-tr-control-radius: 11px;
@@ -1162,6 +1197,9 @@
   --kc-tr-menu-edge: var(--quiz-line);
   --kc-tr-button-radius: 9px;
   --kc-tr-danger: var(--kc-error);
+  --kc-tr-danger-edge: transparent;
+  --kc-tr-control-edge: 1px solid var(--quiz-line);
+  --kc-tr-option-on: color-mix(in srgb, var(--quiz-pick) 18%, transparent);
   --kc-tr-plot-edge: var(--quiz-line);
   --kc-tr-plot-radius: 9px;
 
@@ -1169,6 +1207,8 @@
   --kc-slider-tick: color-mix(in srgb, var(--quiz-ink) 40%, transparent);
   --kc-slider-menu-edge: var(--quiz-line);
   --kc-slider-button-radius: 9px;
+  --kc-slider-button-edge: var(--quiz-line);
+  --kc-table-disc-shadow: none;
   --kc-letter-radius: 9px;
   --kc-table-radius: 12px;
   --kc-table-fill: color-mix(in srgb, var(--quiz-ink) 4%, transparent);
@@ -1220,10 +1260,16 @@
   cursor: col-resize;
   touch-action: none;
 }
-/* A figure in the left pane is drawn large, nine tenths of the pane's width, and the pane's
-   content sits in its middle rather than at its top; a long passage still starts at the top,
-   as it fills the pane (founder, 2026-11-26). A short passage with no figure sits in the middle
-   too, so every left pane places its content the same way (2026-12-03, "consistent"). */
+/* a wider grab area than the gap itself, for a finger or a trackpad */
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 -10px;
+}
+/* A figure in the left pane is drawn large, nine tenths of the pane's width. The left pane's
+   content starts at the top, its first line level with the question's first line on the right
+   (founder, 2026-12-09: "it tries to be centered on the left-hand pane, which should not be the
+   case"); QuestionArea.tsx measures the two lines and sets --lead-drop. */
 /* side padding, not width: a table measures its title from this box less its padding */
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] {
   --figure-max-w: none;
@@ -1250,7 +1296,7 @@
 }
 .wide.split [data-quiz-pane="passage"] > :first-child {
   width: 100%;
-  margin-block: auto;
+  margin-top: var(--lead-drop, 0px);
 }
 .dividerGrip {
   width: 4px;
@@ -1284,6 +1330,15 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
+}
+/* The portal turns text selection off everywhere (founder, 2026-11-16). With the highlighter on,
+   the words that can be highlighted can be selected again, only to be highlighted: AnnotationLayer
+   refuses a copy, a cut or a drag of them and lets the selection go once the highlight is made. The
+   phone's long-press callout stays off. */
+.shell[data-highlighter="true"]:not([data-pencil="true"]) [data-ink-block] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: none;
 }
 /* With the pencil on, dragging draws instead of selecting text. */
 .shell[data-pencil="true"] [data-quiz-pane] {
@@ -1329,29 +1384,8 @@
   background: color-mix(in srgb, var(--quiz-accent) 14%, var(--quiz-panel));
 }
 
-/* A tool's drawing answers the pointer: it lifts and tips a little under a mouse, and dips when
-   pressed (which is all a finger gets). */
-.barButton svg,
-.tool svg {
-  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@media (hover: hover) {
-  .barButton:not(:disabled):hover svg,
-  .tool:not(:disabled):hover svg {
-    transform: translateY(-2px) rotate(-7deg) scale(1.1);
-  }
-}
-.barButton:not(:disabled):active svg,
-.tool:not(:disabled):active svg {
-  transform: translateY(1px) rotate(6deg) scale(0.92);
-  transition-duration: 90ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  .barButton svg,
-  .tool svg {
-    transition: none;
-  }
-}
+/* How each tool's drawing answers the pointer is in tool-motion.module.css (no tipping, nothing
+   moved off its center). */
 
 /* Phones: ten dots, Back and the button share one row, so each is a little smaller. */
 .compact .primary {

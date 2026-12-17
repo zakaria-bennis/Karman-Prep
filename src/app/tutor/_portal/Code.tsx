@@ -6,6 +6,7 @@
 // Practice free for each while the plan is active, remove a student, see progress, assign work.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ROUTES } from "@/components/site/routes";
 import { TUTOR_AFFILIATE_PLAN, formatPrice } from "@/lib/marketing/offer";
 import {
   openBillingPortalAction,
@@ -17,6 +18,9 @@ import { Empty, Head, Sheet } from "./Bits";
 import { Mark } from "./marks";
 import { Face, dayIn, useTutor } from "./tutorData";
 import t from "./tutor.module.css";
+
+/** The tutor plan's checkout, as on /for-tutors. */
+const START = `${ROUTES.checkout}?plan=${TUTOR_AFFILIATE_PLAN.id}`;
 
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
@@ -51,8 +55,10 @@ export default function Code() {
       else await navigator.clipboard.writeText(link);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      /* the share sheet was closed */
+    } catch (e) {
+      // closing the share sheet is not a failure; a refused clipboard is, and says so
+      if (!(e instanceof DOMException && e.name === "AbortError"))
+        setError(`Copying isn't allowed here. Your link is ${link}`);
     }
   };
   const run = async (
@@ -142,11 +148,19 @@ export default function Code() {
             {TUTOR_AFFILIATE_PLAN.name}, {formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month
           </p>
           <p className={t.mute} style={{ padding: "0 4px" }}>
-            {planLine(seats.status, seats.active, seats.renews)}
+            {seats.unread
+              ? "This didn't load. Check the connection and try again."
+              : planLine(seats.status, seats.active, seats.renews)}
           </p>
-          {!readOnly && (
+          {/* nothing to press while the plan is unknown: a paying tutor must never be offered it */}
+          {!readOnly && !seats.unread && (
             <div className={t.actions}>
-              {seats.status ? (
+              {!seats.status ? (
+                // no plan yet: the plan's own checkout, the same link as /for-tutors
+                <a className={t.go} href={START}>
+                  Start the tutor plan
+                </a>
+              ) : (
                 <button
                   type="button"
                   className={t.soft}
@@ -158,7 +172,7 @@ export default function Code() {
                 >
                   {busy === "bill" ? "Opening" : "Billing"}
                 </button>
-              ) : null}
+              )}
             </div>
           )}
         </section>

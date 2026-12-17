@@ -177,6 +177,8 @@ describe("evidence formats written by later reviewed release batches", () => {
 describe("source formatting in canonical delivery", () => {
   const formatted = () => ({
     ...catalogQuestion(),
+    // A passage only stays a passage on a reading question; Math folds it into the stem.
+    subject: "reading",
     question_text: "Use [[u]]the marked sentence[[/u]] and $x^2$; retain the figure note.",
     passage_intro: "Source attribution retained separately.",
     passage: "<u>Source sentence.</u>\nEssential note: values are in cm².",

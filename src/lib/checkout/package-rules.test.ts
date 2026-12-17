@@ -1,118 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/** A small stand-in for the tables package-rules reads and writes. */
-const m = vi.hoisted(() => ({
-  subs: [] as {
-    user_id: string;
-    stripe_subscription_id: string;
-    plan_id: string;
-    status: string;
-  }[],
-  grants: [] as {
-    user_id: string;
-    plan_id: string;
-    source?: string;
-    source_ref?: string;
-    revoked_at: string | null;
-  }[],
-  members: [] as { user_id: string; left_at: string | null }[],
-  seats: [] as { clerk_user_id: string; status: string }[],
-  users: [] as { id: string; clerk_id: string; sat_test_date: string | null; first_name: string }[],
-  events: [] as { source: string; external_event_id: string }[],
-  updates: [] as { id: string; status: string }[],
-  /** Stripe's side: each subscription's status and when it started (seconds) */
-  stripeSubs: {} as Record<string, { status: string; created: number } | undefined>,
-  charge: { refunded: false, amount_refunded: 0, disputed: false } as {
-    refunded: boolean;
-    amount_refunded: number;
-    disputed: boolean;
-    created?: number;
-  },
-  /** Stripe's list of a customer's subscriptions (a plan whose record has not arrived) */
-  listed: [] as { id: string; status: string; created: number; metadata: Record<string, string> }[],
-  list: vi.fn(),
-  sessionRetrieve: vi.fn(),
-  planIds: [] as string[],
-  planFails: false,
-  hours: [] as { user_id: string; hours: number }[],
-  retrieve: vi.fn(),
-  cancel: vi.fn(),
-  piUpdate: vi.fn(async () => ({})),
-  alert: vi.fn(async () => {}),
-}));
-
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/integrations/stripe/client", () => ({
-  stripe: {
-    subscriptions: { retrieve: m.retrieve, cancel: m.cancel, list: m.list },
-    checkout: { sessions: { retrieve: m.sessionRetrieve } },
-    paymentIntents: {
-      retrieve: async () => ({ latest_charge: { id: "ch_1", ...m.charge } }),
-      update: m.piUpdate,
-    },
-  },
-}));
-vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: m.alert }));
-vi.mock("@/lib/plans", () => ({
-  getPlan: async () => {
-    if (m.planFails) throw new Error("Synthetic plan read failure");
-    return { planIds: m.planIds };
-  },
-}));
-
-/** Rows of a table, filtered by the eq/in/is calls made on it. */
-function table(name: string) {
-  const source = (): Record<string, unknown>[] =>
-    ({
-      subscriptions: m.subs,
-      plan_grants: m.grants,
-      cohort_members: m.members,
-      seat_reservations: m.seats,
-      users: m.users,
-      webhook_events: m.events,
-      private_hour_purchases: m.hours,
-    })[name] as Record<string, unknown>[];
-  const where: ((r: Record<string, unknown>) => boolean)[] = [];
-  let update: Record<string, unknown> | null = null;
-  const rows = () => source().filter((r) => where.every((w) => w(r)));
-  const q = {
-    select: () => q,
-    eq: (col: string, v: unknown) => {
-      where.push((r) => r[col] === v);
-      return q;
-    },
-    in: (col: string, vs: unknown[]) => {
-      where.push((r) => vs.includes(r[col]));
-      return q;
-    },
-    is: (col: string, v: unknown) => {
-      where.push((r) => (r[col] ?? null) === v);
-      return q;
-    },
-    limit: () => q,
-    order: () => q,
-    maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
-    update: (row: Record<string, unknown>) => {
-      update = row;
-      return q;
-    },
-    insert: async (row: Record<string, unknown>) => {
-      if (name === "webhook_events") m.events.push(row as never);
-      return { error: null };
-    },
-    then: (done: (v: unknown) => unknown) => {
-      if (update) {
-        for (const r of rows())
-          m.updates.push({ id: String(r.stripe_subscription_id), status: String(update.status) });
-        return done({ error: null });
-      }
-      return done({ data: rows(), error: null });
-    },
-  };
-  return q;
-}
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
-
+vi.mock("@/lib/integrations/stripe/client", async () =>
+  (await import("./package-rules.fake")).stripeModule()
+);
+vi.mock("@/lib/billing/alerts", async () => (await import("./package-rules.fake")).alertsModule());
+vi.mock("@/lib/plans", async () => (await import("./package-rules.fake")).plansModule());
+vi.mock("@/lib/supabase/server", async () =>
+  (await import("./package-rules.fake")).supabaseModule()
+);
 vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
 
 import {
@@ -120,59 +16,12 @@ import {
   endClaimedPlan,
   endReplacedPlans,
   endedLine,
-  packageWouldCount,
+  packageSaleEndsFor,
+  paidInTime,
 } from "./package-rules";
+import { PAID, STUDENT, m, pro, resetFake } from "./package-rules.fake";
 
-const STUDENT = "user_1";
-/** The paid package: checkout made at second 1000. */
-const PAID = { id: "cs_paid", created: 1000, planId: "private-10", paymentIntent: "pi_1" };
-const pro = (id = "sub_pro", status = "active") => ({
-  user_id: STUDENT,
-  stripe_subscription_id: id,
-  plan_id: "pro",
-  status,
-});
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  m.subs = [pro()];
-  m.grants = [
-    {
-      user_id: STUDENT,
-      plan_id: "private-10",
-      source: "purchase",
-      source_ref: "cs_paid",
-      revoked_at: null,
-    },
-  ];
-  m.members = [];
-  m.seats = [];
-  m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null, first_name: "Ava" }];
-  m.hours = [];
-  m.planFails = false;
-  m.events = [];
-  m.updates = [];
-  m.stripeSubs = { sub_pro: { status: "active", created: 500 } };
-  m.charge = { refunded: false, amount_refunded: 0, disputed: false };
-  m.planIds = ["private-10", "pro"];
-  m.listed = [];
-  m.list.mockImplementation(() => ({ autoPagingToArray: async () => m.listed }));
-  m.sessionRetrieve.mockImplementation(async (id: string) => ({
-    id,
-    created: 1000,
-    payment_intent: "pi_1",
-  }));
-  m.retrieve.mockImplementation(async (id: string) => {
-    const s = m.stripeSubs[id];
-    if (!s)
-      throw Object.assign(new Error(`No such subscription: '${id}'`), { code: "resource_missing" });
-    return { id, ...s };
-  });
-  m.cancel.mockImplementation(async (id: string) => {
-    m.stripeSubs[id] = { ...m.stripeSubs[id]!, status: "canceled" };
-    return { id, status: "canceled" };
-  });
-});
+beforeEach(resetFake);
 
 describe("a paid package ends the renewing plan", () => {
   it("cancels a Pro plan that started before the purchase, at once, with Stripe's default (no refund)", async () => {
@@ -234,6 +83,38 @@ describe("a paid package ends the renewing plan", () => {
       "package-no-access",
       expect.objectContaining({ subject: expect.stringContaining("Pro kept") })
     );
+  });
+
+  it("keeps Pro for a bank payment that lands on the SAT day itself, though the package still counts that day", async () => {
+    // sent Mar 3, arrives Mar 6 08:00 UTC (02:00 Central) for the Mar 6 SAT: the package counts only
+    // until noon UTC Mar 7, so cancelling Pro would leave the student on Free a day later
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-06T08:00:00Z"));
+    try {
+      m.users[0].sat_test_date = "2027-03-06";
+      m.charge = { ...m.charge, created: Date.parse("2027-03-03T15:00:00Z") / 1000 };
+      expect(m.planIds).toContain("private-10"); // getPlan still counts it
+      expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
+      expect(m.cancel).not.toHaveBeenCalled();
+      expect(m.updates).toEqual([]);
+      expect(m.alert).toHaveBeenCalledTimes(1);
+      expect(m.alert).toHaveBeenCalledWith(
+        "package-no-access:cs_paid",
+        "package-no-access",
+        expect.objectContaining({
+          subject: expect.stringContaining("Pro kept"),
+          lines: expect.arrayContaining([
+            "Checkout cs_paid. Student user_1. Saved SAT date 2027-03-06.",
+          ]),
+        })
+      );
+      // the day before, the same payment ends Pro as usual
+      vi.setSystemTime(new Date("2027-03-05T18:00:00Z"));
+      m.alert.mockClear();
+      expect(await endReplacedPlans(STUDENT, PAID)).toEqual(["Pro"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("MEDIUM 5: a subscription Stripe does not know is marked ended, with no retry loop", async () => {
@@ -387,14 +268,20 @@ describe("LOW G: the receipt line names the student when a parent paid", () => {
   });
 });
 
-describe("HIGH 2: a package that would not count is not sold", () => {
-  it("counts with no SAT date, or one still ahead; not once it has passed", async () => {
-    const now = new Date("2026-12-02T12:00:00Z");
-    expect(await packageWouldCount(STUDENT, now)).toBe(true);
-    m.users[0].sat_test_date = "2027-03-13";
-    expect(await packageWouldCount(STUDENT, now)).toBe(true);
-    m.users[0].sat_test_date = "2026-11-07";
-    expect(await packageWouldCount(STUDENT, now)).toBe(false);
+describe("HIGH 2: a package is sold only until the SAT day starts, in Central", () => {
+  it("has no end with no SAT date, and ends at midnight Central as the SAT day starts", async () => {
+    expect(await packageSaleEndsFor(STUDENT)).toBeNull();
+    m.users[0].sat_test_date = "2027-03-06";
+    expect((await packageSaleEndsFor(STUDENT))?.toISOString()).toBe("2027-03-06T06:00:00.000Z");
+  });
+
+  it("counts a payment in time through 23:30 Central the day before, not from 00:30 on the day", async () => {
+    m.users[0].sat_test_date = "2027-03-06";
+    const ends = await packageSaleEndsFor(STUDENT);
+    expect(paidInTime(ends, new Date("2027-03-05T18:00:00Z"))).toBe(true); // the day before, noon
+    expect(paidInTime(ends, new Date("2027-03-06T05:30:00Z"))).toBe(true); // Mar 5, 23:30 CST
+    expect(paidInTime(ends, new Date("2027-03-06T06:30:00Z"))).toBe(false); // Mar 6, 00:30 CST
+    expect(paidInTime(null, new Date("2030-01-01T00:00:00Z"))).toBe(true); // no SAT date
   });
 });
 

@@ -7,7 +7,7 @@
 -- * Three notes from Maya's tutor for the family, a week apart.
 -- * A short conversation with the team: a question the team answered,
 --   then an open request to move a session.
--- * One real SAT score, and a test date four weeks out.
+-- * A test date four weeks out.
 -- * The assistant's read and a waiting draft, so /admin/messages shows
 --   what it looks like with MESSAGE_ASSISTANT=on. Nothing is sent.
 -- ============================================================
@@ -33,7 +33,6 @@ BEGIN
   DELETE FROM public.family_message_drafts WHERE parent_user_id = v_parent AND student_user_id = v_maya;
   DELETE FROM public.family_message_triage WHERE parent_user_id = v_parent AND student_user_id = v_maya;
   DELETE FROM public.family_messages WHERE parent_user_id = v_parent AND student_user_id = v_maya;
-  DELETE FROM public.official_sat_scores WHERE student_user_id = v_maya;
 
   INSERT INTO public.parent_session_notes (student_user_id, tutor_user_id, body, created_at) VALUES
     (v_maya, v_tutor, 'We worked on linear equations in context. Maya set them up well but rushed the last step twice. This week: 20 questions in Linear equations, slowly.', now() - interval '15 days'),
@@ -47,8 +46,6 @@ BEGIN
   INSERT INTO public.family_messages (id, parent_user_id, student_user_id, author_user_id, author_role, kind, session_starts_at, body, status, created_at) VALUES
     (v_open, v_parent, v_maya, v_parent, 'parent', 'move_session', date_trunc('day', now()) + interval '2 days 23 hours', 'Maya has a school concert that evening. Could we move this one to the weekend?', 'open', now() - interval '2 hours');
 
-  INSERT INTO public.official_sat_scores (student_user_id, entered_by_user_id, test_date, reading_writing, math)
-  VALUES (v_maya, v_parent, '2026-10-04', 640, 650);
   UPDATE public.users SET sat_test_date = (current_date + 28) WHERE id = v_maya;
 
   INSERT INTO public.family_message_triage (parent_user_id, student_user_id, state, summary, asking, last_message_id, model, updated_at)

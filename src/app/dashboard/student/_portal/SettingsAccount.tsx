@@ -17,6 +17,7 @@ import { CONTACT } from "@/lib/marketing/offer";
 import { usePortalData } from "./portalData";
 import { AppleCalendarLogo, GoogleCalendarLogo } from "./ScheduleLogos";
 import { Chevron, Group, Row, Say } from "./settingsControls";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 
 const STAND_IN: CalendarFeedLinks = {
@@ -78,7 +79,7 @@ export function Calendars() {
             <AppleCalendarLogo size={24} />
           </span>
           {links && (
-            <a className={styles.soft} href={links.webcalUrl}>
+            <a className={kit.quiet} href={links.webcalUrl}>
               Add
             </a>
           )}
@@ -89,7 +90,7 @@ export function Calendars() {
           </span>
           {links && (
             <a
-              className={styles.soft}
+              className={kit.quiet}
               href={links.googleUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -100,7 +101,7 @@ export function Calendars() {
         </Row>
         <Row name="Another calendar" note="Paste the link into it">
           {links && (
-            <button type="button" className={styles.soft} onClick={() => void copy()}>
+            <button type="button" className={kit.quiet} onClick={() => void copy()}>
               Copy link
             </button>
           )}
@@ -112,12 +113,12 @@ export function Calendars() {
           <>
             <Say>The old link stops updating your calendars.</Say>
             <div className={styles.pair}>
-              <button type="button" className={styles.soft} onClick={() => setSure(false)}>
+              <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
                 Keep this link
               </button>
               <button
                 type="button"
-                className={styles.danger}
+                className={kit.danger}
                 disabled={busy}
                 onClick={() => void renew()}
               >
@@ -169,10 +170,10 @@ export function Help() {
               Opens your email app. We confirm by email before deleting your account and all your
               work. This can&rsquo;t be undone.
             </p>
-            <button type="button" className={styles.soft} onClick={() => setSure(false)}>
+            <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
               Keep my account
             </button>
-            <a className={styles.danger} href={ask} onClick={() => setSure(false)}>
+            <a className={kit.danger} href={ask} onClick={() => setSure(false)}>
               Ask to delete
             </a>
           </div>

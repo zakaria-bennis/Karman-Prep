@@ -4,6 +4,8 @@
 //   ?page=library|progress|mistakes|rewards|homework|schedule|chat|settings opens that tab, so the
 //   quiz screens can send a student back to where they came from.
 import type { Metadata } from "next";
+import { after } from "next/server";
+import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { loadPortalData, startPortalReads, type PortalReads } from "@/lib/portal/load";
 import { loadStudentContext } from "@/lib/student/context";
 import Portal from "./_portal/Shell";
@@ -17,7 +19,19 @@ export default async function StudentPortalPage() {
   let early: PortalReads | undefined;
   const ctx = await loadStudentContext(
     // the student's own load banks their unpaid run coins; an admin viewing as them writes nothing
-    (clerkId, isImpersonating) => (early = startPortalReads(clerkId, Date.now(), !isImpersonating)),
+    (clerkId, isImpersonating) => {
+      early = startPortalReads(clerkId, Date.now(), !isImpersonating);
+      // a Practice or Pro plan a late Private package kept, and that a later SAT date should have
+      // ended but Stripe refused then, is tried again on each of the student's own loads, after the
+      // page is sent (package-rules.ts; one read when there is nothing to do)
+      if (!isImpersonating)
+        after(() =>
+          endKeptPlans(clerkId).then(
+            () => undefined,
+            (e: unknown) => console.error("[portal] ending a kept plan failed:", e)
+          )
+        );
+    },
     (account) => early?.onAccount(account)
   );
   const data = await loadPortalData(ctx, early);

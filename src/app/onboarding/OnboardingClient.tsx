@@ -5,7 +5,7 @@
 //
 // - It starts before any account exists: the questions come first, and the account is asked for at the
 //   end, to save the plan.
-// - Karman the fox guides it. It is a flight seen through a bird's eyes: the live landscape moves forward
+// - Karman the fox guides it. It is a flight seen through a bird's eyes: the filmed descent moves forward
 //   with each answer.
 // - One question to a screen, centred, with a segmented progress and the main button in reach of the thumb.
 // - Every question is one a test prep company needs to place a student, and every answer feeds the plan
@@ -26,7 +26,15 @@ import {
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { track } from "@/lib/analytics/client";
-import { FINDER, FINDER_PARENT, flownAt, gapLine, goalStart, type Role } from "./_steps/shared";
+import {
+  FINDER,
+  FINDER_PARENT,
+  ONBOARDING_STEPS,
+  flownAt,
+  gapLine,
+  goalStart,
+  type Role,
+} from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
@@ -34,22 +42,12 @@ import { Options, Progress, ScoreWheel } from "./_steps/Parts";
 import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
+import { daysUntil } from "@/lib/dates/test-day";
 
 const KEEP = "karman:finder";
 const NOT_SURE = "not_sure";
-const STEPS = [
-  "hello",
-  "role",
-  "month",
-  "score",
-  "goal",
-  "gap",
-  "time",
-  "study",
-  "miss",
-  "prior",
-  "plan",
-] as const;
+const STEPS = ONBOARDING_STEPS;
 type StepName = (typeof STEPS)[number];
 /** The fox's own moments: no question, so no segment and Back steps over them. */
 const MOMENTS: StepName[] = ["hello", "gap"];
@@ -143,9 +141,11 @@ export default function OnboardingClient({
       // "I'm a parent" was tapped in this tab before the account existed: the account that was just
       // made becomes the parent account now
       if (signedIn && who !== "parent" && k?.role === "parent")
-        void startParentAccountAction().then((r) => {
-          if ("error" in r) setBad(r.error);
-        });
+        void startParentAccountAction()
+          .catch(() => ({ error: RESERVE.errors.server }))
+          .then((r) => {
+            if ("error" in r) setBad(r.error);
+          });
       if (before) {
         setRole(before);
         setSure(true);
@@ -225,7 +225,8 @@ export default function OnboardingClient({
     const weeksToTest =
       satDate === NOT_SURE
         ? null
-        : Math.max(1, Math.round((new Date(satDate).getTime() - Date.now()) / (7 * 864e5)));
+        : // whole Central days to it (src/lib/dates/test-day.ts), never the UTC midnight
+          Math.max(1, Math.round((daysUntil(satDate) ?? 0) / 7));
     return recommendPlan({
       weeksToTest,
       goalScore: Number(goal),
@@ -253,7 +254,10 @@ export default function OnboardingClient({
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
       if (!signedIn) return move(step + 1);
-      const result = await startParentAccountAction();
+      // a request that never reached the server fails like a refused one, not with the error screen
+      const result = await startParentAccountAction().catch(() => ({
+        error: RESERVE.errors.server,
+      }));
       if ("error" in result) {
         setBad(result.error);
         setPicking(false);
@@ -328,7 +332,7 @@ export default function OnboardingClient({
   const moment = MOMENTS.includes(at);
   const isLast = at === "plan";
 
-  // The landscape flies on with each answer, through the same endless world the exam carries on in.
+  // The filmed descent goes down with each answer (SiteFootage), and lands in the valley the exam rests in.
   const flown = flownAt(step, STEPS.length);
   useEffect(() => {
     const ks = document.getElementById("ks");

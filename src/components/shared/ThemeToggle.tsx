@@ -23,6 +23,9 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
       "/school",
       "/learn",
       "/dev/shell",
+      // the quiz sample page is the portal's quiz, which has its own switch in More; the floating one
+      // sat on the cross-out button (QA, 2026-12-10)
+      "/dev/exam-panes",
     ].some((prefix) => pathname === prefix || pathname?.startsWith(prefix + "/")) ||
     // the marketing pages draw their own light and dark switch in their header
     [...SITE_PAGES, "/onboarding"].includes((pathname ?? "") as (typeof SITE_PAGES)[number]);
@@ -51,8 +54,8 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
       title="Toggle light and dark mode"
       className={
         floating
-          ? "fixed right-3 top-[4.75rem] z-50 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-bronze bg-surface px-3 text-ivory shadow-lg transition-colors hover:bg-surface-raised disabled:opacity-60 sm:right-5 sm:top-20"
-          : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ivory transition-colors hover:bg-surface-raised disabled:opacity-60"
+          ? "fixed right-3 top-[4.75rem] z-50 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-bronze bg-surface px-3 text-ivory shadow-lg transition-colors hover:bg-surface-raised active:bg-surface-raised disabled:opacity-60 sm:right-5 sm:top-20"
+          : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ivory transition-colors hover:bg-surface-raised active:bg-surface-raised disabled:opacity-60"
       }
     >
       <Sun className="hidden h-5 w-5 dark:block" aria-hidden="true" />

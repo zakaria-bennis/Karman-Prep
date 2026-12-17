@@ -222,7 +222,7 @@ export function ChatShell({ cohortChannel, qaChannel, postingAsPreview, selfUuid
           <button
             type="button"
             onClick={() => setPickerOpen((o) => !o)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-info to-gold px-3.5 py-2 text-sm font-semibold text-ivory shadow-[0_4px_14px_rgba(59,130,246,0.35)] hover:from-info hover:to-gold"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-info to-gold px-3.5 py-2 text-sm font-semibold text-ivory shadow-[0_4px_14px_rgba(59,130,246,0.35)] hover:from-info hover:to-gold active:from-info active:to-gold"
           >
             <UserPlus className="h-4 w-4" />
             New DM
@@ -398,7 +398,7 @@ function TabButton({
         "relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all",
         active
           ? "bg-gradient-to-br from-info to-gold text-ivory shadow-[0_3px_10px_rgba(59,130,246,0.3)]"
-          : "text-ivory hover:bg-surface/[0.06] hover:text-ivory",
+          : "text-ivory hover:bg-surface/[0.06] hover:text-ivory active:bg-surface/[0.06] active:text-ivory",
         disabled ? "cursor-not-allowed opacity-40" : "",
       ].join(" ")}
     >
@@ -432,7 +432,9 @@ function SidebarItem({
       onClick={onClick}
       className={[
         "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors",
-        active ? "bg-info/15 text-ivory" : "text-ivory hover:bg-surface/[0.05] hover:text-ivory",
+        active
+          ? "bg-info/15 text-ivory"
+          : "text-ivory hover:bg-surface/[0.05] hover:text-ivory active:bg-surface/[0.05] active:text-ivory",
       ].join(" ")}
     >
       <span className={active ? "text-info-bright" : "text-taupe"}>{icon}</span>
@@ -463,8 +465,8 @@ function SidebarThread({
         active
           ? "bg-info/15 text-ivory"
           : hasUnread
-            ? "bg-surface/[0.04] text-ivory hover:bg-surface/[0.08]"
-            : "text-ivory hover:bg-surface/[0.05] hover:text-ivory",
+            ? "bg-surface/[0.04] text-ivory hover:bg-surface/[0.08] active:bg-surface/[0.08]"
+            : "text-ivory hover:bg-surface/[0.05] hover:text-ivory active:bg-surface/[0.05] active:text-ivory",
       ].join(" ")}
     >
       {/* Avatar circle with first initial */}
@@ -520,9 +522,9 @@ function PeerRow({
     <button
       type="button"
       onClick={() => onPick(peer)}
-      className="group flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-surface/[0.05]"
+      className="group flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-surface/[0.05] active:bg-surface/[0.05]"
     >
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-ivory/10 bg-surface/[0.06] text-[11px] font-bold text-ivory group-hover:border-info/40 group-hover:text-ivory">
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-ivory/10 bg-surface/[0.06] text-[11px] font-bold text-ivory group-hover:border-info/40 group-hover:text-ivory group-active:border-info/40 group-active:text-ivory">
         {(peer.displayName[0] ?? "?").toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">

@@ -90,7 +90,8 @@ export function EditableMathText({
       await onSave(draft);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed.");
+      console.error(err);
+      setError("That did not go through. Try again.");
     } finally {
       setSaving(false);
     }
@@ -119,7 +120,7 @@ export function EditableMathText({
         className={cn(
           className,
           !readOnly &&
-            "cursor-text rounded-sm hover:bg-[color-mix(in_srgb,var(--raised)_20%,transparent)] focus:bg-[color-mix(in_srgb,var(--raised)_30%,transparent)] focus:outline-none"
+            "cursor-text rounded-sm hover:bg-[color-mix(in_srgb,var(--raised)_20%,transparent)] focus:bg-[color-mix(in_srgb,var(--raised)_30%,transparent)] focus:outline-none active:bg-[color-mix(in_srgb,var(--raised)_20%,transparent)]"
         )}
         aria-label={readOnly ? undefined : "Edit text"}
       >

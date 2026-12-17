@@ -37,16 +37,16 @@ import {
   type HomeworkDay,
   type Work as WorkPiece,
 } from "./homeworkData";
-import { usePortalData } from "./portalData";
+import { usePortalData, useToday } from "./portalData";
+import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { usePlay } from "./play/usePlay";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
-import { DAY, TODAY } from "./progressData";
+import { addDays } from "@/lib/dates/calendar-days";
 import { useStill } from "@/lib/painting/useStill";
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
-const LAST = 13 - TODAY.getDay();
 const name = (day: HomeworkDay) =>
   day.from === 0
     ? "Today"
@@ -186,14 +186,20 @@ export default function Homework({
   onTrail: (trail: Trail | null) => void;
 }) {
   const now = useClock();
+  const today = useToday();
+  /** The last day that can be stepped to: next week's Saturday. */
+  const LAST = 13 - today.getDay();
   /* a signed-in student's own work; the design page's is made up */
   const data = usePortalData();
   const real = data?.homework ?? null;
+  // the tutor's work or the review sets did not load: what did load (the exam banner, the Daily 10,
+  // other work) still shows, and the day says it didn't load rather than "Nothing due"
+  const failed = !!real?.failed;
   const matching = data?.placementPending ?? false;
-  const weekFor = (w: number) => (real ? realWeek(w, real) : weekOf(w));
+  const weekFor = (w: number) => (real ? realWeek(w, real, today) : weekOf(w, today));
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
-  const FIRST = -(weekNow - 1) * 7 - TODAY.getDay();
+  const FIRST = -(weekNow - 1) * 7 - today.getDay();
   /** Work finished on this page by pressing it, until each activity has its own screen. */
   const [finished, setFinished] = useState<string[]>([]);
   // a review set the tutor sent opens here; finished, it is marked done on the spot
@@ -236,14 +242,14 @@ export default function Homework({
   /** The day shown, in days from today. */
   const [at, setAt] = useState(0);
   const [whole, setWhole] = useState(false);
-  const week = Math.floor((at + TODAY.getDay()) / 7);
+  const week = Math.floor((at + today.getDay()) / 7);
   const mark = (list: HomeworkDay[]) =>
     list.map((d) => ({
       ...d,
       work: d.work.map((w) => (finished.includes(w.id) ? { ...w, state: "done" as const } : w)),
     }));
   const days = mark(weekFor(week));
-  const day = days[new Date(TODAY.getTime() + at * DAY).getDay()];
+  const day = days[addDays(today, at).getDay()];
   const exam = days[6];
   const { all, done } = tally(day);
   const left = all - done;
@@ -269,9 +275,11 @@ export default function Homework({
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
-        matching
-        ? ["Matching you with a tutor"]
-        : ["Nothing due"]
+        failed
+        ? [UNREAD_WORDS]
+        : matching
+          ? ["Matching you with a tutor"]
+          : ["Nothing due"]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
@@ -362,7 +370,8 @@ export default function Homework({
             type="button"
             className={styles.arrow}
             aria-label={whole ? "The week after" : "The day after"}
-            disabled={whole ? week >= 1 : at >= LAST}
+            // never past the course's last week ("Week 10 of 9")
+            disabled={whole ? week >= 1 || (weeks !== null && weekNow + week >= weeks) : at >= LAST}
             onClick={() => go(at + (whole ? 7 : 1))}
           >
             <Chevron />
@@ -393,6 +402,8 @@ export default function Homework({
           </div>
         </header>
 
+        {/* beside what did load, so the student knows the list may be short */}
+        {failed && <DidntLoad inline />}
         {whole ? (
           <div ref={body} className={styles.week}>
             {days.map((d) => (
