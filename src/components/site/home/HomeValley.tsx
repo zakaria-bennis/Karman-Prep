@@ -31,19 +31,27 @@ export default function HomeValley() {
     };
     mark();
     let gone = false;
+    // the intro waits on its sunrise until the valley is drawn, or this browser cannot draw it (intro/boot.ts)
+    const ready = () => {
+      ks.dataset.valley = "ready";
+      document.dispatchEvent(new Event("karman:valley-ready"));
+    };
     let dispose: (() => void) | null = null;
     void import("@/lib/valley/engine").then(({ Flight }) => {
       if (gone) return;
       const flight = new Flight(el, {
         still,
         night: () => ks.dataset.mode === "dark",
-        onReady: () => setPainted(true),
+        onReady: () => {
+          setPainted(true);
+          ready();
+        },
         onLight: (now) => {
           light = now === "night" ? "night" : "day";
           ks.dataset.light = light;
         },
       });
-      if (!flight.start()) return;
+      if (!flight.start()) return ready();
       // the page's intro asks for it with data-intro as it hands over (intro/boot.ts): the sun climbs as
       // the mist drains
       const open = () => {
@@ -67,7 +75,7 @@ export default function HomeValley() {
         reduce.removeEventListener("change", wake);
         flight.dispose();
       };
-    });
+    }, ready);
     return () => {
       gone = true;
       dispose?.();

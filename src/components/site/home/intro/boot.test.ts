@@ -4,6 +4,8 @@ import {
   INTRO_BOOT,
   INTRO_CLAIM_MS,
   INTRO_FONT_WAIT,
+  INTRO_HOLD_AT,
+  INTRO_HOLD_MAX,
   INTRO_MS,
   INTRO_OUT_MS,
   INTRO_SEEN,
@@ -26,7 +28,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   html.className = "";
-  document.body.innerHTML = `<div id="ks"><button id="skip">Skip</button></div>`;
+  document.body.innerHTML = `<div id="ks" data-valley="ready"><button id="skip">Skip</button></div>`;
   const add = window.addEventListener.bind(window);
   vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opts) => {
     if (fn) added.push([type, fn]);
@@ -131,6 +133,28 @@ describe("home intro boot", () => {
     expect(has("intro-play")).toBe(true);
     expect(has("intro-out")).toBe(false);
     vi.advanceTimersByTime(100);
+    expect(has("intro-out")).toBe(true);
+  });
+
+  it("holds on the sunrise while the valley is not drawn, and goes on once it is", () => {
+    delete document.getElementById("ks")?.dataset.valley;
+    boot();
+    vi.advanceTimersByTime(INTRO_FONT_WAIT + INTRO_HOLD_AT);
+    expect(has("intro-hold")).toBe(true);
+    vi.advanceTimersByTime(500);
+    expect(has("intro-out")).toBe(false);
+    document.dispatchEvent(new Event("karman:valley-ready"));
+    expect(has("intro-hold")).toBe(false);
+    vi.advanceTimersByTime(INTRO_MS - INTRO_HOLD_AT);
+    expect(has("intro-out")).toBe(true);
+  });
+
+  it("holds no longer than INTRO_HOLD_MAX when the valley never comes", () => {
+    delete document.getElementById("ks")?.dataset.valley;
+    boot();
+    vi.advanceTimersByTime(INTRO_FONT_WAIT + INTRO_HOLD_AT + INTRO_HOLD_MAX);
+    expect(has("intro-hold")).toBe(false);
+    vi.advanceTimersByTime(INTRO_MS - INTRO_HOLD_AT);
     expect(has("intro-out")).toBe(true);
   });
 
