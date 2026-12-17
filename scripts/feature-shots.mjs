@@ -1,3 +1,4 @@
+import { writeFileSync as writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -131,6 +132,8 @@ if (set === "studio")
             tree: h["next-router-state-tree"] ?? "",
             body: r.postData() ?? "",
           });
+        if (h["next-action"])
+          writeFileSync(OUT + "/actions.json", JSON.stringify(captured, null, 1));
       });
       await go(page, "/studio");
       await wait(10000);
@@ -215,7 +218,8 @@ if (set === "studio")
         const as = await page
           .locator("select")
           .first()
-          .evaluate((el) => el.options[el.selectedIndex]?.text);
+          .evaluate((el) => el.options[el.selectedIndex]?.text, null, { timeout: 5000 })
+          .catch(() => "(no View as box on this page)");
         console.log("VIEWAS", area, "->", as);
         await shot(`as-${area}`);
       }
@@ -229,7 +233,6 @@ if (set === "studio")
           .evaluate((el) => el.options[el.selectedIndex]?.text)
       );
       await shot("as-self");
-      const { writeFileSync } = await import("node:fs");
       writeFileSync(OUT + "/actions.json", JSON.stringify(captured, null, 1));
       console.log("CAPTURED", captured.length, "action calls");
     });

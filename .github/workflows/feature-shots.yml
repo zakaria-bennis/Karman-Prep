@@ -95,7 +95,7 @@ jobs:
           }
           echo "ROWS after the admin: $(count)"
           for t in page_review_notes page_review_messages page_review_marks; do
-            echo "ANON READ with rows present $t: $(curl -s "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$t?select=id" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY" | head -c 200)"
+            echo "ANON READ with rows present $t: $(curl -s "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$t?select=*" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY" | head -c 200)"
           done
           for who in dev_seed_student_mid dev_seed_parent signed-out; do
             pkill -f "next dev" || true
