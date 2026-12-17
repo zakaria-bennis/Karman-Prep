@@ -111,7 +111,7 @@ function ParentLocked() {
   return (
     <Group title="Invite a parent">
       <Row name="Parent portal" note="Comes with Pro, Cohort and Private">
-        <button type="button" className={styles.soft} onClick={() => askUpgrade("parent")}>
+        <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
           Upgrade
         </button>
       </Row>
