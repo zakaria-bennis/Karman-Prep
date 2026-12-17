@@ -70,7 +70,15 @@ jobs:
         run: |
           DB=$(supabase status -o json | jq -r .DB_URL)
           psql "$DB" -v ON_ERROR_STOP=1 -c "update subscriptions set stripe_subscription_id='sub_fake1', stripe_customer_id='cus_fake1', status='active', cancel_at_period_end=false, cancel_at=null where user_id='${{ matrix.who }}' and plan_id in ('practice','pro')"
-          echo "NODE_OPTIONS=--require $GITHUB_WORKSPACE/tool/scripts/fake-stripe.cjs" >> $GITHUB_ENV
+          cd ..
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=api.stripe.com" -addext "subjectAltName=DNS:api.stripe.com" -keyout fake-key.pem -out fake-cert.pem
+          echo "127.0.0.1 api.stripe.com" | sudo tee -a /etc/hosts
+          sudo nohup "$(which node)" tool/scripts/fake-stripe.cjs fake-key.pem fake-cert.pem > fake-stripe.log 2>&1 &
+          sleep 2
+          curl -sk https://api.stripe.com/v1/subscriptions/sub_fake1 | head -c 120; echo
+          # this runner only: trust the fake's own certificate
+          echo "NODE_EXTRA_CA_CERTS=$GITHUB_WORKSPACE/fake-cert.pem" >> $GITHUB_ENV
+          echo "NODE_TLS_REJECT_UNAUTHORIZED=0" >> $GITHUB_ENV
       - name: Dev server
         if: ${{ !matrix.file }}
         working-directory: app
@@ -86,4 +94,5 @@ jobs:
           path: |
             app/shots-out/
             next.log
+            fake-stripe.log
           retention-days: 7

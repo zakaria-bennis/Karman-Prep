@@ -1,8 +1,9 @@
-// The robot runner's stand-in for Stripe (worker B, 2026-12-16), loaded into the dev server with
-// NODE_OPTIONS=--require. It answers the few calls the billing page makes for one invented plan
-// (sub_fake1 on cus_fake1) with an invented card and two invented receipts, so the page is filmed as
-// a paying student sees it. Nothing leaves the runner: every other Stripe call gets an empty list
-// (reads) or an error (writes). Never used outside the feature-shots workflow.
+// The robot runner's stand-in for Stripe (worker B, 2026-12-16): a small HTTPS server on the runner,
+// with api.stripe.com pointed at it in the runner's /etc/hosts and a self-signed certificate that
+// only the runner's dev server is told to accept. It answers the few calls the billing page makes for
+// one invented plan (sub_fake1 on cus_fake1) with an invented card and two invented receipts, so the
+// page is filmed as a paying student sees it. Every other read gets an empty list and every other
+// write an error. Run: node fake-stripe.cjs <key.pem> <cert.pem>. Never used outside the workflow.
 const fs = require("node:fs");
 const FILE = "/tmp/fake-stripe-state.json";
 const END = Math.floor(Date.UTC(2027, 0, 16, 12) / 1000);
@@ -38,34 +39,41 @@ const invoice = (n, paidAt) => ({
   hosted_invoice_url: `https://example.invalid/receipt/${n}`,
 });
 const list = (data) => ({ object: "list", data, has_more: false, url: "/v1/list" });
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json", "request-id": "req_fake" },
-  });
-const real = globalThis.fetch;
-globalThis.fetch = async (input, init = {}) => {
-  const url = new URL(typeof input === "string" ? input : (input.url ?? String(input)));
-  if (url.hostname !== "api.stripe.com") return real(input, init);
-  const method = (init.method ?? "GET").toUpperCase();
+/** One answer: [status, body]. */
+function answer(method, url, body) {
   const path = url.pathname;
   if (path === "/v1/subscriptions/sub_fake1") {
     const s = read();
     if (method === "POST") {
-      const p = new URLSearchParams(String(init.body ?? ""));
+      const p = new URLSearchParams(body);
       if (p.has("cancel_at_period_end")) s.cancel = p.get("cancel_at_period_end") === "true";
       if (p.get("cancel_at") === "") s.cancel = false;
       fs.writeFileSync(FILE, JSON.stringify(s));
     }
-    return json(sub(s));
+    return [200, sub(s)];
   }
   if (path === "/v1/invoices" && url.searchParams.get("status") === "paid")
-    return json(
+    return [
+      200,
       list([
         invoice(2, Math.floor(Date.UTC(2026, 10, 16, 15) / 1000)),
         invoice(1, Math.floor(Date.UTC(2026, 9, 16, 15) / 1000)),
-      ])
-    );
-  if (method === "GET") return json(list([]));
-  return json({ error: { type: "invalid_request_error", message: "Not in the fake" } }, 400);
-};
+      ]),
+    ];
+  if (method === "GET") return [200, list([])];
+  return [400, { error: { type: "invalid_request_error", message: "Not in the fake" } }];
+}
+
+const [key, cert] = process.argv.slice(2);
+require("node:https")
+  .createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const [status, out] = answer(req.method, new URL(req.url, "https://api.stripe.com"), body);
+      console.log("fake-stripe", req.method, req.url, status);
+      res.writeHead(status, { "content-type": "application/json", "request-id": "req_fake" });
+      res.end(JSON.stringify(out));
+    });
+  })
+  .listen(443, "127.0.0.1", () => console.log("fake-stripe listening"));
