@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { flagQuestion, removeFlag } from "@/lib/supabase/queries/quiz/flags";
-import { alertQuizReport } from "@/lib/quiz/report-alert";
 import {
   getSavedFor,
   getSavedQuestion,
@@ -80,7 +79,11 @@ export async function actionReportProblem(input: {
     flag_note: `Problem report: ${parsed.note}`,
   });
   // the founder hears of it: the reason, the question and the reports page (never the student)
-  if (id) await alertQuizReport({ id, questionId: parsed.questionId, note: parsed.note });
+  if (id) {
+    // loaded here, not at the top: quiz screens import this file, and the alert is server only
+    const { alertQuizReport } = await import("@/lib/quiz/report-alert");
+    await alertQuizReport({ id, questionId: parsed.questionId, note: parsed.note });
+  }
 }
 
 /** What the quiz shell needs about the signed-in student: tutor link and saved markers. */
