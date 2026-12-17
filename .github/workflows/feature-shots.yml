@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: parentlock, ref: claude/billing-page, db: true, who: dev_seed_student_fresh }
+          - { set: billing, ref: claude/own-billing, db: true, who: dev_seed_student_mid }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
