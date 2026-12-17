@@ -14,6 +14,7 @@ export const GLASS_QUESTION_KEYS = [
   "triangle",
   "triangle-traced",
   "histograms",
+  "tables",
 ] as const;
 export type GlassQuestionKey = (typeof GLASS_QUESTION_KEYS)[number];
 
@@ -179,6 +180,7 @@ export const GLASS_QUESTIONS: Record<GlassQuestionKey, GlassQuestion> = {
   triangle: figureSample("triangle"),
   "triangle-traced": figureSample("triangle-traced"),
   histograms: figureSample("histograms"),
+  tables: figureSample("tables"),
 };
 
 /** The review after answering: right, or the wrong answer a student might give. */

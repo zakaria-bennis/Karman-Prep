@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { cspReportUri } from "./scripts/build/csp-report.mjs";
 
 /** Clerk's Frontend API host, read from the publishable key (pk_test_ or pk_live_ + base64 of "host$").
  *  Development instances fall back to Clerk's shared *.clerk.accounts.dev hosts. */
@@ -27,17 +28,25 @@ function clerkFrontendApiHost() {
 //     legacy images.
 //   - Sentry (sentry.client.config.ts): error reports to *.sentry.io (no tunnel route).
 //   - Images (images.remotePatterns below): *.r2.dev, *.r2.cloudflarestorage.com, images.karmanprep.com.
+//   - Lesson audio and video (src/lib/lessons/videos, the admin video uploader): *.r2.dev and
+//     images.karmanprep.com, so media-src names them (added 2026-12-10; without it the policy would
+//     have blocked every lesson's narration once enforced).
 //   - Cloudflare Web Analytics: not in the code, but Cloudflare can inject its beacon from the
 //     dashboard, so static.cloudflareinsights.com and cloudflareinsights.com are allowed.
 // Inline scripts and styles (theme bootstrap in src/app/layout.tsx, Next.js data) need 'unsafe-inline'
 // until they move to nonces or hashes. Fonts are self-hosted by next/font; KaTeX fonts are bundled.
+// Every would-be block is reported to Sentry (scripts/build/csp-report.mjs), so the policy can be
+// switched to blocking once a week of real visits (sign-in, a payment, a lesson, the calculator) shows
+// no report from Karman's own pages.
 const CLERK_FAPI = clerkFrontendApiHost();
-const CSP_REPORT_ONLY = [
+const CSP_REPORT_URI = cspReportUri(process.env.NEXT_PUBLIC_SENTRY_DSN);
+const CSP_RULES = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${CLERK_FAPI} https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://img.clerk.com https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.karmanprep.com https://*.supabase.co",
   "font-src 'self' data:",
+  "media-src 'self' blob: https://*.r2.dev https://images.karmanprep.com",
   `connect-src 'self' ${CLERK_FAPI} https://api.stripe.com https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://cloudflareinsights.com`,
   "frame-src 'self' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://m.stripe.network",
   "worker-src 'self' blob:",
@@ -46,6 +55,14 @@ const CSP_REPORT_ONLY = [
   "form-action 'self'",
   "frame-ancestors 'self'",
 ].join("; ");
+const CSP_REPORT_ONLY = [
+  CSP_RULES,
+  ...(CSP_REPORT_URI ? [`report-uri ${CSP_REPORT_URI}`] : []),
+].join("; ");
+/** Pages whose address can carry a private link (a paid seat's, an invitation's, or a way back to one).
+ *  A browser's report quotes the page's whole address, and goes to Sentry without passing the scrubbing
+ *  in sentry.client.config.ts, so these pages have the same policy and send no report. */
+const NO_CSP_REPORT = ["/reserve/:path*", "/join/:path*", "/auth/:path*"];
 
 /** @type {import('next').NextConfig} */
 // Security headers on every page and API response (the 2026-11-08 site audit). The
@@ -110,7 +127,16 @@ const nextConfig = {
   // cable). Set DEV_ORIGINS to a comma-separated list of hosts; with none, only localhost may.
   allowedDevOrigins: (process.env.DEV_ORIGINS ?? "").split(",").filter(Boolean),
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // the later rule wins for the same header
+      ...(process.env.NODE_ENV === "development"
+        ? []
+        : NO_CSP_REPORT.map((source) => ({
+            source,
+            headers: [{ key: "Content-Security-Policy-Report-Only", value: CSP_RULES }],
+          }))),
+    ];
   },
   // Marketing pages replaced in the October 2026 rebuild: old links land on the page that replaced them.
   async redirects() {

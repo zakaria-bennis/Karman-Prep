@@ -15,8 +15,8 @@
   overflow: visible;
 }
 
-/* the main button is the site's own (painted.css, .btn): blue, lit from above, with a soft ring. The ring
-   breathes once as the button arrives, then rests; it brightens under a mouse. The press is the standard
+/* the main button is the site's own (painted.css, .btn): blue, lit from above, with a soft ring,
+   which brightens under a mouse. The press is the standard
    one (DESIGN.md, section 7). Clerk's small arrow is not ours */
 .ks .cb .cl-formButtonPrimary {
   position: relative;
@@ -37,22 +37,6 @@
   transition:
     transform var(--t-press) var(--out),
     box-shadow var(--t-ui) var(--out);
-  animation: cb-btn-breathe 4.6s ease-in-out 0.9s;
-}
-@keyframes cb-btn-breathe {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 5px rgba(255, 250, 243, 0.3),
-      0 0 30px 4px rgba(176, 200, 255, 0.35),
-      0 18px 34px -16px rgba(10, 6, 24, 0.85);
-  }
-  50% {
-    box-shadow:
-      0 0 0 8px rgba(255, 250, 243, 0.18),
-      0 0 50px 12px rgba(176, 200, 255, 0.35),
-      0 18px 34px -16px rgba(10, 6, 24, 0.85);
-  }
 }
 .ks .cb .cl-formButtonPrimary::after,
 .ks .cb .cl-buttonArrowIcon {
@@ -94,11 +78,6 @@
   flex: none;
   margin-left: 10px;
   vertical-align: middle;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ks .cb .cl-formButtonPrimary {
-    animation: none;
-  }
 }
 
 /* the step Clerk adds when an account still needs a detail: its "Fill in missing fields" heading says
