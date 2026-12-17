@@ -43,7 +43,8 @@ async function run(name, { size = "desktop", dark = false, film = false, reduced
   });
   await ctx.addInitScript((d) => {
     try {
-      for (const k of ["theme", "karman-theme"]) localStorage.setItem(k, d ? "dark" : "light");
+      for (const k of ["theme", "karman-theme", "karman-portal-mode", "karman-site-theme"])
+        localStorage.setItem(k, d ? "dark" : "light");
     } catch {}
     addEventListener("DOMContentLoaded", () => {
       const s = document.createElement("style");
@@ -515,6 +516,7 @@ if (set === "join") {
   for (const [size, dark] of [
     ["phone", false],
     ["desktop", true],
+    ["desktop", false],
   ])
     for (const [name, who, link] of states)
       await run(
