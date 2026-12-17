@@ -3,7 +3,7 @@
 A review tool for every page a visitor, student, parent, tutor or school can see. Open a page, use
 it as they would, point at anything to leave a note, or retype its words in place. Notes go to
 Claude, who turns word changes into one pull request and asks before acting on anything visual or
-functional. Nothing changes on the live site until a pull request is merged.
+functional. Nothing changes on the live site until a pull request is merged, except words put live (below).
 
 ## Opening it
 
@@ -115,6 +115,29 @@ The notes live in `page_review_notes` (with `author_name`, who wrote it, and the
 `client_key`), `page_review_messages` and `page_review_marks`; helpers in `page_studio_helpers`
 (migration `20261216210000_page_studio.sql`). Row-level security is on with no policies, so only
 server code with the service key reads them.
+
+## Putting words live
+
+A word change on some marketing pages can go live at once, without waiting for a pull request:
+the Put live button on a word note (the screen is built separately; the logic is
+`putWordsLive` and `undoWords` in `src/app/studio/live-words-actions.ts`). Visitors see the new
+words within about ten seconds, and within a minute at most. Every change is kept, and Undo puts
+back the words that were there before.
+
+- **Who:** the founder. Helpers too, only if "Who can put words live" is set to "Helpers too".
+- **Where:** the home page, the SAT Program, private tutoring and pricing: the pages drawn on
+  every visit. Pages built once (About, Research, Schools, For tutors) and legal pages change
+  through Claude.
+- **What stays locked, with a one-line reason:** prices, dates and numbers from the offer; the
+  guarantee; results and testimonials; anything promising money back or points; the header,
+  menu and footer; words that appear twice on a page; words not in `site-copy.ts`.
+- **New words:** plain words, no numbers, no long dashes or middle dots, at most about 1.4 times
+  as long as the old words.
+- **When Claude edits `site-copy.ts`:** if the code's words for that place change, the code wins
+  and the live change is marked out of date.
+
+The changes live in `site_word_overrides` (migration `20261217120000_site_word_overrides.sql`);
+the rules are in `src/lib/live-words/`.
 
 ## For Claude
 

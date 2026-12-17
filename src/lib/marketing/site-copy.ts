@@ -43,6 +43,8 @@ import {
   formatPrice as $,
 } from "./offer";
 import { BOOKING } from "@/lib/bookings/rules";
+import { withLiveWords } from "@/lib/live-words/request";
+import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 
 const WORDS = [
   "zero",
@@ -98,7 +100,7 @@ const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions
 /** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
 const UPLOAD_PLACE = "in the portal, under Settings, New scores";
 
-export const SITE_COPY = `
+const COPY = copyWithFills`
 ## 1 Opening
 headline: Our average student gains ${TR.averageGain} points. Yours doesn't have to be average.
 text: We built the SAT prep we wish we'd had: overqualified tutors, a portal that knows exactly what your student gets wrong, and a guarantee with our money on the line.
@@ -621,35 +623,27 @@ pricing practice button: Start ${PP.name}
 pricing pro button: Start ${PRO.name}
 `;
 
+/** Every word on the marketing pages, as written here. */
+export const SITE_COPY = COPY.text;
+
 /* ---------- reading the copy ---------- */
 
-export type CopySection = Record<string, string>;
+const PARSED = parseCopy(SITE_COPY);
 
-function parse(text: string) {
-  const sections: Record<number, CopySection> = {};
-  const site: CopySection = {};
-  let cur: CopySection | null = null;
-  for (const raw of text.split("\n")) {
-    const h2 = raw.match(/^##\s+(\d+|Site)\b/);
-    if (h2) {
-      cur = h2[1] === "Site" ? null : (sections[Number(h2[1])] = {});
-      continue;
-    }
-    const kv = raw.match(/^\s*([a-z ]+):\s*(.*)$/i);
-    if (!kv) continue;
-    (cur ?? site)[kv[1].trim().toLowerCase()] = kv[2].trim();
-  }
-  return { sections, site };
-}
+/** The written words with every ${...} value marked, for the live-words locks (src/lib/live-words). */
+export const MARKED_COPY: ParsedCopy = parseCopy(COPY.marked);
 
-const PARSED = parse(SITE_COPY);
+/** The written words, before any live change: the live-words checks compare against these. */
+export const WRITTEN_COPY: ParsedCopy = PARSED;
 
-/** One numbered section's labels. Missing labels read as "". */
+/** One numbered section's labels. Missing labels read as "". Words put live from the Page Studio
+ *  replace the written ones while a page that waited for them (liveWords) is drawn. */
 export function section(n: number): CopySection {
-  return PARSED.sections[n] ?? {};
+  return withLiveWords(n, PARSED.sections[n] ?? {});
 }
 
-/** The header, menu, footer, pricing and form words. */
+/** The header, menu, footer, pricing and form words. Never changed live: they are on every page. */
 export const SITE: CopySection = PARSED.site;
 
 export { list, pairs } from "./site-copy-format";
+export type { CopySection } from "./site-copy-format";

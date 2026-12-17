@@ -20,6 +20,7 @@ import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
+import { liveWords } from "@/lib/live-words/load";
 
 /* Drawn on every visit: the next cohort's answer below changes when a cohort's registration closes. Built
    once, it would keep a closed cohort until the next deploy. A `revalidate` that ends before each close
@@ -33,14 +34,15 @@ export const metadata = pageMeta(
   "SAT prep taught by PhD students, medical students and university professors, with a score guarantee and tutors who see every answer. Start free: the student portal opens the moment you sign up."
 );
 
-const ORG = {
+/** Built per visit, after the live words are read, so the description matches the page. */
+const org = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Karman Prep",
   url: siteOrigin(),
   email: CONTACT.general,
   description: section(1).text,
-};
+});
 
 /* The opening plays once per visit: hide the words before they are drawn, then let them arrive when the
    headline's typeface is in (painted.css, claim-wait and claim-go). Three seconds is the longest it will
@@ -57,7 +59,9 @@ function splitClaim(headline: string): [string, string, string] {
   return m ? [m[1].trim(), m[2], m[3].trim()] : [headline, "", ""];
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
+  await liveWords();
   const claim = section(1);
   const [before, number, after] = splitClaim(claim.headline);
   /* the full stop after the number stays with the pill, so it can never start a line */
@@ -87,7 +91,7 @@ export default function HomePage() {
   const receipts = section(14);
   return (
     <SitePage kind="home" className={litFonts}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORG)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(org())} />
       {/* a visitor who has already watched the headline arrive this visit sees it at once */}
       <script dangerouslySetInnerHTML={{ __html: CLAIM_BOOT }} />
 
