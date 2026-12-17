@@ -17,11 +17,12 @@ jobs:
       matrix:
         include:
           - {
-              set: words,
+              set: final,
               ref: claude/wordline-flashcards-simple,
               db: true,
               who: dev_seed_student_mid,
             }
+          - { set: libfilm, ref: claude/library-gap, db: true, who: dev_seed_student_mid }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA

@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 const set = process.argv[2];
@@ -16,7 +17,11 @@ const B = "http://localhost:3000";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch({
   channel: "chrome",
-  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+  // the films that judge motion run with no WebGL: the portal shows its plain ground and the page
+  // runs at full speed (a runner draws WebGL in software, about one frame a second)
+  args: ["final", "libfilm"].includes(set)
+    ? ["--disable-3d-apis"]
+    : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 {
   for (let i = 0; i < 90; i++) {
@@ -53,6 +58,7 @@ async function run(name, { size = "desktop", dark = false, film = false, reduced
     });
   }, dark);
   const page = await ctx.newPage();
+  page.__t0 = Date.now();
   page.setDefaultTimeout(60000);
   page.on("pageerror", (e) => console.log("PAGE ERROR", name, e.message.slice(0, 200)));
   const shot = (tag) =>
@@ -562,5 +568,101 @@ if (set === "join") {
       await shot();
     });
 }
+
+if (set === "final") {
+  // the day's word from the app's own pure function (src/lib/vocabulary/wordline.ts), never from
+  // the page: the robot and the browser share this runner's clock and time zone
+  const answer = execFileSync(
+    "npx",
+    [
+      "tsx",
+      "-e",
+      'import { dailyAnswer, localDay } from "./src/lib/vocabulary/wordline"; process.stdout.write(dailyAnswer(localDay(new Date())).word)',
+    ],
+    { encoding: "utf8" }
+  ).trim();
+  console.log("ANSWER length", answer.length);
+  // is the word anywhere in what the server sent the page before the game is over?
+  await run("wordline-win-phone-light", { size: "phone", film: true }, async (page, shot) => {
+    await calm(page);
+    const bodies = [];
+    page.on("response", async (r) => {
+      const t = (r.headers()["content-type"] ?? "").includes("text")
+        ? await r.text().catch(() => "")
+        : "";
+      if (t) bodies.push({ url: r.url(), t });
+    });
+    await openPractice(page, /^Word ?Line/i, false);
+    const html = await page.content();
+    const inHtml = new RegExp(`\\b${answer}\\b`, "i").test(
+      html.replace(/<script[\s\S]*?<\/script>/g, "")
+    );
+    const inData = bodies.filter(
+      (b) => !/\.js(\?|$)/.test(b.url) && new RegExp(`\\b${answer}\\b`, "i").test(b.t)
+    );
+    console.log(
+      "WORD ON PAGE",
+      inHtml,
+      "IN NON-SCRIPT RESPONSES",
+      inData.map((b) => b.url.replace(B, "")).join(" ")
+    );
+    await page.evaluate(() => window.__mark?.("start"));
+    console.log("AT empty board", Date.now() - page.__t0);
+    await shot("1");
+    const list = guessesOf(answer.length).filter((w) => w !== answer);
+    const tap = async (w) => {
+      for (const ch of w) {
+        await page.locator(`[data-key="${ch}"]`).click();
+        await wait(110);
+      }
+      await page.locator('[data-key="enter"]').click();
+      await wait(1300);
+    };
+    await tap(list[5]);
+    await tap(list[40]);
+    await tap(answer);
+    await wait(1500);
+    await shot("2");
+    // a reload starts the portal on the Library; open Word Line again: the finished game is there
+    await page.reload({ waitUntil: "load" });
+    console.log("AT reload", Date.now() - page.__t0);
+    await openPractice(page, /^Word ?Line/i, false);
+    console.log("AT back on Word Line", Date.now() - page.__t0);
+    await wait(2000);
+    await shot("3");
+  });
+  await run("cards-phone-light", { size: "phone", film: true }, async (page, shot) => {
+    await calm(page);
+    await openPractice(page, /^Flashcards/, false);
+    const card = page.locator("button[aria-labelledby]").first();
+    await card.waitFor();
+    await wait(1500);
+    console.log("AT cards", Date.now() - page.__t0);
+    await wait(1000);
+    await card.click();
+    await wait(1800);
+    await shot("back");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await wait(1200);
+    await page.locator("button[aria-labelledby]").first().click();
+    await wait(1800);
+    await shot("back2");
+    await wait(500);
+  });
+}
+if (set === "libfilm")
+  await run("library-open-phone", { size: "phone", film: true }, async (page) => {
+    await calm(page);
+    await go(page, `${PORTAL}?page=progress`);
+    await wait(8000);
+    await page.locator('nav[aria-label="Portal"] button[aria-label="Library"]:visible').click();
+    await wait(4000);
+    await page
+      .locator("[data-ready]")
+      .getByRole("button", { name: /^Reading/ })
+      .first()
+      .click();
+    await wait(5000);
+  });
 
 await browser.close();
