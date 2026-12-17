@@ -1,87 +1,20 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three screens on a desktop, in the SAT Program page's language:
 // 1, the offer and a sum of what it costs per student (TutorMath); 2, what the tutor gets beside a turning
-// deck of the tutor's dashboard (TurnDeck, with made-up sample data, labelled as such); 3, what the students
+// deck of the tutor's dashboard (ShotDeck: real captures of the portal, signed in as a made-up demo tutor,
+// labelled as such); 3, what the students
 // get beside the close. Every price comes from offer.ts; words from site-copy.ts sections 111 to 114 and
 // 142 to 144.
-import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
+import ShotDeck from "@/components/site/ShotDeck";
+import { shotsOf } from "@/components/site/shots";
 import { CONTACT, PRACTICE_PLAN as PP, TUTOR_AFFILIATE_PLAN as TA } from "@/lib/marketing/offer";
-import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
-import { Moves, Ring, TickCard, triples } from "./bits";
-import TurnDeck from "./TurnDeck";
+import { pairs, section } from "@/lib/marketing/site-copy";
+import { Moves, TickCard } from "./bits";
 import TutorMath from "./TutorMath";
 
-/** Seats used on the sample dashboard. */
-const SAMPLE_SEATS = 23;
-/** How full each sample skill's bar is, beside its level word. */
-/* how full a sample skill's bar is: a third for each level it has climbed, as the portal's pips */
-const FILL: Record<string, number> = { Learning: 1 / 3, Understanding: 2 / 3, Proficient: 1 };
-
-function tutorCards() {
-  const d = section(143);
-  const seats = Math.min(SAMPLE_SEATS, TA.maxStudents);
-  return [
-    <div key="cd" className="au-code">
-      <p className="au-code-big" role="img" aria-label={d.code.split("").join(" ")}>
-        {[...d.code].map((ch, i) => (
-          <span key={i} data-sep={ch === "-" || undefined}>
-            {ch}
-          </span>
-        ))}
-      </p>
-      <p>{d["code help"]}</p>
-      <div className="au-seatbar" style={{ "--v": seats / TA.maxStudents } as CSSProperties}>
-        <i />
-      </div>
-      <p className="au-seatline">
-        <span>
-          <b className="num">
-            {seats} of {TA.maxStudents}
-          </b>{" "}
-          {d.seats}
-        </span>
-        <span>
-          <b className="num">{TA.maxStudents - seats}</b> {d.left}
-        </span>
-      </p>
-    </div>,
-    <ul key="st" className="au-rows au-tight">
-      {triples(d.roster).map(([name, pct, when]) => (
-        <li key={name}>
-          <Ring pct={Number(pct)} />
-          <b>{name}</b>
-          <em>{when}</em>
-        </li>
-      ))}
-    </ul>,
-    <ul key="as" className="au-rows">
-      {pairs(d.assign).map(([task, to]) => (
-        <li key={task}>
-          <p>
-            <b>{task}</b>
-            <span>{d["assign title"]}</span>
-          </p>
-          <em className="au-chip">{to}</em>
-        </li>
-      ))}
-    </ul>,
-    <div key="sk" className="au-roster">
-      <h4>{d["skills student"]}</h4>
-      <ul className="pd-skills">
-        {pairs(d.skills).map(([skill, level], i) => (
-          <li key={skill} style={{ "--v": FILL[level] ?? 0, "--i": i } as CSSProperties}>
-            <b>{skill}</b>
-            <span>
-              <i />
-            </span>
-            <em>{level}</em>
-          </li>
-        ))}
-      </ul>
-    </div>,
-  ];
-}
+/** The tutor's dashboard, as captured (public/site/portal/tutor-*.webp): one card per tab in section 143. */
+const SHOTS = ["code", "students", "plan", "skills"];
 
 export default function TutorsSections({ start }: { start: string }) {
   const open = section(111);
@@ -138,14 +71,12 @@ export default function TutorsSections({ start }: { start: string }) {
           </div>
           <div className="pg-say">
             <h3 className="pg-h3">{dash.headline}</h3>
-            <TurnDeck
-              titles={list(dash.titles)}
-              captions={list(dash.captions)}
-              brand={SITE.logo}
-              who={dash.tutor}
-              initials={dash.initials}
+            <ShotDeck
+              deck="tutor"
+              portal={dash.portal}
+              shots={shotsOf(SHOTS, dash)}
               sample={dash.sample}
-              cards={tutorCards()}
+              dots
             />
           </div>
         </div>
