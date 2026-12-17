@@ -509,7 +509,7 @@ if (set.startsWith("lines")) {
   say(`== ${set} under: ${under}`);
 }
 
-/* the question bar's opening exchange, as it first shows: laptop and phone, light and dark */
+/* the question bar's opening exchange (round 2), as it first shows: laptop and phone, light and dark */
 if (set === "opener") {
   await warm(["/"]);
   for (const [size, dark] of [
