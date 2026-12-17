@@ -38,3 +38,15 @@
   opacity: 0;
   transition-duration: 0.24s;
 }
+
+/* Every page but home: a thin mist over the resting valley, so words set straight on the landscape read
+   over its dark rock (seen on a real graphics chip, 2026-12-16; home has its own haze as it travels). */
+.rest::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(243, 236, 228, 0.38);
+}
+:global(.ks[data-mode="dark"]) .rest::after {
+  background: rgba(20, 26, 48, 0.34);
+}

@@ -102,7 +102,7 @@ export default function SiteValley({ rest = false }: { rest?: boolean }) {
 
   return (
     <div
-      className={styles.stage}
+      className={rest ? `${styles.stage} ${styles.rest}` : styles.stage}
       data-painted={painted || undefined}
       data-backdrop=""
       aria-hidden="true"
