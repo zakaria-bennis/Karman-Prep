@@ -22,7 +22,7 @@ import { findWord, type PartKind, type VocabWord } from "@/lib/vocabulary/word-l
 import { hintOpen, pickAnswer, wordlineHint, type WordlineHint } from "@/lib/vocabulary/wordline";
 import go from "./play/go.module.css";
 import lib from "./library.module.css";
-import { buzz, chosen, tick } from "./sound";
+import { buzz } from "./buzz";
 import styles from "./wordline.module.css";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
@@ -112,7 +112,6 @@ export function WordlinePage() {
   }, [hint]);
 
   const next = () => {
-    tick();
     const nowAsked = new Set(asked).add(word);
     setAsked(nowAsked);
     setAnswer(pickAnswer(nowAsked));
@@ -151,8 +150,6 @@ export function WordlinePage() {
         setGuesses(all);
         setDraft("");
         setNote("");
-        if (draft === word) chosen();
-        else tick();
         return;
       }
       if (key === "back") {
@@ -161,7 +158,6 @@ export function WordlinePage() {
         return;
       }
       if (/^[a-z]$/.test(key) && draft.length < length) {
-        tick();
         setDraft((d) => d + key);
         setNote("");
       }
@@ -188,8 +184,7 @@ export function WordlinePage() {
   const take = (kind: PartKind) => {
     if (!answer || hint || !hintOpen(guesses.length) || over) return;
     const h = wordlineHint(answer, kind);
-    if (h.found) chosen();
-    else buzz(30);
+    if (!h.found) buzz(30);
     setHint(h);
   };
 

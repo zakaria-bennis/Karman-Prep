@@ -19,6 +19,7 @@ export const SLIDE_OVER = {
   gone: (dir: number) => ({
     x: dir * -56,
     opacity: 0,
-    transition: { duration: 0.09, ease: "easeIn" as const },
+    // leaving is quicker than arriving, and starts at once (DESIGN.md 11: never ease-in)
+    transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] as const },
   }),
 };

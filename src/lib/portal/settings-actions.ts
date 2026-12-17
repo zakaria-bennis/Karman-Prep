@@ -5,7 +5,7 @@
  * their test date, and a parent's invite. Each one acts only on the signed-in student's own
  * account; an admin previewing a student can look but not change anything (own-student.ts).
  */
-import { knownSatDates } from "@/lib/sat-dates-static";
+import { saveSatDate } from "@/lib/student/save-sat-date";
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -22,11 +22,9 @@ import { formatLinkCode, PARENT_INVITE_LIMITS } from "@/lib/parent/parent-invite
 import { PARENT_PLAN_PROBLEM, planHasParentPortal } from "@/lib/parent/plan-rule";
 import { getPlan } from "@/lib/plans/resolve";
 import { connectedParents, disconnectParentStudent } from "@/lib/parent/student-invites";
-import { dayKey } from "@/lib/student/streak";
 import {
   TEST_TYPES,
   describeTest,
-  testDateProblem,
   type TestType,
 } from "@/components/student-portal/settings/test-dates";
 import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
@@ -131,22 +129,12 @@ export async function actionSaveTest(
   if (!who.ok) return who;
   const { testType } = parsed.data;
   const testDate = parsed.data.testDate || null;
-  const today = dayKey(Date.now());
-  const db = portalDb();
-  const { data: rows } = await db.from("sat_dates").select("test_date").gte("test_date", today);
-  const satDates = knownSatDates(
-    ((rows ?? []) as { test_date: string }[]).map((r) => r.test_date),
-    today
-  );
-  const problem = testDateProblem(testType, testDate, today, satDates);
-  if (problem) return { ok: false, error: problem };
-
-  const { error } = await db
-    .from("users")
-    .update({ test_type: testType, sat_test_date: testDate })
-    .eq("id", who.student.id);
-  if (error) {
-    console.error("[account] test save failed:", error.message);
+  // the one writer of the date (save-sat-date.ts): its check, no clearing once the SAT day has begun
+  // (the page offers no clearing), and a plan a late package kept ends when a later date is saved
+  const saved = await saveSatDate(who.student.clerkId, { testType, testDate, source: "student" });
+  if (!saved.ok) {
+    if (saved.why === "invalid" && saved.problem) return { ok: false, error: saved.problem };
+    if (saved.why === "passed") return { ok: false, error: "Pick SAT or PSAT, and a date." };
     return { ok: false, error: "That didn't save. Try again in a moment." };
   }
   revalidatePath("/dashboard/student", "layout");

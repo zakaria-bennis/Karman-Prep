@@ -19,8 +19,8 @@ import {
 } from "./chatStore";
 import styles from "./chat.module.css";
 import { timeOfDay } from "./progressStats";
-import { tick } from "./sound";
 import { MESSAGE_MAX } from "@/lib/chat/shared";
+import { daysBetween } from "@/lib/dates/calendar-days";
 
 const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id));
 export const gist = (m: Msg) =>
@@ -41,9 +41,8 @@ export function Face({ who, size = 28 }: { who: string; size?: number }) {
 
 const stamp = (at: number) => {
   const d = new Date(at);
-  const days = Math.floor(
-    (new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000
-  );
+  // calendar days, not 24-hour steps: a day the clocks change is 23 or 25 hours long
+  const days = daysBetween(d, new Date());
   const day =
     days === 0
       ? "Today"
@@ -113,7 +112,6 @@ export default function ChatThread({
     setDraft("");
     setReplyTo(null);
     setHeld(null);
-    tick();
   };
 
   return (
@@ -161,7 +159,11 @@ export default function ChatThread({
       <div className={styles.flow} onClick={() => setPicked(null)}>
         {/* a parent can read this one chat, and the student is told so */}
         {thread.kind === "tutor" && <p className={styles.note}>Your parent can read this chat.</p>}
-        {live && !thread.loaded && <p className={styles.note}>Loading</p>}
+        {live && !thread.loaded && (
+          <p className={styles.note} role="status">
+            Loading
+          </p>
+        )}
         {thread.msgs.map((m, i) => {
           const before = thread.msgs[i - 1];
           const mine = m.from === "me";
@@ -194,7 +196,7 @@ export default function ChatThread({
                   type="button"
                   className={styles.bubble}
                   data-state={m.state}
-                  aria-label={`${nameOf(m.from)}: ${gist(m)}`}
+                  aria-label={`${nameOf(m.from)}: ${gist(m)}${m.state === "blocked" ? ", Not sent" : ""}`}
                   aria-expanded={picked === m.id}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -250,7 +252,6 @@ export default function ChatThread({
                           chat.react(thread.id, m.id, how);
                           setPicked(null);
                           setMore(false);
-                          tick();
                         }}
                       >
                         <EmojiArt kind={how} />
@@ -424,7 +425,7 @@ export default function ChatThread({
               type="submit"
               className={styles.send}
               aria-label="Send"
-              disabled={!draft.trim()}
+              disabled={!draft.trim() && !held}
             >
               <svg viewBox="0 0 24 24" width="20" height="20">
                 <path d="M12 19V5.500M6 11l6-6 6 6" />
@@ -438,7 +439,6 @@ export default function ChatThread({
           onPick={(q) => {
             setHeld(q);
             setBringing(false);
-            tick();
           }}
           onLeave={() => setBringing(false)}
         />

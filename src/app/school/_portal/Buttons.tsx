@@ -9,7 +9,6 @@ import { useToast } from "./Frame";
 import Sheet from "./Sheet";
 import { celebrate } from "./Celebrate";
 import { useAct } from "./useAct";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { BTN, GO, QUIET } from "./btn";
 import s from "./school.module.css";
 
@@ -44,7 +43,7 @@ export function AssignButton({
         type="button"
         className={BTN[tone]}
         disabled={!classes.length}
-        onClick={() => (tick(), setRound(round + 1), setOpen(true))}
+        onClick={() => (setRound(round + 1), setOpen(true))}
       >
         {tone === "go" && <Plus />}
         {label}
@@ -147,7 +146,7 @@ export function NewClass({
   const router = useRouter();
   return (
     <>
-      <button type="button" className={BTN[tone]} onClick={() => (tick(), setOpen(true))}>
+      <button type="button" className={BTN[tone]} onClick={() => setOpen(true)}>
         <Plus />
         {label}
       </button>

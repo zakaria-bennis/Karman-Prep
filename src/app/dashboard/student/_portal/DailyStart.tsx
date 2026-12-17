@@ -11,13 +11,13 @@
 // Never skipped, and nothing starts until Start is pressed. A signed-in student's ten are today's
 // real ones (the same all day), and Start plays them over the page (play/PlayLayer.tsx); the design
 // page shows ten stand-in skills.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import type { DailyPick } from "@/app/learn/play-actions";
 import { useDailyMix } from "./play/useDailyMix";
 import { TailsMark } from "./play/fox/TailsStage";
-import go from "./play/go.module.css";
 import { usePlay } from "./play/usePlay";
 import { DailyWorld } from "./DailyWorld";
 import { Buddy } from "./HomeworkBuddy";
@@ -217,7 +217,7 @@ export function DailyStart({
         <button
           ref={start}
           type="button"
-          className={`${go.go} ${styles.start}`}
+          className={`${kit.go} ${styles.start}`}
           onClick={() =>
             onGo ? onGo(start.current) : real ? play({ kind: "daily" }, start.current) : onStart()
           }

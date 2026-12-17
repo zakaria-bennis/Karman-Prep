@@ -2,7 +2,7 @@
 // (1.6) with round ends, a faint wash of the text colour inside each main shape, and one small clay accent.
 // They take the text colour, so they work on glass by day and by night.
 // A part marked data-move is the piece that stirs when its row is hovered (see shell.module.css).
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 
 export type StickerName =
   | "homework"
@@ -81,6 +81,40 @@ const book = (x: number, top: number, w: number, color: string) => (
   </>
 );
 
+/** The Progress sticker. Its shade's id is its own: the menu can be drawn twice in one page (the
+ *  rail's and the bar's, StudentNav.tsx), and a fill naming a shared id would follow the first copy,
+ *  even one that is hidden. */
+function Climb() {
+  const shade = `kp-climb-${useId().replace(/:/g, "")}`;
+  return (
+    <>
+      <defs>
+        <linearGradient id={shade} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={GREEN} stopOpacity="1" />
+          <stop offset="0.6" stopColor={GREEN} stopOpacity="0.5" />
+          <stop offset="1" stopColor={GREEN} stopOpacity="0.1" />
+        </linearGradient>
+      </defs>
+      <path
+        data-move="shade"
+        d="M6.500 16.500L10.500 12.200L13.200 14.400L18.400 7.800V19H6.500Z"
+        fill={`url(#${shade})`}
+        stroke="none"
+      />
+      <path d="M4 4.500V19.500H20.500" />
+      <path
+        data-move="line"
+        pathLength={1}
+        d="M6.500 16.500L10.500 12.200L13.200 14.400L18.400 7.800"
+      />
+      {/* the arrowhead is drawn pointing along the line's last stretch, and kept small */}
+      <g data-move="head">
+        <path d="M15.800 7.500L18.700 7.400L19.100 10.300" />
+      </g>
+    </>
+  );
+}
+
 const ART: Record<StickerName, ReactNode> = {
   // a page with its homework as rows. The rows slide off one by one as if each were finished, a
   // tick lands with confetti flying out from its middle, and it begins again (founder, 2026-11-16)
@@ -140,33 +174,7 @@ const ART: Record<StickerName, ReactNode> = {
   // a graph: its two axes, a line climbing to a small arrowhead, and green shade under the line
   // (founder, 2026-11-16). Hovered, the line is drawn from its foot to its tip, the shade spreads
   // under it as it goes, and the arrowhead rides its end.
-  progress: (
-    <>
-      <defs>
-        <linearGradient id="kp-climb" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={GREEN} stopOpacity="1" />
-          <stop offset="0.6" stopColor={GREEN} stopOpacity="0.5" />
-          <stop offset="1" stopColor={GREEN} stopOpacity="0.1" />
-        </linearGradient>
-      </defs>
-      <path
-        data-move="shade"
-        d="M6.500 16.500L10.500 12.200L13.200 14.400L18.400 7.800V19H6.500Z"
-        fill="url(#kp-climb)"
-        stroke="none"
-      />
-      <path d="M4 4.500V19.500H20.500" />
-      <path
-        data-move="line"
-        pathLength={1}
-        d="M6.500 16.500L10.500 12.200L13.200 14.400L18.400 7.800"
-      />
-      {/* the arrowhead is drawn pointing along the line's last stretch, and kept small */}
-      <g data-move="head">
-        <path d="M15.800 7.500L18.700 7.400L19.100 10.300" />
-      </g>
-    </>
-  ),
+  progress: <Climb />,
   // a trophy: a cup with a rim and two handles on a stem and a stepped foot, with a star on it and a
   // glint of light down its side. By night the star is yellow; by day the cup is yellow and the star
   // black (shell.module.css). The star is small, well inside the cup.

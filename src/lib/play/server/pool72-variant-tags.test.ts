@@ -55,7 +55,7 @@ const bank = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/assembler/bank", () => ({
   // the one-read pool (public.catalog_pool_rows): each question with the 72-skill it was read for;
-  // null when it cannot be used (the sample and reads it replaces)
+  // nothing when it finds nothing (the sample and reads behind it)
   loadAdmittedGroups: async (
     groups: { id: string; kind: string }[],
     perGroup: number,
@@ -64,7 +64,7 @@ vi.mock("@/lib/assembler/bank", () => ({
     options: unknown
   ) => {
     t.asked.push({ groups, perGroup, options });
-    if (!t.groups) return null;
+    if (!t.groups) return { items: [], snapshots: new Map(), groupOf: new Map() };
     return { ...bank.load([...t.groups.keys()]), groupOf: t.groups };
   },
   loadAdmittedBank: async (_s: string[], _m: number, _p: boolean, only: Map<string, string[]>) =>

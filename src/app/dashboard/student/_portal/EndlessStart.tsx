@@ -14,12 +14,12 @@
 // Never skipped; nothing starts until Start. A signed-in student's best run is their own, and Start
 // plays the run over the page (play/PlayLayer.tsx); the design page shows stand-ins and plays
 // eight made-up questions.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RIVER_LANDS } from "@/lib/flight/world";
 import { prefersStill } from "@/lib/painting/motion";
 import { readPlay } from "./play/readPlay";
-import go from "./play/go.module.css";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
 import { scopeOf, TrialStart } from "./TrialStart";
@@ -181,7 +181,7 @@ function EndlessPage({ run }: { run: EndlessRun }) {
             </li>
           ))}
         </ul>
-        <button ref={button} type="button" className={`${go.go} ${styles.start}`} onClick={start}>
+        <button ref={button} type="button" className={`${kit.go} ${styles.start}`} onClick={start}>
           <span>Start endless</span>
           <Icon name="go" size={20} />
         </button>

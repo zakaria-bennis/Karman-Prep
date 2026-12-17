@@ -23,6 +23,10 @@
 // those in (and the existing /onboarding flow doesn't surface them).
 // ============================================================
 
+// NO IMPORTS in this file: the local seed (scripts/overnight/seed-personas.mjs) loads it under plain
+// node, which cannot resolve "@/..." paths. The rule for which dates a student may pick lives in
+// src/lib/dates/upcoming-sat-dates.ts.
+
 export interface StaticSatDate {
   test_date: string; // YYYY-MM-DD
   registration_deadline: string | null;
@@ -61,17 +65,3 @@ export const STATIC_SAT_DATES: StaticSatDate[] = [
   "2028-05-06",
   "2028-06-03",
 ].map(row);
-
-/** Two dates this file once guessed from the first-Saturday pattern, which College Board then set
- *  a week apart. The table may still hold them until the migration that corrects it has run. */
-const GUESSED_WRONG = ["2027-03-13", "2027-10-02"];
-
-/** The SAT dates a student may pick from today on: the table's, with every date above added and
- *  the two wrong guesses left out, in order. */
-export function knownSatDates(fromTable: readonly string[], today: string): string[] {
-  const all = new Set([
-    ...fromTable.map((d) => d.slice(0, 10)),
-    ...STATIC_SAT_DATES.map((d) => d.test_date),
-  ]);
-  return [...all].filter((d) => d >= today && !GUESSED_WRONG.includes(d)).sort();
-}

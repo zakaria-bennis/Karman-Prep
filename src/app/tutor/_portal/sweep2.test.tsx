@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+// The tutor sweep's second fixes (2026-12-09): a session of a student no longer on the roster reads
+// but does not press, the class page offers Try again when it didn't open, and a tutor with no
+// students yet sees the Students page's empty state on Today, not three zeros.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+const calls = vi.hoisted(() => ({ classView: vi.fn() }));
+const tutor = vi.hoisted(() => ({
+  readOnly: false,
+  students: [{ id: "u1", clerkId: "c1", first: "Maya" }] as unknown[],
+  sessions: [] as unknown[],
+  flags: [] as unknown[],
+}));
+vi.mock("./actions", () => ({
+  actionClassView: calls.classView,
+  actionAssignClass: vi.fn(),
+  actionMarkAttendance: vi.fn(),
+}));
+vi.mock("./ClassBrief", () => ({ ClassPlanView: () => null }));
+vi.mock("./NextCard", () => ({ NextCard: () => null }));
+vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
+vi.mock("@/app/dashboard/student/_portal/Where", () => ({
+  Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock("./tutorData", async (real) => ({
+  ...(await real<typeof import("./tutorData")>()),
+  useTutor: () => tutor,
+  useStudentById: () => (id: string | null) =>
+    id === "u1" ? { id: "u1", clerkId: "c1", first: "Maya" } : undefined,
+}));
+
+import Today, { SessionRow } from "./Today";
+import ClassPage from "./ClassPage";
+
+afterEach(cleanup);
+
+const session = (studentId: string) => ({
+  id: "b1",
+  kind: "private" as const,
+  who: "Sam Lee",
+  studentId,
+  cohortId: null,
+  start: "2026-12-10T16:00:00Z",
+  end: "2026-12-10T17:00:00Z",
+  status: "scheduled",
+  minutes: 60,
+  noteSent: false,
+  joinUrl: null,
+});
+
+describe("a session row", () => {
+  it("opens the student's page for a student on the roster", () => {
+    const go = vi.fn();
+    render(<SessionRow s={session("u1") as never} onGo={go} now={Date.now()} />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(go).toHaveBeenCalledWith({ student: "c1" });
+  });
+
+  it("reads but does not press for a student no longer on the roster", () => {
+    const go = vi.fn();
+    render(<SessionRow s={session("gone") as never} onGo={go} now={Date.now()} />);
+    expect(screen.getByRole("button")).toBeDisabled();
+  });
+});
+
+describe("the class page", () => {
+  it("offers Try again when it didn't open, and loads again", async () => {
+    calls.classView.mockResolvedValueOnce({ ok: false, error: "This class isn't one of yours." });
+    calls.classView.mockReturnValueOnce(new Promise(() => {}));
+    render(<ClassPage cohortId="c-1" onGo={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(calls.classView).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Today for a brand-new tutor", () => {
+  it("shows the Students empty state, not 0 on track, 0 slipping, 0 late", async () => {
+    tutor.students = [];
+    render(<Today onGo={() => {}} />);
+    expect(await screen.findByText("No students yet")).toBeInTheDocument();
+    expect(screen.queryByText("on track")).not.toBeInTheDocument();
+    tutor.students = [{ id: "u1", clerkId: "c1", first: "Maya" }];
+  });
+});

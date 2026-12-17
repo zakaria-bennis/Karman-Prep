@@ -22,6 +22,15 @@ function ev(pointerId: number, clientX: number, clientY = 0, isPrimary = pointer
   } as unknown as ReactPointerEvent<HTMLUListElement>;
 }
 
+/** A mouse event; `buttons` 0 means no button is held. */
+function mouse(clientX: number, buttons: number, clientY = 0) {
+  return {
+    ...ev(1, clientX, clientY),
+    pointerType: "mouse",
+    buttons,
+  } as ReactPointerEvent<HTMLUListElement>;
+}
+
 function lens() {
   const onThrow = vi.fn();
   const onBack = vi.fn();
@@ -107,6 +116,63 @@ describe("the phone bar's lens", () => {
     });
     expect(onThrow).toHaveBeenCalledTimes(1);
     expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("a mouse that comes back with no button held does not pull the lens along", () => {
+    const { h, onThrow, onBack, x } = lens();
+    act(() => {
+      h().down(mouse(100, 1));
+      h().move(mouse(104, 1)); // under 10 px, then let go outside the bar: no pointerup here
+      h().move(mouse(160, 0));
+      h().move(mouse(240, 0));
+    });
+    expect(x.get()).toBe(100);
+    expect(onThrow).not.toHaveBeenCalled();
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("a mouse drag whose release was lost sends the lens home on the next buttonless move", () => {
+    const { h, onThrow, onBack } = lens();
+    act(() => {
+      h().down(mouse(100, 1));
+      h().move(mouse(150, 1));
+      h().move(mouse(170, 0));
+      h().move(mouse(220, 0));
+      h().up(mouse(220, 0));
+    });
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onThrow).not.toHaveBeenCalled();
+  });
+
+  it("a moved press that was never let go sends the lens home when the next press starts", () => {
+    const { h, onThrow, onBack } = lens();
+    act(() => {
+      h().down(ev(1, 100));
+      h().move(ev(1, 150));
+      h().down(ev(1, 300));
+    });
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onThrow).not.toHaveBeenCalled();
+    act(() => {
+      h().move(ev(1, 260));
+      h().move(ev(1, 220));
+      h().up(ev(1, 220));
+    });
+    expect(onThrow).toHaveBeenCalledTimes(1);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("a touch that reports no buttons still drags (only a mouse is judged by its buttons)", () => {
+    const { h, onThrow } = lens();
+    const touch = (x: number) =>
+      ({ ...ev(1, x), pointerType: "touch", buttons: 0 }) as ReactPointerEvent<HTMLUListElement>;
+    act(() => {
+      h().down(touch(100));
+      h().move(touch(140));
+      h().move(touch(180));
+      h().up(touch(180));
+    });
+    expect(onThrow).toHaveBeenCalledTimes(1);
   });
 
   it("a finger that is not the first starts nothing", () => {
@@ -213,6 +279,35 @@ describe("the Library's split sky", () => {
     });
     expect(drag).toHaveBeenLastCalledWith(null, true);
     expect(choose).not.toHaveBeenCalled();
+  });
+
+  it("a mouse drag whose release was lost puts the seam back and stops following", () => {
+    const { h, drag, choose } = sky(0);
+    act(() => {
+      h().onPointerDown(mouse(100, 1, 300));
+      h().onPointerMove(mouse(170, 1, 300));
+      h().onPointerMove(mouse(200, 0, 300));
+    });
+    expect(drag).toHaveBeenLastCalledWith(null, true);
+    const calls = drag.mock.calls.length;
+    act(() => {
+      h().onPointerMove(mouse(260, 0, 300));
+      h().onPointerUp(mouse(260, 0, 300));
+    });
+    expect(drag).toHaveBeenCalledTimes(calls);
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it("a mouse that comes back with no button held never moves the seam", () => {
+    const { h, drag, choose, spent } = sky(0);
+    act(() => {
+      h().onPointerDown(mouse(100, 1, 300));
+      h().onPointerMove(mouse(104, 1, 300)); // let go outside the sky
+      h().onPointerMove(mouse(200, 0, 300));
+    });
+    expect(drag).not.toHaveBeenCalled();
+    expect(choose).not.toHaveBeenCalled();
+    expect(spent()).toBe(false);
   });
 
   it("a two-finger touch that never moved still blocks the click that follows", () => {

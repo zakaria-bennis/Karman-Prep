@@ -18,7 +18,10 @@ export default async function LearningHistoryPage() {
         Your individual lesson results remain available here. They have not been combined into new
         skill scores.
       </p>
-      <Link href="/learn" className="mt-4 inline-block text-sm underline underline-offset-4">
+      <Link
+        href="/dashboard/student?page=library"
+        className="mt-4 inline-block text-sm underline underline-offset-4"
+      >
         Back to skills
       </Link>
       <Link

@@ -16,6 +16,9 @@ export type EngineItem = {
   section: Section;
   domainId: string;
   skillId: string;
+  /** The question's skill among the 72 (src/lib/skills/ids72.ts), when tagged. Exam assembly uses it to
+   *  place the question in its block (module-blueprint.ts); without it the catalog skill decides. */
+  type?: string;
   /** Karman's 1-7 rating (1 easiest). */
   difficulty: number;
   format: AnswerFormat;

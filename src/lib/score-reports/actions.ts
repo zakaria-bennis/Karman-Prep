@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { correctionSchema, type ReportForStudent } from "./rules";
-import { correctReport, ownerFor, reportsFor, reviewReport } from "./store";
+import { correctReport, ownerFor, reportsFor, reviewReport, type ReviewOutcome } from "./store";
 
 const listSchema = z.object({ seat: z.string().uuid().optional() }).strict();
 
@@ -31,17 +31,26 @@ export async function actionCorrectReport(
   const who = await ownerFor(parsed.data.seat);
   if (!who.ok) return { ok: false, error: "Sign in again to make changes." };
   const saved = await correctReport(who.owner, parsed.data);
-  return saved.ok ? saved : { ok: false, error: "That didn't save. Try again in a moment." };
+  if (saved.ok) return saved;
+  // after the plan, in the claim window: the starting report stays as it is (the route's own sentence)
+  if ("refused" in saved && saved.refused)
+    return { ok: false, error: "Score reports are for Cohort and Private students." };
+  return { ok: false, error: "That didn't save. Try again in a moment." };
 }
 
 const reviewSchema = z
-  .object({ id: z.string().uuid(), verdict: z.enum(["real", "fake"]) })
+  .object({
+    id: z.string().uuid(),
+    verdict: z.enum(["real", "fake"]),
+    // the total the admin's screen showed: the start is saved only on that exact number
+    shownTotal: z.number().int().min(400).max(1600).nullable(),
+  })
   .strict();
 
-export async function actionReviewReport(input: unknown): Promise<{ ok: boolean }> {
+export async function actionReviewReport(input: unknown): Promise<ReviewOutcome> {
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const admin = await adminOrNull();
   if (!admin) return { ok: false };
-  return reviewReport(parsed.data.id, parsed.data.verdict, admin.clerkId);
+  return reviewReport(parsed.data.id, parsed.data.verdict, admin.clerkId, parsed.data.shownTotal);
 }

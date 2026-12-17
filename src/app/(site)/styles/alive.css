@@ -195,6 +195,14 @@
   pointer-events: none;
   cursor: progress;
 }
+/* a button link pressed, the next page on its way: it stays pressed until that page comes, so a slow
+   page is seen to have heard the press at once (founder, 2026-12-08: never a second tap) */
+.ks a.btn[aria-busy="true"] {
+  transform: scale(0.96);
+}
+.ks.lit a.btn[aria-busy="true"] {
+  transform: translate(var(--pull-x, 0px), var(--pull-y, 0px)) scale(0.96);
+}
 .ks .btn .btn-orb {
   flex: none;
   margin-left: 2px;

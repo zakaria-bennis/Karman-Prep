@@ -7,7 +7,6 @@
 import { LayoutGroup, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { chosen } from "@/app/dashboard/student/_portal/sound";
 import { span } from "@/components/portal-kit/format";
 import { Panel, Pill, type Tone } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
@@ -29,8 +28,6 @@ export default function LiveBoard({ rows, big }: { rows: BoardRow[]; big?: boole
   const router = useRouter();
   const still = useCalm();
   const [now, setNow] = useState(() => Date.now());
-  const done = rows.filter((r) => r.state === "done").length;
-  const [seen, setSeen] = useState(done);
   useEffect(() => {
     const t = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
@@ -39,11 +36,6 @@ export default function LiveBoard({ rows, big }: { rows: BoardRow[]; big?: boole
     }, 20_000);
     return () => window.clearInterval(t);
   }, [router]);
-  // a small chord when someone finishes while the board is up
-  useEffect(() => {
-    if (done > seen) chosen();
-    setSeen(done);
-  }, [done, seen]);
   return (
     <Panel
       title="Test day"

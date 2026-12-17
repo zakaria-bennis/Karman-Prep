@@ -32,8 +32,17 @@
   cursor: pointer;
 }
 
-.report:hover,
 .report:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .report:hover {
+    opacity: 1;
+  }
+}
+
+.report:active {
   opacity: 1;
 }
 

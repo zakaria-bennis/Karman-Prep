@@ -57,9 +57,12 @@ const PAGES_TO_SCAN = [
     email: "dev-seed-mid@karman.local",
   },
   { persona: "student_mid", url: "/dashboard/student/chat", email: "dev-seed-mid@karman.local" },
-  { persona: "student_mid", url: "/learn", email: "dev-seed-mid@karman.local" },
-  { persona: "student_mid", url: "/learn/math", email: "dev-seed-mid@karman.local" },
-  { persona: "student_mid", url: "/learn/reading", email: "dev-seed-mid@karman.local" },
+  // the Library (/learn, /learn/math and /learn/reading only redirect here now)
+  {
+    persona: "student_mid",
+    url: "/dashboard/student?page=library",
+    email: "dev-seed-mid@karman.local",
+  },
   // Tutor
   { persona: "tutor", url: "/tutor", email: "dev-seed-tutor@karman.local" },
   { persona: "tutor", url: "/tutor?page=students", email: "dev-seed-tutor@karman.local" },

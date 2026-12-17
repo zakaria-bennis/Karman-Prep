@@ -67,7 +67,7 @@ export function KeyboardCheatSheet({ open, shortcuts, onClose }: Props) {
           </span>
           <button
             onClick={onClose}
-            className="text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+            className="text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             aria-label="Close shortcuts"
           >
             <X className="h-4 w-4" />

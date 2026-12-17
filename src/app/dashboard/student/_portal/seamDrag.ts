@@ -2,7 +2,7 @@
 // far enough over chooses that half. A second finger, or a pinch the browser takes over, puts the
 // seam back and chooses nothing (onePress.ts).
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { ownFinger, pressDown, pressEnd, type Press } from "./onePress";
+import { letGoUnseen, ownFinger, pressDown, pressEnd, type Press } from "./onePress";
 import type { Side } from "./heroes/stage";
 
 /** The sky as the drag sees it, or null while it cannot be dragged (not built yet, or leaving). */
@@ -41,8 +41,11 @@ export function useSeamDrag(seam: () => Seam | null, choose: (side: Side) => voi
     },
     onPointerMove: (e: ReactPointerEvent) => {
       const p = press.current;
+      if (!ownFinger(p, e)) return;
+      // the mouse came back with no button held: the release was lost, the seam goes back
+      if (letGoUnseen(e)) return end(e, true);
       const now = seam();
-      if (!now || !ownFinger(p, e)) return;
+      if (!now) return;
       if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) return;
       p.moved = true;
       now.drag(now.toWorld(e.clientX, e.clientY));

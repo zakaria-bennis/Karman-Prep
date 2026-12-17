@@ -70,8 +70,9 @@ export default async function PlanPayPage({
     createAdminClient().from("users").select("role").eq("clerk_id", userId).maybeSingle(),
   ]);
   if (!pay) redirect(ROUTES.pricing);
-  // a package this student may not have: back where the buyer came from, told why
-  if (pay.state === "closed") redirect(withNotice(pay.back, pay.said));
+  // a package this student may not have: back where the buyer came from, told why when a true line
+  // exists (on the SAT day itself none does: the offer is simply gone there)
+  if (pay.state === "closed") redirect(pay.said ? withNotice(pay.back, pay.said) : pay.back);
   const { spec } = pay;
   // the checkout ran out unpaid, or its bank payment failed: a new one, for the same plan
   if (pay.state === "gone" || pay.state === "failed")
@@ -97,7 +98,7 @@ export default async function PlanPayPage({
     next: me?.role === "parent" ? "/dashboard/parent" : "/dashboard/student?welcome=1",
   };
   return (
-    <SitePage kind="lit" bare noTheme route={[0.3, 0.42]} className={litFonts}>
+    <SitePage kind="lit" bare noTheme className={litFonts}>
       <section className="pg-hero gq rs-page" id="top">
         <div className="mist" aria-hidden="true" />
         {pay.state === "open" ? (
@@ -133,7 +134,8 @@ export default async function PlanPayPage({
             state={pay.state === "refused" ? "paid" : pay.state}
             phone={showPhone("phone" in pay ? pay.phone : "")}
             ended={"ended" in pay ? pay.ended : null}
-            refused={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
+            instead={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
+            late={"late" in pay && pay.late === true}
           />
         )}
       </section>

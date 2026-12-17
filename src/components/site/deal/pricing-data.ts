@@ -7,12 +7,11 @@ import {
   COHORT_SCHOLARSHIP as AWARD,
   formatPrice as $,
   MARCH_PROGRAM as MP,
-  NEXT_PROGRAMS,
   PRACTICE_PLAN as PP,
   PRIVATE_PACKAGES,
   PRO_PLAN as PRO,
-  SAT_DATES,
 } from "@/lib/marketing/offer";
+import { openPrograms, satLabel } from "@/lib/reserve/programs";
 import { list, section } from "@/lib/marketing/site-copy";
 
 export interface PriceAward {
@@ -71,11 +70,21 @@ export interface PriceProps {
   sides: { self: string; tutor: string };
   self: PricePlan[];
   tutor: PricePlan[];
-  words: { sat: string; starts: string; closes: string; link: string };
+  words: {
+    sat: string;
+    starts: string;
+    closes: string;
+    link: string;
+    /** The "Every plan" slide-over: its title, the plan that fits, and a plan the account already
+     *  has ("You're on {plan}.", in place of its button), and a self-study plan theirs already
+     *  includes ("Included in {plan}.", named for the plan they hold). */
+    every: string;
+    fits: string;
+    yours: string;
+    included: string;
+  };
   links: { guarantee: string };
 }
-
-const DAY = 864e5;
 
 const BULLETS = {
   practice: "practice bullets",
@@ -91,8 +100,9 @@ export function planBullets(id: keyof typeof BULLETS): string[] {
   return list(section(58)[BULLETS[id]]);
 }
 
-/** `today` is YYYY-MM-DD: a cohort whose enrollment has closed is left out. */
-export function pricingData(today: string): PriceProps {
+/** A cohort whose enrollment has closed by `now` (through its close day, Central) is left out, as on
+ *  Reserve and the Program page (openPrograms). */
+export function pricingData(now: Date): PriceProps {
   const s = section(58);
   const [P10, P20] = PRIVATE_PACKAGES;
   const each = (p: { price: number; hours: number }) => p.price / p.hours;
@@ -116,26 +126,14 @@ export function pricingData(today: string): PriceProps {
     },
   ];
   const call = `${ROUTES.private}#call`;
-  // every cohort, with the SAT it ends on and the day its enrollment closes
-  const cohorts = [
-    {
-      starts: MP.startShort,
-      closesOn: MP.enrollmentCloses,
-      closes: MP.enrollmentClosesLabel.replace(/, \d{4}$/, ""),
-    },
-    ...NEXT_PROGRAMS.map((p) => ({
-      starts: p.startShort,
-      closesOn: new Date(new Date(`${p.startDate}T12:00:00Z`).getTime() - 7 * DAY)
-        .toISOString()
-        .slice(0, 10),
-      closes: p.enrollmentClosesLabel,
-    })),
-  ]
-    .map((c, i) => ({ ...c, sat: SAT_DATES[i] ?? c.starts, award: i === 0 }))
-    .filter((c) => c.closesOn >= today)
-    .map(({ sat, starts, closes, award }) => ({ sat, starts, closes, award }))
-    // the card's pill holds four dates at most
-    .slice(0, 4);
+  // the cohorts still open, from the same list Reserve sells from and the Program page names
+  // (lib/reserve/programs.ts): the SAT each ends on, its start, and the day its enrollment closes
+  const cohorts = openPrograms(now).map((p) => ({
+    sat: p.sat,
+    starts: satLabel(p.startDate),
+    closes: satLabel(p.closeDay),
+    award: p.id === MP.id,
+  }));
 
   return {
     headline: s.headline,
@@ -145,6 +143,11 @@ export function pricingData(today: string): PriceProps {
       starts: s.starts,
       closes: s.closes,
       link: s.link,
+      every: s.every,
+      fits: s.fits,
+      // /billing's line without its price (billing/page.tsx drops the ", ." the same way)
+      yours: s["plan now"].replace("{price}", "").replace(/, \.$/, "."),
+      included: s.included,
     },
     links: { guarantee: ROUTES.guarantee },
     self: [
@@ -214,5 +217,18 @@ export function pricingData(today: string): PriceProps {
         ribbon: `${s.save} ${saved}`,
       },
     ],
+  };
+}
+
+/** The same plans for the "Every plan" slide-over (EveryPlan.tsx), which opens over the portal and the
+ *  plan-finder: a private plan's button books the free call by itself (/call), as the slide-over's
+ *  always did, instead of the call form at the foot of the Private page. */
+export function everyPlanData(now: Date): PriceProps {
+  const data = pricingData(now);
+  return {
+    ...data,
+    tutor: data.tutor.map((p) =>
+      p.href === `${ROUTES.private}#call` ? { ...p, href: ROUTES.call } : p
+    ),
   };
 }

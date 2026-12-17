@@ -2,7 +2,7 @@
 // The shatter: the card cracks into shards of glass, each carrying its piece of the question; they
 // burst out tumbling and catching the light, then spiral in and close up into the ending's ring.
 import gsap from "gsap";
-import { crack, cutShards, drawCard, dropShards, stageOn, type Run } from "./introKit";
+import { cutShards, drawCard, dropShards, stageOn, type Run } from "./introKit";
 
 export const shatter: Run = ({ card: el, canvas: cv, flash, ring, onTaken, onLanded, onGone }) => {
   let stop = false;
@@ -39,7 +39,6 @@ export const shatter: Run = ({ card: el, canvas: cv, flash, ring, onTaken, onLan
     // the shards carry the screen from here: the real one goes, under the flash
     renderer.render(scene, camera);
     onTaken();
-    crack();
     if (flash)
       gsap.fromTo(
         flash,

@@ -13,7 +13,6 @@ import type { FaceKind } from "./characters";
 import lib from "./library.module.css";
 import styles from "./rewardsWardrobe.module.css";
 import { CHARACTERS } from "./rewardsData";
-import { tick } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
 
 export default function Wardrobe({
@@ -50,7 +49,6 @@ export default function Wardrobe({
                 aria-pressed={slot === key}
                 onClick={() => {
                   setSlot(key);
-                  tick();
                 }}
               >
                 {slot === key && (
@@ -80,7 +78,6 @@ export default function Wardrobe({
                   aria-pressed={outfit[item.slot] === item.id}
                   onClick={() => {
                     onWear(item);
-                    tick();
                   }}
                 >
                   <Dressed face={face} outfit={{ [item.slot]: item.id }} size={56} />
@@ -113,7 +110,6 @@ export default function Wardrobe({
               aria-label={`Try on ${c.name}`}
               onClick={() => {
                 setFace(c.face);
-                tick();
               }}
             >
               <Dressed face={c.face} outfit={{}} size={34} />
@@ -133,7 +129,6 @@ export default function Wardrobe({
                   aria-label={`Take off ${item.name}`}
                   onClick={() => {
                     onWear(item);
-                    tick();
                   }}
                 >
                   {item.name}

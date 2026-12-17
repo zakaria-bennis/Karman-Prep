@@ -174,7 +174,14 @@ export default function CallForm({
     const gap = bad ?? (found.slot ? "slot" : null);
     if (gap) track("form_step", { form: "call", step: "book", kind: "error", field: gap });
     if (bad) return form.current.querySelector<HTMLElement>(`[name="${bad}"]`)?.focus();
-    if (found.slot) return;
+    // no time picked: the times' Tab stop (or, on a full day, the days strip's, which is never a full
+    // day) takes focus, and the message under the calendar is read out. Two lookups: one selector list
+    // would match in page order, and the day strip comes first
+    if (found.slot)
+      return (
+        form.current.querySelector<HTMLElement>('.sp-times [role=radio][tabindex="0"]') ??
+        form.current.querySelector<HTMLElement>('.sp-days [role=radio][tabindex="0"]')
+      )?.focus();
     setBanner("");
     setSending(true);
     let result: Awaited<ReturnType<typeof submitLead>> | null = null;
@@ -287,7 +294,15 @@ export default function CallForm({
           w={w}
           timeLabel={timeLabel}
         />
-        {errors.slot ? <p className="cf-msg">{errors.slot}</p> : null}
+        {/* the time picked reads under the calendar, where the slot's message goes too */}
+        <p className="cf-sum" aria-live="polite">
+          {when}
+        </p>
+        {errors.slot ? (
+          <p className="cf-msg" id="call-slot-msg" role="alert">
+            {errors.slot}
+          </p>
+        ) : null}
       </div>
       {/* a field people never see or reach: bots fill it, the server drops what they send */}
       <input
@@ -300,9 +315,6 @@ export default function CallForm({
         defaultValue=""
       />
       <div className="cf-end">
-        <p className="cf-sum" aria-live="polite">
-          {when}
-        </p>
         {banner ? (
           <p className="cf-msg" role="alert">
             {banner}

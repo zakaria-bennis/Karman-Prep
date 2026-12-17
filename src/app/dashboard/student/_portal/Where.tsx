@@ -6,15 +6,18 @@ import styles from "./shell.module.css";
 export function Where({
   from,
   onBack,
+  only,
   children,
 }: {
   from: string;
   onBack: () => void;
+  /** which screen shows it while the phone's heading and the desktop's are both drawn (Heading.tsx) */
+  only?: "phone" | "desk";
   /** The page's name: the shell's own h1. */
   children: ReactNode;
 }) {
   return (
-    <div className={styles.where}>
+    <div className={styles.where} data-only={only}>
       <button
         type="button"
         className={styles.whereBack}

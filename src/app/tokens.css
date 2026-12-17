@@ -1,0 +1,21 @@
+/*
+ * The app's motion and focus tokens (DESIGN.md, sections 10 and 11): one short list, read by every
+ * surface: the portals, the quiz and the public site. Loaded for every page from app/layout.tsx.
+ *
+ * They live here, not in globals.css: the calculator's TH-2 test pins globals.css and
+ * src/lib/themes/palettes.ts to commit 08c8c76, so neither file is ever edited.
+ *
+ * `--out` is the curve the approved portal pages already use (the student shell sets the same value);
+ * the times are the ones those pages use most.
+ */
+:root {
+  --out: cubic-bezier(0.16, 1, 0.3, 1); /* anything entering, leaving or answering a press */
+  --bounce: cubic-bezier(0.3, 1.6, 0.45, 1); /* a small overshoot: a chevron's nudge, a badge */
+  --t-press: 160ms; /* a press scaling down and back */
+  --t-ui: 200ms; /* hover, color, a state changing */
+  --t-enter: 220ms; /* a panel, menu or message arriving */
+  --t-exit: 160ms; /* the same thing leaving: always quicker than it came */
+  --t-figure: 450ms; /* a bar, ring or chart drawing itself, once */
+  --ring-w: 2px; /* the focus ring: 2px of ink, 2px away */
+  --ring-gap: 2px;
+}

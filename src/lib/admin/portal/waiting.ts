@@ -16,6 +16,9 @@ export interface Waiting {
   claims: number | null;
   /** Score reports uploaded and not yet reviewed. */
   scoreReports: number | null;
+  /** Guarantee starts an admin voided with nothing in their place: the family sees "In review"
+   *  until he sets one (guarantee_needs_start, migration 20261208230000). */
+  startsToSet: number | null;
   /** Questions students reported, not resolved. */
   reports: number | null;
   /** Chat messages and direct messages held for a look. */
@@ -79,6 +82,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     toPlace,
     failedEmails,
     failedHooks,
+    startsToSet,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -131,6 +135,9 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .not("error_message", "is", null)
         .eq("processed", false)
     ),
+    Promise.resolve(db.rpc("guarantee_needs_start"))
+      .then(({ data, error }) => (error || !Array.isArray(data) ? null : data.length))
+      .catch(() => null),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -138,6 +145,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     messages,
     claims,
     scoreReports,
+    startsToSet,
     reports,
     chatFlags: add(chat, dms),
     schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
@@ -152,7 +160,7 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
   const n = (...xs: Array<number | null>) => xs.reduce<number>((t, x) => t + (x ?? 0), 0);
   return {
     leads: n(w.messages, w.newLeads),
-    claims: n(w.claims, w.scoreReports),
+    claims: n(w.claims, w.scoreReports, w.startsToSet),
     questions: n(w.reports),
     schools: n(w.schoolRequests),
     classes: n(w.toPlace),

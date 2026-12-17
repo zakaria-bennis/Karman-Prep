@@ -130,7 +130,7 @@ export default function SchoolCallForm({
   const describedBy = (k: string) => (errors[k] ? `${ID}-${k}-msg` : undefined);
   const msg = (k: string) =>
     errors[k] ? (
-      <p className="k-fieldmsg" id={`${ID}-${k}-msg`}>
+      <p className="k-fieldmsg" id={`${ID}-${k}-msg`} role="alert">
         <Icon name="alert" />
         <span>{errors[k]}</span>
       </p>

@@ -7,7 +7,6 @@ import "server-only";
  */
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { readAll } from "@/lib/db/read-all";
-import { loadOriginCounts } from "@/lib/generator/admin";
 import { adb, rows } from "./db";
 
 export const TARGET_SKILL = 210;
@@ -62,10 +61,11 @@ async function loadTagged(): Promise<Tagged[]> {
 type OriginCount = { skill_id: string; origin: string; questions: number };
 let originCache: { at: number; counts: OriginCount[] } | null = null;
 
-/** Generated and original questions per skill, kept for five minutes. The first read after a quiet
- *  spell can run past the database's time limit and the next ones are quick, so it is tried three
- *  times, then counted skill by skill. A read that still fails throws: these counts must never show as "no generated questions"
- *  when they were not read. */
+/** Generated and original questions per skill, kept for five minutes. The view answers in about a
+ *  tenth of a second (20261206100000_pool_rows_tag_order.sql); it is tried three times. A read that
+ *  still fails throws: these counts must never show as "no generated questions" when they were not
+ *  read. (The skill-by-skill count it fell back to, 144 queries, is gone: it held admin loads for 15
+ *  to 70 seconds while the database was busy.) */
 async function originCounts(): Promise<OriginCount[]> {
   if (originCache && Date.now() - originCache.at < 5 * 60_000) return originCache.counts;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -77,24 +77,25 @@ async function originCounts(): Promise<OriginCount[]> {
       return originCache.counts;
     }
   }
-  // the slower way round: skill by skill (src/lib/generator/admin.ts), which needs no long query
-  const byName = await loadOriginCounts(adb());
-  if (Object.keys(byName).length > 0) {
-    const counts = SKILLS72.flatMap((skill) => [
-      { skill_id: skill.id, origin: "generated", questions: byName[skill.name]?.generated ?? 0 },
-      { skill_id: skill.id, origin: "original", questions: byName[skill.name]?.original ?? 0 },
-    ]);
-    originCache = { at: Date.now(), counts };
-    return counts;
-  }
   throw new Error("The question counts did not load");
 }
 
+/** Every skill's counts. Throws when the generated counts could not be read (never zeros). */
 export async function loadSkillCounts(): Promise<SkillCount[]> {
-  const db = adb();
   // the per-skill counts are read first and alone: read beside the forty pages of tagged questions
   // below, they ran past the database's time limit every time (admin walk, 2026-12-01)
-  const origin = await originCounts();
+  return countsWith(await originCounts());
+}
+
+/** The Bank page's counts: when the generated counts could not be read the page still shows,
+ *  with `generatedRead` false so it marks them unavailable instead of showing zeros. */
+export async function loadBankCounts(): Promise<{ counts: SkillCount[]; generatedRead: boolean }> {
+  const origin = await originCounts().catch(() => null);
+  return { counts: await countsWith(origin ?? []), generatedRead: origin !== null };
+}
+
+async function countsWith(origin: OriginCount[]): Promise<SkillCount[]> {
+  const db = adb();
   const [tagged, reviews] = await Promise.all([
     loadTagged(),
     // every decision, past Supabase's 1,000-row cap (a capped read undercounted, review finding B4)

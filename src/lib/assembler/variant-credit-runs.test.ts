@@ -45,12 +45,24 @@ vi.mock("./plan-gate", () => ({
 }));
 vi.mock("./bank", () => ({ questionFamily: () => "text:x" }));
 vi.mock("@/lib/play/server/play-runs", () => ({
-  finishPlay: async () => undefined,
   nextEndless: () => null,
   playOver: () => false,
 }));
+vi.mock("@/lib/play/server/plan-play", () => ({ planPlay: async () => undefined }));
+// the run's claim and its result are written to the run row; nothing else is read or written
+vi.mock("./finish-claim", async (actual) => ({
+  ...(await actual<typeof import("./finish-claim")>()),
+  claimFinish: async (_r: string, _s: string, plan: unknown) => ({
+    token: "t",
+    plan,
+  }),
+  completeFinish: async () => true,
+}));
 vi.mock("@/lib/play/server/generated", () => ({ topUpEndless: async (r: unknown) => r }));
-vi.mock("@/lib/play/server/reviews", () => ({ pickReviews: async () => [] }));
+vi.mock("@/lib/play/server/reviews", () => ({
+  pickReviews: async () => [],
+  saveReviewRows: async () => undefined,
+}));
 vi.mock("./time-trial-run", () => ({ finishTimeTrial: async (r: unknown) => r }));
 vi.mock("./diagnostic-record", () => ({
   nextDiagnosticRun: async () => null,

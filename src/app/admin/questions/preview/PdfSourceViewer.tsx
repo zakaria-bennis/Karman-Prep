@@ -57,7 +57,7 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="rounded border border-[color:var(--line)] bg-[color:var(--raised)] p-1 hover:bg-[color:var(--raised)] disabled:opacity-40"
+            className="rounded border border-[color:var(--line)] bg-[color:var(--raised)] p-1 hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:opacity-40"
             aria-label="Previous page"
           >
             <ChevronLeft className="h-3 w-3 text-[color:var(--ink)]" />
@@ -67,7 +67,7 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
           </span>
           <button
             onClick={() => setPage((p) => p + 1)}
-            className="rounded border border-[color:var(--line)] bg-[color:var(--raised)] p-1 hover:bg-[color:var(--raised)]"
+            className="rounded border border-[color:var(--line)] bg-[color:var(--raised)] p-1 hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
             aria-label="Next page"
           >
             <ChevronRight className="h-3 w-3 text-[color:var(--ink)]" />
@@ -75,7 +75,7 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
           {page !== initialPage && (
             <button
               onClick={() => setPage(initialPage)}
-              className="ml-1 text-[10px] text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+              className="ml-1 text-[10px] text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               title={`Jump back to the question's page (${initialPage})`}
             >
               reset
@@ -86,7 +86,7 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
           href={iframeSrc}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-[10px] text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+          className="inline-flex items-center gap-1 rounded border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-[10px] text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
           title="Open in new tab"
         >
           <ExternalLink className="h-2.5 w-2.5" /> open

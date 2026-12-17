@@ -11,6 +11,7 @@ import { utcDayKey } from "@/lib/daily-challenge/selection";
 import { earnedOf, loadAwards, loadOldBoxes, loadRewardRow } from "@/lib/portal/rewards";
 import type { CoinActivity, Earned } from "@/lib/coins/earn";
 import { challengeDaysOf, multiplierOn, type ChallengeDay } from "@/lib/coins/multiplier";
+import type { PlayCoins } from "../types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -102,6 +103,11 @@ export async function challengeDays(clerkId: string): Promise<ChallengeDay[]> {
 /** Every challenge answer this student gave, oldest day first, in one read (the challenge opens on
  *  it: the days for the multiplier and today's answers for the ending). Unreadable reads as none. */
 export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAnswerRow[]> {
+  return (await challengeAnswerRowsRead(clerkId)) ?? [];
+}
+
+/** Every challenge answer, or null when they could not be read (for what banks coins). */
+async function challengeAnswerRowsRead(clerkId: string): Promise<ChallengeAnswerRow[] | null> {
   // every answer, a page at a time (one read stops at 1,000 rows: read-all.ts); one per subject a day
   return readAll<ChallengeAnswerRow>((from, to) =>
     db()
@@ -111,7 +117,10 @@ export async function challengeAnswerRows(clerkId: string): Promise<ChallengeAns
       .order("day", { ascending: true })
       .order("subject", { ascending: true })
       .range(from, to)
-  ).catch(() => []);
+  ).catch((e: unknown) => {
+    console.error("[play] challenge answers not read", (e as Error)?.message);
+    return null;
+  });
 }
 
 /** Days kept with a Streak saver (student_streak_saves, migration 20261122040200). A table not
@@ -159,8 +168,60 @@ export async function coinsBanked(clerkId: string, key: string): Promise<boolean
   return !error && (count ?? 0) > 0;
 }
 
-/** The challenge multiplier now (x1 to x3). */
-export async function currentMultiplier(clerkId: string, now = new Date()): Promise<number> {
-  const [days, saved] = await Promise.all([challengeDays(clerkId), savedDays(clerkId)]);
-  return multiplierOn(days, utcDayKey(now), saved);
+/** The challenge days and the Streak saver days, or null when either could not be read. They set
+ *  coins banked once under a one-time key, so a failed read must bank nothing rather than a smaller
+ *  award for good (data audit review, 2026-12-05). */
+export async function multiplierFacts(
+  clerkId: string
+): Promise<{ days: ChallengeDay[]; saved: string[] } | null> {
+  const [rows, saved] = await Promise.all([
+    challengeAnswerRowsRead(clerkId),
+    savedDaysRead(clerkId),
+  ]);
+  return rows && saved ? { days: challengeDaysOf(rows), saved } : null;
+}
+
+/** The challenge multiplier now (x1 to x3), or null when it could not be read. */
+export async function currentMultiplierRead(
+  clerkId: string,
+  now = new Date()
+): Promise<number | null> {
+  const facts = await multiplierFacts(clerkId);
+  return facts && multiplierOn(facts.days, utcDayKey(now), facts.saved);
+}
+
+/** A finished run's multiplier: the one it banked at, or, its coins still unpaid, its day's (null
+ *  when that cannot be read yet). A Second chance pays at it. */
+export async function runMultiplier(clerkId: string, coins: PlayCoins): Promise<number | null> {
+  if (!coins.unpaid) return coins.multiplier;
+  const facts = await multiplierFacts(clerkId);
+  return facts && multiplierOn(facts.days, coins.unpaid.day, facts.saved);
+}
+
+/** Coins to bank once under a key (a finished run's, applied by the request that claimed it), and
+ *  the day they are kept unpaid under when the bank write fails (unpaid-coins.ts pays them). */
+export type RunBank = { key: string; source: CoinActivity; earned: Earned; day: string };
+
+/** A finished run's coins as the ending shows them, and what to bank. Writes nothing: the request
+ *  that claims the run banks them (finish-run.ts), once under its key. With the multiplier unread
+ *  nothing is banked or shown, and the lines (at x1) are kept as unpaid, banked later at `day`'s
+ *  multiplier (unpaid-coins.ts). */
+export function runCoinsOf(
+  key: string,
+  source: CoinActivity,
+  earned: Earned,
+  multiplier: number | null,
+  day: string
+): { shown: Pick<PlayCoins, "total" | "lines" | "unpaid">; bank: RunBank | null } {
+  if (multiplier === null) {
+    console.error("[play] coins kept unpaid: the multiplier or the streak could not be read");
+    return {
+      shown: { total: 0, lines: [], unpaid: { day, source, lines: earned.lines } },
+      bank: null,
+    };
+  }
+  return {
+    shown: { total: earned.total, lines: earned.lines },
+    bank: { key, source, earned, day },
+  };
 }

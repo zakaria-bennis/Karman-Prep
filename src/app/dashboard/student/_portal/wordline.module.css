@@ -368,8 +368,7 @@
   margin-top: 6px;
   /* when it is scrolled into view on a phone it stops above the portal's bottom bar */
   scroll-margin-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 16px);
-  background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%), var(--go);
+  background: var(--go);
   color: var(--on-go);
 }
 

@@ -58,6 +58,22 @@ export async function readMeta(ids: string[]): Promise<Map<string, Meta>> {
   return out;
 }
 
+/** Each question's family, read by id whatever its state (hidden or not), for questions the pool may
+ *  no longer have. Read only; nothing is printed. */
+export async function familiesOf(ids: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (let offset = 0; offset < ids.length; offset += 100) {
+    const { data, error } = await db
+      .from("quiz_questions")
+      .select("*")
+      .in("id", ids.slice(offset, offset + 100));
+    if (error) throw new Error(`question families could not be read: ${error.message}`);
+    for (const row of (data ?? []) as unknown as Parameters<typeof questionFamily>[0][])
+      out.set(row.id, questionFamily(row));
+  }
+  return out;
+}
+
 /** Every question that passes the practice checks, from the whole bank (held questions included). */
 export async function loadPool(): Promise<Omit<PoolItem, "confirmed" | "original">[]> {
   const items: Omit<PoolItem, "confirmed" | "original">[] = [];
@@ -113,6 +129,29 @@ export function attachMeta(
     confirmed: confirmedKey(meta.get(item.id)),
     original: meta.get(item.id)?.origin === "original",
   }));
+}
+
+/**
+ * Each question's skill among the 72 (question_skills72), so exam assembly can place it in its block
+ * (src/lib/sat-engine/module-blueprint.ts). Read only. A question without a tag keeps no type and is
+ * placed by its catalog skill.
+ */
+export async function attachTypes<T extends EngineItem>(pool: readonly T[]): Promise<T[]> {
+  const types = new Map<string, string>();
+  const ids = pool.map((item) => item.id);
+  for (let offset = 0; offset < ids.length; offset += 200) {
+    const result = await db
+      .from("question_skills72" as never)
+      .select("question_id, skill_id")
+      .in("question_id" as never, ids.slice(offset, offset + 200) as never);
+    if (result.error) throw new Error(`skill tags could not be read: ${result.error.message}`);
+    for (const row of (result.data ?? []) as unknown as { question_id: string; skill_id: string }[])
+      types.set(row.question_id, row.skill_id);
+  }
+  return pool.map((item) => {
+    const type = types.get(item.id);
+    return type ? { ...item, type } : item;
+  });
 }
 
 /** The pool with each question's key status and origin attached. */

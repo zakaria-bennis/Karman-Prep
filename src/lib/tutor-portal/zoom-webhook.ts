@@ -33,7 +33,7 @@ export function signatureOk(input: {
 
 /** Zoom's validation tokens are short and plain; anything else (such as "v0:<time>:<body>", which
  *  would make the answer a valid signature for a forged event) is refused. */
-const PLAIN_TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
+export const PLAIN_TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export type WebhookAnswer =
   | { status: number; body: Record<string, unknown>; transcript?: undefined }

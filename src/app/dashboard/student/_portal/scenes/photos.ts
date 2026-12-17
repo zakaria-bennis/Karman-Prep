@@ -17,7 +17,7 @@ export interface Picture extends Photo {
 /** `name` is the photograph's file name without ".jpg". A night made from the day's photograph
  *  (the script does this for a place with no photograph of its night) names that day as `of`. */
 const shot = (name: string, facts: Omit<Photo, "src">, of = name): Picture => ({
-  src: `/scenes/${name}-painted.jpg`,
+  src: `/scenes/${name}-painted.webp`,
   from: `/scenes/${of}.jpg`,
   ...facts,
 });

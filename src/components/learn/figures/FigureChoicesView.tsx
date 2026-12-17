@@ -221,7 +221,9 @@ export default function FigureChoicesView({
                 className={cn(
                   boxClass,
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info",
-                  !submitted && !disabled && "cursor-pointer hover:border-info/40 hover:bg-info/5"
+                  !submitted &&
+                    !disabled &&
+                    "cursor-pointer hover:border-info/40 hover:bg-info/5 active:border-info/25 active:bg-info/5"
                 )}
               >
                 {content}
@@ -236,7 +238,7 @@ export default function FigureChoicesView({
                   aria-label={isCrossed ? `Restore choice ${letter}` : `Cross out choice ${letter}`}
                   aria-pressed={isCrossed}
                   onClick={() => onToggleCrossed(letter)}
-                  className="flex items-center justify-center text-taupe hover:text-ivory"
+                  className="flex items-center justify-center text-taupe hover:text-ivory active:text-ivory"
                 >
                   <Ban size={18} />
                 </button>

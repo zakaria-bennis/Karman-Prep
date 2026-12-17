@@ -181,7 +181,7 @@
   border: none;
   border-radius: 50%;
   background: var(--kc-row-color);
-  box-shadow: inset 0 0 3px var(--kc-rule);
+  box-shadow: var(--kc-table-disc-shadow);
   color: var(--kc-list);
   cursor: pointer;
   touch-action: none;

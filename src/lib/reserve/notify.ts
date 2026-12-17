@@ -54,7 +54,7 @@ export const describe = (r: Reservation) => [
   `Phone: ${r.parent_phone ?? "not given"}`,
   `Student: ${r.student_first_name ?? "not given yet"}`,
   `Filled in by: the ${r.filled_by}`,
-  `Starting SAT score: ${r.start_score ?? "none yet (needs the placement test)"}`,
+  `SAT score typed at registration: ${r.start_score ?? "none (needs the placement test)"}`,
   `Cohort: ${r.program_id === UNDECIDED ? "NOT SURE of the SAT date: agree it with them" : (r.program_id ?? "not chosen yet")}`,
   `Paying: ${r.payment_option === "installments" ? "deposit and three payments" : r.payment_option === "full" ? "in full" : "not chosen yet"}`,
 ];

@@ -401,10 +401,10 @@
     "rows": [
       "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
-      "ours": [{ "error": "This row is nested too deeply." }]
+      "ours": [{ "error": "Too many layers here. Split it into two rows." }]
     }
   },
   {
@@ -412,10 +412,10 @@
     "rows": [
       "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((x))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
-      "ours": [{ "error": "This row is nested too deeply." }]
+      "ours": [{ "error": "Too many layers here. Split it into two rows." }]
     }
   },
   {
@@ -423,7 +423,7 @@
     "rows": [
       "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
       "ours": [{ "graph": true, "shown": false }]
@@ -434,7 +434,7 @@
     "rows": [
       "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
       "ours": [{ "graph": true, "shown": false }]
@@ -445,7 +445,7 @@
     "rows": [
       "y=x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
       "ours": [{ "graph": true, "shown": false }]
@@ -456,7 +456,7 @@
     "rows": [
       "2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2\\cdot2"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
       "ours": [{ "graph": false, "shown": true, "value": 2.037035976334486e90 }]
@@ -481,7 +481,7 @@
     "rows": [
       "2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2"
     ],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   { "cat": "nesting", "rows": ["x^{2}"], "desmos": [{ "graph": true, "shown": false }] },
   {
@@ -499,14 +499,14 @@
     "rows": [
       "\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(1"
     ],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "nesting",
     "rows": [
       "1\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)\\right)"
     ],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   { "cat": "factorial", "rows": ["0!"], "desmos": [{ "graph": false, "shown": true, "value": 1 }] },
   { "cat": "factorial", "rows": ["1!"], "desmos": [{ "graph": false, "shown": true, "value": 1 }] },
@@ -944,7 +944,7 @@
     "cat": "trig-deg",
     "rows": ["\\sin(90°)"],
     "settings": { "degreeMode": true },
-    "desmos": [{ "error": "Unknown symbol '°'." }]
+    "desmos": [{ "error": "The calculator doesn't know '°'. Remove it." }]
   },
   {
     "cat": "trig-deg",
@@ -1325,12 +1325,12 @@
   {
     "cat": "recursion",
     "rows": ["f=f"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }]
+    "desmos": [{ "error": "This kind of equation can use only x and y." }]
   },
   {
     "cat": "recursion",
     "rows": ["a=a"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }]
+    "desmos": [{ "error": "This kind of equation can use only x and y." }]
   },
   { "cat": "recursion", "rows": ["x=x"], "desmos": [{ "graph": true, "shown": false }] },
   { "cat": "recursion", "rows": ["y=y"], "desmos": [{ "graph": true, "shown": false }] },
@@ -1403,12 +1403,12 @@
   {
     "cat": "circular",
     "rows": ["a=a+1"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }]
+    "desmos": [{ "error": "This kind of equation can use only x and y." }]
   },
   {
     "cat": "circular",
     "rows": ["a=2a"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }]
+    "desmos": [{ "error": "This kind of equation can use only x and y." }]
   },
   {
     "cat": "circular",
@@ -1452,7 +1452,7 @@
   {
     "cat": "circular",
     "rows": ["L=[1,L]"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }]
+    "desmos": [{ "error": "This kind of equation can use only x and y." }]
   },
   {
     "cat": "circular",
@@ -1465,12 +1465,12 @@
   {
     "cat": "circular",
     "rows": ["a=\\operatorname{total}([a,1])"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }]
+    "desmos": [{ "error": "This kind of equation can use only x and y." }]
   },
   {
     "cat": "circular",
     "rows": ["p=(p.x,1)"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }]
+    "desmos": [{ "error": "This kind of equation can use only x and y." }]
   },
   {
     "cat": "circular",
@@ -1535,7 +1535,7 @@
   {
     "cat": "redefine",
     "rows": ["\\cos(t)=t"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "t is not defined." }]
@@ -1553,7 +1553,7 @@
   {
     "cat": "redefine",
     "rows": ["\\operatorname{max}(a,b)=a"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "a and b are not defined." }]
@@ -1567,7 +1567,7 @@
   {
     "cat": "redefine",
     "rows": ["dx=1"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "d is not defined." }]
@@ -1707,7 +1707,7 @@
     "cat": "redefine-ctx",
     "rows": ["dx=2", "dx"],
     "desmos": [
-      { "error": "Implicit equations can use only x and y." },
+      { "error": "This kind of equation can use only x and y." },
       { "error": "d is not defined." }
     ],
     "known": {
@@ -1773,7 +1773,7 @@
   {
     "cat": "names",
     "rows": ["é=1"],
-    "desmos": [{ "error": "Unknown symbol 'é'." }]
+    "desmos": [{ "error": "The calculator doesn't know 'é'. Remove it." }]
   },
   {
     "cat": "names",
@@ -1781,7 +1781,7 @@
     "desmos": [{ "error": "Sorry, I don't understand the '\ud83d' symbol." }],
     "known": {
       "reason": "Desmos names half of the emoji's surrogate pair; this names the whole character",
-      "ours": [{ "error": "Unknown symbol '😀'." }]
+      "ours": [{ "error": "The calculator doesn't know '😀'. Remove it." }]
     }
   },
   {
@@ -1790,28 +1790,28 @@
     "desmos": [{ "error": "Sorry, I don't understand the '\ud83d' symbol." }],
     "known": {
       "reason": "Desmos names half of the emoji's surrogate pair; this names the whole character",
-      "ours": [{ "error": "Unknown symbol '😀'." }]
+      "ours": [{ "error": "The calculator doesn't know '😀'. Remove it." }]
     }
   },
   {
     "cat": "names",
     "rows": ["\\text{hello}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "names",
     "rows": ["\\text{}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "names",
     "rows": ["\\text{x}=1"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "names",
     "rows": ["ab=1"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "a and b are not defined." }]
@@ -1867,7 +1867,7 @@
   {
     "cat": "names",
     "rows": ["Σ"],
-    "desmos": [{ "error": "Unknown symbol 'Σ'." }]
+    "desmos": [{ "error": "The calculator doesn't know 'Σ'. Remove it." }]
   },
   {
     "cat": "names",
@@ -1910,7 +1910,7 @@
   {
     "cat": "names",
     "rows": ["\\mathrm{a}=1"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "mathrm and a are not defined." }]
@@ -1919,7 +1919,7 @@
   {
     "cat": "names",
     "rows": ["\\mathbf{v}=1"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "mathbf and v are not defined." }]
@@ -1937,7 +1937,7 @@
   {
     "cat": "names",
     "rows": ["$"],
-    "desmos": [{ "error": "Unknown symbol '$'." }]
+    "desmos": [{ "error": "The calculator doesn't know '$'. Remove it." }]
   },
   {
     "cat": "names",
@@ -1945,15 +1945,15 @@
     "desmos": [{ "error": "Use # to make a matrix. Type #22 for a 2×2 matrix." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Unknown symbol '#'." }]
+      "ours": [{ "error": "The calculator doesn't know '#'. Remove it." }]
     }
   },
   {
     "cat": "names",
     "rows": ["@"],
-    "desmos": [{ "error": "Unknown symbol '@'." }]
+    "desmos": [{ "error": "The calculator doesn't know '@'. Remove it." }]
   },
-  { "cat": "names", "rows": ["&"], "desmos": [{ "error": "Can't read this expression." }] },
+  { "cat": "names", "rows": ["&"], "desmos": [{ "error": "Can't read this. Check for a typo." }] },
   {
     "cat": "names",
     "rows": ["\\%"],
@@ -1962,17 +1962,17 @@
   {
     "cat": "names",
     "rows": ["a\\_1"],
-    "desmos": [{ "error": "Unknown symbol '_'." }]
+    "desmos": [{ "error": "The calculator doesn't know '_'. Remove it." }]
   },
   {
     "cat": "names",
     "rows": ["?"],
-    "desmos": [{ "error": "Unknown symbol '?'." }]
+    "desmos": [{ "error": "The calculator doesn't know '?'. Remove it." }]
   },
   {
     "cat": "names",
     "rows": ["\\backslash"],
-    "desmos": [{ "error": "Unknown symbol 'backslash'." }]
+    "desmos": [{ "error": "The calculator doesn't know 'backslash'. Remove it." }]
   },
   {
     "cat": "names",
@@ -1986,7 +1986,7 @@
   {
     "cat": "names",
     "rows": ["\""],
-    "desmos": [{ "error": "Unknown symbol '\"'." }]
+    "desmos": [{ "error": "The calculator doesn't know '\"'. Remove it." }]
   },
   {
     "cat": "names-ctx",
@@ -2008,7 +2008,7 @@
     "cat": "names-ctx",
     "rows": ["ab=1", "ab"],
     "desmos": [
-      { "error": "Implicit equations can use only x and y." },
+      { "error": "This kind of equation can use only x and y." },
       { "error": "a and b are not defined." }
     ],
     "known": {
@@ -2068,7 +2068,7 @@
     "desmos": [{ "graph": false, "shown": false }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   { "cat": "empty", "rows": ["[]"], "desmos": [{ "graph": false, "shown": false }] },
@@ -2241,7 +2241,7 @@
   {
     "cat": "empty",
     "rows": ["||"],
-    "desmos": [{ "error": "Unknown symbol '|'." }]
+    "desmos": [{ "error": "The calculator doesn't know '|'. Remove it." }]
   },
   {
     "cat": "empty",
@@ -2249,7 +2249,7 @@
     "desmos": [{ "error": "Add y= at the start." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   {
@@ -2258,7 +2258,7 @@
     "desmos": [{ "error": "Add y= at the start." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   {
@@ -2319,7 +2319,7 @@
   {
     "cat": "operators",
     "rows": ["2^^3"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "operators",
@@ -2357,7 +2357,7 @@
     "desmos": [{ "error": "'-' needs something after it." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   {
@@ -2399,7 +2399,7 @@
   {
     "cat": "operators",
     "rows": ["2^"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "operators",
@@ -2413,7 +2413,7 @@
     "desmos": [{ "error": "You need something on both sides of the '.' symbol." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Unexpected '.' after a number." }]
+      "ours": [{ "error": "Remove the extra '.' after the number." }]
     }
   },
   {
@@ -2568,12 +2568,12 @@
   {
     "cat": "operators",
     "rows": ["2^2^2"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "operators",
     "rows": ["2^{2}^{2}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "operators",
@@ -2772,7 +2772,7 @@
   {
     "cat": "implicit",
     "rows": ["|2|3"],
-    "desmos": [{ "error": "Unknown symbol '|'." }]
+    "desmos": [{ "error": "The calculator doesn't know '|'. Remove it." }]
   },
   {
     "cat": "implicit",
@@ -2965,7 +2965,7 @@
   {
     "cat": "lists",
     "rows": ["[(1,2),3]"],
-    "desmos": [{ "error": "A list's items must all be the same type." }]
+    "desmos": [{ "error": "A list holds one kind of thing, like all numbers." }]
   },
   {
     "cat": "lists",
@@ -4902,7 +4902,7 @@
   {
     "cat": "piecewise",
     "rows": ["\\{x>0:(1,2),(3,4)\\}"],
-    "desmos": [{ "error": "Too many unknown variables." }]
+    "desmos": [{ "error": "Too many unknown letters. Give one a value." }]
   },
   {
     "cat": "piecewise",
@@ -5137,7 +5137,7 @@
   {
     "cat": "equations",
     "rows": ["3p+4=19"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "p is not defined." }]
@@ -5155,7 +5155,7 @@
   {
     "cat": "equations",
     "rows": ["a+b=1"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "a and b are not defined." }]
@@ -5255,7 +5255,7 @@
     "rows": ["y\\sim x"],
     "desmos": [
       {
-        "error": "Use the data's name here, like y_1, not y."
+        "error": "Use the data's name here, like y₁, not y."
       }
     ]
   },
@@ -5388,12 +5388,12 @@
   {
     "cat": "points",
     "rows": ["(x,1)"],
-    "desmos": [{ "error": "Too many unknown variables." }]
+    "desmos": [{ "error": "Too many unknown letters. Give one a value." }]
   },
   {
     "cat": "points",
     "rows": ["(x,y)"],
-    "desmos": [{ "error": "Too many unknown variables." }]
+    "desmos": [{ "error": "Too many unknown letters. Give one a value." }]
   },
   {
     "cat": "points",
@@ -5466,7 +5466,7 @@
   {
     "cat": "points",
     "rows": ["(1,2)x"],
-    "desmos": [{ "error": "Too many unknown variables." }]
+    "desmos": [{ "error": "Too many unknown letters. Give one a value." }]
   },
   {
     "cat": "points",
@@ -5538,22 +5538,22 @@
   {
     "cat": "latex-junk",
     "rows": ["\\left("],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\right)"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\left(1"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["1\\right)"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
@@ -5568,22 +5568,22 @@
   {
     "cat": "latex-junk",
     "rows": ["\\begin{matrix}1\\end{matrix}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\text{abc}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\text{1+2}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
@@ -5652,16 +5652,16 @@
   {
     "cat": "latex-junk",
     "rows": ["\\\\"],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Unknown symbol '\\'." }]
+      "ours": [{ "error": "The calculator doesn't know '\\'. Remove it." }]
     }
   },
   {
     "cat": "latex-junk",
     "rows": ["1&2"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
@@ -5785,29 +5785,29 @@
   {
     "cat": "latex-junk",
     "rows": ["\\$"],
-    "desmos": [{ "error": "Unknown symbol '$'." }]
+    "desmos": [{ "error": "The calculator doesn't know '$'. Remove it." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\#"],
-    "desmos": [{ "error": "Unknown symbol '#'." }]
+    "desmos": [{ "error": "The calculator doesn't know '#'. Remove it." }]
   },
   { "cat": "latex-junk", "rows": ["\\{"], "desmos": [{ "error": "Missing '{' or '}'." }] },
   { "cat": "latex-junk", "rows": ["\\}"], "desmos": [{ "error": "Missing '{' or '}'." }] },
   {
     "cat": "latex-junk",
     "rows": ["\\left\\{"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\right\\}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\left."],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "deliberate: question-dialect LaTeX is read (PR-5)",
       "ours": [{ "graph": false, "shown": false }]
@@ -5819,7 +5819,7 @@
     "desmos": [{ "error": "Sorry, I don't understand the way that '.' is used here." }],
     "known": {
       "reason": "deliberate: question-dialect LaTeX is read (PR-5)",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   {
@@ -5835,17 +5835,17 @@
   {
     "cat": "latex-junk",
     "rows": ["\\frac"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\frac{1}"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\sqrt[3]"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
@@ -5886,12 +5886,12 @@
   {
     "cat": "latex-junk",
     "rows": ["\\operatorname"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\operatorname{"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
@@ -5980,7 +5980,7 @@
   {
     "cat": "latex-junk",
     "rows": ["\\approx"],
-    "desmos": [{ "error": "Unknown symbol '≈'." }]
+    "desmos": [{ "error": "The calculator doesn't know '≈'. Remove it." }]
   },
   {
     "cat": "latex-junk",
@@ -6014,10 +6014,10 @@
   {
     "cat": "latex-junk",
     "rows": ["1\\\\2"],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Unknown symbol '\\'." }]
+      "ours": [{ "error": "The calculator doesn't know '\\'. Remove it." }]
     }
   },
   {
@@ -6041,22 +6041,22 @@
   {
     "cat": "latex-junk",
     "rows": ["\\left|1"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["1\\right|"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\left\\|1\\right\\|"],
-    "desmos": [{ "error": "Unknown symbol '|'." }]
+    "desmos": [{ "error": "The calculator doesn't know '|'. Remove it." }]
   },
   {
     "cat": "latex-junk",
     "rows": ["\\|1\\|"],
-    "desmos": [{ "error": "Unknown symbol '|'." }]
+    "desmos": [{ "error": "The calculator doesn't know '|'. Remove it." }]
   },
   {
     "cat": "regression",
@@ -6073,7 +6073,7 @@
     "rows": ["y\\sim y"],
     "desmos": [
       {
-        "error": "Use the data's name here, like y_1, not y."
+        "error": "Use the data's name here, like y₁, not y."
       }
     ]
   },
@@ -6082,7 +6082,7 @@
     "rows": ["y\\sim mx+b"],
     "desmos": [
       {
-        "error": "Use the data's name here, like y_1, not y."
+        "error": "Use the data's name here, like y₁, not y."
       }
     ]
   },
@@ -6096,7 +6096,7 @@
     "rows": ["x\\sim y"],
     "desmos": [
       {
-        "error": "Use the data's name here, like x_1, not x."
+        "error": "Use the data's name here, like x₁, not x."
       }
     ]
   },
@@ -6634,7 +6634,7 @@
   {
     "cat": "calculus",
     "rows": ["\\frac{d}{dx}|x|"],
-    "desmos": [{ "error": "Unknown symbol '|'." }]
+    "desmos": [{ "error": "The calculator doesn't know '|'. Remove it." }]
   },
   {
     "cat": "calculus",
@@ -7433,7 +7433,7 @@
   {
     "cat": "robustness",
     "rows": ["\u0000"],
-    "desmos": [{ "error": "Unknown symbol '\u0000'." }]
+    "desmos": [{ "error": "The calculator doesn't know '\u0000'. Remove it." }]
   },
   {
     "cat": "robustness",
@@ -7444,30 +7444,30 @@
   {
     "cat": "robustness",
     "rows": ["\\left"],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": { "reason": "differs: not yet fixed", "ours": [{ "graph": false, "shown": false }] }
   },
   {
     "cat": "robustness",
     "rows": ["\\right"],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": { "reason": "differs: not yet fixed", "ours": [{ "graph": false, "shown": false }] }
   },
   {
     "cat": "robustness",
     "rows": ["\\left\\right"],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": { "reason": "differs: not yet fixed", "ours": [{ "graph": false, "shown": false }] }
   },
   {
     "cat": "robustness",
     "rows": ["\\begin"],
-    "desmos": [{ "error": "Can't read this expression." }]
+    "desmos": [{ "error": "Can't read this. Check for a typo." }]
   },
   {
     "cat": "robustness",
     "rows": ["\\end{x}"],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "differs: not yet fixed",
       "ours": [{ "error": "end needs parentheses." }]
@@ -7529,7 +7529,7 @@
   {
     "cat": "robustness",
     "rows": ["\ud800"],
-    "desmos": [{ "error": "Unknown symbol '\ud800'." }]
+    "desmos": [{ "error": "The calculator doesn't know '\ud800'. Remove it." }]
   },
   {
     "cat": "robustness",
@@ -7569,7 +7569,7 @@
     "rows": [
       "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
       "ours": [{ "graph": false, "shown": true, "value": 1 }]
@@ -7580,10 +7580,10 @@
     "rows": [
       "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
-      "ours": [{ "error": "This row is nested too deeply." }]
+      "ours": [{ "error": "Too many layers here. Split it into two rows." }]
     }
   },
   {
@@ -7591,7 +7591,7 @@
     "rows": [
       "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
       "ours": [{ "graph": false, "shown": true, "value": 1000 }]
@@ -7616,7 +7616,7 @@
     "rows": [
       "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x"
     ],
-    "desmos": [{ "error": "Can't read this expression." }],
+    "desmos": [{ "error": "Can't read this. Check for a typo." }],
     "known": {
       "reason": "parser limits differ: Desmos's recursion limit is not a fixed depth",
       "ours": [{ "graph": true, "shown": false }]
@@ -16555,7 +16555,7 @@
   {
     "cat": "stress",
     "rows": ["|x|+|y|=1"],
-    "desmos": [{ "error": "Unknown symbol '|'." }]
+    "desmos": [{ "error": "The calculator doesn't know '|'. Remove it." }]
   },
   {
     "cat": "stress",
@@ -16808,7 +16808,7 @@
   {
     "cat": "scout",
     "rows": ["dx=3"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "d is not defined." }]
@@ -17039,7 +17039,7 @@
   {
     "cat": "scout",
     "rows": ["a+b=3"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "a and b are not defined." }]
@@ -17049,7 +17049,7 @@
     "cat": "scout",
     "rows": ["a+b=3", "a"],
     "desmos": [
-      { "error": "Implicit equations can use only x and y." },
+      { "error": "This kind of equation can use only x and y." },
       { "error": "Add y= at the start." }
     ],
     "known": {
@@ -17060,7 +17060,7 @@
   {
     "cat": "scout",
     "rows": ["2a=6"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "a is not defined." }]
@@ -17069,7 +17069,7 @@
   {
     "cat": "scout",
     "rows": ["a^2=4"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "a is not defined." }]
@@ -17080,7 +17080,7 @@
     "rows": ["a=3", "a+b=3"],
     "desmos": [
       { "graph": false, "shown": false },
-      { "error": "Implicit equations can use only x and y." }
+      { "error": "This kind of equation can use only x and y." }
     ],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
@@ -17126,7 +17126,7 @@
   {
     "cat": "scout",
     "rows": ["[a,b]=[1,2]"],
-    "desmos": [{ "error": "Implicit equations can use only x and y." }],
+    "desmos": [{ "error": "This kind of equation can use only x and y." }],
     "known": {
       "reason": "deliberate: an equation with an undefined name offers a slider chip, as 3p+4=19 does (owner)",
       "ours": [{ "error": "a and b are not defined." }]
@@ -17177,7 +17177,7 @@
   {
     "cat": "scout",
     "rows": ["y=x+\\theta"],
-    "desmos": [{ "error": "Too many unknown variables." }],
+    "desmos": [{ "error": "Too many unknown letters. Give one a value." }],
     "known": {
       "reason": "not built yet: polar graphs",
       "ours": [{ "error": "Polar graphs (θ) aren't available yet." }]
@@ -17849,7 +17849,7 @@
     "desmos": [{ "error": "'superscript' needs something before it." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   {
@@ -17941,7 +17941,7 @@
     "desmos": [{ "error": "Sorry, I don't understand the '' symbol." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   {
@@ -18022,7 +18022,7 @@
     "desmos": [{ "error": "Sorry, I don't understand the '\ud83d' symbol." }],
     "known": {
       "reason": "Desmos names half of the emoji's surrogate pair; this names the whole character",
-      "ours": [{ "error": "Unknown symbol '😀'." }]
+      "ours": [{ "error": "The calculator doesn't know '😀'. Remove it." }]
     }
   },
   {
@@ -18055,7 +18055,7 @@
   {
     "cat": "scout",
     "rows": ["90°"],
-    "desmos": [{ "error": "Unknown symbol '°'." }]
+    "desmos": [{ "error": "The calculator doesn't know '°'. Remove it." }]
   },
   {
     "cat": "scout",
@@ -18063,7 +18063,7 @@
     "desmos": [{ "error": "Use # to make a matrix. Type #22 for a 2×2 matrix." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Unknown symbol '#'." }]
+      "ours": [{ "error": "The calculator doesn't know '#'. Remove it." }]
     }
   },
   {
@@ -18099,7 +18099,7 @@
     "desmos": [{ "error": "'=' needs something on both sides." }],
     "known": {
       "reason": "differs: not yet fixed",
-      "ours": [{ "error": "Can't read this expression." }]
+      "ours": [{ "error": "Can't read this. Check for a typo." }]
     }
   },
   {

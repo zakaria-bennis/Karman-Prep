@@ -10,7 +10,7 @@
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
 //   Look       light or dark; sign out
-import { noticeOf } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Group, Row, Seg, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -34,6 +34,10 @@ import styles from "./styles";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 
+/** A server action that threw (the network, the database): said on the page, never the error page. */
+const AGAIN = "That didn't go through. Try again in a minute.";
+const failed = () => ({ ok: false as const, text: AGAIN, url: undefined });
+
 const STATUS: Record<string, string> = {
   active: "Active",
   trialing: "Active",
@@ -56,8 +60,8 @@ function useBuy(): (typeof PRIVATE_PACKAGES)[number] | null {
 function WhoFor() {
   const { data } = useParent();
   const pkg = useBuy();
-  // a Cohort student is not offered Private hours (founder, 2026-12-02)
-  const open = data.children.filter((c) => !c.cohort);
+  // a Cohort student, or one whose SAT date has passed, is not offered Private hours
+  const open = data.children.filter((c) => c.hours === "open");
   if (!pkg || open.length < 2 || data.parent.isAdmin) return null;
   return (
     <Group title="Who are the hours for?">
@@ -92,9 +96,13 @@ function Plan() {
           note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
         />
       )}
-      {/* a student on the Cohort now is not offered Private hours (founder, 2026-12-02; the check
-          checkout refuses with); an admin looking through a family's eyes buys nothing */}
-      {data.children.some((c) => c.id === child.id && !c.cohort) &&
+      {/* a student on the Cohort now, or whose SAT date has passed, is not offered Private hours (the
+          checks checkout refuses with); an admin looking through a family's eyes buys nothing */}
+      {data.children.some((c) => c.id === child.id && c.hours === "sat-date") &&
+        !data.parent.isAdmin && (
+          <p className={styles.small}>{CHECKOUT_NOTICES["sat-date-parent"]}</p>
+        )}
+      {data.children.some((c) => c.id === child.id && c.hours === "open") &&
         !data.parent.isAdmin &&
         PRIVATE_PACKAGES.map((p) => (
           <Row
@@ -135,7 +143,7 @@ function Plan() {
           disabled={opening}
           onClick={() =>
             start(async () => {
-              const r = await openBillingAction(child.id);
+              const r = await openBillingAction(child.id).catch(failed);
               if (r.ok && r.url) window.location.assign(r.url);
               else say(r.text, false);
             })
@@ -172,7 +180,14 @@ function Students() {
             onClick={() => {
               if (sure !== c.id) return setSure(c.id);
               start(async () => {
-                const r = await disconnectStudentAction(c.id);
+                const r = await disconnectStudentAction(c.id).catch(failed);
+                // the address no longer names the child just disconnected, so the page that
+                // follows does not say they aren't connected
+                if (r.ok) {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("child");
+                  window.history.replaceState(null, "", url);
+                }
                 say(r.text, r.ok);
                 setSure(null);
                 refresh();
@@ -198,7 +213,7 @@ function Students() {
             disabled={busy}
             onClick={() =>
               start(async () => {
-                const r = await cancelStudentInviteAction(i.id);
+                const r = await cancelStudentInviteAction(i.id).catch(failed);
                 say(r.text, r.ok);
                 refresh();
               })
@@ -265,14 +280,22 @@ function Updates() {
   const zones: string[] = (DAILY_EMAIL_ZONES as readonly string[]).includes(zone)
     ? [...DAILY_EMAIL_ZONES]
     : [zone, ...DAILY_EMAIL_ZONES];
+  // a save that fails puts the control back, so it never shows a setting that was not kept
   const saveEmail = async (next: { time: string; zone: string }) => {
-    const r = await saveDailyEmailAction(next);
+    const before = { time, zone };
+    const r = await saveDailyEmailAction(next).catch(failed);
     say(r.text, r.ok);
+    if (!r.ok) {
+      setTime(before.time);
+      setZone(before.zone);
+    }
   };
   const saveAlerts = async (next: typeof alerts) => {
+    const before = alerts;
     setAlerts(next);
-    const r = await saveAlertsAction(next);
+    const r = await saveAlertsAction(next).catch(failed);
     say(r.text, r.ok);
+    if (!r.ok) setAlerts(before);
   };
   return (
     <Group title="Updates">

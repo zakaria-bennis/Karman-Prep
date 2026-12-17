@@ -14,7 +14,7 @@ const h = vi.hoisted(() => ({
   throwWindow: false,
   bridge: null as unknown,
   handles: [] as { focusOnOpen: ReturnType<typeof vi.fn> }[],
-  options: [] as { live?: { current: { memory?: string | false } } }[],
+  options: [] as { live?: { current: { memory?: string | false; saved?: boolean } } }[],
 }));
 vi.mock("@/components/calculator/host/quiz-host", () => ({
   mountQuizCalculator: (options: (typeof h.options)[number]) => {
@@ -226,7 +226,7 @@ it("a stored rect larger than a shrunken browser window is drawn clamped on-scre
   expect(calculatorWindowStore.get().floatingRect).toEqual(rect);
 });
 
-it("a bookmarked question's scope gives the host its key, read live, so its calculator is kept (founder, 2026-11-17)", async () => {
+it("the scope gives the host its key, and whether the question is bookmarked, read live (founder, 2026-12-01)", async () => {
   function Kept({ remember }: { remember: boolean }) {
     const [open, setOpen] = useState(false);
     return (
@@ -245,7 +245,8 @@ it("a bookmarked question's scope gives the host its key, read live, so its calc
   fireEvent.click(trigger());
   await waitFor(() => expect(h.options).toHaveLength(1));
   const live = h.options[0].live!;
-  expect(live.current.memory).toBeFalsy();
-  view.rerender(<Kept remember />);
   expect(live.current.memory).toBe("attempt:q7");
+  expect(live.current.saved).toBeFalsy();
+  view.rerender(<Kept remember />);
+  expect(live.current.saved).toBe(true);
 });

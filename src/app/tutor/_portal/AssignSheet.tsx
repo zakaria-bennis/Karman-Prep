@@ -5,7 +5,6 @@
 // the student's Homework as a skill set and ticks itself off when they finish it.
 import { useEffect, useMemo, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { ping, tick } from "@/app/dashboard/student/_portal/sound";
 import { LEVELS } from "@/components/portal-kit/levels";
 import { Seg, Sheet } from "./Bits";
 import type { Done } from "./actions";
@@ -74,17 +73,20 @@ export function AssignSheet({
       ).slice(0, 12)
     : [];
   const flip = (id: string) => {
+    if (!picked.includes(id) && picked.length >= MAX) {
+      setError(`${MAX} skills at most. Take one off to add this one.`);
+      return;
+    }
     setError(null);
-    tick();
-    setPicked((p) =>
-      p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX ? p : [...p, id]
-    );
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   };
-  const Pick = ({ id, name, domain }: { id: string; name: string; domain: string }) => {
+  // drawn by a plain call, not as its own component: a component made inside render is a new kind
+  // on every render, so React replaced each button and keyboard focus was lost after every press
+  const pick = ({ id, name, domain }: { id: string; name: string; domain: string }) => {
     const level = student.skills?.[name]?.level;
     const on = picked.includes(id);
     return (
-      <button type="button" className={t.pick} aria-pressed={on} onClick={() => flip(id)}>
+      <button key={id} type="button" className={t.pick} aria-pressed={on} onClick={() => flip(id)}>
         <span className={t.box} aria-hidden="true">
           {on && (
             <svg viewBox="0 0 24 24" width="16" height="16">
@@ -120,7 +122,6 @@ export function AssignSheet({
       setError(res.error);
       return;
     }
-    ping();
     setSent(res.value);
     onDone();
   };
@@ -146,9 +147,7 @@ export function AssignSheet({
           {suggested.length > 0 && (
             <div className={t.rows} style={{ gap: 6 }}>
               <span className={t.mute}>From the brief</span>
-              {suggested.map((s) => (
-                <Pick key={s!.id} id={s!.id} name={s!.name} domain={s!.domain} />
-              ))}
+              {suggested.map((s) => pick({ id: s!.id, name: s!.name, domain: s!.domain }))}
             </div>
           )}
           <label className={t.field}>
@@ -166,9 +165,7 @@ export function AssignSheet({
             <div className={t.rows} style={{ gap: 6 }}>
               {found
                 .filter((s) => !start.includes(s.id))
-                .map((s) => (
-                  <Pick key={s.id} id={s.id} name={s.name} domain={s.domain} />
-                ))}
+                .map((s) => pick({ id: s.id, name: s.name, domain: s.domain }))}
             </div>
           )}
           {q && found.length === 0 && <p className={t.mute}>No skill by that name.</p>}

@@ -130,6 +130,7 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     answered: responses.length,
     total: sections.reduce((n, s) => n + s.total, 0),
     result: run.result,
+    ...(run.form.play?.rescued ? { rescued: run.form.play.rescued } : {}),
   };
 }
 

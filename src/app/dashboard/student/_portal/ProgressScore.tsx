@@ -22,6 +22,7 @@
 //     month away, gold within a month, red within a week (founder, 2026-11-16).
 // Every number is a stand-in (progressData.ts). The demo bar switches between four made-up students so
 // the scaling can be seen.
+import { addDays } from "@/lib/dates/calendar-days";
 import { useMemo, useState } from "react";
 import lib from "./library.module.css";
 import { GoButton, Tile } from "./practice";
@@ -29,9 +30,7 @@ import styles from "./progress.module.css";
 import { Graph, Spans, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
 import {
   CHIPS,
-  DAY,
   NAMES,
-  TODAY,
   dateOf,
   long,
   predict,
@@ -43,8 +42,7 @@ import {
   type StudentKey,
   BEFORE_EXAM,
 } from "./progressData";
-import { tick } from "./sound";
-import { usePortalData, useStudent } from "./portalData";
+import { usePortalData, useStudent, useToday } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
 import { takenExamName } from "@/lib/exams/placement";
@@ -52,14 +50,18 @@ import { takenExamName } from "@/lib/exams/placement";
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
 
-function Countdown({ days: counted }: { days: number }) {
-  // a real student's SAT is a date as written ("2027-03-13"): read in their own calendar, so it
-  // never moves a day in another time zone (the server counts its days in Central)
+function Countdown({ days }: { days: number }) {
+  // the days are counted once, on the server, from the Central day of this request
+  // (src/lib/portal/progress.ts): the server and the browser show the same count, whatever the
+  // browser's time zone or how long the page has been open. A real student's SAT is shown as written
+  // ("2027-03-13"), so it never moves a day either.
   const written = usePortalData()?.testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const on = written
-    ? new Date(+written[1], +written[2] - 1, +written[3])
-    : new Date(TODAY.getTime() + counted * DAY);
-  const days = written ? Math.round((on.getTime() - TODAY.getTime()) / DAY) : counted;
+  const today = useToday();
+  const on = written ? new Date(+written[1], +written[2] - 1, +written[3]) : addDays(today, days);
+  // the SAT is behind them: no countdown at all, never "-1 days"
+  if (days < 0) return null;
+  // this year, as the count's own today: the SAT's day less the days left
+  const year = addDays(on, -days).getFullYear();
   return (
     <p className={styles.countdown} data-near={nearness(days)}>
       <span>
@@ -74,7 +76,7 @@ function Countdown({ days: counted }: { days: number }) {
       {/* the year is said only when it is not this one */}
       <em>
         {long(on)}
-        {on.getFullYear() !== TODAY.getFullYear() && `, ${on.getFullYear()}`}
+        {on.getFullYear() !== year && `, ${on.getFullYear()}`}
       </em>
     </p>
   );
@@ -104,7 +106,14 @@ function Waiting({
       <div className={styles.waiting}>
         <Tile name="exam" />
         <h2>Your predicted score comes with Practice or Pro</h2>
-        <GoButton onDone={() => askUpgrade("score")}>Upgrade</GoButton>
+        <GoButton
+          onDone={() => {
+            askUpgrade("score");
+            return false;
+          }}
+        >
+          Upgrade
+        </GoButton>
       </div>
     );
   const ready = taken > 0 || answered >= BEFORE_EXAM;
@@ -145,7 +154,6 @@ function Waiting({
             type="button"
             className={styles.sooner}
             onClick={() => {
-              tick();
               exams();
             }}
           >
@@ -209,7 +217,6 @@ export default function ProgressScore({
   const choose = (next: Series) => {
     setSeries(next);
     setAt(null);
-    tick();
   };
 
   return (

@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+// Private hours on a real student's Plan screen: offered only while the SAT date on the profile is
+// still ahead (founder, 2026-12-08). Once it has passed, the offer is gone and checkout's own words
+// say why, so the screen never offers what checkout would refuse.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+
+const plan = vi.hoisted(() => ({ actionPlanState: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {}, CARD_METHODS: [], PAY_WAYS: [] }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("./portalData", () => ({ usePortalData: () => ({ real: true }) }));
+vi.mock("@/lib/portal/settings-plan-actions", () => plan);
+vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
+vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
+vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));
+
+import { PlanPane } from "./SettingsPlan";
+
+afterEach(cleanup);
+
+const state = (over: Record<string, unknown>) => ({
+  ok: true,
+  planId: "free",
+  source: null,
+  endsAt: null,
+  status: null,
+  hasBilling: false,
+  renewing: false,
+  testing: false,
+  receipts: [],
+  ...over,
+});
+const pane = () => render(<PlanPane plan="practice" dark onDark={() => {}} onGo={() => {}} />);
+const PASSED =
+  "Private hours count until the SAT, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.";
+
+describe("Private hours on the Plan screen", () => {
+  it("offers the packages while the SAT date is ahead", async () => {
+    plan.actionPlanState.mockResolvedValue(state({ hoursOffered: true, hoursNotice: null }));
+    pane();
+    expect(await screen.findByText("Private hours")).toBeInTheDocument();
+    expect(screen.queryByText(PASSED)).not.toBeInTheDocument();
+  });
+
+  it("once it has passed: no packages, and checkout's words in their place", async () => {
+    plan.actionPlanState.mockResolvedValue(state({ hoursOffered: false, hoursNotice: "sat-date" }));
+    pane();
+    expect(await screen.findByText(PASSED)).toBeInTheDocument();
+    expect(screen.queryByText("Private hours")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Buy" })).not.toBeInTheDocument();
+  });
+
+  it("on the Cohort: no packages and no date notice", async () => {
+    plan.actionPlanState.mockResolvedValue(state({ hoursOffered: false, hoursNotice: null }));
+    pane();
+    await screen.findByText("Delete my account");
+    expect(screen.queryByText("Private hours")).not.toBeInTheDocument();
+    expect(screen.queryByText(PASSED)).not.toBeInTheDocument();
+  });
+});

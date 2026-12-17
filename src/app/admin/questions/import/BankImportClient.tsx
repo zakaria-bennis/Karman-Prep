@@ -158,7 +158,8 @@ export default function BankImportClient() {
       setPastedText("");
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
-      setParseError(err instanceof Error ? err.message : "Import failed");
+      console.error(err);
+      setParseError("That did not go through. Try again.");
     } finally {
       setImporting(false);
     }

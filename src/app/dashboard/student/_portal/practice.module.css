@@ -1,27 +1,8 @@
 /*
  * Today's tasks, the ways to practice, the icon tiles and their movements, and the main button.
- * Sizes, colours and corners come from the page (library.module.css sets them on .library).
+ * Sizes, colours and corners come from the page (library.module.css sets them on .library); the glass
+ * of its panels is the Library's own (library.module.css .glass).
  */
-.glass {
-  padding: var(--pad);
-  border-radius: var(--r-piece);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge),
-    inset 0 1px 0 1px var(--glass-shine);
-  animation: settle 0.22s var(--out) both;
-}
-
-@keyframes settle {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
 .today,
 .modes {
   display: grid;
@@ -88,12 +69,17 @@
     transform 0.2s var(--out);
 }
 
-.mode:active {
-  transform: scale(0.98);
+.mode:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
-@media (hover: hover) {
-  .mode:hover {
+.mode:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mode:not(:disabled):hover {
     background: var(--hover);
   }
 }
@@ -230,48 +216,95 @@
   transition: opacity 0.18s var(--out);
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="watch"],
-:is(.mode, .task):is(:hover, :focus-within) [data-a="hand"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="watch"],
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="hand"] {
   animation: turn 1s cubic-bezier(0.5, 0, 0.3, 1) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="roar"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="roar"] {
   transform: scale(1);
   opacity: 1;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="gust"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="gust"] {
   opacity: 0.8;
 }
 
 /* the compass goes wild, settles on north, rests, and begins again */
-:is(.mode, .task):is(:hover, :focus-within) [data-a="needle"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="needle"] {
   animation: seek 2.8s cubic-bezier(0.3, 0.1, 0.3, 1) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="card"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="card"] {
   animation: fan 1.7s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="rays"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="rays"] {
   animation-duration: 3s;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="draw"],
-:is(.mode, .task):is(:hover, :focus-within) [data-a="sweep"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="draw"],
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="sweep"] {
   animation: draw 1.3s var(--out) infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="sheet1"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="sheet1"] {
   animation: riffle 1.2s ease-in-out infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="sheet2"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="sheet2"] {
   animation: riffle 1.2s ease-in-out 0.12s infinite;
 }
 
-:is(.mode, .task):is(:hover, :focus-within) [data-a="jolt"] {
+:is(.mode:focus-visible, .task:has(:focus-visible)) [data-a="jolt"] {
   animation: jolt 0.9s ease-in-out infinite;
+}
+
+/* the same, under a mouse (a tap on a phone leaves no hover behind) */
+@media (hover: hover) and (pointer: fine) {
+  :is(.mode, .task):hover [data-a="watch"],
+  :is(.mode, .task):hover [data-a="hand"] {
+    animation: turn 1s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="roar"] {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  :is(.mode, .task):hover [data-a="gust"] {
+    opacity: 0.8;
+  }
+
+  /* the compass goes wild, settles on north, rests, and begins again */
+  :is(.mode, .task):hover [data-a="needle"] {
+    animation: seek 2.8s cubic-bezier(0.3, 0.1, 0.3, 1) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="card"] {
+    animation: fan 1.7s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="rays"] {
+    animation-duration: 3s;
+  }
+
+  :is(.mode, .task):hover [data-a="draw"],
+  :is(.mode, .task):hover [data-a="sweep"] {
+    animation: draw 1.3s var(--out) infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="sheet1"] {
+    animation: riffle 1.2s ease-in-out infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="sheet2"] {
+    animation: riffle 1.2s ease-in-out 0.12s infinite;
+  }
+
+  :is(.mode, .task):hover [data-a="jolt"] {
+    animation: jolt 0.9s ease-in-out infinite;
+  }
 }
 
 @keyframes turn {
@@ -345,14 +378,17 @@
   }
 }
 
+/* the glint grows out of a small spark and goes back to it, never out of nothing */
 @keyframes glint {
   0%,
   60%,
   100% {
-    transform: scale(0);
+    opacity: 0;
+    transform: scale(0.6);
   }
 
   30% {
+    opacity: 1;
     transform: scale(1.3);
   }
 }
@@ -399,103 +435,9 @@
   }
 }
 
-/* ---- the main button: an outline that fills ---- */
-.gobtn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 104px;
-  height: var(--cell);
-  padding: 0 16px 0 20px;
-  border-radius: var(--r-lens);
-  /* 1. resting: an outline */
-  background: transparent;
-  color: var(--go);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 2px var(--go);
-  overflow: hidden;
-  isolation: isolate;
-  transition:
-    color 0.25s var(--out),
-    transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1),
-    box-shadow 0.2s var(--out);
-}
-
-/* the fill: a rectangle at the heart of the button that grows outward to its edges */
-.gobtn::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--go) 82%, #fff), var(--go));
-  transform: scale(0);
-  opacity: 0.6;
-  transition:
-    transform 0.28s var(--out),
-    opacity 0.2s var(--out);
-}
-
+/* the main button is the portal's own (kit.module.css .go); here only where it sits */
 .gobtn[data-wide] {
   width: 100%;
-  height: 56px;
-}
-
-.gobtn svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-
-@media (hover: hover) {
-  /* 2. hovered: the colour fills in, and the arrow leans forward */
-  .gobtn:hover:not(:disabled, [data-loading]) {
-    color: var(--on-go);
-  }
-
-  .gobtn:hover:not(:disabled, [data-loading])::before {
-    transform: none;
-    opacity: 1;
-  }
-
-  .gobtn:hover:not(:disabled, [data-loading]) svg {
-    transform: translateX(4px);
-  }
-}
-
-/* 3. focused, from the keyboard */
-.gobtn:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
-}
-
-/* 4. pressed: filled, and it sinks */
-.gobtn:active:not(:disabled, [data-loading]) {
-  color: var(--on-go);
-  transform: scale(0.96);
-}
-
-.gobtn:active:not(:disabled, [data-loading])::before {
-  transform: none;
-  opacity: 1;
-}
-
-/* 5. loading: the orb turns and breathes while it works */
-.gobtn[data-loading] {
-  cursor: progress;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--go) 45%, transparent);
-}
-
-/* 6. disabled */
-.gobtn:disabled {
-  color: inherit;
-  opacity: 0.5;
-  box-shadow: inset 0 0 0 2px var(--p0);
-  cursor: not-allowed;
 }
 
 @media (max-width: 479px) {
@@ -506,22 +448,14 @@
   .task .gobtn {
     grid-column: 2;
     justify-self: start;
-    height: 40px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glass,
   .tile[data-done],
   .tile [data-a],
   .streak [data-a="flick"] {
     animation: none !important;
-  }
-
-  .gobtn,
-  .gobtn::before,
-  .gobtn svg {
-    transition: none;
   }
 }
 
@@ -571,7 +505,7 @@
   box-shadow: inset 0 0 0 1px var(--glass-edge);
   font-size: 15px;
   font-weight: 500;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
+  transition: transform var(--t-press, 160ms) var(--out);
 }
 
 .today .freeLeft b {
@@ -615,33 +549,9 @@
   transform: scale(0.98);
 }
 
-.today .freeLeft:focus-visible,
-.modes .lockedWorkshops:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
-}
-
-/* Workshops, locked for Free and Practice: the same pill as Pro's, with a padlock */
+/* Workshops, locked for Free and Practice: the kit's quiet button (kit.quiet), with a padlock */
 .modes .lockedWorkshops {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 20px;
-  color: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  opacity: 0.86;
-  transition: background 0.2s var(--out);
-}
-
-@media (hover: hover) {
-  .modes .lockedWorkshops:hover {
-    background: var(--hover);
-    opacity: 1;
-  }
+  flex: none;
 }
 
 .lock {

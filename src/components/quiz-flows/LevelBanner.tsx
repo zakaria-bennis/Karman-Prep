@@ -1,17 +1,13 @@
 "use client";
 // The level-up moment, sized to the win: the skill's square paints in, a small banner names the
 // new level, and the fox reacts. It sits under the question; nothing covers the question.
-import { useEffect, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Fox, levelName } from "@/components/portal";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
 import s from "./flows.module.css";
 
 export type LevelChange = { skill: string; from: number; to: number };
 
-export function LevelBanner({ change, sound = true }: { change: LevelChange; sound?: boolean }) {
-  useEffect(() => {
-    if (sound && change.to >= 2) playRewardSound("levelUp");
-  }, [change.to, sound]);
+export function LevelBanner({ change }: { change: LevelChange }) {
   return (
     <div className={s.levelBanner} role="status">
       <span className={s.fox} aria-hidden="true">
@@ -53,7 +49,7 @@ export function AnswerShapes({ answers }: { answers: { id: string; correct: bool
   );
 }
 
-/** The level changes a run collected, listed on its end screen (one sound for the list). The
+/** The level changes a run collected, listed on its end screen. The
  * latest change per skill wins, so a skill that moved twice shows where it ended. */
 export function LevelChanges({ changes }: { changes: readonly LevelChange[] }) {
   const latest = new Map<string, LevelChange>();
@@ -65,8 +61,8 @@ export function LevelChanges({ changes }: { changes: readonly LevelChange[] }) {
   if (list.length === 0) return null;
   return (
     <div className={s.levelChanges} aria-label="Level changes">
-      {list.map((c, i) => (
-        <LevelBanner key={c.skill} change={c} sound={i === 0} />
+      {list.map((c) => (
+        <LevelBanner key={c.skill} change={c} />
       ))}
     </div>
   );

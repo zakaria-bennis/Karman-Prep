@@ -62,3 +62,21 @@ describe("an empty set on a core plan", () => {
     expect(proHas).not.toHaveBeenCalled();
   });
 });
+
+describe("a plan that cannot be read (reliability sweep, 2026-12-09)", () => {
+  it("is an error to try again, never Free's 100-question wall", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/plans", async (actual) => ({
+      ...(await actual<typeof import("@/lib/plans")>()),
+      getPlan: async () => {
+        throw new Error("connection reset");
+      },
+      getUsage: async () => ({ questionsAnswered: 500 }),
+    }));
+    const gate = await import("./plan-gate");
+    const failed = gate.assertQuestionsLeft("user_pro");
+    await expect(failed).rejects.toThrow("Plan could not be read");
+    await expect(failed).rejects.not.toBeInstanceOf(PlanLimitError);
+    vi.doUnmock("@/lib/plans");
+  });
+});

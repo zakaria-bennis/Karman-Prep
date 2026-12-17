@@ -23,9 +23,10 @@ import {
 } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
-import { SITE_PAGES } from "@/components/site/routes";
+import { ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { siteLock } from "@/lib/site-lock/lock";
 import { isSharedCachePath } from "@/lib/cache/shared";
+import { backstopFrom, isUnknownAddress } from "@/lib/routes/known";
 
 /** Dev-only auth bypass. When NODE_ENV !== "production" and
  *  DEV_IMPERSONATE_CLERK_ID is set, the entire Clerk gate is
@@ -63,6 +64,7 @@ const isMaintenanceExempt = createRouteMatcher([
   "/api/cron(.*)", // CF cron triggers (self-auth via CRON_SECRET)
   "/api/email/subscribe", // Coming-soon notify form posts here
   "/api/consent", // the session-replay consent banner, shown to signed-out visitors too
+  "/api/build", // which build is serving: a page left open across a deploy asks before it reloads
   "/api/track", // first-party usage events; the route applies the consent rules itself
   "/api/calendar/feed/(.*)", // Calendar apps fetch it; the secret token is the credential
 ]);
@@ -90,6 +92,7 @@ const isPublicRoute = createRouteMatcher([
   "/terms",
   "/refunds",
   "/cookies",
+  "/preview/home", // the next home page, hidden for the founder to judge (2026-12-04)
   // old marketing addresses, redirected in next.config.mjs
   "/free-diagnostic",
   "/plans",
@@ -106,6 +109,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/webhooks(.*)",
   "/api/email/subscribe",
   "/api/consent",
+  "/api/build",
   "/api/track",
   "/api/cron(.*)",
   "/api/calendar/feed/(.*)",
@@ -120,16 +124,31 @@ function bypassMiddleware(_request: NextRequest) {
   return NextResponse.next();
 }
 
+/** Pages that read the signed-in account on the server, so they need Clerk's middleware even though
+ *  they are public. Reserve a seat asks who is signed in and sends a visitor without an account to Get
+ *  started (founder, 2026-11-25); Book a call fills in a signed-in client's name and email so they are
+ *  not asked twice; the welcome page after paying opens the portal for the family that paid. With Clerk
+ *  skipped, auth() threw on all three for every visitor: Reserve showed the error screen, and the other
+ *  two treated every client as a stranger (found 2026-12-07). */
+export const PAGES_WITH_ACCOUNT: readonly string[] = [ROUTES.reserve, "/reserve/welcome", "/call"];
+// (/reserve/welcome and /call are not in SITE_PAGES; they are listed so the reason is written down.)
+
 /** The marketing pages. Once launched they need nothing from Clerk on the server, so they skip its
- *  middleware: no handshake redirects for crawlers and link previews, and no auth headers. */
-const isMarketingPage = createRouteMatcher([
+ *  middleware: no handshake redirects for crawlers and link previews, and no auth headers. A page
+ *  listed here must not read the account (middleware-skip.test.ts checks). Exported for that test. */
+export const CLERK_SKIP_PATHS: readonly string[] = [
   ...SITE_PAGES,
-  "/reserve/welcome", // the page a family lands on after paying; it needs no session
-  "/call",
+  "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
   "/private-tutoring/start",
   "/robots.txt",
   "/sitemap.xml",
-]);
+].filter((page) => !PAGES_WITH_ACCOUNT.includes(page));
+
+const isMarketingPage = createRouteMatcher([...CLERK_SKIP_PATHS]);
+
+/** First segments under which even an address the app does not have goes through Clerk: every folder of
+ *  pages except the marketing pages above (src/lib/routes/known.ts). Exported for the tests. */
+export const BACKSTOP = backstopFrom(CLERK_SKIP_PATHS);
 
 /** The auth rules: maintenance gate, public routes, then Clerk protection. Exported for the tests. */
 export const karmanAuth = async (auth: ClerkMiddlewareAuth, request: NextRequest) => {
@@ -169,7 +188,9 @@ const realMiddleware = clerkMiddleware(karmanAuth, {
 });
 
 /** After launch: one address (www goes to karmanprep.com), the retired coming-soon page goes home,
- *  marketing pages skip Clerk, everything else goes through it. */
+ *  marketing pages skip Clerk, and so does an address the app surely does not have, so a signed-out
+ *  visitor who mistypes one sees the not-found page, not sign-in ((site)/[...missing]). Everything else
+ *  goes through Clerk; on any doubt about an address, so does it (src/lib/routes/known.ts). */
 function launchedMiddleware(request: NextRequest, event: NextFetchEvent) {
   if (request.headers.get("host") === "www.karmanprep.com") {
     const url = new URL(
@@ -182,6 +203,7 @@ function launchedMiddleware(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.redirect(new URL("/", request.url), 307);
   }
   if (isMarketingPage(request)) return NextResponse.next();
+  if (isUnknownAddress(request.nextUrl.pathname, BACKSTOP)) return NextResponse.next();
   return realMiddleware(request, event);
 }
 

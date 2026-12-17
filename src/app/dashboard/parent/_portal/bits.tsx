@@ -12,14 +12,13 @@ import type { SessionView } from "@/lib/parent/view";
 import { joinOpen } from "@/lib/parent/join-window";
 import { useParent } from "./context";
 import styles from "./styles";
-
-const DAY = 86_400_000;
+import { daysBetween } from "@/lib/dates/calendar-days";
 
 /** "Today", "Tomorrow", "Thursday" within the week, else "Mar 4". */
 export function dayWord(iso: string, now = Date.now()): string {
   const d = new Date(iso);
-  const start = new Date(now).setHours(0, 0, 0, 0);
-  const diff = Math.floor((new Date(d).setHours(0, 0, 0, 0) - start) / DAY);
+  // calendar days, not 24-hour steps: a day the clocks change is 23 or 25 hours long
+  const diff = daysBetween(new Date(now), d);
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
   if (diff === -1) return "Yesterday";

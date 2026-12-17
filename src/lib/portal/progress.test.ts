@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activity, predict } from "@/app/dashboard/student/_portal/progressData";
+import { activity, dateOf, predict } from "@/app/dashboard/student/_portal/progressData";
 import { buildStudent, type ProgressInput } from "./progress";
 import { takenExamName } from "@/lib/exams/placement";
 
@@ -91,5 +91,69 @@ describe("a real student's Progress record", () => {
     const s = buildStudent({ ...base, exams: [{ at: at("2026-11-20"), total: 1100 }] });
     expect(s.now).toBe(0);
     expect(predict(s)).toEqual([]);
+  });
+});
+
+describe("the day a record counts to: read per request in Central, never fixed when a module loaded", () => {
+  // the same answer, read one minute either side of midnight Central (Dec 8 into Dec 9, CST)
+  const answers = [{ at: at("2026-12-07"), correct: true, seconds: 60 }];
+  const before = buildStudent({ ...base, nowMs: Date.parse("2026-12-09T05:59:00Z"), answers });
+  const after = buildStudent({ ...base, nowMs: Date.parse("2026-12-09T06:01:00Z"), answers });
+
+  it("carries its own Central day", () => {
+    expect(before.today).toBe("2026-12-08");
+    expect(after.today).toBe("2026-12-09");
+    expect([before.days, after.days]).toEqual([1, 2]);
+  });
+
+  it("dates the log from that day, whatever the clock where the page draws it", () => {
+    const shown = (s: typeof before, day: number) => dateOf(s, day).toDateString();
+    expect(shown(before, before.days)).toBe(new Date(2026, 11, 8).toDateString());
+    expect(shown(after, after.days)).toBe(new Date(2026, 11, 9).toDateString());
+    // the first day is the same calendar day either side of midnight
+    expect(shown(before, 0)).toBe(shown(after, 0));
+    expect(shown(after, 0)).toBe(new Date(2026, 11, 7).toDateString());
+  });
+});
+
+describe("the log's day ends step by calendar days (review of PR 474, 2026-12-08)", () => {
+  it("counts each day's mastery to the end of that day, across the spring change", () => {
+    const ends: string[] = [];
+    buildStudent({
+      ...base,
+      nowMs: Date.parse("2027-03-20T05:30:00Z"), // Mar 20, 00:30 CDT
+      answers: [
+        { at: at("2027-03-01"), correct: true, seconds: 60 },
+        { at: at("2027-03-10"), correct: true, seconds: 60 },
+      ],
+      proficientAt: (answers, atMs) => (ends.push(new Date(atMs).toISOString()), answers.length),
+    });
+    // 24-hour steps back from 00:30 on Mar 20 would land on Feb 28 and Mar 9 in Central
+    // and each end is the last moment of the Central day (midnight Central, 06:00 UTC in winter)
+    expect(ends).toEqual(["2027-03-02T05:59:59.999Z", "2027-03-11T05:59:59.999Z"]);
+  });
+
+  it("ends a Central day at Central midnight, so an evening answer counts on its own day", () => {
+    const ends: number[] = [];
+    const evening = Date.parse("2026-11-21T03:00:00Z"); // Nov 20, 9 pm CST
+    buildStudent({
+      ...base,
+      answers: [{ at: evening, correct: true, seconds: 60 }],
+      proficientAt: (_answers, atMs) => (ends.push(atMs), 1),
+    });
+    // 23:59 UTC on Nov 20 was 5:59 pm in Central, before the answer was given
+    expect(ends).toEqual([Date.parse("2026-11-21T05:59:59.999Z")]);
+    expect(ends[0]).toBeGreaterThan(evening);
+  });
+
+  it("ends a summer day at 05:00 UTC, after the spring change", () => {
+    const ends: string[] = [];
+    buildStudent({
+      ...base,
+      nowMs: Date.parse("2027-03-20T17:00:00Z"),
+      answers: [{ at: at("2027-03-15"), correct: true, seconds: 60 }],
+      proficientAt: (answers, atMs) => (ends.push(new Date(atMs).toISOString()), answers.length),
+    });
+    expect(ends).toEqual(["2027-03-16T04:59:59.999Z"]);
   });
 });

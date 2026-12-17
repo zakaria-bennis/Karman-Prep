@@ -6,7 +6,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
-import { clearWorkspaces } from "@/lib/quiz/workspace";
+import { isFinishing } from "@/lib/quiz/until-finished";
+import {
+  clearWorkspaces,
+  keepFeedback,
+  keepIndex,
+  keptFeedback,
+  keptIndex,
+  loadWorkspaces,
+} from "@/lib/quiz/workspace";
 import {
   actionAnswerRunQuestion,
   actionNoteAnswerSignals,
@@ -55,9 +63,13 @@ export type RunPlayProps = {
   seed: string;
   /** Second chances held (skill sets only). */
   secondChances?: number;
+  /** How far the server's clock is ahead of this device's (ms; openActivity.ts clockOffset). */
+  clockOffset?: number;
   /** Seconds each question was worked, as the quiz saw it (for a time trial's pacing). */
   onWorked?(questionId: string, ms: number): void;
   onFinished(view: RunView): void;
+  /** Every answer is in and the finish is still being saved: the layer waits for it. */
+  onFinishing(view: RunView): void;
   onExit(): void;
   onError(text: string): void;
 };
@@ -66,12 +78,30 @@ export function RunPlay(props: RunPlayProps) {
   return props.view.grading === "instant" ? <InstantPlay {...props} /> : <TimedPlay {...props} />;
 }
 
-function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onError }: RunPlayProps) {
+function InstantPlay({
+  view,
+  seed,
+  secondChances = 0,
+  onFinished,
+  onFinishing,
+  onExit,
+  onError,
+}: RunPlayProps) {
   const [shown, setShown] = useState(view);
   const [extra, setExtra] = useState<Record<string, RunReview>>({});
   const [after, setAfter] = useState<RunView | null>(null);
-  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
-  const [rescued, setRescued] = useState<Record<string, true>>({});
+  // reopened after a reload with an answer's feedback on screen (Next not pressed): back on it
+  const [reviewIndex, setReviewIndex] = useState<number | null>(() => {
+    const id = keptFeedback(view.id);
+    const at =
+      id && view.reviews[id] ? view.sections[0].questions.findIndex((q) => q.id === id) : -1;
+    return at >= 0 ? at : null;
+  });
+  // the question a Second chance put right, as the server keeps it: after a reload it still shows
+  // put right, and none is offered again
+  const [rescued, setRescued] = useState<Record<string, true>>(() =>
+    view.rescued ? { [view.rescued]: true } : {}
+  );
   // second chances spent here; those held can arrive after the first question (PlayLayer asks then)
   const [spent, setSpent] = useState(0);
   const chances = Math.max(0, secondChances - spent);
@@ -106,6 +136,7 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
       if (!saved.ok) return onError(saved.error);
       setExtra((old) => ({ ...old, [questionId]: saved.value.review }));
       setAfter(saved.value.view);
+      keepFeedback(shown.id, questionId);
     } catch {
       onError("We could not reach Karman. Check your connection and try again.");
     } finally {
@@ -115,19 +146,21 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
 
   async function next() {
     if (after) {
-      if (after.completedAt) {
+      if (after.completedAt || isFinishing(after)) {
         clearWorkspaces(shown.id);
-        return onFinished(after);
+        return after.completedAt ? onFinished(after) : onFinishing(after);
       }
       setShown(after);
       setAfter(null);
       setReviewIndex(null);
+      keepFeedback(shown.id, null);
       startedAt.current = Date.now();
       return;
     }
     const resumed = await actionResumeRun({ runId: shown.id }).catch(() => null);
     if (!resumed?.ok) return onError(resumed?.error ?? "We could not reach Karman.");
     if (resumed.value.completedAt) return onFinished(resumed.value);
+    if (isFinishing(resumed.value)) return onFinishing(resumed.value);
     setShown(resumed.value);
   }
 
@@ -160,10 +193,8 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
               left: chances,
               onUse: async (questionId: string) => {
                 const r = await actionUseSecondChance({ runId: shown.id, questionId });
-                if (!r.ok) {
-                  onError(r.error);
-                  return false;
-                }
+                // refused: the quiz says it did not go through, and the student stays in the set
+                if (!r.ok) return false;
                 setRescued({ [questionId]: true });
                 setSpent((n) => n + 1);
                 // a set that already finished comes back with its level worked out again
@@ -175,6 +206,7 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
       }
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
+        if (i === currentIndex) keepFeedback(shown.id, null);
         setReviewIndex(i === currentIndex ? null : i);
       }}
       onSubmit={(id, answer) => submit(id, answer)}
@@ -199,11 +231,36 @@ function InstantPlay({ view, seed, secondChances = 0, onFinished, onExit, onErro
 /** An endless run's scope starts "endless:" (src/lib/play/server/play-runs.ts). */
 export const isEndless = (view: Pick<RunView, "scope">) => !!view.scope?.startsWith("endless:");
 
-function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPlayProps) {
+function TimedPlay({
+  view,
+  seed,
+  clockOffset = 0,
+  onWorked,
+  onFinished,
+  onFinishing,
+  onExit,
+  onError,
+}: RunPlayProps) {
   const section = view.sections[view.current ?? 0];
-  const [index, setIndex] = useState(0);
-  const answers = useRef<Record<string, string>>({});
-  const startedAt = useRef(Date.now());
+  const attemptKey = `${view.id}:${section.key}`;
+  // the question on screen survives a reload (Safari killing the page): it reopens there
+  const [index, setIndex] = useState(() => keptIndex(attemptKey, section.questions.length));
+  useEffect(() => keepIndex(attemptKey, index), [attemptKey, index]);
+  // the answers picked before a reload are known from the first render: the clock can run out
+  // before the quiz screen reports them
+  const answers = useRef<Record<string, string> | null>(null);
+  answers.current ??= Object.fromEntries(
+    Object.entries(loadWorkspaces(attemptKey))
+      .filter(([, ws]) => !!ws?.answer)
+      .map(([id, ws]) => [id, ws.answer as string])
+  );
+  // a time trial's clock is the server's: the round started when the server made it (a trial is
+  // one round), read on this device's clock through the offset measured as the run arrived, so a
+  // reload never gives back time and a device clock that is off never takes any
+  const [startedAt] = useState(() => {
+    const start = Date.parse(view.startedAt);
+    return Number.isFinite(start) ? start - clockOffset : Date.now();
+  });
   // each question's own time: the clock runs for whichever question is on screen
   const spent = useRef<Record<string, number>>({});
   const shownAt = useRef(Date.now());
@@ -218,16 +275,20 @@ function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPla
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
 
-  async function finish() {
+  async function finish(timeUp: boolean) {
     if (busy.current) return;
+    const picked = answers.current ?? {};
+    // time ran out with nothing answered (left open, then reopened after its limit): no blank round
+    // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
+    if (timeUp && !Object.keys(picked).length) return onExit();
     busy.current = true;
     leave();
     try {
       const done = await actionSubmitRunSection({
         runId: view.id,
         sectionKey: section.key,
-        answers: answers.current,
-        seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+        answers: picked,
+        seconds: Math.min(86400, Math.round((Date.now() - startedAt) / 1000)),
         times: Object.fromEntries(
           Object.entries(spent.current).map(([id, ms]) => [
             id,
@@ -236,8 +297,9 @@ function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPla
         ),
       });
       if (!done.ok) return onError(done.error);
-      clearWorkspaces(`${view.id}:${section.key}`);
-      onFinished(done.value);
+      clearWorkspaces(attemptKey);
+      if (done.value.completedAt) onFinished(done.value);
+      else onFinishing(done.value);
     } catch {
       onError("We could not reach Karman. Check your connection and try again.");
     } finally {
@@ -250,7 +312,8 @@ function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPla
       mode={modeFor("timed", { baseSeconds: section.seconds ?? 60, hasTutor: student.hasTutor })}
       questions={section.questions}
       total={section.total}
-      attemptKey={`${view.id}:${section.key}`}
+      attemptKey={attemptKey}
+      startedAtMs={startedAt}
       onSignals={(signals: NoteSignals) => {
         void actionNoteAnswerSignals(signals);
         for (const item of signals.items) onWorked?.(item.questionId, item.activeMs);
@@ -268,10 +331,11 @@ function TimedPlay({ view, seed, onWorked, onFinished, onExit, onError }: RunPla
         setIndex(next);
       }}
       onSelectAnswer={(id, answer) => {
-        if (answer) answers.current[id] = answer;
-        else delete answers.current[id];
+        const picked = (answers.current ??= {});
+        if (answer) picked[id] = answer;
+        else delete picked[id];
       }}
-      onFinish={() => void finish()}
+      onFinish={(why) => void finish(why === "time")}
       onExit={onExit}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
       onRemoveTutorFlag={(id) => actionRemoveTutorFlag({ questionId: id })}

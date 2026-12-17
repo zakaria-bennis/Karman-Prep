@@ -8,6 +8,18 @@ function textOffset(block: Element, node: Node, offset: number): number {
   return r.toString().length;
 }
 
+/** How long a selection rests before it is highlighted. A mouse's is finished when the button
+ *  lifts. A finger's or a pen's (a long press the browser took over) grows while the finger moves
+ *  and the system's handles are dragged, so it is highlighted only once it has rested a moment. */
+export const SETTLE_MS = { pointer: 60, touch: 600 } as const;
+
+/** True when a selection takes in any of `el`: a copy, a cut or a drag of it is refused. */
+export function selectionTouches(el: Node, sel: Selection | null): boolean {
+  if (!sel || !sel.rangeCount || sel.isCollapsed) return false;
+  for (let i = 0; i < sel.rangeCount; i++) if (sel.getRangeAt(i).intersectsNode(el)) return true;
+  return false;
+}
+
 /** One range per text block the selection touches; nothing when collapsed or outside the pane. */
 export function rangesFromSelection(pane: HTMLElement, sel: Selection | null): AnnotationRange[] {
   if (!sel || !sel.rangeCount || sel.isCollapsed) return [];

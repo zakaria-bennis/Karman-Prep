@@ -17,9 +17,9 @@ import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
 import { MODES, type Asked, type Session } from "./mistakeLogData";
+import calc from "./mistakeLogCalculator.module.css";
 import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
-import { tick } from "./sound";
 import GeneratedMark from "@/components/admin/GeneratedMark";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
@@ -29,6 +29,7 @@ import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import { useGenerated } from "./play/useGenerated";
 import { useStill } from "@/lib/painting/useStill";
+import kit from "@/components/portal-kit/kit.module.css";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 
 export const dayName = (student: Student, day: number) =>
@@ -300,10 +301,9 @@ export function SessionOverview({
       <div className={styles.actions}>
         <button
           type="button"
-          className={styles.primary}
+          className={`${kit.go} ${styles.primary}`}
           onClick={() => {
             onQuestions("All");
-            tick();
           }}
         >
           View questions
@@ -311,10 +311,9 @@ export function SessionOverview({
         {mixedOf(session) && (
           <button
             type="button"
-            className={styles.more}
+            className={`${kit.quiet} ${styles.more}`}
             onClick={() => {
               onQuestions("Missed");
-              tick();
             }}
           >
             Missed only
@@ -360,7 +359,6 @@ export function SessionQuestions({
               aria-pressed={shown === name}
               onClick={() => {
                 onShown(name);
-                tick();
               }}
             >
               {shown === name && (
@@ -405,6 +403,7 @@ export function QuestionView({
   onMark,
   onStep,
   onSkill,
+  calculator,
 }: {
   student: Student;
   q: Asked;
@@ -417,6 +416,8 @@ export function QuestionView({
   /** Goes to the question before or after this one in the list it was opened from, if there is one. */
   onStep: { before?: () => void; after?: () => void };
   onSkill: (found: Found) => void;
+  /** Takes the place where a bookmarked question's kept calculator puts its button. */
+  calculator?: (slot: HTMLElement | null) => void;
 }) {
   const made = useGenerated(q.questionId ?? "");
   const { sample } = q;
@@ -434,6 +435,7 @@ export function QuestionView({
           </p>
         </div>
         <div className={styles.tools}>
+          <span ref={calculator} className={calc.calc} />
           {flags && (
             <button
               type="button"
@@ -448,7 +450,6 @@ export function QuestionView({
                     ? { ...marked, flagged: false }
                     : { bookmarked: true, flagged: true }
                 );
-                tick();
               }}
             >
               <Flag size={20} />
@@ -466,7 +467,6 @@ export function QuestionView({
                   ? { bookmarked: false, flagged: false }
                   : { ...marked, bookmarked: true }
               );
-              tick();
             }}
           >
             <Bookmark size={20} />

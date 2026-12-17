@@ -13,7 +13,6 @@ vi.mock("@/app/learn/quiz-actions", () => ({
   actionCompleteQuiz: mocks.complete,
   actionFlagQuestion: vi.fn(),
 }));
-vi.mock("@/lib/sounds", () => ({ playSound: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import { QuizProvider, useQuiz } from "./QuizContext";

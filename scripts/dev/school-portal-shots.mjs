@@ -26,7 +26,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
   if (only && only !== size) continue;
   for (const mode of modes) {
     const ctx = await browser.newContext({ ...opts, colorScheme: mode, reducedMotion: "reduce" });
-    await ctx.addInitScript((m) => localStorage.setItem("kp-school-theme", m), mode);
+    await ctx.addInitScript((m) => localStorage.setItem("karman-site-theme", m), mode);
     for (const path of paths) {
       const page = await ctx.newPage();
       page.on(

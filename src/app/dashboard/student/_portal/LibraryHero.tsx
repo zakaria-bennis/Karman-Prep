@@ -10,7 +10,7 @@ import type { Hero, Side, Stage } from "./heroes/stage";
 import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
-import { buzz, chosen, ping, rustle, whoosh } from "./sound";
+import { buzz } from "./buzz";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover } from "@/lib/flight/hold";
@@ -24,9 +24,33 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
   const [ready, setReady] = useState(false);
+  /* no WebGL: the plain night stands in for the scene, and the heading turns pale on it */
+  const [plain, setPlain] = useState(false);
   const [leavingNow, setLeavingNow] = useState(false);
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
+  const heading = useRef<HTMLHeadingElement>(null);
+  const upper = useRef<HTMLSpanElement>(null);
+
+  /* on a phone the book stands in the room between the heading and the Reading and Writing sign,
+     whatever the screen's height, the text size or a sign that wraps (splitSky.ts room()) */
+  useEffect(() => {
+    const box = host.current;
+    const head = heading.current;
+    const sign = upper.current;
+    if (!ready || !box || !head || !sign) return;
+    const fit = () => {
+      const top = box.getBoundingClientRect().top;
+      live.current?.hero.room?.(
+        head.getBoundingClientRect().bottom - top + 12,
+        sign.getBoundingClientRect().top - top - 12
+      );
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    [box, head, sign].forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
+  }, [ready]);
 
   useEffect(() => {
     const box = host.current;
@@ -47,6 +71,7 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
       } catch {
         // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices
         // still show, and choosing opens the subject at once (choose() with no scene)
+        setPlain(true);
         setReady(true);
         return;
       }
@@ -78,8 +103,6 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     const now = live.current;
     if (!now || leaving.current) return;
     now.run(() => now.hero.hover(side));
-    if (side === 0) rustle();
-    if (side === 1) ping();
   };
 
   const choose = (side: Side) => {
@@ -90,8 +113,6 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     setLeavingNow(true);
     // the sky is about to open onto the Library's own landscape: it draws again
     uncover.current();
-    whoosh();
-    chosen();
     buzz(14);
     now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
   };
@@ -119,10 +140,13 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
       className={styles.hero}
       data-leaving={leavingNow || undefined}
       data-ready={ready || undefined}
+      data-plain={plain || undefined}
       {...seam.handlers}
     >
       <div ref={host} className={styles.canvas} aria-hidden="true" />
-      <h1 className={styles.heading}>Library</h1>
+      <h1 ref={heading} className={styles.heading}>
+        Library
+      </h1>
       <div className={styles.picks}>
         {SECTIONS.map((section, i) => {
           const side = i as Side;
@@ -144,13 +168,21 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
               onFocus={() => hover(side)}
               onBlur={() => hover(null)}
             >
-              <span className={styles.plaque}>
-                <span className={styles.name}>{section}</span>
-                <span className={styles.meta}>
-                  <b>{counts[3]}</b> of {total} skills Proficient
+              <span ref={side === 0 ? upper : undefined} className={styles.plaque}>
+                <span className={styles.words}>
+                  <span className={styles.name}>{section}</span>
+                  <span className={styles.meta}>
+                    <b>{counts[3]}</b> of {total} skills Proficient
+                  </span>
+                  <span className={styles.band}>
+                    <i style={{ width: `${(counts[3] / total) * 100}%` }} />
+                  </span>
                 </span>
-                <span className={styles.band}>
-                  <i style={{ width: `${(counts[3] / total) * 100}%` }} />
+                {/* on a phone, a round arrow says the sign is something to press */}
+                <span className={styles.go} aria-hidden="true">
+                  <svg viewBox="0 0 18 18" fill="none">
+                    <path d="M6.5 3.5 12 9l-5.5 5.5" />
+                  </svg>
                 </span>
               </span>
             </button>

@@ -24,6 +24,16 @@ describe("levels follow the one rule (src/lib/levels/rules.ts)", () => {
     ).toBe(4);
   });
 
+  it("reads the answers the student's portal reads: no full test, and a hint breaks the run", () => {
+    const id = "ma-skill-probability-and-conditional-probability";
+    // three right in a set: Understanding
+    expect(levelOf(answers(id, "111"))).toBe(2);
+    // the same three in a full test move no level (data audit review, 2026-12-04)
+    expect(levelOf(answers(id, "111").map((a) => ({ ...a, levels: false })))).toBe(0);
+    // a hint on the middle one: the run never reaches three
+    expect(levelOf(answers(id, "111").map((a, i) => ({ ...a, hint: i === 1 })))).toBe(1);
+  });
+
   it("drops one level per 4 idle weeks, never below New", () => {
     const learning = answers(
       "ma-skill-probability-and-conditional-probability",

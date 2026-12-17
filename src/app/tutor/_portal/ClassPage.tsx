@@ -9,7 +9,6 @@ import type { ClassView } from "@/lib/tutor-portal/class";
 import { Pill } from "@/components/portal-kit/kit";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionAssignClass, actionClassView, actionMarkAttendance } from "./actions";
 import { AssignSheet } from "./AssignSheet";
@@ -46,7 +45,18 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       <div className={t.page}>
         <Head title="Class" back={back} />
         <section className={t.glass}>
-          <Empty title="This class didn't open" line={error} />
+          <Empty title="This class didn't open" line={error}>
+            <button
+              type="button"
+              className={t.soft}
+              onClick={() => {
+                setError(null);
+                load();
+              }}
+            >
+              Try again
+            </button>
+          </Empty>
         </section>
       </div>
     );
@@ -68,7 +78,6 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
 
   const mark = async (studentUserId: string, present: boolean) => {
     if (!chosen) return;
-    tick();
     setSaveError(null);
     // shown at once; put back if the server says no
     const before = view;
@@ -99,7 +108,10 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       {tab === "attend" && (
         <section className={t.glass} aria-labelledby="attend">
           <h2 id="attend">Attendance</h2>
-          {chosen ? (
+          {chosen && view.members.length === 0 ? (
+            // a class held with nobody in it yet: the Students tab's own words
+            <Empty title="Nobody in this class yet" line="Students appear here as they join." />
+          ) : chosen ? (
             <>
               {held.length > 1 && (
                 <Seg

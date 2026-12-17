@@ -18,8 +18,17 @@
   transition: background 0.2s var(--out);
 }
 
-.domain:hover,
 .domain[aria-expanded="true"] {
+  background: var(--hover) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .domain:hover {
+    background: var(--hover) !important;
+  }
+}
+
+.domain:active {
   background: var(--hover) !important;
 }
 

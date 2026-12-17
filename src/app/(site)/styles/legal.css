@@ -13,9 +13,6 @@
 .ks.rl-legal .lg-hero .pg-in.pg-two {
   align-items: start;
 }
-.ks.lit.rl-legal .lg-hero h1 {
-  font-size: clamp(36px, 4.4vw, 64px);
-}
 .ks .lg-intro {
   display: grid;
   gap: 10px;
@@ -75,7 +72,7 @@
   align-items: center;
   min-height: 44px;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   text-decoration: none;
   color: inherit;
@@ -90,7 +87,7 @@
   background: color-mix(in srgb, var(--a) 14%, transparent);
   color: var(--a);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   transition:
     background-color 0.3s var(--out),
     color 0.3s var(--out),
@@ -106,9 +103,9 @@
     color: var(--cream);
     scale: 1.08;
   }
-}
-.ks.lit[data-mode="dark"] .lg-index a:hover::before {
-  color: #17151c;
+  .ks.lit[data-mode="dark"] .lg-index a:hover::before {
+    color: #17151c;
+  }
 }
 @media (max-width: 560px) {
   .ks .lg-index ol:has(li:nth-child(9)) {
@@ -133,7 +130,7 @@
   margin: 34px 0 10px;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(22px, 2.2vw, 30px);
+  font-size: var(--h-card);
   line-height: 1.2;
   letter-spacing: -0.005em;
 }
@@ -194,7 +191,7 @@
   align-items: center;
   min-height: 44px;
   margin-top: 6px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks .legal div:has(> a + a) > a,
 .ks .legal > div:last-child > a:only-child {
@@ -211,7 +208,7 @@
   margin-top: 30px;
   padding-top: 18px;
   border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  font-weight: 700;
+  font-weight: 600;
 }
 /* the Cookie Policy's name = purpose lists */
 .ks .legal dl {
@@ -248,7 +245,7 @@
 }
 .ks .legal th {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .ks.lit[data-mode="dark"] .legal :is(p, li, td, dd),
 .ks.lit[data-mode="dark"] .lg-intro p {
@@ -349,7 +346,7 @@
 }
 .ks.rl-lost .lost-links .lk:active {
   transform: scale(0.96);
-  transition-duration: 0.08s;
+  transition-duration: var(--t-press);
 }
 @media (prefers-reduced-motion: reduce) {
   .ks.rl-lost .lost-links .lk,
@@ -380,12 +377,19 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transition:
+    transform var(--t-press) var(--out),
+    background-color var(--t-ui) var(--out);
 }
-.ks.rl-legal .consent-choice button:hover:not(:disabled) {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .ks.rl-legal .consent-choice button:hover:not(:disabled, [aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+.ks.rl-legal .consent-choice button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 .ks.rl-legal .consent-choice button[aria-pressed="true"] {
   background: var(--ink);
@@ -403,8 +407,8 @@
   cursor: progress;
 }
 .ks.rl-legal .consent-choice button:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 3px;
+  outline: var(--ring-w) solid currentColor;
+  outline-offset: var(--ring-gap);
 }
 @media (prefers-reduced-motion: reduce) {
   .ks.rl-legal .consent-choice button {

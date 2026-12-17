@@ -66,3 +66,25 @@ describe("hand-drawn SVG figures in the student payload", () => {
     );
   });
 });
+
+describe("Math is one panel", () => {
+  it("folds a Math setup stored as a passage into the question text", () => {
+    const q = toStudentQuizQuestion(
+      question({ passage: "$f(x)=3x-7$", question_text: "What is $f(2)$?" } as never)
+    );
+    expect(q.question_text).toBe("$f(x)=3x-7$\n\nWhat is $f(2)$?");
+    expect([q.passage_intro, q.passage, q.passage_a, q.passage_b]).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+  it("leaves a reading passage where it is", () => {
+    const q = toStudentQuizQuestion(
+      question({ subject: "reading", passage: "A made-up text.", question_text: "Why?" } as never)
+    );
+    expect(q.passage).toBe("A made-up text.");
+    expect(q.question_text).toBe("Why?");
+  });
+});

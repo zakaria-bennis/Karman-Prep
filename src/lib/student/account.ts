@@ -9,6 +9,7 @@ import { cache } from "react";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAccount } from "@/lib/auth/account-read";
 
 /** Who is signed in, and whose portal they see (an admin may view a student's); null when signed out.
  *  Read once per page load and shared by the student layout and page. */
@@ -22,11 +23,13 @@ export const signedInStudent = cache(
 );
 
 /** The account's whole users row, read once per page load and shared by the student layout and page;
- *  null when there is none. */
+ *  null when there is none. A read that fails twice throws (src/lib/auth/account-read.ts): a moment's
+ *  failure is not "no account", which would send the student to onboarding. */
 export const accountRow = cache(
   async (clerkId: string): Promise<Record<string, unknown> | null> => {
     const db = createAdminClient() as unknown as SupabaseClient;
-    const { data } = await db.from("users").select("*").eq("clerk_id", clerkId).maybeSingle();
-    return (data ?? null) as Record<string, unknown> | null;
+    return readAccount<Record<string, unknown>>(() =>
+      db.from("users").select("*").eq("clerk_id", clerkId).maybeSingle()
+    );
   }
 );

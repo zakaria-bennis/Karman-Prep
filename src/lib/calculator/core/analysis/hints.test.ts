@@ -31,7 +31,7 @@ it("f(2) before f is defined, = in a fit, x in a fit and { } for a list say what
     "m and b aren't defined. To fit data, use ~ instead of =."
   );
   expect(await tip("y_{1}\\sim mx+b", "x_{1}=[1,2,3]", "y_{1}=[2,4,7]")).toBe(
-    "Use the data's name here, like x_1, not x."
+    "Use the data's name here, like x₁, not x."
   );
   expect(await tip("\\{4,7\\}")).toBe("Lists use [ ], like [4, 7]. { } needs a condition.");
 });

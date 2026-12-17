@@ -24,6 +24,8 @@ import {
   type WithQuestionOrigin,
 } from "@/lib/assembler/variant-source";
 import { decay, levelFromAnswers, type LevelAnswer, type SkillLevel } from "./levels";
+import { loadStoredLevels as loadSavedStates } from "@/lib/levels/server";
+import type { LevelState } from "@/lib/levels/rules";
 
 export interface SkillAnswer extends LevelAnswer {
   skillId: string;
@@ -206,18 +208,35 @@ export function withStored(
   return out;
 }
 
-/** The student's two answer reads, started once, for everything one request needs them for: the
- *  Daily 10's start read every answer twice (data audit review, 2026-12-04). A failure surfaces
- *  only where a read is awaited. */
-export type AnswerReads = { practice: Promise<SkillAnswer[]>; runs: Promise<SkillAnswer[]> };
+/** The student's two answer reads and their saved levels (student_skill_levels, as saved, before
+ *  decay), started once for everything one request needs them for: the Daily 10's start read every
+ *  answer twice, and the saved levels twice (data audit reviews, 2026-12-04). A failed answer read
+ *  surfaces only where it is awaited; saved levels that cannot be read are none, logged. */
+export type AnswerReads = {
+  practice: Promise<SkillAnswer[]>;
+  runs: Promise<SkillAnswer[]>;
+  saved: Promise<Map<string, LevelState>>;
+};
 
 export function startAnswerReads(clerkId: string): AnswerReads {
   const practice = loadSkillAnswers(clerkId);
   const runs = loadRunAnswers(clerkId);
   practice.catch(() => undefined);
   runs.catch(() => undefined);
-  return { practice, runs };
+  const saved = loadSavedStates(clerkId).catch((e: unknown) => {
+    console.error("[levels] saved skill levels could not be read:", (e as Error)?.message);
+    return new Map<string, LevelState>();
+  });
+  return { practice, runs, saved };
 }
+
+/** One answer read for the levels: a failure is logged and reads as no answers, so the other read's
+ *  levels still count (data audit review, 2026-12-04). */
+const orEmpty = (read: Promise<SkillAnswer[]>, label: string) =>
+  read.catch((e: unknown) => {
+    console.error(`[levels] ${label} could not be read:`, (e as Error)?.message);
+    return [] as SkillAnswer[];
+  });
 
 /** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved.
  *  `exceptRun`: leave one run's answers out, for the level a skill stood at before that run.
@@ -227,11 +246,17 @@ export async function loadSkillLevels(
   exceptRun?: string,
   reads: AnswerReads = startAnswerReads(clerkId)
 ): Promise<Map<string, SkillLevel>> {
-  const [answers, runs, stored] = await Promise.all([
-    reads.practice,
-    reads.runs,
-    loadStoredLevels(clerkId),
+  const [answers, runs, saved] = await Promise.all([
+    orEmpty(reads.practice, "practice answers"),
+    orEmpty(reads.runs, "run answers"),
+    reads.saved,
   ]);
+  const nowMs = Date.now();
+  const stored = new Map<string, SkillLevel>();
+  for (const [id, s] of saved) {
+    const last = s.lastPracticedAt ? Date.parse(s.lastPracticedAt) : null;
+    stored.set(id, decay(s.level, Number.isFinite(last) ? last : null, nowMs));
+  }
   const earlier = exceptRun ? runs.filter((r) => r.sessionId !== exceptRun) : runs;
-  return withStored(levelsBySubSkill([...answers, ...earlier]), stored);
+  return withStored(levelsBySubSkill([...answers, ...earlier], nowMs), stored);
 }

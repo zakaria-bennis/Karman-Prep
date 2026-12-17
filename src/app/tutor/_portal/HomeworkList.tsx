@@ -6,7 +6,6 @@
 import { useState } from "react";
 import { Meter, Pill } from "@/components/portal-kit/kit";
 import type { HomeworkRow } from "@/lib/tutor-portal/types";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { actionCancelHomework } from "./actions";
 import { dayIn } from "./tutorData";
 import t from "./tutor.module.css";
@@ -57,7 +56,6 @@ export function HomeworkList({
                     const res = await actionCancelHomework({ id: r.id });
                     setBusy(null);
                     if (res.ok) {
-                      tick();
                       onChanged();
                     } else setError(res.error);
                   }}

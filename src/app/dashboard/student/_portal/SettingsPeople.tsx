@@ -28,7 +28,13 @@ import type { Plan } from "./plans";
 import { usePortalData } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { Group, Row, Say } from "./settingsControls";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
+
+/** A call that threw (the network): the words Settings already uses for a failed change. */
+const AGAIN = "That didn't work. Try again.";
+/** A read that failed: the line Settings already says for one (Your class, Scholarship). */
+const LOAD = "This didn't load. Try again in a moment.";
 
 type Said = { tone: "done" | "problem" | "note"; text: string } | null;
 
@@ -43,9 +49,11 @@ function Parents({ round }: { round: number }) {
   useEffect(() => {
     if (!real) return;
     let live = true;
+    // a failed read is said: an empty list would read as "no parent connected"
+    const unread = () => live && setSaid({ tone: "problem", text: LOAD });
     actionConnectedParents()
-      .then((r) => live && r.ok && setParents(r.parents))
-      .catch(() => {});
+      .then((r) => (r.ok ? live && setParents(r.parents) : unread()))
+      .catch(unread);
     return () => {
       live = false;
     };
@@ -66,7 +74,7 @@ function Parents({ round }: { round: number }) {
       {parents.map((p) => (
         <Row key={p.id} name={p.name} note="Can see your progress">
           {sure !== p.id && (
-            <button type="button" className={styles.soft} onClick={() => setSure(p.id)}>
+            <button type="button" className={kit.quiet} onClick={() => setSure(p.id)}>
               Disconnect
             </button>
           )}
@@ -77,12 +85,12 @@ function Parents({ round }: { round: number }) {
           <div key={p.id}>
             <Say>Disconnect {p.name}? They stop seeing your progress.</Say>
             <div className={styles.pair}>
-              <button type="button" className={styles.soft} onClick={() => setSure(null)}>
+              <button type="button" className={kit.quiet} onClick={() => setSure(null)}>
                 Keep
               </button>
               <button
                 type="button"
-                className={styles.danger}
+                className={kit.danger}
                 disabled={busy}
                 onClick={() => void disconnect(p.id, p.name)}
               >
@@ -126,9 +134,11 @@ function Parent({ onChange }: { onChange: () => void }) {
   useEffect(() => {
     if (!real) return;
     let live = true;
+    // a failed read is said: a parent waiting for a yes must not look like nobody asked
+    const unread = () => live && setSaid({ tone: "problem", text: LOAD });
     actionParentClaims()
-      .then((r) => live && r.ok && setClaims(r.claims))
-      .catch(() => {});
+      .then((r) => (r.ok ? live && setClaims(r.claims) : unread()))
+      .catch(unread);
     return () => {
       live = false;
     };
@@ -186,7 +196,7 @@ function Parent({ onChange }: { onChange: () => void }) {
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.soft}
+              className={kit.quiet}
               disabled={busy}
               onClick={() => void answer(claim, false)}
             >
@@ -194,7 +204,7 @@ function Parent({ onChange }: { onChange: () => void }) {
             </button>
             <button
               type="button"
-              className={styles.go}
+              className={kit.go}
               disabled={busy}
               onClick={() => void answer(claim, true)}
             >
@@ -214,7 +224,7 @@ function Parent({ onChange }: { onChange: () => void }) {
             onChange={(e) => (setEmail(e.target.value), setSaid(null))}
           />
         </label>
-        <button type="submit" className={styles.soft} disabled={!ok || busy}>
+        <button type="submit" className={kit.quiet} disabled={!ok || busy}>
           {busy ? "Making the link" : "Send invite"}
         </button>
       </form>
@@ -263,7 +273,7 @@ function CodeBox({
           onChange={(e) => setCode(e.target.value.toUpperCase())}
         />
       </label>
-      <button type="submit" className={styles.go} disabled={busy || !code.trim()}>
+      <button type="submit" className={kit.go} disabled={busy || !code.trim()}>
         {busy ? "Checking" : "Join"}
       </button>
     </form>
@@ -283,8 +293,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     setSaid(null);
     if (!real) return setSaid({ tone: "done", text: "You're in Ms. Rivera's group." });
     setBusy(true);
-    const r = await redeemCodeAction({ code, switchTutor });
+    const r = await redeemCodeAction({ code, switchTutor }).catch(() => null);
     setBusy(false);
+    // the network dropped: said, and the button is free again
+    if (!r) return setSaid({ tone: "problem", text: AGAIN });
     const askSwitch = !r.ok && r.reason === "linked_elsewhere";
     setSwitchTo(askSwitch ? code : null);
     setSaid({ tone: r.ok ? "done" : askSwitch ? "note" : "problem", text: redeemMessage(r) });
@@ -292,10 +304,11 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
   };
   const leave = async () => {
     setBusy(true);
-    const r = await leaveTutorAction();
+    const r = await leaveTutorAction().catch(() => null);
     setBusy(false);
     setSure(false);
-    if (!r.ok) return setSaid({ tone: "problem", text: "You couldn't leave just now. Try again." });
+    if (!r?.ok)
+      return setSaid({ tone: "problem", text: "You couldn't leave just now. Try again." });
     setSaid({ tone: "done", text: "You left the group. You're on the Free plan now." });
     onChange();
   };
@@ -313,7 +326,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           }
         >
           {!sure && (
-            <button type="button" className={styles.soft} onClick={() => setSure(true)}>
+            <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
               Leave
             </button>
           )}
@@ -322,12 +335,12 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           <>
             <Say>Leave {name}&rsquo;s group? You move to the Free plan.</Say>
             <div className={styles.pair}>
-              <button type="button" className={styles.soft} onClick={() => setSure(false)}>
+              <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
                 Stay
               </button>
               <button
                 type="button"
-                className={styles.danger}
+                className={kit.danger}
                 disabled={busy}
                 onClick={() => void leave()}
               >
@@ -352,7 +365,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.soft}
+              className={kit.quiet}
               onClick={() =>
                 void dismissNoticeAction({ linkId: tutor.linkId }).then(() => onChange())
               }
@@ -368,7 +381,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
         <div className={styles.pair}>
           <button
             type="button"
-            className={styles.go}
+            className={kit.go}
             disabled={busy}
             onClick={() => void join(switchTo, true)}
           >
@@ -389,8 +402,9 @@ function SchoolClass({ state, onChange }: { state: PeopleState | null; onChange:
     setSaid(null);
     if (!real) return setSaid({ tone: "done", text: "You joined Algebra 2 at Lincoln High." });
     setBusy(true);
-    const r = await actionJoinClass({ code });
+    const r = await actionJoinClass({ code }).catch(() => null);
     setBusy(false);
+    if (!r) return setSaid({ tone: "problem", text: AGAIN });
     if (!r.ok) return setSaid({ tone: "problem", text: r.error });
     setSaid({
       tone: "done",

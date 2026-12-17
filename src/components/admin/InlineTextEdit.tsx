@@ -114,7 +114,8 @@ export function InlineTextEdit({
       await onSave(next);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed.");
+      console.error(err);
+      setError("That did not go through. Try again.");
     } finally {
       setSaving(false);
     }
@@ -143,7 +144,7 @@ export function InlineTextEdit({
         className={cn(
           viewClassName,
           !readOnly &&
-            "cursor-text rounded-sm decoration-dotted underline-offset-2 hover:bg-[color-mix(in_srgb,var(--raised)_30%,transparent)] focus:bg-[color-mix(in_srgb,var(--raised)_40%,transparent)] focus:outline-none",
+            "cursor-text rounded-sm decoration-dotted underline-offset-2 hover:bg-[color-mix(in_srgb,var(--raised)_30%,transparent)] focus:bg-[color-mix(in_srgb,var(--raised)_40%,transparent)] focus:outline-none active:bg-[color-mix(in_srgb,var(--raised)_30%,transparent)]",
           empty && !readOnly && "italic text-[color:var(--mute)]"
         )}
         aria-label={readOnly ? undefined : ariaLabel}

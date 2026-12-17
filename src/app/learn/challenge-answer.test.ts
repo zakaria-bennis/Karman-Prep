@@ -79,6 +79,7 @@ vi.mock("@/lib/play/server/coins", async (real) => {
 });
 
 import { actionAnswerChallenge, actionChallengeToday } from "./play-actions";
+import { coinBalance } from "@/lib/play/server/coins";
 
 const DAY = new Date().toISOString().slice(0, 10);
 const QID = "00000000-0000-4000-8000-000000000001";
@@ -170,5 +171,26 @@ describe("a challenge answer the database did not keep", () => {
     const awards = (t.tables.student_coin_awards ?? []) as { coins: number }[];
     expect(awards).toHaveLength(1);
     expect(awards[0].coins).toBeGreaterThan(0);
+  });
+
+  it("another tab banked the day first: the count-up starts below the coins already in the wallet", async () => {
+    await answer("reading", "A");
+    // the other tab's award, banked a moment before this request's
+    t.tables.student_coin_awards = [
+      {
+        award_key: `challenge:${DAY}:synthetic_a`,
+        student_id: "synthetic_a",
+        coins: 40,
+        source: "challenge",
+      },
+    ];
+    const r = await answer("math", "A");
+    expect(r.ok).toBe(true);
+    const done = (r as { value: { done: { coins: { total: number; walletBefore: number } } } })
+      .value.done;
+    const wallet = await coinBalance("synthetic_a");
+    expect(done.coins.walletBefore).toBe(Math.max(0, wallet - done.coins.total));
+    // the one award stands; nothing was banked twice
+    expect(t.tables.student_coin_awards).toHaveLength(1);
   });
 });

@@ -102,3 +102,43 @@ describe("an exam sitting's clock", () => {
     expect(latestEnd(fresh())?.toISOString()).toBe(at(144).toISOString());
   });
 });
+
+describe("a sitting keeps the exam it started on", () => {
+  // The same exam after a rebuild: every module holds other questions.
+  const REBUILT: FormItems = {
+    reading: { module1: block(600, 27), easier: block(700, 27), harder: block(800, 27) },
+    math: { module1: block(900, 22), easier: block(1000, 22), harder: block(1100, 22) },
+  };
+
+  it("keeps both Module 2s of each section from the start", () => {
+    const plan = fresh();
+    expect(plan.module2).toEqual({
+      rw2: { easier: ITEMS.reading.easier, harder: ITEMS.reading.harder },
+      m2: { easier: ITEMS.math.easier, harder: ITEMS.math.harder },
+    });
+    expect(sittingPlanSchema.parse(plan)).toEqual(plan);
+  });
+
+  it("routes to the Module 2 it started with, even when the stored exam was rebuilt", () => {
+    let plan = routeModule2(closeModule(fresh(), "rw1", at(30)), "rw2", "harder", REBUILT);
+    expect(plan.modules[1].questionIds).toEqual(ITEMS.reading.harder.questionIds);
+    expect(plan.modules[1].trialIds).toEqual(ITEMS.reading.harder.trialIds);
+    plan = closeModule(plan, "rw2", at(62));
+    plan = startAfterBreak(plan, at(72));
+    plan = routeModule2(closeModule(plan, "m1", at(100)), "m2", "easier", REBUILT);
+    expect(plan.modules[3].questionIds).toEqual(ITEMS.math.easier.questionIds);
+    // Module 1s were copied at the start too.
+    expect(plan.modules[0].questionIds).toEqual(ITEMS.reading.module1.questionIds);
+    expect(plan.modules[2].questionIds).toEqual(ITEMS.math.module1.questionIds);
+  });
+
+  it("still reads the stored exam for a plan saved before Module 2s were kept", () => {
+    const { module2: _kept, ...older } = fresh();
+    void _kept;
+    const parsed = sittingPlanSchema.parse(older);
+    expect(parsed.module2).toBeUndefined();
+    const plan = routeModule2(closeModule(parsed, "rw1", at(30)), "rw2", "easier", ITEMS);
+    expect(plan.modules[1].questionIds).toEqual(ITEMS.reading.easier.questionIds);
+    expect(() => routeModule2(closeModule(parsed, "rw1", at(30)), "rw2", "easier")).toThrow();
+  });
+});

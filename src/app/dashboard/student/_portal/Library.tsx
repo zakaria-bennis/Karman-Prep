@@ -12,13 +12,15 @@
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { Empty } from "@/components/portal-kit/kit";
 import styles from "./library.module.css";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
 import type { OpenSkill } from "./SkillPage";
 import { LEVELS, SECTIONS, type Domain, type Section, type Skill } from "./skills72";
 import { useOriginCount, useSkills } from "./portalData";
-import { buzz, tick } from "./sound";
+import { buzz } from "./buzz";
+import { panel } from "./panels";
 import { useStill } from "@/lib/painting/useStill";
 import { Pips, ringOf } from "@/components/portal-kit/levels";
 
@@ -110,7 +112,8 @@ export default function Library({
   pro,
   onDomain,
 }: {
-  rail: boolean;
+  /** the desktop rail; null until the screen is known (panels.ts) */
+  rail: boolean | null;
   section: Section;
   /** A Cohort or Private student: the workshop stands where the Daily 10 and challenge would. */
   taught: boolean;
@@ -124,7 +127,8 @@ export default function Library({
   const domains = useSkills()[section];
   const all = domains.flatMap((d) => d.skills);
   const bank = all.reduce((n, s) => n + s.questions, 0);
-  const show = (name: (typeof PAGES)[number]) => rail || page === name;
+  const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
+  const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
   // the domain with the smallest share Proficient is the one to work on first
   // The weakest domain: every skill counts for how far it has climbed (none 0, Learning 1, Understanding
   // 2, Proficient 3), and a domain's score is its average climb out of 3. Averaging makes a domain of
@@ -143,16 +147,17 @@ export default function Library({
     import("gsap").then(({ gsap }) => {
       if (gone || !root.current) return;
       const ctx = gsap.context(() => {
-        // the ring opens fast and eases to a stop
+        // the ring opens fast and eases to a stop, once each time a side is opened (DESIGN.md 11: a
+        // figure draws itself once, in --t-figure), not again on every tap of the phone's pager
         gsap.fromTo(
           "[data-ring]",
           { "--sweep": 0 },
-          { "--sweep": 1, duration: 1.6, ease: "expo.out" }
+          { "--sweep": 1, duration: 0.45, ease: "expo.out" }
         );
         gsap.fromTo(
           "[data-grow]",
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.5, ease: "power3.out", stagger: 0.04 }
+          { scaleX: 1, duration: 0.45, ease: "power3.out", stagger: 0.04 }
         );
       }, root);
       revert = () => ctx.revert();
@@ -161,12 +166,12 @@ export default function Library({
       gone = true;
       revert();
     };
-  }, [still, section, rail, page]);
+  }, [still, section]);
 
   return (
     <div ref={root} className={styles.library}>
-      {!rail && (
-        <div className={styles.pager} role="group" aria-label="Page">
+      {rail !== true && (
+        <div className={`${styles.pager} ${styles.onPhone}`} role="group" aria-label="Page">
           {PAGES.map((name) => (
             <button
               key={name}
@@ -174,7 +179,6 @@ export default function Library({
               aria-pressed={page === name}
               onClick={() => {
                 setPage(name);
-                tick();
               }}
             >
               {page === name && (
@@ -195,6 +199,7 @@ export default function Library({
           <section
             className={`${styles.glass} ${styles.standing}`}
             aria-label="Where your skills stand"
+            {...on("Skills")}
           >
             <div
               className={styles.ring}
@@ -211,7 +216,6 @@ export default function Library({
               <Key
                 skills={all}
                 onLevel={(level) => {
-                  tick();
                   onDomain(LEVELS[level]);
                 }}
               />
@@ -224,13 +228,25 @@ export default function Library({
         )}
         {/* a taught student has the Daily 10 and the challenge question on Homework; here, in
             their place, is this side's workshop */}
-        {show("Today") && (taught ? <WorkshopBanner section={section} /> : <Today />)}
+        {show("Today") && (
+          <div className={styles.panel} {...on("Today")}>
+            {taught ? <WorkshopBanner section={section} /> : <Today />}
+          </div>
+        )}
       </div>
 
-      {show("Practice") && <Modes workshops={pro} section={section} />}
+      {show("Practice") && (
+        <div className={styles.panel} {...on("Practice")}>
+          <Modes workshops={pro} section={section} />
+        </div>
+      )}
 
       {show("Skills") && (
-        <section className={`${styles.glass} ${styles.domains}`} aria-label="Domains">
+        <section
+          className={`${styles.glass} ${styles.domains}`}
+          aria-label="Domains"
+          {...on("Skills")}
+        >
           <h2>Domains</h2>
           <ul>
             {domains.map((domain) => {
@@ -243,7 +259,6 @@ export default function Library({
                     className={styles.domain}
                     data-first={first || undefined}
                     onClick={() => {
-                      tick();
                       buzz(8);
                       onDomain(domain.name);
                     }}
@@ -311,7 +326,6 @@ export function DomainPage({
             aria-pressed={filter === key}
             onClick={() => {
               setFilter(key);
-              tick();
             }}
           >
             {filter === key && (
@@ -334,7 +348,6 @@ export function DomainPage({
                 type="button"
                 className={styles.skill}
                 onClick={() => {
-                  tick();
                   buzz(8);
                   onOpen({
                     name: skill.name,
@@ -361,7 +374,7 @@ export function DomainPage({
             </li>
           ))}
         </ul>
-        {shown.length === 0 && <p className={styles.none}>No skills here yet.</p>}
+        {shown.length === 0 && <Empty>No skills here yet.</Empty>}
       </section>
     </div>
   );
@@ -398,7 +411,6 @@ export function LevelPage({
                   type="button"
                   className={styles.skill}
                   onClick={() => {
-                    tick();
                     buzz(8);
                     onOpen({
                       name: skill.name,

@@ -173,6 +173,7 @@ export function SliderTrack(props: SliderTrackProps): JSX.Element {
           aria-valuemin={range.min}
           aria-valuemax={range.max}
           aria-valuenow={value}
+          aria-valuetext={`${props.name} equals ${Number(value.toPrecision(10))}`}
           aria-disabled={slider.disabled || undefined}
           style={{ left: Number.isFinite(percent) ? `${percent}%` : undefined }}
           onKeyDown={onKeyDown}

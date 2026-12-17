@@ -76,7 +76,7 @@ export default async function ClassesPage() {
                     )
                   }
                   detail={[
-                    s.startScore ? `Starts at ${s.startScore}` : "No score yet",
+                    s.startScore ? `Typed at registration: ${s.startScore}` : "No score typed",
                     s.band,
                     s.parent,
                     s.paidAt ? `paid ${when(s.paidAt, now)}` : null,

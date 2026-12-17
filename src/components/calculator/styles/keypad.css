@@ -26,13 +26,14 @@
   box-sizing: border-box;
   max-width: 835px;
   margin-inline: auto;
-  padding: 4px 3px;
+  padding: var(--kc-keypad-pad, 4px) 3px;
 }
 
-/* VIS-KEYPAD-3: 40 px rows; each cell carries a 2 px margin round a 36 px key. */
+/* VIS-KEYPAD-3: 40 px rows; each cell carries a 2 px margin round a 36 px key. The key's height
+   and the gap between rows are --kc-key-h and --kc-key-gap (base.css). */
 .kc-keypad-row {
   position: relative;
-  height: 40px;
+  height: var(--kc-keypad-row, 40px);
 }
 
 /* Inline --kc-x and --kc-w place each cell as fractions of the row. */
@@ -40,8 +41,8 @@
   --kc-x: 0;
   --kc-w: 0;
   position: absolute;
-  top: 2px;
-  bottom: 2px;
+  top: calc(var(--kc-key-gap, 4px) / 2);
+  bottom: calc(var(--kc-key-gap, 4px) / 2);
   left: calc(var(--kc-x) * 100% + 2px);
   width: calc(var(--kc-w) * 100% - 4px);
   display: flex;
@@ -392,13 +393,14 @@
   box-shadow: none;
 }
 
-/* VIS-KEYPAD-35, 36: hidden, the tray stays mounted 255 px down at opacity 0 (AN-1); it slides
+/* VIS-KEYPAD-35, 36: hidden, the tray stays mounted its own height and 86 px more down (255 px
+   at the 169 px tray) at opacity 0 (AN-1); it slides
    and fades over 300 ms with ease, and is visibility:hidden once the slide ends. */
 .kc-keypad[data-open="false"] {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  transform: translateY(255px);
+  transform: translateY(calc(var(--kc-keypad-tray, 169px) + 86px));
   opacity: 0;
   visibility: hidden;
 }
