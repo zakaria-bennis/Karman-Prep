@@ -137,15 +137,6 @@ describe("the sheet asking whether its payment went through", () => {
       }) as never
     );
 
-  it("hours paid after the SAT day began: confirms the payment, never that they were added", async () => {
-    paid.mockResolvedValue({ late: true });
-    expect(await (await get()).json()).toEqual({
-      paid: false,
-      late: true,
-      said: "Your payment went through.",
-    });
-  });
-
   it("a Cohort seat: says no hours and a refund", async () => {
     paid.mockResolvedValue({ refused: "cohort-refund" });
     expect((await (await get()).json()).said).toMatch(/We'll refund this payment/);

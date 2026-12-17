@@ -22,9 +22,11 @@ import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
-  endReplacedPlans,
+  endPlanOrAlert,
+  replacesRenewing,
   holdsCohort,
 } from "@/lib/checkout/package-rules";
+import { voidAbandonedUpgrade } from "@/lib/portal/upgrade-payment";
 import { alertCohortPackage } from "@/lib/checkout/plan-pay";
 import { recordHoursPayment } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
@@ -70,9 +72,12 @@ export const POST = withWebhookInstrumentation(
         // ---- Renewing plan started or changed (renewal, plan switch, past due) ----
         case "customer.subscription.created":
         case "customer.subscription.updated": {
-          const sub = event.data.object as Stripe.Subscription;
+          const sent = event.data.object as Stripe.Subscription;
           // A school's yearly renewal: its seats' Practice plans follow it (billing/stripe-events.ts)
-          if (await onSchoolSubscription(sub)) break;
+          if (await onSchoolSubscription(sent)) break;
+          // Stripe's plan as it is now, not as this event saw it: events arrive out of order, and a
+          // late older one must never put Pro back to Practice (review of PR 406, 2026-12-17)
+          const sub = await stripe.subscriptions.retrieve(sent.id);
           const parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
           if (!parsed) break;
@@ -130,6 +135,15 @@ export const POST = withWebhookInstrumentation(
               });
             }
           }
+          break;
+        }
+
+        // ---- An upgrade the bank never approved: its swap expired, so its invoice goes ----
+        case "customer.subscription.pending_update_expired": {
+          const sent = event.data.object as Stripe.Subscription;
+          const sub = await stripe.subscriptions.retrieve(sent.id, { expand: ["latest_invoice"] });
+          if (await voidAbandonedUpgrade(sub))
+            console.log(`[webhook] abandoned upgrade on ${sub.id} voided`);
           break;
         }
 
@@ -228,18 +242,26 @@ export const POST = withWebhookInstrumentation(
             break;
           }
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
-          // arrives late) is kept like any other and never refunded: its hours count toward the next
-          // SAT date once the student sets it (founder, 2026-12-08), as access follows the saved
-          // date. Until then it gives no access, so endReplacedPlans keeps Pro and tells the founder.
+          // arrives late) is kept like any other and never refunded, and counts at once: hours never
+          // end with an SAT (founder, 2026-12-17)
           await recordPurchaseGrant({
             userId: meta.data.userId,
             planId: meta.data.planId,
             checkoutSessionId: session.id,
           });
-          // Private includes all of Pro: the renewing plan ends now that the hours are paid. A cancel
-          // Stripe refuses throws, so this event comes again (the grant above is idempotent).
-          if (pack)
-            await endReplacedPlans(meta.data.userId, {
+          // The cohort's instalment plan: the deposit is in; schedule the three payments. First, so
+          // nothing below can hold them up (review of PR 406, 2026-12-17).
+          if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {
+            const scheduleId = await scheduleCohortInstallments(session);
+            console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
+          }
+          await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
+          await alertCheckoutSale(session, bank, landedAt);
+          // Private and the Cohort include all of Pro: the renewing plan ends now that they are paid
+          // (a Cohort deposit too: its grant opens the Cohort, Pro included, at once). A failure to
+          // end it tells the founder and never blocks the steps above (endPlanOrAlert)
+          if (replacesRenewing(meta.data.planId))
+            await endPlanOrAlert(meta.data.userId, {
               id: session.id,
               created: session.created,
               planId: meta.data.planId,
@@ -247,13 +269,6 @@ export const POST = withWebhookInstrumentation(
               customer: session.customer,
               buyerId: session.metadata?.buyerId ?? null,
             });
-          await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
-          await alertCheckoutSale(session, bank, landedAt);
-          // The cohort's instalment plan: the deposit is in; schedule the three payments.
-          if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {
-            const scheduleId = await scheduleCohortInstallments(session);
-            console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
-          }
           // the Cohort on top of Private hours: the founder is told (package-rules.ts). Last, so a
           // failed read or email (it throws, and this event comes again) never holds up the steps
           // above, which are all safe to run twice

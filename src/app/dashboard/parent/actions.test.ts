@@ -175,9 +175,11 @@ describe("openBillingAction for a Cohort seat (the plan has no subscription row)
       url: "https://billing.stripe.test/seat",
     });
     // Stripe's return lands back on Account (sweep, 2026-12-09)
+    // Stripe's own cancel stays on for the paying parent (review of PR 406, 2026-12-17)
     expect(customerPortalUrl).toHaveBeenCalledWith(
       "cus_seat",
-      `/dashboard/parent?child=${LINKED}&page=account`
+      `/dashboard/parent?child=${LINKED}&page=account`,
+      { cancel: true }
     );
   });
 
@@ -336,7 +338,9 @@ describe("openSeatBillingAction (review S7: the payer keeps billing before the s
     customerPortalUrl.mockResolvedValue("https://stripe.test/portal");
     const r = await actions.openSeatBillingAction(SEAT);
     expect(r).toEqual({ ok: true, text: "Opening Stripe", url: "https://stripe.test/portal" });
-    expect(customerPortalUrl).toHaveBeenCalledWith("cus_seat", "/dashboard/parent");
+    expect(customerPortalUrl).toHaveBeenCalledWith("cus_seat", "/dashboard/parent", {
+      cancel: true,
+    });
   });
 
   it("refuses a parent on the seat who did not pay, a seat that is not there, and a bad id", async () => {

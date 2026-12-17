@@ -19,7 +19,7 @@ import { createReservationCheckoutSession, stripe } from "@/lib/integrations/str
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import * as Sentry from "@sentry/nextjs";
 import { tellDuplicatePayment } from "./duplicate";
-import { alertCohortOverPrivate } from "@/lib/checkout/package-rules";
+import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed } from "@/lib/billing/rules";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -679,11 +679,11 @@ export async function claimReservation(
     .maybeSingle();
   if (!data) return "taken";
   await grant();
-  // the Cohort on top of Private hours: the founder is told (never blocks the claim)
-  await alertCohortOverPrivate(
-    clerkUserId,
-    r.stripe_checkout_session_id ?? `reservation:${r.id}`
-  ).catch((e) => console.error("[reserve] cohort over private alert", e));
+  const ref = r.stripe_checkout_session_id ?? `reservation:${r.id}`;
+  // the Cohort on top of Private hours: the founder is told; a Practice or Pro plan the account
+  // already pays for ends, as on any Cohort purchase (neither blocks the claim)
+  await alertCohortOverPrivate(clerkUserId, ref).catch((e) => console.error("[reserve] alert", e));
+  await endPlansForSeat(clerkUserId, r.stripe_checkout_session_id);
   await rememberOnAccount(r, clerkUserId);
   await askForParents(r, clerkUserId);
   await later(async () => {

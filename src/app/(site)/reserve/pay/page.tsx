@@ -8,6 +8,7 @@ import { ROUTES } from "@/components/site/routes";
 import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { allPrograms } from "@/lib/reserve/programs";
+import { seatEndsLine } from "@/lib/reserve/ends-line";
 import { paymentFor, referenceOf } from "@/lib/reserve/service";
 import { SITE } from "@/lib/marketing/site-copy";
 import { seatPaid } from "../actions";
@@ -30,6 +31,8 @@ export default async function ReservePayPage({
   const pay = await paymentFor(id, s);
   if (!pay) redirect(ROUTES.reserve);
   const { seat } = pay;
+  // a Practice or Pro plan this seat ends, said before paying (founder, 2026-12-17)
+  const ends = pay.state === "open" ? await seatEndsLine(seat) : null;
   const deposit = seat.payment_option === "installments";
   const month = allPrograms().find((p) => p.id === seat.program_id)?.month;
   const what = month ? W.what.replace("{month}", month) : W.whatOpen;
@@ -76,6 +79,7 @@ export default async function ReservePayPage({
               { href: ROUTES.privacy, label: SITE["privacy link"] },
             ]}
             notice={pay.retried ? RESERVE.payPage.bankFailed : undefined}
+            info={ends}
             paid={paid}
           />
         ) : (

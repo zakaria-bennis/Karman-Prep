@@ -1,0 +1,125 @@
+/*
+ * Karman's own billing page and its cancel step (Settings, Plan and billing). Built on Settings'
+ * glass and words (settings.module.css: --ink, --soft, --tray). Flat tinted glass only: no colored
+ * edge, outline or glow on any piece (founder, 2026-11-28).
+ */
+.stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.serif {
+  margin: 0;
+  font-family: var(--font-young-serif), "Young Serif", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.small {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- shared: the plan set to end, with a way to keep it ---- */
+.keepBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 4px 0 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.keepBox p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ---- the upgrade step: Today and Then on the same rhythm as the rows above them ---- */
+.quote {
+  display: grid;
+  padding: 6px 0 0;
+}
+
+.quote > :last-child {
+  margin-top: 12px;
+}
+
+/* ---- shared: Stripe's card fields ---- */
+.cardForm {
+  display: grid;
+  gap: 12px;
+  padding: 6px 0 0;
+}
+
+.cardSlot {
+  min-height: 152px;
+  transition: opacity 0.25s var(--out, ease-out);
+  opacity: 0.4;
+}
+
+.cardSlot[data-ready] {
+  opacity: 1;
+}
+
+/* ---- shared: the cancel step's words, reasons and note ---- */
+.sad {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0 14px;
+}
+
+.stack .sad > h2.serif {
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.sad p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.note {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0 12px;
+}
+
+.note span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.note textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tray);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  resize: vertical;
+  caret-color: #23a26d;
+}
+
+.note textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}

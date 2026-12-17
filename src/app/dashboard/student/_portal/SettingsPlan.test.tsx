@@ -12,6 +12,30 @@ const q = vi.hoisted(() => ({ search: "", real: null as unknown }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(q.search) }));
 vi.mock("./portalData", () => ({ usePortalData: () => q.real }));
 vi.mock("@/lib/portal/settings-plan-actions", () => ({ actionPlanState: vi.fn() }));
+// a renewing plan's own billing page (billing/OwnBilling.tsx) finds none here: the Plan card shows
+vi.mock("@/lib/portal/billing-actions", () => ({
+  actionBillingDetails: vi.fn(async () => ({ ok: true, view: null })),
+  actionCancelPlan: vi.fn(),
+  actionKeepPlan: vi.fn(),
+  actionCardSetup: vi.fn(),
+  actionCardSaved: vi.fn(),
+}));
+const pc = vi.hoisted(() => ({
+  state: vi.fn(async () => ({ ok: true, state: null }) as unknown),
+  quote: vi.fn(),
+  upgrade: vi.fn(),
+  check: vi.fn(),
+  down: vi.fn(),
+  keepPro: vi.fn(),
+}));
+vi.mock("@/lib/portal/plan-change-actions", () => ({
+  actionChangeState: pc.state,
+  actionUpgradeQuote: pc.quote,
+  actionUpgrade: pc.upgrade,
+  actionUpgradeCheck: pc.check,
+  actionSwitchDown: pc.down,
+  actionKeepPro: pc.keepPro,
+}));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
 vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));

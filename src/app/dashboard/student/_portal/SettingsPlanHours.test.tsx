@@ -43,12 +43,27 @@ describe("Private hours on the Plan screen", () => {
     expect(screen.queryByText(PASSED)).not.toBeInTheDocument();
   });
 
-  it("once it has passed: no packages, and checkout's words in their place", async () => {
-    plan.actionPlanState.mockResolvedValue(state({ hoursOffered: false, hoursNotice: "sat-date" }));
+  it("once it has passed: no packages, and checkout's words for a student who bought hours", async () => {
+    plan.actionPlanState.mockResolvedValue(
+      state({
+        hoursOffered: false,
+        hoursNotice: "sat-date",
+        receipts: [{ id: "r1", at: "2026-11-01T00:00:00Z", cents: 100, label: "10 hours" }],
+      })
+    );
     pane();
     expect(await screen.findByText(PASSED)).toBeInTheDocument();
     expect(screen.queryByText("Private hours")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Buy" })).not.toBeInTheDocument();
+  });
+
+  it("a Pro student who never bought hours is not told about them", async () => {
+    plan.actionPlanState.mockResolvedValue(
+      state({ planId: "pro", hoursOffered: false, hoursNotice: "sat-date" })
+    );
+    pane();
+    await screen.findByText("Delete my account");
+    expect(screen.queryByText(PASSED)).not.toBeInTheDocument();
   });
 
   it("on the Cohort: no packages and no date notice", async () => {

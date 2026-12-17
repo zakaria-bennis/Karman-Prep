@@ -12,20 +12,22 @@ const cohort = vi.hoisted(() => ({
   alert: vi.fn(async () => {}),
   buyer: vi.fn(async () => {}),
   user: { id: "uuid-1", email: "student@example.test" } as { id: string; email: string } | null,
+  /** the founder's sale alert */
+  sale: vi.fn(
+    async (_key: string, _kind: string, _text: { subject: string; lines: string[] }) => {}
+  ),
   /** private_hour_purchases already kept for the payment */
   kept: null as { hours: number; created_at?: string } | null,
-  /** when the student's sale ends (midnight Central as their SAT day starts) */
-  saleEnds: null as Date | null,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => cohort.ids.has(clerkId),
-  packageSaleEndsFor: async () => cohort.saleEnds,
-  paidInTime: (ends: Date | null, at: Date) => !ends || at.getTime() < ends.getTime(),
 }));
 vi.mock("@/lib/billing/alerts", () => ({
   alertUntilSent: cohort.alert,
   emailBuyerUntilSent: cohort.buyer,
+  alertOnce: cohort.sale,
+  buyerOf: async () => ({ name: "Pat Lee", email: "pat@example.com", phone: null, role: "parent" }),
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { paymentIntents: { create, retrieve, update }, paymentMethods: { list } },
@@ -83,7 +85,6 @@ beforeEach(() => {
   upsert.mockResolvedValue({ error: null });
   cohort.user = { id: "uuid-1", email: "student@example.test" };
   cohort.kept = null;
-  cohort.saleEnds = null;
   cohort.buyer.mockClear();
   list.mockResolvedValue({ data: [] });
 });
@@ -255,10 +256,9 @@ describe("a finished payment", () => {
     expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "cohort-refund" });
   });
 
-  describe("hours paid after the SAT day began (founder, 2026-12-08: never refunded)", () => {
+  describe("hours paid after the SAT day began (never refunded; they count at once, founder 2026-12-17)", () => {
     beforeEach(() => {
       cohort.ids = new Set();
-      cohort.saleEnds = new Date(Date.now() - 30 * 60_000); // the sale ended half an hour ago
       cohort.alert.mockClear();
       cohort.buyer.mockClear();
     });
@@ -270,25 +270,21 @@ describe("a finished payment", () => {
       expect(cohort.buyer).not.toHaveBeenCalled();
     });
 
-    it("the page confirms the payment, never that the hours were added", async () => {
-      retrieve.mockResolvedValue(intent());
-      expect(await hoursPaid("pi_1", "user_1")).toEqual({ late: true });
+    // billing test, 2026-12-17: hours sold sent the founder nothing, unlike a package
+    it("tell the founder of the sale, once per payment, as a package sale does", async () => {
+      cohort.sale.mockClear();
+      await recordHoursPayment(intent() as never);
+      expect(cohort.sale).toHaveBeenCalledTimes(1);
+      const [key, kind, text] = cohort.sale.mock.calls[0];
+      expect([key, kind]).toEqual(["sale:pi_1", "sale"]);
+      expect(text.subject).toMatch(/^SALE: Private hours, 5 hours, \$\S+, Pat Lee$/);
+      expect(text.lines[1]).toBe("Paid by card or wallet. The money is in.");
     });
 
-    it("LOW 6: judged by when the payment was kept: a receipt reopened after the SAT still says added", async () => {
-      // paid Mar 1 for the Mar 6 SAT, the sheet reopened Mar 10
-      cohort.saleEnds = new Date("2027-03-06T06:00:00Z");
-      cohort.kept = { hours: 5, created_at: "2027-03-01T15:00:00Z" };
+    it("the page says the hours were added, however long after the SAT it asks", async () => {
       retrieve.mockResolvedValue(intent());
       expect(await hoursPaid("pi_1", "user_1")).toEqual({ hours: 5 });
-      // kept after the SAT day began: late, however soon the sheet asks
       cohort.kept = { hours: 5, created_at: "2027-03-06T08:00:00Z" };
-      expect(await hoursPaid("pi_1", "user_1")).toEqual({ late: true });
-    });
-
-    it("paid with the SAT still ahead: the page says the hours were added", async () => {
-      cohort.saleEnds = new Date(Date.now() + 86_400_000);
-      retrieve.mockResolvedValue(intent());
       expect(await hoursPaid("pi_1", "user_1")).toEqual({ hours: 5 });
     });
   });

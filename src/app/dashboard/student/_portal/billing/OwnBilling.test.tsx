@@ -1,0 +1,233 @@
+// @vitest-environment jsdom
+// Karman's own billing page (design A): the plan and its next payment, a cancel that asks why and
+// can be taken back, and a plain sentence when Stripe fails, with the page still usable.
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BillingView } from "@/lib/portal/billing-model";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+const m = vi.hoisted(() => ({
+  details: vi.fn(),
+  cancel: vi.fn(),
+  keep: vi.fn(),
+}));
+vi.mock("@/lib/portal/billing-actions", () => ({
+  actionBillingDetails: m.details,
+  actionCancelPlan: m.cancel,
+  actionKeepPlan: m.keep,
+  actionCardSetup: vi.fn(async () => ({ ok: false, error: "The card form didn't open." })),
+  actionCardSaved: vi.fn(),
+}));
+const pc = vi.hoisted(() => ({
+  state: vi.fn(async () => ({ ok: true, state: null }) as unknown),
+  quote: vi.fn(),
+  upgrade: vi.fn(),
+  check: vi.fn(),
+  down: vi.fn(),
+  keepPro: vi.fn(),
+}));
+vi.mock("@/lib/portal/plan-change-actions", () => ({
+  actionChangeState: pc.state,
+  actionUpgradeQuote: pc.quote,
+  actionUpgrade: pc.upgrade,
+  actionUpgradeCheck: pc.check,
+  actionSwitchDown: pc.down,
+  actionKeepPro: pc.keepPro,
+}));
+// The worst case for a slide: it never runs. Each view is drawn exactly as its first frame
+// (`initial`), so anything that starts hidden stays hidden. The page must still show.
+const motionState = vi.hoisted(() => ({ still: false }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => motionState.still }));
+vi.mock("framer-motion", async () => {
+  const { createElement } = await import("react");
+  type P = { initial?: unknown; animate?: unknown; transition?: unknown } & Record<string, unknown>;
+  return {
+    motion: {
+      div: ({ initial, animate: _a, transition: _t, ...rest }: P) =>
+        createElement("div", { ...rest, style: initial || undefined }),
+    },
+  };
+});
+
+const { OwnBilling } = await import("./OwnBilling");
+
+const VIEW: BillingView = {
+  planId: "practice",
+  term: "month",
+  price: "$39 a month",
+  status: "active",
+  renewsOn: "2027-01-04T12:00:00Z",
+  endsOn: null,
+  card: { brand: "visa", last4: "4242", expMonth: 8, expYear: 2028 },
+  receipts: [],
+  trouble: false,
+  dueCents: null,
+  dueInvoice: null,
+  payer: true,
+};
+
+const show = () => render(<OwnBilling real dark={false} fallback={<p>Plan card</p>} />);
+
+beforeEach(() => {
+  motionState.still = false;
+  m.details.mockResolvedValue({ ok: true, view: VIEW });
+});
+
+/** Whether anything around this text is drawn see-through. */
+const hidden = (text: string) => {
+  for (let el: HTMLElement | null = screen.getByText(text); el; el = el.parentElement)
+    if (el.style?.opacity === "0") return true;
+  return false;
+};
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("own billing page", () => {
+  it("shows the plan, the next payment and the card", async () => {
+    show();
+    expect(await screen.findByText("January 4, 2027")).toBeTruthy();
+    expect(screen.getByText("Visa ending in 4242")).toBeTruthy();
+  });
+
+  it("asks for a reason, then cancels once, and Keep my plan takes it back", async () => {
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
+    m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(screen.getByText("Pick a reason first.")).toBeTruthy();
+    expect(m.cancel).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("My SAT is done"));
+    const go = screen.getByRole("button", { name: "Cancel my plan" });
+    fireEvent.click(go);
+    fireEvent.click(go);
+    expect(await screen.findByText("Done. Your plan ends on January 4, 2027.")).toBeTruthy();
+    expect(m.cancel).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
+    expect(await screen.findByText("Kept. Your plan renews on January 4, 2027.")).toBeTruthy();
+    expect(m.keep).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the cancel fails, and stays on the cancel step", async () => {
+    m.cancel.mockResolvedValue({
+      ok: false,
+      error: "That didn't go through, and your plan hasn't changed. Try again.",
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByText("It costs too much"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(await screen.findByText(/your plan hasn't changed/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel my plan" })).toBeTruthy();
+  });
+
+  it("keeps the Plan card when billing cannot be read", async () => {
+    m.details.mockResolvedValue({ ok: false, error: "Your billing didn't load." });
+    show();
+    expect(await screen.findByText("Your billing didn't load.")).toBeTruthy();
+    expect(screen.getByText("Plan card")).toBeTruthy();
+  });
+
+  it.each([
+    ["when the slide never starts", false],
+    ["with reduced motion", true],
+  ])("shows the cancel step and the page after it %s", async (_name, still) => {
+    motionState.still = still;
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(hidden("We're sad to see you go")).toBe(false);
+    fireEvent.click(screen.getByText("My SAT is done"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(await screen.findByText("Done. Your plan ends on January 4, 2027.")).toBeTruthy();
+    expect(hidden("Done. Your plan ends on January 4, 2027.")).toBe(false);
+    expect(hidden("Visa ending in 4242")).toBe(false);
+  });
+
+  it("offers Add when Stripe shows no card", async () => {
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, card: null } });
+    show();
+    expect(await screen.findByText("No card on file")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
+  });
+
+  it("on a plan whose last payment failed, says what Save pays and never 'won't be charged again'", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, status: "past_due", dueCents: 3900, dueInvoice: "in_open" },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    expect(await screen.findByRole("button", { name: "Save and pay $39 now" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Never mind" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByText(/Your last payment of \$39 didn't go through and is still owed/)
+    ).toBeTruthy();
+    expect(screen.queryByText(/you won't be charged again/)).toBeNull();
+  });
+
+  it("a plan a parent pays for: the plan and its dates, one line, and nothing of theirs", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, price: null, card: null, payer: false },
+    });
+    show();
+    expect(await screen.findByText("January 4, 2027")).toBeTruthy();
+    expect(screen.getByText("Your parent pays for this plan. Ask them to change it.")).toBeTruthy();
+    for (const gone of ["Card", "Receipts", "Change plan", "Cancel plan"])
+      expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByText(/\$/)).toBeNull();
+    expect(pc.state).not.toHaveBeenCalled();
+  });
+
+  it("in the parent portal, names the child in every action", async () => {
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
+    m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn, switchOn: null });
+    const child = "6f1c1f0e-8f9a-4c7e-9a51-0d2b2f9b8d11";
+    render(<OwnBilling child={child} real dark={false} fallback={<p>Plan card</p>} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByText("My SAT is done"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    await screen.findByText("Done. Your plan ends on January 4, 2027.");
+    fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
+    await screen.findByText("Kept. Your plan renews on January 4, 2027.");
+    expect(m.details).toHaveBeenCalledWith({ child });
+    expect(pc.state).toHaveBeenCalledWith({ child });
+    expect(m.cancel).toHaveBeenCalledWith({ reason: "test_done", child });
+    expect(m.keep).toHaveBeenCalledWith({ child });
+  });
+
+  it("a parent who does not pay is told who can change it", async () => {
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, payer: false } });
+    render(
+      <OwnBilling
+        child="6f1c1f0e-8f9a-4c7e-9a51-0d2b2f9b8d11"
+        real
+        dark={false}
+        fallback={<p>Plan card</p>}
+      />
+    );
+    expect(
+      await screen.findByText("Only the person who pays for this plan can change it.")
+    ).toBeTruthy();
+  });
+
+  it("keeping a cancelled plan says the switch to Practice is back", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, planId: "pro", renewsOn: null, endsOn: VIEW.renewsOn },
+    });
+    m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn, switchOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my plan" }));
+    expect(
+      await screen.findByText(
+        "Kept. Your plan changes to Practice on January 4, 2027, as you set before."
+      )
+    ).toBeTruthy();
+  });
+});

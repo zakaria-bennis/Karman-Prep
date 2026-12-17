@@ -1,0 +1,207 @@
+// A Cohort seat ends a running Practice or Pro plan exactly as a Private package does (billing test,
+// 2026-12-17): offer.ts says the Cohort includes "Everything in Pro", so billing both is double
+// billing. Same code path, same guards, same founder alerts; and the checkout says so before paying.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", async () =>
+  (await import("./package-rules.fake")).stripeModule()
+);
+vi.mock("@/lib/billing/alerts", async () => (await import("./package-rules.fake")).alertsModule());
+vi.mock("@/lib/plans", async () => (await import("./package-rules.fake")).plansModule());
+vi.mock("@/lib/supabase/server", async () =>
+  (await import("./package-rules.fake")).supabaseModule()
+);
+vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
+
+import {
+  endPlanOrAlert,
+  endKeptPlans,
+  endPlansForSeat,
+  endReplacedPlans,
+  endedLine,
+  endsOnPaymentLine,
+  replacesRenewing,
+  retryWait,
+} from "./package-rules";
+import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
+
+const SEAT = { id: "cs_seat", created: 1000, planId: "cohort", paymentIntent: "pi_1" };
+
+beforeEach(() => {
+  resetFake();
+  m.grants = [
+    {
+      user_id: STUDENT,
+      plan_id: "cohort",
+      source: "purchase",
+      source_ref: "cs_seat",
+      revoked_at: null,
+    },
+  ];
+  m.planIds = ["cohort", "pro"];
+});
+
+describe("a paid Cohort seat ends the renewing plan", () => {
+  it("cancels a Pro plan that started before the seat was paid, at once, with no refund", async () => {
+    expect(await endReplacedPlans(STUDENT, SEAT)).toEqual(["Pro"]);
+    const [id, params] = m.cancel.mock.calls[0];
+    expect(id).toBe("sub_pro");
+    expect(params).toEqual({
+      cancellation_details: { comment: "Replaced by the Cohort (checkout cs_seat)" },
+    });
+    expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
+      description:
+        "9-week Cohort. Your Pro plan has ended, so you won't be billed for it again. The Cohort includes everything in it.",
+    });
+  });
+
+  it("keeps the deposit's own receipt words, then says the plan ended", async () => {
+    m.piDescription = "9-week Cohort, deposit";
+    expect(await endReplacedPlans(STUDENT, SEAT)).toEqual(["Pro"]);
+    expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
+      description:
+        "9-week Cohort, deposit. Your Pro plan has ended, so you won't be billed for it again. The Cohort includes everything in it.",
+    });
+  });
+
+  it("runs once per seat, as a package's does", async () => {
+    await endReplacedPlans(STUDENT, SEAT);
+    m.cancel.mockClear();
+    expect(await endReplacedPlans(STUDENT, SEAT)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+  });
+
+  it("keeps Pro while the seat gives no access yet, and tells the founder in the Cohort's name", async () => {
+    m.planIds = ["pro"];
+    expect(await endReplacedPlans(STUDENT, SEAT)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect(m.alert).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      expect.objectContaining({
+        subject: "The Cohort bought, but it gives no access yet: Pro kept",
+      })
+    );
+  });
+
+  it("ends the kept plan once the seat counts", async () => {
+    m.planIds = ["pro"];
+    await endReplacedPlans(STUDENT, SEAT);
+    m.planIds = ["cohort", "pro"];
+    expect(await endKeptPlans(STUDENT)).toEqual(["Pro"]);
+  });
+
+  it("leaves a plan alone for anything that does not include Pro", async () => {
+    expect(await endReplacedPlans(STUDENT, { ...SEAT, planId: "practice" })).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect(m.events).toEqual([]);
+  });
+
+  it("knows which purchases replace a renewing plan", () => {
+    expect(["cohort", "private-10", "private-20"].every(replacesRenewing)).toBe(true);
+    expect(["practice", "pro", "free", "school", "tutor-affiliate"].some(replacesRenewing)).toBe(
+      false
+    );
+  });
+});
+
+describe("a reserved seat claimed by an account that pays for Pro", () => {
+  it("ends the plan with the seat's own checkout", async () => {
+    await endPlansForSeat(STUDENT, "cs_seat");
+    expect(m.sessionRetrieve).toHaveBeenCalledWith("cs_seat");
+    expect(m.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing for a seat with no checkout, and never throws into the claim", async () => {
+    await endPlansForSeat(STUDENT, null);
+    await endPlansForSeat(STUDENT, "reservation:abc");
+    m.sessionRetrieve.mockRejectedValueOnce(new Error("Synthetic Stripe failure"));
+    await expect(endPlansForSeat(STUDENT, "cs_seat")).resolves.toBeUndefined();
+    expect(m.cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("said before paying", () => {
+  it("tells the student the running plan ends once the seat is paid", async () => {
+    expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
+      "Your Pro plan ends once this is paid, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
+    );
+  });
+
+  it("names both plans, in the plural, when two bill", async () => {
+    m.subs = [pro(), { ...pro("sub_practice"), plan_id: "practice" }];
+    expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
+      "Your Pro and Practice plans end once this is paid, so you won't be billed for them again. The Cohort includes everything in them. Any time left on them isn't refunded."
+    );
+  });
+
+  it("names the student to a parent, and Private for a package", async () => {
+    expect(await endsOnPaymentLine(STUDENT, "private-20", "Ava")).toBe(
+      "Ava's Pro plan ends once this is paid, so you won't be billed for it again. Private includes everything in it. Any time left on it isn't refunded."
+    );
+  });
+
+  it("says when a parent's reserved seat ends it: once the student opens their own link", async () => {
+    expect(await endsOnPaymentLine(STUDENT, "cohort", "Ava", "when Ava opens their own link")).toBe(
+      "Ava's Pro plan ends when Ava opens their own link, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
+    );
+  });
+
+  it("says nothing with no plan billing, or for a plan that ends nothing", async () => {
+    m.subs = [pro("sub_old", "canceled")];
+    expect(await endsOnPaymentLine(STUDENT, "cohort")).toBeNull();
+    m.subs = [pro()];
+    expect(await endsOnPaymentLine(STUDENT, "practice")).toBeNull();
+  });
+
+  it("the paid screen's line names what was bought", () => {
+    expect(endedLine(["Practice"], null, "cohort")).toBe(
+      "Your Practice plan has ended, so you won't be billed for it again. The Cohort includes everything in it."
+    );
+  });
+});
+
+describe("a plan that will not end (review of PR 406, 2026-12-17)", () => {
+  it("tells the founder once and does not throw, so the payment's other steps go on", async () => {
+    // Stripe cannot be read at all: endReplacedPlans throws
+    m.retrieve.mockRejectedValue(new Error("Synthetic Stripe outage"));
+    await expect(endPlanOrAlert(STUDENT, SEAT)).resolves.toBeUndefined();
+    expect(m.alert).toHaveBeenCalledWith(
+      "end-plan-failed:cs_seat",
+      "end-plan-failed",
+      expect.objectContaining({
+        subject: "The Cohort paid, but the student's Practice or Pro plan did not end",
+      })
+    );
+  });
+
+  it("tries a short Stripe error again before telling anyone, and ends the plan", async () => {
+    retryWait.ms = () => 0;
+    m.subs = [pro()];
+    const busy = Object.assign(new Error("Synthetic connection drop"), {
+      type: "StripeConnectionError",
+    });
+    const real = m.retrieve.getMockImplementation();
+    m.retrieve.mockRejectedValueOnce(busy).mockRejectedValueOnce(busy);
+    if (real) m.retrieve.mockImplementation(real);
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.cancel).toHaveBeenCalledTimes(1);
+    expect(m.alert).not.toHaveBeenCalled();
+  });
+
+  it("after three short errors, or at once for any other error, the founder is told", async () => {
+    retryWait.ms = () => 0;
+    const busy = Object.assign(new Error("Synthetic 503"), { statusCode: 503 });
+    m.retrieve.mockRejectedValue(busy);
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.retrieve).toHaveBeenCalledTimes(3);
+    expect(m.alert).toHaveBeenCalledTimes(1);
+    m.retrieve.mockClear();
+    m.alert.mockClear();
+    m.retrieve.mockRejectedValue(new Error("No such subscription"));
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.retrieve).toHaveBeenCalledTimes(1);
+    expect(m.alert).toHaveBeenCalledTimes(1);
+  });
+});

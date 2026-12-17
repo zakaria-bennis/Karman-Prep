@@ -7,8 +7,9 @@ import "server-only";
 //   button. Every payment for hours keeps its card for next time.
 //   A paid purchase is kept once in private_hour_purchases, whether the page or Stripe's webhook
 //   reports it first.
-import { holdsCohort, packageSaleEndsFor, paidInTime } from "@/lib/checkout/package-rules";
-import { alertUntilSent, emailBuyerUntilSent } from "@/lib/billing/alerts";
+import { holdsCohort } from "@/lib/checkout/package-rules";
+import { alertOnce, alertUntilSent, buyerOf, emailBuyerUntilSent } from "@/lib/billing/alerts";
+import { money, saleText } from "@/lib/billing/alert-text";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import type Stripe from "stripe";
 import { getOrCreateCustomer, stripe } from "@/lib/integrations/stripe/client";
@@ -149,8 +150,7 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     return REFUSED_COHORT;
   }
   // hours paid after the sale ended (midnight Central as the SAT day began) are kept like any others
-  // and never refunded: they count toward the next SAT date once the student sets it (founder,
-  // 2026-12-08), as Private access follows the saved date.
+  // and never refunded, and count at once: hours never end with an SAT (founder, 2026-12-17)
   const { error } = await supa.from("private_hour_purchases").upsert(
     {
       user_id: user.id,
@@ -161,18 +161,20 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     { onConflict: "stripe_payment_intent_id", ignoreDuplicates: true }
   );
   if (error) throw error;
+  // the founder hears of hours sold as of a package sold (billing test, 2026-12-17): once per
+  // payment, whether the page or the webhook keeps it first (alertOnce logs a failed send)
+  await alertOnce(
+    `sale:${intent.id}`,
+    "sale",
+    saleText({
+      what: `Private hours, ${paid.hours} ${paid.hours === 1 ? "hour" : "hours"}`,
+      amount: money(paid.amountCents),
+      buyer: await buyerOf(clerkId),
+      bank: false,
+      call: false,
+    })
+  );
   return `${paid.hours} hours`;
-}
-
-/** When a payment for hours was first kept here (its row's created_at), or now if it cannot be read. */
-async function keptMoment(intentId: string): Promise<Date> {
-  const { data } = await createAdminClient()
-    .from("private_hour_purchases")
-    .select("created_at")
-    .eq("stripe_payment_intent_id", intentId)
-    .maybeSingle();
-  const at = (data as { created_at?: string | null } | null)?.created_at;
-  return at && !Number.isNaN(Date.parse(at)) ? new Date(at) : new Date();
 }
 
 /** The page asks whether its payment went through. If it did, the purchase is kept here too, in
@@ -180,9 +182,7 @@ async function keptMoment(intentId: string): Promise<Date> {
 export async function hoursPaid(
   intentId: string,
   clerkId: string
-): Promise<
-  { hours: number } | { refused: "cohort-refund" } | { late: true } | { pending: true } | null
-> {
+): Promise<{ hours: number } | { refused: "cohort-refund" } | { pending: true } | null> {
   const intent = await stripe.paymentIntents.retrieve(intentId);
   if (!mine(intent, clerkId)) return null;
   const paid = bought(intent);
@@ -196,13 +196,5 @@ export async function hoursPaid(
   if (kept === REFUSED_COHORT) return { refused: "cohort-refund" };
   // not settled here (a read or the alert failed): the page must not say hours were added either
   if (kept !== `${paid.hours} hours`) return { pending: true };
-  // kept, but paid after the sale ended (the SAT day had begun in Central): the hours wait for the
-  // next SAT date, so the page must not say they were added. Judged by when the purchase was first
-  // kept, not when the page is opened: a receipt reopened days later still says what it said then.
-  const [ends, keptAt] = await Promise.all([
-    packageSaleEndsFor(clerkId).catch(() => null),
-    keptMoment(intent.id),
-  ]);
-  if (!paidInTime(ends, keptAt)) return { late: true };
   return { hours: paid.hours };
 }

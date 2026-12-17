@@ -17,7 +17,6 @@ import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { loadStripe, type Stripe, type StripeElements } from "@stripe/stripe-js";
-import type { Appearance } from "@stripe/stripe-js";
 import {
   HOURS_MAX,
   dollars,
@@ -26,6 +25,7 @@ import {
   sameForMore,
 } from "@/lib/schedule/hours-shared";
 import { Buddy } from "./HomeworkBuddy";
+import { look } from "./stripeLook";
 import { calm } from "./homeworkMotion";
 import { confetti, press, useCount } from "./scheduleMotion";
 import styles from "./schedulePay.module.css";
@@ -84,24 +84,6 @@ async function open(): Promise<Opened> {
 export function warm(who: string) {
   // a failure is said when the sheet is opened, not here
   opening(who).catch(() => {});
-}
-
-function look(dark: boolean): Appearance {
-  const ink = dark ? "#f6f1e7" : "#1d1a22";
-  return {
-    theme: dark ? "night" : "flat",
-    variables: {
-      fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
-      fontSizeBase: "16px",
-      fontWeightNormal: "600",
-      colorPrimary: dark ? "#8fe6c3" : "#0a5a43",
-      colorText: ink,
-      colorTextSecondary: ink,
-      colorBackground: dark ? "#23263d" : "#fffdf8",
-      colorDanger: dark ? "#ffb4a6" : "#b23a26",
-      borderRadius: "16px",
-    },
-  };
 }
 
 // New words (sweep review, 2026-12-09), for the founder's list
@@ -196,18 +178,10 @@ export default function Pay({
     const body = (res?.ok ? await res.json().catch(() => ({})) : {}) as {
       paid?: boolean;
       hours?: number;
-      /** What the server says instead of "hours added": a refusal, or set the next SAT date. */
+      /** What the server says instead of "hours added": a refusal. */
       said?: string;
       pending?: boolean;
-      /** Paid after the SAT day began: the payment stands, no hours are added. */
-      late?: boolean;
     };
-    if (body.late && body.said) {
-      // this payment is used: a second "Add hours" in this tab makes a new one
-      ready = null;
-      setState("told");
-      return setTold(body.said);
-    }
     if (body.said) {
       setState("ready");
       return setBad(body.said);

@@ -25,7 +25,7 @@ export type CronHandler = (request: Request) => Promise<Response>;
 
 /** Wrap a Next.js API route handler with Sentry instrumentation.
  *  `name` should be the URL slug (sync-sat-dates, retry-failed-emails,
- *  cohort-setup-reminder, ingest-csv-inbox). Keep stable — alert
+ *  cohort-setup-reminder, ingest-csv-inbox, void-abandoned-upgrades). Keep stable — alert
  *  rules key off it.
  *
  *  Pre-existing 401 / unauthorized responses still flow through

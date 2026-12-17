@@ -1,30 +1,25 @@
 // ============================================================
 // POST /api/stripe/portal
-// Default behaviour: open the Stripe Customer Portal.
-// With { action: "cancel" }: cancel the subscription in-app
-// (useful for dev accounts that don't have a real Stripe customer).
+// Opens the Stripe Customer Portal for card and invoices only (the /billing page's button). Ending
+// or changing a plan happens on Karman's own billing page (billing-actions.ts,
+// plan-change-actions.ts), so this portal offers no "Cancel plan" and no plan switch. Only for the
+// account that pays: a plan a parent pays for opens nothing here for the student (billing-payer.ts).
 // ============================================================
 
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { safeAuth } from "@/lib/auth/dev-auth";
 import { stripe } from "@/lib/integrations/stripe/client";
-import { portalConfiguration } from "@/lib/billing-portal/stripe";
+import { isPayer, noCancelConfiguration } from "@/lib/billing-portal/stripe";
+import { PARENT_PAYS } from "@/lib/portal/billing-model";
 import { createAdminClient } from "@/lib/supabase/server";
 import { pickSubscription } from "@/lib/billing/subscription-pick";
-import { stripePortalBodySchema } from "../schemas";
 
-export async function POST(req: Request) {
+export async function POST() {
   try {
-    const { userId } = await auth();
+    const { userId } = await safeAuth();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    // Body is optional (Manage-Plan clicks send no body). On any
-    // parse/shape error we fall through to the default open-portal
-    // flow rather than 400 — clients depend on that legacy behaviour.
-    const parsed = stripePortalBodySchema.safeParse(await req.json().catch(() => ({})));
-    const action = parsed.success ? (parsed.data.action ?? null) : null;
 
     const supabase = createAdminClient();
     // A student can hold more than one row (an old canceled plan and a new one): the newest live
@@ -42,43 +37,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });
     }
 
-    // ── Cancel flow (in-app, avoids Stripe portal entirely) ──
-    if (action === "cancel") {
-      // Dev sub IDs start with 'sub_dev_' — mark canceled in DB, skip Stripe
-      if (sub.stripe_subscription_id?.startsWith("sub_dev")) {
-        if (process.env.NODE_ENV === "production") {
-          return NextResponse.json({ error: "Invalid subscription" }, { status: 400 });
-        }
-        const { error } = await supabase
-          .from("subscriptions")
-          .update({ status: "canceled" })
-          .eq("stripe_subscription_id", sub.stripe_subscription_id);
-        if (error) throw error;
-        return NextResponse.json({ ok: true, mode: "dev" });
-      }
-
-      // Real subscription — cancel at period end via Stripe API
-      try {
-        await stripe.subscriptions.update(sub.stripe_subscription_id, {
-          cancel_at_period_end: true,
-        });
-        // Scheduling cancellation does not end paid access. The verified
-        // subscription.deleted webhook marks it canceled at actual expiry.
-        return NextResponse.json({ ok: true, mode: "stripe", cancelAtPeriodEnd: true });
-      } catch (stripeErr) {
-        console.error("[portal] Stripe cancel failed:", stripeErr);
-        return NextResponse.json({ error: "Stripe cancel failed" }, { status: 500 });
-      }
-    }
-
-    // ── Default: open the Stripe Customer Portal ──
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     try {
+      const { data: me, error: meError } = await supabase
+        .from("users")
+        .select("email")
+        .eq("clerk_id", userId)
+        .maybeSingle();
+      if (meError) throw meError;
+      if (!(await isPayer(sub.stripe_customer_id, { clerkId: userId, email: me?.email ?? null })))
+        return NextResponse.json({ error: PARENT_PAYS }, { status: 403 });
       const session = await stripe.billingPortal.sessions.create({
         customer: sub.stripe_customer_id,
         return_url: `${appUrl}/billing`,
-        configuration: await portalConfiguration(),
+        configuration: await noCancelConfiguration(),
       });
       return NextResponse.json({ url: session.url });
     } catch (stripeErr) {

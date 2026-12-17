@@ -33,6 +33,10 @@ export function subscriptionRow(sub: Stripe.Subscription) {
       current_period_end: item?.current_period_end
         ? new Date(item.current_period_end * 1000).toISOString()
         : null,
+      // Set to end at the close of the paid time: the plan still reads active until then, and the
+      // portal says the day it ends (founder, 2026-12-05). Stripe may set either field.
+      cancel_at_period_end: sub.cancel_at_period_end ?? false,
+      cancel_at: sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null,
       // Stamped when the status flips to canceled, so the Revenue
       // dashboard can compute real monthly churn.
       canceled_at: sub.status === "canceled" ? new Date().toISOString() : null,

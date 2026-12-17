@@ -2,11 +2,14 @@
 
 // Settings: Plan and billing. A signed-in student sees their exact plan (Free, Practice, Pro, the
 // Cohort...) and how it is held (paid through a date, from a school or a tutor, ending after the
-// SAT), the plans above it, and Stripe's own billing page for the card, receipts and plan changes;
-// last, the support rows and "Delete my account" (Help in SettingsAccount.tsx).
+// SAT), and the plans above it. A renewing plan (Practice or Pro) shows Karman's own billing page
+// in place of the Plan card (billing/OwnBilling.tsx): next payment, card, receipts, change plan,
+// cancel and keep. No link leads to Stripe's own billing page. Last, the support rows and "Delete
+// my account" (Help in SettingsAccount.tsx).
 // /billing sends a student here, carrying a plan picked on the pricing page (?plan=&term=), which
-// is then offered with one "Continue to payment". Stripe is untouched: checkout is /checkout/start
-// and the billing page is /api/stripe/portal, as before. The design page shows made-up ones.
+// is then offered with one "Continue to payment", or, on a renewing plan, opens its change step.
+// Checkout is /checkout/start. The design page
+// shows made-up ones.
 // While the site password is on, the testing switch (SettingsTester.tsx) comes first and the
 // Upgrade offers step aside.
 import Link from "next/link";
@@ -29,6 +32,7 @@ import { usePortalData } from "./portalData";
 import { hours, hoursText } from "./scheduleData";
 import { Group, Row, Say, Seg } from "./settingsControls";
 import { Help } from "./SettingsAccount";
+import { OwnBilling } from "./billing/OwnBilling";
 import { TesterSwitch } from "./SettingsTester";
 import { TestAccounts } from "./SettingsTestAccounts";
 import type { PaneProps } from "./SettingsPanes";
@@ -78,7 +82,7 @@ const price = (planId: "practice" | "pro", term: BillingTerm) => {
   return spec ? priceLabel(spec) : undefined;
 };
 
-export function PlanPane({ plan, onGo }: PaneProps) {
+export function PlanPane({ plan, onGo, dark }: PaneProps) {
   const real = usePortalData();
   const q = useSearchParams();
   const choice = readChoice((key) => q.get(key));
@@ -87,6 +91,8 @@ export function PlanPane({ plan, onGo }: PaneProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [term, setTerm] = useState<BillingTerm>(choice?.term ?? "month");
   const [busy, setBusy] = useState(false);
+  // read again once the plan changes on its billing page
+  const [reads, setReads] = useState(0);
   // a refused purchase lands here saying why (?said=, src/lib/checkout/notices.ts)
   const [said, setSaid] = useState<string | null>(() => noticeOf(q.get("said")));
   // once said, the notice leaves the address, so a reload or a shared link does not say it again
@@ -110,28 +116,14 @@ export function PlanPane({ plan, onGo }: PaneProps) {
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, reads]);
 
-  /* Stripe's own billing page: card, receipts, and changing or ending a renewing plan */
-  const openBilling = async () => {
-    setSaid(null);
-    if (!real) return setSaid("On a real account this opens Stripe's billing page.");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/stripe/portal", { method: "POST" });
-      const json = (await res.json().catch(() => ({}))) as { url?: string };
-      if (json.url) return void (window.location.href = json.url);
-    } catch {
-      // said below
-    }
-    setBusy(false);
-    setSaid(CHECKOUT_NOTICES["checkout-failed"]);
-  };
-  /* a new plan is bought at Stripe Checkout; a live renewing plan is changed on the billing page */
+  /* a new plan is bought on our payment page; a renewing plan changes on its own billing page
+     (billing/PlanChange.tsx), never on Stripe's, which has its own "Cancel plan" */
   const upgrade = (planId: "practice" | "pro", t: BillingTerm) => {
     setSaid(null);
     if (!real) return setSaid("On a real account this opens checkout.");
-    if (state?.renewing) return void openBilling();
+    setBusy(true);
     speedStart("checkout");
     window.location.href = checkoutHref(planId, t);
   };
@@ -144,7 +136,8 @@ export function PlanPane({ plan, onGo }: PaneProps) {
     : plan === "private"
       ? 12
       : null;
-  const upgrades = state ? upgradesFor(planId) : [];
+  // a renewing plan's change is on its own billing page (PlanChange), not offered again here
+  const upgrades = state && !state.renewing ? upgradesFor(planId) : [];
   const offer =
     choice && choice.planId !== planId && upgrades.includes(choice.planId) ? choice : null;
   const line = state ? planStateLine(state) : null;
@@ -153,6 +146,26 @@ export function PlanPane({ plan, onGo }: PaneProps) {
   // place below.
   const cohortEnded = said === CHECKOUT_NOTICES["cohort-ended"];
 
+  const planCard = (
+    <Group title="Plan">
+      <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
+      {cohortEnded && (
+        <Row name="Talk to us first">
+          <Link className={kit.quiet} href="/call">
+            Book a call
+          </Link>
+        </Row>
+      )}
+      {left !== null && (
+        <Row name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}>
+          <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
+            Add hours
+          </button>
+        </Row>
+      )}
+    </Group>
+  );
+
   return (
     <>
       {real && state?.testing && <TesterSwitch planId={planId} />}
@@ -160,23 +173,19 @@ export function PlanPane({ plan, onGo }: PaneProps) {
         <TestAccounts now={state.testAccount} accounts={state.testAccounts ?? []} />
       )}
       {cohortEnded && <Say tone="problem">{said}</Say>}
-      <Group title="Plan">
-        <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
-        {cohortEnded && (
-          <Row name="Talk to us first">
-            <Link className={kit.quiet} href="/call">
-              Book a call
-            </Link>
-          </Row>
-        )}
-        {left !== null && (
-          <Row name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}>
-            <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
-              Add hours
-            </button>
-          </Row>
-        )}
-      </Group>
+      {state?.renewing ? (
+        // Karman's own billing page holds the plan, its next payment, card, receipts and cancel;
+        // the Plan card stands in while it loads, or if Stripe's side cannot be read
+        <OwnBilling
+          real={!!real}
+          dark={dark}
+          fallback={planCard}
+          want={choice?.planId ?? null}
+          onChanged={() => setReads((n) => n + 1)}
+        />
+      ) : (
+        planCard
+      )}
       {problem && <Say tone="problem">{problem}</Say>}
       {required && !offer && upgrades.length > 0 && <Say>That page needs a paid plan.</Say>}
 
@@ -191,7 +200,7 @@ export function PlanPane({ plan, onGo }: PaneProps) {
               disabled={busy}
               onClick={() => upgrade(offer.planId, offer.term)}
             >
-              {state?.renewing ? "Change in billing" : "Continue to payment"}
+              Continue to payment
             </button>
           </div>
         </Group>
@@ -263,10 +272,16 @@ export function PlanPane({ plan, onGo }: PaneProps) {
         </Group>
       )}
 
-      {/* the SAT date has passed: no hours are offered, and checkout's own words say why */}
-      {!said && real && state?.hoursNotice && (
-        <Say tone="note">{CHECKOUT_NOTICES[state.hoursNotice]}</Say>
-      )}
+      {/* the SAT date has passed: no hours are offered, and checkout's own words say why, but only
+          to a student it concerns: one who has bought Private hours (their receipts are listed
+          here) or is on them. A Pro or Practice student who never bought hours is not told why an
+          offer they never asked for is missing (2026-12-16). */}
+      {!said &&
+        real &&
+        state?.hoursNotice &&
+        (!!state.receipts?.length || planId.startsWith("private")) && (
+          <Say tone="note">{CHECKOUT_NOTICES[state.hoursNotice]}</Say>
+        )}
       {said && !cohortEnded && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
@@ -281,18 +296,9 @@ export function PlanPane({ plan, onGo }: PaneProps) {
               )}
             </Row>
           ))}
-          {state?.hasBilling ? (
-            <Row name="Card, receipts and plan" note="On Stripe's secure page">
-              <button
-                type="button"
-                className={kit.quiet}
-                disabled={busy}
-                onClick={() => void openBilling()}
-              >
-                {busy ? "Opening" : "Manage"}
-              </button>
-            </Row>
-          ) : state.receipts?.length ? null : (
+          {/* a renewing plan's receipts are on its own billing page above; a plan paid once
+              shows its receipts here, or a way to ask for one */}
+          {!state.renewing && !state.receipts?.length && (
             <Row name="Receipts" note="Emailed when you paid">
               <a
                 className={kit.quiet}

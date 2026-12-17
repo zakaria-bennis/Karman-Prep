@@ -7,17 +7,17 @@ import "server-only";
  *    Schedule's hours, the guest claim and the webhook; the screens use the same check to hide the
  *    offer.
  * 2. "As soon as they get Private, they are auto-canceled from Pro. Make sure that's seamless so they
- *    don't lose Pro features." Once a package is confirmed paid and its grant written, the student's
+ *    don't lose Pro features." The same holds for a Cohort seat (billing test, 2026-12-17: the Cohort
+ *    includes "Everything in Pro", offer.ts, so billing both is double billing). Once a package is confirmed paid and its grant written, the student's
  *    renewing Practice or Pro plan is cancelled in Stripe at once (`endReplacedPlans`). It runs once
  *    per checkout, never before the payment, and never when it would leave the student worse off:
  *    - only a plan that started before the payment; one started after it is left running and the
  *      founder is told (it bills beside Private);
  *    - not when the grant is revoked or the payment refunded or disputed;
- *    - not when the package gives no access yet (the SAT date on the profile has passed: a purchase
- *      counts until the SAT, purchase-access.ts), nor when its SAT day has begun in Central (the
- *      package would count only until noon UTC the next day); the founder is told instead.
- *    A plan kept because its SAT date had passed ends once a later date is saved (endKeptPlans), from
- *    the save itself or, if Stripe refused then, from the student's next portal load.
+ *    - not when the package does not count on the account yet; the founder is told instead, and a
+ *      plan kept that way ends once the package counts (endKeptPlans), at the student's next portal
+ *      load. A package paid after its SAT counts at once: hours never end with an SAT (founder,
+ *      2026-12-17).
  *    Plans are found in our records and in Stripe (a Pro whose record has not arrived yet).
  *    Stripe's cancel ends the plan now and by default neither refunds nor credits the unused part of
  *    the month (no `prorate`, no `invoice_now`). A cancel Stripe refuses throws, so the webhook is
@@ -35,8 +35,16 @@ import { stripeKeyMode } from "@/lib/integrations/key-mode";
 
 export { holdsCohort } from "./cohort-now";
 
-/** Renewing plans a package replaces: Private includes all of them. */
+/** Renewing plans a package or a Cohort seat replaces: each includes all of Pro (offer.ts). */
 const REPLACED = new Set(["practice", "pro"]);
+
+/** What was bought that includes all of Pro, as the alerts and the payer's lines call it. */
+const boughtName = (planId: string) => (planId === "cohort" ? "the Cohort" : "Private");
+
+/** Whether buying this plan ends a running Practice or Pro: a Private package, or a Cohort seat
+ *  (offer.ts: the Cohort includes "Everything in Pro", so billing both is double billing). */
+export const replacesRenewing = (planId: string) =>
+  planId === "cohort" || planId === "private-10" || planId === "private-20";
 /** Stripe statuses that bill no more. */
 const ENDED = new Set(["canceled", "incomplete_expired"]);
 /** Our records' statuses of a plan that bills, or will once its first payment lands. */
@@ -133,11 +141,50 @@ async function billing(
 
 /** The line on the paid screen (and the Stripe receipt page): the renewing plan ended, no more bills.
  *  Said to the payer: "Your" for the student, the student's name for a parent. */
-export function endedLine(names: readonly string[], student: string | null = null): string | null {
+export function endedLine(
+  names: readonly string[],
+  student: string | null = null,
+  planId = "private-10"
+): string | null {
   if (!names.length) return null;
   const whose = student ? `${student}'s` : "Your";
-  return `${whose} ${names.join(" and ")} plan has ended, so you won't be billed for it again. Private includes everything in it.`;
+  return `${whose} ${names.join(" and ")} plan has ended, so you won't be billed for it again. ${capital(boughtName(planId))} includes everything in it.`;
 }
+
+/** Said before paying for a package or a Cohort seat while a Practice or Pro plan bills: that plan
+ *  ends once this is paid (or `when`, for a seat a parent reserves: once the student takes it).
+ *  Null when none bills, or for anything else. Said to the payer, as endedLine. Throws when the
+ *  plans cannot be read. */
+export async function endsOnPaymentLine(
+  studentClerkId: string,
+  planId: string,
+  student: string | null = null,
+  when = "once this is paid"
+): Promise<string | null> {
+  if (!replacesRenewing(planId)) return null;
+  const { data, error } = await db()
+    .from("subscriptions")
+    .select("plan_id, status")
+    .eq("user_id", studentClerkId);
+  if (error) throw new Error(`subscriptions could not be read: ${error.message}`);
+  const names = [
+    ...new Set(
+      ((data ?? []) as { plan_id: string; status: string }[])
+        .filter((r) => BILLING.includes(r.status) && REPLACED.has(r.plan_id))
+        .map((r) => nameOf(r.plan_id))
+    ),
+  ];
+  if (!names.length) return null;
+  const whose = student ? `${student}'s` : "Your";
+  // the founder, 2026-12-17: unused time on the plan that ends is not refunded, said before paying
+  const left =
+    names.length > 1
+      ? "Any time left on them isn't refunded."
+      : "Any time left on it isn't refunded.";
+  return `${whose} ${names.join(" and ")} ${names.length > 1 ? "plans end" : "plan ends"} ${when}, so you won't be billed for ${names.length > 1 ? "them" : "it"} again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The paid checkout behind a package: what endReplacedPlans needs from Stripe's session. */
 export interface PaidPackage {
@@ -228,16 +275,18 @@ async function grantStands(studentClerkId: string, checkoutId: string): Promise<
  *  (seconds; null when Stripe does not say). */
 async function paymentOf(
   pi: PaidPackage["paymentIntent"]
-): Promise<{ takenBack: boolean; paidAt: number | null }> {
-  if (!pi) return { takenBack: false, paidAt: null };
+): Promise<{ takenBack: boolean; paidAt: number | null; description: string | null }> {
+  if (!pi) return { takenBack: false, paidAt: null, description: null };
   const intent = await stripe.paymentIntents.retrieve(typeof pi === "string" ? pi : pi.id, {
     expand: ["latest_charge"],
   });
+  const description = intent.description?.trim() || null;
   const charge = intent.latest_charge;
-  if (!charge || typeof charge === "string") return { takenBack: false, paidAt: null };
+  if (!charge || typeof charge === "string") return { takenBack: false, paidAt: null, description };
   return {
     takenBack: charge.refunded || charge.amount_refunded > 0 || charge.disputed,
     paidAt: charge.created ?? null,
+    description,
   };
 }
 
@@ -259,7 +308,8 @@ async function settle(
   paidAt: number,
   rows: Billing[],
   leftKey: string,
-  from: From = "webhook"
+  from: From = "webhook",
+  bought = "Private"
 ): Promise<string[]> {
   const ended: string[] = [];
   const left: Billing[] = [];
@@ -282,7 +332,7 @@ async function settle(
     if (!ENDED.has(sub.status)) {
       try {
         await stripe.subscriptions.cancel(row.stripe_subscription_id, {
-          cancellation_details: { comment: `Replaced by Private (checkout ${paidId})` },
+          cancellation_details: { comment: `Replaced by ${bought} (checkout ${paidId})` },
         });
       } catch (error) {
         // the page and the webhook can both get here at once: the other one's cancel won
@@ -297,9 +347,9 @@ async function settle(
           if (from === "kept")
             throw new Error(`Stripe would not cancel ${row.stripe_subscription_id}: ${why}`);
           await alertUntilSent(`plan-cancel:${row.stripe_subscription_id}`, "plan-cancel-failed", {
-            subject: "A plan to cancel after a Private purchase",
+            subject: `A plan to cancel after a ${bought} purchase`,
             lines: [
-              `A student bought Private hours, but their ${row.plan_id} plan could not be cancelled in Stripe.`,
+              `A student bought ${bought}, but their ${row.plan_id} plan could not be cancelled in Stripe.`,
               "They keep every feature. Stripe will send the payment again and it will be retried.",
               `Subscription ${row.stripe_subscription_id}. ${why}`,
             ],
@@ -313,10 +363,10 @@ async function settle(
   }
   if (left.length)
     await alertUntilSent(leftKey, "package-plan-left", {
-      subject: "A plan still billing beside Private",
+      subject: `A plan still billing beside ${bought}`,
       lines: [
-        "A student who holds Private also has a Practice or Pro plan that started after the Private payment, so it was not cancelled.",
-        "Private includes everything in it. Cancel it by hand if they did not mean to keep paying.",
+        `A student who holds ${bought} also has a Practice or Pro plan that started after the ${bought} payment, so it was not cancelled.`,
+        `${capital(bought)} includes everything in it. Cancel it by hand if they did not mean to keep paying.`,
         `Checkout ${paidId}. Subscriptions: ${left.map((r) => r.stripe_subscription_id).join(", ")}.`,
       ],
     });
@@ -337,6 +387,8 @@ export async function endReplacedPlans(
   paid: PaidPackage,
   from: From = "webhook"
 ): Promise<string[]> {
+  if (!replacesRenewing(paid.planId)) return [];
+  const bought = boughtName(paid.planId);
   if (await alreadyRan(paid.id)) return [];
   if (!(await grantStands(studentClerkId, paid.id))) return [];
   const payment = await paymentOf(paid.paymentIntent);
@@ -361,16 +413,16 @@ export async function endReplacedPlans(
   if (!plan.planIds.includes(paid.planId as PlanId)) {
     await record(KEPT_SOURCE, paid.id, "plan-kept", { student: studentClerkId });
     await alertUntilSent(`package-no-access:${paid.id}`, "package-no-access", {
-      subject: "Private bought, but it gives no access yet: Pro kept",
+      subject: `${capital(bought)} bought, but it gives no access yet: Pro kept`,
       lines: [
-        "A student bought Private hours, but the package does not count on their account yet (its plan read came back without it).",
+        `A student bought ${bought}, but it does not count on their account yet (its plan read came back without it).`,
         "Their Practice or Pro plan was NOT cancelled, so they lose nothing. It ends by itself once the package counts, the next time they open the portal.",
         `Checkout ${paid.id}. Student ${studentClerkId}.`,
       ],
     });
     return [];
   }
-  const ended = await settle(paid.id, paidAt, rows, `package-plan-left:${paid.id}`, from);
+  const ended = await settle(paid.id, paidAt, rows, `package-plan-left:${paid.id}`, from, bought);
   await markRan(paid.id, ended);
   if (ended.length && paid.paymentIntent) {
     // said on the receipt page too, now that it is true (the emailed receipt went out at payment);
@@ -379,7 +431,10 @@ export async function endReplacedPlans(
     const name = byParent ? ((await firstNameOf(studentClerkId)) ?? "Your student") : null;
     const pi = typeof paid.paymentIntent === "string" ? paid.paymentIntent : paid.paymentIntent.id;
     await stripe.paymentIntents
-      .update(pi, { description: endedLine(ended, name) ?? undefined })
+      // the receipt keeps what it already said ("Karman Cohort, deposit"), then the plan that ended
+      .update(pi, {
+        description: `${(payment.description ?? PLAN_NAMES[paid.planId as PlanId] ?? bought).replace(/\.$/, "")}. ${endedLine(ended, name, paid.planId)}`,
+      })
       .catch(() => null);
   }
   return ended;
@@ -400,7 +455,7 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
     .select("plan_id, source_ref")
     .eq("user_id", studentClerkId)
     .eq("source", "purchase")
-    .in("plan_id", ["private-10", "private-20"])
+    .in("plan_id", ["private-10", "private-20", "cohort"])
     .is("revoked_at", null)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`the packages could not be read: ${error.message}`);
@@ -470,7 +525,7 @@ export async function firstNameOf(clerkId: string): Promise<string | null> {
 
 /**
  * A Practice or Pro plan a student claims later (a guest checkout: no account on it until now, so the
- * purchase's own run could not find it). When the student holds Private that counts, the same rule
+ * purchase's own run could not find it). When the student holds Private or the Cohort that counts, the same rule
  * runs on that plan: started before the package was paid, it is cancelled; after, it is left running
  * and the founder is told. Returns the names of the plans ended.
  */
@@ -484,7 +539,7 @@ export async function endClaimedPlan(
     .select("plan_id, source_ref")
     .eq("user_id", studentClerkId)
     .eq("source", "purchase")
-    .in("plan_id", ["private-10", "private-20"])
+    .in("plan_id", ["private-10", "private-20", "cohort"])
     .is("revoked_at", null)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`the packages could not be read: ${error.message}`);
@@ -505,7 +560,9 @@ export async function endClaimedPlan(
       session.id,
       payment.paidAt ?? session.created,
       [claimed],
-      `package-plan-left:${session.id}:${claimed.stripe_subscription_id}`
+      `package-plan-left:${session.id}:${claimed.stripe_subscription_id}`,
+      "webhook",
+      boughtName(g.plan_id)
     );
   }
   return [];
@@ -566,4 +623,75 @@ export async function alertCohortOverPrivate(studentClerkId: string, ref: string
       `Payment ${ref}.`,
     ],
   });
+}
+
+/**
+ * A Cohort seat reserved and paid before the account held it, now claimed by an account that may
+ * already pay for Practice or Pro: that plan ends as on any Cohort purchase (endReplacedPlans, with
+ * the seat's checkout). Never throws: the claim goes on, and a cancel Stripe refuses has already
+ * told the founder.
+ */
+export async function endPlansForSeat(
+  studentClerkId: string,
+  checkoutId: string | null
+): Promise<void> {
+  if (!checkoutId?.startsWith("cs_")) return;
+  try {
+    const session = await stripe.checkout.sessions.retrieve(checkoutId);
+    await endPlanOrAlert(studentClerkId, {
+      id: session.id,
+      created: session.created,
+      planId: "cohort",
+      paymentIntent: session.payment_intent,
+      customer: session.customer,
+      buyerId: null,
+    });
+  } catch (e) {
+    console.error("[package] a plan did not end after a seat was claimed", e);
+  }
+}
+
+/** A short Stripe hiccup (connection, rate limit, Stripe's own 5xx), worth another try. */
+function brief(e: unknown): boolean {
+  const err = e as { type?: string; statusCode?: number } | null;
+  return (
+    err?.type === "StripeConnectionError" ||
+    err?.type === "StripeRateLimitError" ||
+    err?.type === "StripeAPIError" ||
+    (typeof err?.statusCode === "number" && (err.statusCode === 429 || err.statusCode >= 500))
+  );
+}
+
+/** Waits between tries: 0.5 s, then 1.5 s (swapped in tests). */
+export const retryWait = { ms: (n: number): number => (n === 1 ? 500 : 1500) };
+
+/** Ends the plan a paid package or Cohort seat replaces (endReplacedPlans). A failure tells the
+ *  founder, once, and is not thrown, so it never holds up the payment's other steps (review of PR
+ *  406, 2026-12-17); the plan is then ended by hand. Only an alert that cannot be sent throws, so
+ *  the webhook comes again (every step before it is safe twice). */
+export async function endPlanOrAlert(studentClerkId: string, paid: PaidPackage): Promise<void> {
+  try {
+    // a short Stripe error is tried again (three tries in all) before the founder is told; a run
+    // that got through checks what is already done (alreadyRan), so a retry never ends twice
+    for (let n = 1; ; n++) {
+      try {
+        await endReplacedPlans(studentClerkId, paid);
+        break;
+      } catch (e) {
+        if (n >= 3 || !brief(e)) throw e;
+        await new Promise((done) => setTimeout(done, retryWait.ms(n)));
+      }
+    }
+  } catch (e) {
+    console.error(`[package] plan not ended for ${paid.id}:`, e instanceof Error ? e.message : e);
+    const bought = boughtName(paid.planId);
+    await alertUntilSent(`end-plan-failed:${paid.id}`, "end-plan-failed", {
+      subject: `${capital(bought)} paid, but the student's Practice or Pro plan did not end`,
+      lines: [
+        `The payment went through and ${bought} is open, but ending their renewing plan failed.`,
+        "Cancel it in Stripe so they are not billed twice.",
+        `Checkout ${paid.id}. Student ${studentClerkId}.`,
+      ],
+    });
+  }
 }

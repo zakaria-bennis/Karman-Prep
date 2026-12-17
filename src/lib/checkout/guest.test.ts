@@ -19,6 +19,7 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: rules.overPrivate,
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   endReplacedPlans: rules.endReplacedPlans,
+  replacesRenewing: (planId: string) => ["cohort", "private-10", "private-20"].includes(planId),
   endClaimedPlan: rules.endClaimedPlan,
 }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));

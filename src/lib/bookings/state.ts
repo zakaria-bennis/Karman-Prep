@@ -6,7 +6,8 @@
 //             began (sessions count from then) and when the latest began (the late pass is one a
 //             package). Without a grant (a test account) the plan's own package and no start.
 //   Hours     every current package's hours plus the hours bought on the Schedule
-//             (`private_hour_purchases`), less the sessions used or booked (`bookings`).
+//             (`private_hour_purchases`, less any refunded), less the sessions used or booked
+//             (`bookings`).
 //   Changes   the moves and cancels already made (`booking_changes`).
 // A source that cannot be read counts as empty, so a missing table never blocks a booking.
 import "server-only";
@@ -14,6 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   countedMoves,
   hoursLedger,
+  hoursStillPaid,
   latePassLeft,
   lengthOf,
   packHours,
@@ -151,10 +153,16 @@ export async function loadStudentBookings(
       .then((r) => rows<BookingRecord>(r, "bookings", strict)),
     db
       .from("private_hour_purchases")
-      .select("hours")
+      .select("hours, amount_cents, refunded_cents")
       .eq("user_id", who.studentUuid)
       .limit(200)
-      .then((r) => rows<{ hours: number }>(r, "hour purchases", strict)),
+      .then((r) =>
+        rows<{ hours: number; amount_cents: number; refunded_cents: number | null }>(
+          r,
+          "hour purchases",
+          strict
+        )
+      ),
     db
       .from("booking_changes")
       .select("kind, created_at, by_tutor, used_late_pass, pass_back_at")
@@ -168,7 +176,19 @@ export async function loadStudentBookings(
   const packagesHours = grants.length
     ? grants.reduce((n, g) => n + packHours(g.plan_id as Pack), 0)
     : packHours(who.pack);
-  const bought = packagesHours + purchases.reduce((n, p) => n + (Number(p.hours) || 0), 0);
+  // a refunded purchase counts only for the hours still paid for (stripe-events.ts, onHoursRefund)
+  const bought =
+    packagesHours +
+    purchases.reduce(
+      (n, p) =>
+        n +
+        hoursStillPaid({
+          hours: Number(p.hours) || 0,
+          amountCents: Number(p.amount_cents) || 0,
+          refundedCents: Number(p.refunded_cents) || 0,
+        }),
+      0
+    );
   const sessions = bookings.map((b) => sessionFrom(b, now));
   const changes: Change[] = changeRows.map((c) => ({
     kind: c.kind,

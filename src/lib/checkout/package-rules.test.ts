@@ -249,13 +249,13 @@ describe("LOW G: the receipt line names the student when a parent paid", () => {
   it("says the student's name to a parent, and Your to the student", async () => {
     expect(await endReplacedPlans(STUDENT, { ...PAID, buyerId: "user_parent" })).toEqual(["Pro"]);
     expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
-      description: expect.stringMatching(/^Ava's Pro plan has ended/),
+      description: expect.stringMatching(/^Private 10\. Ava's Pro plan has ended/),
     });
   });
   it("says Your when the student paid", async () => {
     await endReplacedPlans(STUDENT, { ...PAID, buyerId: STUDENT });
     expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
-      description: expect.stringMatching(/^Your Pro plan has ended/),
+      description: expect.stringMatching(/^Private 10\. Your Pro plan has ended/),
     });
   });
 });

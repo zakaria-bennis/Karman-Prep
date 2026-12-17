@@ -17,6 +17,7 @@ import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import {
   endReplacedPlans,
+  endsOnPaymentLine,
   endedLine,
   firstNameOf,
   holdsCohort,
@@ -51,6 +52,8 @@ export type PlanPayment =
       /** The buyer's email and mobile number as Stripe holds them, shown on the page. */
       email: string;
       phone: string;
+      /** A package ends the student's Practice or Pro plan once paid: said before they pay. */
+      ends: string | null;
     }
   /** "clearing": paid from a bank, which takes a few days to arrive. The plan is on meanwhile. */
   | {
@@ -164,7 +167,7 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
     const name = buyer && buyer !== userId ? await firstNameOf(userId).catch(() => null) : null;
     return {
       ok: true,
-      ended: endedLine(ended, buyer && buyer !== userId ? (name ?? "Your student") : null),
+      ended: endedLine(ended, buyer && buyer !== userId ? (name ?? "Your student") : null, planId),
       ...(late ? { late: true as const } : {}),
     };
   }
@@ -298,6 +301,16 @@ export async function planPayment(
           ...(expiresAt ? { expiresAt } : {}),
         }).catch(() => null)
       : null;
+    // said before paying, to the payer (a parent hears the student's name); a failed read says
+    // nothing rather than stop the payment (the plan still ends once it is paid)
+    const student = session.metadata?.userId ?? userId;
+    const byParent = student !== userId;
+    const name = byParent ? await firstNameOf(student).catch(() => null) : null;
+    const ends = await endsOnPaymentLine(
+      student,
+      spec.planId,
+      byParent ? (name ?? "Your student") : null
+    ).catch(() => null);
     return {
       state: "open",
       clientSecret: session.client_secret,
@@ -305,6 +318,7 @@ export async function planPayment(
       spec,
       email: customer?.email ?? "",
       phone: customer?.phone ?? "",
+      ends,
     };
   } catch (e) {
     console.error("[plan-pay] could not open the payment", e);

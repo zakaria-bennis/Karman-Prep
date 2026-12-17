@@ -126,6 +126,7 @@ export default async function PlanPayPage({
             phone={pay.phone}
             promo
             notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
+            info={pay.ends}
             paid={paid}
           />
         ) : (

@@ -1,7 +1,7 @@
 "use client";
 
 // The plan an account already has, named above the plan cards on /billing, with one button into
-// Stripe's own portal (card, invoices, switching and cancelling all happen there). If the portal
+// Stripe's own portal for the card and invoices (no "Cancel plan" there, 2026-12-17). If the portal
 // cannot open, it says so and gives the support address. Styles: pricing.css (.pz-now).
 import { useState } from "react";
 

@@ -16,6 +16,7 @@ import {
   alertCohortOverPrivate,
   endClaimedPlan,
   endReplacedPlans,
+  replacesRenewing,
   holdsCohort,
 } from "@/lib/checkout/package-rules";
 import { alertUntilSent } from "@/lib/billing/alerts";
@@ -160,9 +161,10 @@ export async function claimGuestPurchase(
     });
     await trackServer("paid", userId, { plan: meta.planId });
   }
-  // Private includes all of Pro: the student's Practice or Pro plan ends (package-rules.ts), once the
-  // claim above is saved, so a cancel that fails cannot leave the purchase unclaimed
-  if (meta.planId === "private-10" || meta.planId === "private-20")
+  // Private and the Cohort include all of Pro: the student's Practice or Pro plan ends
+  // (package-rules.ts), once the claim above is saved, so a cancel that fails cannot leave the
+  // purchase unclaimed
+  if (replacesRenewing(meta.planId))
     await endLater(session.id, () =>
       endReplacedPlans(userId, {
         id: session.id,

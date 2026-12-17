@@ -5,6 +5,8 @@ const db = vi.hoisted(() => ({
   writes: [] as { table: string; values: Record<string, unknown>; where: string[] }[],
   /** What an update's select() returns: how many rows changed. */
   changed: 1,
+  /** When set, the rows an update's select() returns instead. */
+  returned: null as Record<string, unknown>[] | null,
   school: { id: "school_1", free_until: "2027-08-31" } as Record<string, unknown> | null,
   cohort: null as Record<string, unknown> | null,
 }));
@@ -27,7 +29,7 @@ const fakeDb = vi.hoisted(() => () => ({
       then: (done: (r: unknown) => unknown) => {
         if (values) db.writes.push({ table, values, where });
         return done({
-          data: Array.from({ length: db.changed }, (_, i) => ({ id: i })),
+          data: db.returned ?? Array.from({ length: db.changed }, (_, i) => ({ id: i })),
           error: null,
         });
       },
@@ -104,6 +106,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.writes = [];
   db.changed = 1;
+  db.returned = null;
   alerts.sent = [];
   stripe.subscriptions.retrieve.mockResolvedValue(installmentSub);
 });
@@ -249,6 +252,31 @@ describe("a refund", () => {
       expect.arrayContaining(["source_ref=cs_deposit", "revoked_at is null"])
     );
     expect(alerts.sent[0].lines[1]).toBe("That is the whole payment, so the plan was taken back.");
+  });
+
+  // review, 2026-12-17: refunded extra hours used to keep counting as unused
+  it("extra hours: keeps how much came back, so only the hours still paid for count", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", kind: "private_hours", hours: "2" },
+    });
+    db.returned = [{ hours: 2, amount_cents: 29900 }];
+    await onRefund(charge(29900, 29900));
+    expect(db.writes).toEqual([
+      {
+        table: "private_hour_purchases",
+        values: { refunded_cents: 29900 },
+        where: ["stripe_payment_intent_id=pi_1"],
+      },
+    ]);
+    expect(alerts.sent[0].subject).toBe("Refund: Private hours, $299, Pat Lee");
+    expect(alerts.sent[0].lines[1]).toBe("0 of 2 hours still count on the account.");
+    // in part: the share left
+    alerts.sent.length = 0;
+    await onRefund(charge(29900, 14950));
+    expect(alerts.sent[0].lines[1]).toBe("1 of 2 hours still count on the account.");
+    // never taken for a plan: no grant or subscription is touched
+    expect(db.writes.every((w) => w.table === "private_hour_purchases")).toBe(true);
+    expect(stripe.invoicePayments.list).not.toHaveBeenCalled();
   });
 
   it("keeps a package on a partial refund", async () => {

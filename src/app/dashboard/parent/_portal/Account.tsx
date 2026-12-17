@@ -5,7 +5,9 @@
 //   Seats      a paid Cohort seat whose student is not connected yet (LinkFirst's own card)
 //   Buy        with ?buy=<package> and two or more students: which one the Private hours are for
 //   Plan       the open child's plan, its state, Private hours (buy or top up for that child),
-//              payments with receipts, and Stripe
+//              payments with receipts, and Stripe. For the parent who pays a renewing Practice or
+//              Pro plan, the student's own billing rows follow (OwnBilling, naming the child):
+//              change plan, card, receipts and cancel; the payments and Stripe link show otherwise
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
@@ -30,6 +32,7 @@ import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-ac
 import { CodeForm, SeatLink } from "./LinkFirst";
 import { dateOf } from "./bits";
 import { useParent } from "./context";
+import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
 import styles from "./styles";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
@@ -80,41 +83,15 @@ const money = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
 function Plan() {
-  const { child, say, data } = useParent();
+  const { child, say, data, dark, refresh } = useParent();
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
-  return (
-    <Group title="Plan">
-      <Row name={child.planName} note={child.firstName}>
-        <b className={styles.pillState}>{b.status ? (STATUS[b.status] ?? b.status) : "Active"}</b>
-      </Row>
-      {child.guaranteed && <Row name="Score guarantee" note="Included" />}
-      {child.hours && (
-        <Row
-          name="Hours left"
-          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
-        />
-      )}
-      {/* a student on the Cohort now, or whose SAT date has passed, is not offered Private hours (the
-          checks checkout refuses with); an admin looking through a family's eyes buys nothing */}
-      {data.children.some((c) => c.id === child.id && c.hours === "sat-date") &&
-        !data.parent.isAdmin && (
-          <p className={styles.small}>{CHECKOUT_NOTICES["sat-date-parent"]}</p>
-        )}
-      {data.children.some((c) => c.id === child.id && c.hours === "open") &&
-        !data.parent.isAdmin &&
-        PRIVATE_PACKAGES.map((p) => (
-          <Row
-            key={p.id}
-            name={p.name}
-            note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
-          >
-            <a className={styles.go} href={buyHref(p.id, child.id)}>
-              Buy
-            </a>
-          </Row>
-        ))}
+  // the parent who pays: Karman's own billing rows for a renewing plan, and the payments and
+  // Stripe's link for anything else (a Cohort seat, Private hours)
+  const own = b.canManage && !data.parent.isAdmin;
+  const billing = (
+    <>
       {b.payments.length > 0 && (
         <ul className={styles.payments} aria-label="Payments">
           {b.payments.map((p) => (
@@ -156,7 +133,71 @@ function Plan() {
           Billing: <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
         </p>
       )}
-    </Group>
+    </>
+  );
+  const planRow = (
+    <Row name={child.planName} note={child.firstName}>
+      <b className={styles.pillState}>{b.status ? (STATUS[b.status] ?? b.status) : "Active"}</b>
+    </Row>
+  );
+  const hoursOpen =
+    data.children.some((c) => c.id === child.id && c.hours === "open") && !data.parent.isAdmin;
+  const satPassed =
+    data.children.some((c) => c.id === child.id && c.hours === "sat-date") && !data.parent.isAdmin;
+  const extras = (
+    <>
+      {child.guaranteed && <Row name="Score guarantee" note="Included" />}
+      {child.hours && (
+        <Row
+          name="Hours left"
+          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
+        />
+      )}
+      {/* a student on the Cohort now, or whose SAT date has passed, is not offered Private hours (the
+          checks checkout refuses with); an admin looking through a family's eyes buys nothing */}
+      {satPassed && <p className={styles.small}>{CHECKOUT_NOTICES["sat-date-parent"]}</p>}
+      {hoursOpen &&
+        PRIVATE_PACKAGES.map((p) => (
+          <Row
+            key={p.id}
+            name={p.name}
+            note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
+          >
+            <a className={styles.go} href={buyHref(p.id, child.id)}>
+              Buy
+            </a>
+          </Row>
+        ))}
+    </>
+  );
+  if (!own)
+    return (
+      <Group title="Plan">
+        {planRow}
+        {extras}
+        {billing}
+      </Group>
+    );
+  // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
+  // Private packages follow it
+  const more = child.guaranteed || !!child.hours || satPassed || hoursOpen;
+  return (
+    <>
+      <OwnBilling
+        key={child.id}
+        child={child.id}
+        real
+        dark={dark}
+        fallback={
+          <Group title="Plan">
+            {planRow}
+            {billing}
+          </Group>
+        }
+        onChanged={refresh}
+      />
+      {more && <Group>{extras}</Group>}
+    </>
   );
 }
 

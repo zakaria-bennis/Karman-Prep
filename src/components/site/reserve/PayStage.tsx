@@ -156,8 +156,10 @@ export interface PayStageProps {
   promo: boolean;
   /** Links under the pay button: the terms and the privacy policy. */
   legal: { href: string; label: string }[];
-  /** A line above the payment, such as "your bank payment didn't go through". */
+  /** A problem above the payment, such as "your bank payment didn't go through": said in red. */
   notice?: string;
+  /** Something to read before paying, such as a plan this payment ends: plain text, not a problem. */
+  info?: string | null;
   /** What the "paid" screen shows once the payment is made. */
   paid: Omit<PaidProps, "state">;
 }
@@ -576,6 +578,7 @@ export default function PayStage(p: PayStageProps) {
               {p.notice}
             </p>
           ) : null}
+          {p.info ? <p className="co-info">{p.info}</p> : null}
           <div className="co-fields" ref={fields} />
         </div>
 

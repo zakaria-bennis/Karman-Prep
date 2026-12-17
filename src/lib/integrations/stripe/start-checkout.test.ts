@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  me: null as null | { id: string; role: string },
+  me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
   subs: [] as { stripe_customer_id: string | null; status: string }[],
   /** The parent's connected students (parent_student_links joined to users). */
   links: [] as { student: { id: string; clerk_id: string } }[],
@@ -22,6 +22,10 @@ const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
   /** when each student's package sale ends (midnight Central as their SAT day starts) */
   saleEnds: new Map<string, Date>(),
+  /** what the checkout says before paying about a plan the purchase ends */
+  ends: null as string | null,
+  /** what endsOnPaymentLine was asked: the student, the plan (a seat is the buyer's own) */
+  asked: [] as unknown[],
 }));
 
 vi.mock("./client", () => client);
@@ -35,6 +39,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
+  endsOnPaymentLine: async (...args: unknown[]) => ((rules.asked = args), rules.ends),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -433,6 +438,19 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     expect(client.createCheckoutSession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
   });
 
+  // billing test, 2026-12-17: the seat ends a running Practice or Pro plan, said before paying
+  it("says above Stripe's Pay button that a running plan ends once the seat is paid", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-01T17:00:00Z"));
+    rules.ends = "Your Pro plan ends once this is paid.";
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      notice: "Your Pro plan ends once this is paid.",
+    });
+    expect(rules.asked).toEqual(["user_1", "cohort"]);
+    rules.ends = null;
+  });
+
   it("the night before: opened, and the page stops taking payment as the SAT day starts", async () => {
     db.seat = klass();
     vi.setSystemTime(new Date("2027-03-06T05:00:00Z")); // Mar 5, 23:00 Central
@@ -480,5 +498,25 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
 
   it("still needs a place held after a call", async () => {
     expect(await buy()).toMatchObject({ ok: false, status: 403 });
+  });
+});
+
+describe("the Stripe customer", () => {
+  // billing test, 2026-12-17: receipts were billed to an email with no name
+  it("is given the account's name, so the receipt is billed to a person", async () => {
+    db.me = { id: "u1", role: "student", first_name: "Mari", last_name: " Lopez " };
+    await startCheckout("user_1", PRACTICE);
+    expect(client.getOrCreateCustomer).toHaveBeenCalledWith(
+      "user_1",
+      "mari@example.com",
+      expect.anything(),
+      "Mari Lopez"
+    );
+  });
+
+  it("is given no name when the account has none", async () => {
+    db.me = { id: "u1", role: "student" };
+    await startCheckout("user_1", PRACTICE);
+    expect(client.getOrCreateCustomer.mock.calls[0][3]).toBeNull();
   });
 });

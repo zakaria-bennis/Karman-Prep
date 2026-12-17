@@ -20,7 +20,11 @@ vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant }));
 const sentry = vi.hoisted(() => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
 vi.mock("@sentry/nextjs", () => sentry);
 const overPrivate = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/lib/checkout/package-rules", () => ({ alertCohortOverPrivate: overPrivate }));
+const endForSeat = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  alertCohortOverPrivate: overPrivate,
+  endPlansForSeat: endForSeat,
+}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hold.db }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => hold.db }));
 vi.mock("@/lib/auth/ensure-user", () => ({
@@ -165,6 +169,8 @@ describe("a parent pays for the seat", () => {
     );
     // a claimed seat on top of Private hours is checked for the founder
     expect(overPrivate).toHaveBeenCalledWith("c-kid", expect.any(String));
+    // and a Practice or Pro plan the account pays for ends, as on any Cohort purchase (2026-12-17)
+    expect(endForSeat).toHaveBeenCalledWith("c-kid", seat().stripe_checkout_session_id ?? null);
     expect(links()).toEqual([]);
     expect((await claimsWaiting("dad", db(), now)).map((w) => w.studentFirstName)).toEqual([
       "Maya",

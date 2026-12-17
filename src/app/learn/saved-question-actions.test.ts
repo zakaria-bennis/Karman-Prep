@@ -4,7 +4,10 @@ const db = vi.hoisted(() => ({
   setSavedQuestion: vi.fn(),
   getSavedQuestion: vi.fn(),
   flagQuestion: vi.fn(),
+  alert: vi.fn(async () => {}),
 }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/quiz/report-alert", () => ({ alertQuizReport: db.alert }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_student" }) }));
 vi.mock("@/lib/supabase/queries/quiz/saved", () => ({
   setSavedQuestion: db.setSavedQuestion,
@@ -38,6 +41,16 @@ describe("bookmarks", () => {
     db.getSavedQuestion.mockResolvedValue("tutor_flag");
     expect(await actionSetBookmark({ questionId: Q, on: false })).toEqual({ saved: "tutor_flag" });
     expect(db.setSavedQuestion).not.toHaveBeenCalled();
+  });
+
+  it("tells the founder of the saved report by its row, question and note (the alert keeps only the reason)", async () => {
+    db.flagQuestion.mockResolvedValueOnce("flag_1");
+    await actionReportProblem({ questionId: Q, nodeId: "ma-03", note: "Typo or wording: a typo" });
+    expect(db.alert).toHaveBeenCalledWith({
+      id: "flag_1",
+      questionId: Q,
+      note: "Typo or wording: a typo",
+    });
   });
 });
 
@@ -74,5 +87,15 @@ describe("report a problem", () => {
       })
     );
     expect(db.setSavedQuestion).not.toHaveBeenCalled();
+  });
+
+  it("tells the founder of the saved report by its row, question and note (the alert keeps only the reason)", async () => {
+    db.flagQuestion.mockResolvedValueOnce("flag_1");
+    await actionReportProblem({ questionId: Q, nodeId: "ma-03", note: "Typo or wording: a typo" });
+    expect(db.alert).toHaveBeenCalledWith({
+      id: "flag_1",
+      questionId: Q,
+      note: "Typo or wording: a typo",
+    });
   });
 });
