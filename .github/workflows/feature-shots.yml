@@ -44,6 +44,7 @@ jobs:
           npm run seed:dev
           psql "$DB_URL" -q -f scripts/dev/site-portal-shots/questions.sql
           sed -i "s/supabase_db_karman-local/$(docker ps --format '{{.Names}}' | grep ^supabase_db_)/" scripts/overnight/*.mjs
+          sed -i 's/if (fixtures.length > 0)/if (false)/' scripts/overnight/seed-personas.mjs # the runner keeps its sample questions
           node scripts/overnight/seed-personas.mjs
           for f in supabase/seeds/overnight/*.sql; do echo "== $f"; psql "$DB_URL" -q -f "$f" || true; done
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f scripts/dev/site-portal-shots/week.sql
