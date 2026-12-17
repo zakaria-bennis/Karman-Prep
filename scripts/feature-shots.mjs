@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 const set = process.argv[2];
 const OUT = "shots-out";
@@ -216,5 +217,336 @@ if (set.startsWith("notice"))
       await wait(6000);
       await shot();
     });
+
+/* ---- Word Line and the flashcards ---- */
+const openPractice = async (page, rx, dark) => {
+  await go(page, `${PORTAL}?page=library&night=${dark ? 1 : 0}`);
+  await page
+    .locator("[data-ready]")
+    .getByRole("button", { name: /^Reading/ })
+    .first()
+    .click();
+  await wait(3000);
+  await page
+    .getByRole("button", { name: "Practice", exact: true })
+    .click({ timeout: 15000 })
+    .catch(() => {});
+  await wait(4000);
+  const b = page.getByRole("button", { name: rx }).first();
+  await b.scrollIntoViewIfNeeded();
+  await b.click();
+  await wait(4000);
+};
+const wordLength = (page) => page.locator('[role="row"]').first().locator("span").count();
+const guessesOf = (n) =>
+  readFileSync(`public/vocabulary/guesses-${n}.txt`, "utf8")
+    .split(/\s+/)
+    .map((w) => w.trim().toLowerCase())
+    .filter((w) => /^[a-z]+$/.test(w) && w.length === n);
+/* the keyboard covered by the bar? the bottom row's lowest point against the bar's top */
+const fit = (page) =>
+  page.evaluate(() => {
+    const keys = document.querySelector('[aria-label="Keyboard"]')?.getBoundingClientRect();
+    const bar = document.querySelector('nav[aria-label="Portal"]')?.getBoundingClientRect();
+    return {
+      keysBottom: Math.round(keys?.bottom ?? -1),
+      barTop: Math.round(bar?.top ?? -1),
+      scrollY: Math.round(scrollY),
+      keyHeight: Math.round(
+        document.querySelector("[data-key=q]")?.getBoundingClientRect().height ?? 0
+      ),
+      keyWidth: Math.round(
+        document.querySelector("[data-key=q]")?.getBoundingClientRect().width ?? 0
+      ),
+      tile: Math.round(
+        document.querySelector('[role="row"] span')?.getBoundingClientRect().width ?? 0
+      ),
+      sideways: document.documentElement.scrollWidth > innerWidth,
+    };
+  });
+
+if (set === "words") {
+  let answer = null;
+  // the day's word, found by losing once in a throwaway window (the film then wins)
+  await run("word-find", { size: "desktop" }, async (page) => {
+    await calm(page);
+    await openPractice(page, /^Word ?Line/i, false);
+    const n = await wordLength(page);
+    const list = guessesOf(n);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.type(list[i * 7], { delay: 30 });
+      await page.keyboard.press("Enter");
+      await wait(900);
+    }
+    answer = (await page.locator("h2").first().textContent())?.trim().toLowerCase();
+    console.log("ANSWER length", n);
+  });
+  for (const [size, dark, how] of [
+    ["phone", true, "tap"],
+    ["desktop", false, "keys"],
+  ])
+    await run(
+      `wordline-${size}-${dark ? "dark" : "light"}`,
+      { size, dark, film: true },
+      async (page, shot) => {
+        await calm(page);
+        await openPractice(page, /^Word ?Line/i, dark);
+        console.log("FIT", size, JSON.stringify(await fit(page)));
+        await shot("1");
+        const n = await wordLength(page);
+        const list = guessesOf(n).filter((w) => w !== answer);
+        const type = async (w) => {
+          if (how === "keys") await page.keyboard.type(w, { delay: 160 });
+          else
+            for (const ch of w) {
+              await page.locator(`[data-key="${ch}"]`).click();
+              await wait(140);
+            }
+          if (how === "keys") await page.keyboard.press("Enter");
+          else await page.locator('[data-key="enter"]').click();
+          await wait(1600);
+        };
+        await type(list[3]);
+        await type(list[11]);
+        await page.getByRole("button", { name: "Root", exact: true }).click();
+        await wait(1500);
+        await shot("2");
+        if (answer) await type(answer);
+        await wait(2500);
+        await shot("3");
+      }
+    );
+  // the fit on three phone sizes, light, and a reload keeps a finished game
+  for (const size of ["phone", "se", "small"])
+    await run(`wordline-fit-${size}`, { size }, async (page, shot) => {
+      await calm(page);
+      await openPractice(page, /^Word ?Line/i, false);
+      await page.locator('[data-key="a"]').click();
+      console.log("FIT", size, JSON.stringify(await fit(page)));
+      await shot();
+      if (size === "phone" && answer) {
+        await page.locator('[data-key="back"]').click();
+        for (const ch of answer) await page.locator(`[data-key="${ch}"]`).click();
+        await page.locator('[data-key="enter"]').click();
+        await wait(3000);
+        await page.reload({ waitUntil: "load" });
+        await wait(6000);
+        await shot("reloaded");
+      }
+    });
+  // flashcards: tap to turn, quick taps, swipe, keys on a laptop, reduced motion
+  await run("cards-phone-light", { size: "phone", film: true }, async (page, shot) => {
+    await calm(page);
+    await openPractice(page, /^Flashcards/, false);
+    await shot("1");
+    const card = page.locator("button[aria-labelledby]").first();
+    await card.click();
+    await wait(1400);
+    await shot("2");
+    for (let i = 0; i < 5; i++) {
+      await card.click();
+      await wait(90);
+    }
+    await wait(1200);
+    const box = await card.boundingBox();
+    const swipe = async (dx) => {
+      const y = box.y + box.height / 2;
+      const x = box.x + box.width / 2;
+      const cdp = await page.context().newCDPSession(page);
+      const pt = (px) => [{ x: px, y }];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(x) });
+      for (let k = 1; k <= 6; k++)
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: pt(x + (dx * k) / 6),
+        });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await wait(1000);
+    };
+    await swipe(-140);
+    await swipe(-140);
+    await shot("3");
+    await swipe(140);
+    await page.getByRole("button", { name: "Vocabulary", exact: true }).click();
+    await wait(1200);
+    await card.click();
+    await wait(1500);
+    await shot("4");
+  });
+  await run("cards-desktop-dark", { dark: true, film: true }, async (page, shot) => {
+    await calm(page);
+    await openPractice(page, /^Flashcards/, true);
+    await page.keyboard.press("Space");
+    await wait(1200);
+    await shot("1");
+    await page.keyboard.press("ArrowRight");
+    await wait(900);
+    await page.keyboard.press("ArrowRight");
+    await wait(900);
+    await page.keyboard.press("ArrowLeft");
+    await wait(900);
+    await shot("2");
+  });
+  await run("cards-phone-reduced", { size: "phone", reduced: true }, async (page, shot) => {
+    await calm(page);
+    await openPractice(page, /^Flashcards/, false);
+    await page.locator("button[aria-labelledby]").first().click();
+    await wait(800);
+    await shot();
+  });
+  await run("daily", { size: "phone" }, async (page, shot) => {
+    await calm(page);
+    await go(page, "/learn/daily");
+    await wait(8000);
+    await shot();
+  });
+}
+
+/* ---- the invite pages: links made in this runner's own fresh database ---- */
+if (set === "join") {
+  const { createClient } = await import("@supabase/supabase-js");
+  const db = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+  const ids = {};
+  for (const c of [
+    "dev_seed_student_fresh",
+    "dev_seed_parent",
+    "dev_seed_tutor",
+    "dev_seed_student_mid",
+  ]) {
+    const { data } = await db.from("users").select("id").eq("clerk_id", c).single();
+    ids[c] = data.id;
+  }
+  const hash = (t) => createHash("sha256").update(t).digest("hex");
+  const tok = () => randomBytes(32).toString("base64url");
+  const now = Date.now();
+  const day = 86400000;
+  const parentLink = async (extra = {}) => {
+    const t = tok();
+    const { error } = await db.from("parent_invites").insert({
+      student_user_id: ids.dev_seed_student_fresh,
+      token_hash: hash(t),
+      code_hash: hash(tok()),
+      created_at: new Date(now - day).toISOString(),
+      expires_at: new Date(now + 10 * day).toISOString(),
+      ...extra,
+    });
+    if (error) console.log("INSERT", JSON.stringify(error));
+    return `/join/parent/${t}`;
+  };
+  const studentLink = async (extra = {}) => {
+    const t = tok();
+    const { error } = await db.from("student_invites").insert({
+      parent_user_id: ids.dev_seed_parent,
+      token_hash: hash(t),
+      expires_at: new Date(now + 5 * day).toISOString(),
+      ...extra,
+    });
+    if (error) console.log("INSERT", JSON.stringify(error));
+    return `/join/student/${t}`;
+  };
+  const as = (page, who) => page.context().addCookies([{ name: "kp-dev-as", value: who, url: B }]);
+  const P = {
+    open: await parentLink(),
+    open2: await parentLink(),
+    open3: await parentLink(),
+    expired: await parentLink({ expires_at: new Date(now - day).toISOString() }),
+    taken: await parentLink({
+      claimed_by_user_id: ids.dev_seed_tutor,
+      claimed_at: new Date(now).toISOString(),
+    }),
+  };
+  const S = {
+    connect: await studentLink(),
+    decline: await studentLink(),
+    open: await studentLink(),
+    expired: await studentLink({
+      created_at: new Date(now - 9 * day).toISOString(),
+      expires_at: new Date(now - 2 * day).toISOString(),
+    }),
+    used: await studentLink({ declined_at: new Date(now).toISOString() }),
+  };
+  const press = async (page, rx) => {
+    await page.getByRole("button", { name: rx }).first().click();
+    await page.waitForLoadState("load");
+    await wait(4000);
+  };
+  // films: the parent's way through, on a laptop and a phone
+  for (const [size, dark, link] of [
+    ["desktop", false, P.open],
+    ["phone", true, P.open2],
+  ])
+    await run(
+      `join-parent-${size}-${dark ? "dark" : "light"}`,
+      { size, dark, film: true },
+      async (page, shot) => {
+        await as(page, "dev_seed_parent");
+        await go(page, link);
+        await wait(5000);
+        await shot("1");
+        await press(page, /^Ask .* to confirm/);
+        await shot("2");
+        await go(page, link);
+        await wait(3000);
+        await shot("3");
+      }
+    );
+  // every other state, phone light and laptop dark
+  const states = [
+    ["parent-own", "dev_seed_student_fresh", P.open3],
+    ["parent-tutor", "dev_seed_tutor", P.open3],
+    ["parent-expired", "dev_seed_parent", P.expired],
+    ["parent-taken", "dev_seed_parent", P.taken],
+    ["parent-bad", "dev_seed_parent", "/join/parent/not-a-real-link"],
+    ["student-open", "dev_seed_student_fresh", S.open],
+    ["student-own", "dev_seed_parent", S.open],
+    ["student-wrong", "dev_seed_tutor", S.open],
+    ["student-expired", "dev_seed_student_fresh", S.expired],
+    ["student-used", "dev_seed_student_fresh", S.used],
+    ["student-bad", "dev_seed_student_fresh", "/join/student/nope"],
+  ];
+  for (const [size, dark] of [
+    ["phone", false],
+    ["desktop", true],
+  ])
+    for (const [name, who, link] of states)
+      await run(
+        `join-${name}-${size}-${dark ? "dark" : "light"}`,
+        { size, dark },
+        async (page, shot) => {
+          await as(page, who);
+          await go(page, link);
+          await wait(4000);
+          await shot();
+          if (name === "parent-tutor" && !dark) {
+            await press(page, /^Ask .* to confirm/);
+            await shot("pressed");
+          }
+        }
+      );
+  // the buttons that leave: connect, do not connect, sign in with another account
+  for (const [name, rx, link, who] of [
+    ["student-connect", /^Connect$/, S.connect, "dev_seed_student_fresh"],
+    ["student-decline", /^Don.t connect$/, S.decline, "dev_seed_student_fresh"],
+    ["parent-switch", /^Sign in with another account$/, P.expired, "dev_seed_parent"],
+  ])
+    await run(`join-${name}`, { size: "phone" }, async (page, shot) => {
+      await as(page, who);
+      await go(page, link);
+      await wait(3000);
+      await press(page, rx);
+      console.log(
+        "LANDED",
+        name,
+        page
+          .url()
+          .replace(B, "")
+          .replace(/[A-Za-z0-9_-]{40,}/, "<token>")
+      );
+      await shot();
+    });
+}
 
 await browser.close();
