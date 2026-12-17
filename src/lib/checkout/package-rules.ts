@@ -28,7 +28,6 @@ import { stripe } from "@/lib/integrations/stripe/client";
 import { getPlan } from "@/lib/plans";
 import type { PlanId } from "@/lib/plans/catalog";
 import { packageSaleEnds } from "./sale-window";
-import { testDateOpen } from "@/lib/dates/test-day";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
@@ -355,19 +354,18 @@ export async function endReplacedPlans(
     await markRan(paid.id, []);
     return [];
   }
-  // the package must really give Pro-level access before Pro goes, and keep giving it: a package paid
-  // once its SAT date is no longer sold (from midnight Central as the SAT day starts) counts only
-  // until noon UTC the next day, so Pro stays (founder ruling via review, 2026-12-08)
+  // the package must really give Pro-level access before Pro goes. Its hours never end with an SAT
+  // while any are not yet held (founder, 2026-12-17), so a package paid on or after its SAT day is an
+  // ordinary package too: Pro ends, so the student never pays twice
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
-  const sat = await savedSatDate(studentClerkId);
-  if (!plan.planIds.includes(paid.planId as PlanId) || (sat !== null && !testDateOpen(sat))) {
+  if (!plan.planIds.includes(paid.planId as PlanId)) {
     await record(KEPT_SOURCE, paid.id, "plan-kept", { student: studentClerkId });
     await alertUntilSent(`package-no-access:${paid.id}`, "package-no-access", {
       subject: "Private bought, but it gives no access yet: Pro kept",
       lines: [
-        "A student bought Private hours, but the package does not count yet (most likely the SAT date on their profile has passed).",
-        "Their Practice or Pro plan was NOT cancelled, so they lose nothing. It stays until a later SAT date is set, then ends by itself (when the date is saved, or else the next time they open the portal).",
-        `Checkout ${paid.id}. Student ${studentClerkId}. Saved SAT date ${sat ?? "none"}.`,
+        "A student bought Private hours, but the package does not count on their account yet (its plan read came back without it).",
+        "Their Practice or Pro plan was NOT cancelled, so they lose nothing. It ends by itself once the package counts, the next time they open the portal.",
+        `Checkout ${paid.id}. Student ${studentClerkId}.`,
       ],
     });
     return [];
@@ -388,9 +386,9 @@ export async function endReplacedPlans(
 }
 
 /**
- * A package paid once its SAT date was no longer sold kept Practice or Pro (endReplacedPlans, "Pro
- * kept"). Once a later SAT date is saved it counts again, so that plan ends: from the save itself
- * (save-sat-date.ts), and on each portal load until it has (review of PR 477, 2026-12-08). Cheap when
+ * A package that did not count when it was paid kept Practice or Pro (endReplacedPlans, "Pro kept").
+ * Once it counts, that plan ends: from a date save (save-sat-date.ts), and on each portal load until
+ * it has (review of PR 477, 2026-12-08). Cheap when
  * there is nothing to do: one read of the student's packages; Stripe is asked only for a checkout that
  * kept a plan, has not ended it, and counts now. Each checkout is tried on its own, and ends once
  * (markRan). A failure is not thrown: the founder is told, once per student and checkout, and it is
@@ -411,13 +409,13 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
   ) as { plan_id: string; source_ref: string }[];
   if (!grants.length) return [];
   const ended: string[] = [];
-  let counts: Promise<PlanId[] | null> | null = null;
+  let counts: Promise<PlanId[]> | null = null;
   for (const g of grants) {
     try {
       if (!(await wasKept(g.source_ref)) || (await alreadyRan(g.source_ref))) continue;
-      // only once the package counts (a later SAT date saved): until then nothing is asked of Stripe
-      counts ??= countingPlans(studentClerkId);
-      if (!(await counts)?.includes(g.plan_id as PlanId)) continue;
+      // only once the package counts: until then nothing is asked of Stripe
+      counts ??= getPlan(studentClerkId, undefined, undefined, PAID_ONLY).then((p) => p.planIds);
+      if (!(await counts).includes(g.plan_id as PlanId)) continue;
       const session = await stripe.checkout.sessions.retrieve(g.source_ref).catch((e: unknown) => {
         if (stripeMissing(e)) return null;
         throw e;
@@ -450,7 +448,7 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
       await alertUntilSent(`plan-end-retry:${studentClerkId}:${g.source_ref}`, "plan-end-retry", {
         subject: "A kept Pro plan could not be ended automatically",
         lines: [
-          "A student who paid for Private after their SAT date had passed kept their Practice or Pro plan. They have now set a later SAT date, so Private counts again and that plan should end, but it could not be ended automatically.",
+          "A student's Private package did not count when it was paid, so they kept their Practice or Pro plan. It counts now, so that plan should end, but it could not be ended automatically.",
           "It will be tried again the next time the student opens their portal. To end it now by hand: in Stripe, open the student's Practice or Pro subscription and cancel it immediately, with no refund (Private includes everything in it).",
           `Checkout ${g.source_ref}. Student ${studentClerkId}. ${why}`,
         ],
@@ -458,13 +456,6 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
     }
   }
   return ended;
-}
-
-/** The plans the student holds that count now, or null while the saved SAT date has passed. */
-async function countingPlans(studentClerkId: string): Promise<PlanId[] | null> {
-  const sat = await savedSatDate(studentClerkId);
-  if (sat !== null && !testDateOpen(sat)) return null;
-  return (await getPlan(studentClerkId, undefined, undefined, PAID_ONLY)).planIds;
 }
 
 /** The student's first name, for a line said to a parent. */

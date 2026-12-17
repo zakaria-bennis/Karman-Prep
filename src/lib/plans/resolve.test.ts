@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { canAccess } from "./access";
-import { PLAN_ENTITLEMENTS, type GrantPlanId } from "./catalog";
+import { PLAN_ENTITLEMENTS } from "./catalog";
 import {
   PlanGrantError,
   activeSponsoredCount,
@@ -16,125 +16,17 @@ import {
   setTesterPlan,
   sponsoredStudentIds,
   TesterSwitchOffError,
-  type GrantSource,
   type PlanDataSource,
   type PlanGrant,
-  type SubscriptionRecord,
 } from "./resolve";
 import { TESTER_PLAN_IDS, isTesterPlan, testerSwitchOn, type TesterPlanId } from "./tester";
+import { NOW, at, STUDENT, TUTOR, sub, grant, fakeSource, planOf } from "./resolve.fake";
 
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     throw new Error("tests use a fake data source");
   },
 }));
-
-const NOW = new Date("2026-11-08T12:00:00.000Z");
-const DAY = 86_400_000;
-const at = (days: number) => new Date(NOW.getTime() + days * DAY).toISOString();
-const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-
-const STUDENT = "user_student";
-const TUTOR = "user_tutor";
-
-function sub(
-  userId: string,
-  planId: string | null,
-  status = "active",
-  periodEndDays = 30
-): SubscriptionRecord {
-  return {
-    userId,
-    planId,
-    status,
-    currentPeriodEnd: at(periodEndDays),
-    stripeSubscriptionId: `sub_${userId}_${planId}_${status}`,
-  };
-}
-
-let grantCount = 1000;
-function grant(
-  userId: string,
-  planId: GrantPlanId,
-  source: GrantSource,
-  extra: Partial<PlanGrant> = {}
-): PlanGrant {
-  return {
-    id: uuid(++grantCount),
-    userId,
-    planId,
-    source,
-    sourceRef: `ref_${grantCount}`,
-    sponsorUserId: source === "tutor-affiliate" ? TUTOR : null,
-    startsAt: at(-1),
-    expiresAt: null,
-    revokedAt: null,
-    createdAt: at(-1),
-    ...extra,
-  };
-}
-
-function fakeSource(
-  init: {
-    subscriptions?: SubscriptionRecord[];
-    grants?: PlanGrant[];
-    answered?: number;
-    satTestDate?: string | null;
-    testerPlan?: TesterPlanId | null;
-  } = {}
-) {
-  const subscriptions = [...(init.subscriptions ?? [])];
-  const grants = [...(init.grants ?? [])];
-  /** The student's `users` row; set `satTestDate` to mimic a later edit. */
-  const user: { satTestDate: string | null; testerPlan: TesterPlanId | null } = {
-    satTestDate: init.satTestDate ?? null,
-    testerPlan: init.testerPlan ?? null,
-  };
-  let n = 0;
-  const matches = (g: PlanGrant, match: Parameters<PlanDataSource["revokeGrants"]>[0]) =>
-    "grantId" in match
-      ? g.id === match.grantId
-      : g.source === match.source && g.sourceRef === match.sourceRef && g.userId === match.userId;
-  const source: PlanDataSource = {
-    subscriptions: async (ids) => subscriptions.filter((s) => ids.includes(s.userId)),
-    grants: async (userId) => grants.filter((g) => g.userId === userId && g.revokedAt === null),
-    sponsoredGrants: async (sponsor) =>
-      grants.filter(
-        (g) => g.sponsorUserId === sponsor && g.source === "tutor-affiliate" && !g.revokedAt
-      ),
-    async insertGrant(row) {
-      const existing = grants.find(
-        (g) => g.source === row.source && g.sourceRef === row.sourceRef && g.userId === row.userId
-      );
-      if (existing) return { grant: existing, created: false };
-      const created: PlanGrant = { ...row, id: uuid(++n), revokedAt: null, createdAt: at(0) };
-      grants.push(created);
-      return { grant: created, created: true };
-    },
-    async restoreGrant(id, terms) {
-      const found = grants.find((g) => g.id === id)!;
-      Object.assign(found, terms, { revokedAt: null });
-      return found;
-    },
-    async revokeGrants(match, revokedAt) {
-      const hits = grants.filter((g) => g.revokedAt === null && matches(g, match));
-      for (const hit of hits) hit.revokedAt = revokedAt;
-      return hits.length;
-    },
-    answeredQuestionCount: async () => init.answered ?? 0,
-    satTestDate: async () => user.satTestDate,
-    // the Cohort's own SAT: resolve-cohort-sat.test.ts
-    cohortSats: async () => ({ classDays: [], seatDays: {} }),
-    testerPlan: async () => user.testerPlan,
-    async saveTesterPlan(_userId, planId) {
-      user.testerPlan = planId;
-    },
-  };
-  return { source, grants, subscriptions, user };
-}
-
-const planOf = (init: Parameters<typeof fakeSource>[0]) =>
-  getPlan(STUDENT, fakeSource(init).source, NOW);
 
 describe("getPlan", () => {
   it("gives the free plan to a user with nothing", async () => {
@@ -335,6 +227,15 @@ describe("purchase grants", () => {
       NOW
     );
     expect(result.grant).toMatchObject({ startsAt: "2026-10-01T00:00:00.000Z", expiresAt: null });
+  });
+
+  it("records a Private package with no end: its date stays freely changeable while the SAT is ahead", async () => {
+    const sold = await recordPurchaseGrant(
+      { userId: STUDENT, planId: "private-10", checkoutSessionId: "cs_test_5" },
+      fakeSource({ satTestDate: "2026-12-05" }).source,
+      NOW
+    );
+    expect(sold.grant.expiresAt).toBeNull();
   });
 
   it.each(["pro", "practice", "free", "platinum", ""])(

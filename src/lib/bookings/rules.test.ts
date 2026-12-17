@@ -8,6 +8,7 @@ import {
   checkMove,
   countedMoves,
   hoursLedger,
+  hoursNotHeld,
   inWindow,
   isLate,
   latePassLeft,
@@ -73,6 +74,14 @@ describe("hours", () => {
       booked: 2,
       left: 5.5,
     });
+  });
+
+  it("hours booked but not yet held keep the package open after its SAT; all held does not", () => {
+    // 4.5 of 4.5 hours either held or booked for later: nothing left to book, but not all held
+    const fourAndAHalf = hoursLedger({ bought: 4.5, bonusMinutes: 0, sessions });
+    expect(fourAndAHalf.left).toBe(0);
+    expect(hoursNotHeld(fourAndAHalf)).toBe(true);
+    expect(hoursNotHeld(hoursLedger({ bought: 2.5, bonusMinutes: 0, sessions }))).toBe(false);
   });
 
   it("never goes below nothing left", () => {
