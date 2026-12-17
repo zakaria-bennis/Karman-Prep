@@ -2,7 +2,7 @@
 # Worker pages: builds the Worker and asks the built one for its pages
 # (scripts/build/check-worker-pages.mjs). The CI build only proves that it
 # compiles; this proves the pages built once are served from the cache, that
-# links between them work, and that the site password still covers them.
+# a built page answers a link's request for its data, and that the site password still covers them.
 #
 # Runs on a pull request that touches what decides those, and by hand.
 # Placeholder keys, launched mode (so the public pages answer), no secrets.

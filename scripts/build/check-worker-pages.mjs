@@ -3,12 +3,11 @@
 //   node scripts/build/check-worker-pages.mjs locked   with one, made up here
 //
 // open: the pages built once (open-next.config.ts) come from the page cache, the pages that change with
-// the date do not, the cached copies have no address of their own, and a press on a link between two
-// built pages moves there without loading the page again (the cached data Next.js asks for is readable).
+// the date do not, the cached copies have no address of their own, and a built page also answers the
+// request Next.js's own links make for its data.
 // locked: the site password still stands in front of the built pages.
 import { spawn } from "node:child_process";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
-import { chromium } from "@playwright/test";
 
 const side = process.argv[2] === "locked" ? "locked" : "open";
 const PORT = 8787;
@@ -23,7 +22,10 @@ const check = (ok, what) => {
 };
 
 if (existsSync(".dev.vars")) throw new Error(".dev.vars is already here; move it away first");
-writeFileSync(".dev.vars", side === "locked" ? "SITE_PASSWORD=made-up-for-this-check\n" : "\n");
+// the Worker does not see the shell's variables, so the placeholder Clerk key is handed on
+const vars = [`CLERK_SECRET_KEY=${process.env.CLERK_SECRET_KEY ?? "sk_test_placeholder"}`];
+if (side === "locked") vars.push("SITE_PASSWORD=made-up-for-this-check");
+writeFileSync(".dev.vars", vars.join("\n") + "\n");
 const server = spawn("npx", ["opennextjs-cloudflare", "preview", "--port", String(PORT)], {
   stdio: ["ignore", "inherit", "inherit"],
   detached: true,
@@ -60,25 +62,17 @@ try {
       check(res.status !== 200, `${path} has no page of its own (${res.status})`);
     }
 
-    const browser = await chromium.launch({ channel: "chrome" });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    const data = [];
-    page.on("response", (res) => {
-      if (res.url().includes("_rsc=")) data.push(`${res.status()} ${new URL(res.url()).pathname}`);
-    });
-    await page.goto(`${BASE}/terms`, { waitUntil: "load" });
-    await wait(3000);
-    await page.evaluate(() => (window.sameDocument = true));
-    await page.locator('a[href="/privacy"]').last().click();
-    await page.waitForURL("**/privacy", { timeout: 30000 });
-    await wait(1500);
+    // The public pages use plain links, which load each page whole. The parent portal's guarantee page
+    // opens /refunds with Next.js's own link, which asks for the page's data instead: the same cached copy.
+    const res = await fetch(`${BASE}/refunds?_rsc=check`, { headers: { RSC: "1" } });
+    const type = res.headers.get("content-type") ?? "";
+    const body = await res.text();
     check(
-      (await page.evaluate(() => window.sameDocument)) === true,
-      "a link from /terms to /privacy moves without loading the page again"
+      res.status === 200 && type.startsWith("text/x-component") && body.length > 500,
+      `/refunds answers a link's request for its data (${res.status} ${type}, ${body.length} letters)`
     );
-    console.log(`     data answers: ${data.join(", ") || "none"}`);
-    check(!data.some((line) => line.startsWith("5")), "no page data request failed on the server");
-    await browser.close();
+    const consent = await fetch(`${BASE}/api/consent`);
+    check(consent.status === 200, `/api/consent answers (${consent.status})`);
   }
 } catch (error) {
   failures.push(String(error));
