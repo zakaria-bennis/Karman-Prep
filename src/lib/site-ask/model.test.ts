@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CONTACT } from "@/lib/marketing/offer";
+import { CONTACT, GUARANTEE, guaranteedGain } from "@/lib/marketing/offer";
 import {
   askBody,
   buildMessages,
   buildSiteAskPrompt,
+  guaranteeByPlan,
   MAX_HISTORY,
   onlyKnownPrices,
   plainReply,
@@ -40,6 +41,15 @@ describe("the home page's question bar", () => {
     expect(prompt).toContain("FACT ONE");
     expect(prompt).toContain(CONTACT.general);
     expect(prompt).toContain("automated");
+  });
+
+  it("spells out each plan's guarantee target, with Private 10 on the cohort's numbers", () => {
+    const table = guaranteeByPlan();
+    const at1380 = table.split("\n").find((l) => l.includes("1310 to 1400"));
+    expect(at1380).toContain(`Private 10 promise +${guaranteedGain(1380, "cohort")} points`);
+    expect(at1380).toContain(`Private 20 promises +${guaranteedGain(1380, "private")}`);
+    expect(table).toContain(`${GUARANTEE.noGuaranteeFrom} or higher`);
+    expect(buildSiteAskPrompt("F")).toContain(table);
   });
 
   it("keeps the assistant to questions about Karman, and says so", () => {
