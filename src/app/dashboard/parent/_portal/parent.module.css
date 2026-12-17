@@ -78,16 +78,16 @@
 }
 
 /* ---- the frame: the phone's bar holds its items in a row of equal shares ---- */
-.items li[data-item] {
+.portal .items li[data-item] {
   position: relative;
 }
 
 @media not ((min-width: 960px) and (hover: hover)) {
-  .items {
+  .portal .items {
     display: flex;
   }
 
-  .items li[data-item] {
+  .portal .items li[data-item] {
     flex: 1 1 0;
     min-width: 0;
   }
