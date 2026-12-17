@@ -14,8 +14,10 @@ import { headers } from "next/headers";
 
 export type LimitKind = "form" | "ai";
 
-/** Calls allowed per key per minute. Keep in step with the [[ratelimits]] blocks in wrangler.toml. */
-export const LIMITS: Record<LimitKind, number> = { form: 5, ai: 20 };
+/** Calls allowed per key per minute. Keep in step with the [[ratelimits]] blocks in wrangler.toml.
+ *  Set to stop a flood, not a person: a school sends its forms from one address, and a tutor answering a
+ *  class sends messages and photos quickly (both count here). */
+export const LIMITS: Record<LimitKind, number> = { form: 10, ai: 60 };
 
 const BINDING: Record<LimitKind, string> = { form: "FORM_LIMITER", ai: "AI_LIMITER" };
 

@@ -41,4 +41,20 @@ describe("the security headers", () => {
     expect(csp).toContain("media-src 'self' blob: https://*.r2.dev https://images.karmanprep.com");
     expect(csp).toContain("object-src 'none'");
   });
+
+  it("sends no report from pages whose address can carry a private link", async () => {
+    const config = await load("next.config.mjs");
+    const [, ...quiet] = await config.default.headers();
+    expect(quiet.map((r: { source: string }) => r.source)).toEqual([
+      "/reserve/:path*",
+      "/join/:path*",
+      "/auth/:path*",
+    ]);
+    for (const rule of quiet) {
+      expect(rule.headers).toHaveLength(1);
+      expect(rule.headers[0].key).toBe("Content-Security-Policy-Report-Only");
+      expect(rule.headers[0].value).not.toContain("report-uri");
+      expect(rule.headers[0].value).toContain("object-src 'none'");
+    }
+  });
 });

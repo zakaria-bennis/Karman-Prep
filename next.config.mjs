@@ -40,7 +40,7 @@ function clerkFrontendApiHost() {
 // no report from Karman's own pages.
 const CLERK_FAPI = clerkFrontendApiHost();
 const CSP_REPORT_URI = cspReportUri(process.env.NEXT_PUBLIC_SENTRY_DSN);
-const CSP_REPORT_ONLY = [
+const CSP_RULES = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${CLERK_FAPI} https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
@@ -54,8 +54,15 @@ const CSP_REPORT_ONLY = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",
+].join("; ");
+const CSP_REPORT_ONLY = [
+  CSP_RULES,
   ...(CSP_REPORT_URI ? [`report-uri ${CSP_REPORT_URI}`] : []),
 ].join("; ");
+/** Pages whose address can carry a private link (a paid seat's, an invitation's, or a way back to one).
+ *  A browser's report quotes the page's whole address, and goes to Sentry without passing the scrubbing
+ *  in sentry.client.config.ts, so these pages have the same policy and send no report. */
+const NO_CSP_REPORT = ["/reserve/:path*", "/join/:path*", "/auth/:path*"];
 
 /** @type {import('next').NextConfig} */
 // Security headers on every page and API response (the 2026-11-08 site audit). The
@@ -120,7 +127,16 @@ const nextConfig = {
   // cable). Set DEV_ORIGINS to a comma-separated list of hosts; with none, only localhost may.
   allowedDevOrigins: (process.env.DEV_ORIGINS ?? "").split(",").filter(Boolean),
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // the later rule wins for the same header
+      ...(process.env.NODE_ENV === "development"
+        ? []
+        : NO_CSP_REPORT.map((source) => ({
+            source,
+            headers: [{ key: "Content-Security-Policy-Report-Only", value: CSP_RULES }],
+          }))),
+    ];
   },
   // Marketing pages replaced in the October 2026 rebuild: old links land on the page that replaced them.
   async redirects() {
