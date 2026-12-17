@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type FetchEvent = {
-  request: { mode: string; url: string };
+  request: { mode: string; method: string; url: string };
   preloadResponse: Promise<Response | undefined>;
   respondWith(answer: Promise<Response>): void;
 };
@@ -33,14 +33,15 @@ beforeEach(() => {
   };
   const caches = { match: vi.fn(async () => OFFLINE_PAGE) };
   const code = readFileSync(join(process.cwd(), "public", "sw.js"), "utf8");
-  new Function("self", "caches", "fetch", code)(self, caches, net);
+  const setTimeout = (run: () => void) => run(); // the pause before the retry is not waited for here
+  new Function("self", "caches", "fetch", "setTimeout", code)(self, caches, net, setTimeout);
 });
 
 /** A page load, answered by the worker. */
-function load(preload: Promise<Response | undefined> = Promise.resolve(undefined)) {
+function load(preload: Promise<Response | undefined> = Promise.resolve(undefined), method = "GET") {
   let answer: Promise<Response> | null = null;
   handlers.fetch({
-    request: { mode: "navigate", url: "https://karmanprep.com/dashboard" },
+    request: { mode: "navigate", method, url: "https://karmanprep.com/dashboard" },
     preloadResponse: preload,
     respondWith: (a) => (answer = a),
   });
@@ -76,5 +77,18 @@ describe("a page load through the service worker", () => {
   it("a preload that answered is used as it is", async () => {
     expect(await load(Promise.resolve(PAGE))).toBe(PAGE);
     expect(net).not.toHaveBeenCalled();
+  });
+
+  it("a sent form (POST) is never sent twice: the offline page after one failure", async () => {
+    net.mockRejectedValue(lost());
+    expect(await load(undefined, "POST")).toBe(OFFLINE_PAGE);
+    expect(net).toHaveBeenCalledOnce();
+  });
+
+  it("a server's own error page is passed on, not retried and not the offline page", async () => {
+    const broken = new Response("server error", { status: 500 });
+    net.mockResolvedValueOnce(broken);
+    expect(await load()).toBe(broken);
+    expect(net).toHaveBeenCalledOnce();
   });
 });
