@@ -339,7 +339,14 @@ export async function actionCardSetup(
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
   try {
     const row = await planRow(who.student.clerkId);
-    if (!row || !LIVE.has(row.status) || isDev(row.stripe_customer_id) || !publishableKey)
+    // Stripe's status decides, not our table (a row wrongly marked ended must not stop a card)
+    if (
+      !row ||
+      isDev(row.stripe_customer_id) ||
+      isDev(row.stripe_subscription_id) ||
+      !publishableKey ||
+      !LIVE.has((await liveSub(row)).status)
+    )
       return { ok: false, error: "There's no card to change on this account." };
     const intent = await stripe.setupIntents.create({
       customer: row.stripe_customer_id,
@@ -356,9 +363,10 @@ export async function actionCardSetup(
 }
 
 /** What happened to an open payment when the card was saved: none was paid (none was open, or
- *  the page did not show the one Stripe has now), it is paid, the bank declined it, or the bank
- *  wants the student to approve it on Stripe's payment page. The card is saved in every case. */
-export type DuePaid = "none" | "paid" | "declined" | "confirm";
+ *  the page did not show the one Stripe has now), it is paid, the bank declined it, the bank
+ *  wants the student to approve it on Stripe's payment page, or it is unknown (the payment failed to
+ *  answer and Stripe could not be asked after). The card is saved in every case. */
+export type DuePaid = "none" | "paid" | "declined" | "confirm" | "unknown";
 
 /** An open payment, as the page shows it and sends it back. */
 export interface Owed {
@@ -414,8 +422,11 @@ export async function actionCardSaved(input: unknown): Promise<CardSaved | Failu
   if (!who.ok) return who;
   try {
     const row = await planRow(who.student.clerkId);
-    if (!row || !LIVE.has(row.status))
+    if (!row || isDev(row.stripe_subscription_id))
       return { ok: false, error: "There's no plan on this account." };
+    // Stripe's status decides, not our table (a row wrongly marked ended must not refuse the card)
+    const sub = await liveSub(row);
+    if (!LIVE.has(sub.status)) return { ok: false, error: "There's no plan on this account." };
     const intent = await stripe.setupIntents.retrieve(parsed.data.setupIntentId, {
       expand: ["payment_method"],
     });
@@ -442,7 +453,7 @@ export async function actionCardSaved(input: unknown): Promise<CardSaved | Failu
     }
     const card = cardOf(pm);
     const saved = { ok: true as const, card, paidCents: null, approveUrl: null };
-    const owed = openPayment(await liveSub(row));
+    const owed = openPayment(sub);
     const asked = parsed.data.pay;
     const now = owed && { invoiceId: owed.id, cents: owed.cents };
     // pay only what the page showed, and only while Stripe still has exactly that open
@@ -458,7 +469,9 @@ export async function actionCardSaved(input: unknown): Promise<CardSaved | Failu
       console.error("[billing] open payment not taken:", e instanceof Error ? e.message : e);
       // a timeout can hide a payment that went through: Stripe's invoice says what is true
       const inv = await stripe.invoices.retrieve(owed.id).catch(() => null);
-      if (inv?.status !== "paid") {
+      // Stripe could not be asked: nobody knows yet whether it went through, so it is not "declined"
+      if (!inv) return { ...saved, due: "unknown", owed: now };
+      if (inv.status !== "paid") {
         if (needsApproval(e))
           return {
             ...saved,

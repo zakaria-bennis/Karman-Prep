@@ -161,30 +161,32 @@ export function OwnBilling({
     setSaid(
       saved.due === "declined"
         ? { tone: "problem", text: WORDS.dueDeclined(asked) }
-        : saved.due === "confirm"
-          ? {
-              tone: "problem",
-              text: saved.approveUrl ? (
-                <>
-                  {WORDS.dueConfirm(asked)}{" "}
-                  <a href={saved.approveUrl} target="_blank" rel="noreferrer">
-                    {WORDS.approve}
-                  </a>
-                </>
-              ) : (
-                WORDS.dueConfirm(asked)
-              ),
-            }
-          : saved.due === "paid"
+        : saved.due === "unknown"
+          ? { tone: "problem", text: WORDS.dueUnknown(asked) }
+          : saved.due === "confirm"
             ? {
-                tone: owed ? "problem" : "done",
-                text: owed
-                  ? WORDS.duePaidMore(saved.paidCents ?? 0, owed.cents)
-                  : WORDS.duePaid(saved.paidCents ?? 0),
+                tone: "problem",
+                text: saved.approveUrl ? (
+                  <>
+                    {WORDS.dueConfirm(asked)}{" "}
+                    <a href={saved.approveUrl} target="_blank" rel="noreferrer">
+                      {WORDS.approve}
+                    </a>
+                  </>
+                ) : (
+                  WORDS.dueConfirm(asked)
+                ),
               }
-            : owed
-              ? { tone: "problem", text: WORDS.dueNow(owed.cents) }
-              : { tone: "done", text: WORDS.cardSaved }
+            : saved.due === "paid"
+              ? {
+                  tone: owed ? "problem" : "done",
+                  text: owed
+                    ? WORDS.duePaidMore(saved.paidCents ?? 0, owed.cents)
+                    : WORDS.duePaid(saved.paidCents ?? 0),
+                }
+              : owed
+                ? { tone: "problem", text: WORDS.dueNow(owed.cents) }
+                : { tone: "done", text: WORDS.cardSaved }
     );
   };
 

@@ -84,6 +84,8 @@ export const WORDS = {
   dueConfirm: (cents: number) =>
     `Your card is saved. Your bank wants you to approve the ${money(cents)} payment.`,
   approve: "Approve it",
+  dueUnknown: (cents: number) =>
+    `Your card is saved, but we couldn't confirm the ${money(cents)} payment. Check again in a minute.`,
   dueDeclined: (cents: number) =>
     `Your card is saved, but your bank declined the ${money(cents)} payment. Try another card, or call your bank.`,
   neverMind: "Never mind",

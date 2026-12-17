@@ -404,6 +404,14 @@ describe("a new card", () => {
     expect(stripe.customers.update).not.toHaveBeenCalled();
   });
 
+  it("(C) a row our table wrongly marks ended does not refuse a card Stripe's live plan takes", async () => {
+    rows = [row({ status: "canceled" })];
+    stripe.setupIntents.retrieve.mockResolvedValue(intent());
+    expect((await actionCardSaved({ setupIntentId: "seti_123" })).ok).toBe(true);
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: "canceled" }));
+    expect((await actionCardSaved({ setupIntentId: "seti_123" })).ok).toBe(false);
+  });
+
   it("still saves the card when the customer's default can't be set", async () => {
     stripe.setupIntents.retrieve.mockResolvedValue(intent());
     stripe.customers.update.mockRejectedValueOnce(new Error("stripe busy"));
@@ -515,6 +523,14 @@ describe("a new card", () => {
         due: "paid",
         owed: { invoiceId: "in_older", cents: 6900 },
       });
+    });
+
+    it("(C) a failed payment that Stripe can't be asked about after: unknown, never declined", async () => {
+      owing();
+      stripe.invoices.pay.mockRejectedValue(new Error("timeout"));
+      stripe.invoices.retrieve.mockRejectedValue(new Error("down"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await save(SHOWN)).toMatchObject({ ok: true, due: "unknown", owed: SHOWN });
     });
 
     it("pays nothing once the invoice is no longer open", async () => {
