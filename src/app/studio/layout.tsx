@@ -1,8 +1,8 @@
-// /studio: the Page Studio, for the founder (admins) only. Full screen, outside the admin shell, so
-// the page being reviewed gets all the room. Every action checks the admin role again on its own.
+// /studio: the Page Studio, for the founder (admins) and the helpers he invites. Full screen, outside
+// the admin shell, so the page being reviewed gets all the room. Who may see what is checked by each
+// page (the studio itself, the invite page) and again by every action on its own.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { adminOrNull } from "@/lib/auth/admin-guard";
 import { safeAuth } from "@/lib/auth/dev-auth";
 
 export const metadata: Metadata = {
@@ -13,7 +13,6 @@ export const metadata: Metadata = {
 export default async function StudioLayout({ children }: { children: React.ReactNode }) {
   const { userId } = await safeAuth();
   if (!userId) redirect("/auth/sign-in");
-  if (!(await adminOrNull())) redirect("/");
   return (
     <>
       {/* The studio shows who you're viewing as in its own bar. */}

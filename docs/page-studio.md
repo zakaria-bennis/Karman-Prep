@@ -7,11 +7,80 @@ functional. Nothing changes on the live site until a pull request is merged.
 
 ## Opening it
 
-Sign in as an admin and go to `/studio` (also linked from the admin home, under "The site"). Anyone
-who isn't an admin is sent back to the home page. It works on a laptop and on a phone; on narrow
-screens the page list and the notes slide in from the sides.
+Sign in as an admin and go to `/studio` (also linked from the admin home, under "The site"). People
+the founder invites (below) can open it too; anyone else is sent back to the home page. It works on
+a laptop and on a phone.
 
-## What you can do
+## The simple screen (the default)
+
+`/studio` opens the simple screen (`src/app/studio/_ui/helper/HelperStudio.tsx`) for everyone: the
+founder and his helpers. The page fills the screen. Under it are two big choices:
+
+- **Leave a note.** Tap it, then tap anything on the page (or "the whole page") and type. The note
+  saves by itself as you type and says "Saved". There is no Send step: each note goes straight to
+  Claude (status "sent") the moment it has words.
+- **Change words.** Tap it, then tap any words and type new ones in place. They show on the page as
+  you type, and stay there for anyone who opens the studio later, until Claude's change is merged.
+  Enter, Done or tapping elsewhere keeps them.
+
+Tap a choice again (or Stop) to just look around and click the page as a visitor would. Also on the
+screen: the page's plain name (tap it for every page), back and next, phone or laptop view,
+**Undo** for every change (notes, word changes, removals), and **What you've done**: every note and
+word change with where it stands ("Sent to Zakaria", "A question for you", "Being worked on",
+"Ready for Zakaria to approve", "Done"), Show me, and Undo. A question from Claude is answered there.
+
+Everything else is under **More**: phone or laptop (on a phone), who the portals are shown as,
+light or dark, the welcome again, and the keys (← → pages, N note, W words, Esc stop). The founder
+also gets Good / Needs work for the page, **Invite a helper**, and "Open the detailed view"
+(`/studio?view=full`, the screen described under "The detailed view" below). On a note, what it is
+about (looks, how it works, words) is under its own small "More".
+
+The first visit shows a welcome of three short steps (again from More).
+
+**Notes are never lost.** Each change is written to the browser first (an outbox in localStorage),
+then saved. A save that fails because the internet or the server failed stays in the outbox and is
+tried again when the browser is back online and every few seconds, and after a reload or a closed
+tab. Each note has a key made by the browser (`client_key`), so a save sent twice lands once. The
+note shows "Not saved yet" until it is saved.
+
+## Helpers
+
+The founder invites someone to help (his sister first, 2026-12-17):
+
+1. In the studio, More, **Invite a helper**: type their first name, press **Make a link**, then
+   **Copy link** and send it to them yourself (text or email). The link is shown once.
+2. They open it, sign in to Karman as anyone would (or make an account; with the site password on,
+   they type it first like any visitor), and press **Start helping**. The link is now bound to that
+   one account: nobody else can use it.
+3. They see only the simple screen, only their own notes, and never the admin pages: the page list
+   leaves out the admin area, and every founder action (send, mark, the detailed view, inviting,
+   View as a role) refuses them. The portals are shown to them only as the fixed sample accounts
+   (`dev_seed_…`), read only, never as a real person.
+4. **Remove** next to their name (More, Invite a helper) ends their access on their next click.
+
+The link works once, and for 14 days from when it was made; access ends 14 days after the invite
+too, so invite them again for more time. Only a SHA-256 hash of the link's secret is stored
+(`page_studio_helpers.token_hash`). An expired, removed, used or made-up link says so in plain words
+and does nothing. Opening the link changes nothing until **Start helping** is pressed, so a link
+preview in a chat app can't use it up. A founder opening a helper's link is told to send it on
+instead.
+
+How it is checked: `requireStudioUser()` in `src/lib/page-studio/access.ts` (an admin, or an account
+with a live, unremoved, claimed invite) gates every studio action through `src/app/studio/run.ts`;
+`runAdmin` keeps the founder's own actions to admins. `requireAdmin()` and the rest of the site's
+access rules are unchanged. The one shared change: the "view as one account" cookie also counts for
+a live helper when it names a sample account that is not an admin (`helperLens` in
+`src/lib/supabase/queries/admin.ts`); for everyone else it still counts only for an admin.
+
+## Put live (coming)
+
+Another piece of work adds "Put live": changing the words for visitors before Claude's change is
+merged. Its button goes on each word change in What you've done (`wordAction` in
+`src/app/studio/_ui/helper/DoneList.tsx`) and calls `putWordsLive(noteId)` with the saved note's id.
+
+## The detailed view
+
+The founder's full tool, at `/studio?view=full` (More, "Open the detailed view"). Admins only.
 
 - **Flip through pages.** The list on the left has every page, grouped by area, with a search box
   and filters (not reviewed, needs work, has notes). The arrow buttons, or the ← and → keys, go to
@@ -36,31 +105,34 @@ Visitor pages are seen while signed in as you.
 
 ## How notes reach Claude
 
-Notes start as drafts ("Not sent"). **Send to Claude** marks every draft as sent and copies a brief
+From the simple screen, a note reaches Claude as soon as it is saved. In the detailed view, notes start as drafts ("Not sent"). **Send to Claude** marks every draft as sent and copies a brief
 to your clipboard; **Copy for Claude** copies the brief again. Paste it to Claude in Claude Duet, or
 let Claude read the notes itself with the command below. Each note shows where it stands: With
 Claude, Claude asked, Claude is on it, In a pull request, Done. When Claude asks a question, answer
 it on the note.
 
-The notes live in three tables: `page_review_notes`, `page_review_messages` and
-`page_review_marks` (migration `20261216210000_page_studio.sql`). Row-level security is on with no
-policies, so only server code with the service key reads them.
+The notes live in `page_review_notes` (with `author_name`, who wrote it, and the browser's
+`client_key`), `page_review_messages` and `page_review_marks`; helpers in `page_studio_helpers`
+(migration `20261216210000_page_studio.sql`). Row-level security is on with no policies, so only
+server code with the service key reads them.
 
 ## For Claude
 
 Run these from the repository root on a machine whose `.env.local` reaches the site's database:
 
 ```
-npm run studio -- list                       # the brief for notes sent to you
+npm run studio -- list                       # the brief for notes sent to you, with who wrote each
+npm run studio -- list --by Sara             # one writer's notes only
 npm run studio -- claim <note id…>           # "Claude is on it"
-npm run studio -- ask <note id> "question"   # asks the founder; shows as "Claude asked"
+npm run studio -- ask <note id> "question"   # asks the note's writer; shows on the note
 npm run studio -- pr <pull request url> <note id…>
 npm run studio -- done <note id…>
 ```
 
 1. `list`, then `claim` the notes you're taking.
 2. Copy edits: search the code for the Before text and change it to the After text. Keep the
-   founder's words exactly unless they break the page; if they do, ask.
+   writer's words exactly unless they break the page; if they do, ask. A helper's notes are
+   suggestions for the founder: say whose they are in the pull request.
 3. Visual or how-it-works comments: if the note leaves a real choice (layout, colour, what a button
    should do), `ask` one short question and wait. Small, clear fixes can go in the same pull request.
 4. Open one pull request for the batch, then `pr <url> <ids…>`. The founder merges it. Never merge

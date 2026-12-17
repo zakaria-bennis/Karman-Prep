@@ -23,28 +23,51 @@ export type Viewport = (typeof VIEWPORTS)[number];
 const id = z.string().uuid();
 const text = (max: number) => z.string().max(max);
 
-export const newNoteSchema = z
-  .object({
-    pageKey: z.string().refine((k) => Boolean(pageById(k)), "Unknown page"),
-    pagePath: z.string().min(1).max(1000).startsWith("/"),
-    persona: text(120),
-    viewport: z.enum(VIEWPORTS),
-    kind: z.enum(NOTE_KINDS),
-    category: z.enum(NOTE_CATEGORIES),
-    selector: text(1000),
-    elementLabel: text(300),
-    elementText: text(4000),
-    elementHtml: text(4000),
-    oldText: text(4000).nullable(),
-    newText: text(4000).nullable(),
-    body: text(4000),
-  })
-  .refine((n) => n.kind !== "copy" || (n.newText !== null && n.oldText !== null), {
-    message: "A copy edit needs the words before and after",
-  })
-  .refine((n) => n.kind !== "comment" || n.body.trim().length > 0, {
-    message: "Write the comment first",
-  });
+const noteFields = z.object({
+  pageKey: z.string().refine((k) => Boolean(pageById(k)), "Unknown page"),
+  pagePath: z.string().min(1).max(1000).startsWith("/"),
+  persona: text(120),
+  viewport: z.enum(VIEWPORTS),
+  kind: z.enum(NOTE_KINDS),
+  category: z.enum(NOTE_CATEGORIES),
+  selector: text(1000),
+  elementLabel: text(300),
+  elementText: text(4000),
+  elementHtml: text(4000),
+  oldText: text(4000).nullable(),
+  newText: text(4000).nullable(),
+  body: text(4000),
+});
+
+type NoteFields = z.infer<typeof noteFields>;
+const copyHasWords = (n: NoteFields) =>
+  n.kind !== "copy" || (n.newText !== null && n.oldText !== null);
+const commentHasWords = (n: NoteFields) => n.kind !== "comment" || n.body.trim().length > 0;
+
+export const newNoteSchema = noteFields
+  .refine(copyHasWords, { message: "A copy edit needs the words before and after" })
+  .refine(commentHasWords, { message: "Write the comment first" });
+
+/** The helper screen saves a note's latest state under the browser's own key: the first save makes
+ *  it, every later one changes it, and a save sent twice (a lost connection) lands once. */
+export const putNoteSchema = noteFields
+  .extend({ clientKey: id })
+  .refine(copyHasWords, { message: "A copy edit needs the words before and after" })
+  .refine(commentHasWords, { message: "Write the note first" });
+
+export const clientKeySchema = z.object({ clientKey: id });
+
+/** A helper's first name, as the founder types it when inviting them. */
+export const inviteSchema = z.object({
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "Type their first name.")
+    .max(40, "Keep the name under 40 letters.")
+    .regex(/^[\p{L}\p{M}][\p{L}\p{M}' .-]*$/u, "Use letters only."),
+});
+
+export const helperIdSchema = z.object({ id });
 
 export const updateNoteSchema = z.object({
   id,

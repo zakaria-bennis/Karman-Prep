@@ -23,6 +23,8 @@ interface Props {
   leftSite: boolean;
   onBack: () => void;
   children?: React.ReactNode;
+  /** Another look for the area around the page (the helper screen's sky). */
+  stageClassName?: string;
 }
 
 export default function Frame(p: Props) {
@@ -51,7 +53,7 @@ export default function Frame(p: Props) {
   const h = device.height * p.scale;
 
   return (
-    <div ref={area} className={styles.stage}>
+    <div ref={area} className={`${styles.stage} ${p.stageClassName ?? ""}`}>
       <div className={styles.device} style={{ width: w, height: h }}>
         <iframe
           key={p.reloadKey}

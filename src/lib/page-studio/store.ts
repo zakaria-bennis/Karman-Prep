@@ -12,8 +12,33 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 
 /** Notes (oldest first) with their messages. Dropped notes are left out unless asked for. */
 export const listNotes = (
-  opts: { statuses?: NoteStatus[]; ids?: string[] } = {}
+  opts: { statuses?: NoteStatus[]; ids?: string[]; authorId?: string } = {}
 ): Promise<StudioNote[]> => readNotes(db(), opts);
+
+/** Who wrote a note and where it stands, found by the browser's key or by id. */
+export async function noteOwner(
+  by: { clientKey: string } | { id: string }
+): Promise<{ id: string; authorId: string | null; status: NoteStatus } | null> {
+  const q = db().from("page_review_notes").select("id, author_id, status");
+  const { data, error } = await (
+    "clientKey" in by ? q.eq("client_key", by.clientKey) : q.eq("id", by.id)
+  ).maybeSingle();
+  if (error) throw new Error(`note read failed: ${error.message}`);
+  const r = data as { id: string; author_id: string | null; status: NoteStatus } | null;
+  return r ? { id: r.id, authorId: r.author_id, status: r.status } : null;
+}
+
+/** One note by id, with its messages. */
+export async function noteById(id: string): Promise<StudioNote | null> {
+  const [note] = await readNotes(db(), {
+    ids: [id],
+    statuses: ["draft", "sent", "question", "working", "in_pr", "done", "dismissed"],
+  });
+  return note ?? null;
+}
+
+/** A note with this browser key is already saved (a save sent twice). */
+export class DuplicateNote extends Error {}
 
 export async function insertNote(row: Record<string, unknown>): Promise<StudioNote> {
   const { data, error } = await db()
@@ -21,6 +46,7 @@ export async function insertNote(row: Record<string, unknown>): Promise<StudioNo
     .insert(row)
     .select(NOTE_COLUMNS)
     .single();
+  if (error?.code === "23505") throw new DuplicateNote(error.message);
   if (error) throw new Error(`note save failed: ${error.message}`);
   return toNote(data as NoteRow, []);
 }

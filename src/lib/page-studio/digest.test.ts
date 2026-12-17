@@ -5,6 +5,8 @@ import type { StudioNote } from "./types";
 const base: StudioNote = {
   id: "11111111-1111-4111-8111-111111111111",
   createdAt: "2026-11-24T20:00:00Z",
+  authorName: "Zakaria",
+  clientKey: null,
   pageKey: "student.library",
   pagePath: "/dashboard/student?page=library",
   persona: "Student: Maya (Practice)",
@@ -53,6 +55,30 @@ describe("page studio digest", () => {
     expect(out).toContain("**Visual comment**");
     expect(out).toContain("Claude asked: How much bigger?");
     expect(out).toContain("Founder answered: Twice");
+  });
+
+  it("says who wrote each note, and a helper's answers by name", () => {
+    const out = digest([
+      base,
+      {
+        ...base,
+        id: "33333333-3333-4333-8333-333333333333",
+        authorName: "Sara",
+        kind: "comment",
+        category: "other",
+        oldText: null,
+        newText: null,
+        body: "This sounds stiff",
+        messages: [
+          { id: "m1", author: "claude", body: "Warmer how?", createdAt: base.createdAt },
+          { id: "m2", author: "helper", body: "Like a friend", createdAt: base.createdAt },
+        ],
+      },
+    ]);
+    expect(out).toContain("**Copy edit** by Zakaria");
+    expect(out).toContain("**Comment** by Sara");
+    expect(out).toContain("Sara: This sounds stiff");
+    expect(out).toContain("Sara answered: Like a friend");
   });
 
   it("splits the same page seen on another device", () => {

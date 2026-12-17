@@ -4,14 +4,8 @@
 // can switch who you're viewing the site as (a sample student for the student portal, a parent for
 // the parent portal), so every page shows with real-looking data. Saving only ever writes notes.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  FLIP_PAGES,
-  pageById,
-  type Persona,
-  type SampleKey,
-  type StudioPage,
-} from "@/lib/page-studio/inventory";
-import { fillPath, matchRoute, paramNames } from "@/lib/page-studio/routes";
+import { FLIP_PAGES, pageById, type SampleKey, type StudioPage } from "@/lib/page-studio/inventory";
+import { matchRoute } from "@/lib/page-studio/routes";
 import type { NoteCategory, ViewAsInput, Viewport } from "@/lib/page-studio/schemas";
 import type { PageMark, StudioAccount, StudioNote, ViewingAs } from "@/lib/page-studio/types";
 import {
@@ -32,6 +26,7 @@ import NotesPanel from "./NotesPanel";
 import PageList from "./PageList";
 import Toolbar from "./Toolbar";
 import { useFrameBridge, type Pick } from "./useFrameBridge";
+import { pageUrl, personaLabel, remember, viewAsFor, viewKey } from "./viewer";
 import styles from "./studio.module.css";
 
 const STORE = "page-studio:v1";
@@ -59,19 +54,6 @@ function save(patch: Saved) {
   } catch {
     // private window: the studio still works, it just won't remember
   }
-}
-
-/** Who should be looking at a page: null when anyone will do. */
-function wantedRole(as: Persona): "self" | "student" | "parent" | "tutor" | null {
-  if (as === "visitor") return null;
-  if (as === "admin") return "self";
-  if (as === "teacher") return "tutor";
-  return as;
-}
-
-function personaLabel(v: ViewingAs | null): string {
-  if (!v) return "Admin (yourself)";
-  return v.name ? `${v.role}: ${v.name}` : `${v.role} (no account)`;
 }
 
 interface Props {
@@ -131,50 +113,19 @@ export default function Studio({
     return counts;
   }, [visibleNotes]);
 
-  const viewKey = (v: ViewingAs | null) => v?.userId ?? v?.role ?? "self";
-
   /** Fill a page's address from fixed examples and what you've opened before as this person. */
   const urlFor = useCallback(
-    (p: StudioPage, v: ViewingAs | null): string | null => {
-      const key = viewKey(v);
-      const values: Record<string, string | undefined> = {};
-      for (const name of paramNames(p.path)) {
-        const sample = p.samples?.[name];
-        values[name] =
-          (sample ? samples[sample] : undefined) ??
-          seen.current[`${key}|${p.id}:${name}`] ??
-          (name !== "id" ? seen.current[`${key}|${p.area}:${name}`] : undefined);
-      }
-      return fillPath(p.path, values);
-    },
+    (p: StudioPage, v: ViewingAs | null): string | null =>
+      pageUrl(p, viewKey(v), samples, seen.current),
     [samples]
   );
 
   /** Switch who you're viewing as so the page shows the right portal. Returns the new viewer. */
   const matchViewer = useCallback(
     async (p: StudioPage): Promise<ViewingAs | null> => {
-      const want = wantedRole(p.as);
       const now = viewingRef.current;
-      if (!want) return now;
-      if (want === "self" && !now) return now;
-      if (
-        want !== "self" &&
-        (now?.role === want || (want === "tutor" && now?.role === "affiliate_tutor"))
-      )
-        return now;
-      let input: ViewAsInput = { mode: "self" };
-      if (want !== "self") {
-        const remembered = accounts.find(
-          (a) => a.userId === roleAccount.current[want] && a.role === want
-        );
-        const pickAccount =
-          remembered ??
-          accounts.find((a) => a.role === want && a.sample) ??
-          accounts.find((a) => a.role === want);
-        input = pickAccount
-          ? { mode: "user", userId: pickAccount.userId }
-          : { mode: "role", role: want };
-      }
+      const input = viewAsFor(p, now, accounts, roleAccount.current, false);
+      if (input === "keep" || input === "missing") return now;
       const res = await actionViewAs(input);
       if (!res.ok) {
         say(res.error);
@@ -251,12 +202,7 @@ export default function Studio({
     const m = matchRoute(url);
     setPageId(m?.page.id ?? null);
     if (m) {
-      const key = viewKey(viewingRef.current);
-      for (const [name, value] of Object.entries(m.params)) {
-        if (m.page.samples?.[name]) continue;
-        seen.current[`${key}|${m.page.id}:${name}`] = value;
-        if (name !== "id") seen.current[`${key}|${m.page.area}:${name}`] = value;
-      }
+      remember(seen.current, viewKey(viewingRef.current), m.page, m.params);
       save({ seen: seen.current, pageId: m.page.id });
       const studio = new URL(window.location.href);
       studio.searchParams.set("p", m.page.id);

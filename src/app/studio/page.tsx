@@ -1,33 +1,51 @@
-// The Page Studio: flip through every page of the site, click and watch it work, comment on any
-// element or retype its words, and send it all to Claude. See docs/page-studio.md.
+// The Page Studio: flip through every page of the site, leave notes and try new words. Helpers the
+// founder invites, and the founder by default, get the simple screen (HelperStudio); the founder can
+// open the detailed one with ?view=full. See docs/page-studio.md.
 import { redirect } from "next/navigation";
 import { readViewAs } from "@/lib/admin/impersonation-cookies";
-import { adminOrNull } from "@/lib/auth/admin-guard";
+import { studioUserOrNull } from "@/lib/page-studio/access";
 import { sampleValues } from "@/lib/page-studio/samples";
 import { accountName, listAccounts, listMarks, listNotes } from "@/lib/page-studio/store";
 import type { ViewingAs } from "@/lib/page-studio/types";
+import HelperStudio from "./_ui/helper/HelperStudio";
 import Studio from "./_ui/Studio";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudioPage() {
-  // checked here as well as in the layout: a layout's check does not stop its page from reading
-  if (!(await adminOrNull())) redirect("/");
-  const [notes, marks, accounts, cookie] = await Promise.all([
-    listNotes(),
-    listMarks(),
+export default async function StudioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  // checked here, and again by every action: an admin, or a helper whose link is live
+  const who = await studioUserOrNull();
+  if (!who) redirect("/");
+  const full = who.kind === "admin" && (await searchParams).view === "full";
+  const [notes, accounts, cookie] = await Promise.all([
+    full ? listNotes() : listNotes({ authorId: who.userId }),
     listAccounts(),
     readViewAs(),
   ]);
   let viewing: ViewingAs | null = null;
   if (cookie) {
-    const who = cookie.userId ? await accountName(cookie.userId) : null;
-    viewing = { role: cookie.role, userId: cookie.userId, name: who?.name ?? null };
+    const person = cookie.userId ? await accountName(cookie.userId) : null;
+    viewing = { role: cookie.role, userId: cookie.userId, name: person?.name ?? null };
   }
+  if (full)
+    return (
+      <Studio
+        initialNotes={notes}
+        initialMarks={await listMarks()}
+        accounts={accounts}
+        initialViewing={viewing}
+        samples={sampleValues()}
+      />
+    );
   return (
-    <Studio
+    <HelperStudio
+      who={{ kind: who.kind, name: who.name, userId: who.userId }}
       initialNotes={notes}
-      initialMarks={marks}
+      initialMarks={who.kind === "admin" ? await listMarks() : {}}
       accounts={accounts}
       initialViewing={viewing}
       samples={sampleValues()}

@@ -6,11 +6,13 @@ import type { NoteStatus } from "./schemas";
 import type { StudioMessage, StudioNote } from "./types";
 
 export const NOTE_COLUMNS =
-  "id, created_at, page_key, page_path, persona, viewport, kind, category, selector, element_label, element_text, old_text, new_text, body, status, pr_url, sent_at";
+  "id, created_at, author_name, client_key, page_key, page_path, persona, viewport, kind, category, selector, element_label, element_text, old_text, new_text, body, status, pr_url, sent_at";
 
 export type NoteRow = {
   id: string;
   created_at: string;
+  author_name: string;
+  client_key: string | null;
   page_key: string;
   page_path: string;
   persona: string;
@@ -40,6 +42,8 @@ export function toNote(r: NoteRow, messages: StudioMessage[]): StudioNote {
   return {
     id: r.id,
     createdAt: r.created_at,
+    authorName: r.author_name ?? "",
+    clientKey: r.client_key ?? null,
     pageKey: r.page_key,
     pagePath: r.page_path,
     persona: r.persona,
@@ -62,7 +66,7 @@ export function toNote(r: NoteRow, messages: StudioMessage[]): StudioNote {
 /** Notes (oldest first) with their messages. Dropped notes are left out unless asked for. */
 export async function readNotes(
   db: SupabaseClient,
-  opts: { statuses?: NoteStatus[]; ids?: string[] } = {}
+  opts: { statuses?: NoteStatus[]; ids?: string[]; authorId?: string } = {}
 ): Promise<StudioNote[]> {
   let q = db
     .from("page_review_notes")
@@ -71,6 +75,7 @@ export async function readNotes(
   if (opts.statuses) q = q.in("status", opts.statuses);
   else q = q.neq("status", "dismissed");
   if (opts.ids) q = q.in("id", opts.ids);
+  if (opts.authorId) q = q.eq("author_id", opts.authorId);
   const { data, error } = await q.limit(2000);
   if (error) throw new Error(`notes read failed: ${error.message}`);
   const rows = (data ?? []) as NoteRow[];

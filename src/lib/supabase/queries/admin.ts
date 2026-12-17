@@ -75,7 +75,11 @@ export const fetchUserIdAndRole = cache(
  */
 export async function resolveEffectiveRole(clerkId: string): Promise<AppRole | null> {
   const real = await fetchUserRole(clerkId);
-  if (real !== "admin") return real;
+  if (real !== "admin") {
+    // a Page Studio helper looking at a portal as one of the sample accounts (helperLens below)
+    const lens = await helperLens(clerkId);
+    return lens ? (lens.role as AppRole) : real;
+  }
 
   const cookieStore = await cookies();
   const override = cookieStore.get(IMPERSONATE_COOKIE)?.value as AppRole | undefined;
@@ -132,6 +136,8 @@ export function chooseEffectiveClerkId(input: {
   realRole: AppRole | null;
   targetUserId: string | undefined;
   target: { clerk_id: string; role: string } | null;
+  /** The caller is a Page Studio helper right now (src/lib/page-studio/access.ts). */
+  helper?: boolean;
 }): EffectiveUser {
   const noImpersonation: EffectiveUser = {
     clerkId: input.realClerkId,
@@ -139,14 +145,17 @@ export function chooseEffectiveClerkId(input: {
     realClerkId: null,
   };
 
-  // Only real admins can impersonate.
-  if (input.realRole !== "admin") return noImpersonation;
+  // Only real admins can impersonate, and Page Studio helpers the fixed sample accounts.
+  const helper = input.realRole !== "admin" && input.helper === true;
+  if (input.realRole !== "admin" && !helper) return noImpersonation;
   // No cookie set → real admin viewing their own surfaces.
   if (!input.targetUserId) return noImpersonation;
   // Cookie points to a non-existent user OR to another admin
   // (admins can't impersonate admins — would expose another admin's
   // mailbox / dashboard surfaces).
   if (!input.target || input.target.role === "admin") return noImpersonation;
+  // A helper sees the portals only as the sample accounts (clerk ids dev_seed_…), never a real one.
+  if (helper && !input.target.clerk_id.startsWith(SAMPLE_PREFIX)) return noImpersonation;
 
   return {
     clerkId: input.target.clerk_id,
@@ -166,13 +175,16 @@ export async function resolveEffectiveClerkId(realClerkId: string): Promise<Effe
     // page's own reads decide, as before 2026-12-09, so this function's 29 callers do not start throwing.
     return null;
   });
-  // Fast-path: non-admin callers can't impersonate, skip cookie + DB hop.
+  // Fast-path: non-admin callers can't impersonate, skip cookie + DB hop. The one exception is a
+  // Page Studio helper with a "view as" cookie, checked only when that cookie is there.
   if (realRole !== "admin") {
+    const lens = await helperLens(realClerkId);
     return chooseEffectiveClerkId({
       realClerkId,
       realRole,
-      targetUserId: undefined,
-      target: null,
+      targetUserId: lens?.targetUserId,
+      target: lens?.target ?? null,
+      helper: Boolean(lens),
     });
   }
 
@@ -195,4 +207,42 @@ export async function resolveEffectiveClerkId(realClerkId: string): Promise<Effe
     targetUserId,
     target: target as { clerk_id: string; role: string } | null,
   });
+}
+
+/** The sample accounts' clerk ids (scripts/seed-dev.mjs): the only accounts a helper may view as. */
+const SAMPLE_PREFIX = "dev_seed_";
+
+/**
+ * A Page Studio helper (founder, 2026-12-17) sees the student, parent and tutor portals as one of the
+ * fixed sample accounts, read only, exactly as an admin's "view as" does. Null unless the caller
+ * carries the "view as one account" cookie, is a helper right now (invite live, not removed), and the
+ * cookie names a sample account that is not an admin. Costs nothing for anyone without the cookie.
+ */
+async function helperLens(clerkId: string): Promise<{
+  role: string;
+  targetUserId: string;
+  target: { clerk_id: string; role: string };
+} | null> {
+  let targetUserId: string | undefined;
+  try {
+    targetUserId = (await cookies()).get(IMPERSONATE_USER_COOKIE)?.value;
+  } catch {
+    return null; // outside a request (a script): nobody is viewing as anyone
+  }
+  if (!targetUserId) return null;
+  const { isActiveHelper } = await import("@/lib/page-studio/access");
+  if (!(await isActiveHelper(clerkId))) return null;
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("clerk_id, role")
+    .eq("id", targetUserId)
+    .maybeSingle();
+  const target = data as { clerk_id: string; role: string | null } | null;
+  if (!target?.role || target.role === "admin" || !target.clerk_id.startsWith(SAMPLE_PREFIX))
+    return null;
+  return {
+    role: target.role,
+    targetUserId,
+    target: { clerk_id: target.clerk_id, role: target.role },
+  };
 }

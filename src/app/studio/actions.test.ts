@@ -1,30 +1,65 @@
-// Page Studio's actions refuse anyone who is not really an admin (signed out, a student, a parent)
-// before they write a row or set a "view as" cookie, and "View as" accepts only a real non-admin
-// account. Everything the actions could touch is a spy here; no database is reached.
+// Page Studio's actions refuse anyone who is neither an admin nor an invited helper (signed out, a
+// student, a parent, a helper whose link was removed or ran out) before they write a row or set a
+// "view as" cookie. A helper gets only the helper screen's own steps, on their own notes; every other
+// action refuses them. "View as" accepts only a sample non-admin account. Everything the actions could
+// touch is a spy here; no database is reached.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const who = vi.hoisted(() => ({ caller: "none" as "none" | "student" | "admin" }));
+const who = vi.hoisted(() => ({
+  caller: "none" as "none" | "student" | "admin" | "helper",
+}));
 const spy = vi.hoisted(() => ({
   writes: [] as string[],
   accounts: new Map<string, { name: string; role: string; clerkId: string }>(),
+  owners: new Map<string, { id: string; authorId: string | null; status: string }>(),
+  rows: [] as Record<string, unknown>[],
 }));
+const HELPER_ID = vi.hoisted(() => "b0000000-0000-4000-8000-000000000002");
+const ADMIN_ID = vi.hoisted(() => "a0000000-0000-4000-8000-000000000001");
 const w = vi.hoisted(() => (name: string, value: unknown = undefined) => async () => {
   spy.writes.push(name);
   return value;
 });
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/auth/admin-guard", () => {
-  class AdminRequiredError extends Error {}
+vi.mock("@/lib/page-studio/access", () => {
+  class StudioAccessError extends Error {}
   return {
-    AdminRequiredError,
-    requireAdmin: async () => {
-      if (who.caller === "none") throw new AdminRequiredError("Not signed in");
-      if (who.caller === "student") throw new AdminRequiredError();
-      return { clerkId: "admin_clerk", userId: "a0000000-0000-4000-8000-000000000001" };
+    StudioAccessError,
+    requireStudioUser: async () => {
+      if (who.caller === "none") throw new StudioAccessError("Not signed in");
+      // a student, or a helper whose link was removed or ran out: not in the helpers table any more
+      if (who.caller === "student") throw new StudioAccessError();
+      if (who.caller === "helper")
+        return {
+          kind: "helper",
+          clerkId: "user_helper",
+          userId: HELPER_ID,
+          name: "Sara",
+          helperId: "h1",
+        };
+      return { kind: "admin", clerkId: "admin_clerk", userId: ADMIN_ID, name: "Zakaria" };
     },
+    createInvite: async () => {
+      spy.writes.push("createInvite");
+      return {
+        id: "h1",
+        firstName: "Sara",
+        createdAt: "",
+        expiresAt: "",
+        claimedAt: null,
+        removedAt: null,
+      };
+    },
+    listHelpers: async () => [],
+    removeHelper: w("removeHelper", true),
+    inviteState: async () => ({ state: "unknown" }),
+    claimInvite: w("claimInvite", false),
   };
 });
+vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: async () => null }));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: null }) }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/admin/impersonation-cookies", () => ({
   clearViewAs: w("clearViewAs"),
   readViewAs: async () => null,
@@ -37,7 +72,15 @@ vi.mock("@/lib/page-studio/store", () => ({
     typeof c === "string" && c.startsWith("dev_seed_"),
   addMessage: w("addMessage"),
   deleteNote: w("deleteNote"),
-  insertNote: w("insertNote", { id: "n1" }),
+  insertNote: async (row: Record<string, unknown>) => {
+    spy.writes.push("insertNote");
+    spy.rows.push(row);
+    return { id: "n1" };
+  },
+  DuplicateNote: class extends Error {},
+  noteById: async () => ({ id: "n1" }),
+  noteOwner: async (by: { clientKey?: string; id?: string }) =>
+    spy.owners.get(by.clientKey ?? by.id ?? "") ?? null,
   listMarks: async () => ({}),
   listNotes: async () => [],
   noteStatus: async () => "draft",
@@ -47,11 +90,29 @@ vi.mock("@/lib/page-studio/store", () => ({
 vi.mock("@/lib/page-studio/digest", () => ({ digest: () => "" }));
 
 import * as A from "./actions";
+import * as H from "./helper-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const STUDENT = "22222222-2222-4222-8222-222222222222";
 const ADMIN2 = "33333333-3333-4333-8333-333333333333";
 const REAL = "55555555-5555-4555-8555-555555555555";
+const KEY = "66666666-6666-4666-8666-666666666666";
+const PUT = {
+  clientKey: KEY,
+  pageKey: "site.pricing",
+  pagePath: "/pricing",
+  persona: "Sara (helper)",
+  viewport: "phone",
+  kind: "copy",
+  category: "copy",
+  selector: "h1",
+  elementLabel: 'heading "Plans"',
+  elementText: "Plans",
+  elementHtml: "<h1>Plans</h1>",
+  oldText: "Plans",
+  newText: "<script>alert(1)</script> Our plans",
+  body: "",
+};
 
 // one valid call of every action the studio has
 const CALLS: [string, () => Promise<{ ok: boolean; error?: string }>][] = [
@@ -85,10 +146,17 @@ const CALLS: [string, () => Promise<{ ok: boolean; error?: string }>][] = [
   ["actionViewAs start, a role", () => A.actionViewAs({ mode: "role", role: "student" })],
   ["actionViewAs start, one account", () => A.actionViewAs({ mode: "user", userId: STUDENT })],
   ["actionViewAs stop", () => A.actionViewAs({ mode: "self" })],
+  ["actionPutNote", () => A.actionPutNote(PUT)],
+  ["actionRemoveNote", () => A.actionRemoveNote({ clientKey: KEY })],
+  ["actionInviteHelper", () => H.actionInviteHelper({ firstName: "Sara" })],
+  ["actionListHelpers", () => H.actionListHelpers()],
+  ["actionRemoveHelper", () => H.actionRemoveHelper({ id: ID })],
 ];
 
 beforeEach(() => {
   spy.writes = [];
+  spy.owners = new Map();
+  spy.rows = [];
   spy.accounts = new Map([
     [STUDENT, { name: "Sample student", role: "student", clerkId: "dev_seed_student_mid" }],
     [ADMIN2, { name: "Another admin", role: "admin", clerkId: "dev_seed_admin" }],
@@ -153,5 +221,122 @@ describe("View as, for an admin", () => {
     const r = await A.actionViewAs({ mode: "self" });
     expect(r).toMatchObject({ ok: true, role: null });
     expect(spy.writes).toEqual(["clearViewAs"]);
+  });
+});
+
+describe("an invited helper", () => {
+  beforeEach(() => {
+    who.caller = "helper";
+  });
+
+  const ADMIN_ONLY = CALLS.filter(([name]) =>
+    [
+      "actionSaveNote",
+      "actionUpdateNote",
+      "actionDeleteNote",
+      "actionSendNotes",
+      "actionBrief",
+      "actionSetNoteStatus",
+      "actionMarkPage",
+      "actionViewAs start, a role",
+      "actionInviteHelper",
+      "actionListHelpers",
+      "actionRemoveHelper",
+    ].includes(name)
+  );
+
+  it("has every founder-only action in this list", () => {
+    expect(ADMIN_ONLY).toHaveLength(11);
+  });
+
+  it.each(ADMIN_ONLY)("%s is refused and writes nothing", async (_name, call) => {
+    const r = await call();
+    expect(r.ok).toBe(false);
+    expect(spy.writes).toEqual([]);
+  });
+
+  it("saves a note, written by them and sent to Claude at once", async () => {
+    const r = await A.actionPutNote(PUT);
+    expect(r.ok).toBe(true);
+    expect(spy.rows[0]).toMatchObject({
+      author_id: HELPER_ID,
+      author_name: "Sara",
+      client_key: KEY,
+      status: "sent",
+    });
+  });
+
+  it("keeps a script tag typed as words exactly as words", async () => {
+    await A.actionPutNote(PUT);
+    expect(spy.rows[0]?.new_text).toBe("<script>alert(1)</script> Our plans");
+  });
+
+  it("changes their own note again under the same key, without a second note", async () => {
+    spy.owners.set(KEY, { id: "n1", authorId: HELPER_ID, status: "sent" });
+    const r = await A.actionPutNote({ ...PUT, newText: "Your plans" });
+    expect(r.ok).toBe(true);
+    expect(spy.writes).toEqual(["patchNotes"]);
+  });
+
+  it("can't change someone else's note", async () => {
+    spy.owners.set(KEY, { id: "n1", authorId: ADMIN_ID, status: "sent" });
+    const r = await A.actionPutNote(PUT);
+    expect(r).toEqual({ ok: false, error: "That note isn't yours to change." });
+    expect(spy.writes).toEqual([]);
+  });
+
+  it("can't change a note Claude has started on", async () => {
+    spy.owners.set(KEY, { id: "n1", authorId: HELPER_ID, status: "working" });
+    const r = await A.actionPutNote(PUT);
+    expect(r.ok).toBe(false);
+    expect(spy.writes).toEqual([]);
+  });
+
+  it("takes back their own note, and can't take back someone else's", async () => {
+    spy.owners.set(KEY, { id: "n1", authorId: HELPER_ID, status: "sent" });
+    expect((await A.actionRemoveNote({ clientKey: KEY })).ok).toBe(true);
+    expect(spy.writes).toEqual(["deleteNote"]);
+    spy.writes = [];
+    spy.owners.set(KEY, { id: "n1", authorId: ADMIN_ID, status: "sent" });
+    expect((await A.actionRemoveNote({ clientKey: KEY })).ok).toBe(false);
+    expect(spy.writes).toEqual([]);
+  });
+
+  it("answers Claude only on their own note", async () => {
+    spy.owners.set(ID, { id: ID, authorId: ADMIN_ID, status: "question" });
+    expect((await A.actionReply({ id: ID, body: "ok" })).ok).toBe(false);
+    expect(spy.writes).toEqual([]);
+    spy.owners.set(ID, { id: ID, authorId: HELPER_ID, status: "question" });
+    expect((await A.actionReply({ id: ID, body: "ok" })).ok).toBe(true);
+    expect(spy.writes).toEqual(["addMessage", "patchNotes"]);
+  });
+
+  it("views the portals as a sample account, and never as a real one or an admin", async () => {
+    expect(await A.actionViewAs({ mode: "user", userId: STUDENT })).toMatchObject({
+      ok: true,
+      role: "student",
+    });
+    spy.writes = [];
+    expect((await A.actionViewAs({ mode: "user", userId: REAL })).ok).toBe(false);
+    expect((await A.actionViewAs({ mode: "user", userId: ADMIN2 })).ok).toBe(false);
+    expect(spy.writes).toEqual([]);
+  });
+});
+
+describe("a helper whose link was removed or ran out", () => {
+  it("is refused even the helper screen's own steps", async () => {
+    who.caller = "student"; // no live row in the helpers table: the same as anyone else
+    for (const call of [
+      () => A.actionPutNote(PUT),
+      () => A.actionRemoveNote({ clientKey: KEY }),
+      () => A.actionStudioState(),
+    ]) {
+      const r = await call();
+      expect(r).toEqual({
+        ok: false,
+        error: "This studio is open only to people Zakaria invited.",
+      });
+    }
+    expect(spy.writes).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@ import type { NoteCategory, NoteKind, NoteStatus } from "./schemas";
 
 export interface StudioMessage {
   id: string;
-  author: "founder" | "claude";
+  author: "founder" | "claude" | "helper";
   body: string;
   createdAt: string;
 }
@@ -11,6 +11,10 @@ export interface StudioMessage {
 export interface StudioNote {
   id: string;
   createdAt: string;
+  /** Who wrote it: the founder's first name or a helper's. */
+  authorName: string;
+  /** The browser's own id for the note (the helper screen), so a retried save is not doubled. */
+  clientKey: string | null;
   pageKey: string;
   pagePath: string;
   persona: string;

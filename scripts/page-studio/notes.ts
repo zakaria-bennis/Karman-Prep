@@ -1,10 +1,12 @@
-// `npm run studio -- <command>`: how Claude picks up the founder's Page Studio notes and reports back.
+// `npm run studio -- <command>`: how Claude picks up Page Studio notes (the founder's and his invited
+// helpers'; the brief says who wrote each one) and reports back.
 // Reads the service key from .env.local (or the environment) and never prints it. Run it on a
 // machine that can reach the site's database. See docs/page-studio.md.
 //
-//   list [--all]                 the brief for notes sent to Claude (--all adds notes already in a PR)
+//   list [--all] [--by <name>]   the brief for notes sent to Claude, with who wrote each (--all adds
+//                                notes already in a PR; --by keeps one writer's notes)
 //   claim <note id…>             mark notes as being worked on ("Claude is on it")
-//   ask <note id> "question"     ask the founder about one note; it shows in the studio as "Claude asked"
+//   ask <note id> "question"     ask the note's writer; it shows on the note in the studio
 //   pr <pull request url> <id…>  link the pull request that carries these notes
 //   done <note id…>              mark notes done
 import { existsSync, readFileSync } from "node:fs";
@@ -70,7 +72,21 @@ async function main() {
 
   if (command === "list") {
     const statuses: NoteStatus[] = rest.includes("--all") ? [...OPEN, "in_pr"] : OPEN;
-    console.log(digest(await readNotes(db, { statuses })));
+    const byAt = rest.indexOf("--by");
+    const by = byAt >= 0 ? (rest[byAt + 1] ?? "").trim().toLowerCase() : "";
+    if (byAt >= 0 && !by) fail("Give a name after --by, for example --by Sara.");
+    const notes = await readNotes(db, { statuses });
+    const kept = by ? notes.filter((n) => n.authorName.trim().toLowerCase() === by) : notes;
+    const writers = new Map<string, number>();
+    for (const n of kept) {
+      const who = n.authorName.trim() || "Founder";
+      writers.set(who, (writers.get(who) ?? 0) + 1);
+    }
+    if (writers.size)
+      console.log(
+        `Written by: ${[...writers].map(([who, count]) => `${who} (${count})`).join(", ")}\n`
+      );
+    console.log(digest(kept));
     return;
   }
   if (command === "claim") {
@@ -92,7 +108,7 @@ async function main() {
     const changed = await updateNotes(db, [id], { status: "question" }, OPEN);
     if (!changed.length) return report(db, [id], changed, "Asked about");
     await insertMessage(db, id, "claude", question);
-    console.log("Asked. The founder sees it on the note in the studio.");
+    console.log("Asked. Whoever wrote the note sees it on the note in the studio.");
     return;
   }
   if (command === "pr") {

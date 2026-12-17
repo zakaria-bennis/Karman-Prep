@@ -16,20 +16,31 @@ function quote(text: string | null): string {
 }
 
 function noteLines(n: StudioNote, i: number): string[] {
-  const label = n.kind === "copy" ? KIND.copy : `${KIND[n.category] ?? KIND.other} comment`;
+  const label =
+    n.kind === "copy"
+      ? KIND.copy
+      : n.category === "other"
+        ? KIND.other
+        : `${KIND[n.category] ?? KIND.other} comment`;
   const where = n.elementLabel || n.selector || "the whole page";
-  const lines = [`${i + 1}. **${label}** on ${where} · note \`${n.id}\` · ${n.status}`];
+  const by = n.authorName.trim() ? ` by ${n.authorName.trim()}` : "";
+  const lines = [`${i + 1}. **${label}**${by} on ${where} · note \`${n.id}\` · ${n.status}`];
   if (n.selector) lines.push(`   - Element: \`${n.selector}\``);
   if (n.kind === "copy") {
     lines.push(`   - Before: ${quote(n.oldText)}`, `   - After: ${quote(n.newText)}`);
   } else if (n.elementText) {
     lines.push(`   - Element text: ${quote(n.elementText.slice(0, 200))}`);
   }
-  if (n.body.trim()) lines.push(`   - Founder: ${n.body.trim()}`);
+  const writer = n.authorName.trim() || "Founder";
+  if (n.body.trim()) lines.push(`   - ${writer}: ${n.body.trim()}`);
   for (const m of n.messages) {
-    lines.push(
-      `   - ${m.author === "claude" ? "Claude asked" : "Founder answered"}: ${m.body.trim()}`
-    );
+    const who =
+      m.author === "claude"
+        ? "Claude asked"
+        : m.author === "helper"
+          ? `${writer} answered`
+          : "Founder answered";
+    lines.push(`   - ${who}: ${m.body.trim()}`);
   }
   return lines;
 }
