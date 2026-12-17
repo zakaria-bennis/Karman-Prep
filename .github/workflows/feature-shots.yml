@@ -16,8 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: words, ref: claude/wordline-flashcards-simple, db: true, who: dev_seed_student }
-          - { set: words-now, ref: main, db: true, who: dev_seed_student }
+          - { set: words, ref: claude/wordline-flashcards-simple, db: true, who: dev_seed_student_mid }
+          - { set: words-now, ref: main, db: true, who: dev_seed_student_mid }
           - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
           - { set: ask, ref: claude/home-ask-bar, db: false }
           - { set: descent, ref: claude/descent-background, db: false }

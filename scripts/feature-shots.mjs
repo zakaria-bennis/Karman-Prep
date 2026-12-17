@@ -75,11 +75,24 @@ if (set.startsWith("words"))
         `${name}-${size}-${dark ? "dark" : "light"}`,
         { size, dark, film: true },
         async (page, shot) => {
+          await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
+            d.getByRole("button", { name: "Decline" }).click()
+          );
+          await page.addLocatorHandler(
+            page.getByRole("dialog", { name: "Today's challenge question" }),
+            (d) => d.getByRole("button", { name: "Later" }).click()
+          );
           await go(page, `/dashboard/student?page=library&night=${dark ? 1 : 0}`);
           await page
-            .getByRole("button", { name: /Reading and Writing|Reading & Writing/i })
+            .locator("[data-ready]")
+            .getByRole("button", { name: /^Reading/ })
             .first()
             .click();
+          await wait(3000);
+          await page
+            .getByRole("button", { name: "Practice", exact: true })
+            .click({ timeout: 15000 })
+            .catch(() => {});
           await wait(5000);
           const b = page.getByRole("button", { name: rx }).first();
           await b.scrollIntoViewIfNeeded();
