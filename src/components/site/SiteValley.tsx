@@ -3,7 +3,7 @@
 // The background of the site: the drawn valley the home page flew before the filmed descent, a little
 // cleaner (lib/valley; founder, 2026-12-11: "the version prior to changing to the space one"). The home page
 // flies it as the page scrolls, from above the clouds, down through them and along the valley to the sea;
-// every other page rests in the valley (`rest`, founder, 2026-12-16: one world, no space), where only the
+// every other page rests high in the haze (`rest`, founder, 2026-12-16: one world, no space), where only the
 // water, the clouds and the mist move. The guided forms still fly the filmed descent (SiteFootage).
 // It follows the page's light or dark switch (data-mode on #ks) and the footer's "Hold the painting still";
 // reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
@@ -14,8 +14,11 @@ import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
 import { motionPaused } from "./live/motion";
 import styles from "./SiteValley.module.css";
 
-/** Where a page other than home rests on the route: down in the valley, in the day's light. */
-const REST_AT = 0.42;
+/** Where a page other than home rests on the route: high up, in the pale haze where the home page's
+ *  headline sits, with faint peaks in the mist (dawn light by day, night in dark mode). Measured on the
+ *  picture robot against 0 and 0.07 over Schools, For tutors, Program, Pricing and Private, phone and laptop,
+ *  light and dark: the fewest lines under 4.5 to 1 (2026-12-16). */
+const REST_AT = 0.03;
 
 export default function SiteValley({ rest = false }: { rest?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);

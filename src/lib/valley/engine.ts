@@ -5,7 +5,7 @@
  *
  * - On the home page, scrolling flies the camera: how far down the page is how far along the route, from
  *   above the clouds, down through them, past the snow peaks and along the valley to the sea.
- * - Every other page rests at one place in the valley (`rest`, founder, 2026-12-16: the whole site is one
+ * - Every other page rests at one place high on the route (`rest`, founder, 2026-12-16: the whole site is one
  *   world, no space) and draws fewer pictures a second: only the water, the clouds and the mist move.
  * - The mode is read from the page (light or dark). When it changes, the sun sets or rises where the
  *   visitor is, over about a second and a half; the page never moves.
