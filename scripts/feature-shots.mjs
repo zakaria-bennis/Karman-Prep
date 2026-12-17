@@ -134,7 +134,7 @@ function gapOf(samples, mark) {
   };
 }
 
-if (set === "gap") {
+if (set.startsWith("gap")) {
   // warm the dev server: the first visit compiles each page and is not what a student sees
   await run("gap-warm", { size: "phone" }, async (page) => {
     await calm(page);
@@ -213,8 +213,9 @@ if (set.startsWith("notice"))
       await go(page, `${PORTAL}?page=account&folder=plan&said=cohort-ended&night=${dark ? 1 : 0}`);
       const say = page.getByText(/This cohort has ended/).first();
       await say.waitFor({ timeout: 60000 });
-      await say.scrollIntoViewIfNeeded();
       await wait(6000);
+      await say.scrollIntoViewIfNeeded().catch(() => {});
+      await wait(1000);
       await shot();
     });
 
