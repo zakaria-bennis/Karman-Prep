@@ -508,6 +508,30 @@ if (set.startsWith("lines")) {
       });
   say(`== ${set} under: ${under}`);
 }
+
+/* the question bar's opening exchange, as it first shows: laptop and phone, light and dark */
+if (set === "opener") {
+  await warm(["/"]);
+  for (const [size, dark] of [
+    ["desktop", false],
+    ["desktop", true],
+    ["phone", false],
+    ["phone", true],
+  ])
+    await run(`opener-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+      await go(page, "/");
+      await wait(3000);
+      const bar = page.locator(".askbar");
+      await bar.evaluate((n) => n.scrollIntoView({ block: "end", behavior: "instant" }));
+      await wait(1800);
+      await shot();
+      const box = await bar.evaluate((n) => {
+        const r = (n.closest("section") ?? n).getBoundingClientRect();
+        return { top: Math.round(r.top), h: Math.round(r.height) };
+      });
+      say(`opener ${size} ${dark ? "dark" : "light"}: section top ${box.top}, height ${box.h}`);
+    });
+}
 if (set === "ask") {
   /* the robot answers for Claude: a clearly sample reply, taken from the FAQ (no call is made) */
   const SAMPLE =
