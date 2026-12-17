@@ -12,8 +12,8 @@ import { existsSync, rmSync, writeFileSync } from "node:fs";
 const side = process.argv[2] === "locked" ? "locked" : "open";
 const PORT = 8787;
 const BASE = `http://localhost:${PORT}`;
-const BUILT = ["/about", "/guarantee", "/schools", "/for-tutors", "/terms", "/privacy"];
-const FRESH = ["/", "/pricing", "/program", "/faq", "/private-tutoring"];
+const BUILT = ["/", "/about", "/guarantee", "/schools", "/for-tutors", "/terms", "/privacy"];
+const FRESH = ["/pricing", "/program", "/faq", "/private-tutoring"];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const failures = [];
 const check = (ok, what) => {
