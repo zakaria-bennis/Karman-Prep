@@ -106,7 +106,9 @@ export type Kind =
 
 /** Kinds in one family share an innocent cause, so two of them never make two kinds of evidence.
  *  A rise on hard questions, a second device and copying have no family: they show a chance to
- *  cheat or a change, never that an answer came from somewhere else, so they only ever support. */
+ *  cheat or a change, never that an answer came from somewhere else, so they only ever support.
+ *  The classmate check only supports too (review, 2026-12-17): friends who learned a topic
+ *  together share wrong answers for honest reasons. */
 export const FAMILY: Record<Kind, string | null> = {
   fast: "timing",
   steady: "timing",
@@ -114,11 +116,18 @@ export const FAMILY: Record<Kind, string | null> = {
   switch: "leaving",
   split: "pattern",
   gap: "watched",
-  classmate: "classmate",
+  classmate: null,
   devices: null,
   captured: null,
   rise: null,
 };
+
+/** The family that points at where an answer came from: the page was left. Timing, the hard and
+ *  easy split and "better alone than watched" all follow from knowing the questions already (seen
+ *  elsewhere, an official test practiced outside Karman), an honest cause, so no two of them are
+ *  ever enough: one of the two kinds must be leaving the page. In the simulation, counting
+ *  "watched" as direct too flagged students who knew the questions 1.2 to 1.8 times in 1,000. */
+export const DIRECT: ReadonlySet<string> = new Set(["leaving"]);
 
 export interface Device {
   touch: boolean;

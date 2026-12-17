@@ -17,6 +17,9 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 const DAY = 86_400_000;
 /** Twice the 30 days shown, so each set can be compared with what came before it. */
 const READ_DAYS = RULES.showDays * 2;
+// Released official tests: the bank records only "original" or "generated" (origin), not which
+// originals come from a released official test, so none can be left out yet. When it does, mark
+// those answers excused here, where met-before questions are.
 
 const RUN_NAMES: Record<string, string> = {
   "daily-ten": "Daily 10",
@@ -81,18 +84,34 @@ function deviceOf(d: Partial<Device> | null): Device | null {
   return { touch: d.touch, utcOffset: d.utcOffset, width: d.width ?? 0, height: d.height ?? 0 };
 }
 
-/** What the tutor's card needs: the report, or null when the bar is not met or the tutor already
- *  said "Not an issue" and nothing newer has come in. */
+/** What the tutor's card needs: the report, or null when the bar is not met or this viewer
+ *  already said "Not an issue" and nothing newer has come in. Another tutor's dismissal never
+ *  hides it; an admin is told who dismissed it and when. */
 export interface Dishonesty {
   name: string;
   lines: string[];
   findings: Report["findings"];
   latest: number;
+  /** Admins only, newest first; empty for a tutor. */
+  dismissed: { by: string; at: number }[];
 }
+
+/** Who is looking: their own dismissals hide the card for them alone. */
+export interface Viewer {
+  userId: string;
+  admin: boolean;
+}
+
+type Dismissal = {
+  through: string;
+  dismissed_by: string | null;
+  dismissed_at: string;
+  users: { first_name: string | null; last_name: string | null } | null;
+};
 
 export async function loadDishonesty(
   clerkId: string,
-  opts: { classmates: boolean; nowMs?: number }
+  opts: { classmates: boolean; viewer: Viewer; nowMs?: number }
 ): Promise<Dishonesty | null> {
   const d = db();
   const nowMs = opts.nowMs ?? Date.now();
@@ -146,8 +165,13 @@ export async function loadDishonesty(
       readMany<{ prefs: { extraTime?: unknown } | null }>(
         d.from("student_settings").select("prefs").eq("user_id", me.id).limit(1)
       ),
-      readMany<{ through: string }>(
-        d.from("integrity_dismissals").select("through").eq("student_id", clerkId).limit(1)
+      readMany<Dismissal>(
+        d
+          .from("integrity_dismissals")
+          .select("through, dismissed_by, dismissed_at, users(first_name, last_name)")
+          .eq("student_id", clerkId)
+          .order("dismissed_at", { ascending: false })
+          .limit(50)
       ),
       readMany<{ scheduled_start: string; scheduled_end: string }>(
         d
@@ -263,6 +287,34 @@ export async function loadDishonesty(
     ),
   ];
 
+  // met before the 60 days read: a question seen at any time in the student's history is no
+  // longer a first meeting, so knowing it is never evidence. One lookup per 150 of the questions
+  // in the window, on the student's own answers only
+  const ids = [...new Set(answers.map((a) => a.questionId))];
+  const metBefore = new Set<string>();
+  for (const part of chunks(ids, 150)) {
+    const [runs, exams] = await Promise.all([
+      readMany<{ question_id: string }>(
+        d
+          .from("quiz_run_responses")
+          .select("question_id, quiz_runs!inner(student_id)")
+          .eq("quiz_runs.student_id", clerkId)
+          .lt("answered_at", since)
+          .in("question_id", part)
+      ),
+      readMany<{ question_id: string }>(
+        d
+          .from("exam_responses")
+          .select("question_id, exam_sittings!inner(student_id)")
+          .eq("exam_sittings.student_id", clerkId)
+          .lt("updated_at", since)
+          .in("question_id", part)
+      ),
+    ]);
+    for (const r of [...runs, ...exams]) metBefore.add(r.question_id);
+  }
+  for (const a of answers) if (metBefore.has(a.questionId)) a.excused = true;
+
   // words are read only for answers that could be faster than reading: hard, timed by the
   // browser, and quicker than the longest question could be read
   const shownSince = nowMs - RULES.showDays * DAY;
@@ -283,8 +335,25 @@ export async function loadDishonesty(
     extraTime: typeof extra === "number" && extra > 1,
   });
   if (!report.flagged) return null;
-  const through = dismissal[0] ? Date.parse(dismissal[0].through) : 0;
+  const through = Math.max(
+    0,
+    ...dismissal
+      .filter((x) => x.dismissed_by === opts.viewer.userId)
+      .map((x) => Date.parse(x.through))
+  );
   if (report.latest <= through) return null;
+  const dismissed = opts.viewer.admin
+    ? dismissal.slice(0, 3).map((x) => ({
+        by:
+          [
+            x.users?.first_name,
+            x.users?.last_name?.trim() ? `${x.users.last_name.trim()[0]}.` : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || "A tutor",
+        at: Date.parse(x.dismissed_at),
+      }))
+    : [];
 
   // the questions themselves, opening words only, for "See the questions"
   const findings = report.findings.map((f) => ({ ...f, shown: f.shown.slice(0, 40) }));
@@ -300,6 +369,7 @@ export async function loadDishonesty(
     lines: report.lines,
     findings: findings.map((f) => ({ ...f, shown: f.shown.map(open) })),
     latest: report.latest,
+    dismissed,
   };
 }
 

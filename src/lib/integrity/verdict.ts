@@ -2,16 +2,18 @@
 // tell the tutor"). In one sentence, as in docs/integrity/signals.md:
 //
 //   A tutor is told only when two different kinds of evidence, each one an honest student would
-//   show less than once in a thousand months, appear across at least two sets or days, or when one
-//   kind is so strong that chance is out of the question (under one in a million) and repeats in
-//   three sets on three different days. Speed never stands alone, however often it repeats: a
-//   student shown the questions earlier is fast too. A rise on hard questions, a second device and
-//   copying only ever support.
+//   show less than once in a thousand months, appear across at least two sets or days, and at
+//   least one of them is leaving the page; or when leaving the page is so strong that chance is
+//   out of the question (under one in a million) and repeats in three sets on three different
+//   days. Speed, the hard and easy split and "better alone than watched" never decide it together:
+//   a student who knows the questions already shows all three. Matching a classmate, a rise on
+//   hard questions, a second device and copying only ever support.
 //
 // Pure. Innocent causes are taken out before any kind is counted: questions met before, hints,
 // time trials, answers during a live session, answers with no browser stopwatch (a dropped
 // connection), and, for a student with extra time set, the comparison with timed work.
 import {
+  DIRECT,
   FAMILY,
   RULES,
   away,
@@ -32,8 +34,8 @@ import {
 } from "./signals";
 
 /** May stand alone when repeated across three sets on three days. Never speed (founder,
- *  2026-12-17): fast answers count only beside a second, different kind of evidence. */
-const STRONG: ReadonlySet<Kind> = new Set<Kind>(["classmate", "away", "switch"]);
+ *  2026-12-17), never the classmate check (review, 2026-12-17). */
+const STRONG: ReadonlySet<Kind> = new Set<Kind>(["away", "switch"]);
 const ALONE = { sets: 3, days: 3 };
 
 export interface Report {
@@ -56,7 +58,8 @@ export function verdict(findings: readonly Finding[]): Report {
   const families = new Set(main.map((f) => FAMILY[f.kind]));
   const sets = new Set(main.flatMap((f) => f.sets));
   const days = new Set(main.flatMap((f) => f.days));
-  const twoKinds = families.size >= 2 && (sets.size >= 2 || days.size >= 2);
+  const direct = [...families].some((x) => x !== null && DIRECT.has(x));
+  const twoKinds = families.size >= 2 && direct && (sets.size >= 2 || days.size >= 2);
   const alone = main.some(
     (f) =>
       STRONG.has(f.kind) &&

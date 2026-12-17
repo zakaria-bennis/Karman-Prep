@@ -96,6 +96,21 @@ describe("a sheet", () => {
     expect(document.activeElement).toBe(remove);
   });
 
+  it("keeps the page behind still while open, and lets it scroll again after", () => {
+    const { rerender } = render(
+      <Sheet open title="Remove this student?" onClose={() => {}}>
+        <button type="button">Remove</button>
+      </Sheet>
+    );
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    rerender(
+      <Sheet open={false} title="Remove this student?" onClose={() => {}}>
+        <button type="button">Remove</button>
+      </Sheet>
+    );
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+
   it("is placed on the shell, over the phone's bar, not inside the page", () => {
     const shell = document.createElement("div");
     shell.className = "kp-shell";

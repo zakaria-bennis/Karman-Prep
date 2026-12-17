@@ -191,6 +191,10 @@ export function Sheet({
       }
     };
     window.addEventListener("keydown", key);
+    // the page behind stays still while the sheet is open, as with the student portal's sheets
+    const root = document.documentElement;
+    const was = root.style.overflow;
+    root.style.overflow = "hidden";
     // on a touch screen a focused field raises the keyboard over the sheet, so focus goes to the
     // first button there; with a mouse and keyboard, typing can start at once
     const touch = window.matchMedia("(pointer: coarse)").matches;
@@ -202,6 +206,7 @@ export function Sheet({
     );
     return () => {
       window.removeEventListener("keydown", key);
+      root.style.overflow = was;
       back?.focus?.();
     };
   }, [open]);

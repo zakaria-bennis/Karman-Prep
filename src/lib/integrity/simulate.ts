@@ -43,6 +43,8 @@ export const HONEST = [
   "copies notes",
   "studies with a friend",
   "saw the questions in class",
+  "practiced the official tests elsewhere",
+  "siblings who study together",
 ] as const;
 export const CHEATS = [
   "looks answers up in another tab",
@@ -162,7 +164,7 @@ export function simulate(r: Rng, profile: Profile): Month {
   const sessions = r.chance(0.4) ? r.int(2, 8) : 0;
   const exams = r.int(0, 2);
   const deviceOf = (day: number) =>
-    profile === "shared family devices"
+    profile === "shared family devices" || profile === "siblings who study together"
       ? [LAPTOP, PHONE, FAMILY_PC][(day + r.int(0, 2)) % 3]
       : r.chance(0.8)
         ? LAPTOP
@@ -241,6 +243,14 @@ export function simulate(r: Rng, profile: Profile): Month {
             right = r.chance(0.9);
           }
           break;
+        case "practiced the official tests elsewhere":
+          // worked through released official tests outside Karman: some questions are known
+          // already, mostly the hard ones they went over, in practice and in exams alike
+          if (r.chance(hard ? 0.45 : 0.1)) {
+            ms = readMs * r.between(0.2, 0.6);
+            right = r.chance(0.95);
+          }
+          break;
         case "has the answer list":
           if (alone && r.chance(0.5 + 0.5 * Number(k % 3 === 0))) {
             ms = r.around(3500, 0.15);
@@ -254,7 +264,10 @@ export function simulate(r: Rng, profile: Profile): Month {
       const typed = q.skill === "Algebra" && r.chance(0.25);
       if (typed && profile === "copies notes" && r.chance(0.1)) pastes = 1;
       const bad = profile === "bad wifi" && r.chance(0.3);
-      if (profile === "shared family devices" && r.chance(0.02))
+      if (
+        (profile === "shared family devices" || profile === "siblings who study together") &&
+        r.chance(0.02)
+      )
         device = deviceOf(Math.floor(p.day) + 1);
       const mine: Answer = {
         setId,
@@ -296,8 +309,13 @@ export function simulate(r: Rng, profile: Profile): Month {
         const theirP = ability(mate, q.level, p.day, false);
         const mateWrong = !r.chance(theirP);
         const friend = profile === "studies with a friend";
+        // a brother or sister at the same table: the same wrong answer far more often
+        const sibling = profile === "siblings who study together";
         if (mateWrong) {
-          const theirs = friend && !mine.right && r.chance(0.3) ? mine.answer : pickWrong(r, q);
+          const theirs =
+            (friend && !mine.right && r.chance(0.3)) || (sibling && !mine.right && r.chance(0.6))
+              ? mine.answer
+              : pickWrong(r, q);
           misses.push({
             id: "mate",
             classmate: "Ben R.",

@@ -3,11 +3,11 @@
 // else or to an admin only viewing as a tutor.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const writes = vi.hoisted(() => ({ upsert: vi.fn() }));
+const writes = vi.hoisted(() => ({ insert: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => ({
-      upsert: (...a: unknown[]) => (writes.upsert(...a), Promise.resolve({ error: null })),
+      insert: (...a: unknown[]) => (writes.insert(...a), Promise.resolve({ error: null })),
     }),
   }),
 }));
@@ -44,7 +44,14 @@ const tutor: TutorCaller = {
   readOnly: false,
   zone: "America/Chicago",
 };
-const card = { name: "Sofia Reyes", lines: ["x"], findings: [], latest: 1_700_000_000_000 };
+const card = {
+  name: "Sofia Reyes",
+  lines: ["x"],
+  findings: [],
+  latest: 1_700_000_000_000,
+  dismissed: [],
+};
+const me = { userId: "22222222-2222-4222-8222-222222222222", admin: false };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -69,7 +76,7 @@ describe("possible academic dishonesty", () => {
     expect((await actionDismissDishonesty({ clerkId: "s1", through: 1 })).ok).toBe(false);
     expect(tutorCaller).not.toHaveBeenCalled();
     expect(loadDishonesty).not.toHaveBeenCalled();
-    expect(writes.upsert).not.toHaveBeenCalled();
+    expect(writes.insert).not.toHaveBeenCalled();
   });
 
   it("is read for no one but the student's tutor", async () => {
@@ -87,10 +94,10 @@ describe("possible academic dishonesty", () => {
   it("compares classmates only for the tutor who leads the class", async () => {
     vi.mocked(mayTeach).mockResolvedValue(true);
     await actionDishonesty({ clerkId: "s1", cohortId: ID });
-    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", { classmates: false });
+    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", { classmates: false, viewer: me });
     vi.mocked(leadsClass).mockResolvedValue(true);
     await actionDishonesty({ clerkId: "s1", cohortId: ID });
-    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", { classmates: true });
+    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", { classmates: true, viewer: me });
   });
 
   it("marks on the roster only the tutor's own students, never comparing classmates", async () => {
@@ -101,7 +108,7 @@ describe("possible academic dishonesty", () => {
       value: ["s1"],
     });
     expect(loadDishonesty).toHaveBeenCalledTimes(2);
-    expect(loadDishonesty).toHaveBeenCalledWith("s1", { classmates: false });
+    expect(loadDishonesty).toHaveBeenCalledWith("s1", { classmates: false, viewer: me });
     expect((await actionDishonestyRoster({ clerkIds: Array(61).fill("s") })).ok).toBe(false);
   });
 
@@ -110,16 +117,46 @@ describe("possible academic dishonesty", () => {
     vi.mocked(mayTeach).mockResolvedValue(true);
     vi.mocked(tutorCaller).mockResolvedValue({ ...tutor, readOnly: true });
     expect((await actionDismissDishonesty({ clerkId: "s1", through: 5 })).ok).toBe(false);
-    expect(writes.upsert).not.toHaveBeenCalled();
+    expect(writes.insert).not.toHaveBeenCalled();
     vi.mocked(tutorCaller).mockResolvedValue(tutor);
     expect((await actionDismissDishonesty({ clerkId: "s1", through: -1 })).ok).toBe(false);
     expect(await actionDismissDishonesty({ clerkId: "s1", through: 5 })).toEqual({
       ok: true,
       value: undefined,
     });
-    expect(writes.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ student_id: "s1", through: new Date(5).toISOString() }),
-      { onConflict: "student_id" }
-    );
+    // a new row, made by this tutor, never an overwrite of another's
+    expect(writes.insert).toHaveBeenCalledWith({
+      student_id: "s1",
+      through: new Date(5).toISOString(),
+      dismissed_by: tutor.userId,
+    });
+  });
+
+  it("is never shown to an outside tutor on the affiliate plan, nor dismissed by one", async () => {
+    vi.mocked(mayTeach).mockResolvedValue(true);
+    vi.mocked(loadDishonesty).mockResolvedValue(card);
+    vi.mocked(tutorCaller).mockResolvedValue({
+      ...tutor,
+      role: "affiliate_tutor",
+      kind: "affiliate",
+    });
+    expect(await actionDishonesty({ clerkId: "s1", cohortId: null })).toEqual({
+      ok: true,
+      value: null,
+    });
+    expect(await actionDishonestyRoster({ clerkIds: ["s1"] })).toEqual({ ok: true, value: [] });
+    expect((await actionDismissDishonesty({ clerkId: "s1", through: 5 })).ok).toBe(false);
+    expect(loadDishonesty).not.toHaveBeenCalled();
+    expect(writes.insert).not.toHaveBeenCalled();
+  });
+
+  it("tells the loader an admin is looking, so the admin sees who dismissed it", async () => {
+    vi.mocked(tutorCaller).mockResolvedValue({ ...tutor, role: "admin" });
+    vi.mocked(mayTeach).mockResolvedValue(true);
+    await actionDishonesty({ clerkId: "s1", cohortId: null });
+    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", {
+      classmates: false,
+      viewer: { userId: tutor.userId, admin: true },
+    });
   });
 });

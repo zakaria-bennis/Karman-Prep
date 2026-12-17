@@ -69,6 +69,11 @@ export function Dishonesty({ clerkId, cohortId }: { clerkId: string; cohortId: s
       <section className={`${t.glass} ${d.card}`} aria-labelledby="dishonesty">
         <h2 id="dishonesty">Possible academic dishonesty detected</h2>
         <p className={d.name}>{card.name}</p>
+        {card.dismissed.length > 0 && (
+          <p className={d.dismissed}>
+            {card.dismissed.map((x) => `Not an issue: ${x.by}, ${day(x.at)}`).join("; ")}
+          </p>
+        )}
         <ul className={d.lines}>
           {card.lines.map((line) => (
             <li key={line}>{line}</li>

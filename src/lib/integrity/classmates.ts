@@ -44,6 +44,27 @@ export async function classmateMisses(
       .neq("user_id", userId)
   );
   if (members.length === 0) return [];
+  // brothers and sisters under one parent account study together, at one table: never compared
+  const parents = await readMany<{ parent_user_id: string }>(
+    d.from("parent_student_links").select("parent_user_id").eq("student_user_id", userId)
+  );
+  const family = new Set(
+    parents.length
+      ? (
+          await readMany<{ student_user_id: string }>(
+            d
+              .from("parent_student_links")
+              .select("student_user_id")
+              .in(
+                "parent_user_id",
+                parents.map((p) => p.parent_user_id)
+              )
+          )
+        ).map((l) => l.student_user_id)
+      : []
+  );
+  const others = members.filter((m) => !family.has(m.user_id));
+  if (others.length === 0) return [];
   const people = await readMany<{
     clerk_id: string | null;
     first_name: string | null;
@@ -52,7 +73,7 @@ export async function classmateMisses(
     d
       .from("users")
       .select("clerk_id, first_name, last_name")
-      .in("id", [...new Set(members.map((m) => m.user_id))].slice(0, 200))
+      .in("id", [...new Set(others.map((m) => m.user_id))].slice(0, 200))
   );
   const nameOf = new Map<string, string>();
   for (const p of people)

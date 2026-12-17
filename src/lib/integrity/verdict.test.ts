@@ -45,9 +45,27 @@ describe("the bar for telling a tutor", () => {
     const r = verdict([
       f("rise", ["c"], ["3"], null),
       f("fast", ["a"], ["1"], null),
-      f("gap", ["b"], ["2"]),
+      f("away", ["b"], ["2"]),
     ]);
-    expect(r.lines).toEqual(["fast", "gap", "rise"]);
+    expect(r.lines).toEqual(["fast", "away", "rise"]);
+  });
+
+  it("needs leaving the page as one of the two kinds: knowing the questions explains the rest", () => {
+    const known = [
+      f("fast", ["a"], ["1"], null),
+      f("split", ["b"], ["2"], 1e-9),
+      f("gap", ["c"], ["3"], 1e-9),
+    ];
+    expect(verdict(known).flagged).toBe(false);
+    expect(verdict([...known, f("away", ["d"], ["4"])]).flagged).toBe(true);
+  });
+
+  it("lets a classmate's matching wrong answers only support, never stand alone", () => {
+    const many = ["a", "b", "c", "d"];
+    expect(verdict([f("classmate", many, many, 1e-12)]).flagged).toBe(false);
+    expect(
+      verdict([f("classmate", ["a"], ["1"], 1e-9), f("fast", ["b"], ["2"], null)]).flagged
+    ).toBe(false);
   });
 
   it("tells on one strong kind only when chance is out of the question, three sets on three days", () => {
