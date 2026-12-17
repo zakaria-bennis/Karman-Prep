@@ -1,0 +1,66 @@
+{
+  "billing-dark-laptop self": {
+    "elements": 81,
+    "sha256": "0e1422589477ef373d1f1eb6c04eea97884c939c69338f9388923dd72e75543c"
+  },
+  "billing-dark-laptop tutor": {
+    "elements": 164,
+    "sha256": "c17d859d1137280c63cdda8c81241feab868c39e91b2332fb5bebd5c27fe4aed"
+  },
+  "billing-dark-phone self": {
+    "elements": 81,
+    "sha256": "92309f2bc23e7a970ea0767b2ff24f0495890241e11ffcd8050271f1ee312744"
+  },
+  "billing-dark-phone tutor": {
+    "elements": 164,
+    "sha256": "eb84069983a1faed0ee989ffb1feef737cd62f3cc30e98c3bf4c8d1142907ba4"
+  },
+  "billing-light-laptop self": {
+    "elements": 81,
+    "sha256": "7e3c32b1ec2433d900dc84843a11c44c71040f029a9f77a107392cf939c6f24e"
+  },
+  "billing-light-laptop tutor": {
+    "elements": 164,
+    "sha256": "1a1a0455948b19718c21b6454cfdd4dd1ab56e2a74e774036cb190d5916573b8"
+  },
+  "billing-light-phone self": {
+    "elements": 81,
+    "sha256": "b154a2e4f8fabad116ffa34e1ae1090103c7eec89a191387904872b02f0b496f"
+  },
+  "billing-light-phone tutor": {
+    "elements": 164,
+    "sha256": "c4c2bf5706396444ac8cad49dfb15d1ee1d5e54793aac4d9c666653ff2d959c4"
+  },
+  "pricing-dark-laptop self": {
+    "elements": 81,
+    "sha256": "0e1422589477ef373d1f1eb6c04eea97884c939c69338f9388923dd72e75543c"
+  },
+  "pricing-dark-laptop tutor": {
+    "elements": 164,
+    "sha256": "c17d859d1137280c63cdda8c81241feab868c39e91b2332fb5bebd5c27fe4aed"
+  },
+  "pricing-dark-phone self": {
+    "elements": 81,
+    "sha256": "92309f2bc23e7a970ea0767b2ff24f0495890241e11ffcd8050271f1ee312744"
+  },
+  "pricing-dark-phone tutor": {
+    "elements": 164,
+    "sha256": "eb84069983a1faed0ee989ffb1feef737cd62f3cc30e98c3bf4c8d1142907ba4"
+  },
+  "pricing-light-laptop self": {
+    "elements": 81,
+    "sha256": "7e3c32b1ec2433d900dc84843a11c44c71040f029a9f77a107392cf939c6f24e"
+  },
+  "pricing-light-laptop tutor": {
+    "elements": 164,
+    "sha256": "1a1a0455948b19718c21b6454cfdd4dd1ab56e2a74e774036cb190d5916573b8"
+  },
+  "pricing-light-phone self": {
+    "elements": 81,
+    "sha256": "b154a2e4f8fabad116ffa34e1ae1090103c7eec89a191387904872b02f0b496f"
+  },
+  "pricing-light-phone tutor": {
+    "elements": 164,
+    "sha256": "c4c2bf5706396444ac8cad49dfb15d1ee1d5e54793aac4d9c666653ff2d959c4"
+  }
+}

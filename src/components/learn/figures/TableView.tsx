@@ -38,6 +38,17 @@ const ALIGN = {
   center: "text-center",
 };
 
+/**
+ * Two tables in one question (founder, 2026-12-16: "Two tables should sit side by side, not
+ * stacked"): one row when both fit at their narrowest (words never break), each at most its own
+ * width; where they do not fit, the second goes under the first.
+ */
+export const TABLE_PAIR = "my-4 flex flex-row flex-wrap items-start gap-4";
+export const TABLE_OF_PAIR = "my-0 max-w-max [flex:1_1_min-content]";
+/** The gap between the two (gap-4), and the least room (px) in which a title is held to half. */
+const TABLE_PAIR_GAP = 16;
+const TABLE_PAIR_MIN = 400;
+
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
@@ -75,7 +86,7 @@ function useScrollEdges() {
  * space; held to this width as one block, the title widens the table instead and wraps only when
  * the table is already as wide as its container (c-transfer TR-93). Null until measured.
  */
-function useTitleWidth(room: boolean) {
+function useTitleWidth(room: boolean, pair: boolean) {
   const figureRef = useRef<HTMLElement>(null);
   const [max, setMax] = useState<number | null>(null);
   useIsomorphicLayoutEffect(() => {
@@ -83,8 +94,11 @@ function useTitleWidth(room: boolean) {
     if (!parent) return;
     const measure = () => {
       const s = getComputedStyle(parent);
-      const content =
+      const whole =
         parent.clientWidth - parseFloat(s.paddingLeft || "0") - parseFloat(s.paddingRight || "0");
+      // One of two tables that can stand side by side has half the room, so a long title wraps
+      // rather than pushing the second table under the first.
+      const content = pair && whole >= TABLE_PAIR_MIN ? (whole - TABLE_PAIR_GAP) / 2 : whole;
       const next = Math.max(0, Math.floor(content - 2 - 16 - (room ? 40 : 16)));
       setMax((m) => (m === next ? m : next));
     };
@@ -93,7 +107,7 @@ function useTitleWidth(room: boolean) {
     const observer = new ResizeObserver(measure);
     observer.observe(parent);
     return () => observer.disconnect();
-  }, [room]);
+  }, [room, pair]);
   return { figureRef, max };
 }
 
@@ -158,6 +172,7 @@ export default function TableView({
   ariaLabel,
   className,
   actionRoom = false,
+  pair = false,
   children,
 }: {
   spec: FigureSpec;
@@ -168,13 +183,15 @@ export default function TableView({
   className?: string;
   /** Keeps room in the top-right corner for the calculator's table button (c-transfer TR-93). */
   actionRoom?: boolean;
+  /** One of two tables that stand side by side where both fit (TABLE_PAIR). */
+  pair?: boolean;
   /** Rendered just after the table's frame (the calculator's table button). */
   children?: ReactNode;
 }) {
   const table = layoutTable(spec);
   const { header, groups, rows, columnCount, decimal } = table;
   const { frameRef, left, right, view, update } = useScrollEdges();
-  const title = useTitleWidth(actionRoom);
+  const title = useTitleWidth(actionRoom, pair);
   const name = ariaLabel ?? table.title ?? "Question data table";
   // The title and note stay in view while the table scrolls: pinned to the frame's width.
   const inView = "sticky left-0 block px-4";

@@ -8,8 +8,9 @@
 // graphs (charts or coordinate planes) sit side by side, each half as wide, wherever both fit at
 // PAIR_MIN_WIDTH or more (founder, 2026-12-09: "I should be able to see
 // dataset A and dataset B together... cutting that width in half"); on a
-// narrower screen, and for tables and drawn shapes, the figures stack top to
-// bottom with even spacing, and two tables stay two tables. An invalid
+// narrower screen, and for drawn shapes, the figures stack top to bottom with
+// even spacing. Two tables stay two tables, side by side where both fit
+// (TABLE_PAIR, founder 2026-12-16). An invalid
 // spec (any figure of a list) is never drawn in part: it logs one error and
 // the stored older figure (src or svg) shows instead, or nothing when there
 // is none (drawnFigure makes the same choice).
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils";
 import FigureView from "./FigureView";
 import StoredFigure, { FIGURE_FRAME, type StoredFigureProps } from "./StoredFigure";
 import { SpecTable, tableItemIds, tableLabels } from "./TableFigure";
+import { TABLE_OF_PAIR, TABLE_PAIR } from "./TableView";
 import { useMeasuredWidth } from "./useMeasuredWidth";
 
 export type SpecFigureProps = StoredFigureProps & {
@@ -80,7 +82,7 @@ export const PAIR_MIN_WIDTH = 200;
 /** The gap between the two graphs of a pair (gap-4), counted in the room they need. */
 const PAIR_GAP = 16;
 
-/** The figures that pair: graphs (charts and coordinate planes), not tables or drawn shapes. */
+/** The figures that pair: graphs (charts and coordinate planes), not drawn shapes; two tables have their own row (TABLE_PAIR). */
 const PAIRED: readonly string[] = [...CHART_TYPES, "plane"];
 
 /**
@@ -144,6 +146,7 @@ export default function SpecFigure({
   const measured = figures.findIndex((f) => "scene" in f);
   // Every table gets its own table button (c-transfer TR-91): "table", "table:2", … in order.
   const tables = figures.flatMap((f) => ("table" in f ? [f.table] : []));
+  const bothTables = figures.length === 2 && tables.length === 2;
   const ids = tableItemIds(tables.length);
   const labels = tableLabels(tables);
   const one = (figure: Drawing, key: number) => {
@@ -155,8 +158,8 @@ export default function SpecFigure({
           calculator={calculator}
           calculatorItemId={ids[tables.indexOf(figure.table)] ?? undefined}
           calculatorLabel={labels[tables.indexOf(figure.table)]}
-          // In a stack each table keeps its own width and its own row: never side by side.
-          className={many ? "my-0 self-start" : className}
+          pair={bothTables}
+          className={bothTables ? TABLE_OF_PAIR : many ? "my-0 self-start" : className}
         />
       );
     // The description generated from the spec's named parts names what is actually drawn.
@@ -178,8 +181,8 @@ export default function SpecFigure({
   return (
     <div
       ref={stack}
-      data-figure-stack={pair ? "pair" : ""}
-      className={cn(pair ? PAIR : STACK, className)}
+      data-figure-stack={pair ? "pair" : bothTables ? "tables" : ""}
+      className={cn(pair ? PAIR : bothTables ? TABLE_PAIR : STACK, className)}
     >
       {figures.map(one)}
     </div>

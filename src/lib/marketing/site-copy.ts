@@ -355,6 +355,9 @@ award refund: Your full program, refunded
 award bonus: Extra, for your student's hard work
 award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the ${MP.shortName}.
 award close: Close
+every: Every plan
+fits: Fits you best
+included: Included in {plan}.
 
 ## 61 About: opening
 headline: We show our work. All of it.

@@ -52,7 +52,7 @@ function schoolCards() {
       ))}
     </ul>,
     <div key="jc" className="au-code">
-      <p className="au-code-big" aria-label={first[1].split("").join(" ")}>
+      <p className="au-code-big" role="img" aria-label={first[1].split("").join(" ")}>
         {[...first[1]].map((ch, i) => (
           <span key={i} data-sep={ch === "-" || undefined}>
             {ch}

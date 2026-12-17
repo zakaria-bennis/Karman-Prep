@@ -17,7 +17,7 @@ describe("the Library chooser on a phone", () => {
   });
 
   it("lays the stage out on the small viewport", () => {
-    expect(block).toMatch(/height:\s*100svh/);
+    expect(block).toMatch(/height:\s*calc\(100svh \/ var\(--text-k, 1\)\)/);
   });
 
   it("keeps each sign clear of the seam and the portal's bar, away from the screen's edges", () => {

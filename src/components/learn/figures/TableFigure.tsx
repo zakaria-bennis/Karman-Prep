@@ -5,7 +5,7 @@
 // choice's choice_table_data, with the figure engine. It converts the old
 // table data to `type: table` FigureSpecs and renders TableView, a native
 // HTML table in the house table style; data that joined separate tables side
-// by side draws them as separate tables, stacked (tableDataToSpecs). On Math
+// by side draws them as separate tables (tableDataToSpecs), two of them side by side where they fit. On Math
 // questions every table gets the calculator's small table button in its
 // top-right corner (SpecTable, shared with SpecFigure's figure_spec tables).
 //
@@ -18,7 +18,7 @@ import { tableDataToSpecs, TableDataError } from "@/lib/figures/engine/from-tabl
 import { cn } from "@/lib/utils";
 import type { FigureSpec } from "@/lib/figures/engine/spec";
 import type { QuestionTableData } from "@/types/question-table";
-import TableView from "./TableView";
+import TableView, { TABLE_OF_PAIR, TABLE_PAIR } from "./TableView";
 
 export interface QuestionTableProps {
   data: QuestionTableData;
@@ -80,19 +80,24 @@ export default function TableFigure({
         calculatorItemId={calculatorItemId}
       />
     );
-  // Separate tables stay separate: one per row, each its own width, never side by side. Each
+  // Separate tables stay separate: two side by side where both fit, more one per row. Each
   // gets its own table button (TR-91).
+  const pair = specs.length === 2;
   const ids = tableItemIds(specs.length, calculatorItemId);
   const labels = tableLabels(specs);
   return (
-    <div data-figure-stack="" className={cn("my-4 flex flex-col gap-4", className)}>
+    <div
+      data-figure-stack={pair ? "tables" : ""}
+      className={cn(pair ? TABLE_PAIR : "my-4 flex flex-col gap-4", className)}
+    >
       {specs.map((spec, i) => (
         <SpecTable
           key={i}
           spec={spec}
           renderMath={renderMath}
           ariaLabel={ariaLabel && `${ariaLabel}, table ${i + 1}`}
-          className="my-0 self-start"
+          pair={pair}
+          className={pair ? TABLE_OF_PAIR : "my-0 self-start"}
           calculator={calculator && ids[i] !== null}
           calculatorItemId={ids[i] ?? undefined}
           calculatorLabel={labels[i]}
@@ -116,7 +121,12 @@ export function SpecTable({
   calculator = false,
   calculatorItemId = "table",
   calculatorLabel,
-}: Omit<QuestionTableProps, "data"> & { spec: FigureSpec; calculatorLabel?: string }) {
+  pair,
+}: Omit<QuestionTableProps, "data"> & {
+  spec: FigureSpec;
+  calculatorLabel?: string;
+  pair?: boolean;
+}) {
   const part = spec.parts.find((p) => p.kind === "table");
   // TR-93: the corner keeps its room whenever the button can show, before its lazy chunk loads,
   // so the button never shifts the table.
@@ -129,6 +139,7 @@ export function SpecTable({
       ariaLabel={ariaLabel}
       className={className}
       actionRoom={button}
+      pair={pair}
     >
       {button && (
         <CalculatorTableAction

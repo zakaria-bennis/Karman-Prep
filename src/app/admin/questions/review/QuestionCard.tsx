@@ -7,7 +7,7 @@
 // action bar. Used by both the Flagged and Bank tabs.
 // ============================================================
 
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
@@ -27,7 +27,10 @@ import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { GraderVotesBadge } from "@/components/admin/GraderVotesBadge";
 import { NodePicker } from "./NodePicker";
 
-export function QuestionCard({
+// Memoised, and every handler takes the question's id, so the list can hand each card the same
+// functions on every draw: selecting, opening or previewing one card redraws that card alone, not
+// every card's maths (launch checklist, "Unnecessary React re-renders removed", 2026-12-10).
+export const QuestionCard = memo(function QuestionCard({
   question,
   busy,
   expanded,
@@ -47,15 +50,19 @@ export function QuestionCard({
    *  only the Flagged tab passes selectable=true. */
   selectable?: boolean;
   selected?: boolean;
-  onToggleSelected?: () => void;
-  onToggleExpanded: () => void;
-  onAccept: (nodeId: string | null) => void;
-  onReject: () => void;
-  onPreview: () => void;
+  onToggleSelected?: (id: string) => void;
+  onToggleExpanded: (id: string) => void;
+  onAccept: (id: string, nodeId: string | null) => void;
+  onReject: (id: string) => void;
+  onPreview: (question: QuizQuestionWithChoices) => void;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  const choices = question.answer_choices.sort((a, b) => a.letter.localeCompare(b.letter));
+  // a sorted copy: the question belongs to the list and is not changed while drawing
+  const choices = useMemo(
+    () => [...question.answer_choices].sort((a, b) => a.letter.localeCompare(b.letter)),
+    [question.answer_choices]
+  );
   const isFlagged = question.import_status === "needs_review";
   const correctChoice = choices.find((c) => c.is_correct);
   const perChoice = question.explanation_per_choice ?? {};
@@ -82,13 +89,13 @@ export function QuestionCard({
             <input
               type="checkbox"
               checked={!!selected}
-              onChange={() => onToggleSelected?.()}
+              onChange={() => onToggleSelected?.(question.id)}
               className="h-4 w-4 cursor-pointer accent-[color:var(--late)]"
             />
           </label>
         )}
         <button
-          onClick={onToggleExpanded}
+          onClick={() => onToggleExpanded(question.id)}
           className="-m-2 flex flex-1 items-start gap-2 rounded-lg p-2 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--card)_2%,transparent)] active:bg-[color-mix(in_srgb,var(--card)_2%,transparent)]"
         >
           {expanded ? (
@@ -339,13 +346,13 @@ export function QuestionCard({
       <div className="px-5 pb-4">
         <div className="flex items-center justify-end gap-2 border-t border-[color:var(--line)] pt-3">
           <button
-            onClick={onPreview}
+            onClick={() => onPreview(question)}
             className="rounded-lg border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--card)_5%,transparent)] active:bg-[color-mix(in_srgb,var(--card)_5%,transparent)]"
           >
             <Eye className="mr-1 inline h-3 w-3" /> Preview
           </button>
           <button
-            onClick={onReject}
+            onClick={() => onReject(question.id)}
             disabled={busy}
             className="rounded-lg border border-[color-mix(in_srgb,var(--late)_30%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] disabled:opacity-50"
           >
@@ -370,11 +377,11 @@ export function QuestionCard({
           <NodePicker
             slug={question.concept_slug ?? null}
             busy={busy}
-            onAccept={(nodeId) => onAccept(nodeId)}
+            onAccept={(nodeId) => onAccept(question.id, nodeId)}
             onCancel={() => setPickerOpen(false)}
           />
         )}
       </div>
     </article>
   );
-}
+});
