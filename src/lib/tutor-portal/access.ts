@@ -78,6 +78,18 @@ export async function mayTeach(caller: TutorCaller, studentClerkId: string): Pro
   return rights.allowed;
 }
 
+/** Which of these students this tutor may see, by the same rule as mayTeach, reading a staff
+ *  tutor's students once instead of once a student (the roster's dishonesty note). */
+export async function teachable(caller: TutorCaller, ids: readonly string[]): Promise<string[]> {
+  if (caller.role === "admin") return [...ids];
+  if (caller.role === "tutor") {
+    const mine = new Set((await fetchTutorScope(caller.clerkId)).studentClerkIds);
+    return ids.filter((id) => mine.has(id));
+  }
+  const allowed = await Promise.all(ids.map((id) => mayTeach(caller, id)));
+  return ids.filter((_, i) => allowed[i]);
+}
+
 /** Whether this tutor leads this class (admins lead every class). */
 export async function leadsClass(caller: TutorCaller, cohortId: string): Promise<boolean> {
   if (caller.role === "admin") return true;
