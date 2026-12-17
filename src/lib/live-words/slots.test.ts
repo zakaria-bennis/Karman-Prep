@@ -1,0 +1,239 @@
+import { describe, expect, it } from "vitest";
+import { MARKED_COPY, SITE_COPY, WRITTEN_COPY } from "@/lib/marketing/site-copy";
+import { copyWithFills, FILLED_START, parseCopy } from "@/lib/marketing/site-copy-format";
+import {
+  applyLive,
+  findSlot,
+  maxLength,
+  pageLock,
+  pagePath,
+  REASONS,
+  slotsOf,
+  slotText,
+  withSlot,
+  wordsLock,
+  type LiveChange,
+} from "./slots";
+
+const find = (path: string, text: string, live: LiveChange[] = []) =>
+  findSlot(path, text, WRITTEN_COPY, MARKED_COPY, live);
+
+const change = (over: Partial<LiveChange>): LiveChange => ({
+  id: "00000000-0000-4000-8000-000000000001",
+  section: 13,
+  label: "headline",
+  item: -1,
+  part: -1,
+  codeText: "Go on. Ask us the hard ones.",
+  newText: "Ask us anything.",
+  ...over,
+});
+
+describe("the marked copy", () => {
+  it("is the written copy with each ${...} value marked, and the written words are unchanged", () => {
+    expect(SITE_COPY).not.toContain(FILLED_START);
+    expect(MARKED_COPY.sections[1].headline).toContain(FILLED_START);
+    expect(MARKED_COPY.sections[1].headline.replace(/[\u0001\u0002]/g, "")).toBe(
+      WRITTEN_COPY.sections[1].headline
+    );
+    expect(MARKED_COPY.sections[13].headline).toBe(WRITTEN_COPY.sections[13].headline);
+  });
+
+  it("locks every slot of a label whose filled value is empty or holds a |, so indexes never slip", () => {
+    const empty = "";
+    const piped = "x | y";
+    const c = copyWithFills`## 70 Test\nrows: ${empty} | b\nbands: ${piped} | z\nplain: a | b\n`;
+    const written = parseCopy(c.text).sections[70];
+    const marked = parseCopy(c.marked).sections[70];
+    const slots = slotsOf(70, marked, written);
+    const locked = (label: string) =>
+      slots.filter((x) => x.label === label).map((x) => /[\u0001\u0002]/.test(x.marked));
+    expect(locked("rows")).toEqual([true, true]); // the empty value: "b" would read as item 0
+    expect(locked("bands")).toEqual([true, true, false]); // the value's own "|", then a plain "z"
+    expect(slots.filter((x) => x.label === "plain").map((x) => x.marked)).toEqual(["a", "b"]);
+  });
+});
+
+describe("reading and writing one slot", () => {
+  it("reads and replaces a whole value, a list item and one side of a pair", () => {
+    expect(slotText("Hello", -1, -1)).toBe("Hello");
+    expect(slotText("a | b | c", 1, -1)).toBe("b");
+    expect(slotText("q1 = a1 | q2 = a2", 1, 0)).toBe("q2");
+    expect(slotText("q1 = a1 | q2 = a2", 1, 1)).toBe("a2");
+    expect(slotText("a | b", 5, -1)).toBeUndefined();
+    expect(withSlot("Hello", -1, -1, "Hi")).toBe("Hi");
+    expect(withSlot("a | b | c", 1, -1, "B")).toBe("a | B | c");
+    expect(withSlot("q1 = a1 | q2 = a2", 1, 1, "A2")).toBe("q1 = a1 | q2 = A2");
+    expect(withSlot("a | b", 5, -1, "x")).toBe("a | b");
+  });
+});
+
+describe("which pages can change live", () => {
+  it("refuses legal pages, the guarantee and pages built once", () => {
+    expect(pageLock("/terms")).toBe(REASONS.legal);
+    expect(pageLock("/privacy?x=1")).toBe(REASONS.legal);
+    expect(pageLock("/guarantee")).toBe(REASONS.guarantee);
+    expect(pageLock("/about")).toBe(REASONS.builtOnce);
+    expect(pageLock("/schools")).toBe(REASONS.builtOnce);
+    expect(pageLock("/dashboard/student")).toBe(REASONS.builtOnce);
+    expect(pageLock("/")).toBeNull();
+    expect(pageLock("/program/#reserve")).toBeNull();
+    expect(pagePath("/pricing/?term=month")).toBe("/pricing");
+  });
+});
+
+describe("matching a clicked text to its slot", () => {
+  it("finds a plain headline, a button, a list item and a side of a pair", () => {
+    expect(find("/", "Go on. Ask us the hard ones.")).toMatchObject({
+      ok: true,
+      slot: { section: 13, label: "headline", item: -1, part: -1 },
+    });
+    expect(find("/", "Start free")).toMatchObject({
+      ok: true,
+      slot: { section: 1, label: "button" },
+    });
+    expect(find("/program", "Homework")).toMatchObject({
+      ok: true,
+      slot: { section: 23, label: "titles", item: 0, part: -1 },
+    });
+    expect(find("/", "Research by day. Your student's algebra by night.")).toMatchObject({
+      ok: true,
+      slot: { section: 12, label: "credentials", item: 0, part: 1 },
+    });
+  });
+
+  it("folds whitespace before comparing, as the studio does", () => {
+    expect(find("/", "  Go on.\n   Ask us   the hard ones. ")).toMatchObject({ ok: true });
+  });
+
+  it("refuses words that aren't in site-copy.ts", () => {
+    expect(find("/", "Words that are nowhere")).toEqual({ ok: false, reason: REASONS.notInCopy });
+    expect(find("/", "   ")).toEqual({ ok: false, reason: REASONS.notInCopy });
+  });
+
+  it("refuses words that appear twice on the page", () => {
+    // "Schedule a free call" is both the opening's button and the packages' call button
+    expect(find("/private-tutoring", "Schedule a free call")).toEqual({
+      ok: false,
+      reason: REASONS.ambiguous,
+    });
+  });
+
+  it("refuses the header and footer", () => {
+    expect(find("/pricing", "Get started")).toEqual({ ok: false, reason: REASONS.site });
+  });
+
+  it("refuses words filled from offer.ts, a {token}, the guarantee, claims and shared sections", () => {
+    expect(find("/", WRITTEN_COPY.sections[1].headline)).toEqual({
+      ok: false,
+      reason: REASONS.filled,
+    });
+    expect(find("/program", WRITTEN_COPY.sections[21].starts)).toEqual({
+      ok: false,
+      reason: REASONS.token,
+    });
+    expect(find("/", WRITTEN_COPY.sections[10].headline)).toMatchObject({ ok: false });
+    expect(find("/program", WRITTEN_COPY.sections[24].headline)).toEqual({
+      ok: false,
+      reason: REASONS.guarantee,
+    });
+    expect(find("/", WRITTEN_COPY.sections[9].headline)).toEqual({
+      ok: false,
+      reason: REASONS.claims,
+    });
+    expect(find("/", WRITTEN_COPY.sections[14].headline)).toEqual({
+      ok: false,
+      reason: REASONS.claims,
+    });
+    // the opening's text promises "our money on the line"
+    expect(find("/", WRITTEN_COPY.sections[1].text)).toEqual({
+      ok: false,
+      reason: REASONS.claimWords,
+    });
+    // section 6 is also on the Research page, which is built once
+    expect(find("/", WRITTEN_COPY.sections[6].headline)).toEqual({
+      ok: false,
+      reason: REASONS.sharedSection,
+    });
+    // section 33 is also on the private tutoring start page, which is built once
+    expect(find("/private-tutoring", WRITTEN_COPY.sections[33].headline)).toEqual({
+      ok: false,
+      reason: REASONS.sharedSection,
+    });
+  });
+
+  it("matches the words a live change shows, and no longer the words it replaced", () => {
+    const live = [change({})];
+    expect(find("/", "Ask us anything.", live)).toMatchObject({
+      ok: true,
+      written: "Go on. Ask us the hard ones.",
+      current: "Ask us anything.",
+    });
+    expect(find("/", "Go on. Ask us the hard ones.", live)).toEqual({
+      ok: false,
+      reason: REASONS.notInCopy,
+    });
+    // a change whose code words have moved on shows nothing: the written words are matched
+    const stale = [change({ codeText: "Older words." })];
+    expect(find("/", "Go on. Ask us the hard ones.", stale)).toMatchObject({ ok: true });
+  });
+});
+
+describe("checking new words", () => {
+  const was = "Go on. Ask us the hard ones.";
+  it("takes plain words of a similar length", () => {
+    expect(wordsLock("Ask us the hard questions.", was, was)).toBeNull();
+    expect(wordsLock("  Ask us   anything. ", was, was)).toBeNull();
+  });
+
+  it("refuses empty words, the same words and words much longer than the old ones", () => {
+    expect(wordsLock("   ", was, was)).toMatch(/Write the new words/);
+    expect(wordsLock(was, was, was)).toMatch(/already the words/);
+    expect(maxLength(was)).toBe(Math.ceil(was.length * 1.4));
+    expect(maxLength("Hi")).toBe(12);
+    expect(wordsLock("a".repeat(maxLength(was) + 1), was, was)).toMatch(/characters or fewer/);
+    expect(wordsLock("a".repeat(maxLength(was)), was, was)).toBeNull();
+  });
+
+  it("refuses long dashes, middle dots, markup, list marks and control characters", () => {
+    expect(wordsLock("Ask us — anything", was, was)).toMatch(/long dashes/);
+    expect(wordsLock("Ask us – anything", was, was)).toMatch(/long dashes/);
+    expect(wordsLock("Ask us -- anything", was, was)).toMatch(/long dashes/);
+    expect(wordsLock("Ask · anything", was, was)).toMatch(/middle dots/);
+    expect(wordsLock("Ask <b>us</b>", was, was)).toMatch(/Plain words/);
+    expect(wordsLock("Ask | us", was, was)).toMatch(/Plain words/);
+    expect(wordsLock("Ask = us", was, was)).toMatch(/Plain words/);
+    expect(wordsLock("Ask ${x}", was, was)).toMatch(/Plain words/);
+    expect(wordsLock("Ask\u0007us", was, was)).toMatch(/Plain words/);
+  });
+
+  it("refuses numbers and new promises or results claims", () => {
+    expect(wordsLock("Ask us 3 things", was, was)).toMatch(/Numbers/);
+    expect(wordsLock("We guarantee answers", was, was)).toMatch(/guarantee/);
+    expect(wordsLock("Your money back", was, was)).toMatch(/guarantee/);
+    expect(wordsLock("Gain more", was, was)).toMatch(/guarantee/);
+  });
+});
+
+describe("laying live changes over the written words", () => {
+  const written = { headline: "Go on. Ask us the hard ones.", asks: "q1 = a1 | q2 = a2" };
+
+  it("replaces the slot and keeps everything else", () => {
+    const out = applyLive(written, [
+      change({}),
+      change({ label: "asks", item: 1, part: 1, codeText: "a2", newText: "A two" }),
+    ]);
+    expect(out).toEqual({ headline: "Ask us anything.", asks: "q1 = a1 | q2 = A two" });
+    expect(written.headline).toBe("Go on. Ask us the hard ones."); // never mutated
+  });
+
+  it("shows the code's words when they changed after the change was made", () => {
+    expect(applyLive(written, [change({ codeText: "Something older." })])).toBe(written);
+  });
+
+  it("skips a change that fails the checks new words get (a row written around the studio)", () => {
+    expect(applyLive(written, [change({ newText: "<script>x</script>" })])).toBe(written);
+    expect(applyLive(written, [change({ newText: "" })])).toBe(written);
+    expect(applyLive(written, [change({ label: "nothere" })])).toBe(written);
+  });
+});

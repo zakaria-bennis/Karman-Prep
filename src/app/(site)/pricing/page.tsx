@@ -12,6 +12,7 @@ import {
   PRACTICE_PLAN,
   PRO_PLAN,
 } from "@/lib/marketing/offer";
+import { liveWords } from "@/lib/live-words/load";
 
 export const metadata = pageMeta(
   ROUTES.pricing,
@@ -24,7 +25,9 @@ export const metadata = pageMeta(
 /* Read per request, so a cohort whose enrollment has closed drops off the card the next day. */
 export const dynamic = "force-dynamic";
 
-export default function Pricing() {
+export default async function Pricing() {
+  // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
+  await liveWords();
   return (
     <SitePage kind="lit" className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage {...pricingData(new Date())} />

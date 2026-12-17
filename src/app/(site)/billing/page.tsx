@@ -28,6 +28,7 @@ import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LIVE_SUBSCRIPTION_STATUSES, pickSubscription } from "@/lib/billing/subscription-pick";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
+import { liveWords } from "@/lib/live-words/load";
 
 export const metadata: Metadata = {
   title: { absolute: "Your plan | Karman" },
@@ -51,6 +52,8 @@ export default async function BillingPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
+  // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
+  await liveWords();
   const plan = typeof params.plan === "string" && params.plan in NAMES ? params.plan : null;
   const term =
     typeof params.term === "string" && (BILLING_TERMS as readonly string[]).includes(params.term)
