@@ -1,4 +1,4 @@
-# Retakes the website's portal pictures on a runner, from the made-up accounts. Never merged.
+# Retakes the website's portal pictures on a runner, from the made-up accounts (with exams). Never merged.
 name: Feature pictures
 on:
   push:
