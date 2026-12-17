@@ -453,6 +453,61 @@ if (set.startsWith("cmp")) {
     }
   say(`== ${set} total under: ${total}`);
 }
+
+/* only the last lines under the bar, each scrolled to three heights on screen, both modes, laptop and phone */
+if (set.startsWith("lines")) {
+  const T = {
+    "/": [".offer .lk"],
+    "/program": [".hx-w[data-num]", ".au-sample"],
+    "/schools": [".pm-say h2", ".au-sample"],
+    "/for-tutors": [".au-sample"],
+    "/pricing": [".pz-foot a", ".pl-rib span"],
+  };
+  await warm(Object.keys(T));
+  let under = 0;
+  for (const [path, sels] of Object.entries(T))
+    for (const [size, dark] of [
+      ["desktop", false],
+      ["desktop", true],
+      ["phone", false],
+      ["phone", true],
+    ])
+      await run(`${set}${path.replace(/\W/g, "-") || "-home"}-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+        await go(page, path);
+        await page.waitForSelector("[data-backdrop][data-painted], [data-backdrop] canvas[data-on]", { timeout: 40000 }).catch(() => {});
+        await wait(3000);
+        for (const sel of sels)
+          for (const at of [0.3, 0.5, 0.75]) {
+            const ok = await page.evaluate(
+              ([sel, at]) => {
+                const el = document.querySelector(sel);
+                if (!el) return false;
+                const r = el.getBoundingClientRect();
+                scrollTo({ top: scrollY + r.top - innerHeight * at, behavior: "instant" });
+                return true;
+              },
+              [sel, at],
+            );
+            if (!ok) {
+              say(`lines ${path} ${size} ${dark ? "dark" : "light"} ${sel}: not on the page`);
+              break;
+            }
+            await wait(1200);
+            if (path !== "/")
+              await page.evaluate(() => {
+                const ks = document.getElementById("ks");
+                if (window.__flight && ks) window.__flight(0.03, ks.dataset.mode === "dark" ? 1 : 0);
+              });
+            await wait(400);
+            await shot(`${sel.replace(/\W+/g, "_")}-${at}`);
+            for (const r of await measure(page, sel, size)) {
+              if (r.ratio < r.need) under++;
+              say(`lines ${path} ${size} ${dark ? "dark" : "light"} @${at}: ${r.ratio} (need ${r.need}) "${r.text}"${r.ratio < r.need ? "  UNDER" : ""}`);
+            }
+          }
+      });
+  say(`== ${set} under: ${under}`);
+}
 if (set === "ask") {
   /* the robot answers for Claude: a clearly sample reply, taken from the FAQ (no call is made) */
   const SAMPLE =
