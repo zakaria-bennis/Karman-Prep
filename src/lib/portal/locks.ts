@@ -13,6 +13,7 @@ import {
   formatPrice,
 } from "@/lib/marketing/offer";
 import type { PlanId } from "@/lib/plans/catalog";
+import { planHasParentPortal } from "@/lib/parent/plan-rule";
 
 /** What a student can bump into: the reason the Upgrade sheet is opened. */
 export type Locked =
@@ -26,6 +27,8 @@ export type Locked =
   | "score"
   /** Workshops are for Pro, Cohort and Private. */
   | "workshops"
+  /** A parent portal is for Pro, Cohort and Private (founder, 2026-12-05). */
+  | "parent"
   /** Opened from Settings, with nothing locked. */
   | "plan";
 
@@ -41,7 +44,9 @@ export interface Access {
  *  offered for them. */
 export function upgradesFor(planId: PlanId, why?: Locked | null): UpgradeTo[] {
   if (planId === "free")
-    return why === "workshops" || why === "hardest" ? ["pro"] : ["practice", "pro"];
+    return why === "workshops" || why === "hardest" || why === "parent"
+      ? ["pro"]
+      : ["practice", "pro"];
   if (planId === "practice" || planId === "school") return ["pro"];
   return [];
 }
@@ -59,6 +64,8 @@ export function isLocked(what: Locked, planId: PlanId, access: Access): boolean 
       return planId === "free";
     case "workshops":
       return planId === "free" || planId === "practice" || planId === "school";
+    case "parent":
+      return !planHasParentPortal(planId);
     case "plan":
       return false;
   }
@@ -93,6 +100,11 @@ export function upgradeWords(
       return {
         title: "Workshops come with Pro",
         say: "Live sessions on the skills students miss most.",
+      };
+    case "parent":
+      return {
+        title: "A parent portal comes with Pro",
+        say: "Your parent can follow your progress from their own account.",
       };
     case "plan":
       return { title: "Upgrade", say: "" };

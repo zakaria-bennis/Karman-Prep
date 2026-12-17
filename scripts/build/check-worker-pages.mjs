@@ -58,7 +58,8 @@ try {
       check(res.status === 200 && cache !== "HIT", `${path} is drawn per visit (${res.status} ${cache})`);
     }
     for (const path of ["/cdn-cgi/_next_cache/about.cache", "/cdn-cgi/_next_cache/"]) {
-      const res = await fetch(BASE + path);
+      // not followed: the sign-in page that an unknown address is sent to is not the cached copy
+      const res = await fetch(BASE + path, { redirect: "manual" });
       check(res.status !== 200, `${path} has no page of its own (${res.status})`);
     }
 
