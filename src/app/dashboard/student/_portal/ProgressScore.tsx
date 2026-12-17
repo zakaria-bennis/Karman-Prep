@@ -27,7 +27,8 @@ import { useMemo, useState } from "react";
 import lib from "./library.module.css";
 import { GoButton, Tile } from "./practice";
 import styles from "./progress.module.css";
-import { Graph, Spans, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
+import { Graph, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
+import { Spans } from "./ProgressSpans";
 import {
   CHIPS,
   NAMES,

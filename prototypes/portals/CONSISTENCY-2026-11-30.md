@@ -118,13 +118,12 @@ All values are from the student CSS. Tokens live on `.shell` (`shell.module.css`
 
 ## 4. Marketing site pictures of the portal
 
+The SAT Program, For tutors and Schools pictures were rebuilt on 2026-12-17 (`src/components/site/portals/`):
+the parent's practice line is the portal's own Graph, and the walls of students use the portals' words.
+The rows for the old decks are gone with them.
+
 | Where                                                         | Shows                                                                            | Against the real portal                                                                 | Action                          |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------- |
-| `src/components/site/program/PortalDeck.tsx` (SAT Program)    | a bar per skill with a level word; gradient fill; fully round                    | names match; the bar length means nothing and the real portal shows pips for a skill    | pips in place of the bars (plain mismatch) |
-| same, Score card                                              | a track with a knob                                                              | the parent portal shows a plain bar from start to target                                | bar squared to 12px, corner 4   |
-| same, Time card                                               | seven day bars                                                                   | matches the new parent "This week" bars                                                 | none                            |
-| `src/components/site/audience/` (For tutors)                  | "3/10" seats; a ring per student                                                 | real roster shows pills; counts read "3 of 10"                                          | slash to "of"; rings listed, not redrawn |
-| `src/components/site/audience/` (Schools)                     | cobalt squares, a ring per student, "22/28 done"                                 | real squares are the level greens                                                       | squares to the level greens; slash to "of" |
 | `src/components/site/home/WayArt.tsx`                         | a ladder of five rungs                                                           | the portal shows four levels                                                            | listed for the founder (a drawing, not a plain mismatch) |
 | `src/components/site/PortalShot.tsx`                          | imported nowhere                                                                 | dead code                                                                               | listed, not touched             |
 

@@ -1,109 +1,19 @@
 // The Schools page (founder, 2026-11-11: every page in the home page's world), for school leaders. Three
 // screens on a desktop, in the SAT Program page's language: 1, the offer and a sum of what it costs for your
-// number of students (SeatSum); 2, what each student gets beside a turning deck of the school view
-// (TurnDeck, drawn with made-up sample data, labelled as such); 3, how it starts beside the book-a-call card
+// number of students (SeatSum); 2, what each student gets, then every student at a glance
+// (portals/Roster.tsx, made-up students, labelled as such); 3, how it starts beside the book-a-call card
 // (SchoolCallForm, founder 2026-11-12: it replaced the school-license email). Every main button leads to
 // that card. Words: site-copy.ts sections 101 to 105, 140 and 141.
 import { Arrow, Btn } from "@/components/site/parts";
+import Roster from "@/components/site/portals/Roster";
+import { WALL } from "@/components/site/portals/sample";
 import { PARTNER_TOTAL } from "@/data/partners/partner-districts";
 import { SCHOOL_PLAN as SCHOOL } from "@/lib/marketing/offer";
-import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
-import { Moves, Ring, TickCard, triples } from "./bits";
+import { list, pairs, section } from "@/lib/marketing/site-copy";
+import { Moves, TickCard } from "./bits";
 import PartnerMap from "./PartnerMap";
 import SchoolCallForm from "./SchoolCallForm";
 import SeatSum from "./SeatSum";
-import TurnDeck from "./TurnDeck";
-
-/** Skill squares for a sample student: four levels, spread so no two rows look alike. */
-function Squares({ pct, seed }: { pct: number; seed: number }) {
-  return (
-    <span className="au-squares" aria-hidden="true">
-      {Array.from({ length: 8 }, (_, i) => (
-        <i
-          key={i}
-          data-l={Math.min(3, Math.floor(((pct + i * 29 + seed * 13) % 100) / 25))}
-          style={{ "--j": i } as React.CSSProperties}
-        />
-      ))}
-    </span>
-  );
-}
-
-function schoolCards() {
-  const v = section(141);
-  const classes = triples(v.classes);
-  const total = classes.reduce((sum, c) => sum + Number(c[2] ?? 0), 0);
-  const first = classes[0] ?? ["", "", "0"];
-  const size = Number(first[2]);
-  return [
-    <ul key="cl" className="au-rows">
-      {classes.map(([name, code, count]) => (
-        <li key={name}>
-          <p>
-            <b>{name}</b>
-            <span>
-              {v["code label"]} <code>{code}</code>
-            </span>
-          </p>
-          <em>
-            <b className="num">{count}</b> {v.students}
-          </em>
-        </li>
-      ))}
-    </ul>,
-    <div key="jc" className="au-code">
-      <p className="au-code-big" role="img" aria-label={first[1].split("").join(" ")}>
-        {[...first[1]].map((ch, i) => (
-          <span key={i} data-sep={ch === "-" || undefined}>
-            {ch}
-          </span>
-        ))}
-      </p>
-      <p>{v["code help"]}</p>
-      <p className="au-pills">
-        <span>{v["copy code"]}</span>
-        <span>{v["copy link"]}</span>
-      </p>
-    </div>,
-    <div key="ro" className="au-roster">
-      <h4>{v["roster title"]}</h4>
-      <ul className="au-rows au-tight">
-        {pairs(v.roster).map(([name, pct], i) => (
-          <li key={name}>
-            <Ring pct={Number(pct)} />
-            <b>{name}</b>
-            <Squares pct={Number(pct)} seed={i} />
-          </li>
-        ))}
-      </ul>
-    </div>,
-    <ul key="hw" className="au-rows">
-      {triples(v.homework).map(([task, due, done]) => (
-        <li key={task}>
-          <p>
-            <b>{task}</b>
-            <span>{due}</span>
-          </p>
-          <em className="au-done" style={{ "--v": Number(done) / size } as React.CSSProperties}>
-            <span className="num">
-              {done} of {size}
-            </span>{" "}
-            {v.done}
-            <i />
-          </em>
-        </li>
-      ))}
-    </ul>,
-    <div key="pl" className="au-plan">
-      <p className="au-plan-h">{v["plan title"]}</p>
-      <p>{v["plan text"]}</p>
-      <p className="au-plan-row">
-        <span>{v.seats}</span>
-        <b className="num">{total}</b>
-      </p>
-    </div>,
-  ];
-}
 
 /** Where every main button goes: the book-a-call card at the foot of the page. */
 const CALL = "#call";
@@ -165,23 +75,21 @@ export default function SchoolsSections() {
       {/* 2. What each student gets, beside the school view */}
       <section className="sect pg-sect" id="view" aria-labelledby="view-h">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in pg-two rv">
-          <div className="pg-say">
-            <h2 id="view-h">{gets.headline}</h2>
-            <TickCard rows={pairs(gets.rows)} />
-          </div>
-          <div className="pg-say">
-            <h3 className="pg-h3">{view.headline}</h3>
-            <TurnDeck
-              titles={list(view.titles)}
-              captions={list(view.captions)}
-              brand={SITE.logo}
-              who={view.school}
-              initials={view.initials}
-              sample={view.sample}
-              cards={schoolCards()}
-            />
-          </div>
+        <div className="pg-in rv">
+          <Roster
+            kind="school"
+            count={WALL}
+            seed={3}
+            groups={list(view.groups)}
+            showAll={view["show all"]}
+            heading={view.headline}
+            sample={view.sample}
+          >
+            <div className="pg-say">
+              <h2 id="view-h">{gets.headline}</h2>
+              <TickCard rows={pairs(gets.rows)} />
+            </div>
+          </Roster>
         </div>
       </section>
 
