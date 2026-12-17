@@ -19,7 +19,7 @@ BEGIN
   END LOOP;
   UPDATE public.quiz_questions SET
     difficulty_level = 6,
-    answer_format = CASE WHEN content_hash IN ('t-worth-41','t-worth-42','t-worth-43','t-worth-44') THEN 'numeric_entry' ELSE 'multiple_choice' END,
+    answer_format = CASE WHEN content_hash IN ('t-worth-41','t-worth-42','t-worth-43','t-worth-44') THEN 'numeric_entry'::question_format ELSE 'multiple_choice'::question_format END,
     question_text = 'Invented practice question for a test picture. ' || repeat('A made-up sentence that only fills space. ', 18)
   WHERE content_hash LIKE 't-worth-%';
 END $$;
