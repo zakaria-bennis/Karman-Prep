@@ -61,157 +61,65 @@ async function run(name, { size = "desktop", dark = false, film = false }, fn) {
 }
 const go = (page, path) => page.goto(B + path, { waitUntil: "load", timeout: 180000 });
 
-if (set.startsWith("words"))
+// worker B, 2026-12-16: own billing page, the locked parent invite, several SAT dates
+const calm = async (page) => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
+    d.getByRole("button", { name: "Decline" }).click()
+  );
+  await page.addLocatorHandler(
+    page.getByRole("dialog", { name: "Today's challenge question" }),
+    (d) => d.getByRole("button", { name: "Later" }).click()
+  );
+};
+if (set === "billing")
   for (const [size, dark] of [
     ["desktop", false],
+    ["phone", false],
     ["phone", true],
-    ["phone", false],
-  ])
-    for (const [name, rx] of [
-      ["cards", /^Flashcards/],
-      ["wordline", /^Word ?Line/i],
-    ])
-      await run(
-        `${name}-${size}-${dark ? "dark" : "light"}`,
-        { size, dark, film: true },
-        async (page, shot) => {
-          await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
-            d.getByRole("button", { name: "Decline" }).click()
-          );
-          await page.addLocatorHandler(
-            page.getByRole("dialog", { name: "Today's challenge question" }),
-            (d) => d.getByRole("button", { name: "Later" }).click()
-          );
-          await go(page, `/dashboard/student?page=library&night=${dark ? 1 : 0}`);
-          await page
-            .locator("[data-ready]")
-            .getByRole("button", { name: /^Reading/ })
-            .first()
-            .click();
-          await wait(3000);
-          await page
-            .getByRole("button", { name: "Practice", exact: true })
-            .click({ timeout: 15000 })
-            .catch(() => {});
-          await wait(5000);
-          const b = page.getByRole("button", { name: rx }).first();
-          await b.scrollIntoViewIfNeeded();
-          await b.click();
-          await wait(5000);
-          await shot("1");
-          if (name === "cards") {
-            await page.keyboard.press("Space");
-            await wait(2500);
-            await shot("2");
-            await page.keyboard.press("ArrowRight");
-            await wait(2000);
-            await shot("3");
-          } else {
-            for (const w of ["crate", "spoil"]) {
-              await page.keyboard.type(w, { delay: 180 });
-              await page.keyboard.press("Enter");
-              await wait(3000);
-            }
-            await shot("2");
-          }
-        }
-      );
-
-if (set === "studio") {
-  await run("studio", { film: true }, async (page, shot) => {
-    await go(page, "/studio");
-    await wait(15000);
-    await shot("1");
-    for (const [tag, rx] of [
-      ["comment", /^Comment/],
-      ["words", /^Edit words/],
-    ]) {
-      await page.getByRole("radio", { name: rx }).first().click();
-      await wait(2000);
-      const f = page.frameLocator("iframe").first().locator("h1").first();
-      await f.click({ force: true });
-      await wait(2500);
-      await shot(tag);
-      await page.keyboard.press("Escape");
-      await wait(1000);
-    }
-    await page.getByRole("button", { name: "Next page" }).click();
-    await wait(12000);
-    await shot("next");
-  });
-}
-if (set === "ask")
-  for (const [size, dark] of [
-    ["desktop", false],
     ["desktop", true],
-    ["phone", false],
-  ])
-    await run(`ask-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
-      await go(page, "/");
-      await wait(5000);
-      const form = page
-        .locator("form")
-        .filter({ has: page.locator("input") })
-        .last();
-      await form.evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
-      await wait(6000);
-      await shot();
-    });
-if (set === "descent")
-  for (const [size, dark] of [
-    ["desktop", true],
-    ["phone", false],
   ])
     await run(
-      `descent-${size}-${dark ? "dark" : "light"}`,
+      `billing-${size}-${dark ? "dark" : "light"}`,
       { size, dark, film: true },
       async (page, shot) => {
-        await go(page, "/about?bg=descent");
-        await wait(8000);
+        await calm(page);
+        await go(page, `/dashboard/student?page=settings&folder=plan&night=${dark ? 1 : 0}`);
+        await page.getByText("Next payment").first().waitFor({ timeout: 90000 });
+        await wait(2500);
         await shot("1");
-        const h = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-        for (let i = 1; i <= 50; i++) {
-          await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), (h * i) / 50);
-          await wait(300);
-        }
+        await page.getByRole("button", { name: "Cancel", exact: true }).click();
+        await wait(1800);
+        await shot("2");
+        await page.getByRole("radio", { name: "My SAT is done" }).click();
+        await wait(1200);
+        await page.getByRole("button", { name: "Cancel my plan" }).click();
+        await page.getByText("Plan ends").first().waitFor({ timeout: 30000 });
+        await wait(2200);
+        await shot("3");
+        await page.getByRole("button", { name: "Keep my plan" }).click();
+        await page.getByText(/^Kept\./).waitFor({ timeout: 30000 });
+        await wait(2500);
+        await shot("4");
+      }
+    );
+if (set === "parentlock")
+  for (const [size, dark] of [
+    ["phone", false],
+    ["desktop", false],
+    ["phone", true],
+  ])
+    await run(
+      `parentlock-${size}-${dark ? "dark" : "light"}`,
+      { size, dark, film: true },
+      async (page, shot) => {
+        await calm(page);
+        await go(page, `/dashboard/student?page=settings&folder=people&night=${dark ? 1 : 0}`);
+        await page.getByText("Comes with Pro, Cohort and Private").waitFor({ timeout: 90000 });
+        await wait(2500);
+        await shot("1");
+        await page.getByRole("button", { name: "Upgrade", exact: true }).first().click();
+        await wait(3000);
         await shot("2");
       }
     );
-if (set === "portalbg")
-  for (const o of ["a", "b", "c"])
-    for (const dark of [false, true])
-      await run(`portalbg-${o}-${dark ? "dark" : "light"}`, { dark }, async (page, shot) => {
-        await go(page, `/dev/portal-backgrounds?o=${o}&mode=${dark ? "dark" : "light"}&panel=0`);
-        await wait(8000);
-        await shot();
-      });
-if (set === "welcome")
-  for (const v of ["a", "b", "c"]) {
-    await run(`welcome-${v}`, { film: true }, async (page, shot) => {
-      await go(page, `/dev/welcome?v=${v}`);
-      await wait(6000);
-      await shot();
-    });
-    await run(`library-${v}`, {}, async (page, shot) => {
-      await go(page, `/dev/portal?v=${v}`);
-      await wait(5000);
-      await shot();
-    });
-  }
-if (set === "sounds")
-  await run("sounds", {}, async (page, shot) => {
-    await go(page, "/dev/sounds");
-    await wait(5000);
-    await shot();
-  });
-if (set === "mysat" || set === "faq") {
-  const file = set === "mysat" ? "prototypes/my-sat-dates.html" : "prototypes/faq-ai.html";
-  for (const o of ["A", "B", "C"])
-    for (const size of ["desktop", "phone"])
-      await run(`${set}-${o}-${size}`, { size }, async (page, shot) => {
-        await page.goto(`${pathToFileURL(file).href}?o=${o}&w=${size}`);
-        await wait(2500);
-        await shot();
-      });
-}
 await browser.close();
