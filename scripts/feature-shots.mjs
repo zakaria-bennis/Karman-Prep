@@ -1,6 +1,8 @@
+// Worker H's pictures and films (claude/shots-h): the silent home intro, the valley on every page, and the
+// question bar. Never merged. Every account and question here is invented.
 import { chromium } from "@playwright/test";
-import { mkdirSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { mkdirSync, writeFileSync } from "node:fs";
+import sharp from "sharp";
 const set = process.argv[2];
 const OUT = "shots-out";
 mkdirSync(OUT, { recursive: true });
@@ -11,19 +13,16 @@ const browser = await chromium.launch({
   channel: "chrome",
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-if (!["mysat", "faq"].includes(set)) {
-  for (let i = 0; i < 90; i++) {
-    if (
-      await fetch(B + "/faq").then(
-        (r) => r.status < 500,
-        () => false
-      )
-    )
-      break;
-    await wait(2000);
-  }
+for (let i = 0; i < 90; i++) {
+  if (await fetch(B + "/faq").then((r) => r.status < 500, () => false)) break;
+  await wait(2000);
 }
-async function run(name, { size = "desktop", dark = false, film = false }, fn) {
+const log = [];
+const say = (s) => {
+  console.log(s);
+  log.push(s);
+};
+async function run(name, { size = "desktop", dark = false, film = false, seen = true, route }, fn) {
   const ctx = await browser.newContext({
     viewport: SIZES[size],
     deviceScaleFactor: film ? 1 : size === "phone" ? 2 : 1,
@@ -33,16 +32,23 @@ async function run(name, { size = "desktop", dark = false, film = false }, fn) {
     extraHTTPHeaders: { "cf-ipcountry": "US" },
     recordVideo: film ? { dir: OUT + "/raw", size: SIZES[size] } : undefined,
   });
-  await ctx.addInitScript((d) => {
-    try {
-      for (const k of ["theme", "karman-theme"]) localStorage.setItem(k, d ? "dark" : "light");
-    } catch {}
-    addEventListener("DOMContentLoaded", () => {
-      const s = document.createElement("style");
-      s.textContent = "nextjs-portal{display:none!important}";
-      document.head.append(s);
-    });
-  }, dark);
+  if (route) await ctx.route(...route);
+  await ctx.addInitScript(
+    ([d, seen]) => {
+      try {
+        for (const k of ["theme", "karman-theme", "karman-site-theme"])
+          localStorage.setItem(k, d ? "dark" : "light");
+        if (seen) sessionStorage.setItem("karman:intro-seen", "1");
+      } catch {}
+      addEventListener("DOMContentLoaded", () => {
+        const s = document.createElement("style");
+        s.textContent =
+          'nextjs-portal,[role="dialog"][aria-labelledby="replay-consent-title"]{display:none!important}';
+        document.head.append(s);
+      });
+    },
+    [dark, seen]
+  );
   const page = await ctx.newPage();
   page.setDefaultTimeout(60000);
   page.on("pageerror", (e) => console.log("PAGE ERROR", name, e.message.slice(0, 200)));
@@ -60,158 +66,315 @@ async function run(name, { size = "desktop", dark = false, film = false }, fn) {
   if (film && v) await v.saveAs(`${OUT}/${name}.webm`);
 }
 const go = (page, path) => page.goto(B + path, { waitUntil: "load", timeout: 180000 });
+/* compile a page before any film, so a film never waits on the dev server */
+async function warm(paths) {
+  for (const p of paths) {
+    await run(`warm${p.replace(/\W/g, "-")}`, {}, async (page) => {
+      await go(page, p);
+      await wait(1500);
+    }).catch(() => {});
+  }
+}
 
-if (set.startsWith("words"))
-  for (const [size, dark] of [
-    ["desktop", false],
-    ["phone", true],
-    ["phone", false],
-  ])
-    for (const [name, rx] of [
-      ["cards", /^Flashcards/],
-      ["wordline", /^Word ?Line/i],
-    ])
-      await run(
-        `${name}-${size}-${dark ? "dark" : "light"}`,
-        { size, dark, film: true },
-        async (page, shot) => {
-          await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
-            d.getByRole("button", { name: "Decline" }).click()
-          );
-          await page.addLocatorHandler(
-            page.getByRole("dialog", { name: "Today's challenge question" }),
-            (d) => d.getByRole("button", { name: "Later" }).click()
-          );
-          await go(page, `/dashboard/student?page=library&night=${dark ? 1 : 0}`);
-          await page
-            .locator("[data-ready]")
-            .getByRole("button", { name: /^Reading/ })
-            .first()
-            .click();
-          await wait(3000);
-          await page
-            .getByRole("button", { name: "Practice", exact: true })
-            .click({ timeout: 15000 })
-            .catch(() => {});
-          await wait(5000);
-          const b = page.getByRole("button", { name: rx }).first();
-          await b.scrollIntoViewIfNeeded();
-          await b.click();
-          await wait(5000);
-          await shot("1");
-          if (name === "cards") {
-            await page.keyboard.press("Space");
-            await wait(2500);
-            await shot("2");
-            await page.keyboard.press("ArrowRight");
-            await wait(2000);
-            await shot("3");
-          } else {
-            for (const w of ["crate", "spoil"]) {
-              await page.keyboard.type(w, { delay: 180 });
-              await page.keyboard.press("Enter");
-              await wait(3000);
-            }
-            await shot("2");
+const lum = (r, g, b) => {
+  const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+/* contrast over the real pixels: each line of text against the 10th and 90th percentile of what is behind
+   its letters, with the words hidden (scripts/dev/home-journey-check.mjs's method) */
+async function measure(page, scope, size) {
+  const lines = await page.evaluate((scope) => {
+    const out = [];
+    const hd = document.querySelector(".hd");
+    const under = hd ? hd.getBoundingClientRect().bottom + 8 : 0;
+    for (const root of document.querySelectorAll(scope)) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!n.textContent.trim() || !el.offsetParent) continue;
+        if (el.closest(".btn, .claim-pill, .chat-q, .chat-a, .txt, .sr, [hidden], button, input"))
+          continue;
+        const cs = getComputedStyle(el);
+        if (+cs.opacity === 0 || cs.visibility === "hidden") continue;
+        /* text on its own solid card is not on the landscape */
+        let solid = false;
+        for (let p = el; p && p !== root.parentElement; p = p.parentElement) {
+          const bg = getComputedStyle(p).backgroundColor;
+          const a = bg.match(/[\d.]+/g);
+          if (a && (a.length < 4 || +a[3] > 0.85)) {
+            solid = true;
+            break;
           }
         }
-      );
-
-if (set === "studio") {
-  await run("studio", { film: true }, async (page, shot) => {
-    await go(page, "/studio");
-    await wait(15000);
-    await shot("1");
-    for (const [tag, rx] of [
-      ["comment", /^Comment/],
-      ["words", /^Edit words/],
-    ]) {
-      await page.getByRole("radio", { name: rx }).first().click();
-      await wait(2000);
-      const f = page.frameLocator("iframe").first().locator("h1").first();
-      await f.click({ force: true });
-      await wait(2500);
-      await shot(tag);
-      await page.keyboard.press("Escape");
-      await wait(1000);
+        if (solid) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const size = parseFloat(cs.fontSize);
+        for (const r of range.getClientRects()) {
+          if (r.width < 8 || r.top < under || r.bottom > innerHeight || r.top < 0) continue;
+          out.push({
+            text: n.textContent.trim().slice(0, 32),
+            color: cs.color
+              .match(/[\d.]+/g)
+              .slice(0, 3)
+              .map((v) => (cs.color.startsWith("color(") ? +v * 255 : +v)),
+            need: size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5,
+            x: Math.max(0, r.left),
+            y: r.top,
+            w: Math.min(innerWidth - r.left, r.width),
+            h: r.height,
+          });
+        }
+      }
     }
-    await page.getByRole("button", { name: "Next page" }).click();
-    await wait(12000);
-    await shot("next");
+    return out;
+  }, scope);
+  const hide = await page.addStyleTag({
+    content:
+      "#main *{color:transparent!important;text-decoration-color:transparent!important;animation-play-state:paused!important;caret-color:transparent!important} #main .flock,#main .fireflies,#main svg{visibility:hidden}",
   });
+  await wait(250);
+  const { data, info } = await sharp(await page.screenshot({ type: "png" }))
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  await hide.evaluate((el) => el.remove());
+  const scale = info.width / SIZES[size].width;
+  const res = [];
+  for (const l of lines) {
+    const ls = [];
+    for (let y = Math.floor((l.y + l.h * 0.24) * scale); y < Math.floor((l.y + l.h * 0.82) * scale); y += 2)
+      for (let x = Math.floor(l.x * scale); x < Math.floor((l.x + l.w) * scale); x += 3) {
+        const i = (y * info.width + x) * info.channels;
+        ls.push(lum(data[i], data[i + 1], data[i + 2]));
+      }
+    if (!ls.length) continue;
+    ls.sort((a, b) => a - b);
+    const fg = lum(...l.color);
+    const worst = Math.min(
+      ...[ls[Math.floor(ls.length * 0.1)], ls[Math.floor(ls.length * 0.9)]].map(
+        (bg) => (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+      )
+    );
+    res.push({ text: l.text, ratio: +worst.toFixed(2), need: l.need });
+  }
+  return res;
 }
-if (set === "ask")
+/* draw the landscape at exactly the place the page's scroll gives it, so a picture never catches it moving */
+async function hold(page, dark) {
+  await page.evaluate((night) => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    window.__flight?.(p, night);
+  }, dark ? 1 : 0);
+  await wait(400);
+}
+async function scrollFilm(page, secs) {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  const steps = secs * 10;
+  for (let i = 1; i <= steps; i++) {
+    await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), (h * i) / steps);
+    await wait(100);
+  }
+}
+
+if (set === "intro") {
+  await warm(["/"]);
+  for (const [size, dark] of [
+    ["desktop", false],
+    ["phone", false],
+    ["desktop", true],
+    ["phone", true],
+  ])
+    await run(`intro-${size}-${dark ? "dark" : "light"}`, { size, dark, film: true, seen: false }, async (page, shot) => {
+      await go(page, "/");
+      await wait(2200);
+      await shot("1");
+      await wait(1600);
+      await shot("2");
+      await wait(5500);
+      await shot("3");
+      /* a reload in the same tab: no intro the second time */
+      await page.reload({ waitUntil: "load" });
+      await wait(900);
+      const again = await page.evaluate(() => document.documentElement.classList.contains("intro-on"));
+      say(`${size} ${dark ? "dark" : "light"}: intro on reload ${again ? "PLAYED AGAIN" : "did not play (right)"}`);
+    });
+  /* the visitor skips it */
+  await run(`intro-skip-phone`, { size: "phone", film: true, seen: false }, async (page, shot) => {
+    await go(page, "/");
+    await wait(1500);
+    await page.getByRole("button", { name: "Skip" }).click();
+    await wait(800);
+    await shot();
+    const on = await page.evaluate(() => document.documentElement.className);
+    say(`skip: html classes after skip "${on}"`);
+  });
+  /* reduced motion: no intro at all */
+  await run(`intro-reduced`, { seen: false }, async (page, shot) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await go(page, "/");
+    await wait(600);
+    await shot();
+    const on = await page.evaluate(() => document.documentElement.classList.contains("intro-on"));
+    say(`reduced motion: intro ${on ? "SHOWN (wrong)" : "not shown (right)"}`);
+  });
+  await run(`home-scroll-desktop-light`, { film: true }, async (page) => {
+    await go(page, "/");
+    await wait(4000);
+    await scrollFilm(page, 20);
+  });
+  /* the small print and the guarantee link under the headline, measured along the scroll */
+  const report = {};
   for (const [size, dark] of [
     ["desktop", false],
     ["desktop", true],
     ["phone", false],
-  ])
-    await run(`ask-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+    ["phone", true],
+  ]) {
+    const key = `${size}-${dark ? "dark" : "light"}`;
+    await run(`claim-${key}`, { size, dark }, async (page, shot) => {
       await go(page, "/");
-      await wait(5000);
-      const form = page
-        .locator("form")
-        .filter({ has: page.locator("input") })
-        .last();
-      await form.evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
-      await wait(6000);
-      await shot();
-    });
-if (set === "descent")
-  for (const [size, dark] of [
-    ["desktop", true],
-    ["phone", false],
-  ])
-    await run(
-      `descent-${size}-${dark ? "dark" : "light"}`,
-      { size, dark, film: true },
-      async (page, shot) => {
-        await go(page, "/about?bg=descent");
-        await wait(8000);
-        await shot("1");
-        const h = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-        for (let i = 1; i <= 50; i++) {
-          await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), (h * i) / 50);
-          await wait(300);
-        }
-        await shot("2");
-      }
-    );
-if (set === "portalbg")
-  for (const o of ["a", "b", "c"])
-    for (const dark of [false, true])
-      await run(`portalbg-${o}-${dark ? "dark" : "light"}`, { dark }, async (page, shot) => {
-        await go(page, `/dev/portal-backgrounds?o=${o}&mode=${dark ? "dark" : "light"}&panel=0`);
-        await wait(8000);
-        await shot();
+      await page.waitForSelector("[data-backdrop][data-painted]", { timeout: 60000 }).catch(() => {});
+      await wait(2500);
+      const bottom = await page.evaluate(() => {
+        const f = document.querySelector(".claim .fine");
+        return f ? f.getBoundingClientRect().bottom + scrollY : innerHeight;
       });
-if (set === "welcome")
-  for (const v of ["a", "b", "c"]) {
-    await run(`welcome-${v}`, { film: true }, async (page, shot) => {
-      await go(page, `/dev/welcome?v=${v}`);
-      await wait(6000);
-      await shot();
-    });
-    await run(`library-${v}`, {}, async (page, shot) => {
-      await go(page, `/dev/portal?v=${v}`);
-      await wait(5000);
-      await shot();
+      const vh = SIZES[size].height;
+      const rows = [];
+      for (let y = 0; y <= Math.max(0, bottom - 140); y += Math.round(vh / 8)) {
+        await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
+        await hold(page, dark);
+        const m = await measure(page, ".claim .fine, .claim .more", size);
+        for (const r of m) rows.push({ y, ...r });
+        if (y === 0) await shot("top");
+      }
+      report[key] = rows;
+      const worst = {};
+      for (const r of rows) if (!worst[r.text] || r.ratio < worst[r.text].ratio) worst[r.text] = r;
+      for (const r of Object.values(worst))
+        say(`${key}: "${r.text}" worst ${r.ratio} (need ${r.need}) at scroll ${r.y}${r.ratio < r.need ? "  UNDER" : ""}`);
     });
   }
-if (set === "sounds")
-  await run("sounds", {}, async (page, shot) => {
-    await go(page, "/dev/sounds");
-    await wait(5000);
+  writeFileSync(`${OUT}/claim-contrast.json`, JSON.stringify(report, null, 1));
+}
+
+const SUBPAGES = [
+  "/pricing",
+  "/program",
+  "/private-tutoring",
+  "/schools",
+  "/for-tutors",
+  "/guarantee",
+  "/about",
+  "/research",
+  "/faq",
+  "/call",
+  "/terms",
+  "/reserve",
+];
+if (set === "valley") {
+  await warm(SUBPAGES);
+  for (const [path, dark] of [
+    ["/pricing", false],
+    ["/about", true],
+    ["/guarantee", false],
+    ["/program", true],
+  ])
+    await run(`valley${path.replace(/\W/g, "-")}-${dark ? "dark" : "light"}`, { dark, film: true }, async (page) => {
+      await go(page, path);
+      await wait(4500);
+      await scrollFilm(page, 10);
+      await wait(1000);
+    });
+  for (const [path, size, dark] of [
+    ["/schools", "phone", false],
+    ["/faq", "phone", true],
+  ])
+    await run(`valley${path.replace(/\W/g, "-")}-${size}-${dark ? "dark" : "light"}`, { size, dark, film: true }, async (page) => {
+      await go(page, path);
+      await wait(4500);
+      await scrollFilm(page, 8);
+    });
+  /* no WebGL: the still sky behind */
+  await run(`valley-nogl`, {}, async (page, shot) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (t, ...a) {
+        return /webgl/.test(t) ? null : real.call(this, t, ...a);
+      };
+    });
+    await go(page, "/pricing");
+    await wait(4000);
     await shot();
   });
-if (set === "mysat" || set === "faq") {
-  const file = set === "mysat" ? "prototypes/my-sat-dates.html" : "prototypes/faq-ai.html";
-  for (const o of ["A", "B", "C"])
-    for (const size of ["desktop", "phone"])
-      await run(`${set}-${o}-${size}`, { size }, async (page, shot) => {
-        await page.goto(`${pathToFileURL(file).href}?o=${o}&w=${size}`);
+  /* every page, light and dark, phone and laptop: a picture of the top and the measured contrast down it */
+  const report = {};
+  for (const path of SUBPAGES)
+    for (const [size, dark] of [
+      ["desktop", false],
+      ["desktop", true],
+      ["phone", false],
+      ["phone", true],
+    ]) {
+      const key = `${path}-${size}-${dark ? "dark" : "light"}`;
+      await run(`page${path.replace(/\W/g, "-")}-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+        await go(page, path);
+        await page.waitForSelector("[data-backdrop][data-painted]", { timeout: 40000 }).catch(() => say(`${key}: valley NOT drawn`));
         await wait(2500);
         await shot();
+        const H = await page.evaluate(() => document.documentElement.scrollHeight);
+        const vh = SIZES[size].height;
+        const bad = [];
+        let n = 0;
+        for (let y = 0; y < H - vh / 2 && n < 14; y += Math.round(vh * 0.7), n++) {
+          await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
+          await wait(900);
+          await hold(page, dark);
+          for (const r of await measure(page, "#main", size)) if (r.ratio < r.need) bad.push({ y, ...r });
+        }
+        report[key] = bad;
+        const uniq = [...new Map(bad.map((b) => [b.text, b])).values()];
+        say(`${key}: ${uniq.length ? uniq.length + " lines UNDER" : "all lines pass"}`);
+        for (const b of uniq.slice(0, 12)) say(`   ${b.ratio} < ${b.need} at ${b.y}: "${b.text}"`);
       });
+    }
+  writeFileSync(`${OUT}/valley-contrast.json`, JSON.stringify(report, null, 1));
 }
+
+if (set === "ask") {
+  /* the robot answers for Claude: a clearly sample reply, taken from the FAQ (no call is made) */
+  const SAMPLE =
+    "(A sample answer for this film, not Claude.) Yes. The free plan has 100 practice questions and a full-length practice test. No card. No catch.";
+  const route = [
+    "**/api/ask",
+    async (r) => {
+      await wait(1800);
+      await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reply: SAMPLE }) });
+    },
+  ];
+  await warm(["/"]);
+  for (const [size, dark] of [
+    ["desktop", false],
+    ["phone", false],
+    ["phone", true],
+  ])
+    await run(`ask-${size}-${dark ? "dark" : "light"}`, { size, dark, film: true, route }, async (page, shot) => {
+      await go(page, "/");
+      await wait(3000);
+      const field = page.locator(".askbar input");
+      await field.evaluate((n) => n.closest(".askbar").scrollIntoView({ block: "center", behavior: "instant" }));
+      await wait(1500);
+      await field.click();
+      await page.keyboard.type("Is there a free plan?", { delay: 70 });
+      await wait(400);
+      await shot("1");
+      await page.keyboard.press("Enter");
+      await wait(900);
+      await shot("2");
+      await wait(3000);
+      await shot("3");
+    });
+}
+writeFileSync(`${OUT}/${set}-report.txt`, log.join("\n") + "\n");
 await browser.close();

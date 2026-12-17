@@ -11,26 +11,12 @@ jobs:
   shots:
     name: ${{ matrix.set }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {
-              set: words,
-              ref: claude/wordline-flashcards-simple,
-              db: true,
-              who: dev_seed_student_mid,
-            }
-          - { set: words-now, ref: main, db: true, who: dev_seed_student_mid }
-          - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
-          - { set: ask, ref: claude/home-ask-bar, db: false }
-          - { set: descent, ref: claude/descent-background, db: false }
-          - { set: portalbg, ref: claude/portal-bg-options, db: false }
-          - { set: welcome, ref: claude/welcome-guide, db: false }
-          - { set: sounds, ref: claude/sounds, db: false }
-          - { set: mysat, ref: claude/my-sat-mockups, db: false, file: true }
-          - { set: faq, ref: claude/faq-ai-mockups, db: false, file: true }
+          - { set: intro, ref: claude/home-intro, db: false }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
@@ -79,7 +65,7 @@ jobs:
       - name: Take them
         run: |
           cp tool/scripts/feature-shots.mjs app/feature-shots.mjs
-          cd app && timeout 25m node feature-shots.mjs ${{ matrix.set }}
+          cd app && timeout 30m node feature-shots.mjs ${{ matrix.set }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
