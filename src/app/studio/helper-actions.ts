@@ -10,12 +10,15 @@ import { ensureUserRow } from "@/lib/auth/ensure-user";
 import {
   claimInvite,
   createInvite,
+  helperLiveWords,
   inviteState,
   listHelpers,
   removeHelper,
   type HelperRow,
 } from "@/lib/page-studio/access";
-import { helperIdSchema, inviteSchema } from "@/lib/page-studio/schemas";
+import { inviteSchema, removeHelperSchema } from "@/lib/page-studio/schemas";
+import { forgetLiveWords } from "@/lib/live-words/load";
+import { undoLive } from "@/lib/live-words/store";
 import { TOKEN_PATTERN, newToken } from "@/lib/page-studio/token";
 import { createAdminClient } from "@/lib/supabase/server";
 import { bad, runAdmin, type Result } from "./run";
@@ -37,10 +40,27 @@ export async function actionListHelpers(): Promise<Result<{ helpers: HelperRow[]
   return runAdmin("list helpers", async () => ({ helpers: await listHelpers() }));
 }
 
-export async function actionRemoveHelper(input: unknown): Promise<Result<{ removed: boolean }>> {
-  const parsed = helperIdSchema.safeParse(input);
+/** Removes a helper; with takeOff, the words they have live come off the site too (each one put
+ *  back to what it replaced). Left live, they stay in the founder's list, each with its own undo. */
+export async function actionRemoveHelper(
+  input: unknown
+): Promise<Result<{ removed: boolean; takenOff: number; notTakenOff: number }>> {
+  const parsed = removeHelperSchema.safeParse(input);
   if (!parsed.success) return bad("Try that again.");
-  return runAdmin("remove helper", async () => ({ removed: await removeHelper(parsed.data.id) }));
+  return runAdmin("remove helper", async (admin) => {
+    const removed = await removeHelper(parsed.data.id);
+    let takenOff = 0;
+    let notTakenOff = 0;
+    if (parsed.data.takeOff) {
+      for (const word of await helperLiveWords(parsed.data.id)) {
+        const done = await undoLive(word.id, admin.userId).catch(() => "failed" as const);
+        if (done === "ok") takenOff += 1;
+        else if (done === "failed") notTakenOff += 1;
+      }
+      if (takenOff) forgetLiveWords();
+    }
+    return { removed, takenOff, notTakenOff };
+  });
 }
 
 export type JoinResult = { ok: false; error: string };

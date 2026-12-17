@@ -82,6 +82,14 @@ export async function studioUserOrNull(): Promise<StudioUser | null> {
 
 export const INVITE_DAYS = 14;
 
+/** A word change a helper has live on the site, for the founder's list (undo from there). */
+export interface HelperLiveWord {
+  id: string;
+  pagePath: string;
+  newText: string;
+  replacedText: string;
+}
+
 export interface HelperRow {
   id: string;
   firstName: string;
@@ -89,6 +97,9 @@ export interface HelperRow {
   expiresAt: string;
   claimedAt: string | null;
   removedAt: string | null;
+  /** The account that claimed the link, for the founder only (null until claimed). */
+  account: { name: string; email: string } | null;
+  liveWords: HelperLiveWord[];
 }
 
 export async function createInvite(
@@ -105,10 +116,10 @@ export async function createInvite(
       token_hash: await hashToken(token),
       expires_at: expires,
     })
-    .select("id, first_name, created_at, expires_at, claimed_at, removed_at")
+    .select("id, first_name, created_at, expires_at, claimed_at, removed_at, user_id")
     .single();
   if (error) throw new Error(`invite save failed: ${error.message}`);
-  return toHelper(data as RawHelper);
+  return toHelper(data as RawHelper, null, []);
 }
 
 type RawHelper = {
@@ -118,27 +129,108 @@ type RawHelper = {
   expires_at: string;
   claimed_at: string | null;
   removed_at: string | null;
+  user_id: string | null;
 };
 
-const toHelper = (r: RawHelper): HelperRow => ({
+const toHelper = (
+  r: RawHelper,
+  account: HelperRow["account"],
+  liveWords: HelperLiveWord[]
+): HelperRow => ({
   id: r.id,
   firstName: r.first_name,
   createdAt: r.created_at,
   expiresAt: r.expires_at,
   claimedAt: r.claimed_at,
   removedAt: r.removed_at,
+  account,
+  liveWords,
 });
 
-/** Every helper not removed, newest first (for the founder's list). */
+/** The words each of these accounts has live on the site now, by account id. */
+async function liveWordsBy(userIds: string[]): Promise<Map<string, HelperLiveWord[]>> {
+  const out = new Map<string, HelperLiveWord[]>();
+  if (!userIds.length) return out;
+  const { data, error } = await db()
+    .from("site_word_overrides" as never)
+    .select("id, page_path, new_text, replaced_text, author_id")
+    .eq("status", "live")
+    .in("author_id", userIds)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (error) throw new Error(`helpers' live words read failed: ${error.message}`);
+  for (const r of (data ?? []) as {
+    id: string;
+    page_path: string;
+    new_text: string;
+    replaced_text: string;
+    author_id: string;
+  }[]) {
+    const word = {
+      id: r.id,
+      pagePath: r.page_path,
+      newText: r.new_text,
+      replacedText: r.replaced_text,
+    };
+    out.set(r.author_id, [...(out.get(r.author_id) ?? []), word]);
+  }
+  return out;
+}
+
+/** The words this helper has live on the site now (the founder's remove step lists them). */
+export async function helperLiveWords(helperId: string): Promise<HelperLiveWord[]> {
+  const { data } = await db()
+    .from("page_studio_helpers")
+    .select("user_id")
+    .eq("id", helperId)
+    .maybeSingle();
+  const userId = (data as { user_id: string | null } | null)?.user_id;
+  if (!userId) return [];
+  return (await liveWordsBy([userId])).get(userId) ?? [];
+}
+
+/**
+ * The founder's list, newest first: every helper not removed, and any removed helper who still has
+ * words live (so he can still take them off). Each claimed link shows the account that claimed it:
+ * its name and email, for the founder only (the action that calls this is admin-only).
+ */
 export async function listHelpers(): Promise<HelperRow[]> {
   const { data, error } = await db()
     .from("page_studio_helpers")
-    .select("id, first_name, created_at, expires_at, claimed_at, removed_at")
-    .is("removed_at", null)
+    .select("id, first_name, created_at, expires_at, claimed_at, removed_at, user_id")
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(100);
   if (error) throw new Error(`helpers read failed: ${error.message}`);
-  return ((data ?? []) as RawHelper[]).map(toHelper);
+  const rows = (data ?? []) as RawHelper[];
+  const ids = [...new Set(rows.map((r) => r.user_id).filter((x): x is string => Boolean(x)))];
+  const live = await liveWordsBy(ids);
+  const accounts = new Map<string, { name: string; email: string }>();
+  if (ids.length) {
+    const { data: users, error: usersError } = await db()
+      .from("users")
+      .select("id, first_name, last_name, email")
+      .in("id", ids);
+    if (usersError) throw new Error(`helper accounts read failed: ${usersError.message}`);
+    for (const u of (users ?? []) as {
+      id: string;
+      first_name: string | null;
+      last_name: string | null;
+      email: string | null;
+    }[]) {
+      const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+      accounts.set(u.id, { name: name || "No name on the account", email: u.email ?? "" });
+    }
+  }
+  return rows
+    .map((r) =>
+      toHelper(
+        r,
+        r.user_id ? (accounts.get(r.user_id) ?? null) : null,
+        r.user_id ? (live.get(r.user_id) ?? []) : []
+      )
+    )
+    .filter((h) => !h.removedAt || h.liveWords.length > 0)
+    .slice(0, 50);
 }
 
 /** Takes a helper's access away at once (the link stops working too). */

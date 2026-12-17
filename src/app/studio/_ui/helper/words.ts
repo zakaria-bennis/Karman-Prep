@@ -101,6 +101,7 @@ export function forBridge(n: LocalNote): StudioNote {
     id: n.key,
     createdAt: n.createdAt,
     authorName: "",
+    byHelper: true,
     clientKey: n.key,
     pageKey: n.pageKey,
     pagePath: n.pagePath,

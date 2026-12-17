@@ -26,14 +26,20 @@ export async function whoCanPutLive(): Promise<WhoCanPutLive> {
   }
 }
 
+/** Saves the setting, and records who changed it and when (site_word_settings_log). */
 export async function saveWhoCanPutLive(value: WhoCanPutLive, by: string): Promise<void> {
+  const at = new Date().toISOString();
   const { error } = await db().from("site_word_settings").upsert({
     key: "who_can_put_live",
     value,
     updated_by: by,
-    updated_at: new Date().toISOString(),
+    updated_at: at,
   });
   if (error) throw new Error(`setting save failed: ${error.message}`);
+  const log = await db()
+    .from("site_word_settings_log")
+    .insert({ key: "who_can_put_live", value, changed_by: by, changed_at: at });
+  if (log.error) throw new Error(`setting log failed: ${log.error.message}`);
 }
 
 export type Caller =
@@ -66,6 +72,7 @@ export async function wordsCaller(): Promise<Caller> {
 export interface WordsNote {
   id: string;
   authorId: string | null;
+  authorName: string;
   kind: string;
   pagePath: string;
   oldText: string | null;
@@ -75,13 +82,14 @@ export interface WordsNote {
 export async function readWordsNote(id: string): Promise<WordsNote | null> {
   const { data, error } = await db()
     .from("page_review_notes")
-    .select("id, author_id, kind, page_path, old_text, new_text")
+    .select("id, author_id, author_name, kind, page_path, old_text, new_text")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`note read failed: ${error.message}`);
   const r = data as {
     id: string;
     author_id: string | null;
+    author_name: string | null;
     kind: string;
     page_path: string;
     old_text: string | null;
@@ -91,6 +99,7 @@ export async function readWordsNote(id: string): Promise<WordsNote | null> {
     ? {
         id: r.id,
         authorId: r.author_id ?? null,
+        authorName: r.author_name ?? "",
         kind: r.kind,
         pagePath: r.page_path,
         oldText: r.old_text,

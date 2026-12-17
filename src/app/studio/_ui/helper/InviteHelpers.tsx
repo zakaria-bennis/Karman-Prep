@@ -1,14 +1,12 @@
 "use client";
 
 // The founder's "Invite a helper": type a first name, get one private link to send. The list shows
-// who has a link, whether they have opened it, and until when it works; Remove ends it at once.
+// who has a link, who claimed it and until when it works (HelperList.tsx); Remove asks first.
 import { useEffect, useState } from "react";
 import type { HelperRow } from "@/lib/page-studio/access";
-import { actionInviteHelper, actionListHelpers, actionRemoveHelper } from "../../helper-actions";
+import { actionInviteHelper, actionListHelpers } from "../../helper-actions";
+import HelperList from "./HelperList";
 import styles from "./helper.module.css";
-
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
 export default function InviteHelpers({ say }: { say: (text: string) => void }) {
   const [name, setName] = useState("");
@@ -93,35 +91,13 @@ export default function InviteHelpers({ say }: { say: (text: string) => void }) 
           {error}
         </p>
       )}
-      {helpers?.map((h) => {
-        const over = Date.parse(h.expiresAt) <= Date.now();
-        const when = over
-          ? "Link ran out"
-          : h.claimedAt
-            ? `Helping until ${day(h.expiresAt)}`
-            : `Hasn't opened the link yet. It works until ${day(h.expiresAt)}`;
-        return (
-          <div key={h.id} className={styles.helperRow}>
-            <div>
-              <strong>{h.firstName}</strong>
-              <span>{when}</span>
-            </div>
-            <button
-              type="button"
-              className={styles.quiet}
-              aria-label={`Remove ${h.firstName}`}
-              onClick={async () => {
-                const res = await actionRemoveHelper({ id: h.id }).catch(() => null);
-                if (!res?.ok) return say(res?.error ?? "That didn't work. Check your internet.");
-                setHelpers((list) => (list ?? []).filter((x) => x.id !== h.id));
-                say(`${h.firstName} can't open the studio anymore.`);
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        );
-      })}
+      {helpers && (
+        <HelperList
+          helpers={helpers}
+          setHelpers={(update) => setHelpers((list) => update(list ?? []))}
+          say={say}
+        />
+      )}
     </div>
   );
 }

@@ -8,8 +8,10 @@
 -- page_studio_helpers   people the founder invites to help him review (founder, 2026-12-17): one
 --                       private link each, single use, 14 days, bound to the account that opens it
 --
--- Additive only: four new tables. Read and written by the server (service role) after an admin
--- check; nobody reaches them directly, so row level security is on with no policies.
+-- Additive only: four new tables and one read-only function. Read and written by the server (service
+-- role) after an admin check; nobody reaches them directly, so row level security is on with no
+-- policies, and every right of the signed-in and anonymous roles is revoked as well.
+-- Rollback: supabase/rollbacks/20261216210000_page_studio.down.sql.
 
 create table if not exists public.page_review_notes (
   id uuid primary key default gen_random_uuid(),
@@ -45,6 +47,8 @@ create table if not exists public.page_review_notes (
 
 create index if not exists page_review_notes_page_idx on public.page_review_notes (page_key, created_at);
 create index if not exists page_review_notes_status_idx on public.page_review_notes (status, created_at);
+-- a helper's notes today, for the daily limit (src/lib/page-studio/store.ts)
+create index if not exists page_review_notes_author_idx on public.page_review_notes (author_id, created_at);
 
 create table if not exists public.page_review_messages (
   id uuid primary key default gen_random_uuid(),
@@ -85,6 +89,48 @@ alter table public.page_review_notes enable row level security;
 alter table public.page_review_messages enable row level security;
 alter table public.page_review_marks enable row level security;
 alter table public.page_studio_helpers enable row level security;
+revoke all on public.page_review_notes from anon, authenticated;
+revoke all on public.page_review_messages from anon, authenticated;
+revoke all on public.page_review_marks from anon, authenticated;
+revoke all on public.page_studio_helpers from anon, authenticated;
+
+-- A helper sees the portals only as a sample account (clerk id dev_seed_...). A sample linked to a
+-- real account would show that real person: a sample parent linked to a real student, a sample tutor
+-- assigned to one, or a sample student with real classmates. True when the account shares a family,
+-- a tutor, a booking, a cohort or a school with any account that is not a sample; the server then
+-- refuses it (src/lib/supabase/queries/admin.ts helperLens, src/lib/page-studio/store.ts).
+create or replace function public.page_studio_linked_to_real(p_user uuid) returns boolean
+language sql stable set search_path = public as $$
+  with cohorts_of as (
+    select cohort_id from cohort_members where user_id = p_user
+    union select id from cohorts where tutor_user_id = p_user
+  ), schools_of as (
+    select school_id from school_members where user_id = p_user
+    union select school_id from school_seats where student_user_id = p_user and removed_at is null
+    union select school_id from school_classes where teacher_user_id = p_user
+  ), others as (
+    select student_user_id as id from parent_student_links where parent_user_id = p_user
+    union select parent_user_id from parent_student_links where student_user_id = p_user
+    union select student_user_id from tutor_assignments where tutor_user_id = p_user
+    union select tutor_user_id from tutor_assignments where student_user_id = p_user
+    union select student_id from bookings where tutor_id = p_user
+    union select tutor_id from bookings where student_id = p_user
+    union select user_id from cohort_members where cohort_id in (select cohort_id from cohorts_of)
+    union select tutor_user_id from cohorts where id in (select cohort_id from cohorts_of)
+    union select tutor_id from sessions where cohort_id in (select cohort_id from cohorts_of)
+    union select user_id from school_members where school_id in (select school_id from schools_of)
+    union select student_user_id from school_seats
+      where school_id in (select school_id from schools_of) and removed_at is null
+    union select teacher_user_id from school_classes where school_id in (select school_id from schools_of)
+  )
+  select exists (
+    select 1 from others o join users u on u.id = o.id
+    where o.id <> p_user and u.clerk_id not like 'dev\_seed\_%'
+  );
+$$;
+
+revoke all on function public.page_studio_linked_to_real(uuid) from public, anon, authenticated;
+grant execute on function public.page_studio_linked_to_real(uuid) to service_role;
 
 comment on table public.page_review_notes is
   'Page Studio notes: a comment or copy edit on one element of one page. Rules in src/lib/page-studio/.';

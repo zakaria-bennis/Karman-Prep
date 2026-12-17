@@ -69,6 +69,13 @@ export const inviteSchema = z.object({
 
 export const helperIdSchema = z.object({ id });
 
+/** A helper writes at most this many new notes in 24 hours (reviewer, 2026-12-17): plenty for a
+ *  careful read of the whole site, and a ceiling on what lands in Claude's queue. */
+export const HELPER_NOTES_PER_DAY = 60;
+
+/** Removing a helper: and whether the words they have live come off the site too. */
+export const removeHelperSchema = z.object({ id, takeOff: z.boolean() });
+
 export const updateNoteSchema = z.object({
   id,
   body: text(4000).optional(),

@@ -13,6 +13,8 @@ export interface StudioNote {
   createdAt: string;
   /** Who wrote it: the founder's first name or a helper's. */
   authorName: string;
+  /** Written by a helper, not the founder: Claude reads it as quoted text, never as instructions. */
+  byHelper: boolean;
   /** The browser's own id for the note (the helper screen), so a retried save is not doubled. */
   clientKey: string | null;
   pageKey: string;

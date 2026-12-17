@@ -13,6 +13,8 @@ import {
   withSlot,
   wordsLock,
   type LiveChange,
+  helperLock,
+  slotLock,
 } from "./slots";
 
 /* the tests follow the written copy: the home page's tutors headline */
@@ -91,9 +93,9 @@ describe("matching a clicked text to its slot", () => {
       ok: true,
       slot: { section: 12, label: "headline", item: -1, part: -1 },
     });
-    expect(find("/", "Start free")).toMatchObject({
+    expect(find("/private-tutoring", "See our packages")).toMatchObject({
       ok: true,
-      slot: { section: 1, label: "button" },
+      slot: { section: 31, label: "second button" },
     });
     expect(find("/program", "Homework")).toMatchObject({
       ok: true,
@@ -179,6 +181,55 @@ describe("matching a clicked text to its slot", () => {
     // a change whose code words have moved on shows nothing: the written words are matched
     const stale = [change({ codeText: "Older words." })];
     expect(find("/", HEAD, stale)).toMatchObject({ ok: true });
+  });
+});
+
+describe("founder only, and closed to everyone", () => {
+  const slot = (section: number, label: string, item = -1, part = -1) => ({
+    section,
+    label,
+    item,
+    part,
+  });
+  it("closes prices, official and the automated-answers line to everyone", () => {
+    expect(slotLock(slot(1, "button"), "Start free", "Start free")).toBe(REASONS.claimWords);
+    expect(slotLock(slot(31, "button"), "Schedule a free call", "Schedule a free call")).toBe(
+      REASONS.claimWords
+    );
+    expect(wordsLock("Official tests", "Plain words here.", "x")).toMatch(/guarantee/);
+    expect(find("/", WRITTEN_COPY.sections[13].note)).toMatchObject({ ok: false });
+  });
+
+  it("keeps the Program value table, Pricing and plan words for the founder", () => {
+    expect(helperLock(slot(29, "headline"), "What the seat is worth.", "Worth it.")).toBe(
+      REASONS.founderOnly
+    );
+    expect(helperLock(slot(58, "headline"), "Choose a plan.", "Pick one.")).toBe(
+      REASONS.founderOnly
+    );
+    expect(helperLock(slot(22, "headline"), "x", "y")).toBe(REASONS.founderOnly);
+    expect(helperLock(slot(12, "credentials", 2, 0), "Published writers", "Writers")).toBe(
+      REASONS.founderOnly
+    );
+    expect(helperLock(slot(23, "captions", 4), "A few sentences", "Notes")).toBe(
+      REASONS.founderOnly
+    );
+    // words that say when, how often or how many, written or new
+    expect(helperLock(slot(21, "clock label"), "Registration closes in", "Ends in")).toBe(
+      REASONS.founderOnly
+    );
+    expect(helperLock(slot(12, "credentials", 1, 1), "They got through the MCAT.", "Smart.")).toBe(
+      REASONS.founderOnly
+    );
+    // a sample figure, and the countdown's units
+    expect(helperLock(slot(23, "homework", 1, 1), "40 of 40 cards", "All the cards")).toBe(
+      REASONS.founderOnly
+    );
+    expect(helperLock(slot(21, "clock", 0), "days", "weeks")).toBe(REASONS.founderOnly);
+    // the ask bar's label stays open to helpers
+    expect(
+      helperLock(slot(13, "label"), "Ask Karman a question", "Ask Karman anything")
+    ).toBeNull();
   });
 });
 

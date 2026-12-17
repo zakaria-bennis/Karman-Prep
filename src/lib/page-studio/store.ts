@@ -99,7 +99,30 @@ export function isSampleAccount(clerkId: string | null | undefined): boolean {
   return typeof clerkId === "string" && clerkId.startsWith("dev_seed_");
 }
 
-/** People the studio can view the site as: the fixed sample accounts only, never an admin. */
+/** How many notes one person has written since a time (the helper's daily limit). */
+export async function notesSince(authorId: string, sinceIso: string): Promise<number> {
+  const { count, error } = await db()
+    .from("page_review_notes")
+    .select("id", { count: "exact", head: true })
+    .eq("author_id", authorId)
+    .gte("created_at", sinceIso);
+  if (error) throw new Error(`notes count failed: ${error.message}`);
+  return count ?? 0;
+}
+
+/**
+ * True when a sample account shares a family, a tutor, a booking, a cohort or a school with an account
+ * that is not a sample (page_studio_linked_to_real, 20261216210000_page_studio.sql): viewing as it
+ * would show a real person. A failed read counts as linked, so the studio refuses rather than risks it.
+ */
+export async function linkedToRealAccount(userId: string): Promise<boolean> {
+  const { data, error } = await db().rpc("page_studio_linked_to_real", { p_user: userId });
+  if (error) return true;
+  return data !== false;
+}
+
+/** People the studio can view the site as: the fixed sample accounts only, never an admin, and
+ *  never a sample linked to a real account. */
 export async function listAccounts(): Promise<StudioAccount[]> {
   const { data, error } = await db()
     .from("users")
@@ -117,8 +140,10 @@ export async function listAccounts(): Promise<StudioAccount[]> {
     last_name: string | null;
     email: string | null;
   };
-  return ((data ?? []) as Row[])
-    .filter((r) => isSampleAccount(r.clerk_id))
+  const samples = ((data ?? []) as Row[]).filter((r) => isSampleAccount(r.clerk_id));
+  const linked = await Promise.all(samples.map((r) => linkedToRealAccount(r.id)));
+  return samples
+    .filter((_, i) => !linked[i])
     .map((r) => ({
       userId: r.id,
       role: r.role,

@@ -4,7 +4,9 @@
 // on a marketing page goes live for every visitor without a deploy, within the locks in
 // src/lib/live-words/slots.ts; every refusal is one plain sentence. The screen is built on
 // claude/page-studio; this is the logic behind its buttons, by this contract only:
-//   putWordsLive(noteId)     -> { status: "ok", overrideId } | locked(reason) | out_of_date(reason)
+//   putWordsLive(noteId, seen) -> { status: "ok", overrideId } | locked(reason) | out_of_date(reason)
+//                               seen: the old and new words the presser saw; if the note has changed
+//                               since, it is refused ("Sara changed these words. Read them again.")
 //   undoWords(overrideId)    -> the same shape
 // Who may press them: the founder (an admin) always; helpers (a live Page Studio invite), on their
 // own notes and changes only, while "Who can put words live"
@@ -20,6 +22,7 @@ import {
   type LiveWordsResult,
 } from "@/lib/live-words/decide";
 import { forgetLiveWords } from "@/lib/live-words/load";
+import { helperLock } from "@/lib/live-words/slots";
 import {
   changeAuthor,
   markOutOfDate,
@@ -35,6 +38,12 @@ import {
 } from "@/lib/live-words/store";
 
 const idSchema = z.string().uuid();
+/** The words on the presser's screen when they pressed Put live. */
+const seenSchema = z.object({
+  oldText: z.string().max(4000),
+  newText: z.string().max(4000),
+});
+const same = (a: string | null, b: string) => (a ?? "").trim() === b.trim();
 const locked = (reason: string): LiveWordsResult => ({ status: "locked", reason });
 const FAILED = "That didn't go live. Nothing changed on the site. Try again in a moment.";
 
@@ -50,9 +59,11 @@ function refreshPages(section: number | null) {
   }
 }
 
-export async function putWordsLive(noteId: string): Promise<LiveWordsResult> {
+export async function putWordsLive(noteId: string, seen: unknown): Promise<LiveWordsResult> {
   const id = idSchema.safeParse(noteId);
   if (!id.success) return locked("That note wasn't found.");
+  const saw = seenSchema.safeParse(seen);
+  if (!saw.success) return locked("Read the words again, then press Put live.");
   try {
     const caller = await wordsCaller();
     if (!caller.ok) return locked(caller.reason);
@@ -60,6 +71,10 @@ export async function putWordsLive(noteId: string): Promise<LiveWordsResult> {
     if (!note) return locked("That note wasn't found.");
     if (caller.role === "helper" && note.authorId !== caller.userId)
       return locked("You can put live only the words you changed.");
+    if (!same(note.oldText, saw.data.oldText) || !same(note.newText, saw.data.newText)) {
+      const who = note.authorId === caller.userId ? "You" : note.authorName.trim() || "Someone";
+      return locked(`${who} changed these words. Read them again.`);
+    }
 
     const all = await readLiveChanges();
     const stale = staleChanges(all, WRITTEN_COPY);
@@ -68,6 +83,10 @@ export async function putWordsLive(noteId: string): Promise<LiveWordsResult> {
 
     const plan = planPutLive(note, live, WRITTEN_COPY, MARKED_COPY, stale);
     if (plan.status !== "go") return plan;
+    if (caller.role === "helper") {
+      const lock = helperLock(plan.slot, plan.codeText, plan.newText);
+      if (lock) return locked(lock);
+    }
     const overrideId = await putLive({
       slot: plan.slot,
       newText: plan.newText,

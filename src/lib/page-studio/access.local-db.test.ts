@@ -101,8 +101,69 @@ describe.skipIf(!LOCAL)("helper invite links (local database)", () => {
     const h5 = await A.createInvite(admin, "Sara", t5);
     const race = await Promise.all([A.claimInvite(t5, sara), A.claimInvite(t5, other)]);
     check("race: exactly one account gets the link", race.filter(Boolean).length === 1);
+    // the founder's list: which account claimed a link, and when; live words of a removed helper
+    const t6 = newToken();
+    const h6 = await A.createInvite(admin, "Sara", t6);
+    await A.claimInvite(t6, sara);
+    const { data: word } = await db
+      .from("site_word_overrides")
+      .insert({
+        section: 12,
+        label: "headline",
+        item: -1,
+        part: -1,
+        new_text: "Local check words",
+        replaced_text: "x",
+        code_text: "x",
+        page_path: "/",
+        author_id: sara,
+        status: "live",
+      })
+      .select("id")
+      .single();
+    const row = (await A.listHelpers()).find((h) => h.id === h6.id);
+    check("list: the claiming account's name", Boolean(row?.account?.name));
+    check("list: the claiming account's email", Boolean(row?.account?.email?.includes("@")));
+    check("list: when it was claimed", Boolean(row?.claimedAt));
+    check("list: her live words", row?.liveWords.some((w) => w.id === word!.id) === true);
+    await A.removeHelper(h6.id);
+    const after = (await A.listHelpers()).find((h) => h.id === h6.id);
+    check("removed with words live: still listed", Boolean(after?.removedAt));
+    check("removed: her live words still listed", after?.liveWords.length === 1);
+    check(
+      "unclaimed link: no account",
+      (await A.listHelpers()).find((h) => h.id === h3.id)?.account === null
+    );
+    await db.from("site_word_overrides").delete().eq("id", word!.id);
+    check(
+      "removed, no words live: gone from the list",
+      !(await A.listHelpers()).some((h) => h.id === h6.id)
+    );
+
+    // a sample account linked to a real one is refused; the others are not
+    const S = await import("./store");
+    const parent = await id("dev_seed_parent");
+    check("a sample on its own: viewable", !(await S.linkedToRealAccount(parent)));
+    await db
+      .from("parent_student_links")
+      .insert({ parent_user_id: parent, student_user_id: other });
+    check("a sample parent of a real account: refused", await S.linkedToRealAccount(parent));
+    await db
+      .from("parent_student_links")
+      .delete()
+      .eq("parent_user_id", parent)
+      .eq("student_user_id", other);
+    check("unlinked again: viewable", !(await S.linkedToRealAccount(parent)));
+    check(
+      "notes today counts",
+      (await S.notesSince(sara, new Date(Date.now() - 864e5).toISOString())) >= 0
+    );
+
     // tidy: remove what this check made
-    await db.from("page_studio_helpers").delete().in("id", [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    await db
+      .from("page_studio_helpers")
+      .delete()
+      .in("id", [h1.id, h2.id, h3.id, h4.id, h5.id, h6.id]);
 
     expect(results.filter(([, ok]) => !ok).map(([n]) => n)).toEqual([]);
     expect(results.length).toBeGreaterThan(15);

@@ -90,7 +90,11 @@ export function useLiveWords({ canPutLive, initialLive, say, showPage, frameDoc,
     async (note: LocalNote) => {
       if (!note.serverId) return;
       setBusy(note.key);
-      const res = await putWordsLive(note.serverId).catch(() => null);
+      // the words on her screen: if the note changed since (another tab, another person), it is refused
+      const res = await putWordsLive(note.serverId, {
+        oldText: note.oldText ?? "",
+        newText: note.newText ?? "",
+      }).catch(() => null);
       if (!res) {
         setBusy(null);
         return say("That didn't go live. Check your internet.");

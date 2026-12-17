@@ -42,6 +42,10 @@ vi.mock("@/lib/supabase/server", () => {
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
       limit: () => q,
       update: (p: Row) => ((patch = p), q),
+      insert: async (row: Row) => {
+        (t.tables[table] ??= []).push(row);
+        return { error: null };
+      },
       upsert: async (row: Row) => {
         const list = (t.tables[table] ??= []);
         const at = list.findIndex((r) => r.key === row.key);
@@ -98,6 +102,7 @@ vi.mock("@/lib/supabase/server", () => {
 });
 
 import { WRITTEN_COPY } from "@/lib/marketing/site-copy";
+import { REASONS } from "@/lib/live-words/slots";
 import {
   putWordsLive,
   readWhoCanPutWordsLive,
@@ -109,6 +114,14 @@ const ADMIN = "a0000000-0000-4000-8000-000000000001";
 const HELPER = "a0000000-0000-4000-8000-000000000002";
 const NOTE = "b0000000-0000-4000-8000-000000000001";
 const HEAD = WRITTEN_COPY.sections[12].headline;
+/** Open to helpers: the ask bar's label on Home. Founder only: the Pricing page's headline. */
+const ASK = WRITTEN_COPY.sections[13].label;
+const PRICING = WRITTEN_COPY.sections[58].headline;
+/** The words the presser sees: the note as it is now. */
+const seen = () => {
+  const n = (t.tables.page_review_notes ?? [])[0] ?? {};
+  return { oldText: String(n.old_text ?? ""), newText: String(n.new_text ?? "") };
+};
 const live = () => (t.tables.site_word_overrides ?? []).filter((r) => r.status === "live");
 const note = (over: Row = {}) =>
   (t.tables.page_review_notes = [
@@ -139,8 +152,21 @@ beforeEach(() => {
 });
 
 describe("putWordsLive", () => {
+  it("refuses words that changed since the presser read them, naming who changed them", async () => {
+    note({ author_id: HELPER, author_name: "Sara" });
+    const before = seen();
+    note({ author_id: HELPER, author_name: "Sara", new_text: "Questions?" });
+    expect(await putWordsLive(NOTE, before)).toEqual({
+      status: "locked",
+      reason: "Sara changed these words. Read them again.",
+    });
+    expect(live()).toEqual([]);
+    expect(await putWordsLive(NOTE, { oldText: 1 })).toMatchObject({ status: "locked" });
+    expect(live()).toEqual([]);
+  });
+
   it("puts a word note live, records it, and refreshes the pages that show it", async () => {
-    const r = await putWordsLive(NOTE);
+    const r = await putWordsLive(NOTE, seen());
     expect(r).toMatchObject({ status: "ok" });
     expect(live()).toEqual([
       expect.objectContaining({
@@ -162,23 +188,43 @@ describe("putWordsLive", () => {
   it("refuses anyone but the founder while the setting says Only me", async () => {
     for (const clerk of [null, "student_clerk", "helper_clerk"]) {
       t.clerk = clerk;
-      expect(await putWordsLive(NOTE)).toMatchObject({ status: "locked" });
+      expect(await putWordsLive(NOTE, seen())).toMatchObject({ status: "locked" });
     }
     expect(live()).toEqual([]);
   });
 
   it("lets a helper put their own words live once the founder says Helpers too", async () => {
     expect(await setWhoCanPutWordsLive("helpers")).toEqual({ ok: true, value: "helpers" });
+    // who changed it, and when, is kept
+    expect(t.tables.site_word_settings_log).toEqual([
+      expect.objectContaining({
+        value: "helpers",
+        changed_by: ADMIN,
+        changed_at: expect.any(String),
+      }),
+    ]);
     t.clerk = "helper_clerk";
     // the founder's note is not hers to put live
     note({ author_id: ADMIN });
-    expect(await putWordsLive(NOTE)).toEqual({
+    expect(await putWordsLive(NOTE, seen())).toEqual({
       status: "locked",
       reason: "You can put live only the words you changed.",
     });
+    // who the tutors are is the founder's to change, and so are the Pricing page and plan words
     note({ author_id: HELPER });
-    expect(await putWordsLive(NOTE)).toMatchObject({ status: "ok" });
+    expect(await putWordsLive(NOTE, seen())).toEqual({
+      status: "locked",
+      reason: REASONS.founderOnly,
+    });
+    note({ author_id: HELPER, page_path: "/pricing", old_text: PRICING, new_text: "Pick a plan." });
+    expect(await putWordsLive(NOTE, seen())).toEqual({
+      status: "locked",
+      reason: REASONS.founderOnly,
+    });
+    note({ author_id: HELPER, old_text: ASK, new_text: "Ask Karman anything" });
+    expect(await putWordsLive(NOTE, seen())).toMatchObject({ status: "ok" });
     expect(live()[0].author_id).toBe(HELPER);
+    expect(live()).toHaveLength(1);
     // a helper can't change the setting, or read it
     expect(await setWhoCanPutWordsLive("admin")).toMatchObject({ ok: false });
     expect(await readWhoCanPutWordsLive()).toMatchObject({ ok: false });
@@ -186,7 +232,7 @@ describe("putWordsLive", () => {
 
   it("lets a helper undo only the words she put live", async () => {
     await setWhoCanPutWordsLive("helpers");
-    const mine = await putWordsLive(NOTE); // the founder's change
+    const mine = await putWordsLive(NOTE, seen()); // the founder's change
     t.clerk = "helper_clerk";
     if (mine.status !== "ok") throw new Error("not live");
     expect(await undoWords(mine.overrideId)).toEqual({
@@ -198,19 +244,19 @@ describe("putWordsLive", () => {
 
   it("is locked with a plain reason for a locked slot, bad words or a bad id", async () => {
     note({ new_text: "Ask us — anything" });
-    expect(await putWordsLive(NOTE)).toEqual({
+    expect(await putWordsLive(NOTE, seen())).toEqual({
       status: "locked",
       reason: "No long dashes. Use a comma, a colon or a full stop.",
     });
     note({ page_path: "/terms" });
-    expect(await putWordsLive(NOTE)).toEqual({
+    expect(await putWordsLive(NOTE, seen())).toEqual({
       status: "locked",
       reason: "Legal pages change only through Claude.",
     });
     note({ kind: "comment" });
-    expect(await putWordsLive(NOTE)).toMatchObject({ status: "locked" });
-    expect(await putWordsLive("not-an-id")).toMatchObject({ status: "locked" });
-    expect(await putWordsLive("b0000000-0000-4000-8000-000000000999")).toEqual({
+    expect(await putWordsLive(NOTE, seen())).toMatchObject({ status: "locked" });
+    expect(await putWordsLive("not-an-id", seen())).toMatchObject({ status: "locked" });
+    expect(await putWordsLive("b0000000-0000-4000-8000-000000000999", seen())).toEqual({
       status: "locked",
       reason: "That note wasn't found.",
     });
@@ -218,12 +264,12 @@ describe("putWordsLive", () => {
   });
 
   it("replaces the slot's live change, and is out of date for a note made over the old words", async () => {
-    await putWordsLive(NOTE);
+    await putWordsLive(NOTE, seen());
     note({ old_text: "Questions", new_text: "Ask us" });
-    expect(await putWordsLive(NOTE)).toMatchObject({ status: "ok" });
+    expect(await putWordsLive(NOTE, seen())).toMatchObject({ status: "ok" });
     expect(live().map((r) => r.new_text)).toEqual(["Ask us"]);
     note({ old_text: HEAD, new_text: "Ask away." });
-    expect(await putWordsLive(NOTE)).toMatchObject({ status: "out_of_date" });
+    expect(await putWordsLive(NOTE, seen())).toMatchObject({ status: "out_of_date" });
   });
 
   it("marks changes out of date once the code's words moved on", async () => {
@@ -239,13 +285,13 @@ describe("putWordsLive", () => {
         status: "live",
       },
     ];
-    expect(await putWordsLive(NOTE)).toMatchObject({ status: "ok" });
+    expect(await putWordsLive(NOTE, seen())).toMatchObject({ status: "ok" });
     expect(t.tables.site_word_overrides[0].status).toBe("out_of_date");
   });
 
   it("says it didn't go live when the database fails, and changes nothing", async () => {
     t.fail = true;
-    expect(await putWordsLive(NOTE)).toEqual({
+    expect(await putWordsLive(NOTE, seen())).toEqual({
       status: "locked",
       reason: "That didn't go live. Nothing changed on the site. Try again in a moment.",
     });
@@ -255,9 +301,9 @@ describe("putWordsLive", () => {
 
 describe("undoWords", () => {
   it("takes a change down and puts back the one it replaced", async () => {
-    const first = await putWordsLive(NOTE);
+    const first = await putWordsLive(NOTE, seen());
     note({ old_text: "Questions", new_text: "Ask us" });
-    const second = await putWordsLive(NOTE);
+    const second = await putWordsLive(NOTE, seen());
     if (first.status !== "ok" || second.status !== "ok") throw new Error("not live");
     expect(await undoWords(second.overrideId)).toEqual({
       status: "ok",
@@ -270,7 +316,7 @@ describe("undoWords", () => {
   });
 
   it("is out of date for a change that isn't live, and refuses anyone not allowed", async () => {
-    const r = await putWordsLive(NOTE);
+    const r = await putWordsLive(NOTE, seen());
     if (r.status !== "ok") throw new Error("not live");
     t.clerk = "student_clerk";
     expect(await undoWords(r.overrideId)).toMatchObject({ status: "locked" });

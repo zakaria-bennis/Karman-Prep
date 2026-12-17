@@ -134,6 +134,38 @@ describe("the snapshot a page draws with", () => {
     expect(aborted).toBe(true);
   });
 
+  it("never waits on a read that will not settle: each page keeps its own limit", async () => {
+    // a read whose request was cancelled on the Worker: it never settles, and ignores abort
+    db.read.mockImplementationOnce(() => new Promise(() => {}));
+    db.read.mockResolvedValueOnce({ data: [ROW], error: null });
+    const t0 = performance.now();
+    const first = currentSnapshot();
+    // a second page joins the young read: it too gives up at its own limit, not someone else's
+    const second = currentSnapshot();
+    expect(await first).toBe(EMPTY_SNAPSHOT);
+    expect(await second).toBe(EMPTY_SNAPSHOT);
+    expect(performance.now() - t0).toBeLessThan(BUDGET_MS + 150);
+    // the stuck read is dropped: once the kept written words are too old to serve, a new read runs
+    const later = await currentSnapshot(Date.now() + STALE_MS + 1);
+    expect(later.bySection.get(13)).toHaveLength(1);
+    expect(db.read).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not join a read older than the limit", async () => {
+    db.read.mockImplementationOnce(() => new Promise(() => {}));
+    db.read.mockResolvedValueOnce({ data: [ROW], error: null });
+    // a read started longer ago than the limit (its request cancelled, its timer never fired)
+    const stuck = currentSnapshot(Date.now() - BUDGET_MS - 1);
+    // a page drawn now starts its own read instead of waiting on that one
+    const snap = await currentSnapshot();
+    expect(snap.bySection.get(13)).toHaveLength(1);
+    expect(db.read).toHaveBeenCalledTimes(2);
+    // the stuck read's own limit, when it comes, does not wipe the newer words
+    expect(await stuck).toBe(EMPTY_SNAPSHOT);
+    expect((await currentSnapshot()).bySection.get(13)).toHaveLength(1);
+    expect(db.read).toHaveBeenCalledTimes(2);
+  });
+
   it("forgets on put live: a read already under way is not kept", async () => {
     let finish: (v: unknown) => void = () => {};
     db.read.mockImplementationOnce(() => new Promise((r) => (finish = r)));

@@ -834,6 +834,40 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+.helperCard {
+  display: grid;
+  gap: 8px;
+}
+.confirm {
+  display: grid;
+  gap: 8px;
+  padding: 4px 4px 8px;
+}
+.liveWords {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  font-size: 14px;
+}
+.liveWords li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.liveWords li > span {
+  flex: 1;
+  min-width: 0;
+}
+.liveWords button {
+  flex: none;
+  white-space: nowrap;
+}
+.liveWords s {
+  color: var(--soft);
+}
 .helperRow {
   display: flex;
   align-items: center;

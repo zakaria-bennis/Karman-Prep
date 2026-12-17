@@ -13,6 +13,10 @@ const spy = vi.hoisted(() => ({
   accounts: new Map<string, { name: string; role: string; clerkId: string }>(),
   owners: new Map<string, { id: string; authorId: string | null; status: string }>(),
   rows: [] as Record<string, unknown>[],
+  helperLive: [] as { id: string }[],
+  linked: new Set<string>(),
+  notesToday: 0,
+  undone: [] as [string, string][],
 }));
 const HELPER_ID = vi.hoisted(() => "b0000000-0000-4000-8000-000000000002");
 const ADMIN_ID = vi.hoisted(() => "a0000000-0000-4000-8000-000000000001");
@@ -53,10 +57,18 @@ vi.mock("@/lib/page-studio/access", () => {
     },
     listHelpers: async () => [],
     removeHelper: w("removeHelper", true),
+    helperLiveWords: async () => spy.helperLive,
     inviteState: async () => ({ state: "unknown" }),
     claimInvite: w("claimInvite", false),
   };
 });
+vi.mock("@/lib/live-words/store", () => ({
+  undoLive: async (id: string, by: string) => {
+    spy.undone.push([id, by]);
+    return "ok";
+  },
+}));
+vi.mock("@/lib/live-words/load", () => ({ forgetLiveWords: () => {} }));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: async () => null }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: null }) }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
@@ -70,6 +82,8 @@ vi.mock("@/lib/page-studio/store", () => ({
   accountName: async (id: string) => spy.accounts.get(id) ?? null,
   isSampleAccount: (c: string | null | undefined) =>
     typeof c === "string" && c.startsWith("dev_seed_"),
+  linkedToRealAccount: async (id: string) => spy.linked.has(id),
+  notesSince: async () => spy.notesToday,
   addMessage: w("addMessage"),
   deleteNote: w("deleteNote"),
   insertNote: async (row: Record<string, unknown>) => {
@@ -150,7 +164,7 @@ const CALLS: [string, () => Promise<{ ok: boolean; error?: string }>][] = [
   ["actionRemoveNote", () => A.actionRemoveNote({ clientKey: KEY })],
   ["actionInviteHelper", () => H.actionInviteHelper({ firstName: "Sara" })],
   ["actionListHelpers", () => H.actionListHelpers()],
-  ["actionRemoveHelper", () => H.actionRemoveHelper({ id: ID })],
+  ["actionRemoveHelper", () => H.actionRemoveHelper({ id: ID, takeOff: true })],
 ];
 
 beforeEach(() => {
@@ -321,6 +335,39 @@ describe("an invited helper", () => {
     expect((await A.actionViewAs({ mode: "user", userId: ADMIN2 })).ok).toBe(false);
     expect(spy.writes).toEqual([]);
   });
+
+  it("is refused a sample account linked to a real one", async () => {
+    spy.linked.add(STUDENT); // say, a sample parent of a real student
+    spy.writes = [];
+    expect(await A.actionViewAs({ mode: "user", userId: STUDENT })).toMatchObject({
+      ok: false,
+      error: "This sample account is linked to a real person, so the studio can't open it.",
+    });
+    expect(spy.writes).toEqual([]);
+    spy.linked.delete(STUDENT);
+  });
+});
+
+describe("a helper's daily limit", () => {
+  it("refuses a new note past the day's limit, and still lets the founder write", async () => {
+    who.caller = "helper";
+    spy.notesToday = 60;
+    spy.writes = [];
+    const r = await A.actionPutNote({ ...PUT, clientKey: "77777777-7777-4777-8777-777777777777" });
+    expect(r).toMatchObject({ ok: false });
+    expect(r.ok ? "" : r.error).toMatch(/^That's 60 notes in a day/);
+    expect(spy.writes).toEqual([]);
+    spy.notesToday = 59;
+    expect(
+      (await A.actionPutNote({ ...PUT, clientKey: "77777777-7777-4777-8777-777777777778" })).ok
+    ).toBe(true);
+    who.caller = "admin";
+    spy.notesToday = 500;
+    expect(
+      (await A.actionPutNote({ ...PUT, clientKey: "77777777-7777-4777-8777-777777777779" })).ok
+    ).toBe(true);
+    spy.notesToday = 0;
+  });
 });
 
 describe("a helper whose link was removed or ran out", () => {
@@ -338,5 +385,29 @@ describe("a helper whose link was removed or ran out", () => {
       });
     }
     expect(spy.writes).toEqual([]);
+  });
+});
+
+describe("removing a helper", () => {
+  it("takes their live words off only when the founder says so, as the founder", async () => {
+    who.caller = "admin";
+    spy.undone = [];
+    spy.helperLive = [{ id: "w1" }, { id: "w2" }];
+    expect(await H.actionRemoveHelper({ id: ID, takeOff: false })).toMatchObject({
+      ok: true,
+      takenOff: 0,
+    });
+    expect(spy.undone).toEqual([]);
+    expect(await H.actionRemoveHelper({ id: ID, takeOff: true })).toMatchObject({
+      ok: true,
+      takenOff: 2,
+    });
+    expect(spy.undone).toEqual([
+      ["w1", ADMIN_ID],
+      ["w2", ADMIN_ID],
+    ]);
+    // the choice must be made: no default
+    expect(await H.actionRemoveHelper({ id: ID })).toMatchObject({ ok: false });
+    spy.helperLive = [];
   });
 });

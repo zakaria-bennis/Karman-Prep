@@ -7,8 +7,9 @@
 --                      to the same slot went live), undone, or out_of_date (the code's words changed
 --                      after it was made, so the code's words win). At most one live per slot.
 -- site_word_settings   who can put words live: 'admin' (only the founder, the default) or 'helpers'.
+-- site_word_settings_log  every change to that setting: who, when, and to what.
 --
--- Additive only: two new tables and two functions. Read and written by the server (service role)
+-- Additive only: three new tables and two functions. Read and written by the server (service role)
 -- after a check of the caller; nobody reaches them directly, so row level security is on with no
 -- policies and the functions are for the service role only.
 
@@ -47,10 +48,23 @@ create table if not exists public.site_word_settings (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.site_word_settings_log (
+  id uuid primary key default gen_random_uuid(),
+  changed_at timestamptz not null default now(),
+  key text not null check (key in ('who_can_put_live')),
+  value text not null check (value in ('admin', 'helpers')),
+  changed_by uuid references public.users (id) on delete set null
+);
+
+create index if not exists site_word_settings_log_key_idx
+  on public.site_word_settings_log (key, changed_at);
+
 alter table public.site_word_overrides enable row level security;
 alter table public.site_word_settings enable row level security;
+alter table public.site_word_settings_log enable row level security;
 revoke all on public.site_word_overrides from anon, authenticated;
 revoke all on public.site_word_settings from anon, authenticated;
+revoke all on public.site_word_settings_log from anon, authenticated;
 
 -- Put one change live, in one transaction: the slot's live change (if any) becomes 'replaced'.
 create or replace function public.put_site_words_live(

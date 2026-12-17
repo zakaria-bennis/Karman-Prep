@@ -56,58 +56,84 @@ export function toSnapshot(rows: unknown): LiveSnapshot {
   return bySection.size ? { bySection } : EMPTY_SNAPSHOT;
 }
 
-/** One read of the table, never longer than BUDGET_MS and never throwing. */
-async function readSnapshot(): Promise<LiveSnapshot> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const controller = new AbortController();
-  const timeout = new Promise<LiveSnapshot>((resolve) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      resolve(EMPTY_SNAPSHOT);
-    }, BUDGET_MS);
-  });
-  const read = (async () => {
-    try {
-      const { data, error } = await createAdminClient()
-        .from("site_word_overrides" as never)
-        .select("id, section, label, item, part, code_text, new_text")
-        .eq("status", "live")
-        .limit(500)
-        .abortSignal(controller.signal);
-      if (error) {
-        console.error("[live words] read failed; the written words show:", error.message);
-        return EMPTY_SNAPSHOT;
-      }
-      return toSnapshot(data);
-    } catch (e) {
-      console.error("[live words] read failed; the written words show:", (e as Error)?.message);
+/** One read of the table, never throwing. Its time limit is applied by each caller (withinBudget). */
+async function readTable(signal: AbortSignal): Promise<LiveSnapshot> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from("site_word_overrides" as never)
+      .select("id, section, label, item, part, code_text, new_text")
+      .eq("status", "live")
+      .limit(500)
+      .abortSignal(signal);
+    if (error) {
+      console.error("[live words] read failed; the written words show:", error.message);
       return EMPTY_SNAPSHOT;
     }
-  })();
-  try {
-    return await Promise.race([read, timeout]);
-  } finally {
-    clearTimeout(timer);
+    return toSnapshot(data);
+  } catch (e) {
+    console.error("[live words] read failed; the written words show:", (e as Error)?.message);
+    return EMPTY_SNAPSHOT;
   }
 }
 
 let memo: { at: number; snapshot: LiveSnapshot } | null = null;
-let reading: Promise<LiveSnapshot> | null = null;
+/** The read under way, if any. Another request may join it only while it is younger than BUDGET_MS. */
+let reading: { p: Promise<LiveSnapshot>; started: number; controller: AbortController } | null =
+  null;
 /** Moves on each forgetLiveWords(), so a read that started before it is not kept. */
 let generation = 0;
 
-function refresh(): Promise<LiveSnapshot> {
-  if (reading) return reading;
+/**
+ * The shared read: a new one, or the one under way when it is still young. On a Worker, a read
+ * belongs to the request that started it; if that request is cancelled its read may never settle,
+ * so no other request waits on it without its own limit (withinBudget), and once it is older than
+ * BUDGET_MS nobody joins it any more.
+ */
+function shared(now: number): NonNullable<typeof reading> {
+  if (reading && now - reading.started < BUDGET_MS) return reading;
   const gen = generation;
-  const p = readSnapshot().then((snapshot) => {
+  const controller = new AbortController();
+  const p = readTable(controller.signal).then((snapshot) => {
     if (gen === generation) memo = { at: Date.now(), snapshot };
     return snapshot;
   });
-  reading = p;
+  const entry = { p, started: now, controller };
+  reading = entry;
   void p.finally(() => {
-    if (reading === p) reading = null;
+    if (reading === entry) reading = null;
   });
-  return p;
+  return entry;
+}
+
+/**
+ * The shared read, capped by a timer started here, in this request. At the limit: the written words
+ * show, kept for FRESH_MS (an outage costs one capped wait per isolate), and the read is dropped and
+ * aborted so the next visit starts its own.
+ */
+async function withinBudget(now: number): Promise<LiveSnapshot> {
+  const entry = shared(now);
+  const gen = generation;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = Symbol("late");
+  const timeout = new Promise<typeof late>((resolve) => {
+    timer = setTimeout(() => resolve(late), BUDGET_MS);
+  });
+  try {
+    const got = await Promise.race([entry.p, timeout]);
+    if (got !== late) return got;
+    // only the read still current speaks for the isolate; a newer read may already have answered
+    const current = reading === entry;
+    if (current) reading = null;
+    try {
+      entry.controller.abort();
+    } catch {
+      // the read belongs to another request; dropping it is enough
+    }
+    if (current && gen === generation) memo = { at: Date.now(), snapshot: EMPTY_SNAPSHOT };
+    return EMPTY_SNAPSHOT;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** The snapshot to draw with now (see the rules at the top). */
@@ -117,13 +143,13 @@ export async function currentSnapshot(now = Date.now()): Promise<LiveSnapshot> {
   if (memo && age < STALE_MS) {
     const stale = memo.snapshot;
     try {
-      after(() => refresh());
+      after(() => withinBudget(Date.now()));
     } catch {
-      void refresh();
+      void withinBudget(Date.now());
     }
     return stale;
   }
-  return refresh();
+  return withinBudget(now);
 }
 
 /**

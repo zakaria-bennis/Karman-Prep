@@ -54,9 +54,49 @@ const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds"];
 const GUARANTEE_SECTIONS = [8, 10, 24, 51, 52, 53, 55, 56];
 const CLAIM_SECTIONS = [9, 14];
 
-/** Words that make a promise or a results claim. */
+/** Words that make a promise, a price or a results claim: nobody changes these live. "Official" is
+ *  here because a practice test is never called official (CLAUDE.md), and "free" and "complimentary"
+ *  because they are prices (reviewer, 2026-12-17). */
 const CLAIM_WORDS =
-  /\b(guarantee\w*|refund\w*|money back|money comes back|your money|promise\w*|points?|average\w*|gain\w*|percent|testimonial\w*)\b|%/i;
+  /\b(guarantee\w*|refund\w*|money back|money comes back|your money|promise\w*|points?|average\w*|gain\w*|percent|testimonial\w*|official\w*|free|complimentary)\b|%/i;
+
+/** Slots nobody changes live, as section|label|item|part. */
+const CLOSED_SLOTS: Record<string, string> = {
+  // the line that tells visitors the answers are written by a machine
+  "13|note|-1|-1":
+    "This line tells visitors the answers are automated, so it changes through Claude.",
+};
+
+/**
+ * What only the founder may put live (reviewer, 2026-12-17). A helper is refused on these, with
+ * REASONS.founderOnly; the founder is not.
+ *   - whole sections: what the Program is (22), the value table (29) and the Pricing page (58);
+ *   - single slots: who the tutors are and what they have done (12), the assistant's promise that a
+ *     person replies (13), the countdown's units (21), and what the parent portal shows (23);
+ *   - any slot whose words describe a plan's contents, a time or an amount in words, or hold a figure.
+ */
+export const FOUNDER_ONLY_SECTIONS = [22, 29, 58];
+const FOUNDER_ONLY_SLOTS = [
+  "12|headline|-1|-1",
+  "12|credentials|*|*", // who the tutors are, and what each line says they have done
+  "13|busy|-1|-1",
+  "13|broke|-1|-1",
+  "21|clock|*|-1", // the countdown's units: "days" made "weeks" would move the deadline
+  "23|headline|-1|-1",
+  "23|captions|*|-1",
+];
+const PROMISE_WORDS =
+  /\b(every|each|daily|weekly|monthly|a (day|week|month)|days|weeks|months|years|hours|minutes|one|two|three|four|five|six|seven|eight|nine|ten|twice|once|first|last|deadline|closes?|renew\w*|billed|due|priority|unlimited|included|includes|scholarship\w*|wins?|seat|reply|replies|person)\b/i;
+
+const slotMatches = (pattern: string, slot: Slot) => {
+  const [section, label, item, part] = pattern.split("|");
+  return (
+    Number(section) === slot.section &&
+    label === slot.label &&
+    (item === "*" || Number(item) === slot.item) &&
+    (part === "*" || Number(part) === slot.part)
+  );
+};
 
 export const REASONS = {
   legal: "Legal pages change only through Claude.",
@@ -75,6 +115,8 @@ export const REASONS = {
   claimWords: "These words make a promise or a results claim, so they change through Claude.",
   site: "The header, menu and footer are on every page, so they change through Claude.",
   outOfDate: "These words changed since the note was made. Look at the page again and retype them.",
+  founderOnly:
+    "These words say what a plan includes, when, or how much, so only Zakaria can put them live.",
 } as const;
 
 /** Whitespace folded, as the studio folds an element's text (src/lib/page-studio/dom.ts squash). */
@@ -172,6 +214,18 @@ export function slotLock(slot: Slot, markedText: string, writtenText: string): s
   if (markedText.includes(FILLED_START) || markedText.includes(FILLED_END)) return REASONS.filled;
   if (/\{[^}]*\}/.test(writtenText)) return REASONS.token;
   if (CLAIM_WORDS.test(writtenText)) return REASONS.claimWords;
+  const closed = CLOSED_SLOTS[slotKey(slot)];
+  if (closed) return closed;
+  return null;
+}
+
+/** Why a helper (not the founder) can't put these words live, or null when she can. */
+export function helperLock(slot: Slot, writtenText: string, newText: string): string | null {
+  if (FOUNDER_ONLY_SECTIONS.includes(slot.section)) return REASONS.founderOnly;
+  if (FOUNDER_ONLY_SLOTS.some((p) => slotMatches(p, slot))) return REASONS.founderOnly;
+  if (PROMISE_WORDS.test(writtenText) || PROMISE_WORDS.test(newText)) return REASONS.founderOnly;
+  if (/\d/.test(writtenText)) return REASONS.founderOnly; // a figure, even a sample one
+
   return null;
 }
 
@@ -191,7 +245,7 @@ export function wordsLock(newText: string, written: string, current: string): st
     return "Plain words only: no < > { } | $ or = signs.";
   if (/\d/.test(t)) return "Numbers change through Claude, so every figure stays checked.";
   if (CLAIM_WORDS.test(t))
-    return "Words about the guarantee, refunds or results change through Claude.";
+    return 'Words about the guarantee, refunds, prices or results, and the word "official", change through Claude.';
   return null;
 }
 

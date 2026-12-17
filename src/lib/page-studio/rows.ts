@@ -6,11 +6,12 @@ import type { NoteStatus } from "./schemas";
 import type { StudioMessage, StudioNote } from "./types";
 
 export const NOTE_COLUMNS =
-  "id, created_at, author_name, client_key, page_key, page_path, persona, viewport, kind, category, selector, element_label, element_text, old_text, new_text, body, status, pr_url, sent_at";
+  "id, created_at, author_id, author_name, client_key, page_key, page_path, persona, viewport, kind, category, selector, element_label, element_text, old_text, new_text, body, status, pr_url, sent_at";
 
 export type NoteRow = {
   id: string;
   created_at: string;
+  author_id: string | null;
   author_name: string;
   client_key: string | null;
   page_key: string;
@@ -38,11 +39,12 @@ type MessageRow = {
   created_at: string;
 };
 
-export function toNote(r: NoteRow, messages: StudioMessage[]): StudioNote {
+export function toNote(r: NoteRow, messages: StudioMessage[], byHelper = false): StudioNote {
   return {
     id: r.id,
     createdAt: r.created_at,
     authorName: r.author_name ?? "",
+    byHelper,
     clientKey: r.client_key ?? null,
     pageKey: r.page_key,
     pagePath: r.page_path,
@@ -95,7 +97,20 @@ export async function readNotes(
     list.push({ id: m.id, author: m.author, body: m.body, createdAt: m.created_at });
     byNote.set(m.note_id, list);
   }
-  return rows.map((r) => toNote(r, byNote.get(r.id) ?? []));
+  // who of the authors is (or was) a helper: their words go to Claude as quoted text (digest.ts)
+  const authors = [...new Set(rows.map((r) => r.author_id).filter((a): a is string => Boolean(a)))];
+  const helpers = new Set<string>();
+  if (authors.length) {
+    const { data: h, error: hErr } = await db
+      .from("page_studio_helpers")
+      .select("user_id")
+      .in("user_id", authors);
+    if (hErr) throw new Error(`helpers read failed: ${hErr.message}`);
+    for (const x of (h ?? []) as { user_id: string }[]) helpers.add(x.user_id);
+  }
+  return rows.map((r) =>
+    toNote(r, byNote.get(r.id) ?? [], Boolean(r.author_id && helpers.has(r.author_id)))
+  );
 }
 
 /** Changes the given notes (only those in `onlyStatuses`, when given) and returns the ids changed. */

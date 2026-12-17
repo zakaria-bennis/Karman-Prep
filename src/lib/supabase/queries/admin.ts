@@ -216,7 +216,8 @@ const SAMPLE_PREFIX = "dev_seed_";
  * A Page Studio helper (founder, 2026-12-17) sees the student, parent and tutor portals as one of the
  * fixed sample accounts, read only, exactly as an admin's "view as" does. Null unless the caller
  * carries the "view as one account" cookie, is a helper right now (invite live, not removed), and the
- * cookie names a sample account that is not an admin. Costs nothing for anyone without the cookie.
+ * cookie names a sample account that is not an admin and is linked to no real account. Costs nothing
+ * for anyone without the cookie.
  */
 async function helperLens(clerkId: string): Promise<{
   role: string;
@@ -240,6 +241,9 @@ async function helperLens(clerkId: string): Promise<{
   const target = data as { clerk_id: string; role: string | null } | null;
   if (!target?.role || target.role === "admin" || !target.clerk_id.startsWith(SAMPLE_PREFIX))
     return null;
+  // a sample linked to a real account (a sample parent of a real student) would show that person
+  const { linkedToRealAccount } = await import("@/lib/page-studio/store");
+  if (await linkedToRealAccount(targetUserId)) return null;
   return {
     role: target.role,
     targetUserId,

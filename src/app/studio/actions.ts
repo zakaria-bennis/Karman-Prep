@@ -15,6 +15,7 @@ import {
 import type { StudioUser } from "@/lib/page-studio/access";
 import { digest } from "@/lib/page-studio/digest";
 import {
+  HELPER_NOTES_PER_DAY,
   clientKeySchema,
   founderStatusSchema,
   markSchema,
@@ -31,6 +32,8 @@ import {
   DuplicateNote,
   accountName,
   isSampleAccount,
+  linkedToRealAccount,
+  notesSince,
   addMessage,
   deleteNote,
   insertNote,
@@ -138,6 +141,13 @@ export async function actionPutNote(input: unknown): Promise<Result<{ note: Stud
     };
     const changed = await change();
     if (changed) return changed;
+    if (user.kind === "helper") {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      if ((await notesSince(user.userId, since)) >= HELPER_NOTES_PER_DAY)
+        throw new Refusal(
+          `That's ${HELPER_NOTES_PER_DAY} notes in a day, the most for now. Your notes so far are saved, and you can add more tomorrow.`
+        );
+    }
     try {
       const note = await insertNote({
         author_id: user.userId,
@@ -298,6 +308,11 @@ export async function actionViewAs(
     // checked here, not only in the list: the studio views as the fixed sample accounts only
     if (!isSampleAccount(who.clerkId))
       throw new Refusal("The studio views the site only as the sample accounts.");
+    // a sample tutor or parent linked to a real student would show that student
+    if (await linkedToRealAccount(v.userId))
+      throw new Refusal(
+        "This sample account is linked to a real person, so the studio can't open it."
+      );
     await started({ userId: v.userId, role: who.role });
     await setViewAs(who.role as ViewAsRole, v.userId);
     return { role: who.role, name: who.name };

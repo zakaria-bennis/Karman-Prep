@@ -16,6 +16,8 @@ const ID_SEGMENT =
 /** The path only: no query or hash, ids replaced by ":id", at most 200 characters. */
 export function normalizePath(raw: string): string {
   const path = raw.split(/[?#]/)[0] || "/";
+  // a Page Studio invite carries its secret in the path: never kept, whatever its length
+  if (/^\/studio\/join(\/|$)/i.test(path)) return "/studio/join/:id";
   const parts = path
     .split("/")
     .filter(Boolean)

@@ -66,3 +66,23 @@ describe("scrubEvent", () => {
     expect(event.breadcrumbs?.[0].message).toBe("nav /x");
   });
 });
+
+describe("Page Studio invite secrets", () => {
+  const SECRET = "aB3_-".repeat(8) + "abc";
+  it("never leave in a URL, free text or a transaction name", () => {
+    expect(scrubUrl(`https://karmanprep.com/studio/join/${SECRET}?x=1`)).toBe(
+      "https://karmanprep.com/studio/join/[secret]"
+    );
+    expect(scrubText(`GET /studio/join/${SECRET} failed`)).toBe("GET /studio/join/[secret] failed");
+    const event = scrubEvent({
+      type: undefined,
+      transaction: `/studio/join/${SECRET}`,
+      request: {
+        url: `https://karmanprep.com/studio/join/${SECRET}`,
+        headers: { Referer: `https://karmanprep.com/studio/join/${SECRET}` },
+      },
+      breadcrumbs: [{ category: "navigation", data: { to: `/studio/join/${SECRET}` } }],
+    } as never);
+    expect(JSON.stringify(event)).not.toContain(SECRET);
+  });
+});
