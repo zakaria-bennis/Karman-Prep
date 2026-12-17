@@ -56,8 +56,6 @@ export async function loadSchedule(
   const account: Account = {
     pack,
     bought: mine.bought,
-    // the package's purchase date; unknown (and "Use by" hidden) without one
-    boughtAt: mine.firstStart,
     bonusMinutes: 0,
     latePass: mine.latePass,
     moves: mine.moves,
