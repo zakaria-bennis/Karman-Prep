@@ -355,6 +355,9 @@ award refund: Your full program, refunded
 award bonus: Extra, for your student's hard work
 award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the ${MP.shortName}.
 award close: Close
+every: Every plan
+fits: Fits you best
+included: Included in {plan}.
 
 ## 61 About: opening
 headline: We show our work. All of it.
@@ -466,6 +469,17 @@ rows: Book a call = Two short steps, under a minute: your school, then how to re
 headline: Start with a free year. Yes, free.
 text: Tell us about your school and how to reach you. We'll call, set it up and send your students their link.
 button: Book a call about your school
+
+## 105 Schools: partner map
+headline: districts already use Karman.
+text: Across {states} states, from Seattle to Boston. Pick a state and we'll fly you in.
+search: Find your district
+search hint: Type a district's name
+all: All states
+back: Back to the whole map
+one: district
+many: districts
+none: Not on the map yet. Book a call and yours can be next.
 
 ## 111 Tutors: opening
 headline: One code puts up to ${TA.maxStudents} of your students on Karman.

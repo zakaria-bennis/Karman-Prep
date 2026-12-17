@@ -22,6 +22,8 @@ import { IntakeWaiting } from "./IntakeWaiting";
 import { callWords } from "@/components/site/private/PrivateSections";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
+import { everyPlanData } from "@/components/site/deal/pricing-data";
+import { getPlan } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -78,16 +80,21 @@ async function Intake({
         .then(async (a) => {
           if (!a.userId) return null;
           const { clerkId } = await resolveEffectiveClerkId(a.userId);
-          const [role, { data: answers }] = await Promise.all([
+          const [role, { data: answers }, plan] = await Promise.all([
             resolveEffectiveRole(clerkId),
             createAdminClient()
               .from("users")
               .select("goal_sat_score, sat_test_date")
               .eq("clerk_id", clerkId)
               .maybeSingle(),
+            getPlan(clerkId).catch(() => null),
           ]);
           // a student account that has answered these questions before already said who it is
-          return { role, answered: Boolean(answers?.goal_sat_score || answers?.sat_test_date) };
+          return {
+            role,
+            answered: Boolean(answers?.goal_sat_score || answers?.sat_test_date),
+            plan: plan?.planId ?? null,
+          };
         })
         .catch(() => null)
     : null;
@@ -103,6 +110,9 @@ async function Intake({
   // visitor is not asked their name and email again
   const account = signedIn ? await reserveProfile().catch(() => null) : null;
   const call = {
+    // "See every plan": the Pricing page's plans, and the one a student account already has
+    plans: everyPlanData(new Date(now)),
+    owned: me?.role === "student" ? me.plan : null,
     title: section(36).headline,
     w: callWords(),
     today,
