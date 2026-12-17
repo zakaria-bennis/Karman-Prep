@@ -23,12 +23,11 @@ jobs:
       matrix:
         include:
           - {
-              set: dishonesty-admin,
+              set: dishonesty,
               ref: claude/cheating-signals,
               db: true,
-              who: dev_seed_admin,
+              who: dev_seed_tutor,
               integrity: true,
-              admin: true,
             }
           - { set: roster-timing, ref: claude/cheating-signals, db: true, timing: true, file: true }
     env:
@@ -82,7 +81,7 @@ jobs:
       - name: A tutor's earlier "Not an issue", for the admin's line
         if: matrix.admin
         run: |
-          docker exec -i supabase_db_karman-local psql -v ON_ERROR_STOP=1 -U postgres -c "insert into public.integrity_dismissals (student_id, through, dismissed_by, dismissed_at) select 'dev_seed_student_mid', now() - interval '5 days', id, now() - interval '1 day' from public.users where clerk_id = 'dev_seed_tutor'"
+          docker exec -i supabase_db_karman-local psql -v ON_ERROR_STOP=1 -U postgres -c "insert into public.integrity_results (student_id, flagged, latest_at, newest_seen, rule_version, computed_at, checked_at) values ('dev_seed_student_mid', true, now() - interval '5 days', now() - interval '30 days', 1, now() - interval '1 day', now() - interval '1 day') on conflict do nothing; insert into public.integrity_dismissals (student_id, through, dismissed_by, dismissed_at) select 'dev_seed_student_mid', now() - interval '5 days', id, now() - interval '1 day' from public.users where clerk_id = 'dev_seed_tutor'"
       - name: Time the roster's check for 60 students
         if: matrix.timing
         working-directory: app

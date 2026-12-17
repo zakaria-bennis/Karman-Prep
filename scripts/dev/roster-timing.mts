@@ -1,13 +1,16 @@
-// The roster's check for 60 students, timed on the runner's local database (worker S, 2026-12-17).
-// Copied into the app checkout by feature-shots.yml and run there with the react-server condition, so
-// "server-only" loads. It calls the check itself, as the roster does, without the sign-in around
-// it: one after another (as the roster did) and a few at once (as it does now). With DELAY_MS set,
-// every database request first waits that long, to stand in for the trip from a Worker to the
-// database; that run is a stand-in, not a measurement of production. Invented students only.
-// the app's code is CommonJS to tsx here, so its exports arrive on the default export
+// The roster for 60 students, timed on the runner's local database (worker S, 2026-12-17). Copied
+// into the app checkout by feature-shots.yml and run there with the react-server condition, so
+// "server-only" loads. First the nightly job's check is run for each student, which saves their
+// result (and is timed too); then the roster's read of the saved results is timed, as the roster
+// does it now. For the "before", the old way: the full check for each student, one after another.
+// With DELAY_MS set, every database request first waits that long, to stand in for the trip from
+// a Worker to the database; that run is a stand-in, not a measurement of production.
+type Saved = typeof import("./src/lib/integrity/saved");
 type Load = typeof import("./src/lib/integrity/load");
-const mod = (await import("./src/lib/integrity/load")) as Load & { default?: Load };
-const loadDishonesty = mod.loadDishonesty ?? mod.default!.loadDishonesty;
+const savedMod = (await import("./src/lib/integrity/saved")) as Saved & { default?: Saved };
+const loadMod = (await import("./src/lib/integrity/load")) as Load & { default?: Load };
+const { refresh, rosterFlags } = savedMod.refresh ? savedMod : savedMod.default!;
+const { check, db } = loadMod.check ? loadMod : loadMod.default!;
 
 const delay = Number(process.env.DELAY_MS ?? 0);
 if (delay > 0) {
@@ -22,37 +25,31 @@ const ids = Array.from(
   (_, i) => `synthetic_timing_${String(i + 1).padStart(2, "0")}`
 );
 const viewer = { userId: "00000000-0000-4000-8000-000000000000", admin: false };
-const one = (id: string) => loadDishonesty(id, { classmates: false, viewer });
-async function inGroups(n: number) {
-  const out: unknown[] = [];
-  for (let i = 0; i < ids.length; i += n)
-    out.push(...(await Promise.all(ids.slice(i, i + n).map(one))));
-  return out;
-}
-async function time(name: string, f: () => Promise<unknown[]>) {
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+async function time(name: string, n: number, f: () => Promise<unknown>) {
   const ms: number[] = [];
-  let flagged = 0;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < n; k++) {
     const t = performance.now();
-    const r = await f();
+    await f();
     ms.push(performance.now() - t);
-    flagged = r.filter(Boolean).length;
   }
-  const sorted = [...ms].sort((a, b) => a - b);
   console.log(
-    `TIMING delay=${delay}ms ${name}: median ${Math.round(sorted[1])} ms (runs ${ms.map(Math.round).join(", ")}), flagged ${flagged}`
+    `TIMING delay=${delay}ms ${name}: median ${Math.round(median(ms))} ms (runs ${ms.map(Math.round).join(", ")})`
   );
 }
-async function main() {
-  await one(ids[0]);
-  await time("one after another", () => inGroups(1));
-  await time("4 at once", () => inGroups(4));
-  await time("6 at once", () => inGroups(6));
-}
-main().then(
-  () => process.exit(0),
-  (e) => {
-    console.error(e);
-    process.exit(1);
-  }
-);
+const d = db();
+const now = Date.now();
+await time("before: full check, one after another", 1, async () => {
+  for (const id of ids) await check(d, id, { classmates: false, card: false, nowMs: now });
+});
+await time("nightly job's check and save, 60 students", 1, async () => {
+  for (const id of ids)
+    if ((await refresh(d, id, now)) === null) throw new Error("no result for " + id);
+});
+await time("after: roster reads saved results", 9, () => rosterFlags(ids, viewer, now));
+const marked = await rosterFlags(ids, viewer, now);
+const { count } = await d
+  .from("integrity_results")
+  .select("student_id", { count: "exact", head: true });
+console.log(`TIMING delay=${delay}ms saved rows ${count}, marked ${marked.length}`);
+process.exit(0);
