@@ -31,6 +31,10 @@
   pointer-events: none;
   transition: opacity 1.1s ease-in-out;
 }
+/* the valley is not drawn yet: every picture waits where it is, on the sunrise and the name (boot.ts) */
+:global(html.intro-hold) .veil * {
+  animation-play-state: paused;
+}
 :global(html.intro-skip) .veil {
   opacity: 0;
   pointer-events: none;
