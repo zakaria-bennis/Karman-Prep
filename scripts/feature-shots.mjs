@@ -6,7 +6,12 @@ import sharp from "sharp";
 const set = process.argv[2];
 const OUT = "shots-out";
 mkdirSync(OUT, { recursive: true });
-const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
+const SIZES = {
+  desktop: { width: 1440, height: 900 },
+  phone: { width: 390, height: 844 },
+  phone360: { width: 360, height: 780 },
+  phone430: { width: 430, height: 932 },
+};
 const B = "http://localhost:3000";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch({
@@ -25,9 +30,9 @@ const say = (s) => {
 async function run(name, { size = "desktop", dark = false, film = false, seen = true, route }, fn) {
   const ctx = await browser.newContext({
     viewport: SIZES[size],
-    deviceScaleFactor: film ? 1 : size === "phone" ? 2 : 1,
-    hasTouch: size === "phone",
-    isMobile: size === "phone",
+    deviceScaleFactor: film ? 1 : size.startsWith("phone") ? 2 : 1,
+    hasTouch: size.startsWith("phone"),
+    isMobile: size.startsWith("phone"),
     colorScheme: dark ? "dark" : "light",
     extraHTTPHeaders: { "cf-ipcountry": "US" },
     recordVideo: film ? { dir: OUT + "/raw", size: SIZES[size] } : undefined,
@@ -531,6 +536,53 @@ if (set === "opener") {
       });
       say(`opener ${size} ${dark ? "dark" : "light"}: section top ${box.top}, height ${box.h}`);
     });
+}
+
+/* nothing may cover the question bar's Send button: hit-test its whole area at many scroll places */
+if (set === "sendhit") {
+  await warm(["/"]);
+  let covered = 0;
+  for (const size of ["phone360", "phone", "phone430"])
+    for (const dark of [false, true])
+      await run(`sendhit-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+        await go(page, "/");
+        await wait(3000);
+        await page.locator(".askbar input").fill("Is there a free plan?");
+        for (const at of [1, 0.85, 0.6, 0.3, "focus"]) {
+          if (at === "focus") await page.locator(".askbar input").focus();
+          else
+            await page.evaluate((at) => {
+              const r = document.querySelector(".askbar-box").getBoundingClientRect();
+              scrollTo({ top: scrollY + r.bottom - innerHeight * at, behavior: "instant" });
+            }, at);
+          await wait(700);
+          const hit = await page.evaluate(() => {
+            const b = document.querySelector(".askbar-box button");
+            const r = b.getBoundingClientRect();
+            let bad = 0, n = 0, by = "";
+            for (let i = 1; i < 6; i++)
+              for (let j = 1; j < 6; j++) {
+                const x = r.left + (r.width * i) / 6, y = r.top + (r.height * j) / 6;
+                if (y < 0 || y > innerHeight) continue;
+                n++;
+                const el = document.elementFromPoint(x, y);
+                if (!el || !b.contains(el)) { bad++; by = el ? el.className?.baseVal ?? el.className ?? el.tagName : "nothing"; }
+              }
+            const t = document.querySelector(".theme");
+            return { n, bad, by, themeHidden: t ? getComputedStyle(t).visibility === "hidden" : null };
+          });
+          covered += hit.bad;
+          say(`sendhit ${size} ${dark ? "dark" : "light"} @${at}: ${hit.n} points, ${hit.bad} covered${hit.bad ? " by " + hit.by : ""}; switch hidden ${hit.themeHidden}`);
+          if (at === 1) await shot("bar");
+        }
+        /* and far from the bar the switch is back */
+        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await page.locator(".askbar input").blur();
+        await wait(700);
+        const back = await page.evaluate(() => getComputedStyle(document.querySelector(".theme")).visibility);
+        say(`sendhit ${size} ${dark ? "dark" : "light"} at the top: switch ${back}`);
+      });
+  say(`== sendhit covered points: ${covered}`);
 }
 if (set === "ask") {
   /* the robot answers for Claude: a clearly sample reply, taken from the FAQ (no call is made) */
