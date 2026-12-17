@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   INTRO_BOOT,
   INTRO_CLAIM_MS,
+  INTRO_FAILSAFE_MS,
   INTRO_FLY_AT,
   INTRO_FLY_MS,
   INTRO_HOLD_MAX,
@@ -117,6 +118,23 @@ describe("home intro boot", () => {
     boot();
     vi.advanceTimersByTime(INTRO_FLY_AT + INTRO_FLY_MS + 120);
     expect(has("intro-landed")).toBe(true);
+  });
+
+  it("takes the cover away on time even when a step of it fails", () => {
+    document.getElementById("ki-fly")!.animate = () => {
+      throw new Error("no animations here");
+    };
+    // and the hand-off itself breaks, before it can set its own ending
+    vi.spyOn(document, "dispatchEvent").mockImplementation(() => {
+      throw new Error("broken");
+    });
+    boot();
+    expect(() => vi.advanceTimersByTime(INTRO_FLY_AT)).toThrow("broken");
+    expect(document.getElementById("ki-fly")?.dataset.fade).toBe("1");
+    expect(has("intro-on")).toBe(true);
+    vi.advanceTimersByTime(INTRO_FAILSAFE_MS);
+    expect(has("intro-on")).toBe(false);
+    expect(has("claim-wait")).toBe(false);
   });
 
   it("is over in under 4 seconds", () => {
