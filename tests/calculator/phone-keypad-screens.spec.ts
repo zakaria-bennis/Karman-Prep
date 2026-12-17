@@ -49,7 +49,7 @@ const measure = (page: Page) =>
     return {
       screen: { width: innerWidth, height: innerHeight },
       phone: app.getAttribute("data-compact-touch") === "true",
-      phoneKeys: app.getAttribute("data-phone-keys"),
+      phoneKeys: app.getAttribute("data-tall-keys"),
       calculator: box(app),
       graph: box(app.querySelector(".kc-graph-region")),
       list: box(app.querySelector(".kc-list-region")),
@@ -87,19 +87,24 @@ function expectKeypad(m: Measured, size: KeypadSize, at: string) {
     size.space
   );
   expect(m.tray!.height, `tray at ${at}`).toBe(size.tray);
+  expect(m.tray!.y + m.tray!.height, `the whole tray shows at ${at}`).toBeLessThanOrEqual(
+    m.calculator!.y + m.calculator!.height + 0.5
+  );
 }
 
 const openKeypad = (page: Page) =>
   page.evaluate(() => globalThis.__calculatorHarness!.engine.updateSettings({ keypad: true }));
 
-/** The tray's height eases for 300 ms: wait until two readings agree. */
+/** The tray's height eases for 300 ms, and over the graph (a tablet) it slides up: wait until two
+ *  readings of its place and height agree. */
 async function settled(page: Page, key = "7") {
   const keypad = page.locator("#calc").getByRole("region", { name: "Keypad" });
   await expect(keypad.getByRole("button", { name: key, exact: true })).toBeVisible();
-  let last = -1;
+  let last = "";
   await expect
     .poll(async () => {
-      const now = (await keypad.boundingBox())!.height;
+      const { y, height } = (await keypad.boundingBox())!;
+      const now = `${y} ${height}`;
       const same = now === last;
       last = now;
       return same;
@@ -111,13 +116,13 @@ async function settled(page: Page, key = "7") {
 /** What the quiz takes from the page's height: its 57 px top bar, 8 px under it, 8 px below. */
 const QUIZ_TAKES = 73;
 
-// [screen, the keypad it gets]. 320 x 568 leaves the calculator 495 px: even 44 px keys would
-// push the focused row under the keypad there, so it keeps the usual keys.
+// [screen, the keypad it gets]. 320 x 568 leaves the calculator 495 px: it gets 44 px keys
+// and its graph gives up the room (founder, 2026-12-16).
 for (const [width, height, size] of [
   [440, 956, PHONE_KEYPAD],
   [390, 844, PHONE_KEYPAD],
   [375, 667, PHONE_KEYPAD],
-  [320, 568, KEYPAD],
+  [320, 568, phoneKeypad(44)],
 ] as const) {
   const at = `${width}x${height}`;
   test.describe(`phone ${at}`, () => {
@@ -136,7 +141,7 @@ for (const [width, height, size] of [
       const m = await measure(page);
       measurements[`phone-${at}`] = { ...m, tallestKeyThatKeepsTheFocusedRowWhole: tallestKey(m) };
       expect(m.phone).toBe(true);
-      expect(m.phoneKeys).toBe(size === PHONE_KEYPAD ? String(size.key) : null);
+      expect(m.phoneKeys).toBe(String(size.key));
       expect(m.sidewaysScroll).toBe(false);
       expect(m.calculator).toMatchObject({ width: width - 16, height: height - QUIZ_TAKES });
       expectKeypad(m, size, at);
@@ -157,7 +162,7 @@ for (const [width, height, size] of [
         const app = document
           .querySelector("#calc")!
           .shadowRoot!.querySelector<HTMLElement>(".kc-app")!;
-        app.removeAttribute("data-phone-keys");
+        app.removeAttribute("data-tall-keys");
         app.style.removeProperty("--kc-key-h");
       });
       await settled(page, "q");
@@ -171,6 +176,36 @@ for (const [width, height, size] of [
   });
 }
 
+// A tablet, held either way: a finger gets the phone's tall keys there too (founder, 2026-12-16).
+for (const [width, height] of [
+  [820, 1180],
+  [1180, 820],
+] as const) {
+  const at = `${width}x${height}`;
+  test.describe(`tablet ${at}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test(`K-6 a ${at} tablet: 49 px keys, the focused row whole above them`, async ({ page }) => {
+      await openShell(
+        page,
+        `?rows=${enc(["y=x", "y=2x"])}&w=${width - 16}&h=${height - QUIZ_TAKES}`
+      );
+      await openKeypad(page);
+      await rowField(page, "2").tap();
+      await expect.poll(() => keypadOpen(page)).toBe(true);
+      await settled(page);
+      const m = await measure(page);
+      measurements[`tablet-${at}`] = m;
+      expect(m.phone).toBe(false);
+      expect(m.phoneKeys).toBe("49");
+      expect(m.sidewaysScroll).toBe(false);
+      expectKeypad(m, PHONE_KEYPAD, at);
+      expect(m.focusedRow!.y + m.focusedRow!.height).toBeLessThanOrEqual(m.tray!.y + 0.5);
+      await page.screenshot({ path: `${OUT}/tablet-${at}-123.png` });
+    });
+  });
+}
+
 // The page with the browser's bars showing: [phones, page, the keypad it gets]. Sizes are the
 // test tool's own device list (Playwright's), except the last, which that list does not have
 // with bars: an estimate.
@@ -180,7 +215,7 @@ const SAFARI = [
   ["iPhone 14 and 15 Pro Max", 430, 740, PHONE_KEYPAD],
   ["Pixel 7", 412, 839, PHONE_KEYPAD],
   ["iPhone 12 and 13 Mini", 375, 629, phoneKeypad(46)],
-  ["iPhone SE and iPhone 8 (estimate)", 375, 553, KEYPAD],
+  ["iPhone SE and iPhone 8 (estimate)", 375, 553, phoneKeypad(44)],
 ] as const;
 for (const [phones, width, height, size] of SAFARI) {
   const at = `${width}x${height}`;
@@ -205,7 +240,7 @@ for (const [phones, width, height, size] of SAFARI) {
         tallestKeyThatKeepsTheFocusedRowWhole: tallestKey(m),
       };
       expect(m.phone).toBe(true);
-      expect(m.phoneKeys).toBe(size === KEYPAD ? null : String(size.key));
+      expect(m.phoneKeys).toBe(String(size.key));
       expect(m.sidewaysScroll).toBe(false);
       expectKeypad(m, size, at);
       expect(m.focusedRow).not.toBeNull();

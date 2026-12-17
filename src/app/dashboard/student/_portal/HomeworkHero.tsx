@@ -5,7 +5,10 @@
 // moon and stars; by day it stands in a bright sky. The city is four depths that slide past at four
 // speeds, the nearest (the rooftops he skims) passing in front of him, so he is in among the
 // buildings and not over a backdrop. The depths are painted once (heroCity.ts) and then only moved.
+// Pinched bigger (data-zoomed), nothing in it moves, as with every moving picture (lib/flight/hold.ts):
+// see homeworkHero.module.css.
 import { useEffect, useState, type CSSProperties } from "react";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { Fox } from "@/components/portal/Fox";
 import { TILE, WIDE, paintCity, paintStars, type Depth } from "./heroCity";
 import styles from "./homeworkHero.module.css";
@@ -29,8 +32,9 @@ export function HeroFlight() {
     watch.observe(root, { attributes: true, attributeFilter: ["data-kp-mode"] });
     return () => watch.disconnect();
   }, []);
+  const pinched = usePinched();
   return (
-    <span className={styles.flight} aria-hidden="true">
+    <span className={styles.flight} aria-hidden="true" data-zoomed={pinched || undefined}>
       {strips.stars && (
         <span className={styles.stars} style={{ backgroundImage: `url(${strips.stars})` }} />
       )}

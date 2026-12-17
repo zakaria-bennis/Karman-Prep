@@ -381,7 +381,7 @@
     grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
     align-items: stretch;
     align-content: stretch;
-    height: calc(100dvh - 112px);
+    height: calc(var(--win-h, 100dvh) - 112px);
     min-height: 600px;
   }
 }

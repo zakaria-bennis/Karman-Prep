@@ -34,7 +34,7 @@ import {
 } from "./schemas";
 import type { Database } from "@/types/supabase";
 import { auditRow, type AuditableRow } from "@/lib/question-bank/audit-rules";
-import { assertQuestionImage } from "@/lib/admin/question-image";
+import { assertQuestionImageFile } from "@/lib/admin/question-image";
 
 async function guardAdmin(): Promise<string> {
   const { userId } = await safeAuth();
@@ -541,7 +541,7 @@ export async function actionReplaceInspectedQuestionImage(
   const file = formData.get("image") as File | null;
   if (!file) throw new Error("No image file in form data");
   // the same check as a new question image (question-image.ts), before anything is read or sent
-  assertQuestionImage(file);
+  await assertQuestionImageFile(file);
 
   const { createAdminClient } = await import("@/lib/supabase/server");
   const { buildSnapshot, insertHistoryRow } = await import("@/lib/supabase/queries/quiz/history");
