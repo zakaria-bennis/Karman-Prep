@@ -660,7 +660,7 @@ function brief(e: unknown): boolean {
 }
 
 /** Waits between tries: 0.5 s, then 1.5 s (swapped in tests). */
-export const retryWait = { ms: (n: number) => (n === 1 ? 500 : 1500) };
+export const retryWait = { ms: (n: number): number => (n === 1 ? 500 : 1500) };
 
 export async function endPlanOrAlert(studentClerkId: string, paid: PaidPackage): Promise<void> {
   try {

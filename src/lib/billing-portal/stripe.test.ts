@@ -6,7 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const stripe = vi.hoisted(() => ({
   billingPortal: {
     configurations: { list: vi.fn(), create: vi.fn() },
-    sessions: { create: vi.fn(async () => ({ url: "https://billing.stripe.test/s" })) },
+    sessions: {
+      create: vi.fn(async (_p: { configuration?: string }) => ({
+        url: "https://billing.stripe.test/s",
+      })),
+    },
   },
 }));
 let configs: { id: string; metadata: Record<string, string>; is_default?: boolean }[] = [];

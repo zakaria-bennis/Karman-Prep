@@ -685,12 +685,10 @@ describe("who pays, decides (review of PR 406, 2026-12-17)", () => {
       renewsOn: PERIOD_END_ISO,
       switchOn: PERIOD_END_ISO,
     });
-    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
-      cancel_at_period_end: false,
-    });
-    expect(stripe.subscriptions.update).toHaveBeenLastCalledWith("sub_real", {
-      metadata: { switch_after_keep: "" },
-    });
+    const off = { cancel_at_period_end: false };
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", off);
+    const note = { metadata: { switch_after_keep: "" } };
+    expect(stripe.subscriptions.update).toHaveBeenLastCalledWith("sub_real", note);
     const [, params] = stripe.subscriptionSchedules.update.mock.calls[0];
     expect(params.phases[1]).toMatchObject({
       items: [{ price: "price_practice", quantity: 1 }],
